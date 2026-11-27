@@ -18,6 +18,21 @@ results remain historical when a worker selects another set. Missing or changed 
 uncaptured research references remain unavailable. Only the complete wave's current-input canonical
 verification can establish matching acceptance.
 
+On a bundle that supports `watch --batch-sources`, two to eight candidate sources for the same
+symbol can share one target preparation. Pass the first file with `--source` and a JSON array of
+the remaining file paths with `--batch-sources`. Both the list and every source belong inside the
+selected scratch root. Use absolute paths or paths relative to the checkout when launching from
+the checkout. For example, a list paired with `build/matching/my-root/first.c` could contain
+`["build/matching/my-root/second.c"]`. The `--inputs` and `--scratch-root` arguments apply to
+the entire command.
+
+Each source gets its own fresh native compile and comparison. The command authenticates shared
+inputs between candidates and checks the full set of consumed inputs before completion. With
+`--json`, read the individual entries in `results` and retain their input-set and artifact
+identities. If a store response fails, the output identifies the acknowledged prefix and the
+member whose final store status needs checking. Use ordinary `watch` when the next change depends
+on the result of the first.
+
 See [logical functions and physical owners](LOGICAL_FUNCTIONS.md) for complete
 multi-body preparation, corrected entry aliases, coverage limits, and history identity.
 

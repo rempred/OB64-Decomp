@@ -25,6 +25,17 @@ The provisioned checkout contains upstream revision `059609d4aec73eb065072677295
 
 ## Selection assignment
 
+The panel and renderer permuter launchers accept `--slot a` or `--slot b` on a search command. Either scratch root can run a guided or randomized search. Omit the option to use the mode's existing default. The selected root owns the parent lock, temporary files and results. The `guard-a` and `guard-b` commands use their named roots.
+
+When several complete C alternatives for the same function are ready together, use the released
+[batched watch](../MATCHING_WORKBENCH.md#explicit-accepted-inputs-for-private-checks) to prepare
+that target once. Each alternative still gets a fresh compile, object, comparison and receipt.
+For an experiment that depends on inspecting its predecessor, use a single watch.
+For a seed produced by the R3 batch, pass `--seed-context` and the
+[Director-selected descriptor](../../build/integration/army-records/b-validation-speed/director-seed-context-r3.json)
+to the panel or renderer permuter launcher. It checks the selected source against the committed
+run and rebuilds the parent object in the chosen slot. Earlier B seeds use the original default.
+
 The worker owns the seven-member wave, takes one target at a time, and has two exclusive roots, `build/matching/wb-army-a` and `build/matching/wb-army-b`. Run at most one parent command per root. Within that limit, use four concurrent compiler jobs by default across searches and simultaneous workbench checks combined. Up to eight are available for a useful wider search when the host has capacity. Isolate each job’s temporary files. Use distinct usable outputs per minute and the questions they settle to judge whether the extra jobs helped. The peer advisor can examine source, compiler and assembler evidence while the worker owns both roots and all candidate compiles. [Roster and handoff](army-record-ownership-program.md#selection-source-assignments) · [Private worker rules](../WORKFLOW.md#private-candidate-workers)
 
 For the two remaining functions, use the [worker’s current cursor](../../build/matching/wb-army-a/cursor.md) for the latest guarded parents. The following comparisons show where to apply the method.
