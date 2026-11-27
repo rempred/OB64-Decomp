@@ -225,6 +225,32 @@ def validate_watch_command(args):
     relative = os.path.relpath(source, root)
     if relative == '.' or relative == '..' or relative.startswith('..' + os.sep) or os.path.isabs(relative):
         raise RuntimeError('strict watch source escapes root')
+    batch_file = argument('--batch-sources', True)
+    if batch_file is not None:
+        if command[2] != 'watch' or not argument('--inputs'):
+            raise RuntimeError('batch requires selected watch')
+        def confined(value):
+            file = Path(os.path.abspath(repository / value))
+            relative = os.path.relpath(file, root)
+            if relative == '.' or relative == '..' or relative.startswith('..' + os.sep) or os.path.isabs(relative):
+                raise RuntimeError('batch path escapes root')
+            for parent in reversed(file.parents): inspect_watch_path(parent, True)
+            inspect_watch_path(file, False)
+            return file
+        list_path = confined(batch_file)
+        list_bytes = list_path.read_bytes()
+        if len(list_bytes) > 16384: raise RuntimeError('batch list exceeds 16 KiB')
+        entries = json.loads(list_bytes)
+        if not isinstance(entries, list) or not 1 <= len(entries) <= 7 or any(not isinstance(x,str) or not x or len(x)>260 for x in entries):
+            raise RuntimeError('batch list requires 1..7 source paths')
+        records = []
+        for value in [argument('--source')] + entries:
+            file = confined(value)
+            if file.suffix.lower() != '.c': raise RuntimeError('batch source must be C')
+            records.append({'source': str(file), 'sha256': hashlib.sha256(file.read_bytes()).hexdigest().upper()})
+        if len({x['source'].lower() for x in records}) != len(records) or len({x['sha256'] for x in records}) != len(records):
+            raise RuntimeError('batch requires distinct sources and authored bytes')
+        args.batch_sources = {'listSha256': hashlib.sha256(list_bytes).hexdigest().upper(), 'sources': records}
     mode = argument('--native-concurrency', True) or 'parallel'
     if mode not in ('parallel', 'serial') or bool(args.native) != (mode == 'serial'):
         raise RuntimeError('strict watch scheduling mismatch')
@@ -301,6 +327,8 @@ def run(args):
         elif args.strict_watch or args.candidate_diagnostic:
             check_watch_controls(root)
             ticket.update({'admission': 'candidate-diagnostic-v1' if args.candidate_diagnostic else 'strict-watch-v1', 'commandSha256': command_sha256})
+        if getattr(args, 'batch_sources', None) is not None:
+            ticket['batchSources'] = args.batch_sources
         if args.candidate_diagnostic:
             ticket['timings'] = {'parentProcessBeforeSupervisorMs': args.parent_elapsed_ms, 'supervisorOpeningMs': (time.monotonic() - opening_started) * 1000}
         marker.write_text(json.dumps(ticket), encoding='utf-8')

@@ -43,6 +43,7 @@ const { presentation: researchPresentation, loadIntakeModel, formatHuman } = req
 const { validateOptions: validateKnowledgeOptions } = require('./lib/matching/knowledge');
 
 const VALUE_OPTIONS = new Set([
+  'batch-sources',
   'limit', 'source', 'candidate', 'variant', 'm2c-root', 'set', 'max-size',
   'lane', 'note', 'research-compiler', 'passes', 'jobs', 'case-map', 'source-origin',
   'tool-bundle', 'reviewed-patch-sha256', 'scratch-root', 'inputs', 'native-concurrency', 'actual-dispatch', 'actual-body', 'output', 'actual-tail', 'observation', 'effect', 'cross-limit', 'symptom',
@@ -138,7 +139,7 @@ function parseArgs(argv) {
         options[name] = options[name] || [];
         options[name].push(value);
       } else {
-        if (['scratch-root', 'native-concurrency', 'case-map', 'actual-dispatch', 'actual-body', 'output'].includes(name)
+        if (['batch-sources', 'scratch-root', 'native-concurrency', 'case-map', 'actual-dispatch', 'actual-body', 'output'].includes(name)
             && Object.prototype.hasOwnProperty.call(options, name)) {
           throw new Error(`--${name} may not be repeated`);
         }
@@ -781,6 +782,7 @@ async function executePrivateDiagnosticQuery(command, parsed, workspace) {
 }
 
 async function executePrivateDiagnostic(command, parsed, workspace) {
+  if (parsed.options['batch-sources']) return executePrivateDiagnosticBatch(command, parsed, workspace);
   const inputApi=require('./lib/matching/input_set');
   const diagnostic=require('./lib/matching/diagnostic_context');
   const scope=require('./lib/matching/private_workspace');
@@ -818,21 +820,7 @@ async function executePrivateDiagnostic(command, parsed, workspace) {
       session.measure=measure;
       pending=measure('candidateAndComparisonMs',()=>compileCandidate(workbench,target,sourceText,{...routing,session,origin:'manual-watch',metadata:{sourcePath:portableSourcePath(source)}}));
     } else pending=measure('probeMs',()=>runProbe(workbench,target,sourceText,{...routing,passes:options.passes ? options.passes.split(',').map(s=>s.trim()).filter(Boolean) : null}));
-    // Inspect only this invocation's fresh output directory, not historical runs.
-    const artifactDirectory=path.dirname(pending.completion.completionReports[0].file);
-    let artifactCount=0;
-    const collect=directory=>{
-      scope.assertPrivatePath(workspace,directory,{regularFile:false});
-      for(const name of fs.readdirSync(directory)) {
-        if(++artifactCount>256)throw new Error('candidate output artifact bound exceeded');
-        const file=scope.assertPrivatePath(workspace,path.join(directory,name),{regularFile:false});
-        if(fs.lstatSync(file).isDirectory())collect(file);else inputs.capturePrivateArtifact(file);
-      }
-    };
-    measure('artifactClosingPreparationMs',()=>{
-      collect(artifactDirectory);inputs.capturePrivateArtifact(source);
-      if(command==='watch')inputs.capturePrivateArtifact(path.join(ROOT,pending.completion.completionReports[0].value.sourcePolicy.source));
-    });
+    measure('artifactClosingPreparationMs',()=>sealDiagnosticArtifacts(workspace,inputs,pending,source,command));
     measure('candidateClosingMs',()=>{for(const check of closingChecks)check();});
     diagnostic.authenticateCode(inputs);
     const closeStart=performance.now();await inputs.closeResearch();timings.inputClosingMs=performance.now()-closeStart;
@@ -855,7 +843,119 @@ async function executePrivateDiagnostic(command, parsed, workspace) {
   });
 }
 
+
+function sealDiagnosticArtifacts(workspace,inputs,pending,source,command) {
+  const scope=require('./lib/matching/private_workspace');
+  let count=0;
+  function collect(directory) {
+    scope.assertPrivatePath(workspace,directory,{regularFile:false});
+    for(const name of fs.readdirSync(directory)) {
+      if(++count>256)throw Error('candidate output artifact bound exceeded');
+      const file=scope.assertPrivatePath(workspace,path.join(directory,name),{regularFile:false});
+      if(fs.lstatSync(file).isDirectory())collect(file);else inputs.capturePrivateArtifact(file);
+    }
+  }
+  collect(path.dirname(pending.completion.completionReports[0].file));
+  inputs.capturePrivateArtifact(source);
+  if(command==='watch')inputs.capturePrivateArtifact(path.join(ROOT,pending.completion.completionReports[0].value.sourcePolicy.source));
+}
+
+// Opt-in bounded same-producer batch. No persistent preparation/cache is shared
+// with another command, and no completion is published before the common seal.
+async function executePrivateDiagnosticBatch(command, parsed, workspace) {
+  const inputApi=require('./lib/matching/input_set');
+  const diagnostic=require('./lib/matching/diagnostic_context');
+  const scope=require('./lib/matching/private_workspace');
+  const batchApi=require('./lib/matching/watch_batch');
+  const {positional,options}=parsed;
+  if(command!=='watch'||positional.length!==1)throw Error('batch requires one watch target');
+  const started=performance.now(),timings={};
+  const measure=(name,fn)=>{const start=performance.now();try{return fn();}finally{timings[name]=(timings[name]||0)+performance.now()-start;}};
+  const inputs=inputApi.openDiagnosticInputs(options.inputs,{privateRoot:workspace.matchingRoot});
+  const python=inputApi.authenticateRuntime(inputs);
+  if(process.env.OB64_MATCH_PYTHON&&path.resolve(process.env.OB64_MATCH_PYTHON)!==python)throw Error('selected diagnostic Python override differs');
+  workspace.storeOptions={...workspace.storeOptions,python,isolatedPython:true};
+  diagnostic.authenticateCode(inputs);
+  timings.openingAndRuntimeMs=performance.now()-started;
+  await scope.withPrivateWorkspace(workspace,{python,isolatedPython:true,native:true,inputs},async()=>{
+    const batch=batchApi.open(workspace,options.source,options['batch-sources']);
+    const ticket=JSON.parse(fs.readFileSync(scope.assertPrivatePath(workspace,path.join(workspace.matchingRoot,'.private-guard.json')),'utf8'));
+    batch.assertGuard(ticket.batchSources);
+    inputs.capturePrivateArtifact(batch.file);
+    for(const member of batch.members)inputs.capturePrivateArtifact(member.source);
+    const prepared=measure('targetPreparationMs',()=>require('./lib/matching/private_target').prepare(inputs,positional[0],workspace.matchingRoot));
+    const {context,workbench,target,session}=prepared;
+    const storeRequest=(request,storeOptions)=>{
+      scope.requireActiveWatchWorkspace(workspace,inputs,ROOT,workspace.matchingRoot);
+      return require('./lib/matching/store').requestStore(request,storeOptions);
+    };
+    measure('storePreparationMs',()=>{
+      initializeStore(workspace.storeOptions);
+      storeRequest({action:'upsert_targets',records:[require('./lib/matching/target_model').targetRecord(target)]},workspace.storeOptions);
+    });
+    const pendingMembers=[];
+    for(let index=0;index<batch.members.length;index++) {
+      batch.check();
+      diagnostic.authenticateCode(inputs);
+      // Fresh byte authentication, not cached inputs.resolve(), before each
+      // candidate after the first. This also seals previous native artifacts.
+      if(index) {const t=performance.now();await inputs.closeResearch();timings.betweenCandidatesMs=(timings.betweenCandidatesMs||0)+performance.now()-t;}
+      const member=batch.members[index],memberTimings={},closingChecks=[];
+      const memberMeasure=(name,fn)=>{const t=performance.now();try{return fn();}finally{memberTimings[name]=(memberTimings[name]||0)+performance.now()-t;}};
+      session.measure=memberMeasure;
+      const routing={context,inputs,matchingRoot:workspace.matchingRoot,storeOptions:workspace.storeOptions,storeRequest,
+        privateWorkspace:true,sourcePath:member.source,syncTargets:false,deferCompletion:true,closingChecks,session,
+        origin:'manual-watch-batch',metadata:{sourcePath:portableSourcePath(member.source)}};
+      const pending=memberMeasure('candidateAndComparisonMs',()=>compileCandidate(workbench,target,member.bytes.toString('utf8'),routing));
+      sealDiagnosticArtifacts(workspace,inputs,pending,member.source,'watch');
+      memberMeasure('candidateClosingMs',()=>{for(const close of closingChecks)close();});
+      pendingMembers.push({pending,memberTimings,closingChecks});
+    }
+    // Re-run all authored/snapshot CPP closers: an earlier source/dependency may
+    // have changed while a later member compiled. No completed record yet exists.
+    batch.check();
+    measure('finalCandidateClosingMs',()=>{for(const member of pendingMembers)for(const close of member.closingChecks)close();});
+    diagnostic.authenticateCode(inputs);
+    const closeStarted=performance.now();await inputs.closeResearch();timings.inputClosingMs=performance.now()-closeStarted;
+    scope.assertPrivateControls(workspace);
+    const provenance=inputs.provenance(),consumed=inputs.consumedPaths();
+    const batchIdentity={id:batch.id,symbol:target.symbol,count:batch.members.length,
+      sources:batch.members.map(member=>({source:portableSourcePath(member.source),sha256:member.sha256})),
+      authenticationScope:'shared-batch-consumed-input-union',atomicCompletion:false};
+    for(let index=0;index<pendingMembers.length;index++) {
+      const pending=pendingMembers[index].pending;
+      pending.completion.completionInputs=consumed;
+      Object.assign(pending.completion.completionReports[0].value,{inputAuthentication:provenance,diagnosticOnly:true,
+        acceptedFingerprint:context.acceptedFingerprint,batch:{...batchIdentity,index}});
+    }
+    return ()=>{
+      const results=[];
+      // Existing store calls remain individually rollback-safe. If a later
+      // transaction fails, explicitly report the committed prefix, never all-ok.
+      for(let index=0;index<pendingMembers.length;index++) {
+        const {pending,memberTimings}=pendingMembers[index];
+        try {
+          const stored=measure('completionMs',()=>require('./lib/matching/store').requestStore(pending.completion,workspace.storeOptions));
+          results.push({...comparisonSummary({...pending,compile:stored.run,comparison:stored.comparison}),
+            batchIndex:index,timings:memberTimings,diagnosticOnly:true,acceptedFingerprint:context.acceptedFingerprint,
+            inputSetId:inputs.id,inputAuthentication:provenance,nativeConcurrency:workspace.nativeConcurrency});
+          if(stored.run.status!=='compiled')process.exitCode=2;
+        } catch(error) {
+          print({batch:batchIdentity,status:'partial-completion',acknowledgedCount:results.length,indeterminateIndex:index,unattemptedIndices:pendingMembers.map((_,i)=>i).filter(i=>i>index),
+            results,error:String(error.message||error),diagnosticOnly:true,currentAcceptanceCertified:false},options);
+          throw error;
+        }
+      }
+      Object.assign(timings,workspace.guardTimings||{});
+      timings.childProcessElapsedMs=process.uptime()*1000;
+      print({batch:batchIdentity,status:'complete',results,diagnosticOnly:true,currentAcceptanceCertified:false,
+        acceptedFingerprint:context.acceptedFingerprint,inputSetId:inputs.id,inputAuthentication:provenance,timings},options);
+    };
+  });
+}
+
 function validatePrivateOptions(command, options) {
+  if (options['batch-sources'] && (command !== 'watch' || !options.inputs || !options['scratch-root'] || !options.source)) throw Error('--batch-sources requires selected private watch --source');
   if(command==='preflight'){
     if(!options.inputs||!options['scratch-root']||!options.output||Object.keys(options).some(k=>!['inputs','scratch-root','output','json'].includes(k)))throw Error('preflight requires only inputs, scratch-root, output and optional json');
     return;
@@ -865,7 +965,7 @@ function validatePrivateOptions(command, options) {
     if (!options['scratch-root'] || !['intake', 'watch', 'probe', 'history', 'best'].includes(command)
         || ['watch', 'probe'].includes(command) && !options.source) throw new Error('--inputs supports guarded intake, history, best, watch --source and probe --source');
     const allowed = new Set(['inputs', 'scratch-root', 'native-concurrency', 'json', 'include-details',
-      ...(command === 'intake' ? ['limit', 'cross-limit', 'symptom'] : ['history','best'].includes(command) ? ['limit'] : command === 'watch' ? ['source', 'cross-limit', 'symptom'] : ['source', 'passes'])]);
+      ...(command === 'intake' ? ['limit', 'cross-limit', 'symptom'] : ['history','best'].includes(command) ? ['limit'] : command === 'watch' ? ['source', 'batch-sources', 'cross-limit', 'symptom'] : ['source', 'passes'])]);
     for (const key of Object.keys(options)) if (!allowed.has(key)) throw new Error('--inputs does not support --' + key);
   }
   if (options['scratch-root'] && !PRIVATE_COMMANDS.has(command)) throw new Error('--scratch-root is unsupported for ' + command);

@@ -19,6 +19,7 @@ const ROUTINE_TESTS = [
   ['matching-knowledge', 'tests/matching_knowledge.js'],
   ['matching-store-transport', 'tests/matching_store_transport.js'],
   ['matching-private-workspace', 'tests/matching_private_workspace.js'],
+  ['matching-watch-batch', 'tests/matching_watch_batch.js'],
   ['matching-candidate-dependencies', 'tests/matching_candidate_dependencies.js'],
   ['matching-candidate-scaling', 'tests/matching_candidate_scaling.js'],
   ['matching-private-input-set', 'tests/matching_private_input_set.js'],
