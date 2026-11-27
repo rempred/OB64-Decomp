@@ -16,9 +16,9 @@ All entries are normalized US Rev 0 ROM starts. Each row is a complete wave. For
 
 ## Selection source assignments
 
-Joe paused the three previous source workers on November 25. One fresh worker owns all seven Selection functions. It uses [Workflow B](workflow-b.md#run-with-one-source-worker) on one function at a time, alternating source reconstruction with local upstream `decomp-permuter` searches and guarded checks of the generated changes. It uses two private roots, `build/matching/wb-army-a` and `build/matching/wb-army-b`, with a combined budget of four to eight concurrent compiler jobs. The same worker owns both searches. Both roots passed guarded preparation for the complete roster.
+Joe paused the three previous source workers on November 25. One fresh worker owns all seven Selection functions. It uses [Workflow B](workflow-b.md#run-with-one-source-worker) on one function at a time, choosing reconstruction, compiler analysis or a local upstream `decomp-permuter` search. The worker owns both private roots, `build/matching/wb-army-a` and `build/matching/wb-army-b`. It normally uses up to four compiler jobs combined and can use up to eight for a wider search. Both roots passed guarded preparation for the complete roster.
 
-| Targets | Starting evidence |
+| Targets | Evidence at the November 25 handoff |
 | --- | --- |
 | `00150550` | Start with the 2,828-byte candidate covering both rows and the executable 92-byte return tail. The predecessor recorded 36 differing words with seven provisional symbol bindings. |
 | `00136C38` | P2626 preserves the complete renderer. P2554 retains a complementary exact dispatch sequence. |
