@@ -20,6 +20,7 @@
 const childProcess = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const outputPaths = require('../../lib/fresh_output');
 
 const ROOT = path.resolve(__dirname, '../../..');
 const SOURCE = process.env.OB64_KMC_GCC_SOURCE
@@ -299,8 +300,31 @@ function patchLocal(text) {
 }
 
 function copyTree(from, to) {
-  fs.rmSync(to, { recursive: true, force: true });
-  fs.cpSync(from, to, { recursive: true, filter: (item) => path.basename(item) !== '.git' });
+  from = path.resolve(from); to = path.resolve(to);
+  outputPaths.disjoint(from, to);
+  if (outputPaths.inspect(to)) throw new Error(`oracle output already exists: ${to}`);
+  const entries = [];
+  function scan(directory, relative = '') {
+    const stat = outputPaths.inspect(directory);
+    if (!stat || !stat.isDirectory()) throw new Error(`not a source directory: ${directory}`);
+    for (const name of fs.readdirSync(directory)) {
+      if (name === '.git') continue; // Git metadata is neither inspected nor copied.
+      const source = path.join(directory, name), rel = path.join(relative, name);
+      const item = outputPaths.inspect(source);
+      if (item?.isDirectory()) { entries.push({ source, rel, directory: true }); scan(source, rel); }
+      else { outputPaths.regular(source); entries.push({ source, rel, directory: false }); }
+    }
+  }
+  scan(from); // Complete no-follow census before creating any destination.
+  outputPaths.directory(path.dirname(to));
+  if (outputPaths.inspect(to)) throw new Error(`oracle output already exists: ${to}`);
+  fs.mkdirSync(to);
+  for (const entry of entries) {
+    const destination = path.join(to, entry.rel);
+    outputPaths.inspect(destination);
+    if (entry.directory) { outputPaths.inspect(entry.source); fs.mkdirSync(destination); }
+    else { outputPaths.regular(entry.source); fs.copyFileSync(entry.source, destination, fs.constants.COPYFILE_EXCL); }
+  }
 }
 
 function main() {
@@ -336,4 +360,5 @@ function main() {
   console.log(exe);
 }
 
-main();
+if (require.main === module) main();
+module.exports = { copyTree, patchGlobal, patchLocal };
