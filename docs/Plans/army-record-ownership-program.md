@@ -16,7 +16,7 @@ All entries are normalized US Rev 0 ROM starts. Each row is a complete wave. For
 
 ## Selection source assignments
 
-Joe paused the three previous source workers on November 25. One fresh worker owns all seven Selection functions. It uses [Workflow B](workflow-b.md#run-with-one-source-worker) on one function at a time, choosing reconstruction, compiler analysis or a local upstream `decomp-permuter` search. The worker owns both private roots, `build/matching/wb-army-a` and `build/matching/wb-army-b`. It normally uses up to four compiler jobs combined and can use up to eight for a wider search. Both roots passed guarded preparation for the complete roster.
+Joe paused the three previous source workers on November 25. One fresh worker owns all seven Selection functions. It uses [Workflow B](workflow-b.md#run-with-one-source-worker) on one function at a time, choosing reconstruction, compiler analysis or a local upstream `decomp-permuter` search. The worker runs in `build/matching/wb-army-a`. The advisor tests independent panel and renderer hypotheses in `build/matching/wb-army-b`. Their default combined compiler budget is four jobs, with up to eight for a wider search. Both roots passed guarded preparation for the complete roster.
 
 | Targets | Evidence at the November 25 handoff |
 | --- | --- |
@@ -26,7 +26,7 @@ Joe paused the three previous source workers on November 25. One fresh worker ow
 | `001541C0`, `001587DC`, `00159474` | Guarded preparation is complete. Source reconstruction remains open. |
 | `00135EE4` | Preserve the private exact 792-byte candidate. Reconcile its screen-state type with the renderer at integration. |
 
-The previous roots retain their final source files, compiler output, reports and lessons. The new worker reads these materials in place and keeps experiments in its own roots. The integrator verifies all seven together.
+The previous roots retain their final source files, compiler output, reports and lessons. The worker and advisor read these materials in place and keep experiments in their assigned roots. The integrator verifies all seven together.
 
 ## Contributor coordination
 
