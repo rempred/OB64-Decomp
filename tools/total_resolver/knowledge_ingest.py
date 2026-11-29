@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import logging
+import os
+import subprocess
 from pathlib import Path
 import sqlite3
 from typing import Any, Mapping
@@ -47,6 +50,42 @@ from .verify import verify_session
 def knowledge_staging_products_root(knowledge_database: Path) -> Path:
     database = knowledge_database.resolve()
     return database.parent / f"{database.stem}-staging-products"
+
+
+def _prepare_staging_products_root(knowledge_database: Path) -> Path:
+    """Best-effort NTFS inheritance for generated stores, including retries."""
+    root = knowledge_staging_products_root(knowledge_database)
+    if os.name != "nt":
+        return root
+    root.mkdir(parents=True, exist_ok=True)
+    try:
+        attributes = root.lstat().st_file_attributes
+        if attributes & (0x400 | 0x800):
+            return root
+        import ctypes
+
+        system_directory = ctypes.create_unicode_buffer(32768)
+        length = ctypes.windll.kernel32.GetSystemDirectoryW(
+            system_directory, len(system_directory)
+        )
+        if not length or length >= len(system_directory):
+            raise OSError("Windows system directory is unavailable")
+        result = subprocess.run(
+            [str(Path(system_directory.value) / "compact.exe"), "/C", "/Q", str(root)],
+            capture_output=True,
+            check=False,
+            timeout=10,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        if result.returncode:
+            logging.getLogger(__name__).warning(
+                f"Staging directory compression unavailable: {root}"
+            )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        logging.getLogger(__name__).warning(
+            f"Staging directory compression unavailable for {root}: {error}"
+        )
+    return root
 
 
 def _integer(value: Any, field: str) -> int:
@@ -1012,7 +1051,7 @@ def ingest_session(
     destination = (
         product_directory.resolve()
         if product_directory is not None
-        else knowledge_staging_products_root(knowledge_database) / session_id
+        else _prepare_staging_products_root(knowledge_database) / session_id
     )
     derivation = derive_session(
         session_id,
@@ -1139,7 +1178,7 @@ def rebuild_knowledge_database(source: Path, output: Path) -> dict[str, Any]:
             output_path,
             capture.parent,
             product_directory=(
-                knowledge_staging_products_root(output_path) / str(row["session_id"])
+                _prepare_staging_products_root(output_path) / str(row["session_id"])
             ),
         )
         if (
