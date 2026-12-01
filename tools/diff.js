@@ -25,6 +25,7 @@ const {
 const {
   IMPLEMENTATION_FILES,
   compileDiffTargets,
+  compileDiffTargetsAsync,
   sha256Value,
 } = require('./lib/diff_object_cache');
 const {
@@ -35,6 +36,7 @@ const {
 const {
   ensureBaseline,
   prepareContext,
+  prepareContextAsync,
 } = require('./lib/current_workflow');
 
 function usage() {
@@ -526,16 +528,277 @@ function runDiff(argv) {
   }
 }
 
-if (require.main === module) {
+function mainAsync(argv = process.argv.slice(2)) {
+  return textContract.withObjectEvidenceMemo(() => runDiffAsync(argv));
+}
+
+async function runDiffAsync(argv) {
+  const parsed = parseArguments(argv);
+  if (parsed.command === 'help') {
+    usage();
+    return;
+  }
+
+  const profiler = parsed.profile ? createDiffProfiler() : null;
+  const measure = profiler ? profiler.measure : (_name, callback) => callback();
+  const measureAsync = profiler && typeof profiler.measureAsync === 'function'
+    ? profiler.measureAsync
+    : (_name, callback) => callback();
+  let profileFile = null;
+  let profileFinished = false;
+  let target = null;
+  let output = null;
+  let linkContext = null;
+  let scratch = null;
+  let capturedSource = null;
+  const batchSources = [], reports = [];
+  let requested = [], budget = null;
+  let retainedBatch = null;
+  let batchCaptureAttempted = false;
+  let capturedComplete = false;
+  let originalError = null;
+  if (profiler) profiler.installChildProcessObserver();
+
   try {
-    main();
+    const context = await measureAsync('prepare-context', () => prepareContextAsync(
+      prepareContextOptions(parsed.batch ? parsed.symbols : parsed.symbol, profiler),
+    ));
+    requested = measure('select-target', () => (parsed.symbols || [parsed.symbol]).map(symbol => selectTarget(context.phase8, symbol)));
+    target = requested[0];
+    const selection = batchSelection(context.phase8, requested);
+    const classificationBySymbol = new Map(context.sourcePolicy.targets.map((record) => [record.symbol, record]));
+    budget = parsed.batch ? batchBudget(selection, classificationBySymbol, requested) : null;
+    if (profiler) profileFile = profileOutputPath(ROOT, target.symbol, profiler.startedAt);
+    measure('initialize-output', () => {
+      const suffix = `${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+      const root = path.join(context.localTools.workRoot, 'diff');
+      output = path.join(root, `${target.symbol}-${suffix}`);
+      assertBuildOutputLocation(output);
+      scratch = scratchRetention.begin({ root, output, claimedSymbols: selection.claimed, producerGroups: selection.groups,
+        ...(budget ? { config: budget.config } : {}) });
+      const accounting = scratchRetention.accounting(root, scratch.config);
+      for (const warning of accounting.warnings) console.warn(warning);
+    });
+    const baseline = measure('ensure-baseline', () => ensureBaseline(context, {
+      onStep: () => { throw new Error('Diff storage admission requires an existing reusable baseline; run separately budgeted setup before retrying'); },
+    }));
+    assertBuildPathSeparation(output, baseline.phase7Output);
+
+    measure('print-start', () => console.log(`Compiling ${target.symbol}...`));
+    const runtimeOptions = {
+      powershellRuntimeRoot: context.localTools.powershellRuntimeRoot,
+      splatPython: context.localTools.splatPython,
+      splatSplit: context.localTools.splatSplit,
+      asmDifferRoot: context.localTools.asmDifferRoot,
+    };
+    const runtime = measure('verify-runtime-tools', () => verifyRuntimeTools(context.phase8.model, runtimeOptions));
+    const compilerIdentity = measure('verify-compiler', () => verifyCompiler(
+      context.phase8,
+      context.localTools.compiler,
+    ));
+    const sourcePolicy = measure('classify-target-sources', () => context.sourcePolicy);
+    if (parsed.batch) {
+      for (const [index, producer] of selection.producers.entries()) {
+        const classification = classificationBySymbol.get(producer.symbol);
+        batchSources.push(scratchRetention.captureBatchSource(scratch, ROOT, classification,
+          compilationInputBytes(classification), index, producer.compilationGroup?.members.map(m => m.symbol) || [producer.symbol]));
+      }
+    } else capturedSource = scratchRetention.captureSource(scratch, ROOT,
+      classificationBySymbol.get(target.symbol), compilationInputBytes(classificationBySymbol.get(target.symbol)));
+    const phase7 = measure('verify-phase7-input', () => verifyPhase7Input(
+      context.phase8,
+      baseline.phase7Output,
+    ));
+    scratch.check('before-copy');
+    const replacement = measure('copy-phase7-objects', () => copyPhase7Objects(
+      context.phase8,
+      phase7,
+      output,
+      runtime.tools['mips-kmc-elf-objcopy.exe'].path,
+    ));
+    scratch.check('before-compile');
+    const targetCompilation = await measureAsync('compile-diff-targets', () => compileDiffTargetsAsync({
+      phase8: context.phase8,
+      requestedTargets: requested,
+      output,
+      compiler: context.localTools.compiler,
+      assemblerPath: runtime.tools['mips-kmc-elf-as.exe'].path,
+      objcopyPath: runtime.tools['mips-kmc-elf-objcopy.exe'].path,
+      verifiedCompiler: compilerIdentity,
+      assembler: runtime.tools['mips-kmc-elf-as.exe'],
+      objcopy: runtime.tools['mips-kmc-elf-objcopy.exe'],
+      preprocessor: sourcePolicy.preprocessor,
+      classificationBySymbol,
+      profile: profiler,
+    }));
+    const { compiled } = targetCompilation;
+    const objectManifest = measure('write-object-manifest', () => writeObjectManifest(
+      output,
+      replacement.linkedObjects,
+      context.phase8,
+      replacement.replacements,
+      compiled,
+    ));
+    scratch.check('before-link');
+    measure('link-phase8', () => linkPhase8(context.phase8, output, objectManifest, runtime.tools));
+    linkContext = measure('prepare-linked-evidence', () => textContract.linkContext(
+      output, require('./lib/phase8_matching_c').loadCanonicalBaserom(context.phase8),
+    ));
+    measure('write-layout', () => writeLayout(
+      context.phase8,
+      phase7,
+      output,
+      replacement.replacements,
+      { linkContext, compiledBySymbol: compiled },
+    ));
+    for (const target of requested) {
+      const comparison = measure(parsed.batch ? 'compare-target-' + target.symbol.toLowerCase().replace(/[^a-z0-9.-]/g, '-') : 'compare-target', () => runTargetAsmDiffer(context.phase8, target, {
+        output,
+        asmDifferRoot: context.localTools.asmDifferRoot,
+        python: context.localTools.splatPython,
+        objdump: runtime.tools['mips-kmc-elf-objdump.exe'].path,
+        objcopy: runtime.tools['mips-kmc-elf-objcopy.exe'].path,
+        relocations: compiled.get(target.symbol).relocations,
+        requireExact: false,
+        linkContext,
+        canonicalBaserom: linkContext.canonicalBaserom,
+      }));
+      const targetSourcePolicy = classificationBySymbol.get(target.symbol);
+      const candidateRelocations = compiled.get(target.symbol).relocations;
+      const relocationContractMatches = target.relocationContractSource !== 'missing-diff-only'
+        && JSON.stringify(candidateRelocations) === JSON.stringify(target.expectedRelocations);
+      const report = measure('build-diff-report', () => ({
+        schemaVersion: 5,
+        symbol: target.symbol,
+        source: target.source,
+        sourceClass: targetSourcePolicy.class,
+        sourcePolicyDigest: targetSourcePolicy.digest,
+        compilationInput: targetSourcePolicy.compilationInput,
+        dependencies: targetSourcePolicy.dependencies,
+        toolchain: context.phase8.toolchain.identity,
+        objectCache: targetCompilation.cache,
+        output,
+        object: compiled.get(target.symbol),
+        ...textContract.recordsForTarget(target, output, linkContext),
+        relocationContract: {
+          source: target.relocationContractSource,
+          matches: relocationContractMatches,
+          accepted: target.relocationContractSource === 'missing-diff-only' ? null : target.expectedRelocations,
+          candidate: candidateRelocations,
+        },
+        comparison,
+      }));
+      reports.push(report);
+    }
+    measure('verify-linked-evidence-identity', () => textContract.finishLinkContext(linkContext));
+    linkContext = null;
+    measure('verify-preprocessing-identity', () => context.diffPreprocess.finish());
+    if (parsed.batch) {
+      batchCaptureAttempted = true;
+      retainedBatch = scratchRetention.captureBatchReport(scratch, batchSources, requested.map(t => t.symbol), reports, budget.reportAllowance);
+      capturedComplete = true;
+    }
+    for (const report of reports) {
+      const target = requested.find(t => t.symbol === report.symbol);
+      const comparison = report.comparison, targetSourcePolicy = classificationBySymbol.get(target.symbol);
+      const candidateRelocations = report.relocationContract.candidate, relocationContractMatches = report.relocationContract.matches;
+      const reportFile = path.join(ROOT, 'build', 'diff', `${target.symbol}.json`);
+      measure('write-diff-report', () => scratchRetention.publishLatest(path.dirname(reportFile), target.symbol,
+        retainedBatch ? { ...report, diagnosticOnly: true, batch: { manifest: retainedBatch.path, ...retainedBatch.identity, allExact: retainedBatch.manifest.allExact } } : report));
+      measure('print-summary', () => printSummary({
+        candidateRelocations,
+        comparison,
+        relocationContractMatches,
+        reportFile,
+        target,
+        targetCompilation,
+        targetSourcePolicy,
+        preprocessCache: context.diffPreprocess.stats,
+      }));
+    }
+
+    const report = reports[0], comparison = report.comparison;
+    const relocationContractMatches = report.relocationContract.matches;
+    const targetSourcePolicy = classificationBySymbol.get(target.symbol);
+    const reportFile = path.join(ROOT, 'build', 'diff', `${target.symbol}.json`);
+
+    if (profiler) {
+      const metadata = measure('profile-metadata', () => profileMetadata({
+        baseline,
+        compilerIdentity,
+        comparison,
+        context,
+        output,
+        profileFile,
+        relocationContractMatches,
+        reportFile,
+        runtime,
+        sourcePolicy,
+        target,
+        targetCompilation,
+        targetSourcePolicy,
+      }));
+      const timingReport = profiler.finish({ status: 'pass', ...metadata,
+        ...(retainedBatch ? { batch: { requested: requested.map(t => t.symbol), allExact: retainedBatch.manifest.allExact, reservation: budget } } : {}) });
+      profileFinished = true;
+      writeProfileReport(profileFile, timingReport);
+      console.log(`Timing profile .............. ${profileFile}`);
+      console.log(`Profiled wall time .......... ${seconds(timingReport.totalMs)} s`);
+      console.log(`Child-process wall time ..... ${seconds(timingReport.childProcessMs)} s`);
+    }
+    if (!parsed.batch) scratchRetention.captureReport(scratch, capturedSource, report);
+    capturedComplete = true;
+    const accounting = scratchRetention.accounting(scratch.root, scratch.config);
+    console.log(`Retained source/report bytes .. ${accounting.totals.retainedBytes} (measured records; no deletion)`);
+    for (const warning of accounting.warnings) console.warn(warning);
+    if (retainedBatch) console.log(`Batch diagnostics complete: ${reports.filter(r => r.comparison.exact).length} exact / ${reports.filter(r => !r.comparison.exact).length} nonmatching; canonical acceptance not established`);
+    return retainedBatch ? { ...retainedBatch.manifest, reports } : report;
   } catch (error) {
+    originalError = error;
+    if (parsed.batch) capturedComplete = false;
+    if (parsed.batch && scratch && batchSources.length && !batchCaptureAttempted) {
+      batchCaptureAttempted = true;
+      try { scratchRetention.captureBatchReport(scratch, batchSources, requested.map(t => t.symbol), reports, budget.reportAllowance, error); }
+      catch (captureError) { error.batchCaptureError = captureError.message; }
+    }
+    if (profiler && !profileFinished) {
+      try {
+        const timingReport = profiler.finish({
+          status: 'error',
+          target: target ? { symbol: target.symbol, source: target.source } : { requestedSymbol: parsed.symbol },
+          output,
+          error: { name: error.name, message: error.message },
+        });
+        profileFinished = true;
+        if (profileFile) {
+          writeProfileReport(profileFile, timingReport);
+          error.diffProfileFile = profileFile;
+        }
+      } catch (profileError) {
+        profiler.restoreChildProcessObserver();
+        error.diffProfileError = profileError.message;
+      }
+    }
+    throw error;
+  } finally {
+    if (scratch) {
+      try { scratch.release(capturedComplete ? 'complete' : 'failed'); }
+      catch (releaseError) {
+        if (!originalError) throw releaseError;
+        originalError.scratchReleaseError = releaseError.message;
+      }
+    }
+  }
+}
+
+if (require.main === module) {
+  Promise.resolve().then(() => mainAsync()).catch((error) => {
     console.error('Diff status ................. ERROR');
     console.error(`Diff failed: ${error.message}`);
     if (error.diffProfileFile) console.error(`Timing profile: ${error.diffProfileFile}`);
     if (error.diffProfileError) console.error(`Timing profile failed: ${error.diffProfileError}`);
     process.exitCode = 1;
-  }
+  });
 }
 
-module.exports = { comparisonLabel, main, parseArguments, prepareContextOptions, selectTarget, batchSelection, batchBudget };
+module.exports = { comparisonLabel, main, mainAsync, parseArguments, prepareContextOptions, selectTarget, batchSelection, batchBudget };

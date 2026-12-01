@@ -19,6 +19,7 @@ const {
   adjustSectionAssembly,
   auxiliaryRelocationRecords,
   compileTarget,
+  compileTargetAsync,
   relocationRecords,
   targetTextOwners,
   verifyAuxiliaryCompilerOccurrences,
@@ -34,6 +35,7 @@ const {
   verifyClassificationInputs,
 } = require('./source_policy');
 const { splitRelocatableTextSection } = require('./elf_text_split');
+const { defaultConcurrency, mapConcurrent } = require('./parallel');
 
 const CACHE_SCHEMA_VERSION = 4;
 const physicalInterface=target=>require('./logical_functions').physicalInterface(target);
@@ -72,6 +74,7 @@ const IMPLEMENTATION_FILES = Object.freeze([
   'tools/lib/prepared_link_view.js',
   'tools/lib/verification_profile.js',
   'tools/lib/scratch_retention.js',
+  'tools/lib/parallel.js',
 ]);
 const ACTIVE_CONFIGURATION_FILES = Object.freeze([
   'config/phase7/conventional-build.json',
@@ -1319,6 +1322,261 @@ function compileDiffTargets(options) {
   };
 }
 
+
+async function compileOrReuseTargetAsync(options) {
+  const {
+    phase8,
+    target,
+    classification,
+    output,
+    compiler,
+    assemblerPath,
+    objcopyPath,
+    cacheRoot = DEFAULT_CACHE_ROOT,
+    compileAsync = compileTargetAsync,
+    inspectArtifacts = inspectCompiledTargetArtifacts,
+  } = options;
+  const seal = options.cacheSeal || createCacheSeal(options);
+  const verifySeal = options.verifyCacheSeal || verifyCacheSeal;
+  const verifySource = options.verifyTargetSource || verifyTargetSourceIdentity;
+  const sealManagedByCaller = options.sealManagedByCaller === true;
+  const sealedOptions = {
+    ...options,
+    implementationIdentities: seal.implementationIdentities,
+    sourcePolicyConfigIdentity: seal.sourcePolicyConfigIdentity,
+  };
+  if (!sealManagedByCaller) verifySeal(seal);
+  verifySource(target, classification);
+  const keyMaterial = createCacheKeyMaterial(sealedOptions);
+  const cached = tryCacheEntry({
+    cacheRoot,
+    keyMaterial,
+    target,
+    classification,
+    phase8,
+    inspectArtifacts,
+  });
+  if (cached.hit) {
+    const copied = structuredClone(cached.compiled);
+    const identities = structuredClone(cached.identities);
+    const files = copyArtifactsToOutput({
+      cacheRoot,
+      entry: cached.entry,
+      target,
+      output,
+      identities,
+      captured: inspectedArtifactBytes.get(cached.compiled),
+    });
+    verifySource(target, classification);
+    if (!sealManagedByCaller) verifySeal(seal);
+    const copiedArtifacts = { output: path.resolve(output), files, identities };
+    if (options[COPIED_HIT_ARTIFACTS]) options[COPIED_HIT_ARTIFACTS].push(copiedArtifacts);
+    else verifyCopiedArtifacts(copiedArtifacts);
+    return { compiled: copied, cache: { status: 'hit', key: cached.key, reason: null } };
+  }
+
+  const freshlyCompiled = await compileAsync(
+    phase8,
+    target,
+    output,
+    compiler,
+    assemblerPath,
+    objcopyPath,
+    { enforceAcceptedContract: true, classification },
+  );
+  verifySource(target, classification);
+  const sourceFiles = outputArtifactFiles(output, target);
+  const inspected = inspectArtifacts({ phase8, target, classification, files: sourceFiles });
+  if (!sameValue(freshlyCompiled, inspected)) fail(`fresh compiler artifact metadata drift: ${target.symbol}`);
+  publishCacheEntry({
+    cacheRoot,
+    keyMaterial,
+    target,
+    classification,
+    phase8,
+    sourceFiles,
+    compiled: inspected,
+    inspectArtifacts,
+    renameEntry: options.renameEntry,
+  });
+  verifySource(target, classification);
+  if (!sealManagedByCaller) verifySeal(seal);
+  return {
+    compiled: inspected,
+    cache: {
+      status: cached.reason === 'absent' ? 'miss' : 'rebuilt',
+      key: cached.key,
+      reason: cached.reason,
+    },
+  };
+}
+
+async function compileDiffTargetsAsync(options) {
+  const {
+    phase8,
+    requestedTarget,
+    output,
+    compiler,
+    assemblerPath,
+    objcopyPath,
+    classificationBySymbol,
+    compileAsync = compileTargetAsync,
+  } = options;
+  const requestedTargets = options.requestedTargets || (requestedTarget ? [requestedTarget] : []);
+  if (!phase8 || !Array.isArray(phase8.targets) || phase8.targets.length === 0
+      || !Array.isArray(requestedTargets) || !requestedTargets.length || !classificationBySymbol || typeof classificationBySymbol.get !== 'function') {
+    fail('diff target compilation inputs are malformed');
+  }
+  const requestedSymbols = new Set(requestedTargets.map(t => t.symbol));
+  if (requestedSymbols.size !== requestedTargets.length || requestedTargets.some(t => !phase8.targets.includes(t))) fail('requested target membership drift');
+  const requestedGroups = new Set(requestedTargets.map(t => t.compilationGroup?.id).filter(Boolean));
+  const copiedHitArtifacts = [];
+  const seal = options.cacheSeal || profileMeasure(options, 'object-cache.seal-create', () => createCacheSeal(options));
+  const verifySeal = options.verifyCacheSeal || verifyCacheSeal;
+  const verifySource = options.verifyTargetSource || verifyTargetSourceIdentity;
+  profileMeasure(options, 'object-cache.seal-initial-verify', () => verifySeal(seal));
+  const sealedOptions = {
+    ...options,
+    cacheSeal: seal,
+    sealManagedByCaller: true,
+    [COPIED_HIT_ARTIFACTS]: copiedHitArtifacts,
+    implementationIdentities: seal.implementationIdentities,
+    sourcePolicyConfigIdentity: seal.sourcePolicyConfigIdentity,
+  };
+
+  const groupProducers = new Set();
+  const primaryJobs = [];
+  const secondaryGroupMembers = [];
+  let requestedCount = 0;
+
+  for (const target of phase8.targets) {
+    if (target.compilationGroup) {
+      const id = target.compilationGroup.id;
+      if (requestedSymbols.has(target.symbol)) requestedCount += 1;
+      if (groupProducers.has(id)) {
+        secondaryGroupMembers.push(target);
+      } else {
+        groupProducers.add(id);
+        const leader = phase8.targets.find(value => value.symbol === target.compilationGroup.members[0].symbol);
+        if (!leader || !leader.compilationGroup || leader.compilationGroup.id !== id) fail('missing group cache producer');
+        primaryJobs.push({ kind: requestedGroups.has(id) ? 'group-requested' : 'group-sibling', target, leader, id });
+      }
+      continue;
+    }
+    if (requestedSymbols.has(target.symbol)) {
+      requestedCount += 1;
+      primaryJobs.push({ kind: 'requested', target });
+    } else {
+      primaryJobs.push({ kind: 'sibling', target });
+    }
+  }
+
+  const jobResults = await mapConcurrent(primaryJobs, options.concurrency || defaultConcurrency(), async (job) => {
+    const target = job.target;
+    const classification = classificationBySymbol.get(target.symbol);
+    if (job.kind === 'group-requested') {
+      const producerClassification = classificationBySymbol.get(job.leader.symbol);
+      verifySource(target, classification);
+      await compileAsync(phase8, job.leader, output, compiler, assemblerPath, objcopyPath, { classification: producerClassification });
+      const memberCompiled = compilationGroups.compiledMember(target, output, classification);
+      verifySource(target, classification);
+      return {
+        symbol: target.symbol,
+        compiled: memberCompiled,
+        entry: { symbol: target.symbol, status: 'requested-fresh', key: null, reason: job.id },
+        invocations: 1,
+      };
+    }
+    if (job.kind === 'group-sibling') {
+      const producerClassification = classificationBySymbol.get(job.leader.symbol);
+      verifySource(target, classification);
+      const result = await compileOrReuseTargetAsync({ ...sealedOptions, target: job.leader, classification: producerClassification, compileAsync });
+      const memberCompiled = compilationGroups.compiledMember(target, output, classification);
+      verifySource(target, classification);
+      return {
+        symbol: target.symbol,
+        compiled: memberCompiled,
+        entry: { symbol: target.symbol, ...result.cache },
+        invocations: result.cache.status === 'hit' ? 0 : 1,
+      };
+    }
+    if (job.kind === 'requested') {
+      verifySource(target, classification);
+      const result = await compileAsync(
+        phase8,
+        target,
+        output,
+        compiler,
+        assemblerPath,
+        objcopyPath,
+        { enforceAcceptedContract: false, classification },
+      );
+      verifySource(target, classification);
+      return {
+        symbol: target.symbol,
+        compiled: result,
+        entry: { symbol: target.symbol, status: 'requested-fresh', key: null, reason: null },
+        invocations: 1,
+      };
+    }
+    const result = await compileOrReuseTargetAsync({
+      ...sealedOptions,
+      target,
+      classification,
+      compileAsync,
+    });
+    return {
+      symbol: target.symbol,
+      compiled: result.compiled,
+      entry: { symbol: target.symbol, ...result.cache },
+      invocations: result.cache.status === 'hit' ? 0 : 1,
+    };
+  });
+
+  const resultBySymbol = new Map(jobResults.map((r) => [r.symbol, r]));
+  const compiled = new Map();
+  const entries = [];
+  let compilerInvocations = 0;
+
+  for (const target of phase8.targets) {
+    const primary = resultBySymbol.get(target.symbol);
+    if (primary) {
+      compiled.set(target.symbol, primary.compiled);
+      entries.push(primary.entry);
+      compilerInvocations += primary.invocations;
+    } else {
+      const classification = classificationBySymbol.get(target.symbol);
+      compiled.set(target.symbol, compilationGroups.compiledMember(target, output, classification));
+      entries.push({ symbol: target.symbol, status: 'producer-member', key: null, reason: target.compilationGroup.id });
+    }
+  }
+
+  if (requestedCount !== requestedSymbols.size || compiled.size !== phase8.targets.length) {
+    fail('requested target compilation census drift');
+  }
+  profileMeasure(options, 'object-cache.final-source-sweep', () => {
+    for (const target of phase8.targets) verifySource(target, classificationBySymbol.get(target.symbol));
+  });
+  profileMeasure(options, 'object-cache.final-seal-verify', () => verifySeal(seal));
+  profileMeasure(options, 'object-cache.final-artifact-sweep', () => {
+    for (const record of copiedHitArtifacts) verifyCopiedArtifacts(record);
+  });
+  const count = (status) => entries.filter((entry) => entry.status === status).length;
+  return {
+    compiled,
+    cache: {
+      schemaVersion: CACHE_SCHEMA_VERSION,
+      root: path.resolve(options.cacheRoot || DEFAULT_CACHE_ROOT),
+      requestedFresh: count('requested-fresh'),
+      hits: count('hit'),
+      misses: count('miss'),
+      rebuilt: count('rebuilt'),
+      compilerInvocations,
+      entries,
+    },
+  };
+}
+
 module.exports = {
   ACTIVE_CONFIGURATION_FILES,
   CACHE_SCHEMA_VERSION,
@@ -1329,6 +1587,7 @@ module.exports = {
   cacheEntryPath,
   canonicalJson,
   compileDiffTargets,
+  compileDiffTargetsAsync,
   compileOrReuseTarget,
   createCacheSeal,
   createCacheKeyMaterial,

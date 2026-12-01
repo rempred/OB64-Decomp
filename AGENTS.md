@@ -186,12 +186,15 @@ Emphasize mismatch diagnosis and focused, hypothesis-driven iteration after the 
 this adds no per-experiment report, approval or acceptance gate.
 
 Running out of matching ideas is part of the unfinished matching assignment, not grounds for
-an indefinite hold, ownership release or worker replacement. Uncertainty about the original
-source does not change that. The same worker continues
-reconstruction and targeted evidence gathering under
+an indefinite hold, ownership release, worker replacement, or stopping to ask Joe for the next
+matching step. Uncertainty about the original source does not change that. The same worker
+autonomously steps back, simplifies, and continues reconstruction under
 [When matching ideas run out](docs/WORKFLOW.md#when-matching-ideas-run-out). Plausible source
 hypotheses grounded in available evidence may be tested without proving the exact original
-statement or explaining the complete compiler mechanism first.
+statement or explaining the complete compiler mechanism first. Escalate to Joe only for issues
+beyond ordinary matching: tooling or verification changes/defects, structural/boundary defects,
+any change that could cause previously matched C to fail, PR authorization, or program-boundary
+scope decisions.
 
 On an active worker's stop event, the Director checks its cursor and actual process state.
 If only matching difficulty caused the stop, resume that same unfinished assignment with
@@ -205,8 +208,9 @@ The Director may run independent candidate waves concurrently across families. P
 wave's full membership, coupled producers and real dependency gates; an unfinished unrelated wave
 does not block candidate work or acceptance of a complete, dependency-ready wave.
 Each private candidate worker edits only its assigned ignored scratch root and uses the supported private workbench
-commands in `docs/WORKFLOW.md`. For an explicitly enrolled [Workflow B pilot](docs/Plans/workflow-b.md),
-the Director may assign two exclusive sibling scratch roots to the same worker for variants of its one current target.
+commands in `docs/WORKFLOW.md`. Under the [unified matching workflow](docs/WORKFLOW.md),
+the Director may assign two exclusive sibling scratch roots to the same worker for variants or
+permuter searches of its one current target.
 Name both in the worker brief. Each root still permits one live command. Different private roots run candidate checks concurrently by default,
 without per-check permission or routine per-function integration pauses. Keep live canonical inputs stable
 during candidate iteration; explicitly selected immutable inputs may continue through ordinary canonical
@@ -466,7 +470,8 @@ Independently derive canonical source from the ROM and project evidence.
 ## Documentation Rules
 
 - `AGENTS.md` contains durable rules only.
-- `docs/WORKFLOW.md` contains the normal loop.
+- `docs/WORKFLOW.md` contains the unified matching worker loop.
+- `docs/INTEGRATION.md` contains Director, integration, verification, storage, and advanced-contract rules.
 - `docs/SOURCE_POLICY.md` contains source-class rules.
 - `docs/AUDIT.md` contains heavyweight structural verification.
 - The Director owns [the current queue](docs/NEXT_STEPS.md) on `main`. Keep it to actionable

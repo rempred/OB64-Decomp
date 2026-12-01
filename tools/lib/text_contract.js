@@ -17,7 +17,17 @@ let evidenceProfile = null;
 function withEvidenceProfile(profile, callback) {
   const previous = evidenceProfile;
   evidenceProfile = profile || previous;
-  try { return callback(); } finally { evidenceProfile = previous; }
+  try {
+    const result = callback();
+    if (result && typeof result.then === 'function') {
+      return result.finally(() => { evidenceProfile = previous; });
+    }
+    evidenceProfile = previous;
+    return result;
+  } catch (error) {
+    evidenceProfile = previous;
+    throw error;
+  }
 }
 function measureEvidence(name, callback) {
   return evidenceProfile ? evidenceProfile.measure(name, callback) : callback();
@@ -36,7 +46,17 @@ function freezeEvidence(value) {
 function withObjectEvidenceMemo(callback) {
   const previous = objectMemo;
   objectMemo = new Map();
-  try { return callback(); } finally { objectMemo = previous; }
+  try {
+    const result = callback();
+    if (result && typeof result.then === 'function') {
+      return result.finally(() => { objectMemo = previous; });
+    }
+    objectMemo = previous;
+    return result;
+  } catch (error) {
+    objectMemo = previous;
+    throw error;
+  }
 }
 function objectInputs(evidence) {
   const inputs = derivedInputs.get(evidence);

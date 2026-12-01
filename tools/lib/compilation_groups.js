@@ -28,8 +28,7 @@ function withProducerEvidence(callback) {
   if (producerEvidenceScope) return callback();
   const scope = { authenticated: new Map(), producer: null };
   producerEvidenceScope = scope;
-  try {
-    const result = callback();
+  function closeScope() {
     finishProducer(scope.producer);
     // Bypass the memo for the closing authentication sweep.
     producerEvidenceScope = null;
@@ -37,8 +36,21 @@ function withProducerEvidence(callback) {
       if (hash(group) !== identity) fail('group mutated during evidence scope');
       authenticate(group);
     }
+  }
+  try {
+    const result = callback();
+    if (result && typeof result.then === 'function') {
+      return result.then(
+        (value) => { closeScope(); return value; },
+        (error) => { producerEvidenceScope = null; throw error; },
+      );
+    }
+    closeScope();
     return result;
-  } finally { producerEvidenceScope = null; }
+  } catch (error) {
+    producerEvidenceScope = null;
+    throw error;
+  }
 }
 function finishProducer(producer) {
   if (!producer) return;
@@ -626,6 +638,45 @@ function compile(phase8, target, output, compiler, assembler, objcopy, options) 
   }
   return compiledMember(target, output, classification);
 }
+async function compileAsync(phase8, target, output, compiler, assembler, objcopy, options) {
+  auxiliaryMode(target.compilationGroup);
+  const { runAsync } = require('./parallel');
+  const policy = require('./source_policy'), p8 = require('./phase8_matching_c');
+  const classification = p8.validateTargetClassification(target, options.classification);
+  const key = path.resolve(output) + '\0' + target.compilationGroup.id;
+  const identity = hash({ group: target.compilationGroup, classification: classification.digest,
+    input: classification.compilationInput, compiler, assembler, objcopy });
+  if (compiledProducers.has(key)) {
+    if (compiledProducers.get(key) !== identity) fail('producer reused with changed inputs');
+  } else {
+    const sourceFile = path.join(output, target.source), compilerFile = path.join(output, assemblyPath(target));
+    const adjustedFile = path.join(output, assemblyPath(target, '.s'));
+    const rawFile = path.join(output, objectPath(target, '.assembler-object.o'));
+    const projectedFile = path.join(output, objectPath(target, '.source-object.o')), finalFile = path.join(output, objectPath(target));
+    for (const file of [sourceFile, compilerFile, adjustedFile, rawFile, projectedFile, finalFile]) {
+      if (fs.existsSync(file)) fail('producer output already exists');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+    }
+    fs.writeFileSync(sourceFile, policy.compilationInputBytes(classification), { flag: 'wx' });
+    await runAsync(compiler, [...phase8.config.compiler.compileFlags, '-o', compilerFile, target.source], { cwd: output });
+    policy.verifyClassificationInputs(classification);
+    const bytes = fs.readFileSync(compilerFile);
+    if (readonlyProducer(target.compilationGroup)) auxiliary.groupGrammar(bytes, target.compilationGroup, p8.adjustSectionAssembly);
+    else p8.adjustSectionAssembly(bytes, target.sectionName, {});
+    fs.writeFileSync(adjustedFile, bytes, { flag: 'wx' });
+    await runAsync(assembler, [...phase8.model.config.binutils.compilerAssemblerFlags, '-o', rawFile, adjustedFile], { cwd: output });
+    const projection = project(fs.readFileSync(rawFile), target.compilationGroup);
+    fs.writeFileSync(projectedFile, projection.buffer, { flag: 'wx' });
+    if (readonlyProducer(target.compilationGroup)) fs.writeFileSync(path.join(output, objectPath(target, '.text-projected.o')), projection.intermediate, { flag: 'wx' });
+    const stripFile=(target.compilationGroup.retainedLiteralReferences||mixedMode(target.compilationGroup))?path.join(output,objectPath(target,'.strip-intermediate.o')):finalFile;
+    await runAsync(objcopy, ['--remove-section=.reginfo', '--remove-section=.pdr', '--remove-section=.comment', '--remove-section=.note', projectedFile, stripFile], { cwd: output });
+    if(mixedMode(target.compilationGroup)){fs.writeFileSync(path.join(output,objectPath(target,'.mixed-projected.o')),projection.mixedIntermediate,{flag:'wx'});fs.writeFileSync(finalFile,auxiliary.correctMixedStrip(projection.buffer,fs.readFileSync(stripFile),target.compilationGroup).buffer,{flag:'wx'});}
+    if(target.compilationGroup.retainedLiteralReferences){fs.writeFileSync(path.join(output,objectPath(target,'.literal-projected.o')),projection.referenceProjected,{flag:'wx'});fs.writeFileSync(finalFile,literals.correctStrip(projection.buffer,fs.readFileSync(stripFile),literals.groupTarget(target.compilationGroup),projection.evidence).buffer,{flag:'wx'});}
+    evidence(target, output);
+    compiledProducers.set(key, identity);
+  }
+  return compiledMember(target, output, classification);
+}
 function compiledMember(target, output, classification, files = null) {
   const p7 = require('./phase7_conventional'), p8 = require('./phase8_matching_c');
   const objectEvidence = evidence(target, output, files), elf = parseElfFile(files ? files.strippedObject : path.join(output, objectPath(target)));
@@ -652,7 +703,7 @@ function compiledMember(target, output, classification, files = null) {
         ...(compilerOccurrences === null ? {} : { compilerOccurrences }) };
     }) };
 }
-Object.assign(module.exports, { memberRelocations, contract, evidence, compile, compiledMember });
+Object.assign(module.exports, { memberRelocations, contract, evidence, compile, compileAsync, compiledMember });
 
 function collapseManifest(records, phase8) {
   const result = [], seen = new Set();

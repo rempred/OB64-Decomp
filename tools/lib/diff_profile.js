@@ -94,6 +94,33 @@ function createDiffProfiler(options = {}) {
     }
   }
 
+  async function measureAsync(name, callback) {
+    if (finished) fail('cannot measure after finish');
+    if (typeof name !== 'string' || !STAGE_NAME.test(name) || typeof callback !== 'function') {
+      fail('stage measurement is malformed');
+    }
+    const parent = stageStack.length ? stageStack[stageStack.length - 1] : null;
+    const frame = { name, parent: parent ? parent.name : null, startedMs: clock(), childMs: 0 };
+    stageStack.push(frame);
+    let failed = false;
+    try {
+      return await callback();
+    } catch (error) {
+      failed = true;
+      throw error;
+    } finally {
+      const durationMs = clock() - frame.startedMs;
+      if (stageStack.pop() !== frame) fail('stage stack drift');
+      if (parent) parent.childMs += durationMs;
+      addAggregate(stages, `${frame.parent || '<root>'}\0${name}`, {
+        identity: { name, parent: frame.parent },
+        durationMs,
+        exclusiveMs: Math.max(0, durationMs - frame.childMs),
+        failed,
+      });
+    }
+  }
+
   function installChildProcessObserver() {
     if (finished || originalSpawnSync) fail('child-process observer lifecycle drift');
     originalSpawnSync = spawnModule.spawnSync;
@@ -156,6 +183,7 @@ function createDiffProfiler(options = {}) {
     finish,
     installChildProcessObserver,
     measure,
+    measureAsync,
     restoreChildProcessObserver,
   };
 }

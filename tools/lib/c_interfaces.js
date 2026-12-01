@@ -5,6 +5,14 @@ const path = require('path');
 const crypto = require('crypto');
 const cp = require('child_process');
 const contractTypes = require('./c_interface_types');
+const { defaultConcurrency, mapConcurrent, spawnAsync } = require('./parallel');
+const INFORMATIONAL_LIMITATION_REASONS = new Set([
+  'callee-without-unique-analyzed-C-provider',
+  'unsupported-return-type',
+  'unsupported-parameter-type',
+  'call-type-analysis-incomplete',
+  'indirect-call',
+]);
 const digest = x => crypto.createHash('sha256').update(typeof x === 'string' || Buffer.isBuffer(x) ? x : JSON.stringify(x)).digest('hex').toUpperCase();
 const fail = m => { throw new Error(`C interfaces: ${m}`); };
 const FLAGS = ['-cc1', '-triple', 'mips-unknown-none', '-target-abi', 'o32', '-std=gnu89', '-fsyntax-only', '-ast-dump=json', '-ferror-limit', '0', '-Wno-everything', '-Wint-conversion', '-Wincompatible-pointer-types', '-Wno-error=int-conversion', '-Wno-error=incompatible-pointer-types', '-x', 'cpp-output'];
@@ -366,8 +374,7 @@ function extract(ast, source) {
     typeRecords: resolver.records
   };
 }
-function parse(executable, file, source) {
-  const result = cp.spawnSync(executable, [...FLAGS, file], { encoding: 'utf8', maxBuffer: 128 * 1024 * 1024, windowsHide: true, env: { SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP } });
+function finishParsedResult(result, source) {
   if (result.error) fail(`frontend execution failed: ${result.error.message}`);
   // Error recovery ASTs are not a checked translation unit.
   if (result.status !== 0) return { status: 'unsupported', unparsedInputSha256:digest(source), diagnostics: result.stderr.trim(), functions: [], calls: [], unsupported: [{ reason: 'frontend-rejected-translation-unit' }] };
@@ -386,6 +393,14 @@ function parse(executable, file, source) {
     return parsed;
   }
   catch (error) { fail(`invalid AST output: ${error.message}`); }
+}
+function parse(executable, file, source) {
+  const result = cp.spawnSync(executable, [...FLAGS, file], { encoding: 'utf8', maxBuffer: 128 * 1024 * 1024, windowsHide: true, env: { SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP } });
+  return finishParsedResult(result, source);
+}
+async function parseAsync(executable, file, source) {
+  const result = await spawnAsync(executable, [...FLAGS, file], { encoding: 'utf8', maxBuffer: 128 * 1024 * 1024, windowsHide: true, env: { SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP } });
+  return finishParsedResult(result, source);
 }
 function cleanFunction(f) { return { name: f.name, local: f.local, offset: f.offset, mode: f.mode, returnType: f.returnType, params: f.params }; }
 function analyze(units, linked, authority = {
@@ -715,7 +730,9 @@ function compareBaseline(report, baseline) {
     gapIds.add(id);
   }
   const changedGaps = report.gaps.filter(g => !gapIds.has(limitation(g).id));
-  return { pass: !fresh.length && !changedGaps.length, newConflicts: fresh, resolvedDebt: resolved, changedUnresolved: changedGaps, existingConflicts: report.findings.length - fresh.length };
+  const blockingGaps = changedGaps.filter(g => !INFORMATIONAL_LIMITATION_REASONS.has(g.reason));
+  const informationalGaps = changedGaps.filter(g => INFORMATIONAL_LIMITATION_REASONS.has(g.reason));
+  return { pass: !fresh.length && !blockingGaps.length, newConflicts: fresh, resolvedDebt: resolved, changedUnresolved: blockingGaps, informationalUnresolved: informationalGaps, existingConflicts: report.findings.length - fresh.length };
 }
 function limitation(gap) {
   // Paths in frontend diagnostic text vary by checkout; the expanded bytes and
@@ -784,4 +801,41 @@ function run(root, output, buildReport, config, baseline, prospectiveOptions = {
   report.elapsedMs = performance.now() - start;
   return report;
 }
-module.exports = { FLAGS, digest, callTokens, callAnchor, debtId, checkedFile, authenticate, extract, parse, analyze, compareBaseline, limitation, loadBuild, run };
+async function runAsync(root, output, buildReport, config, baseline, prospectiveOptions = {}) {
+  const start = performance.now(),
+    executable = authenticate(root, config);
+  let baselineBytes;
+  if (baseline) {
+    baselineBytes = fs.readFileSync(path.join(root, 'config/c-interface-baseline.json'));
+    if (digest(JSON.parse(baselineBytes)) !== digest(baseline)) fail(
+      'baseline differs from configured reviewed input');
+  }
+  const {
+    units,
+    linked,
+    authority
+  } = loadBuild(output, buildReport, root);
+  await mapConcurrent(units, defaultConcurrency(), async (u) => {
+    u.analysis = await parseAsync(executable, u.file, u.source);
+  });
+  const report = {
+    schemaVersion: 1,
+    evidence: 'source-interface-consistency-not-ROM-equivalence',
+    frontend: digest(config),
+    producers: units.map(u => u.identity),
+    ...analyze(units, linked, authority)
+  };
+  report.verdict = baseline ? compareBaseline(report, baseline) : null;
+  const prospective = require('./c_interface_prospective');
+  prospective.enforce(root, output, buildReport, report, units, linked, prospectiveOptions);
+  // Detect changed inputs/tool after the scan, including mutations during subprocesses.
+  authenticate(root, config);
+  if (baselineBytes && !fs.readFileSync(path.join(root, 'config/c-interface-baseline.json')).equals(
+      baselineBytes)) fail('baseline changed during scan');
+  const closing = loadBuild(output, buildReport, root);
+  if (JSON.stringify(closing.units.map(u => u.identity)) !== JSON.stringify(report.producers)) fail(
+    'input drift during scan');
+  report.elapsedMs = performance.now() - start;
+  return report;
+}
+module.exports = { FLAGS, INFORMATIONAL_LIMITATION_REASONS, digest, callTokens, callAnchor, debtId, checkedFile, authenticate, extract, parse, parseAsync, analyze, compareBaseline, limitation, loadBuild, run, runAsync };

@@ -49,9 +49,50 @@ const {
   POLICY_CONFIG_PATH,
   SOURCE_CLASSES,
   classifyTargetSources,
+  classifyTargetSourcesAsync,
   compilationInputBytes,
   verifyClassificationInputs,
 } = require('./source_policy');
+const { defaultConcurrency, mapConcurrent, runAsync } = require('./parallel');
+const { measureAsync } = require('./verification_profile');
+
+const elfIndexCache = new WeakMap();
+function getElfIndex(elf) {
+  let index = elfIndexCache.get(elf);
+  if (index) return index;
+  const sectionsByName = new Map();
+  for (const section of elf.sections || []) {
+    if (!section) continue;
+    let list = sectionsByName.get(section.name);
+    if (!list) { list = []; sectionsByName.set(section.name, list); }
+    list.push(section);
+  }
+  const symbolsByName = new Map();
+  const symbolsBySectionIndex = new Map();
+  for (const symbol of elf.symbols || []) {
+    if (!symbol) continue;
+    let byName = symbolsByName.get(symbol.name);
+    if (!byName) { byName = []; symbolsByName.set(symbol.name, byName); }
+    byName.push(symbol);
+    let bySec = symbolsBySectionIndex.get(symbol.sectionIndex);
+    if (!bySec) { bySec = []; symbolsBySectionIndex.set(symbol.sectionIndex, bySec); }
+    bySec.push(symbol);
+  }
+  const loadHeadersByPaddr = new Map();
+  const loadHeadersByOffset = new Map();
+  for (const header of elf.programHeaders || []) {
+    if (!header || header.type !== 1) continue;
+    let byPaddr = loadHeadersByPaddr.get(header.paddr);
+    if (!byPaddr) { byPaddr = []; loadHeadersByPaddr.set(header.paddr, byPaddr); }
+    byPaddr.push(header);
+    let byOffset = loadHeadersByOffset.get(header.offset);
+    if (!byOffset) { byOffset = []; loadHeadersByOffset.set(header.offset, byOffset); }
+    byOffset.push(header);
+  }
+  index = { sectionsByName, symbolsByName, symbolsBySectionIndex, loadHeadersByPaddr, loadHeadersByOffset };
+  elfIndexCache.set(elf, index);
+  return index;
+}
 
 function parseNumber(value, label) {
   if (Number.isInteger(value)) return value;
@@ -597,8 +638,9 @@ function compareLinkedTargetBytes(target, linkedElf, canonicalBaserom) {
         ))) {
       fail('raw linked-target owner extent drift: ' + target.symbol + ' ' + owner.sectionName);
     }
+    const elfIdx = getElfIndex(linkedElf);
     const storedOwner = target.atomicText ? atomic.storageOwner(target) : owner;
-    const sections = linkedElf.sections.filter((section) => section && section.name === storedOwner.sectionName);
+    const sections = elfIdx.sectionsByName.get(storedOwner.sectionName) || [];
     if (sections.length !== 1) fail('raw linked-target section count drift: ' + target.symbol + ' ' + owner.sectionName);
     const section = sections[0];
     if (section.type !== 1
@@ -610,10 +652,11 @@ function compareLinkedTargetBytes(target, linkedElf, canonicalBaserom) {
     }
     // Overlays may share VRAM; identify the load by ROM or file position, then
     // validate every placement field below. Either identity must remain unique.
-    const targetLoads = linkedElf.programHeaders.filter((header) => header && header.type === 1 && (
-      header.paddr === storedOwner.romStartNumber
-      || header.offset === section.offset
-    ));
+    const loadSet = new Set([
+      ...(elfIdx.loadHeadersByPaddr.get(storedOwner.romStartNumber) || []),
+      ...(elfIdx.loadHeadersByOffset.get(section.offset) || []),
+    ]);
+    const targetLoads = [...loadSet];
     if (targetLoads.length !== 1) fail('raw linked-target load-header count drift: ' + target.symbol + ' ' + owner.sectionName);
     const load = targetLoads[0];
     if (load.offset !== section.offset
@@ -1903,10 +1946,13 @@ function verifyCompilerTextFunctions(elf, target, section, linked = false, nativ
       boundarySymbols.add(matches[0]);
     }
   }
-  const allFunctions = elf.symbols.filter((symbol) => (
-    sections.some(candidate => symbol.sectionIndex === candidate.index) && symbol.symbolType === 2
-      && !boundarySymbols.has(symbol)
-  ));
+  const elfIdx = getElfIndex(elf);
+  const allFunctions = [];
+  for (const candidate of sections) {
+    for (const symbol of elfIdx.symbolsBySectionIndex.get(candidate.index) || []) {
+      if (symbol.symbolType === 2 && !boundarySymbols.has(symbol)) allFunctions.push(symbol);
+    }
+  }
   const actual = target.compilerTextFunctionsExplicit || owners.length > 1
     ? allFunctions
     : allFunctions.filter((symbol) => symbol.name === target.symbol);
@@ -2371,6 +2417,332 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
   };
 }
 
+async function compileTargetAsync(phase8, target, output, compiler, assembler, objcopy, options = {}) {
+  require('./active_targets').validateRetainedAuxiliaryComposition(target);
+  if (target.compilationGroup) return compilationGroups.compileAsync(phase8, target, output, compiler, assembler, objcopy, options);
+  const enforceAcceptedContract = options.enforceAcceptedContract !== false;
+  const acceptedAuxiliarySections = target.auxiliarySections || [];
+  const classification = validateTargetClassification(target, options.classification);
+  const generatedRoot = path.join(output, 'generated', 'c');
+  const objectRoot = path.join(output, 'objects', 'c');
+  ensureDir(generatedRoot);
+  ensureDir(objectRoot);
+  const compilerAssembly = path.join(generatedRoot, target.symbol + '.compiler.s');
+  const linkedAssembly = path.join(generatedRoot, target.symbol + '.s');
+  const objectFile = path.join(objectRoot, target.symbol + '.o');
+  const proofObjectFile = path.join(objectRoot, target.symbol + '.source-object.o');
+  const assemblerObjectFile = physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || targetTextOwners(target).length > 1
+    ? path.join(objectRoot, target.symbol + '.assembler-object.o')
+    : proofObjectFile;
+  for (const file of new Set([compilerAssembly, linkedAssembly, objectFile, proofObjectFile, assemblerObjectFile])) {
+    if (fs.existsSync(file)) fail('fresh compiler output already exists: ' + target.symbol);
+  }
+  const sourceRelative = safeRelative(target.source, 'target source');
+  const compilerInputFile = resolveRelative(output, sourceRelative, 'compiler input');
+  ensureDir(path.dirname(compilerInputFile));
+  if (fs.existsSync(compilerInputFile)) fail('KMC compiler input already exists: ' + target.symbol);
+  const compilerInputBytes = compilationInputBytes(classification);
+  fs.writeFileSync(compilerInputFile, compilerInputBytes, { flag: 'wx' });
+  if (fs.statSync(compilerInputFile).size !== classification.compilationInput.bytes
+      || sha256File(compilerInputFile) !== classification.compilationInput.sha256) {
+    fail('KMC compiler input identity drift: ' + target.symbol);
+  }
+  await runAsync(compiler, [...phase8.config.compiler.compileFlags, '-o', compilerAssembly, sourceRelative], { cwd: output });
+  try {
+    verifyClassificationInputs(classification);
+  } catch (error) {
+    fail(error.message + ': ' + target.symbol);
+  }
+
+  const compilerBytes = fs.readFileSync(compilerAssembly);
+  verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target);
+  const linkedBytes = textContract.assemblerInput(compilerBytes, target, adjustSectionAssembly, {
+    allowAuxiliaryReadOnlySections: options.allowAuxiliaryReadOnlySections === true,
+    auxiliarySections: acceptedAuxiliarySections,
+    legalizeCop1BinaryInstructions: options.legalizeCop1BinaryInstructions === true,
+  });
+  fs.writeFileSync(linkedAssembly, linkedBytes);
+  await runAsync(assembler, [
+    ...phase8.model.config.binutils.compilerAssemblerFlags,
+    '-o',
+    normalizePath(path.relative(output, assemblerObjectFile)),
+    normalizePath(path.relative(output, linkedAssembly)),
+  ], { cwd: output });
+
+  let splitResult = null;
+  let literalProjection = null;
+  if (target.retainedLiteralReferences) {
+    literalProjection = literals.projectComplete(fs.readFileSync(assemblerObjectFile), target);
+    fs.writeFileSync(path.join(objectRoot, target.symbol + '.literal-projected.o'), literalProjection.referenceProjected);
+    fs.writeFileSync(proofObjectFile, literalProjection.buffer);
+    splitResult = literalProjection.splitResult || null;
+  }
+  if(physicalInterface(target)) fs.writeFileSync(proofObjectFile,projectPhysicalInterface(fs.readFileSync(assemblerObjectFile),target).buffer);
+  if (target.auxiliaryProjection) {
+    fs.writeFileSync(proofObjectFile, (target.atomicText ? atomic : auxiliaryProjection).project(fs.readFileSync(assemblerObjectFile), target).buffer);
+  }
+  if (multiOwnerPhysicalInterface(target)) {
+    const projected = projectMultiOwnerPhysicalInterface(fs.readFileSync(assemblerObjectFile), target);
+    splitResult = projected.splitResult;
+    fs.writeFileSync(proofObjectFile, projected.buffer);
+  } else if (!target.retainedLiteralReferences && !target.atomicText && targetTextOwners(target).length > 1) {
+    splitResult = splitRelocatableTextSection(
+      fs.readFileSync(assemblerObjectFile),
+      target.sectionName,
+      targetTextOwners(target).map((owner) => ({
+        sectionName: owner.sectionName,
+        bytes: owner.bytes,
+        symbol: owner.symbol,
+        symbolSize: owner.ownerIndex === 0 ? primaryCompilerFunctionBytes(target) : 0,
+      })),
+      target.compilerTextFunctions.length > 1 ? target.compilerTextFunctions : null,
+    );
+    fs.writeFileSync(proofObjectFile, splitResult.buffer);
+  }
+  const elf = parseElfFile(proofObjectFile);
+  const ownerSectionRecords = atomic.objectOwners(target).map((owner) => {
+    const sections = elf.sections.filter((section) => section.name === textContract.inputSection(target, owner.sectionName));
+    if (sections.length !== 1 || sections[0].type !== 1 || (sections[0].flags & 6) !== 6
+        || sections[0].size !== owner.bytes) {
+      fail('KMC target object section shape drift: ' + target.symbol + ' ' + owner.sectionName);
+    }
+    const bytes = Buffer.from(elfSectionBytes(elf, sections[0]));
+    return { owner, section: sections[0], bytes };
+  });
+  const textBytes = Buffer.concat(ownerSectionRecords.map((record) => record.bytes));
+  if (enforceAcceptedContract && textBytes.length !== target.bytes) {
+    fail('KMC target object logical text extent drift: ' + target.symbol);
+  }
+  const compilerTextFunctions = verifyCompilerTextFunctions(elf, target, ownerSectionRecords[0].section);
+  const primaryFunctionBytes = primaryCompilerFunctionBytes(target);
+  const symbols = elf.symbols.filter((symbol) => symbol.name === target.symbol && symbol.sectionIndex !== 0);
+  if (symbols.length !== 1 || symbols[0].value !== 0 || symbols[0].size !== primaryFunctionBytes || symbols[0].binding !== 1
+      || symbols[0].symbolType !== 2 || symbols[0].sectionIndex !== ownerSectionRecords[0].section.index
+      || (enforceAcceptedContract && primaryFunctionBytes > target.bytes)) {
+    fail('KMC target object symbol drift: ' + target.symbol);
+  }
+  for (const record of ownerSectionRecords.slice(1)) {
+    const boundarySymbols = elf.symbols.filter((symbol) => symbol.name === record.owner.symbol);
+    if (boundarySymbols.length !== 1 || boundarySymbols[0].value !== 0 || boundarySymbols[0].size !== 0
+        || boundarySymbols[0].binding !== 1 || boundarySymbols[0].symbolType !== 2
+        || boundarySymbols[0].sectionIndex !== record.section.index) {
+      fail('KMC target object continuation symbol drift: ' + target.symbol + ' ' + record.owner.symbol);
+    }
+  }
+  if (target.nativeTextTail) textContract.nativeObjectAllocationEvidence(elf);
+  for (const name of ['.data', '.bss']) {
+    const section = elf.sections.find((candidate) => candidate.name === name);
+    if (section && section.size !== 0) fail('KMC target unexpectedly owns ' + name + ' bytes: ' + target.symbol);
+  }
+  const auxiliaryRecords = [];
+  for (const auxiliary of acceptedAuxiliarySections) {
+    const sourceEvidence = verifyAuxiliarySourceObjectSection(
+      elf,
+      target,
+      auxiliary,
+      target.symbol + ' ' + auxiliary.outputSection + ' source object',
+    );
+    const bytes = sourceEvidence.selectedBytes;
+    const paddingEvidence = sourceEvidence.padding;
+    const auxiliaryRelocations = sourceEvidence.relocations;
+    const compilerOccurrences = verifyAuxiliaryCompilerOccurrences(
+      bytes,
+      auxiliaryRelocations,
+      auxiliary,
+      target.symbol + ' ' + auxiliary.outputSection + ' source object',
+    );
+    auxiliaryRecords.push({
+      compilerSection: auxiliary.compilerSection,
+      outputSection: auxiliary.outputSection,
+      bytes: bytes.length,
+      sha256: sha256Buffer(bytes),
+      alignment: sourceEvidence.section.alignment,
+      flags: sourceEvidence.section.flags,
+      relocations: auxiliaryRelocations,
+      ...paddingEvidence,
+      ...(sourceEvidence.sourceObjectPrefix === null ? {} : {
+        sourceObjectPrefix: sourceEvidence.sourceObjectPrefix,
+      }),
+      ...(compilerOccurrences === null ? {} : { compilerOccurrences }),
+      ...(auxiliary.preservedPrefix ? {
+        preservedPrefix: {
+          inputSection: auxiliary.ownerPrefixSection,
+          alignment: auxiliary.ownerPrefixAlignment,
+          bytes: auxiliary.ownerPrefixBytes,
+          sha256: auxiliary.ownerPrefixSha256,
+          romStart: auxiliary.ownerPrefixRomStartNumber,
+          romEndExclusive: auxiliary.ownerPrefixRomEndNumber,
+          vramStart: auxiliary.ownerPrefixVramStartNumber,
+          vramEndExclusive: auxiliary.ownerPrefixVramEndNumber,
+          ownerOriginalAssembly: auxiliary.ownerOriginalAssembly,
+          ownerOriginalAssemblySha256: auxiliary.ownerOriginalAssemblySha256,
+        },
+      } : {}),
+      retainedInteriorBefore: projectInterior(auxiliary),
+    });
+  }
+  const acceptedAllocSections = new Set([
+    ...atomic.objectOwners(target).map((owner) => textContract.inputSection(target, owner.sectionName)),
+    ...acceptedAuxiliarySections.map((auxiliary) => auxiliary.outputSection),
+    '.reginfo',
+  ]);
+  const unexpectedAllocSections = elf.sections.filter((section) => (
+    section.size > 0 && (section.flags & 2) !== 0 && !acceptedAllocSections.has(section.name)
+  ));
+  if (enforceAcceptedContract && unexpectedAllocSections.length > 0) {
+    fail('KMC target owns an uncontracted allocated section: ' + target.symbol + ' ' + unexpectedAllocSections[0].name);
+  }
+  const relocations = relocationRecords(elf, textContract.inputTarget(target));
+  if (enforceAcceptedContract && !sameJson(relocations, target.expectedRelocations)) {
+    fail('KMC target relocation contract drift: ' + target.symbol);
+  }
+  await runAsync(objcopy, [
+    '--remove-section=.reginfo',
+    '--remove-section=.pdr',
+    '--remove-section=.comment',
+    '--remove-section=.note',
+    normalizePath(path.relative(output, proofObjectFile)),
+    normalizePath(path.relative(output, target.retainedLiteralReferences ? path.join(objectRoot, target.symbol + '.strip-intermediate.o') : objectFile)),
+  ], { cwd: output });
+  if (target.retainedLiteralReferences) {
+    const intermediate = fs.readFileSync(path.join(objectRoot, target.symbol + '.strip-intermediate.o'));
+    fs.writeFileSync(objectFile, literals.correctStrip(fs.readFileSync(proofObjectFile), intermediate, target, literalProjection.evidence).buffer);
+  }
+  if (acceptedAuxiliarySections.some((auxiliary) => auxiliary.sourceObjectPrefix)) {
+    const selection = selectAuxiliarySourceObjectPrefixes(fs.readFileSync(objectFile), target);
+    if (selection.selections.length !== acceptedAuxiliarySections.filter((auxiliary) => (
+      auxiliary.sourceObjectPrefix
+    )).length) {
+      fail('auxiliary source-object prefix selection census drift: ' + target.symbol);
+    }
+    fs.writeFileSync(objectFile, selection.buffer);
+  }
+  const linkedObjectElf = parseElfFile(objectFile);
+  if (target.nativeTextTail) textContract.nativeObjectAllocationEvidence(linkedObjectElf, false);
+  const linkedTextBytes = Buffer.concat(atomic.objectOwners(target).map((owner) => {
+    const linkedSections = linkedObjectElf.sections.filter((section) => section.name === textContract.inputSection(target, owner.sectionName));
+    if (linkedSections.length !== 1 || linkedSections[0].size !== owner.bytes) {
+      fail('ancillary-section removal changed target owner shape: ' + target.symbol + ' ' + owner.sectionName);
+    }
+    return Buffer.from(elfSectionBytes(linkedObjectElf, linkedSections[0]));
+  }));
+  if (!linkedTextBytes.equals(textBytes)) {
+    fail('ancillary-section removal changed target bytes: ' + target.symbol);
+  }
+  const linkedPrimarySection = linkedObjectElf.sections.find((section) => section.name === textContract.inputSection(target, target.sectionName));
+  if (!sameJson(
+    verifyCompilerTextFunctions(linkedObjectElf, target, linkedPrimarySection),
+    compilerTextFunctions,
+  )) {
+    fail('ancillary-section removal changed compiler text-function evidence: ' + target.symbol);
+  }
+  for (const [ownerIndex, owner] of atomic.objectOwners(target).entries()) {
+    const linkedSection = linkedObjectElf.sections.find((section) => section.name === textContract.inputSection(target, owner.sectionName));
+    const expectedSymbol = ownerIndex === 0 ? target.symbol : owner.symbol;
+    const linkedSymbols = linkedObjectElf.symbols.filter((symbol) => symbol.name === expectedSymbol);
+    const expectedSize = ownerIndex === 0 ? primaryCompilerFunctionBytes(target) : 0;
+    if (!linkedSection || linkedSymbols.length !== 1 || linkedSymbols[0].value !== 0
+        || linkedSymbols[0].size !== expectedSize || linkedSymbols[0].binding !== 1
+        || linkedSymbols[0].symbolType !== 2 || linkedSymbols[0].sectionIndex !== linkedSection.index) {
+      fail('ancillary-section removal changed target owner symbol: ' + target.symbol + ' ' + expectedSymbol);
+    }
+  }
+  for (const auxiliary of acceptedAuxiliarySections) {
+    const sourceEvidence = verifyAuxiliarySourceObjectSection(
+      elf,
+      target,
+      auxiliary,
+      target.symbol + ' ' + auxiliary.outputSection + ' source object after ancillary removal',
+    );
+    const linkedEvidence = verifyAuxiliaryLinkedObjectSection(
+      linkedObjectElf,
+      target,
+      auxiliary,
+      target.symbol + ' ' + auxiliary.outputSection + ' final link object',
+    );
+    if (linkedEvidence.section.type !== sourceEvidence.section.type
+        || linkedEvidence.section.flags !== sourceEvidence.section.flags
+        || linkedEvidence.section.alignment !== sourceEvidence.section.alignment
+        || !linkedEvidence.bytes.equals(sourceEvidence.selectedBytes)
+        || !sameJson(linkedEvidence.relocations, sourceEvidence.relocations)) {
+      fail('ancillary-section removal changed auxiliary evidence: ' + target.symbol + ' ' + auxiliary.outputSection);
+    }
+  }
+  return {
+    ...textContract.recordsForTarget(target, output),
+    symbol: target.symbol,
+    objectRelative: compilationGroups.objectPath(target),
+    objectSha256: sha256File(objectFile),
+    proofObjectRelative: compilationGroups.objectPath(target, '.source-object.o'),
+    proofObjectSha256: sha256File(proofObjectFile),
+    assemblerObjectRelative: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || splitResult ? compilationGroups.objectPath(target, '.assembler-object.o') : null,
+    assemblerObjectSha256: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || splitResult ? sha256File(assemblerObjectFile) : null,
+    compilerAssemblyRelative: compilationGroups.assemblyPath(target),
+    compilerAssemblySha256: sha256File(compilerAssembly),
+    linkedAssemblyRelative: compilationGroups.assemblyPath(target, '.s'),
+    linkedAssemblySha256: sha256File(linkedAssembly),
+    compilationInput: {
+      path: sourceRelative,
+      bytes: compilerInputBytes.length,
+      sha256: sha256Buffer(compilerInputBytes),
+    },
+    sourceClass: classification.class,
+    sourcePolicyDigest: classification.digest,
+    compilerAssemblyRewritten: false,
+    textBytes: textBytes.length,
+    textSha256: sha256Buffer(textBytes),
+    compilerTextFunctions,
+    textOwners: ownerSectionRecords.map((record) => ({
+      sectionName: record.owner.sectionName,
+      logicalOffset: record.owner.logicalOffset,
+      bytes: record.bytes.length,
+      sha256: sha256Buffer(record.bytes),
+    })),
+    splitContract: splitResult ? {
+      sourceSection: splitResult.sourceSection,
+      sourceBytes: splitResult.sourceBytes,
+      owners: splitResult.owners,
+      relocationSections: splitResult.relocationSections,
+    } : null,
+    relocations,
+    auxiliarySections: auxiliaryRecords,
+  };
+}
+
+async function compileTargetsParallel(phase8, output, compiler, assembler, objcopy, classificationBySymbol, options = {}) {
+  const seenGroups = new Set();
+  const primaryJobs = [];
+  const secondaryMembers = [];
+  for (const target of phase8.targets) {
+    if (target.compilationGroup) {
+      if (seenGroups.has(target.compilationGroup.id)) {
+        secondaryMembers.push(target);
+        continue;
+      }
+      seenGroups.add(target.compilationGroup.id);
+    }
+    primaryJobs.push(target);
+  }
+  const primaryResults = await mapConcurrent(primaryJobs, options.concurrency || defaultConcurrency(), (target) => (
+    compileTargetAsync(phase8, target, output, compiler, assembler, objcopy, {
+      classification: classificationBySymbol.get(target.symbol),
+    })
+  ));
+  const compiled = new Map();
+  for (let i = 0; i < primaryJobs.length; i += 1) {
+    compiled.set(primaryJobs[i].symbol, primaryResults[i]);
+  }
+  for (const target of secondaryMembers) {
+    compiled.set(target.symbol, compilationGroups.compile(phase8, target, output, compiler, assembler, objcopy, {
+      classification: classificationBySymbol.get(target.symbol),
+    }));
+  }
+  // Preserve canonical phase8.targets iteration order in the returned Map.
+  const ordered = new Map();
+  for (const target of phase8.targets) ordered.set(target.symbol, compiled.get(target.symbol));
+  return ordered;
+}
+
 function fileIdentity(output, relative, label) {
   const file = resolveRelative(output, relative, label);
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) fail(label + ' is missing: ' + file);
@@ -2717,10 +3089,10 @@ function writeSourceObjectProofs(phase8, options) {
   if (!(options.compiled instanceof Map) || options.compiled.size !== phase8.targets.length) {
     fail('compiled target census is missing before source-to-object proof generation');
   }
-  const linkedElf = parseElfFile(path.join(output, 'phase8.elf'));
-  const canonicalBaserom = loadCanonicalBaserom(phase8);
+  const linkedElf = options.linkedElf || parseElfFile(path.join(output, 'phase8.elf'));
+  const canonicalBaserom = options.canonicalBaserom || loadCanonicalBaserom(phase8);
   const proofs = new Map();
-  const nativeContext = textContract.linkContext(output, canonicalBaserom, linkedElf);
+  const nativeContext = options.linkContext || textContract.linkContext(output, canonicalBaserom, linkedElf);
   for (const target of phase8.targets.filter(value => value.nativeTextTail)) {
     textContract.recordsForTarget(target, output, nativeContext);
   }
@@ -2741,7 +3113,7 @@ function writeSourceObjectProofs(phase8, options) {
     compiled.sourceObjectProofBytes = record.bytes;
     compiled.sourceObjectProofSha256 = record.sha256;
   }
-  textContract.finishLinkContext(nativeContext);
+  if (!options.linkContext) textContract.finishLinkContext(nativeContext);
   return proofs;
 }
 
@@ -2879,7 +3251,7 @@ const verifiedSourceProofs = new WeakMap();
 const verifiedOutputs = new WeakMap();
 function verifySourceObjectProofs(phase8, options) {
   const output = path.resolve(options.output);
-  const sourcePolicy = classifyTargetSources(phase8.targets, { profile: options.profile });
+  const sourcePolicy = options.sourcePolicy || classifyTargetSources(phase8.targets, { profile: options.profile });
   const classificationBySymbol = validateTargetClassifications(phase8, sourcePolicy);
   const linkedElf = options.linkedElf || parseElfFile(path.join(output, 'phase8.elf'));
   const canonicalBaserom = options.canonicalBaserom || loadCanonicalBaserom(phase8);
@@ -2888,13 +3260,21 @@ function verifySourceObjectProofs(phase8, options) {
   const representations = new Map();
   const layout = readJson(path.join(output, 'layout.json'));
   const members = compilationGroups.manifestMembers(readJson(path.join(output, 'objects/manifest.json')).linkedObjects, phase8);
+  const layoutTargetBySymbol = new Map();
+  for (const record of layout.phase8MatchingCTargets || []) {
+    if (!layoutTargetBySymbol.has(record.symbol)) layoutTargetBySymbol.set(record.symbol, record);
+  }
+  const memberBySymbol = new Map();
+  for (const record of members) {
+    if (record.ownerKind === 'matching-c-target' && !memberBySymbol.has(record.targetSymbol)) memberBySymbol.set(record.targetSymbol, record);
+  }
   for (const target of phase8.targets) {
     const classification = classificationBySymbol.get(target.symbol);
     const derive = () => deriveSourceObjectProof(phase8, target, output, classification, linkedElf, canonicalBaserom, proofLinkContext);
     const derived = options.profile ? options.profile.measure(targetStage('source-proof', target.symbol), derive) : derive();
     const representation = { textContract: derived.proof.textContract, objectEvidence: derived.proof.objectEvidence, linkEvidence: derived.proof.linkEvidence };
-    textContract.validateRecords(layout.phase8MatchingCTargets?.find(record => record.symbol === target.symbol), representation, 'layout');
-    textContract.validateRecords(members.find(record => record.targetSymbol === target.symbol && record.ownerKind === 'matching-c-target'),
+    textContract.validateRecords(layoutTargetBySymbol.get(target.symbol), representation, 'layout');
+    textContract.validateRecords(memberBySymbol.get(target.symbol),
       { textContract: representation.textContract, objectEvidence: representation.objectEvidence }, 'manifest');
     representations.set(target.symbol, { representationSha256: textContract.representationDigest(representation),
       objectRepresentationSha256: textContract.representationDigest(representation, false) });
@@ -3092,6 +3472,10 @@ function writeLayout(phase8, phase7, output, replacements, options = {}) {
   const layout = readJson(phase7.files.layout);
   const textLinkContext = options.linkContext || textContract.linkContext(output, loadCanonicalBaserom(phase8));
   preparedLink.assertContext(textLinkContext, output);
+  const layoutOwnerByIndex = new Map();
+  for (const item of layout.owners || []) {
+    if (!layoutOwnerByIndex.has(item.index)) layoutOwnerByIndex.set(item.index, item);
+  }
   const representations = new Map();
   for (const target of phase8.targets) {
     const representation = textContract.recordsForTarget(target, output, textLinkContext);
@@ -3103,7 +3487,7 @@ function writeLayout(phase8, phase7, output, replacements, options = {}) {
     representations.set(target, representation);
     const retainedAssemblySlices = targetRetainedAssemblySlices(target);
     for (const textOwner of targetTextOwners(target)) {
-      const owner = layout.owners.find((item) => item.index === textOwner.rowIndex);
+      const owner = layoutOwnerByIndex.get(textOwner.rowIndex);
       const matchingSlices = owner && Array.isArray(owner.slices)
         ? owner.slices.filter((slice) => slice.sectionName === textOwner.sectionName)
         : [];
@@ -3293,17 +3677,25 @@ function verifyPhase8Layout(phase8, layout, replacements) {
   if (!sameJson(layout.fixedOverlayNonExecutableRanges, expectedFixedOverlayNonExecutableRanges)) {
     fail('Phase 8 external fixed-overlay non-executable-range summary drift');
   }
+  const layoutTargetBySymbol = new Map();
+  for (const record of layout.phase8MatchingCTargets) {
+    if (!layoutTargetBySymbol.has(record.symbol)) layoutTargetBySymbol.set(record.symbol, record);
+  }
+  const layoutOwnerByIndex = new Map();
+  for (const owner of layout.owners) {
+    if (!layoutOwnerByIndex.has(owner.index)) layoutOwnerByIndex.set(owner.index, owner);
+  }
   for (const target of phase8.targets) {
     const textOwners = targetTextOwners(target);
     const retainedAssemblySlices = targetRetainedAssemblySlices(target);
-    const layoutTarget = layout.phase8MatchingCTargets.find((record) => record.symbol === target.symbol);
+    const layoutTarget = layoutTargetBySymbol.get(target.symbol);
     if (!layoutTarget || !Array.isArray(layoutTarget.owners)
         || layoutTarget.owners.length !== textOwners.length) {
       fail('Phase 8 external layout target owner census drift: ' + target.symbol);
     }
     for (const textOwner of textOwners) {
       const retainedForOwner = retainedAssemblySlices.filter((slice) => slice.rowIndex === textOwner.rowIndex);
-      const layoutOwner = layout.owners.find((owner) => owner.index === textOwner.rowIndex);
+      const layoutOwner = layoutOwnerByIndex.get(textOwner.rowIndex);
       const layoutTargetOwner = layoutTarget.owners.find((owner) => owner.rowIndex === textOwner.rowIndex);
       const expectedInputKind = retainedForOwner.length > 0
         ? 'mixed-matching-c-and-assembly'
@@ -4273,18 +4665,27 @@ function phase8VerificationModel(phase8) {
 function verifyPhase8Output(phase8, options) {
   return textContract.withEvidenceProfile(options.profile, () => compilationGroups.withProducerEvidence(() => verifyPhase8OutputProfiled(phase8, options)));
 }
+async function verifyPhase8OutputAsync(phase8, options) {
+  return textContract.withEvidenceProfile(options.profile, () => compilationGroups.withProducerEvidence(async () => {
+    const sourcePolicy = options.sourcePolicy || await measureAsync(options.profile, 'verify-classification', () => (
+      classifyTargetSourcesAsync(phase8.targets, { profile: options.profile })
+    ));
+    return verifyPhase8OutputProfiled(phase8, { ...options, sourcePolicy });
+  }));
+}
 // Bind the actual linked file payload to the extracted image. Hashing an image
 // alone cannot establish which ELF supplied it. Existing owner checks remain.
 function verifyElfRomBinding(model, elf, rom) {
   if (!Buffer.isBuffer(rom) || rom.length !== model.config.rom.bytes) fail('ELF/ROM image size drift');
   let end = 0;
+  const elfIdx = getElfIndex(elf);
   const slices = [...model.slices].sort((a, b) => a.romStart - b.romStart);
   if (elf.programHeaders.filter(header => header.type === 1 && header.fileSize > 0).length !== slices.length) fail('ELF/ROM unexpected load payload');
   for (const slice of slices) {
     if (slice.romStart !== end || !Number.isSafeInteger(slice.bytes) || slice.bytes <= 0) fail('ELF/ROM coverage gap or overlap');
-    const sections = elf.sections.filter(section => section.name === slice.sectionName);
-    const loads = elf.programHeaders.filter(header => header.type === 1 && header.paddr === slice.romStart
-      && header.vaddr === slice.vramStart && header.fileSize === slice.bytes && header.memorySize === slice.bytes);
+    const sections = elfIdx.sectionsByName.get(slice.sectionName) || [];
+    const loads = (elfIdx.loadHeadersByPaddr.get(slice.romStart) || []).filter(header => header.vaddr === slice.vramStart
+      && header.fileSize === slice.bytes && header.memorySize === slice.bytes);
     if (sections.length !== 1 || loads.length !== 1) fail('ELF/ROM slice mapping is ambiguous');
     const section = sections[0], load = loads[0];
     if (section.type !== 1 || section.size !== slice.bytes || section.address !== slice.vramStart
@@ -4325,7 +4726,7 @@ function verifyPhase8OutputProfiled(phase8, options) {
   const elfRomBinding = measure('verify-elf-rom-binding', () => verifyElfRomBinding(outputModel, elf, romBytes));
   const romResult = measure('verify-rom', () => verifyRom(phase8.model, romBytes));
   const sourceObjectEvidence = measure('verify-source-object-proofs', () => verifySourceObjectProofs(phase8,
-    { output, linkedElf: elf, canonicalBaserom, linkContext: textLinkContext, profile: options.profile }));
+    { output, linkedElf: elf, canonicalBaserom, linkContext: textLinkContext, profile: options.profile, sourcePolicy: options.sourcePolicy }));
   const replacements = options.replacements || new Map([...targetsByChunk(phase8).entries()].map(([chunkIndex, chunkTargets]) => [chunkIndex, {
     linkedChunkRelative: 'objects/assembly/chunk_' + String(chunkIndex).padStart(3, '0') + '.o',
     fallbackRelative: 'comparison/original/chunk_' + String(chunkIndex).padStart(3, '0') + '.o',
@@ -4413,13 +4814,14 @@ function verifyPhase8OutputProfiled(phase8, options) {
     const rawComparison = compareLinkedTargetBytes(target, elf, canonicalBaserom);
     if (!rawComparison.rawBytesExact) fail('linked target bytes differ from the accepted ROM reference: ' + target.symbol);
     const linkedText = rawComparison.linkedBytes;
+    const elfIdx = getElfIndex(elf);
     const linkedTextFunctions = verifyCompilerTextFunctions(
       elf,
       target,
-      elf.sections.find((section) => section.name === target.sectionName),
+      (elfIdx.sectionsByName.get(target.sectionName) || [])[0],
       true,
     );
-    const linkedSymbols = elf.symbols.filter((symbol) => symbol.name === target.symbol && symbol.sectionIndex !== 0);
+    const linkedSymbols = (elfIdx.symbolsByName.get(target.symbol) || []).filter((symbol) => symbol.sectionIndex !== 0);
     if (linkedSymbols.length !== 1
         || linkedSymbols[0].value !== target.vramStartNumber
         || linkedSymbols[0].size !== primaryCompilerFunctionBytes(target)
@@ -4429,7 +4831,7 @@ function verifyPhase8OutputProfiled(phase8, options) {
       fail('linked target symbol placement drift: ' + target.symbol);
     }
     for (const owner of (target.atomicText ? [] : targetTextOwners(target).slice(1))) {
-      const boundarySymbols = elf.symbols.filter((symbol) => symbol.name === owner.symbol);
+      const boundarySymbols = elfIdx.symbolsByName.get(owner.symbol) || [];
       if (boundarySymbols.length !== 1
           || boundarySymbols[0].value !== owner.vramStartNumber
           || boundarySymbols[0].size !== 0
@@ -5118,6 +5520,8 @@ module.exports = {
   compareLinkedTargetBytes,
   compareLinkedAuxiliaryBytes,
   compileTarget,
+  compileTargetAsync,
+  compileTargetsParallel,
   copyPhase7Objects,
   fail,
   linkPhase8,
@@ -5158,6 +5562,7 @@ module.exports = {
   verifyObjectManifest,
   verifyPhase7Input,
   verifyPhase8Output,
+  verifyPhase8OutputAsync,
   verifyPhase8Layout,
   verifyRuntimeTools,
   verifyTargetMapOwner,

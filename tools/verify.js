@@ -2,10 +2,10 @@
 'use strict';
 
 const { SOURCE_CLASSES } = require('./lib/source_policy');
-const { withVerificationProfile, measure } = require('./lib/verification_profile');
+const { withVerificationProfile, measureAsync } = require('./lib/verification_profile');
 const {
-  prepareContext,
-  verifyCurrent,
+  prepareContextAsync,
+  verifyCurrentAsync,
 } = require('./lib/current_workflow');
 
 function usage() {
@@ -54,14 +54,14 @@ function main(argv = process.argv.slice(2)) {
   return withVerificationProfile(args.profile, 'verify', (profile) => runVerification(args, profile));
 }
 
-function runVerification(args, profile) {
+async function runVerification(args, profile) {
   console.log('OB64 Decomp Verification');
   console.log('');
-  const context = measure(profile, 'prepare-context', () => prepareContext({ profile }));
+  const context = await measureAsync(profile, 'prepare-context', () => prepareContextAsync({ profile }));
   if (args.target && !context.phase8.targets.some((target) => target.symbol.toLowerCase() === args.target.toLowerCase())) {
     throw new Error(`target does not resolve uniquely: ${args.target}`);
   }
-  const result = verifyCurrent(context, { profile, forceFresh: args.forceFresh, onStep: (message) => console.log(`${message}...`) });
+  const result = await verifyCurrentAsync(context, { profile, forceFresh: args.forceFresh, onStep: (message) => console.log(`${message}...`) });
   printLine('Acceptance execution ', 'ONE FRESH BUILD');
   const policyInvalid = result.sourcePolicy.counts.UNKNOWN > 0 || result.sourcePolicy.counts.ASM > 0;
   const selected = selectPolicyTargets(result.sourcePolicy, args.target);
@@ -100,13 +100,11 @@ function runVerification(args, profile) {
 }
 
 if (require.main === module) {
-  try {
-    main();
-  } catch (error) {
+  Promise.resolve().then(() => main()).catch((error) => {
     console.error(`Verification failed: ${error.message}`);
     console.error('RESULT: FAIL');
     process.exitCode = 1;
-  }
+  });
 }
 
 module.exports = { main, parseArgs, pureRequirementVerdict, selectPolicyTargets };

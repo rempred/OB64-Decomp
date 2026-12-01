@@ -10,7 +10,7 @@ const {
   MULTI_OWNER_CONFIG_PATH,
   ROOT,
   assertBuildLocations,
-  compileTarget,
+  compileTargetsParallel,
   copyPhase7Objects,
   fail,
   linkPhase8,
@@ -28,19 +28,26 @@ const {
 } = require('./lib/phase8_matching_c');
 const {
   POLICY_CONFIG_PATH,
-  classifyTargetSources,
+  classifyTargetSourcesAsync,
+  readPreparedClassificationBundle,
 } = require('./lib/source_policy');
 const { parseElfFile, sha256Buffer } = require('./lib/phase7_conventional');
-const { withVerificationProfile, measure, targetStage } = require('./lib/verification_profile');
+const { withVerificationProfile, measure, measureAsync } = require('./lib/verification_profile');
 
 function usage() {
-  console.log('Usage: node tools/build_phase8_matching_c.js --output <empty-external-dir> --phase7-output <verified-phase7-dir> --compiler <accepted-cc1.exe> --splat-python <python.exe> --splat-split <split.py> --asm-differ <checkout> [--powershell-runtime-root <pinned-windows-runtime>]');
+  console.log('Usage: node tools/build_phase8_matching_c.js --output <empty-external-dir> --phase7-output <verified-phase7-dir> --compiler <accepted-cc1.exe> --splat-python <python.exe> --splat-split <split.py> --asm-differ <checkout> [--powershell-runtime-root <pinned-windows-runtime>] [--prepared-classification <json>] [--prepared-classification-sha256 <sha256>]');
 }
 
 function value(flag) {
   const index = process.argv.indexOf(flag);
   if (index < 0 || !process.argv[index + 1]) fail(`missing ${flag}`);
   return path.resolve(process.argv[index + 1]);
+}
+
+function rawValue(flag) {
+  const index = process.argv.indexOf(flag);
+  if (index < 0 || !process.argv[index + 1]) fail(`missing ${flag}`);
+  return process.argv[index + 1];
 }
 
 function parseArgs() {
@@ -56,20 +63,28 @@ function parseArgs() {
     splatPython: value('--splat-python'),
     splatSplit: value('--splat-split'),
     asmDifferRoot: value('--asm-differ'),
+    preparedClassification: process.argv.includes('--prepared-classification') ? value('--prepared-classification') : null,
+    preparedClassificationSha256: process.argv.includes('--prepared-classification-sha256') ? rawValue('--prepared-classification-sha256') : null,
   };
 }
 
-function main(profile) {
+async function main(profile) {
   const args = parseArgs();
   assertBuildLocations(args.output, args.phase7Output);
   const phase8 = measure(profile, 'build-load-model', () => loadPhase8Model());
   return textContract.withEvidenceProfile(profile, () => require('./lib/compilation_groups').withProducerEvidence(() => construct(phase8, args, profile)));
 }
-function construct(phase8, args, profile) {
+async function construct(phase8, args, profile) {
   const runtime = measure(profile, 'build-runtime', () => verifyRuntimeTools(phase8.model, args));
   const compiler = measure(profile, 'build-compiler-identity', () => verifyCompiler(phase8, args.compiler));
   const phase7 = measure(profile, 'build-baseline-authentication', () => verifyPhase7Input(phase8, args.phase7Output));
-  const sourcePolicy = measure(profile, 'build-classification', () => classifyTargetSources(phase8.targets));
+  const sourcePolicy = args.preparedClassification
+    ? measure(profile, 'build-classification', () => readPreparedClassificationBundle(
+      args.preparedClassification,
+      phase8.targets,
+      args.preparedClassificationSha256,
+    ))
+    : await measureAsync(profile, 'build-classification', () => classifyTargetSourcesAsync(phase8.targets));
   const classificationBySymbol = new Map(sourcePolicy.targets.map((record) => [record.symbol, record]));
   const replacement = measure(profile, 'build-copy-prune', () => copyPhase7Objects(
     phase8,
@@ -77,18 +92,14 @@ function construct(phase8, args, profile) {
     args.output,
     runtime.tools['mips-kmc-elf-objcopy.exe'].path,
   ));
-  const compiled = new Map();
-  for (const target of phase8.targets) {
-    compiled.set(target.symbol, measure(profile, targetStage('build-compile', target.symbol), () => compileTarget(
-      phase8,
-      target,
-      args.output,
-      args.compiler,
-      runtime.tools['mips-kmc-elf-as.exe'].path,
-      runtime.tools['mips-kmc-elf-objcopy.exe'].path,
-      { classification: classificationBySymbol.get(target.symbol) },
-    )));
-  }
+  const compiled = await measureAsync(profile, 'build-compile-parallel', () => compileTargetsParallel(
+    phase8,
+    args.output,
+    args.compiler,
+    runtime.tools['mips-kmc-elf-as.exe'].path,
+    runtime.tools['mips-kmc-elf-objcopy.exe'].path,
+    classificationBySymbol,
+  ));
   const objectManifest = measure(profile, 'build-object-manifest', () => writeObjectManifest(
     args.output,
     replacement.linkedObjects,
@@ -97,14 +108,24 @@ function construct(phase8, args, profile) {
     compiled,
   ));
   const linked = measure(profile, 'build-link-extract', () => linkPhase8(phase8, args.output, objectManifest, runtime.tools));
-  measure(profile, 'build-layout', () => writeLayout(phase8, phase7, args.output, replacement.replacements));
-  const sourceObjectProofs = measure(profile, 'build-proofs', () => writeSourceObjectProofs(phase8, {
-    output: args.output,
-    compiled,
-    sourcePolicy,
-  }));
-  const linkedElf = parseElfFile(linked.elfFile);
   const baserom = loadCanonicalBaserom(phase8);
+  const linkedElf = parseElfFile(linked.elfFile);
+  const buildLinkContext = textContract.linkContext(args.output, baserom, linkedElf);
+  const sourceObjectProofs = textContract.withObjectEvidenceMemo(() => {
+    measure(profile, 'build-layout', () => writeLayout(phase8, phase7, args.output, replacement.replacements, {
+      linkContext: buildLinkContext,
+      compiledBySymbol: compiled,
+    }));
+    return measure(profile, 'build-proofs', () => writeSourceObjectProofs(phase8, {
+      output: args.output,
+      compiled,
+      sourcePolicy,
+      linkContext: buildLinkContext,
+      linkedElf,
+      canonicalBaserom: baserom,
+    }));
+  });
+  textContract.finishLinkContext(buildLinkContext);
 
   const targetReplacements = phase8.targets.map((target) => {
     const compiledTarget = compiled.get(target.symbol);
@@ -263,5 +284,10 @@ function construct(phase8, args, profile) {
   console.log(`ROM: ${linked.romFile}`);
 }
 
-if (require.main === module) withVerificationProfile(process.argv.includes('--profile'), 'build-phase8', main);
+if (require.main === module) {
+  Promise.resolve(withVerificationProfile(process.argv.includes('--profile'), 'build-phase8', main)).catch((error) => {
+    console.error(error && error.stack ? error.stack : String(error));
+    process.exitCode = 1;
+  });
+}
 module.exports = { construct };

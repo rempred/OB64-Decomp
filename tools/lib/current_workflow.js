@@ -23,8 +23,14 @@ const {
 } = require('./phase8_matching_c');
 const {
   classifyTargetSources,
+  classifyTargetSourcesAsync,
+  includeDirectoryInventory,
+  preprocessorIdentity,
   resolvePreprocessor,
+  writePreparedClassificationBundle,
 } = require('./source_policy');
+const { measureAsync } = require('./verification_profile');
+const { mapConcurrent, spawnAsync } = require('./parallel');
 
 const STATE_ROOT = path.join(ROOT, 'build', 'current');
 const BASELINE_STATE_PATH = path.join(STATE_ROOT, 'baseline-state.json');
@@ -40,22 +46,48 @@ function executionReportSha256(execution, kind) {
   if (matches.length !== 1) throw new Error(`${kind} execution did not bind its report`);
   return matches[0][1];
 }
-function outputSeal(directory) {
-  for (let current = path.resolve(directory); ; current = path.dirname(current)) {
+function collectOutputSealEntries(directory) {
+  const resolvedRoot = path.resolve(directory);
+  for (let current = resolvedRoot; ; current = path.dirname(current)) {
     if (fs.lstatSync(current).isSymbolicLink()) throw new Error('fresh output has an aliased ancestor');
     if (path.dirname(current) === current) break;
   }
-  const files = [];
+  const realRoot = fs.realpathSync.native(resolvedRoot);
+  const entries = [];
   function visit(relative) {
-    const file = path.join(directory, relative), stat = fs.lstatSync(file);
+    const file = path.join(resolvedRoot, relative), stat = fs.lstatSync(file);
     if (stat.isSymbolicLink()) throw new Error('fresh output contains a filesystem alias');
     if (stat.isDirectory()) {
+      const realDir = fs.realpathSync.native(file);
+      const relDir = path.relative(realRoot, realDir);
+      if (relDir === '..' || relDir.startsWith(`..${path.sep}`) || path.isAbsolute(relDir)) {
+        throw new Error('fresh output resolves outside its root');
+      }
       for (const name of fs.readdirSync(file).sort()) visit(path.join(relative, name));
-    } else if (stat.isFile()) files.push(confinedArtifactIdentity(directory, relative.replace(/\\/g, '/'), 'fresh output'));
-    else throw new Error('fresh output contains a nonregular artifact');
+    } else if (stat.isFile()) {
+      const shown = canonicalArtifactPath(relative.replace(/\\/g, '/'), 'fresh output');
+      entries.push({ shown, file, size: stat.size });
+    } else throw new Error('fresh output contains a nonregular artifact');
   }
   visit('');
-  return files;
+  return entries;
+}
+function outputSeal(directory) {
+  const { sha256Buffer } = require('./phase7_conventional');
+  return collectOutputSealEntries(directory).map((entry) => {
+    const contents = fs.readFileSync(entry.file);
+    if (contents.length !== entry.size) throw new Error('fresh output changed while reading');
+    return { path: entry.shown, file: entry.file, bytes: entry.size, sha256: sha256Buffer(contents) };
+  });
+}
+async function outputSealAsync(directory) {
+  const { sha256Buffer } = require('./phase7_conventional');
+  const entries = collectOutputSealEntries(directory);
+  return mapConcurrent(entries, 32, async (entry) => {
+    const contents = await fs.promises.readFile(entry.file);
+    if (contents.length !== entry.size) throw new Error('fresh output changed while reading');
+    return { path: entry.shown, file: entry.file, bytes: entry.size, sha256: sha256Buffer(contents) };
+  });
 }
 
 function ensureDir(directory) {
@@ -741,6 +773,256 @@ function verifyFreshCompilation(context, build, options = {}) {
   return { report, reportFile };
 }
 
+
+async function runNodeAsync(script, args, label) {
+  const command = [path.join(ROOT, 'tools', script), ...args];
+  const result = await spawnAsync(process.execPath, command, {
+    cwd: ROOT,
+    encoding: 'utf8',
+    windowsHide: true,
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  if (result.status !== 0 || result.error) {
+    const detail = [result.stdout, result.stderr, result.error ? String(result.error) : ''].filter(Boolean).join('\n').trim();
+    throw new Error(`${label} failed${detail ? `:\n${detail}` : ''}`);
+  }
+  return { stdout: result.stdout, stderr: result.stderr };
+}
+
+async function prepareContextAsync(options = {}) {
+  const profile = options.profile;
+  const inputs = options.inputs;
+  const readOnly = Boolean(inputs || options.readOnly);
+  const localTools = measure(profile, 'prepare.local-tools', () => resolveLocalTools(inputs ? { inputs } : {}));
+  const baserom = measure(profile, 'prepare.baserom', () => ensureCanonicalBaserom(localTools, inputs, readOnly));
+  const phase8 = measure(profile, 'prepare.active-target-model', () => loadActiveTargetModelForContext({
+    allowMissingRelocationContracts: options.allowMissingRelocationContracts || [],
+    inputs,
+  }));
+  const model = phase8.model;
+  const baseline = measure(profile, 'prepare.baseline-fingerprint', () => baselineFingerprint(phase8, baserom));
+  if (options.contextPreprocessFactory !== undefined && (typeof options.contextPreprocessFactory !== 'function'
+      || options.diffPreprocessSymbol !== undefined || options.diffPreprocessSymbols !== undefined)) throw new Error('context preprocessing hook is invalid or conflicts with diff preprocessing');
+  const contextPreprocess = options.contextPreprocessFactory?.(phase8.targets);
+  if (options.contextPreprocessFactory && (!contextPreprocess || typeof contextPreprocess.preprocess !== 'function'
+      || typeof contextPreprocess.finish !== 'function')) throw new Error('context preprocessing hook requires preprocess and finish');
+  let diffPreprocess = null;
+  if (options.diffPreprocessSymbol !== undefined || options.diffPreprocessSymbols !== undefined) {
+    if (options.diffPreprocessSymbol !== undefined && options.diffPreprocessSymbols !== undefined) throw new Error('conflicting diff preprocessing targets');
+    const symbols = options.diffPreprocessSymbols || [options.diffPreprocessSymbol];
+    if (!Array.isArray(symbols) || !symbols.length || new Set(symbols.map(s => String(s).toLowerCase())).size !== symbols.length) throw new Error('invalid diff preprocessing targets');
+    const requested = symbols.map(symbol => {
+      const matches = phase8.targets.filter(target => target.symbol.toLowerCase() === String(symbol).toLowerCase());
+      if (matches.length !== 1) throw new Error('diff preprocessing target does not resolve uniquely');
+      return matches[0];
+    });
+    diffPreprocess = require('./diff_preprocess_cache').createDiffPreprocessCache({ requestedSources: [...new Set(requested.map(target => target.source))] });
+  }
+  const preprocessor = resolvePreprocessor(undefined, inputs);
+  const includeInventory = includeDirectoryInventory(preprocessor);
+  let sourcePolicy, current;
+  try {
+    sourcePolicy = await measureAsync(profile, 'prepare.classify-sources', () => classifyTargetSourcesAsync(phase8.targets, {
+      preprocessor,
+      profile: options.profile,
+      preprocess: contextPreprocess?.preprocess || diffPreprocess?.preprocess,
+      inputs,
+    }));
+    current = measure(profile, 'prepare.current-fingerprint', () => currentFingerprint(phase8, baseline, localTools, sourcePolicy));
+  } finally {
+    contextPreprocess?.finish();
+  }
+  return inputSet.bind({
+    baserom,
+    baselineFingerprint: baseline,
+    currentFingerprint: current,
+    includeInventory,
+    localTools,
+    model,
+    phase8,
+    sourcePolicy,
+    ...(diffPreprocess ? { diffPreprocess } : {}),
+  }, inputs);
+}
+
+function verifyFinalInputsUnchanged(context) {
+  const localTools = resolveLocalTools({});
+  const baserom = ensureCanonicalBaserom(localTools, null, true);
+  const phase8 = loadActiveTargetModelForContext({});
+  const baseline = baselineFingerprint(phase8, baserom);
+  if (baseline !== context.baselineFingerprint) {
+    throw new Error('fresh build baseline inputs changed before publication');
+  }
+  const preprocessor = resolvePreprocessor();
+  if (JSON.stringify(preprocessorIdentity(preprocessor)) !== JSON.stringify(context.sourcePolicy.preprocessor)) {
+    throw new Error('fresh build preprocessor inputs changed before publication');
+  }
+  if (context.includeInventory && JSON.stringify(includeDirectoryInventory(preprocessor)) !== JSON.stringify(context.includeInventory)) {
+    throw new Error('fresh build include tree changed before publication');
+  }
+  const checkedFiles = new Set();
+  function checkFileRecord(record, label) {
+    const key = record.path.toLowerCase();
+    if (checkedFiles.has(key)) return;
+    const file = path.join(ROOT, ...record.path.split('/'));
+    if (!fs.existsSync(file)) throw new Error(`${label} missing before publication: ${record.path}`);
+    const stat = fs.lstatSync(file);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size !== record.bytes || sha256File(file) !== record.sha256) {
+      throw new Error(`${label} changed before publication: ${record.path}`);
+    }
+    checkedFiles.add(key);
+  }
+  for (const record of context.sourcePolicy.targets) {
+    checkFileRecord({ path: record.source, bytes: record.sourceBytes, sha256: record.sourceSha256 }, 'authored source');
+    for (const dep of record.dependencies || []) checkFileRecord(dep, 'source dependency');
+  }
+  const finalCurrent = currentFingerprint(phase8, baseline, localTools, context.sourcePolicy);
+  if (finalCurrent !== context.currentFingerprint) {
+    throw new Error('fresh build inputs changed before publication');
+  }
+}
+
+async function ensureCurrentBuildAsync(context, options = {}) {
+  const onStep = options.onStep || (() => {});
+  const baseline = ensureBaseline(context, { onStep });
+  const recorded = existingState(CURRENT_STATE_PATH);
+  if (!options.forceFresh && reusableCurrentState(context, recorded) && recorded.verifiedAt) {
+    return { ...recorded, baseline, reused: true };
+  }
+  const root = retryRoot(path.join(context.localTools.workRoot, 'current', context.currentFingerprint.slice(0, 24).toLowerCase()));
+  const output = path.join(root, 'build');
+  ensureDir(root);
+  const preparedFile = path.join(root, 'prepared-classification.json');
+  const preparedBundle = writePreparedClassificationBundle(preparedFile, context.sourcePolicy);
+  onStep('Compiling and linking CURRENT');
+  let execution;
+  try {
+    execution = await runNodeAsync('build_phase8_matching_c.js', [
+      '--output', output,
+      '--phase7-output', baseline.phase7Output,
+      '--compiler', context.localTools.compiler,
+      '--prepared-classification', preparedBundle.path,
+      '--prepared-classification-sha256', preparedBundle.sha256,
+      ...runtimeArgs(context.localTools),
+      ...(options.profile ? ['--profile'] : []),
+    ], 'CURRENT build');
+  } finally {
+    try { fs.rmSync(preparedFile, { force: true }); } catch (_) { /* ignore */ }
+  }
+  const { report, identity: buildReport } = textContract.readCompactReport(output);
+  if (buildReport.sha256 !== executionReportSha256(execution, 'Construction')) throw new Error('construction report differs from executed builder result');
+  if (report.schemaVersion !== 8 || report.status !== 'constructed' || report.verification !== undefined) throw new Error('builder did not emit construction-only output');
+  const state = {
+    schemaVersion: 7,
+    status: 'constructed',
+    buildReport,
+    fingerprint: context.currentFingerprint,
+    baselineFingerprint: context.baselineFingerprint,
+    createdAt: new Date().toISOString(),
+    output,
+    report: path.join(output, 'build-report.json'),
+    rom: {
+      path: path.join(output, 'phase8.us_rev0.z64'),
+      bytes: report.outputs.rom.bytes,
+      sha256: report.outputs.rom.sha256,
+    },
+  };
+  const result = { ...state, baseline, reused: false };
+  freshBuilds.set(result, { buildReport, outputs: await outputSealAsync(output), fingerprint: context.currentFingerprint });
+  return result;
+}
+
+async function verifyCurrentAsync(context, options = {}) {
+  const interfaceReference = require('./c_interface_prospective').reference(ROOT, existingState(CURRENT_STATE_PATH));
+  const profile = options.profile;
+  const build = await measureAsync(profile, 'ensure-current', () => ensureCurrentBuildAsync(context, { ...options, forceFresh: true }));
+  const session = freshBuilds.get(build);
+  if (!session || session.fingerprint !== context.currentFingerprint) throw new Error('fresh build execution is not owned by this controller');
+  const reportFile = path.join(path.dirname(build.output), 'verification.json');
+  const onStep = options.onStep || (() => {});
+  onStep('Verifying ownership, placement, relocations, and exact bytes');
+  const verificationExecution = await measureAsync(profile, 'verify-current-output', () => runNodeAsync('verify_phase8_matching_c.js', [
+    '--output', build.output,
+    '--compiler', context.localTools.compiler,
+    ...runtimeArgs(context.localTools),
+    '--report', reportFile,
+    ...(profile ? ['--profile'] : []),
+  ], 'CURRENT verification'));
+  const verifiedReportSha256 = executionReportSha256(verificationExecution, 'Verification');
+  const receivedVerification = textContract.readCompactReport(path.dirname(reportFile), path.basename(reportFile));
+  if (receivedVerification.identity.sha256 !== verifiedReportSha256) throw new Error('verification report differs from executed verifier result');
+  const verification = receivedVerification.report;
+  const actualBuild = textContract.readCompactReport(build.output);
+  const targets = context.phase8.targets.map(target => {
+    const { replacement } = textContract.buildTargetRecords(actualBuild.report, target, context.phase8.targets.length, verification.verification);
+    let freshRepresentationSha256;
+    textContract.withSourceObjectProof(build.output, target, replacement, proof => {
+      freshRepresentationSha256 = textContract.representationDigest(proof, false);
+    });
+    return { symbol: target.symbol, source: target.source, sourceSha256: target.sourceSha256,
+      sourceClass: replacement.sourceClass, sourcePolicyDigest: replacement.sourcePolicyDigest,
+      compilationInput: replacement.compilationInput, sourceObjectProof: replacement.sourceObjectProof,
+      freshRepresentationSha256, objectSha256: replacement.cObjectSha256,
+      compilerAssemblySha256: replacement.compilerAssemblySha256, compilerAssemblyRewritten: false };
+  });
+  const freshReport = { schemaVersion: 7, status: 'pass', mode: 'single-isolated-build',
+    buildReport: actualBuild.identity, compilerSha256: context.phase8.config.compiler.executableSha256,
+    inputFingerprint: context.currentFingerprint, baselineFingerprint: context.baselineFingerprint,
+    outputSealSha256: sha256Value(session.outputs), emptyOutputAtLaunch: true,
+    linkerInputs: actualBuild.report.objects.manifest,
+    producers: new Set(context.phase8.targets.map(target => target.compilationGroup?.id || target.symbol)).size,
+    targets };
+  const freshFile = path.join(path.dirname(build.output), 'fresh-compilation.json');
+  const freshCompilation = { report: freshReport, reportFile: freshFile };
+  validateVerifiedCompanions(actualBuild.report, freshCompilation.report, verification, build.output, context.phase8);
+  if (!isDeepStrictEqual(session.buildReport, actualBuild.identity)) throw new Error('fresh construction changed before verified state');
+  onStep('Checking C interface consistency');
+  const interfaceReport = await measureAsync(profile, 'c-interface-consistency', () => require('./c_interfaces').runAsync(
+    ROOT,
+    build.output,
+    actualBuild.report,
+    readJson(path.join(ROOT, 'config/c-interface-frontend.json')),
+    readJson(path.join(ROOT, 'config/c-interface-baseline.json')),
+    { reference: interfaceReference },
+  ));
+  interfaceReport.acceptanceBinding = { inputFingerprint: context.currentFingerprint, baselineFingerprint: context.baselineFingerprint, buildReport: actualBuild.identity };
+  textContract.publishCompactReport(path.join(path.dirname(build.output), 'c-interface-report.json'), interfaceReport);
+  if (!interfaceReport.verdict.pass || !interfaceReport.verdict.readyForPublication) throw new Error('C interface consistency failed (ROM equality is reported separately); inspect c-interface-report.json');
+  const interfaceCompanion = require('./c_interface_companion');
+  const interfaceBinding = interfaceCompanion.create(build, interfaceReport, fs.readFileSync(path.join(ROOT, 'config/c-interface-frontend.json')));
+  const interfaceState = { ...build, fingerprint: context.currentFingerprint, baselineFingerprint: context.baselineFingerprint, buildReport: actualBuild.identity, ...interfaceBinding };
+  freshReport.cInterfaceEvidence = interfaceBinding;
+  interfaceCompanion.validate({ root: ROOT, state: interfaceState, fresh: freshReport });
+  measure(profile, 'final-input-seal', () => verifyFinalInputsUnchanged(context));
+  measure(profile, 'final-tool-authentication', () => verifyRuntimeTools(context.phase8.model, context.localTools));
+  if (!isDeepStrictEqual(session.outputs, await measureAsync(profile, 'final-output-seal', () => outputSealAsync(build.output)))) throw new Error('fresh output changed before verified state');
+  freshBuilds.delete(build);
+  textContract.publishCompactReport(freshFile, freshReport);
+  textContract.publishCompactReport(path.join(build.output, 'verification.json'), verification);
+  textContract.publishCompactReport(path.join(build.output, 'fresh-compilation.json'), freshReport);
+  freshCompilation.reportFile = path.join(build.output, 'fresh-compilation.json');
+  const publishedFresh = textContract.readCompactReport(build.output, 'fresh-compilation.json');
+  if (!isDeepStrictEqual(publishedFresh.report, freshReport)
+      || textContract.readCompactReport(build.output, 'verification.json').identity.sha256 !== verifiedReportSha256) throw new Error('verified companion changed before publication');
+  const sourcePolicy = measure(profile, 'source-policy-report', () => classifyActiveTargets(context.phase8, context.sourcePolicy));
+  const state = {
+    ...build,
+    schemaVersion: 7,
+    status: 'verified',
+    ...interfaceBinding,
+    buildReport: actualBuild.identity,
+    verifiedAt: new Date().toISOString(),
+    verificationReport: path.join(build.output, 'verification.json'),
+    freshCompilationReport: path.join(build.output, 'fresh-compilation.json'),
+    freshCompilationSha256: publishedFresh.identity.sha256,
+    verificationSha256: verifiedReportSha256,
+    sourcePolicyReport: SOURCE_POLICY_REPORT_PATH,
+  };
+  interfaceCompanion.validate({ root: ROOT, state, fresh: freshReport });
+  textContract.publishCompactReport(CURRENT_STATE_PATH, state);
+  return { build, freshCompilation, sourcePolicy, verification, interfaceReport };
+}
+
 function verifyCurrent(context, options = {}) {
   const interfaceReference = require('./c_interface_prospective').reference(ROOT, existingState(CURRENT_STATE_PATH));
   const profile = options.profile;
@@ -856,6 +1138,7 @@ function currentVerificationState(context) {
 module.exports = {
   executionReportSha256,
   outputSeal,
+  outputSealAsync,
   BASELINE_STATE_PATH,
   CURRENT_STATE_PATH,
   SOURCE_POLICY_REPORT_PATH,
@@ -871,7 +1154,9 @@ module.exports = {
   ensureBaseline,
   ensureCanonicalBaserom,
   ensureCurrentBuild,
+  ensureCurrentBuildAsync,
   prepareContext,
+  prepareContextAsync,
   readJson,
   reusableCurrentState,
   validateVerifiedCompanions,
@@ -879,6 +1164,7 @@ module.exports = {
   runtimeArgs,
   sha256Value,
   verifyCurrent,
+  verifyCurrentAsync,
   verifyCompilationInputArtifact,
   verifyFreshCompilation,
   writeJson,

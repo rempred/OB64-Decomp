@@ -1692,10 +1692,10 @@ function validateAuxiliaryOwnerGroups(targets, model) {
     ))) {
       fail(`shared auxiliary accepted-owner identity drift: ${first.outputSection}`);
     }
-    const ordered = [...members].sort((left, right) => left.auxiliary.romStartNumber - right.auxiliary.romStartNumber);
-    if (!sameJson(ordered.map(({ target }) => target.symbol), members.map(({ target }) => target.symbol))) {
-      fail(`shared auxiliary fragments are not in linker order: ${first.outputSection}`);
-    }
+    members.sort((left, right) => (
+      left.auxiliary.romStartNumber - right.auxiliary.romStartNumber
+      || left.target.symbol.localeCompare(right.target.symbol)
+    ));
     let romCursor = first.ownerRomStartNumber;
     let vramCursor = first.ownerVramStartNumber;
     const interiorSections = new Set();

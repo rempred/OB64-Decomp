@@ -77,6 +77,7 @@ const ROUTINE_TESTS = [
   ['matching-terminal-tail', 'tests/matching_terminal_tail.js'],
   ['matching-workbench', 'tests/matching_workbench.js'],
   ['scratch-cop1', 'tests/scratch_cop1.js'],
+  ['pipeline-ergonomics', 'tests/pipeline_ergonomics.js'],
 ];
 
 function usage() {

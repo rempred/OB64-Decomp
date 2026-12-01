@@ -12,13 +12,7 @@ function withVerificationProfile(enabled, command, callback, options = {}) {
     path.basename(profileOutputPath(options.root || ROOT, command.replace(/-/g, '_'), profile.startedAt)));
   const log = options.log || console.log;
   let failed = false;
-  profile.installChildProcessObserver();
-  try {
-    return callback(profile);
-  } catch (error) {
-    failed = true;
-    throw error;
-  } finally {
+  function finalize(failed) {
     try {
       const report = profile.finish({ command, status: failed || process.exitCode ? 'error' : 'pass' });
       writeProfileReport(file, report);
@@ -32,14 +26,36 @@ function withVerificationProfile(enabled, command, callback, options = {}) {
       profile.restoreChildProcessObserver();
     }
   }
+
+  profile.installChildProcessObserver();
+  try {
+    const result = callback(profile);
+    if (result && typeof result.then === 'function') {
+      return result.then(
+        (value) => { finalize(false); return value; },
+        (error) => { finalize(true); throw error; },
+      );
+    }
+    finalize(false);
+    return result;
+  } catch (error) {
+    finalize(true);
+    throw error;
+  }
 }
 
 function measure(profile, name, callback) {
   return profile ? profile.measure(name, callback) : callback();
 }
 
+async function measureAsync(profile, name, callback) {
+  if (!profile) return callback();
+  if (typeof profile.measureAsync === 'function') return profile.measureAsync(name, callback);
+  return callback();
+}
+
 function targetStage(prefix, symbol) {
   return `${prefix}-${symbol.toLowerCase().replace(/[^a-z0-9.-]/g, '-')}`;
 }
 
-module.exports = { withVerificationProfile, measure, targetStage };
+module.exports = { withVerificationProfile, measure, measureAsync, targetStage };

@@ -883,8 +883,16 @@ function main() {
       || sharedAuxiliaryTargets[1].auxiliarySections[0].ownerTailBytes !== 8) {
     throw new Error('shared auxiliary accepted-owner partition normalization drift');
   }
+  const reversedShared = makeSharedAuxiliaryTargets().reverse();
+  const reversedGroups = validateAuxiliaryOwnerGroups(reversedShared, active.model);
+  const reversedMembers = [...reversedGroups.values()][0];
+  if (reversedMembers[0].target.symbol !== sharedAuxiliaryTargets[0].symbol
+      || reversedMembers[1].target.symbol !== sharedAuxiliaryTargets[1].symbol
+      || reversedMembers[0].auxiliary.ownerFragmentIndex !== 0
+      || reversedMembers[1].auxiliary.ownerFragmentIndex !== 1) {
+    throw new Error('shared auxiliary fragments did not normalize to ascending ROM order');
+  }
   const rejectedSharedAuxiliaryMutations = [
-    ['linker order', (targets) => targets.reverse()],
     ['gap', (targets) => {
       targets[1].auxiliarySections[0].romStartNumber += 4;
       targets[1].auxiliarySections[0].vramStartNumber += 4;

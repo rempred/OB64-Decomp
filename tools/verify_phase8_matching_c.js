@@ -4,13 +4,13 @@
 const fs = require('fs');
 const textContract = require('./lib/text_contract');
 const path = require('path');
-const { withVerificationProfile, measure } = require('./lib/verification_profile');
+const { withVerificationProfile, measure, measureAsync } = require('./lib/verification_profile');
 const {
   fail,
   loadPhase8Model,
   validateRecordedPhase8Build,
   verifyCompiler,
-  verifyPhase8Output,
+  verifyPhase8OutputAsync,
   verifyRuntimeTools,
 } = require('./lib/phase8_matching_c');
 
@@ -32,7 +32,7 @@ function main() {
   return withVerificationProfile(process.argv.includes('--profile'), 'verify-phase8', runVerification);
 }
 
-function runVerification(profile) {
+async function runVerification(profile) {
   const options = {
     output: value('--output'),
     compiler: value('--compiler'),
@@ -45,12 +45,12 @@ function runVerification(profile) {
   const buildReportFile = path.join(options.output, 'build-report.json');
   if (!fs.existsSync(buildReportFile)) fail(`build report is missing: ${buildReportFile}`);
   const { report: buildReport, identity: buildReportIdentity } = textContract.readCompactReport(options.output);
-  const { outputSeal } = require('./lib/current_workflow');
-  const initialOutputs = measure(profile, 'verify-initial-output-seal', () => outputSeal(options.output));
+  const { outputSealAsync } = require('./lib/current_workflow');
+  const initialOutputs = await measureAsync(profile, 'verify-initial-output-seal', () => outputSealAsync(options.output));
   const phase8 = measure(profile, 'load-target-model', () => loadPhase8Model());
   const runtime = measure(profile, 'authenticate-runtime', () => verifyRuntimeTools(phase8.model, options));
   const compiler = measure(profile, 'authenticate-compiler', () => verifyCompiler(phase8, options.compiler));
-  const verification = measure(profile, 'verify-output', () => verifyPhase8Output(phase8, {
+  const verification = await measureAsync(profile, 'verify-output', () => verifyPhase8OutputAsync(phase8, {
     profile,
     output: options.output,
     asmDifferRoot: options.asmDifferRoot,
@@ -68,11 +68,14 @@ function runVerification(profile) {
     runtime,
   }));
   if (!textContract.same(textContract.readCompactReport(options.output).identity, buildReportIdentity)) fail('build report changed during verification');
-  if (!textContract.same(initialOutputs, measure(profile, 'verify-final-output-seal', () => outputSeal(options.output)))) fail('output changed during verification');
+  if (!textContract.same(initialOutputs, await measureAsync(profile, 'verify-final-output-seal', () => outputSealAsync(options.output)))) fail('output changed during verification');
   const result = { schemaVersion: 7, status: 'pass', output: '.', buildReport: buildReportIdentity, verification };
   if (reportFile) textContract.publishCompactReport(reportFile, result);
   console.log(`Verification report SHA-256: ${require('./lib/phase7_conventional').sha256Buffer(Buffer.from(JSON.stringify(result, null, 2) + '\n'))}`);
   console.log(`Phase 8 matching C verification: PASS (${verification.outputs.rom.sha256})`);
 }
 
-main();
+Promise.resolve(main()).catch((error) => {
+  console.error(error && error.stack ? error.stack : String(error));
+  process.exitCode = 1;
+});
