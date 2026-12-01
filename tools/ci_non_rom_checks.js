@@ -187,6 +187,15 @@ function checkNoTrackedBinaries() {
 function checkLiveDocLinks() {
   const mdFiles = gitFiles(LIVE_DOC_PATTERNS);
   assert.ok(mdFiles.length > 0, 'expected live markdown files to check');
+  const trackedSet = new Set(gitFiles(['.']));
+  const trackedDirs = new Set();
+  for (const file of trackedSet) {
+    let dir = path.posix.dirname(file);
+    while (dir && dir !== '.' && !trackedDirs.has(dir)) {
+      trackedDirs.add(dir);
+      dir = path.posix.dirname(dir);
+    }
+  }
   const linkRe = /\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
   const broken = [];
 
@@ -209,7 +218,10 @@ function checkLiveDocLinks() {
         decoded = filePart;
       }
       const resolved = path.resolve(dir, decoded);
-      if (!fs.existsSync(resolved)) {
+      const repoRel = path.relative(ROOT, resolved).replace(/\\/g, '/').replace(/\/+$/, '');
+      // Gitignored local build/scratch outputs do not exist in a clean CI checkout.
+      if (repoRel === 'build' || repoRel.startsWith('build/')) continue;
+      if (!trackedSet.has(repoRel) && !trackedDirs.has(repoRel)) {
         broken.push(`${rel} -> ${target}`);
       }
     }
