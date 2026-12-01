@@ -113,7 +113,7 @@ authenticated; named, nonzero or relocated content cannot be discarded. The orig
 prefix, interiors and tail remain independently conserved assembly and need not equal compiler
 padding. Without the explicit mode, the legacy source-padding/retail-tail equality rule remains.
 Discarded compiler padding is never linked and contributes no matching-C bytes. See
-[the boot-data repair](audit/2026-10-06-boot-initialized-data.md) for its acceptance status.
+the boot-data repair (`docs/audit/2026-10-06-boot-initialized-data.md`, in Git history) for its acceptance status.
 
 Retained interiors support literal original data only.
 The whole original row must have no nonempty REL/RELA sections targeting it, including relocations outside the retained interval.

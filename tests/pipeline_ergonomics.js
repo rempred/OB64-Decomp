@@ -51,16 +51,19 @@ async function main() {
   checks += 2;
 
   // 2. classifyTargetSourcesAsync matches classifyTargetSources identically
-  const preprocessor = resolvePreprocessor();
-  const sampleTargets = [
-    { symbol: 'ordinary_fixture', source: 'tests/fixtures/source-policy/ordinary.c', bytes: 4 },
-    { symbol: 'inline_fixture', source: 'tests/fixtures/source-policy/inline_asm.c', bytes: 4 },
-    { symbol: 'hidden_fixture', source: 'tests/fixtures/source-policy/hidden_macro.c', bytes: 4 },
-  ];
-  const syncClassified = classifyTargetSources(sampleTargets, { preprocessor });
-  const asyncClassified = await classifyTargetSourcesAsync(sampleTargets, { preprocessor });
-  assert.deepStrictEqual(asyncClassified, syncClassified);
-  checks += 1;
+  //    (requires local Windows MIPS64 preprocessor binary; skipped only when --non-rom is passed).
+  if (!process.argv.includes('--non-rom')) {
+    const preprocessor = resolvePreprocessor();
+    const sampleTargets = [
+      { symbol: 'ordinary_fixture', source: 'tests/fixtures/source-policy/ordinary.c', bytes: 4 },
+      { symbol: 'inline_fixture', source: 'tests/fixtures/source-policy/inline_asm.c', bytes: 4 },
+      { symbol: 'hidden_fixture', source: 'tests/fixtures/source-policy/hidden_macro.c', bytes: 4 },
+    ];
+    const syncClassified = classifyTargetSources(sampleTargets, { preprocessor });
+    const asyncClassified = await classifyTargetSourcesAsync(sampleTargets, { preprocessor });
+    assert.deepStrictEqual(asyncClassified, syncClassified);
+    checks += 1;
+  }
 
   // 3. outputSealAsync matches outputSeal identically
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ob64-seal-test-'));

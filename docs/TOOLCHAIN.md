@@ -99,7 +99,7 @@ operands depending on filename/comment length. The host/runtime patch uses `memm
 site. Hazard detection, inserted NOPs, input instructions and production flags remain unchanged.
 The regression covers filename/comment offsets, LF/CRLF, single/double multiplies, exact encodings
 and relocations, and malformed registers. See the
-[recovery note](Plans/task-logs/astra-gnu-as-input-recovery-20260930.md) for acceptance evidence.
+the recovery note (`docs/Plans/task-logs/astra-gnu-as-input-recovery-20260930.md`, in Git history) for acceptance evidence.
 
 The concluded `tools/matching_studies/allocator_source_probe.js` experiment remains bound to its
 historical pre-fix assembler and retained artifacts. It is not a production or routine-test entry

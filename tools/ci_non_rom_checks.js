@@ -1,0 +1,246 @@
+#!/usr/bin/env node
+'use strict';
+
+const assert = require('assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+
+const INFORMATIONAL_LIMITATION_REASONS = new Set([
+  'callee-without-unique-analyzed-C-provider',
+  'unsupported-return-type',
+  'unsupported-parameter-type',
+  'call-type-analysis-incomplete',
+  'indirect-call',
+]);
+
+const LIVE_DOC_PATTERNS = [
+  'README.md',
+  'AGENTS.md',
+  'CONTRIBUTING.md',
+  'config/README.md',
+  'docs/AUDIT.md',
+  'docs/NEXT_STEPS.md',
+  'docs/SOURCE_POLICY.md',
+  'docs/TOOLCHAIN.md',
+  'docs/WORKFLOW.md',
+  'docs/Plans/army-record-ownership-program.md',
+  'docs/Plans/editor-function-families-20261120.md',
+  'docs/Plans/cursors/*.md',
+  'docs/subsystems/*.md',
+  'tools/total_resolver/AGENTS.md',
+];
+
+function gitFiles(patterns) {
+  const out = execFileSync('git', ['ls-files', '--', ...patterns], { cwd: ROOT, encoding: 'utf8' });
+  return out.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).sort();
+}
+
+function parseTrackedJson(relativePath) {
+  const fullPath = path.join(ROOT, relativePath);
+  const bytes = fs.readFileSync(fullPath);
+  const text = bytes.toString('utf8');
+  assert.ok(Buffer.from(text, 'utf8').equals(bytes), `${relativePath}: must be valid UTF-8`);
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${relativePath}: invalid JSON (${error.message})`);
+  }
+}
+
+function checkConfigJsonAndSorting() {
+  const jsonFiles = gitFiles(['config/*.json', 'config/**/*.json']);
+  assert.ok(jsonFiles.length > 0, 'expected tracked JSON files under config/');
+  const parsed = new Map();
+  for (const rel of jsonFiles) {
+    parsed.set(rel, parseTrackedJson(rel));
+  }
+
+  // matching-c-compilation-groups.json: collect valid group IDs first for cross-checking
+  const groupsDoc = parsed.get('config/matching-c-compilation-groups.json');
+  assert.ok(groupsDoc && Array.isArray(groupsDoc.groups),
+    'config/matching-c-compilation-groups.json: missing groups array');
+  const seenGroups = new Set();
+  for (const group of groupsDoc.groups) {
+    assert.ok(group.id && !seenGroups.has(group.id), `matching-c-compilation-groups: invalid/duplicate id ${group.id}`);
+    seenGroups.add(group.id);
+    assert.ok(group.source && fs.existsSync(path.join(ROOT, group.source)),
+      `matching-c-compilation-groups: missing source ${group.source}`);
+    assert.ok(Array.isArray(group.members) && group.members.length > 0,
+      `matching-c-compilation-groups: empty members in ${group.id}`);
+  }
+
+  // matching-c-targets.json: unique symbols and existing source file or valid compilationGroup
+  const targetsDoc = parsed.get('config/matching-c-targets.json');
+  assert.ok(targetsDoc && Array.isArray(targetsDoc.targets) && targetsDoc.targets.length > 0,
+    'config/matching-c-targets.json: missing targets array');
+  const seenSymbols = new Set();
+  for (const entry of targetsDoc.targets) {
+    assert.ok(typeof entry.symbol === 'string' && entry.symbol.length > 0, 'matching-c-targets: empty symbol');
+    assert.ok(!seenSymbols.has(entry.symbol), `matching-c-targets: duplicate symbol ${entry.symbol}`);
+    seenSymbols.add(entry.symbol);
+
+    if (entry.compilationGroup) {
+      assert.ok(seenGroups.has(entry.compilationGroup),
+        `matching-c-targets: unknown compilationGroup ${entry.compilationGroup} for ${entry.symbol}`);
+    } else {
+      assert.ok(typeof entry.source === 'string' && fs.existsSync(path.join(ROOT, entry.source)),
+        `matching-c-targets: missing source ${entry.source} for ${entry.symbol}`);
+    }
+  }
+
+  for (const group of groupsDoc.groups) {
+    for (const member of group.members) {
+      assert.ok(seenSymbols.has(member.symbol),
+        `matching-c-compilation-groups: member ${member.symbol} (${group.id}) missing from matching-c-targets.json`);
+    }
+  }
+
+  // matching-c-linkage.json: valid symbols/targets maps
+  const linkageDoc = parsed.get('config/matching-c-linkage.json');
+  assert.ok(linkageDoc && linkageDoc.symbols && typeof linkageDoc.symbols === 'object',
+    'config/matching-c-linkage.json: missing symbols map');
+  assert.ok(linkageDoc.targets && typeof linkageDoc.targets === 'object',
+    'config/matching-c-linkage.json: missing targets map');
+
+  // matching-c-multi-owner.json: unique symbols, valid contiguous ownerRows & spans
+  const multiOwnerDoc = parsed.get('config/matching-c-multi-owner.json');
+  assert.ok(multiOwnerDoc && Array.isArray(multiOwnerDoc.targets),
+    'config/matching-c-multi-owner.json: missing targets array');
+  const seenMultiOwner = new Set();
+  for (const union of multiOwnerDoc.targets) {
+    assert.ok(union.symbol && !seenMultiOwner.has(union.symbol),
+      `matching-c-multi-owner: invalid/duplicate symbol ${union.symbol}`);
+    seenMultiOwner.add(union.symbol);
+    assert.ok(Array.isArray(union.ownerRows) && union.ownerRows.length >= 2,
+      `matching-c-multi-owner: ${union.symbol} must span at least 2 ownerRows`);
+    assert.ok(typeof union.expectedTextSha256 === 'string' && /^[A-F0-9]{64}$/.test(union.expectedTextSha256),
+      `matching-c-multi-owner: invalid expectedTextSha256 for ${union.symbol}`);
+    for (let i = 1; i < union.ownerRows.length; i += 1) {
+      assert.strictEqual(union.ownerRows[i], union.ownerRows[i - 1] + 1,
+        `matching-c-multi-owner: non-contiguous ownerRows for ${union.symbol}`);
+    }
+    const romStart = parseInt(union.romStart, 16);
+    const romEnd = parseInt(union.romEndExclusive, 16);
+    const vramStart = parseInt(union.vramStart, 16);
+    const vramEnd = parseInt(union.vramEndExclusive, 16);
+    assert.ok(Number.isFinite(romStart) && Number.isFinite(romEnd) && romEnd > romStart,
+      `matching-c-multi-owner: invalid ROM span for ${union.symbol}`);
+    assert.ok(Number.isFinite(vramStart) && Number.isFinite(vramEnd) && vramEnd > vramStart,
+      `matching-c-multi-owner: invalid VRAM span for ${union.symbol}`);
+    assert.strictEqual(romEnd - romStart, vramEnd - vramStart,
+      `matching-c-multi-owner: ROM/VRAM span mismatch for ${union.symbol}`);
+  }
+
+  // phase7/conventional-build.json: row indices and ROM spans strictly ordered
+  const convBuild = parsed.get('config/phase7/conventional-build.json');
+  if (convBuild && Array.isArray(convBuild.rows)) {
+    let prevRom = -1;
+    for (let i = 0; i < convBuild.rows.length; i += 1) {
+      const row = convBuild.rows[i];
+      assert.strictEqual(row.index, i, `conventional-build.json: row index mismatch at ${i}`);
+      const rom = typeof row.romStart === 'string' ? parseInt(row.romStart, 16) : row.romStart;
+      if (Number.isFinite(rom)) {
+        assert.ok(rom >= prevRom, `conventional-build.json: out-of-order romStart at row ${i}`);
+        prevRom = rom;
+      }
+    }
+  }
+
+  // c-interface-exceptions.json: permanent empty exception list
+  const exceptionsDoc = parsed.get('config/c-interface-exceptions.json');
+  assert.strictEqual(exceptionsDoc.phase, 'permanent',
+    'config/c-interface-exceptions.json: phase must remain permanent');
+  assert.ok(Array.isArray(exceptionsDoc.exceptions) && exceptionsDoc.exceptions.length === 0,
+    'config/c-interface-exceptions.json: exceptions list must remain empty');
+
+  // c-interface-baseline.json: strict structure, zero findings, no informational bloat
+  const baselineDoc = parsed.get('config/c-interface-baseline.json');
+  assert.strictEqual(baselineDoc.schemaVersion, 1, 'config/c-interface-baseline.json: expected schemaVersion 1');
+  assert.strictEqual(baselineDoc.purpose, 'reviewed-existing-interface-debt',
+    'config/c-interface-baseline.json: unexpected purpose');
+  assert.ok(Array.isArray(baselineDoc.findings) && baselineDoc.findings.length === 0,
+    'config/c-interface-baseline.json: findings must remain empty');
+  assert.ok(Array.isArray(baselineDoc.producers) && Array.isArray(baselineDoc.limitations),
+    'config/c-interface-baseline.json: missing producers or limitations');
+  const seenProducers = new Set();
+  for (const prod of baselineDoc.producers) {
+    assert.ok(prod.source && !seenProducers.has(prod.source),
+      `config/c-interface-baseline.json: invalid/duplicate producer ${prod.source}`);
+    seenProducers.add(prod.source);
+  }
+  const informational = baselineDoc.limitations.filter((lim) => INFORMATIONAL_LIMITATION_REASONS.has(lim.reason));
+  assert.strictEqual(informational.length, 0,
+    `config/c-interface-baseline.json: found ${informational.length} retired informational limitation entries`);
+
+  return { jsonCount: jsonFiles.length, targetCount: targetsDoc.targets.length };
+}
+
+function checkNoTrackedBinaries() {
+  const forbidden = gitFiles(['*.z64', '*.n64', '*.v64', '*.o', '*.elf']);
+  assert.strictEqual(forbidden.length, 0,
+    `Forbidden binary artifact(s) tracked in git: ${forbidden.join(', ')}`);
+}
+
+function checkLiveDocLinks() {
+  const mdFiles = gitFiles(LIVE_DOC_PATTERNS);
+  assert.ok(mdFiles.length > 0, 'expected live markdown files to check');
+  const linkRe = /\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+  const broken = [];
+
+  for (const rel of mdFiles) {
+    const full = path.join(ROOT, rel);
+    const dir = path.dirname(full);
+    const text = fs.readFileSync(full, 'utf8');
+    // Ignore fenced code blocks and inline code spans
+    const stripped = text.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]+`/g, '');
+    let match;
+    while ((match = linkRe.exec(stripped)) !== null) {
+      const target = match[2];
+      if (/^(?:https?:|mailto:|file:|codex:|#)/.test(target)) continue;
+      const [filePart] = target.split('#');
+      if (!filePart) continue;
+      let decoded;
+      try {
+        decoded = decodeURIComponent(filePart);
+      } catch {
+        decoded = filePart;
+      }
+      const resolved = path.resolve(dir, decoded);
+      if (!fs.existsSync(resolved)) {
+        broken.push(`${rel} -> ${target}`);
+      }
+    }
+  }
+
+  assert.strictEqual(broken.length, 0,
+    `Broken relative markdown links in live docs:\n  ${broken.join('\n  ')}`);
+  return { docCount: mdFiles.length };
+}
+
+function main() {
+  const configResult = checkConfigJsonAndSorting();
+  checkNoTrackedBinaries();
+  const docResult = checkLiveDocLinks();
+  console.log(JSON.stringify({
+    status: 'pass',
+    configJsonFiles: configResult.jsonCount,
+    matchingTargets: configResult.targetCount,
+    liveDocsChecked: docResult.docCount,
+    trackedForbiddenBinaries: 0,
+    brokenLiveDocLinks: 0,
+  }));
+}
+
+if (require.main === module) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error && error.message ? error.message : String(error));
+    process.exitCode = 1;
+  }
+}
+
+module.exports = { checkConfigJsonAndSorting, checkNoTrackedBinaries, checkLiveDocLinks, main };

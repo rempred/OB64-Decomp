@@ -1,0 +1,34 @@
+name: Non-ROM CI Guardrails
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  non-rom-checks:
+    name: Non-ROM repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Live cursor budget
+        run: node tests/cursor_budget.js
+
+      - name: Source checkout invariants
+        run: node tests/source_checkout.js
+
+      - name: Pipeline ergonomics (non-ROM unit checks)
+        run: node tests/pipeline_ergonomics.js --non-rom
+
+      - name: Config JSON validity, sorting, binary hygiene, and live doc links
+        run: node tools/ci_non_rom_checks.js

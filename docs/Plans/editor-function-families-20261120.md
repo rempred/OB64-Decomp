@@ -13,7 +13,7 @@ These are the Editor Director’s six requested families for US Rev 0. **The OB6
 
 Use `node tools/match.js rank --priorities-only --limit 100` to see ranked symbols, including assigned work. The table gives the Editor’s preferred order. The ranker also considers callers and matchability. Sizes here are compiled retail bytes.
 
-**Sound command `0x6F`.** The accepted dispatcher and wrapper now carry both context selection and signed 32-bit gain through to the chosen resident service. All 48 tested context/value combinations reproduced the original gain on the rebuilt ROM. The Editor Director has the corrected source for host playback and export. The separate `0x6E` request-handler target in the table remains open. [Wrapper](../../src/overlays/descriptor_14/func_002831E0.c) · [Accepted audio corrections](c-interface-verification.md#accepted-audio-corrections) · [Playback test](https://github.com/rempred/LordlyCaliber/blob/5b418748558ad16f9d1e335e5c7dc24f60d2347f/native/tests/scene-audio-mips.cjs)
+**Sound command `0x6F`.** The accepted dispatcher and wrapper now carry both context selection and signed 32-bit gain through to the chosen resident service. All 48 tested context/value combinations reproduced the original gain on the rebuilt ROM. The Editor Director has the corrected source for host playback and export. The separate `0x6E` request-handler target in the table remains open. [Wrapper](../../src/overlays/descriptor_14/func_002831E0.c) · Accepted audio corrections (in Git history) · [Playback test](https://github.com/rempred/LordlyCaliber/blob/5b418748558ad16f9d1e335e5c7dc24f60d2347f/native/tests/scene-audio-mips.cjs)
 
 ## Army hook coverage on November 20
 
