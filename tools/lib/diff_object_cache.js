@@ -1101,6 +1101,202 @@ function publishCacheEntry(options) {
   }
 }
 
+function loadVerifiedCurrentSeed(statePath = path.join(ROOT, 'build', 'current', 'state.json')) {
+  try {
+    if (!fs.existsSync(statePath)) return null;
+    const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    if (!state || state.status !== 'verified' || typeof state.output !== 'string'
+        || typeof state.freshCompilationReport !== 'string'
+        || typeof state.freshCompilationSha256 !== 'string') {
+      return null;
+    }
+    if (!fs.existsSync(state.output) || !fs.existsSync(state.freshCompilationReport)) return null;
+    const fcBytes = fs.readFileSync(state.freshCompilationReport);
+    if (sha256Buffer(fcBytes) !== state.freshCompilationSha256) return null;
+    const fc = JSON.parse(fcBytes.toString('utf8'));
+    if (!fc || fc.status !== 'pass' || !Array.isArray(fc.targets) || typeof fc.compilerSha256 !== 'string') {
+      return null;
+    }
+    const targetsBySymbol = new Map();
+    for (const entry of fc.targets) {
+      if (entry && typeof entry.symbol === 'string') targetsBySymbol.set(entry.symbol, entry);
+    }
+    return {
+      output: path.resolve(state.output),
+      compilerSha256: fc.compilerSha256,
+      targetsBySymbol,
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function isFastSeedTarget(target) {
+  return Boolean(target) && !target.nativeTextTail && !target.compilationGroup
+    && !(target.auxiliarySections || []).some((auxiliary) => auxiliary.sourceObjectPrefix);
+}
+
+async function tryFastSeedAsync(options) {
+  const {
+    seedContext,
+    verifiedCompiler,
+    target,
+    classification,
+    output,
+  } = options;
+  if (!seedContext || !verifiedCompiler || seedContext.compilerSha256 !== verifiedCompiler.sha256) return null;
+  if (!isFastSeedTarget(target)) return null;
+  const record = seedContext.targetsBySymbol.get(target.symbol);
+  if (!record || record.source !== target.source || record.sourceSha256 !== target.sourceSha256
+      || record.sourcePolicyDigest !== classification.digest
+      || !record.compilationInput
+      || record.compilationInput.sha256 !== classification.compilationInput.sha256
+      || record.compilationInput.bytes !== classification.compilationInput.bytes
+      || typeof record.objectSha256 !== 'string' || !SHA256.test(record.objectSha256)) {
+    return null;
+  }
+  const seedFiles = outputArtifactFiles(seedContext.output, target);
+  const finalSeed = seedFiles['final.o'];
+  if (!finalSeed) return null;
+  try {
+    const bytes = await fs.promises.readFile(finalSeed);
+    const actualSha256 = sha256Buffer(bytes);
+    if (actualSha256 !== record.objectSha256) return null;
+    const spec = artifactSpecifications(target).find((s) => s.name === 'final.o');
+    if (!spec) return null;
+    const relative = safeRelative(spec.destination, 'diff artifact destination');
+    const destination = assertStrictDescendant(output, path.join(output, ...relative.split('/')), `diff artifact ${spec.name}`);
+    ensureDirectory(path.dirname(destination));
+    await fs.promises.writeFile(destination, bytes, { flag: 'wx' });
+    const identity = { name: spec.name, destination: spec.destination, bytes: bytes.length, sha256: actualSha256 };
+    return {
+      compiled: {
+        symbol: target.symbol,
+        source: target.source,
+        sourceSha256: target.sourceSha256,
+        sourceClass: classification.class,
+        sourcePolicyDigest: classification.digest,
+        compilationInput: classification.compilationInput,
+        objectRelative: spec.destination,
+        objectSha256: actualSha256,
+        textContract: textContract.resolveTextContract(target),
+        objectEvidence: {
+          artifacts: {
+            strippedObject: { path: spec.destination, bytes: bytes.length, sha256: actualSha256 },
+          },
+        },
+      },
+      identities: [identity],
+      files: { [spec.name]: destination },
+      key: actualSha256,
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function isOrdinaryFastSeedTarget(target) {
+  return isFastSeedTarget(target);
+}
+
+function trySeedFromCurrent(options) {
+  const {
+    seedContext,
+    verifiedCompiler,
+    keyMaterial,
+    target,
+    classification,
+    phase8,
+    output,
+    inspectArtifacts,
+    fastDiagnosticSeed = false,
+  } = options;
+  if (!seedContext || !verifiedCompiler || seedContext.compilerSha256 !== verifiedCompiler.sha256) return null;
+  const record = seedContext.targetsBySymbol.get(target.symbol);
+  if (!record || record.source !== target.source || record.sourceSha256 !== target.sourceSha256
+      || record.sourcePolicyDigest !== classification.digest
+      || !record.compilationInput
+      || record.compilationInput.sha256 !== classification.compilationInput.sha256
+      || record.compilationInput.bytes !== classification.compilationInput.bytes) {
+    return null;
+  }
+  const seedFiles = outputArtifactFiles(seedContext.output, target);
+  if (fastDiagnosticSeed && isOrdinaryFastSeedTarget(target) && typeof record.objectSha256 === 'string' && SHA256.test(record.objectSha256)) {
+    const finalSeed = seedFiles['final.o'];
+    if (!finalSeed || !fs.existsSync(finalSeed)) return null;
+    try {
+      const bytes = fs.readFileSync(finalSeed);
+      const actualSha256 = sha256Buffer(bytes);
+      if (actualSha256 !== record.objectSha256) return null;
+      const spec = artifactSpecifications(target).find((s) => s.name === 'final.o');
+      if (!spec) return null;
+      const relative = safeRelative(spec.destination, 'diff artifact destination');
+      const destination = assertStrictDescendant(output, path.join(output, ...relative.split('/')), `diff artifact ${spec.name}`);
+      ensureDirectory(path.dirname(destination));
+      if (fs.existsSync(destination)) fail(`diff artifact destination already exists: ${relative}`);
+      fs.writeFileSync(destination, bytes, { flag: 'wx' });
+      const identity = { name: spec.name, destination: spec.destination, bytes: bytes.length, sha256: actualSha256 };
+      return {
+        compiled: {
+          symbol: target.symbol,
+          source: target.source,
+          sourceSha256: target.sourceSha256,
+          sourceClass: classification.class,
+          sourcePolicyDigest: classification.digest,
+          compilationInput: classification.compilationInput,
+          objectRelative: spec.destination,
+          objectSha256: actualSha256,
+          textContract: textContract.resolveTextContract(target),
+          objectEvidence: {
+            artifacts: {
+              strippedObject: { path: spec.destination, bytes: bytes.length, sha256: actualSha256 },
+            },
+          },
+        },
+        identities: [identity],
+        files: { [spec.name]: destination },
+        key: sha256Value(keyMaterial),
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+  if (!Object.values(seedFiles).every((file) => fs.existsSync(file))) return null;
+  try {
+    const inspected = inspectArtifacts({ phase8, target, classification, files: seedFiles });
+    const captured = inspectedArtifactBytes.get(inspected);
+    const copied = structuredClone(inspected);
+    const specs = artifactSpecifications(target);
+    const files = {};
+    const identities = [];
+    for (const spec of specs) {
+      const relative = safeRelative(spec.destination, 'diff artifact destination');
+      const destination = assertStrictDescendant(output, path.join(output, ...relative.split('/')), `diff artifact ${spec.name}`);
+      ensureDirectory(path.dirname(destination));
+      if (fs.existsSync(destination)) fail(`diff artifact destination already exists: ${relative}`);
+      const bytes = captured && Buffer.isBuffer(captured[spec.name])
+        ? captured[spec.name]
+        : fs.readFileSync(seedFiles[spec.name]);
+      fs.writeFileSync(destination, bytes, { flag: 'wx' });
+      identities.push({
+        name: spec.name,
+        destination: spec.destination,
+        bytes: bytes.length,
+        sha256: sha256Buffer(bytes),
+      });
+      files[spec.name] = destination;
+    }
+    return {
+      compiled: copied,
+      identities,
+      files,
+      key: sha256Value(keyMaterial),
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
 function compileOrReuseTarget(options) {
   const {
     phase8,
@@ -1155,6 +1351,29 @@ function compileOrReuseTarget(options) {
     if (options[COPIED_HIT_ARTIFACTS]) options[COPIED_HIT_ARTIFACTS].push(copiedArtifacts);
     else profileMeasure(options, 'object-cache.final-artifact-sweep', () => verifyCopiedArtifacts(copiedArtifacts));
     return { compiled: copied, cache: { status: 'hit', key: cached.key, reason: null } };
+  }
+
+  if (options.seedContext) {
+    const seeded = profileMeasure(options, 'object-cache.seed-from-current', () => trySeedFromCurrent({
+      seedContext: options.seedContext,
+      verifiedCompiler: options.verifiedCompiler,
+      cacheRoot,
+      keyMaterial,
+      target,
+      classification,
+      phase8,
+      output,
+      inspectArtifacts,
+      renameEntry: options.renameEntry,
+    }));
+    if (seeded) {
+      profileMeasure(options, 'object-cache.source-postcheck', () => verifySource(target, classification));
+      if (!sealManagedByCaller) profileMeasure(options, 'object-cache.seal-verify', () => verifySeal(seal));
+      const copiedArtifacts = { output: path.resolve(output), files: seeded.files, identities: seeded.identities };
+      if (options[COPIED_HIT_ARTIFACTS]) options[COPIED_HIT_ARTIFACTS].push(copiedArtifacts);
+      else profileMeasure(options, 'object-cache.final-artifact-sweep', () => verifyCopiedArtifacts(copiedArtifacts));
+      return { compiled: seeded.compiled, cache: { status: 'hit', key: seeded.key, reason: 'seeded-from-current' } };
+    }
   }
 
   const freshlyCompiled = profileMeasure(options, 'object-cache.sibling-compile', () => compile(
@@ -1346,8 +1565,45 @@ async function compileOrReuseTargetAsync(options) {
     sourcePolicyConfigIdentity: seal.sourcePolicyConfigIdentity,
   };
   if (!sealManagedByCaller) verifySeal(seal);
+  if (options.seedContext && options.fastDiagnosticSeed) {
+    const fastSeeded = await tryFastSeedAsync({
+      seedContext: options.seedContext,
+      verifiedCompiler: options.verifiedCompiler,
+      target,
+      classification,
+      output,
+    });
+    if (fastSeeded) {
+      if (!sealManagedByCaller) verifySeal(seal);
+      const copiedArtifacts = { output: path.resolve(output), files: fastSeeded.files, identities: fastSeeded.identities };
+      if (options[COPIED_HIT_ARTIFACTS]) options[COPIED_HIT_ARTIFACTS].push(copiedArtifacts);
+      else verifyCopiedArtifacts(copiedArtifacts);
+      return { compiled: fastSeeded.compiled, cache: { status: 'hit', key: fastSeeded.key, reason: 'seeded-from-current' } };
+    }
+  }
   verifySource(target, classification);
   const keyMaterial = createCacheKeyMaterial(sealedOptions);
+  if (options.seedContext && options.fastDiagnosticSeed) {
+    const seeded = trySeedFromCurrent({
+      seedContext: options.seedContext,
+      verifiedCompiler: options.verifiedCompiler,
+      keyMaterial,
+      target,
+      classification,
+      phase8,
+      output,
+      inspectArtifacts,
+      fastDiagnosticSeed: true,
+    });
+    if (seeded) {
+      verifySource(target, classification);
+      if (!sealManagedByCaller) verifySeal(seal);
+      const copiedArtifacts = { output: path.resolve(output), files: seeded.files, identities: seeded.identities };
+      if (options[COPIED_HIT_ARTIFACTS]) options[COPIED_HIT_ARTIFACTS].push(copiedArtifacts);
+      else verifyCopiedArtifacts(copiedArtifacts);
+      return { compiled: seeded.compiled, cache: { status: 'hit', key: seeded.key, reason: 'seeded-from-current' } };
+    }
+  }
   const cached = tryCacheEntry({
     cacheRoot,
     keyMaterial,
@@ -1373,6 +1629,29 @@ async function compileOrReuseTargetAsync(options) {
     if (options[COPIED_HIT_ARTIFACTS]) options[COPIED_HIT_ARTIFACTS].push(copiedArtifacts);
     else verifyCopiedArtifacts(copiedArtifacts);
     return { compiled: copied, cache: { status: 'hit', key: cached.key, reason: null } };
+  }
+
+  if (options.seedContext) {
+    const seeded = trySeedFromCurrent({
+      seedContext: options.seedContext,
+      verifiedCompiler: options.verifiedCompiler,
+      cacheRoot,
+      keyMaterial,
+      target,
+      classification,
+      phase8,
+      output,
+      inspectArtifacts,
+      renameEntry: options.renameEntry,
+    });
+    if (seeded) {
+      verifySource(target, classification);
+      if (!sealManagedByCaller) verifySeal(seal);
+      const copiedArtifacts = { output: path.resolve(output), files: seeded.files, identities: seeded.identities };
+      if (options[COPIED_HIT_ARTIFACTS]) options[COPIED_HIT_ARTIFACTS].push(copiedArtifacts);
+      else verifyCopiedArtifacts(copiedArtifacts);
+      return { compiled: seeded.compiled, cache: { status: 'hit', key: seeded.key, reason: 'seeded-from-current' } };
+    }
   }
 
   const freshlyCompiled = await compileAsync(
@@ -1489,6 +1768,57 @@ async function compileDiffTargetsAsync(options) {
     }
     if (job.kind === 'group-sibling') {
       const producerClassification = classificationBySymbol.get(job.leader.symbol);
+      if (options.seedContext && options.fastDiagnosticSeed
+          && !(job.leader.auxiliarySections || []).some((a) => a.sourceObjectPrefix)) {
+        const record = options.seedContext.targetsBySymbol.get(job.leader.symbol);
+        if (options.verifiedCompiler && options.seedContext.compilerSha256 === options.verifiedCompiler.sha256
+            && record && record.source === job.leader.source && record.sourceSha256 === job.leader.sourceSha256
+            && record.sourcePolicyDigest === producerClassification.digest
+            && record.compilationInput
+            && record.compilationInput.sha256 === producerClassification.compilationInput.sha256
+            && record.compilationInput.bytes === producerClassification.compilationInput.bytes
+            && typeof record.objectSha256 === 'string' && SHA256.test(record.objectSha256)) {
+          const objRel = compilationGroups.objectPath(job.leader);
+          const seedObj = path.join(options.seedContext.output, ...objRel.split('/'));
+          if (fs.existsSync(seedObj)) {
+            const bytes = await fs.promises.readFile(seedObj);
+            const actualSha256 = sha256Buffer(bytes);
+            if (actualSha256 === record.objectSha256) {
+              const destination = assertStrictDescendant(output, path.join(output, ...objRel.split('/')), `diff group object ${job.id}`);
+              ensureDirectory(path.dirname(destination));
+              await fs.promises.writeFile(destination, bytes, { flag: 'wx' });
+              const identity = { name: 'final.o', destination: objRel, bytes: bytes.length, sha256: actualSha256 };
+              copiedHitArtifacts.push({ output: path.resolve(output), files: { 'final.o': destination }, identities: [identity] });
+              const fastCompiled = (member) => {
+                const mc = classificationBySymbol.get(member.symbol);
+                return {
+                  symbol: member.symbol,
+                  source: member.source,
+                  sourceSha256: member.sourceSha256,
+                  sourceClass: mc.class,
+                  sourcePolicyDigest: mc.digest,
+                  compilationInput: { path: member.source, ...mc.compilationInput },
+                  objectRelative: objRel,
+                  objectSha256: actualSha256,
+                  textContract: compilationGroups.contract(member),
+                  objectEvidence: {
+                    artifacts: {
+                      strippedObject: { path: objRel, bytes: bytes.length, sha256: actualSha256 },
+                    },
+                  },
+                };
+              };
+              return {
+                symbol: target.symbol,
+                compiled: fastCompiled(target),
+                fastGroupCompiled: fastCompiled,
+                entry: { symbol: target.symbol, status: 'hit', key: actualSha256, reason: 'seeded-from-current' },
+                invocations: 0,
+              };
+            }
+          }
+        }
+      }
       verifySource(target, classification);
       const result = await compileOrReuseTargetAsync({ ...sealedOptions, target: job.leader, classification: producerClassification, compileAsync });
       const memberCompiled = compilationGroups.compiledMember(target, output, classification);
@@ -1534,6 +1864,13 @@ async function compileDiffTargetsAsync(options) {
   });
 
   const resultBySymbol = new Map(jobResults.map((r) => [r.symbol, r]));
+  const fastGroupById = new Map();
+  for (const r of jobResults) {
+    if (r.fastGroupCompiled) {
+      const t = phase8.targets.find((x) => x.symbol === r.symbol);
+      if (t && t.compilationGroup) fastGroupById.set(t.compilationGroup.id, r.fastGroupCompiled);
+    }
+  }
   const compiled = new Map();
   const entries = [];
   let compilerInvocations = 0;
@@ -1545,8 +1882,13 @@ async function compileDiffTargetsAsync(options) {
       entries.push(primary.entry);
       compilerInvocations += primary.invocations;
     } else {
-      const classification = classificationBySymbol.get(target.symbol);
-      compiled.set(target.symbol, compilationGroups.compiledMember(target, output, classification));
+      const fastFn = target.compilationGroup ? fastGroupById.get(target.compilationGroup.id) : null;
+      if (fastFn) {
+        compiled.set(target.symbol, fastFn(target));
+      } else {
+        const classification = classificationBySymbol.get(target.symbol);
+        compiled.set(target.symbol, compilationGroups.compiledMember(target, output, classification));
+      }
       entries.push({ symbol: target.symbol, status: 'producer-member', key: null, reason: target.compilationGroup.id });
     }
   }
@@ -1595,6 +1937,7 @@ module.exports = {
   defaultConfigurationIdentities,
   defaultSourcePolicyConfigIdentity,
   inspectCompiledTargetArtifacts,
+  loadVerifiedCurrentSeed,
   outputArtifactFiles,
   projectTargetContract,
   publishCacheEntry,

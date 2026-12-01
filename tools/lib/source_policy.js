@@ -1060,9 +1060,11 @@ async function classifySourceAsync(source, options = {}) {
     result.digest = resultDigest(result);
     return result;
   }
-  const preprocessed = options.preprocess
-    ? await options.preprocess(sourceFile, preprocessor, options.includeDirectories || [], { profile: options.profile })
-    : await preprocessSourceAsync(sourceFile, preprocessor, options.includeDirectories || [], { profile: options.profile });
+  const preprocessed = options.preprocessAsync
+    ? await options.preprocessAsync(sourceFile, preprocessor, options.includeDirectories || [], { profile: options.profile })
+    : options.preprocess
+      ? await options.preprocess(sourceFile, preprocessor, options.includeDirectories || [], { profile: options.profile })
+      : await preprocessSourceAsync(sourceFile, preprocessor, options.includeDirectories || [], { profile: options.profile });
   if (!preprocessed.ok) {
     const result = {
       class: SOURCE_CLASSES.UNKNOWN,
@@ -1166,10 +1168,11 @@ async function classifyTargetSourcesAsync(targets, options = {}) {
     }
     targetMeta.push({ target, jobIndex });
   }
-  const concurrency = options.preprocess ? 1 : (options.concurrency || defaultConcurrency());
+  const concurrency = (options.preprocess && !options.preprocessAsync) ? 1 : (options.concurrency || defaultConcurrency());
   const classifications = await mapConcurrent(uniqueJobs, concurrency, (job) => classifySourceAsync(job.source, {
     preprocessor,
     preprocess: options.preprocess,
+    preprocessAsync: options.preprocessAsync,
   }));
   const preprocessorCtx = inputSet.context(preprocessor);
   const records = targetMeta.map(({ target, jobIndex }) => {

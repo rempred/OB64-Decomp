@@ -3476,6 +3476,19 @@ function writeLayout(phase8, phase7, output, replacements, options = {}) {
   for (const item of layout.owners || []) {
     if (!layoutOwnerByIndex.has(item.index)) layoutOwnerByIndex.set(item.index, item);
   }
+  const diagnosticSubset = options.diagnosticTargetSymbols instanceof Set ? options.diagnosticTargetSymbols : null;
+  if (diagnosticSubset) {
+    for (const target of phase8.targets) {
+      if (!diagnosticSubset.has(target.symbol)) continue;
+      const representation = textContract.recordsForTarget(target, output, textLinkContext);
+      if (options.compiledBySymbol) {
+        textContract.validateRecords(options.compiledBySymbol.get(target.symbol), {
+          textContract: representation.textContract, objectEvidence: representation.objectEvidence,
+        }, 'diff layout compiled artifacts');
+      }
+    }
+    return;
+  }
   const representations = new Map();
   for (const target of phase8.targets) {
     const representation = textContract.recordsForTarget(target, output, textLinkContext);

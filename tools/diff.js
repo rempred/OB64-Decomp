@@ -26,6 +26,7 @@ const {
   IMPLEMENTATION_FILES,
   compileDiffTargets,
   compileDiffTargetsAsync,
+  loadVerifiedCurrentSeed,
   sha256Value,
 } = require('./lib/diff_object_cache');
 const {
@@ -366,6 +367,8 @@ function runDiff(argv) {
       objcopy: runtime.tools['mips-kmc-elf-objcopy.exe'],
       preprocessor: sourcePolicy.preprocessor,
       classificationBySymbol,
+      seedContext: loadVerifiedCurrentSeed(),
+      fastDiagnosticSeed: true,
       profile: profiler,
     }));
     const { compiled } = targetCompilation;
@@ -386,7 +389,7 @@ function runDiff(argv) {
       phase7,
       output,
       replacement.replacements,
-      { linkContext, compiledBySymbol: compiled },
+      { linkContext, compiledBySymbol: compiled, diagnosticTargetSymbols: new Set(requested.map((t) => t.symbol)) },
     ));
     for (const target of requested) {
     const comparison = measure(parsed.batch ? 'compare-target-' + target.symbol.toLowerCase().replace(/[^a-z0-9.-]/g, '-') : 'compare-target', () => runTargetAsmDiffer(context.phase8, target, {
@@ -629,6 +632,8 @@ async function runDiffAsync(argv) {
       objcopy: runtime.tools['mips-kmc-elf-objcopy.exe'],
       preprocessor: sourcePolicy.preprocessor,
       classificationBySymbol,
+      seedContext: loadVerifiedCurrentSeed(),
+      fastDiagnosticSeed: true,
       profile: profiler,
     }));
     const { compiled } = targetCompilation;
@@ -649,7 +654,7 @@ async function runDiffAsync(argv) {
       phase7,
       output,
       replacement.replacements,
-      { linkContext, compiledBySymbol: compiled },
+      { linkContext, compiledBySymbol: compiled, diagnosticTargetSymbols: new Set(requested.map((t) => t.symbol)) },
     ));
     for (const target of requested) {
       const comparison = measure(parsed.batch ? 'compare-target-' + target.symbol.toLowerCase().replace(/[^a-z0-9.-]/g, '-') : 'compare-target', () => runTargetAsmDiffer(context.phase8, target, {

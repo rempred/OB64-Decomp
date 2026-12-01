@@ -332,18 +332,52 @@ function artifact(root, relative) {
   return { path: relative, bytes: value.bytes, sha256: value.sha256 };
 }
 function shape(section) { return { type: section.type, flags: section.flags, alignment: section.alignment, bytes: section.size }; }
+const elfLookupCache = new WeakMap();
+function getElfLookup(elf) {
+  let index = elfLookupCache.get(elf);
+  if (index) return index;
+  const sectionsByName = new Map();
+  for (const section of elf.sections || []) {
+    let list = sectionsByName.get(section.name);
+    if (!list) { list = []; sectionsByName.set(section.name, list); }
+    list.push(section);
+  }
+  const funcSymbolsBySection = new Map();
+  for (const symbol of elf.symbols || []) {
+    if (symbol.symbolType !== 2) continue;
+    let list = funcSymbolsBySection.get(symbol.sectionIndex);
+    if (!list) { list = []; funcSymbolsBySection.set(symbol.sectionIndex, list); }
+    list.push(symbol);
+  }
+  const loadHeadersByVaddr = new Map();
+  for (const phdr of elf.programHeaders || []) {
+    if (phdr.type !== 1) continue;
+    let list = loadHeadersByVaddr.get(phdr.vaddr);
+    if (!list) { list = []; loadHeadersByVaddr.set(phdr.vaddr, list); }
+    list.push(phdr);
+  }
+  index = { sectionsByName, funcSymbolsBySection, loadHeadersByVaddr };
+  elfLookupCache.set(elf, index);
+  return index;
+}
 function functionCensus(elf, sections, linked = false) {
-  return elf.symbols.filter((symbol) => symbol.symbolType === 2 && sections.some((section) => section.index === symbol.sectionIndex))
-    .map((symbol) => {
-      const section = sections.find((candidate) => candidate.index === symbol.sectionIndex);
-      return { symbol: symbol.name, offset: symbol.value - (linked ? section.address : 0), bytes: symbol.size,
-        binding: symbol.binding, symbolType: symbol.symbolType, visibility: symbol.visibility };
-    }).sort((a, b) => a.offset - b.offset || a.symbol.localeCompare(b.symbol));
+  const { funcSymbolsBySection } = getElfLookup(elf);
+  const result = [];
+  for (const section of sections) {
+    const syms = funcSymbolsBySection.get(section.index);
+    if (!syms) continue;
+    for (const symbol of syms) {
+      result.push({ symbol: symbol.name, offset: symbol.value - (linked ? section.address : 0), bytes: symbol.size,
+        binding: symbol.binding, symbolType: symbol.symbolType, visibility: symbol.visibility });
+    }
+  }
+  return result.sort((a, b) => a.offset - b.offset || a.symbol.localeCompare(b.symbol));
 }
 function ownerEvidence(elf, contract, linked = false) {
+  const { sectionsByName } = getElfLookup(elf);
   return contract.owners.map((owner) => {
     const name = linked ? owner.outputSection : owner.inputSection;
-    const matches = elf.sections.filter((section) => section.name === name);
+    const matches = sectionsByName.get(name) || [];
     const expected = linked ? owner.expectedOutputShape : owner.expectedInputShape;
     if (matches.length !== 1) fail('section census: ' + name);
     const section = matches[0];
@@ -599,9 +633,10 @@ function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvid
       vramStart: owner.vramStart, bytes: owner.bytes, alignment: records.find((r) => r.section.name === owner.outputSection).section.alignment,
       contributionCount: contributions.length, fillBytes: 0, fallbackContributionCount: 0 };
   });
+  const { loadHeadersByVaddr } = getElfLookup(elf);
   const owners = records.map((record, index) => {
     const owner = contract.owners[index];
-    const loads = elf.programHeaders.filter((load) => load.type === 1 && load.vaddr === owner.vramStart
+    const loads = (loadHeadersByVaddr.get(owner.vramStart) || []).filter((load) => load.type === 1 && load.vaddr === owner.vramStart
       && load.paddr === owner.romStart && load.fileSize === owner.bytes && load.memorySize === owner.bytes && load.flags === 5);
     if (loads.length !== 1) fail('owner load mapping');
     const retail = canonicalBaserom.subarray(owner.romStart, owner.romEndExclusive);

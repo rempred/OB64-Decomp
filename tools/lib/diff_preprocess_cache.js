@@ -80,13 +80,14 @@ function environmentHashes(environment) {
   // only its normalized exact name from reuse; full invocation drift still
   // seals every entry. Neither observation changes the child's environment.
   return { full: hash(Buffer.from(json(entries))),
-    reuse: hash(Buffer.from(json(entries.filter(([name]) => name !== 'CODEX_TOOL_CALL_ID')))) };
+    reuse: hash(Buffer.from(json(entries.filter(([name]) => name !== 'CODEX_TOOL_CALL_ID' && name !== 'ANTIGRAVITY_SOURCE_METADATA')))) };
 }
 function createDiffPreprocessCache(options = {}) {
   const inputs = options.inputs;
   const physical = file => inputs ? inputs.source(path.resolve(ROOT, file)) : path.resolve(ROOT, file);
   const dependencies = (files, source) => policy.dependencyIdentities(files.map(physical), physical(source), inputs);
   const fallback = options.preprocessSource || policy.preprocessSource;
+  const fallbackAsync = options.preprocessSourceAsync || (options.preprocessSource ? (...args) => Promise.resolve(options.preprocessSource(...args)) : policy.preprocessSourceAsync);
   const resolvePreprocessor = options.resolvePreprocessor || (() => policy.resolvePreprocessor(undefined, inputs));
   const getEnvironment = options.getEnvironment || (() => process.env);
   const implementationFiles = options.implementationFiles || [__filename, require.resolve('./source_policy'), require.resolve('./matching/input_set')];
@@ -370,6 +371,46 @@ function createDiffPreprocessCache(options = {}) {
     for (const identity of key.closure) remember(physical(identity.path), identity);
     return { ...result, bytes: Buffer.from(result.bytes), source: { ...result.source }, dependencies: result.dependencies.map(record => ({ ...record })), args: [...result.args] };
   }
+  async function freshAsync(sourceFile, preprocessor, extra, preprocessOptions) {
+    try { baseline(preprocessor); } catch (error) { deferredDrift = error; }
+    counters.fresh++;
+    const result = await fallbackAsync(sourceFile, preprocessor, extra, preprocessOptions);
+    if (result.ok) {
+      const identities = dependencies(result.dependencies.map(record => record.path), sourceFile);
+      if (!equal(identities, result.dependencies)) fail('fresh dependency identities drift');
+      for (const identity of identities) remember(physical(identity.path), identity);
+    }
+    return result;
+  }
+  async function preprocessAsync(sourceFile, preprocessor, extraIncludeDirectories = [], preprocessOptions = {}) {
+    live(); sourceFile = physical(sourceFile);
+    if (requested.has(canonicalPath(sourceFile))) { counters.requested++; return freshAsync(sourceFile, preprocessor, extraIncludeDirectories, preprocessOptions); }
+    let key;
+    try { key = measure(preprocessOptions, 'input', () => input(sourceFile, preprocessor, extraIncludeDirectories)); }
+    catch (error) {
+      counters.ineligible++;
+      if (!counters.firstIneligibleReason) counters.firstIneligibleReason = /^diff preprocessing cache: ineligible:[a-z-]+$/.test(error.message)
+        ? error.message.split('ineligible:')[1] : 'input-authentication';
+      return freshAsync(sourceFile, preprocessor, extraIncludeDirectories, preprocessOptions);
+    }
+    const entry = path.join(cacheRoot, hash(Buffer.from(json(key))));
+    attemptedFinal.add(entryName(entry));
+    let result;
+    if (fs.existsSync(entry)) {
+      try { result = measure(preprocessOptions, 'read', () => readEntry(entry, key)); counters.hits++; successfulFinal.add(entryName(entry)); }
+      catch (_) { counters.invalid++; }
+    }
+    if (!result) {
+      counters.misses++; result = await freshAsync(sourceFile, preprocessor, extraIncludeDirectories, preprocessOptions);
+      if (!result.ok || !Buffer.isBuffer(result.bytes) || !result.bytes.length || result.text !== result.bytes.toString('utf8')
+          || !equal(result.source, key.source) || !dependenciesValid(result.dependencies, key) || !resultArgsValid(result.args, key)
+          || typeof result.stderr !== 'string') { counters.unpublishable++; return result; }
+      if (!equal(dependencies([sourceFile], sourceFile), [key.source])) fail('source drift after preprocessing');
+      try { measure(preprocessOptions, 'publish', () => publish(entry, key, result)); } catch (_) { counters.writeFailures++; }
+    }
+    for (const identity of key.closure) remember(physical(identity.path), identity);
+    return { ...result, bytes: Buffer.from(result.bytes), source: { ...result.source }, dependencies: result.dependencies.map(record => ({ ...record })), args: [...result.args] };
+  }
   function finish() {
     live(); active = false;
     if (deferredDrift) throw deferredDrift;
@@ -381,6 +422,6 @@ function createDiffPreprocessCache(options = {}) {
     for (const [root, identity] of inventories) if (!equal(inventory(root), identity)) fail('include tree inventory drift at finish');
     finishEntrySafety();
   }
-  return { preprocess, finish, get stats() { return { ...counters }; } };
+  return { preprocess, preprocessAsync, finish, get stats() { return { ...counters }; } };
 }
 module.exports = { createDiffPreprocessCache };

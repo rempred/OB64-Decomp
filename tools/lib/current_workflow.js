@@ -826,6 +826,7 @@ async function prepareContextAsync(options = {}) {
       preprocessor,
       profile: options.profile,
       preprocess: contextPreprocess?.preprocess || diffPreprocess?.preprocess,
+      preprocessAsync: contextPreprocess ? undefined : diffPreprocess?.preprocessAsync,
       inputs,
     }));
     current = measure(profile, 'prepare.current-fingerprint', () => currentFingerprint(phase8, baseline, localTools, sourcePolicy));
