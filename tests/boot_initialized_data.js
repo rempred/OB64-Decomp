@@ -950,6 +950,182 @@ function runTests(model = loadAcceptedModel()) {
           "entryEvidence": "owner"
         }
       ]
+    },
+    {
+      "id": "routine-row4320-terminal",
+      "rowIndex": 4320,
+      "romStart": 2364940,
+      "romEndExclusive": 2364944,
+      "edge": "terminal",
+      "sourceSha256": "B01B52DB7844148E206356D4B6F8F79DE01018619D615F678EC37F02F23754FA",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00241494",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row2786-terminal",
+      "rowIndex": 2786,
+      "romStart": 1435244,
+      "romEndExclusive": 1435248,
+      "edge": "terminal",
+      "sourceSha256": "519915996776050545024DB3219E7D1CDBC64B1E39B04CA3A34F5CBD0D0D7477",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_0015E498",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "formation-row3858-terminal",
+      "rowIndex": 3858,
+      "romStart": 2145492,
+      "romEndExclusive": 2145504,
+      "edge": "terminal",
+      "sourceSha256": "11A891EAA5FD2E5202B79BB62DA578F63E68F937A0C2599EABF4362850AA426F",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00209F74",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row1333-terminal",
+      "rowIndex": 1333,
+      "romStart": 450424,
+      "romEndExclusive": 450432,
+      "edge": "terminal",
+      "sourceSha256": "0797F9E0A492312C9A8594C13316B5C6F8BB79855D7F13A83F6C8AE9708B8CCC",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_0006df34",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row1402-terminal",
+      "rowIndex": 1402,
+      "romStart": 492444,
+      "romEndExclusive": 492448,
+      "edge": "terminal",
+      "sourceSha256": "A47734A2541D4905AA5821A2662285C0B13116C24BD75E7BB026B7CED3E6ECB4",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00078344",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row1808-terminal",
+      "rowIndex": 1808,
+      "romStart": 792044,
+      "romEndExclusive": 792048,
+      "edge": "terminal",
+      "sourceSha256": "38B0DEF00C5EEF651AE911D9036535508B105435205BC016F1C21AF1129751EB",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000c1578",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row2024-terminal",
+      "rowIndex": 2024,
+      "romStart": 972072,
+      "romEndExclusive": 972080,
+      "edge": "terminal",
+      "sourceSha256": "77BE4AE596E10E76A9BA1503D18D621EA814DD326082AAD1E3BFF7BDC88CA3AF",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000ed414",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row2396-terminal",
+      "rowIndex": 2396,
+      "romStart": 1215820,
+      "romEndExclusive": 1215824,
+      "edge": "terminal",
+      "sourceSha256": "500D273D131853F14312533C074A779FE780DDE38A7C40C9FFA1E914E83C8589",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00128D18",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row2501-terminal",
+      "rowIndex": 2501,
+      "romStart": 1285564,
+      "romEndExclusive": 1285568,
+      "edge": "terminal",
+      "sourceSha256": "AF0E8879829CF66F1B0B775C7E5B3CCA18E0980A4F157D4048A8D5A1EAE98B00",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00139D74",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row3046-terminal",
+      "rowIndex": 3046,
+      "romStart": 1646156,
+      "romEndExclusive": 1646160,
+      "edge": "terminal",
+      "sourceSha256": "C694522B6FDC57154D56D8614AF46054CFB1E4E4528624D6CC47AFA3A197D252",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00191DE8",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row3154-terminal",
+      "rowIndex": 3154,
+      "romStart": 1726956,
+      "romEndExclusive": 1726960,
+      "edge": "terminal",
+      "sourceSha256": "1257AEDF4C1E2335C39F403DF9C45E7F3A35CD35F7696B496D4C174DC152ABAE",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_001A59D8",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
     }
   ];
   const testedCuts = [...e02Cuts, ...successorCuts, ...newSuccessorCuts, ...e09SuccessorCuts, ...acceptedWaveCuts, ...c01Cuts, ...laterAcceptedCuts];
@@ -1333,7 +1509,11 @@ function runSharedChunkTests() {
   mutate(target.auxiliarySections[0].preservedInteriorBefore, 'romStartNumber', 0x3E708);
   const slab = model.nonDescriptorLoadSlabs.find(s => s.kind === 'boot-initialized-data');
   mutate(slab, 'kind', 'loader-dma');
-  assert.throws(() => active.validateAuxiliaryOwnerGroups([...contributors].reverse(), model)); rejected++;
+  // Reversed contributor declaration order is auto-sorted by romStartNumber and produces the exact same group.
+  assert.deepStrictEqual(
+    active.validateAuxiliaryOwnerGroups([...contributors].reverse(), model),
+    active.validateAuxiliaryOwnerGroups(contributors, model)
+  );
   check(); active.validateAuxiliaryOwnerGroups(decoders, model);
   return { sharedBootChunks: 'pass', sharedBootNegativeControls: rejected };
 }

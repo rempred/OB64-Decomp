@@ -98,6 +98,54 @@ function addressFromName(name) {
   return `0x${addr.toString(16).toUpperCase().padStart(8, '0')}`;
 }
 
+function detectExternInlineDefinitions(sourceText) {
+  const stripped = String(sourceText || '')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\/\/[^\n]*/g, ' ');
+  const matches = [];
+  const regex = /\bextern\s+(?:__inline__|inline)\s+[^;{]*?\b([A-Za-z_][A-Za-z0-9_]*)\s*\([^;{}]*\)\s*\{/g;
+  let match;
+  while ((match = regex.exec(stripped)) !== null) {
+    matches.push(match[1]);
+  }
+  return [...new Set(matches)];
+}
+
+function detectMultiOwnerUnion(model, resolvedRow, compiledTextBytes, romBytes = null) {
+  if (!resolvedRow || !Array.isArray(resolvedRow.owners) || resolvedRow.owners.length !== 1) return null;
+  const first = resolvedRow.owners[0];
+  if (!Number.isFinite(compiledTextBytes) || compiledTextBytes <= first.bytes) return null;
+  const rows = model && Array.isArray(model.rows) ? model.rows : [];
+  let idx = first.rowIndex;
+  let total = first.bytes;
+  let romEnd = first.romEndNumber;
+  let vramEnd = first.vramEndNumber;
+  const ownerRows = [first.rowIndex];
+  while (total < compiledTextBytes && idx + 1 < rows.length) {
+    const next = rows[++idx];
+    if (!next || next.inputKind !== 'tracked-assembly' || next.romStart !== romEnd) break;
+    const nextSlice = next.slices && next.slices[0];
+    if (!nextSlice || !nextSlice.executable || nextSlice.vramStart !== vramEnd) break;
+    ownerRows.push(next.index);
+    total += next.bytes;
+    romEnd = next.romEndExclusive;
+    vramEnd = nextSlice.vramEndExclusive;
+  }
+  if (total !== compiledTextBytes || ownerRows.length < 2) return null;
+  const notice = {
+    ownerRows,
+    romStart: hex(first.romStartNumber),
+    romEndExclusive: hex(romEnd),
+    vramStart: hex(first.vramStartNumber),
+    vramEndExclusive: hex(vramEnd),
+    bytes: total,
+  };
+  if (romBytes && romEnd <= romBytes.length) {
+    notice.expectedTextSha256 = sha256Buffer(romBytes.subarray(first.romStartNumber, romEnd));
+  }
+  return notice;
+}
+
 function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.help || (args.add.length === 0 && args.sync.length === 0)) {
@@ -129,7 +177,16 @@ function main(argv = process.argv.slice(2)) {
   const addedLinkSymbols = [];
   const unresolvedSymbols = [];
   const rodataNotices = [];
+  const multiOwnerNotices = [];
+  const warnings = [];
   const stagedSummaries = [];
+  const baseromPath = path.join(ROOT, 'build', 'baserom.us_rev0.z64');
+  const romBytes = fs.existsSync(baseromPath) ? fs.readFileSync(baseromPath) : null;
+  const multiOwnerPath = path.join(ROOT, 'config', 'matching-c-multi-owner.json');
+  const existingMultiOwners = new Set(
+    (fs.existsSync(multiOwnerPath) ? (JSON.parse(fs.readFileSync(multiOwnerPath, 'utf8')).targets || []) : [])
+      .map((t) => String(t.symbol || '').toLowerCase()),
+  );
 
   try {
     for (const item of items) {
@@ -138,6 +195,17 @@ function main(argv = process.argv.slice(2)) {
       const classification = classifySource(item.source, { preprocessor });
       if (!['PURE_C', 'HYBRID_C'].includes(classification.class)) {
         throw new Error(`source classification failed for ${item.symbol} (${item.source}): ${classification.class} ${classification.error || ''}`);
+      }
+      const rawSourceText = fs.readFileSync(path.join(ROOT, ...item.source.split('/')), 'utf8');
+      const externInlines = detectExternInlineDefinitions(rawSourceText);
+      if (externInlines.length > 0) {
+        warnings.push({
+          target: item.symbol,
+          source: item.source,
+          kind: 'extern-inline-definition',
+          functions: externInlines,
+          message: `Found extern inline definition(s) (${externInlines.join(', ')}); use static __inline__ to avoid C-interface unresolved external linker identity failures.`,
+        });
       }
       const inputPath = path.join(scratch, ...item.source.split('/'));
       fs.mkdirSync(path.dirname(inputPath), { recursive: true });
@@ -157,6 +225,18 @@ function main(argv = process.argv.slice(2)) {
       ], { cwd: scratch });
 
       const elf = parseElfFile(objFile);
+      const textSection = elf.sections.find((s) => s.name === sectionName);
+      const compiledTextBytes = textSection ? textSection.size : 0;
+      const multiOwnerSuggestion = existingMultiOwners.has(item.symbol.toLowerCase())
+        ? null
+        : detectMultiOwnerUnion(active.model, resolvedRow, compiledTextBytes, romBytes);
+      if (multiOwnerSuggestion) {
+        multiOwnerNotices.push({
+          symbol: item.symbol,
+          ...multiOwnerSuggestion,
+          message: `Compiled ${compiledTextBytes} B matches consecutive rows ${multiOwnerSuggestion.ownerRows.join('+')}; add this entry to config/matching-c-multi-owner.json before verifying.`,
+        });
+      }
       const fakeTarget = { symbol: item.symbol, sectionName, textOwners: resolvedRow.owners };
       const relocations = relocationRecords(elf, fakeTarget);
 
@@ -231,6 +311,8 @@ function main(argv = process.argv.slice(2)) {
     staged: stagedSummaries,
     addedAddressSymbols: addedLinkSymbols,
     rodataNotices,
+    multiOwnerNotices,
+    warnings,
   }, null, 2));
 }
 
@@ -243,4 +325,10 @@ if (require.main === module) {
   }
 }
 
-module.exports = { main, parseArgs, addressFromName };
+module.exports = {
+  main,
+  parseArgs,
+  addressFromName,
+  detectExternInlineDefinitions,
+  detectMultiOwnerUnion,
+};

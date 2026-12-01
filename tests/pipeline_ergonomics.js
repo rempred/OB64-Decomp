@@ -14,7 +14,11 @@ const {
 } = require('../tools/lib/source_policy');
 const cInterfaces = require('../tools/lib/c_interfaces');
 const { outputSeal, outputSealAsync } = require('../tools/lib/current_workflow');
-const { addressFromName } = require('../tools/stage_wave');
+const {
+  addressFromName,
+  detectExternInlineDefinitions,
+  detectMultiOwnerUnion,
+} = require('../tools/stage_wave');
 
 async function main() {
   let checks = 0;
@@ -108,12 +112,44 @@ async function main() {
     checks += 2;
   }
 
-  // 5. stage_wave address symbol helper
+  // 5. stage_wave address symbol, extern inline, and multi-owner union helpers
   assert.strictEqual(addressFromName('D_801F02B8'), '0x801F02B8');
   assert.strictEqual(addressFromName('func_80123456'), '0x80123456');
   assert.strictEqual(addressFromName('unknown_helper'), null);
   assert.strictEqual(addressFromName('D_90000000'), null);
   checks += 4;
+
+  assert.deepStrictEqual(
+    detectExternInlineDefinitions('extern inline s16 HelperA(u8 a) { return a; }\nstatic __inline__ s16 HelperB(u8 b) { return b; }\nextern inline void DeclOnly(void);'),
+    ['HelperA'],
+  );
+  assert.deepStrictEqual(
+    detectExternInlineDefinitions('/* extern inline void Fake(void) {} */\nextern __inline__ int RealOne(int x) {\n  return x;\n}'),
+    ['RealOne'],
+  );
+  checks += 2;
+
+  const syntheticModel = {
+    rows: [
+      { index: 0, inputKind: 'tracked-assembly', romStart: 0x1000, romEndExclusive: 0x1100, bytes: 0x100, slices: [{ executable: true, vramStart: 0x80001000, vramEndExclusive: 0x80001100 }] },
+      { index: 1, inputKind: 'tracked-assembly', romStart: 0x1100, romEndExclusive: 0x1140, bytes: 0x40, slices: [{ executable: true, vramStart: 0x80001100, vramEndExclusive: 0x80001140 }] },
+    ],
+  };
+  const singleRow = {
+    owners: [{ rowIndex: 0, bytes: 0x100, romStartNumber: 0x1000, romEndNumber: 0x1100, vramStartNumber: 0x80001000, vramEndNumber: 0x80001100 }],
+  };
+  const union = detectMultiOwnerUnion(syntheticModel, singleRow, 0x140);
+  assert.deepStrictEqual(union, {
+    ownerRows: [0, 1],
+    romStart: '0x00001000',
+    romEndExclusive: '0x00001140',
+    vramStart: '0x80001000',
+    vramEndExclusive: '0x80001140',
+    bytes: 0x140,
+  });
+  assert.strictEqual(detectMultiOwnerUnion(syntheticModel, singleRow, 0x100), null);
+  assert.strictEqual(detectMultiOwnerUnion(syntheticModel, singleRow, 0x150), null);
+  checks += 3;
 
   console.log(JSON.stringify({ status: 'pass', checks }));
 }

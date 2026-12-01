@@ -36,24 +36,28 @@ function preload() {
   Module._load = function(request, parent, isMain) {
     const value = originalLoad.call(this, request, parent, isMain);
     if (request.endsWith('/phase7_conventional')) return { ...value, ROOT: repository };
-    if (request.endsWith('/current_workflow')) return {
-      ...value,
-      prepareContext() {
+    if (request.endsWith('/current_workflow')) {
+      const mockPrepareContext = () => {
         note('context');
         const bytes = Buffer.from('int candidate(void) { return 1; }\n');
         return { phase8: { targets: [{ symbol: SYMBOL }], model: {} }, localTools: { workRoot: work },
           sourcePolicy: { targets: [{ symbol: SYMBOL, source: 'candidate.c', sourceBytes: bytes.length,
             sourceSha256: hash(bytes), compilationInput: { bytes: bytes.length, sha256: hash(bytes) }, digest: 'tiny-policy' }] } };
-      },
-      ensureBaseline(context, options) {
-        note('baseline');
-        if (mode === 'missing-baseline' || mode === 'stale-baseline') {
-          options.onStep('mock baseline requires native build');
-          note('FORBIDDEN-native-baseline'); throw new Error('onStep did not refuse');
-        }
-        return { phase7Output: mode === 'inside-phase7' ? path.join(repository, 'phase7') : mode === 'equal-phase7' ? output : path.join(root, 'baseline') };
-      },
-    };
+      };
+      return {
+        ...value,
+        prepareContext: mockPrepareContext,
+        prepareContextAsync: (...args) => Promise.resolve(mockPrepareContext(...args)),
+        ensureBaseline(context, options) {
+          note('baseline');
+          if (mode === 'missing-baseline' || mode === 'stale-baseline') {
+            options.onStep('mock baseline requires native build');
+            note('FORBIDDEN-native-baseline'); throw new Error('onStep did not refuse');
+          }
+          return { phase7Output: mode === 'inside-phase7' ? path.join(repository, 'phase7') : mode === 'equal-phase7' ? output : path.join(root, 'baseline') };
+        },
+      };
+    }
     if (request.endsWith('/source_policy')) return { ...value, compilationInputBytes: () => Buffer.from('int candidate(void) { return 1; }\n') };
     if (request.endsWith('/phase8_matching_c')) {
       const wrapped = { ...value,

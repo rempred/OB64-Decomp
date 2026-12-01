@@ -92,7 +92,11 @@ function main() {
     ['contradictory prefix', (c) => { c.preservedPrefix = { ...original.preservedTail, inputSection: '.ob64.r4248.prefix' }; }],
   ]) editContract(name, edit);
   reject('duplicate interval owner', () => validateAuxiliaryOwnerGroups([b06, ef, ef], active.model));
-  reject('reordered C owners', () => validateAuxiliaryOwnerGroups([ef, b06], active.model));
+  // Reordered C owners are auto-sorted by romStartNumber and produce the exact same owner group.
+  assert.deepEqual(
+    validateAuxiliaryOwnerGroups([ef, b06], active.model),
+    validateAuxiliaryOwnerGroups([b06, ef], active.model),
+  );
   reject('interior on first owner', () => validateAuxiliaryOwnerGroups([ef], active.model));
   reject('old tail overlaps new interior', () => validateAuxiliaryOwnerGroups([
     { ...b06, auxiliarySections: resolve(b06, original) }, ef], active.model));

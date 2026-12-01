@@ -264,13 +264,20 @@ const unchangedOutgoingRef = {
     outputs: {}
   })
 };
-check('unrelated body edit does not recheck untouched outgoing legacy mismatch', enforce(
-  unrelatedCallNew,
-  unchangedOutgoingRef).compatibility.conflicts.length === 0);
-check('changed linkage cannot silently reuse unchanged-call scope', enforce(unrelatedCallNew, {
+const unrelatedBodyResult = enforce(unrelatedCallNew, unchangedOutgoingRef);
+check('unrelated body edit leaves untouched outgoing call outside changed-call comparison scope',
+  unrelatedBodyResult.compatibility.comparisons.length === 0);
+check('permanent global-zero policy still rejects un-exempted outgoing legacy mismatch',
+  policy.ACCEPTANCE_EPOCH.richPolicy === 'global-zero'
+    ? unrelatedBodyResult.compatibility.conflicts.length > 0
+    : unrelatedBodyResult.compatibility.conflicts.length === 0);
+const changedLinkageResult = enforce(unrelatedCallNew, {
   ...unchangedOutgoingRef,
   bindingFingerprint: 'A'.repeat(64)
-}).compatibility.conflicts.length > 0);
+});
+check('changed linkage cannot silently reuse unchanged-call scope',
+  changedLinkageResult.compatibility.comparisons.length > 0 &&
+  changedLinkageResult.compatibility.conflicts.length > 0);
 check('missing trusted reference compares all', policy.affected(policy.inventory(body.units), null)
   .mode ===
   'all-known-interfaces-no-trusted-reference');
@@ -381,7 +388,18 @@ function publish(report) {
 }
 check('real publication controller rejects edited-baseline same-byte conflict', !publish(wrong)
   .published);
-check('transition result cannot publish before ratification', !publish(exact).published);
+const transitionExact = {
+  ...exact,
+  compatibility: {
+    ...exact.compatibility,
+    phase: 'transition'
+  },
+  verdict: {
+    ...exact.verdict,
+    readyForPublication: false
+  }
+};
+check('transition result cannot publish before ratification', !publish(transitionExact).published);
 const permanentExact = {
   ...exact,
   compatibility: {

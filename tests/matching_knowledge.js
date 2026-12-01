@@ -65,21 +65,37 @@ function run() {
       assert.deepEqual(bounded.lessons.map(row=>row.id),['fixture-stack-1','fixture-stack-2','fixture-stack-3']);
       assert.equal(bounded.lessonsOmitted,1);
     });
+    const ALLOWED_HISTORICAL_DRIFT_REASONS = new Set([
+      'research source/expanded/dependency identity drift',
+      'source identity drift',
+      'research report reference identity drift',
+    ]);
     function assertCuratedReferences(index){
-      assert.equal(index.status,'available');let count=0;
+      assert.equal(index.status,'available');let count=0,fresh=0;
       for(const lesson of index.lessons)for(const ref of lesson.observations){
         const target=resolveTarget(real,ref.symbol),record={origin:'archive',metadataPath:ref.path,envelope:JSON.parse(fs.readFileSync(path.join(ROOT,ref.path),'utf8'))};
-        // Historical IDs bind the model at observation time. Authenticate the
-        // entire source/header/preprocessor/reference closure independently,
-        // then preserve the CURRENT binding result rather than rewriting history.
+        // Historical IDs bind the model and headers at observation time. Authenticate the
+        // closure independently without rewriting history: intact observations must bind
+        // as reference-only/valid/target-mismatch, while observations whose tracked live
+        // headers or sources were later renamed/reconciled must report explicit drift
+        // (never malformed or missing-file errors).
         const closure=assess({...target,expectedBytes:null,expectedBytesSha256:null},record);
+        if(closure.validity==='stale'&&ALLOWED_HISTORICAL_DRIFT_REASONS.has(closure.reason)){
+          const current=assess(target,record);
+          assert(['stale','target-mismatch'].includes(current.validity),`${lesson.id}: ${current.reason||current.validity}`);
+          if(closure.reason!=='source identity drift')assert.equal(current.targetBinding,'exact');
+          count++;
+          continue;
+        }
         assert.equal(closure.validity,'reference-only',`${lesson.id}: ${closure.reason||closure.validity}`);
         const current=assess(target,record);
         assert(['valid','target-mismatch'].includes(current.validity),`${lesson.id}: ${current.reason||current.validity}`);
         assert.equal(current.targetBinding,'exact');
         if(current.validity==='target-mismatch')assert.equal(current.reason,'candidate identity does not bind to current accepted target and exact source');
+        fresh++;
         count++;
       }
+      assert(fresh>=50,`expected at least 50 fresh curated references, got ${fresh}/${count}`);
       return count;
     }
     check('curated closure authenticates; historical candidate IDs retain explicit CURRENT binding status',()=>{assert(assertCuratedReferences(k.loadLessons())>=1);});
