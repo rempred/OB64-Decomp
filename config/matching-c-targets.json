@@ -13923,6 +13923,22 @@
     {
       "symbol": "func_00159FD4",
       "source": "src/overlays/descriptor_09/func_00159FD4.c"
+    },
+    {
+      "symbol": "func_00150550",
+      "source": "src/overlays/descriptor_09/func_00150550.c"
+    },
+    {
+      "symbol": "func_001541C0",
+      "source": "src/overlays/descriptor_09/func_001541C0.c"
+    },
+    {
+      "symbol": "func_001587DC",
+      "source": "src/overlays/descriptor_09/func_001587DC.c"
+    },
+    {
+      "symbol": "func_00159474",
+      "source": "src/overlays/descriptor_09/func_00159474.c"
     }
   ]
 }
