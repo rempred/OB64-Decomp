@@ -14,6 +14,6 @@ typedef struct Task27 {
 } Task27;
 extern s32 func_0027FD7C(u16, struct Task27 *);
 Task27 *func_0027CEDC(s32 (*fn)(u16, Task27 *));
-void func_00280398(void) {
-    func_0027CEDC(func_0027FD7C);
+Task27 *func_00280398(void) {
+    return func_0027CEDC(func_0027FD7C);
 }

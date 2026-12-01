@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/battle_roster_record.h"
 #include "game/battle_predicates.h"
 #include "game/battle_resolution_record.h"
@@ -123,7 +124,6 @@ extern u8 D_801976DC;
 extern u8 D_801976E8;
 extern const ResolutionPointers D_801F6C74;
 extern void func_00023780(void *, u32);
-extern void func_00023460(const void *, void *, u32);
 extern unsigned int func_00022e60(void);
 extern int rand(void);
 extern int func_0020C364(int);

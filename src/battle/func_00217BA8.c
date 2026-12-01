@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
 
@@ -22,7 +23,6 @@ s32 func_0020BFE4();
 void func_002159D0(void);
 void battle_roster_write_back_members(void);
 M2C_UNK func_801EFAAC();
-M2C_UNK func_00023460(void *, void *, M2C_UNK);
 void *func_80070F30(u32 requested);
 void *func_800712C4(void *pointer);
 

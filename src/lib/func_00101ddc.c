@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/runtime_unit_source.h"
 #include "game/unit_record_lookup.h"
 
@@ -29,7 +30,6 @@ extern s32 func_00130794(void);
 extern void *func_0002e138(u32);
 extern void *boot_command_stream_dispatch(u32, ...);
 extern void func_8020E9A4(void);
-extern void *memcpy(void *, const void *, u32);
 extern void func_00101CE0(void);
 
 extern u8 D_8018F481, D_800E9C16, D_80193670;

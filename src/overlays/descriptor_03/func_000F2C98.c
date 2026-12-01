@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
@@ -38,7 +39,6 @@ typedef struct {
 extern FbSet0E *D_800E9BE0;
 extern u16 gCardMatrixCount;
 void guMtxF2L(void *mf, void *m);
-void bcopy(const void *src, void *dst, s32 n);
 typedef struct {
     s32 m[16];
 } MtxE;

@@ -1,7 +1,7 @@
+#include "common/bcopy.h"
 #include "game/effect_math_e04.h"
 
 extern void *battle_roster_lookup_actor(unsigned int);
-extern void func_00023460(const void *, void *, unsigned int);
 
 void func_0026C994(unsigned int actor_index, void *destination)
 {

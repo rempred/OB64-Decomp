@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/boot_state_slot_callbacks.h"
 
 #include "game/boot_slot_payload.h"
@@ -53,7 +54,6 @@ typedef struct {
 extern Scene g_state_slot_records[];
 extern u16 g_boot_state_slot_queue_service_gate;
 extern u8 D_800C4C10[];
-void bcopy(const void *src, void *dst, s32 n);
 extern s32 D_800C4C20;
 typedef struct {
     u32 w0;

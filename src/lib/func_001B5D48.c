@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 void *D_8009DD38(unsigned int key);
 void *func_0000978C(unsigned int resourceKey, ...);
 typedef unsigned char u8;
@@ -13,7 +14,6 @@ extern void *D_8021C9A8;
 extern s32 D_8021C9AC;
 void *func_000016C4(void *p);
 extern u16 D_8021C740;
-void bcopy(const void *src, void *dst, s32 n);
 void * func_00001330(unsigned int);
 void func_001B5D48(void) {
     s32 *p = &D_8021C990;

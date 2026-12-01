@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/panel_constructor.h"
 
 
@@ -9,7 +10,6 @@ void *func_000016C4(void *ptr);
 extern Panel *D_801EB284;
 extern void *D_801EB288;
 extern void *D_801EB28C;
-void bcopy(void *src, void *dst, s32 n);
 void *func_0000978C(unsigned int, ...);
 
 void D_8020CDA0(s32 se);

@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 
 #include "game/cutscene_panels.h"
 #include "game/indexed_record_lookup.h"
@@ -22,7 +23,6 @@ void func_002159D0(void);
 M2C_UNK func_0021AE6C(f32, M2C_UNK, void *);
 void battle_roster_write_back_members(void);
 M2C_UNK func_801EFAAC();
-M2C_UNK func_00023460(void *, void *, M2C_UNK);
 void *func_80070F30(u32);
 void *func_800712C4(void *);
 int func_000238B0(char *buffer, const char *format, ...);

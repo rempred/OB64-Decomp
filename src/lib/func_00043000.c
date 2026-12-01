@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 typedef unsigned char u8;
 typedef struct { u8 bytes[52]; } Record52;
 typedef struct BitRecordSet BitRecordSet;
@@ -7,7 +8,6 @@ extern BitRecordSet D_80187618;
 extern void boot_bitstream_descriptor_encode(u8 *buffer, BitRecordSet *set);
 extern void *func_00001330(unsigned int size);
 extern void *func_000016C4(void *pointer);
-extern void func_00023460(void *source, void *destination, int size);
 extern void func_00050918(u8 *bytes, u8 *record);
 
 /* Encode the 52-byte character table, then restore the live names. */

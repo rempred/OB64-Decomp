@@ -4,7 +4,7 @@ typedef unsigned short u16;
 typedef signed int s32;
 typedef unsigned int u32;
 
-typedef s32 (*ClassCheck)(s32, s32);
+typedef u32 (*ClassCheck)(s32, s32);
 
 s32 func_000415fc(s32);
 s32 func_000bedb8(s32, s32);

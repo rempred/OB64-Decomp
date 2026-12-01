@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 typedef unsigned char u8;
 typedef signed int s32;
 typedef unsigned int u32;
@@ -26,7 +27,6 @@ Rec2A *func_002A2458(s32 id, s32 kind);
 u32 D_8009DAF4(u32 id);
 void *D_8009DBB8(void *dst, u32 id);
 void *D_8009DD38(u32 id);
-void bcopy(void *src, void *dst, s32 n);
 Rec2A *func_002A2458(s32 id, s32 kind) {
     Rec2A *r = D_802395B0;
     s32 i = 39;

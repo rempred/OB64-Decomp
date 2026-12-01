@@ -11,10 +11,10 @@ void bzero(void *p, s32 n);
 void bzero(void *p, s32 n);
 extern signed char *D_8023E060[];
 int func_000238B0(char *, const char *, ...);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);
 extern signed char D_8023E0A0[];
 int func_000238B0(char *, const char *, ...);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);
 extern inline s16 func_002953E0(s32 line) {
     s32 k = 0;
     u8 lastB = 0;
@@ -63,4 +63,4 @@ extern signed char D_8023E378[];
 extern signed char D_8023E0A0[];
 extern signed char *D_8023E060[];
 int func_000238B0(char *, const char *, ...);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);

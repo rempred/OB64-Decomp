@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/effect_math_e04.h"
 #include "game/battle_roster_record.h"
 
@@ -47,7 +48,6 @@ double sin(double angle);
 void *resource_free(void *resource);
 void *resource_alloc(unsigned int bytes);
 void memset_00023780(void *destination, int bytes);
-void memcpy(void *source, void *destination, unsigned int bytes);
 extern void *D_801CE8BC;
 typedef struct TerminalTriple { float values[3]; } TerminalTriple;
 extern TerminalTriple D_801E6C30;

@@ -1,9 +1,9 @@
+#include "common/bcopy.h"
 #include "game/cutscene_panels.h"
 
 extern void *resource_alloc(u32);
 extern void *resource_free(void *);
 extern void bzero(void *, s32);
-extern void bcopy(const void *, void *, s32);
 extern void func_80080998(void *, void *, s32);
 extern void * func_002839E8(s32, s32);
 

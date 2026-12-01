@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/battle_predicates.h"
 #include "game/battle_roster_record.h"
 #include "game/battle_record_flag.h"
@@ -120,7 +121,6 @@ extern void func_001F7584();
 extern void func_001F7828();
 
 /* The retained ROM copy routine is source-first. */
-extern void memcpy(void *source, void *destination, u32 size);
 extern void func_80093380(void *, u32);
 extern float vec3_distance(TerminalCommandVector *, TerminalCommandVector *);
 extern void func_0004196c(int, int);

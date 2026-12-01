@@ -1,10 +1,10 @@
+#include "common/bcopy.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
 typedef unsigned int u32;
 void *func_00001330(unsigned int);
 void *func_000016C4(void *ptr);
-void bcopy(void *src, void *dst, s32 n);
 u8 *func_0006e8d4(u8 *desc, u32 index);
 u8 *func_0006e8d4(u8 *t, u32 page);
 u8 *D_80197F08(u8 *desc, u32 index);

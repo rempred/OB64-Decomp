@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/cutscene_panels.h"
 
 
@@ -17,14 +18,12 @@ typedef struct {
 extern Ctx1F *D_801CE8BC;
 void func_001F2E48(signed char *s, s32 side);
 void D_8017C2FC(Panel *);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);
 u8 *D_8017C074(s32 a, s32 b, void *fn, s32 x0, s32 y0, s32 x1, s32 y1);
-void bcopy(void *src, void *dst, s32 n);
 s32 strlen(const s8 *s);
 void D_8017C2FC(Panel *);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);
 u8 *D_8017C074(s32 a, s32 b, void *fn, s32 x0, s32 y0, s32 x1, s32 y1);
-void bcopy(void *src, void *dst, s32 n);
 s32 strlen(const s8 *s);
 void func_001F3714(u8 *o, s32 i);
 void func_001F2E48(signed char *s, s32 side) {

@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/cutscene_panels.h"
 
 
@@ -19,9 +20,8 @@ void func_001F2BC0(void *a, s32 b);
 extern u8 D_800E9C0A[];
 void func_001F265C();
 void D_8017C2FC(Panel *);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);
 u8 *D_8017C074(s32 a, s32 b, void *fn, s32 x0, s32 y0, s32 x1, s32 y1);
-void bcopy(void *src, void *dst, s32 n);
 s32 strlen(const s8 *s);
 void func_001F2BC0(void *s, s32 right) {
     if (D_800E9C0A[5] != 0) {
@@ -87,8 +87,7 @@ void func_001F2BC0(void *s, s32 right) {
     }
 }
 void D_8017C2FC(Panel *);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);
 u8 *D_8017C074(s32 a, s32 b, void *fn, s32 x0, s32 y0, s32 x1, s32 y1);
-void bcopy(void *src, void *dst, s32 n);
 s32 strlen(const s8 *s);
 void D_8017C2FC(Panel *);

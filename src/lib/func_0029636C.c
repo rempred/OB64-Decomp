@@ -1,4 +1,4 @@
-void bcopy(void *src, void *dst, int n);
+#include "common/bcopy.h"
 #include "game/cutscene_panels.h"
 void *func_00001330(unsigned int);
 void *func_000016C4(void *ptr);

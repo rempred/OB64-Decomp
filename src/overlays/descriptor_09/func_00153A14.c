@@ -2,7 +2,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
-void D_802001A8(s32 a, s32 b, u16 c, s32 d);
+void D_802001A8(s32 a, s32 b, s32 c, s32 d);
 void func_00153A14(s32 p, s32 b, u16 c, u16 d) {
     func_00151F40(p, b, 2);
     D_802001A8(p + 0x14, b, c, -3);

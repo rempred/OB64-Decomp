@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 typedef signed char s8;
 typedef unsigned char u8;
 typedef signed short s16;
@@ -21,7 +22,6 @@ s32 func_0020F80C();
 void battle_roster_write_back_members(void);
 u32 func_0021C970(u32 offset);
 M2C_UNK func_801EFAAC();
-M2C_UNK func_00023460(void *, void *, M2C_UNK);
 void *func_80070F30(u32);
 void *func_800712C4(void *);
 

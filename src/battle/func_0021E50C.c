@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/effect_math_e04.h"
 #include "game/battle_roster_record.h"
 #include "game/class_field_lookups.h"
@@ -52,7 +53,6 @@ double sin(double angle);
 void *resource_free(void *resource);
 void *resource_alloc(unsigned int bytes);
 void memset_00023780(void *destination, int bytes);
-void memcpy(void *source, void *destination, unsigned int bytes);
 extern void *D_801CE8BC;
 /* Bounded views of retained float_00228f94 storage; these emit no data. */
 extern float D_801E5D70[5];

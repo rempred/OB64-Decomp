@@ -1,9 +1,9 @@
+#include "common/bcopy.h"
 #include "game/dialog134.h"
 typedef struct {
     u32 w0;
     u32 w1;
 } Gfx;
-void bcopy(void *src, void *dst, s32 n);
 void bzero(void *p, s32 n);
 void D_80179034(void *, int, int);
 void D_8017C4B4(int a);

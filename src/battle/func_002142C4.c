@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/battle_recruitment.h"
 #include "game/battle_roster_side_one.h"
 #include "game/battle_roster_types.h"
@@ -13,7 +14,6 @@ typedef struct InventoryEntry {
 extern InventoryEntry D_80196B00[];
 
 extern void bzero(void *destination, s32 size);
-extern void bcopy(const void *source, void *destination, s32 size);
 extern u8 func_8016C048(void);
 extern void func_8016C0C8(u8 index);
 extern s32 func_8016B6FC(s32 equipment_id);

@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/boot_state_slot_callbacks.h"
 
 #include "game/boot_slot_payload.h"
@@ -64,7 +65,6 @@ extern SceneWinList *D_800AF0B0;
 extern u8 D_800C4C10[];
 void func_0000859C(void);
 void *D_80173B60(void *p);
-void bcopy(const void *src, void *dst, s32 n);
 extern s32 D_800C4C20;
 void func_00008388(s32 i);
 extern Scene D_800E7A30;

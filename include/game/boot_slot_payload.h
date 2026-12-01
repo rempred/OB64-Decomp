@@ -5,5 +5,5 @@ typedef struct BootStateSlotPayload {
     unsigned char unused_00[2];
     unsigned short payload_size_02;
 } BootStateSlotPayload;
-void func_00008564(BootStateSlotPayload *payload, const void *source);
+void func_00008564(BootStateSlotPayload *payload, void *destination);
 #endif

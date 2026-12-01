@@ -8,7 +8,7 @@ extern u8 D_80196A2B;
 extern signed char *D_8023E0B0[10];
 extern signed char *D_8023E0D8;
 void strcat_0002ca20(void *dst, void *src);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);
 void func_00294E04(void *p) {
     s32 h;
     s32 m;

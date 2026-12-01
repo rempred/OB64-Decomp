@@ -9,7 +9,7 @@ struct StackData {
     u16 values[8];
 };
 
-typedef s32 (*ClassCheck)();
+typedef u32 (*ClassCheck)(s32, s32);
 
 s32 func_000415fc(s32);
 void func_00023780(void *, s32);

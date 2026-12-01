@@ -2,8 +2,9 @@ typedef signed char s8;
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
+typedef unsigned int u32;
 
-typedef s32 (*ClassCheck)(u8, u8);
+typedef u32 (*ClassCheck)(s32, s32);
 
 extern u8 D_80193BC0[];
 extern ClassCheck D_801EF288[];

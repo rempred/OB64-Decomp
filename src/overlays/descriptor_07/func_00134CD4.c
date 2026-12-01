@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/dialog134.h"
 extern Dialog134 D_801ED540;
 void func_00134CD4(Panel *panel, s32 i);
@@ -5,7 +6,6 @@ typedef struct {
     u32 w0;
     u32 w1;
 } Gfx;
-void bcopy(void *src, void *dst, s32 n);
 void bzero(void *p, s32 n);
 void D_80179034(void *s, s32 x, s32 y);
 void D_8017C4B4(int a);

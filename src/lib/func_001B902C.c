@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
@@ -17,7 +18,6 @@ extern TblHdr *D_8021C9E8;
 extern u8 *D_8021C9E0;
 extern u8 *D_8021C9E4;
 void bzero(void *p, s32 n);
-void bcopy(const void *src, void *dst, s32 n);
 void *func_001B8CDC(s32 a, s32 b, s32 c, s32 d, s32 e);
 void **func_001B902C(void) {
     TblHdr *tmp = func_00001330(D_8009DAF4(0x315736));

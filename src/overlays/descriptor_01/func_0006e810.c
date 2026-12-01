@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
@@ -9,7 +10,6 @@ void *func_000016C4(void *ptr);
 extern u16 *D_8019A798;
 extern void *D_8019A790;
 extern void *D_8019A794;
-void bcopy(void *src, void *dst, s32 n);
 void func_0006e810(void) {
     u16 *tmp = func_00001330(D_8009DAF4(0x315736));
     u32 o;

@@ -35,11 +35,11 @@ extern inline s32 GroupFirst(s32 n) {
     return k;
 }
 int func_000238B0(char *, const char *, ...);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);
 extern signed char D_8023E0A0[];
 extern signed char D_8023E338[];
 int func_000238B0(char *, const char *, ...);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);
 PanelContent *func_002952D4(PanelContent *w, s32 n) {
     signed char buf[0x64];
     TimeStamp *e;
@@ -53,4 +53,4 @@ PanelContent *func_002952D4(PanelContent *w, s32 n) {
 }
 extern signed char D_8023E0A0[];
 int func_000238B0(char *, const char *, ...);
-void func_0002C950(signed char *dst, signed char *src);
+signed char *func_0002C950(signed char *dst, signed char *src);

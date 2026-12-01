@@ -1,8 +1,8 @@
+#include "common/bcopy.h"
 typedef unsigned char u8;
 typedef signed short s16;
 typedef signed int s32;
 void func_0004a038(void *v, s16 x0, s16 y0, s16 x1, s16 y1);
-s32 bcopy(s32 *, void *, s32);
 extern s32 D_8018F3A0;
 void func_0004a038(void *v, s16 x0, s16 y0, s16 x1, s16 y1) {
     s16 w, h;

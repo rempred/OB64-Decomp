@@ -9,7 +9,7 @@ void func_0001aaa0(void);
 void func_0001aac0(void);
 void func_0001afd0(struct NUContPakFile *, u32);
 void func_0001b240(u8 *, u8 *);
-void func_0002C950(s8 *, s8 *);
+s8 *func_0002C950(s8 *, s8 *);
 s32 func_00074664(s32 k) {
     s32 r = 0;
     s32 o;

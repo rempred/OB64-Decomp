@@ -38,7 +38,7 @@ extern s16 D_8021B5EC;
 void D_8017C4B4(int);
 void D_802027DC(void);
 void D_80200DD0(s32 x, s32 y, s32 icon);
-void D_802001A8(s32 x, s32 y, u16 n, s32 digits);
+void D_802001A8(s32 x, s32 y, s32 n, s32 digits);
 void D_80200A38(s32 x, s32 y);
 void D_8020078C(u8 n, s32 x, s32 y);
 void D_80200F70(void *pal, void *img, u16 w, u16 h, u16 mode);

@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/battle_recruitment.h"
 #include "game/battle_roster_side_one.h"
 #include "game/battle_roster_types.h"
@@ -59,7 +60,6 @@ extern void func_0020BD5C(s32 selector);
 extern void battle_roster_write_back_members(void);
 extern void *resource_alloc(u32 bytes);
 extern void *resource_free(void *resource);
-extern void bcopy(const void *source, void *destination, s32 bytes);
 extern s32 sprintf(char *buffer, const char *format, ...);
 extern s32 rand(void);
 

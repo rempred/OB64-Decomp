@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
 #include "game/combat_draw_commands.h"
@@ -39,7 +40,6 @@ u8 func_001291B4(u8 *record);
 void func_00131B50(u16 item_id);
 u32 func_0014F300(s32 source_word);
 u8 func_8016C048(void);
-void func_00023460(const void *source, void *destination, u32 bytes);
 
 #define DRAW_X(x) COMBAT_DRAW_FIELD((u32)(x) << 2, 12, 12)
 #define DRAW_Y(y) COMBAT_DRAW_FIELD((u32)(y) << 2, 0, 12)

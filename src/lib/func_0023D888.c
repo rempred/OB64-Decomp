@@ -1,3 +1,4 @@
+#include "common/bcopy.h"
 typedef unsigned char u8;
 typedef signed short s16;
 typedef unsigned short u16;
@@ -50,7 +51,6 @@ typedef struct {
 extern Ctx23 *D_801EFE48;
 void func_0023D200(s32 i, s32 k);
 void func_0023D3A0(s32 i, s32 k);
-void bcopy(void *src, void *dst, s32 n);
 void *D_801C8FE8(unsigned int);
 void *D_801CC234(s32, s32);
 void func_0023D200(s32, s32);
