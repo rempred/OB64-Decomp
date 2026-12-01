@@ -4,7 +4,7 @@ Preservation does not change current source ownership or establish matching acce
 
 - Candidate: `8F262B64CA1554B6A3822B7FFFE26A08C325469B817AB1304DF37ED4EC29DAD6`
 - Observation: `F76116A25FE63C7CA51BFC512F6BE0C9AE942ADB443F58B513ABEA56D86BA2C4`
-- Source: [exact C](../archive/matching-c-candidates/2026-10-06-boot_resource_node_context_materialize-8f262b64ca.c)
+- Source: [exact C](../../src/boot/boot_resource_node_context_materialize.c)
 - Metadata: [curated observation](boot_resource_node_context_materialize-8f262b64ca.observation.json)
 
 Complete private source observation; canonical production acceptance supplied separately by the whole FIVE verifier.
@@ -25,4 +25,4 @@ Inactive ASM owner: authenticated private linked evidence and expected relocatio
 
 Research role: emitted-best; selected emitted best: true.
 
-Replay: `node tools/match.js probe boot_resource_node_context_materialize --source docs/archive/matching-c-candidates/2026-10-06-boot_resource_node_context_materialize-8f262b64ca.c`. Check the metadata's expanded/header identities before interpreting its dumps.
+Replay: `node tools/match.js probe boot_resource_node_context_materialize --source src/boot/boot_resource_node_context_materialize.c`. Check the metadata's expanded/header identities before interpreting its dumps.

@@ -26,57 +26,18 @@ docs/archive/matching-c-candidates/2026-08-31-func_00284288-9ed0fdee46.c whitesp
 
 # These paired authored sources include inherited mixed line endings. Their
 # authenticated archival identities require preserving every byte.
-docs/archive/matching-c-candidates/2026-09-08-func_001F6098-c0a4f8b866.c -text
-docs/archive/matching-c-candidates/2026-09-08-func_001F6098-df6c8749cc.c -text
-docs/archive/matching-c-candidates/2026-09-29-func_001F6098-3151062665.c -text
-docs/archive/matching-c-candidates/2026-09-29-func_001977E0-e2100feb45.c -text whitespace=-blank-at-eol,cr-at-eol
 
 # Actor research pairs retain raw line endings and EOF bytes bound by observations.
-docs/archive/matching-c-candidates/2026-10-03-func_002158E4-d9c32d5cd0.c -text whitespace=cr-at-eol,-blank-at-eof
 docs/archive/matching-c-candidates/2026-10-03-func_002158E4-fe58db22c0.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-03-func_00215CF0-5288d37cc8.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-03-func_00215CF0-bf5e19c178.c -text whitespace=cr-at-eol,-blank-at-eof
 docs/archive/matching-c-candidates/2026-10-03-func_00215CF0-fd09bdd799.c -text whitespace=cr-at-eol,-blank-at-eof
 docs/archive/matching-c-candidates/2026-10-03-func_00217BA8-36e8f5b010.c -text whitespace=cr-at-eol,-blank-at-eof
 
 # CBDC source comparisons retain the authored line endings bound by their observations.
-docs/archive/matching-c-candidates/2026-09-09-func_0020CBDC-ee88c7be30.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-09-func_0020CBDC-10022d5ff5.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-09-func_0020CBDC-5d55823485.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-09-func_0020CBDC-d750ecf109.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-09-func_0020CBDC-79c5026bbd.c -text whitespace=cr-at-eol
 
 # September 27 accepted inputs and research captures retain their recorded bytes.
 # Production inputs use explicit CRLF checkout; immutable captures keep raw bytes.
 config/matching-c-linkage.json text eol=crlf
 config/matching-c-targets.json text eol=crlf
-docs/Plans/task-logs/silentcrane-six-target-assignment-20260927.md -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-26-func_002ABB3C-near-match.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E5968-268cd84a17.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E5968-3fbb255650.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E5968-632a64d3bf.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E5968-795b82da79.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E5968-896c067b58.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E5968-d819019d73.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E5968-e22ddf7a14.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E6D90-07d13883c1.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E6D90-3981819b5b.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E6D90-47299fea56.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E6D90-a6670dabef.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E6D90-d1f72ecc11.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E6D90-e50542b809.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_000E6D90-f769f68a25.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_00284288-15f751221d.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_00284288-8ae460f13e.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_00284288-9a8a7e8f08.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_00284288-c129573c0d.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_002ABB3C-382df508e6.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_002ABB3C-ba31e90756.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_002ABB3C-cdc5db9f1f.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_002ABB3C-f54c041f28.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_002ABB3C-f8661037eb.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-09-27-func_002ACA3C-be9b29dd97.c -text whitespace=cr-at-eol
-docs/audit/2026-09-27-func-001f0f90-true-entry.md -text whitespace=cr-at-eol
 src/lib/func_000E5968.c text eol=crlf
 src/lib/func_000E6D90.c text eol=crlf
 src/lib/func_000ead04.c text eol=crlf
@@ -86,74 +47,23 @@ src/lib/func_002ACA3C.c text eol=crlf
 src/lib/func_002B4D58.c text eol=crlf
 
 # Blank context lines are part of this preserved unified patch.
-docs/archive/matching-c-candidates/2026-09-26-func_001F0F90-true-entry-label.patch whitespace=-blank-at-eol
 
 # Shop's verified source and research pair retain their authenticated raw CRLF bytes.
 src/lib/func_001977E0.c -text whitespace=cr-at-eol
 docs/archive/matching-c-candidates/2026-10-04-func_001977E0-70a68c829e.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-04-func_001977E0-0fbeca6ab5.c -text whitespace=cr-at-eol
 
 # These source-native Shop inputs retain their authenticated mixed final newline.
 src/lib/func_0019B1B0.c -text whitespace=cr-at-eol
 src/lib/func_0019BCA0.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-04-func_0019B1B0-2b3757a99e.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-04-func_0019BCA0-d868fde864.c -text whitespace=cr-at-eol
 
 # Squad W3 accepted inputs and research captures retain their authenticated bytes.
 src/lib/func_00123458.c text eol=crlf
 src/lib/func_001237F0.c text eol=crlf
-docs/archive/matching-c-candidates/2026-10-07-func_001237F0-e6c7180a07.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-07-func_001237F0-679cae8110.c -text whitespace=cr-at-eol
 docs/archive/matching-c-candidates/2026-10-07-func_001237F0-36f9f9d597.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-07-func_001237F0-120c606310.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-07-func_001237F0-615b45b15b.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-07-func_00123458-475085843c.c -text whitespace=cr-at-eol
 
 # These already-committed research captures match their recorded raw identities.
 # Preserve those bytes rather than normalizing them on a later add or checkout.
-docs/archive/matching-c-candidates/2026-10-04-func_00123458-d3efa316f8.c -text whitespace=cr-at-eol
 docs/archive/matching-c-candidates/2026-10-04-func_001237F0-69a987da95.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_00106CE0-a0612acbbb.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010756C-697afbd631.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010756C-99a13b40b7.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010756C-a752af2ce9.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010766C-4c755d00a3.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_001094BC-18985df24a.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_001094BC-1fb9c2d3b6.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_001094BC-4ac42e4b08.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_001094BC-806330a7f4.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_001094BC-94389894f0.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_001094BC-f1d9804c32.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_00109C3C-edbc2cbf2d.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A128-80c919299d.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A128-bd209858a6.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A128-e3011c53fd.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A128-edfee4ad74.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A128-f72268e09b.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A128-faa00f5496.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-127a621ff4.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-3ed240345d.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-3fddd00e3b.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-40c5ced0bb.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-5646127461.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-56818bdee2.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-647827e95f.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-6948db634e.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-6b10bb9d95.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-6cc7a17ad3.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-70ef9d5b31.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-7e5c69b592.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-c308c42361.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-ca5251554d.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-d2d03dc17a.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-d585048bbe.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-dc75207155.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-e813af96e0.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0010A718-ee4e207527.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0019ADF0-7003015ec7.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0019ADF0-b4c93762c6.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0019ADF0-b852c88c57.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-05-func_0019B710-f9a6256700.c -text whitespace=cr-at-eol
 
 # Frozen native-projection fixture preserves its independently captured source identity.
 tests/fixtures/native_function_projection_131828.c -text whitespace=cr-at-eol
@@ -163,42 +73,12 @@ tests/fixtures/paired_owner_125460_125f84.c -text whitespace=cr-at-eol
 tests/fixtures/paired_owner_107d60_107e38.c -text whitespace=cr-at-eol
 
 # W6 research pairs retain their authenticated mixed newline and EOF bytes.
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-f75ebea2fe.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-da2a8e50ea.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-b30d1b5dd4.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-b4ba17e5da.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-8cd61aa37d.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-b98010a350.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-4d146b4dae.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-cbaa3ef180.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-10fbc1ec74.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-bc6cf8058a.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-87e786bd15.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-10-func_0022D14C-004fc93b05.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-29c9e93d48.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-49fb01c031.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-0383584708.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-c9becde9be.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-19ee96674e.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-fadf575597.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-12ffd2fd59.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-636ad21497.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-cdf86b3d7a.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-497bc47bb8.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-11-func_0022D14C-a1ecef80a0.c -text whitespace=cr-at-eol,-blank-at-eof
 
 # Frozen maintenance research inputs retain their authenticated raw bytes.
-docs/archive/matching-c-inputs/2026-10-12-phase7-pre-q7-79adf4fa.json -text
-docs/archive/matching-c-candidates/2026-10-12-func_0004d634-308b580d67.c -text
 
 # Accepted Q2 production checkouts and research inputs preserve recorded bytes.
 src/lib/func_00120BC0.c -text whitespace=cr-at-eol,-blank-at-eof
 src/lib/func_001307D4.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-14-func_00120BC0-19efc81bdd.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-14-func_00120BC0-1f2ded5e01.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-14-func_00120BC0-374cdb5a94.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-14-func_00120BC0-b4d9aae65e.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-14-func_001307D4-79800e07c0.c -text whitespace=cr-at-eol,-blank-at-eof
 config/phase7/conventional-build.json -text
 
 # S3 accepted-input recording preserves reviewed and verified raw bytes.
@@ -224,31 +104,12 @@ config/matching-c-targets.json text eol=crlf whitespace=cr-at-eol,-blank-at-eof,
 config/matching-c-linkage.json text eol=crlf whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 
 .gitattributes -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/Plans/cursors/s3.md -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-10-14-func_00102FA0-31fda09e00.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/dossiers/func_00102FA0-31fda09e00.md -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/dossiers/func_00102FA0-31fda09e00.observation.json -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-10-14-func_0010B040-52bff54ab6.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/dossiers/func_0010B040-52bff54ab6.md -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/dossiers/func_0010B040-52bff54ab6.observation.json -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-10-14-func_0010B598-f5ddb45d00.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/dossiers/func_0010B598-f5ddb45d00.md -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/dossiers/func_0010B598-f5ddb45d00.observation.json -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-10-14-func_0010B6A4-c01881fea0.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/dossiers/func_0010B6A4-c01881fea0.md -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/dossiers/func_0010B6A4-c01881fea0.observation.json -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-10-14-func_001390F0-7730f8e5a1.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/dossiers/func_001390F0-7730f8e5a1.md -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/dossiers/func_001390F0-7730f8e5a1.observation.json -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 
 # Preserve the independently reviewed Q6 tooling postimages byte-for-byte.
 tools/lib/active_targets.js -text whitespace=cr-at-eol
 tests/retained_auxiliary_composition.js -text whitespace=cr-at-eol
 src/lib/func_0010ddb4.c -text whitespace=-blank-at-eol,-blank-at-eof
 config/phase7/conventional-build.json -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-15-func_0010DDB4-5ee5eca184.c -text whitespace=-blank-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-15-func_0010DDB4-4f9e130a19.c -text whitespace=-blank-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-15-func_0010DDB4-777e9bf9c6.c -text whitespace=-blank-at-eol,-blank-at-eof
 
 # Preserve the independently reviewed L1 source and tooling bytes.
 tests/registered_padding_legacy.js -text whitespace=cr-at-eol,-blank-at-eof
@@ -334,46 +195,24 @@ src/lib/pfsreadwritefile_000265e0.c -text whitespace=cr-at-eol
 src/lib/pfsisplug_0002b790.c -text whitespace=cr-at-eol
 
 # Immutable L6 research captures preserve authenticated mixed line endings.
-docs/archive/matching-c-candidates/2026-10-17-func_000265e0-24a3774c6c.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-17-func_0002b90c-79edf01553.c -text whitespace=cr-at-eol
 
 # P01 verified source retains its recorded mixed line endings byte for byte.
 src/lib/func_002526CC.c -text whitespace=cr-at-eol
 
 # C02 authenticated comparison sources and accepted C retain exact authored bytes.
-docs/archive/matching-c-candidates/2026-11-03-func_001AD0E4-21893f9315.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-03-func_001A9290-d415ab4b5e.c -text whitespace=cr-at-eol,-blank-at-eof
 docs/archive/matching-c-candidates/2026-11-03-func_001A9290-2f83c96715.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-11-03-func_001A9290-7601f6b75a.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-11-03-func_001A9290-57e02a5589.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-11-03-func_001A9290-77828fd097.c -text whitespace=cr-at-eol,-blank-at-eof
 docs/archive/matching-c-candidates/2026-11-03-func_001A9290-d73671b576.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-11-03-func_001A9290-9fec9ced8b.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-11-03-func_001A9290-6153564bb8.c -text whitespace=cr-at-eol,-blank-at-eof
 src/lib/func_001AD8CC.c -text whitespace=cr-at-eol,-blank-at-eof
 src/lib/func_001AD0E4.c -text whitespace=cr-at-eol,-blank-at-eof
 src/lib/func_001A9290.c -text whitespace=cr-at-eol,-blank-at-eof
 
 # C01 complete comparison sources retain authenticated authored bytes.
-docs/archive/matching-c-candidates/2026-11-04-func_000c4650-75b3862288.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 docs/archive/matching-c-candidates/2026-11-04-func_000c4650-79bf6a264b.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 docs/archive/matching-c-candidates/2026-11-04-func_000c9850-14fdf597db.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 docs/archive/matching-c-candidates/2026-11-04-func_000c9850-612eb8fb37.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-60a560279c.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-4f87f99742.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-87853dc6cc.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 docs/archive/matching-c-candidates/2026-11-04-func_000c9850-bc62651082.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-6bef3b6855.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 docs/archive/matching-c-candidates/2026-11-04-func_000c9850-5ca6316860.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-25e35b9e5d.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 docs/archive/matching-c-candidates/2026-11-04-func_000c9850-013fca8b72.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-aba6c5c4a3.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-ae6a784a21.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-9e0bc0ff85.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-ac488cbdd6.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-81a8fdd778.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-593e10e791.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-41b020ef36.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 docs/archive/matching-c-candidates/2026-11-04-func_000c9850-4139c6fd25.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 src/lib/func_00041098.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 src/lib/func_00040FF4.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
@@ -386,8 +225,6 @@ docs/archive/matching-c-candidates/2026-11-09-func_002AAC60-b390f0a1ac.c -text w
 
 # B01 complete research controls retain their authenticated source bytes.
 docs/archive/matching-c-candidates/2026-11-09-func_002AB810-5ac620f538.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-11-09-func_002AB810-f90f408384.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-11-09-func_002AB810-866f346e32.c -text whitespace=cr-at-eol
 
 # Accepted compiler input bytes verified against the November 10 source manifest.
 # These Windows sources use CRLF consistently. Git can reproduce them from LF blobs.

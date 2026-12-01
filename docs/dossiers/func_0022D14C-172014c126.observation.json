@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "candidateId": "172014C12614FA7F08269E7CBE3F2528A61F98B3D633B0A5C5A3E434728A2705",
+  "observationId": "21FE865E9497B522C17A1ACDDA2435698F6CC464234627B8B153E2C772FF496A",
+  "symbol": "func_0022D14C",
+  "authored": {
+    "context": "Complete17 W6 protected8DDF best68. Accepted project C78C source pair documents semantics-preserving allocation identities; transfer to this target is experimental. Shared inputs and canonical source/build remain unchanged.",
+    "effects": [
+      "register-allocation",
+      "reload-sequence",
+      "unselected-regression"
+    ],
+    "expected": {
+      "dependencies": [],
+      "expandedSha256": "B0C2D7DB0444C84FD2B41DF7F2A89EA4EE69151E15F86878BD1F41CAE0F7C756",
+      "sourceSha256": "D7A59B0BFDF0D236F9799C7737914F585BDBF3E47A56537DD7144CDD20BB952E"
+    },
+    "label": "persistent-accumulator-identity-advances-mode3-reload-but-leaves-self-spill",
+    "observedEffect": "172014C1 is mechanically PURE_C6852/frame616/131 ordered calls, unchanged64-byte table metadata. Native assembly retains an extra load/store of428(sp) after the helper; the subsequent seventh-argument500(sp) reload usesT3 rather than best68 T4. Text grows8 bytes and later relocation offsets shift, so the candidate is unselected. The bitwise operators themselves do not remain in the emitted mode3 sequence. Persistent-result B48A also grows6852, holding the full result inS8 and moving other stack homes. Local-result371C and branch-only metadataEBA7 emit the complete best68 native text and relocations identically; local metadata shared across the result branches9293 emits6840 withS0 and one shared load.",
+    "parentCandidateId": "8DDF71FBDD63021BB2238D8399A4A01560BDE5169D4AB046B85434618AF93706",
+    "references": [
+      {
+        "path": "build/matching/combat-w6-261009/22d14c-mode3-accumulator-allocation-identity-watch.json",
+        "sha256": "4DEC1D0D1CEC42607740A0AEF315908B7C15396998C253FC0C29611A45BC35DF"
+      },
+      {
+        "path": "build/matching/combat-w6-261009/22d14c-mode3-accumulator-allocation-identity-measurement.json",
+        "sha256": "196C1B2D482DECF822C015FEDCF293D872D98173E67C3D95E0D1E7F41EFBCFBA"
+      },
+      {
+        "path": "build/matching/combat-w6-261009/runs/E5697105DC3BD3687940BE86C7A833D95C34D930BB6E3475C64DA6F813753987/candidate.compiler.s",
+        "sha256": "7E7E26966374280E628FE95DC5E378D5518E93A1DBE11D82B52BCC5FC62700D1"
+      },
+      {
+        "path": "asm/original/rev0/lib/func_0022D14C.s",
+        "sha256": "EF14D6581AE474F7ABA21C09568FDFA0C69AEBAC234C09A9EF90D573AE14A8D3"
+      },
+      {
+        "path": "build/matching/combat-w6-261009/22d14c-mode3-persistent-result-allocation-identity-watch.json",
+        "sha256": "CA964892C97738C50DCFB8B04836D0048D70FA6C9DE003D623171458178C5A19"
+      },
+      {
+        "path": "build/matching/combat-w6-261009/22d14c-mode3-local-metadata-allocation-identity-watch.json",
+        "sha256": "D07B8A9E01B135B48989DF1E44FF0E2342146E06EF272F587370C7285E8FE606"
+      },
+      {
+        "path": "build/matching/combat-w6-261009/22d14c-mode3-branch-metadata-allocation-identity-watch.json",
+        "sha256": "4997DF72EEF50A24DF0B757DD2790F66670E9F92762374681FEDB540565951D3"
+      },
+      {
+        "path": "docs/dossiers/func_0022C78C-29625f932e.md",
+        "sha256": "5F38B58589A066FDB5C73284F7C898B4D0F37E8984DF303D23CD46ED824E3032"
+      }
+    ],
+    "relatedCandidateIds": [],
+    "remainingFailure": "Best8DDF remains68 masked differences. This is a native-output observation, not proof of the compiler stage or a hidden retail allocation. No valid matching score is claimed for shifted-length output; no linked placement/addend, exact target, table/interior/consumer or whole17 full-ROM gate is closed.",
+    "role": "effect-example",
+    "schemaVersion": 1,
+    "selectedBest": false,
+    "sourceChange": "After the existing mode3 helper call, compute a local OR of the existing accumulator sp1AC and helper return, AND it back with sp1AC, then perform the original result assignment and branch. This word identity preserves the accumulator value and introduces no new guard, call, volatile access or assembler mechanism."
+  },
+  "authenticated": {
+    "dependencies": [],
+    "expanded": {
+      "bytes": 41546,
+      "sha256": "B0C2D7DB0444C84FD2B41DF7F2A89EA4EE69151E15F86878BD1F41CAE0F7C756"
+    },
+    "preprocessor": {
+      "config": {
+        "bytes": 1364,
+        "path": "config/source-policy.json",
+        "sha256": "DDE42407BF4DE59078977D1A81C9C72246DB0D5C082EE3829AD8778FB3ACB2C3"
+      },
+      "dependencyMode": "authenticated-depfile",
+      "dependencyRoot": ".",
+      "dependencyTarget": "ob64-compilation-input",
+      "executables": [
+        {
+          "bytes": 1225728,
+          "path": ".toolchains/gcc-toolchain-mips64-win64/bin/mips64-elf-cpp.exe",
+          "role": "driver",
+          "sha256": "56D276AE66F2F499FAD2454663E8B5B82B20D5D7C44A4116349C096780FFF927",
+          "version": "mips64-elf-cpp.exe (GCC) 12.2.0"
+        },
+        {
+          "bytes": 21875200,
+          "path": ".toolchains/gcc-toolchain-mips64-win64/libexec/gcc/mips64-elf/12.2.0/cc1.exe",
+          "role": "preprocessing-engine",
+          "sha256": "40B1F1C1A2476FD1E286EDAFDEF6E352C188A722CF6E4AD9D58ED80C96F50A84"
+        }
+      ],
+      "flags": [
+        "-P",
+        "-undef",
+        "-nostdinc"
+      ],
+      "includeDirectories": [
+        "include"
+      ],
+      "matchingCompiler": {
+        "executableSha256": "F3F1C99A322F5B3D8C108C2A44AF1D6D084DD27575C5D60BF0F0D33FFF34B1C6",
+        "manifestSha256": "98C8ACC06A8FBF40DADBD25AE20C2539E8765E14EA12895158C37CC413D06C26",
+        "preprocessingMode": "authenticated-external-companion"
+      },
+      "sha256": "56D276AE66F2F499FAD2454663E8B5B82B20D5D7C44A4116349C096780FFF927",
+      "version": "mips64-elf-cpp.exe (GCC) 12.2.0"
+    },
+    "sourceClass": "PURE_C",
+    "sourceSha256": "D7A59B0BFDF0D236F9799C7737914F585BDBF3E47A56537DD7144CDD20BB952E"
+  },
+  "source": "docs/archive/matching-c-candidates/2026-10-09-func_0022D14C-172014c126.c",
+  "boundary": "Curated research observations; hashes authenticate inputs, not the authored effect claims or matching acceptance."
+}

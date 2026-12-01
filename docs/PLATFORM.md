@@ -54,335 +54,38 @@ matching counts and command snapshots must not be treated as current.
 
 ## Historical acceptance chronology
 
-The following dated sections record accepted milestones at their respective
-commits. Git and the cited audit records preserve their evidence; current
-acceptance is determined by the present verifier.
-
-## Accepted External-Intake Promotion — 2026-08-01
-
-Final review accepted the clean-room program result and its setup correction.
-The canonical technical promotion is commit
-`31e781898a585285f87a4dd3b4edd91bc6319b5a`.
-
-Its exact no-renames path boundary is the Git delta from baseline
-`98863fa79e8b8908f1df00ba7bf24b4aa5361c11`. That delta contains 43 additions,
-eight modifications, and one deletion across 52 unique actions.
-
-The promoted capabilities are:
-
-- ROM-derived overlay descriptors and group configuration;
-- a no-gap 7,242-owner Splat 0.34.0 configuration;
-- an overlay-aware conventional assembly and linker build;
-- exact ELF, map, code-region, and full-ROM verification; and
-- one independently written 36-byte matching-C function.
-
-The matching target is structural symbol `func_000E5938`. It covers z64 ROM
-`0x000E5938..0x000E595C` in overlay descriptor 2.
-
-The promotion preserves the canonical ROM and code-region SHA-256 values above.
-It applies to the accepted Windows host and external authenticated tools.
-
-The review does not prove gameplay semantics or cross-host reproduction. Five
-segment candidates and 6,154 function candidates remain unresolved.
-
-External-derived source, integration records, and proof-export records remain
-outside this clean-room repository. No acceptance grants publication authority.
-
-## Accepted Matching-C Wave 1 — 2026-08-02
-
-Critical review accepted the second matching-C slice with two documentation
-corrections. The review verdict is commit
-`6082c2f755d08dcfc514a28c12b145c3085818db`. The completed cleanup is commit
-`0a4c16c765272e6ad4aebcf6d12c4c469dd21c9e`.
-
-Wave 1 left these matching-C owners:
-
-| Structural symbol | Static role | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_000E5938` | Existing overlay target | `0x000E5938..0x000E595C` | 36 |
-| `func_0000B33C` | Boot resource-pool acquire/release | `0x0000B33C..0x0000B3E4` | 168 |
-
-Both linked targets match their original bytes. Their original assembly owners
-remain available as comparison fallbacks.
-
-The multi-target build preserves the full-ROM and code-region SHA-256 values
-above. It authenticates the accepted KMC manifest before compiler use.
-
-The accepted review proves structural matching, provenance, and exact rebuild
-preservation. It does not prove gameplay semantics or runtime behavior.
-
-## Accepted Matching-C Wave 2 — 2026-08-02
-
-Critical review accepted the third matching-C slice without correction. The
-worker result is commit `f06aea6b5bc8cd9c99ab09881e4f91a55474a602`.
-The review verdict is commit `082ad7a02be2b6069c2843d1aad4eeab7785ccf2`.
-
-Wave 2 left these matching-C owners:
-
-| Structural symbol | Static role | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_000E5938` | Existing overlay target | `0x000E5938..0x000E595C` | 36 |
-| `func_0000B33C` | Boot resource-pool acquire/release | `0x0000B33C..0x0000B3E4` | 168 |
-| `func_00007688` | Boot state-slot flagged dispatch and lookup owner | `0x00007688..0x00007768` | 224 |
-
-The third owner preserves secondary entry `func_00007714` at owner offset
-`0x8C`. Its retained assembly remains available as the comparison fallback.
-
-All three linked targets match their original bytes. Two fresh build roots
-reproduced the same target, relocation, code-region, and full-ROM identities.
-
-The review proves static structure, clean-room derivation, and exact build
-identity. It does not prove state-slot semantics or gameplay behavior.
-
-## Accepted Matching-C Wave 3 — 2026-08-02
-
-Critical review accepted the fourth matching-C slice without correction. The
-worker result is commit `b0cdbc4d6efcfc1264214959ca17b3bf8c4b0399`.
-The review verdict is commit `c51f9988abdaf3e5ab7e6d6e13b18544a928b488`.
-
-Wave 3 left these matching-C owners:
-
-| Structural symbol | Static role | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_000E5938` | Existing overlay target | `0x000E5938..0x000E595C` | 36 |
-| `func_0000B33C` | Boot resource-pool acquire/release | `0x0000B33C..0x0000B3E4` | 168 |
-| `func_00007688` | Boot state-slot flagged dispatch and lookup owner | `0x00007688..0x00007768` | 224 |
-| `func_0000BC8C` | Boot resource-record resolver and loader owner | `0x0000BC8C..0x0000BE98` | 524 |
-
-The fourth owner ends before adjacent dispatcher `func_0000BE98`. It has no
-secondary entry. Its retained assembly remains the comparison fallback.
-
-All four linked targets match their original bytes. Two fresh review roots
-reproduced target placement, relocations, code-region identity, and full-ROM
-identity.
-
-The review proves static structure, clean-room derivation, and exact build
-identity. It does not prove runtime behavior or gameplay meaning.
-
-## Accepted Matching-C Wave 4 — 2026-08-02
-
-Critical review accepted the fifth matching-C slice with one documentation
-correction. The worker result is commit
-`db8f7e697bdffc9ed6b3224894db4efe5cd2d6aa`. The review verdict is commit
-`fd7dd36d521a5f6a96ee3812de56642a8ba5daf0`. The completed cleanup is commit
-`d4c4c3d1e88ae7a81d17f147741c8559882e1f90`.
-
-Wave 4 left these matching-C owners:
-
-| Structural symbol | Static role | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_000E5938` | Existing overlay target | `0x000E5938..0x000E595C` | 36 |
-| `func_0000B33C` | Boot resource-pool acquire/release | `0x0000B33C..0x0000B3E4` | 168 |
-| `func_00007688` | Boot state-slot flagged dispatch and lookup owner | `0x00007688..0x00007768` | 224 |
-| `func_0000BC8C` | Boot resource-record resolver and loader owner | `0x0000BC8C..0x0000BE98` | 524 |
-| `func_00269470` | Overlay descriptor 12 seven-way state-handler owner | `0x00269470..0x00269798` | 808 |
-
-The fifth owner has no secondary entry and retains its assembly fallback.
-Overlay descriptor 12 places it at runtime virtual range
-`0x802148C0..0x80214BE8`. The linked owner preserves all 42 relocations.
-
-All five linked targets match their original bytes. Independent review
-reproduced their placement, relocations, code-region identity, and full-ROM
-identity.
-
-The review proves static structure, clean-room derivation, and exact build
-identity. It does not prove runtime behavior or gameplay meaning.
-
-## Accepted Matching-C Wave 5 — 2026-08-02
-
-Critical review accepted the sixth matching-C slice without correction. The
-worker result is commit `470d7c4f9686e73f728d23862601c9d97a9110b2`.
-The review verdict is commit `8d2d0d947729778b0b50fe6ea9a62f85b2b815d5`.
-
-Wave 5 left these matching-C owners:
-
-| Structural symbol | Static role | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_000E5938` | Existing overlay target | `0x000E5938..0x000E595C` | 36 |
-| `func_0000B33C` | Boot resource-pool acquire/release | `0x0000B33C..0x0000B3E4` | 168 |
-| `func_00007688` | Boot state-slot flagged dispatch and lookup owner | `0x00007688..0x00007768` | 224 |
-| `func_0000BC8C` | Boot resource-record resolver and loader owner | `0x0000BC8C..0x0000BE98` | 524 |
-| `func_00269470` | Overlay descriptor 12 seven-way state-handler owner | `0x00269470..0x00269798` | 808 |
-| `func_0026B360` | Overlay descriptor 12 structural control-path owner | `0x0026B360..0x0026B7E4` | 1,156 |
-
-The sixth owner has no secondary entry and retains its assembly fallback.
-Overlay descriptor 12 places it at runtime virtual range
-`0x802167B0..0x80216C34`. The linked owner preserves 29 `.rel.text`
-relocations and one `.rel.pdr` relocation.
-
-All six linked targets match their original bytes. Independent review
-reproduced their placement, relocations, code-region identity, and full-ROM
-identity.
-
-The review proves static structure, clean-room derivation, and exact build
-identity. It does not prove runtime behavior or gameplay meaning.
-
-## Accepted Matching-C Wave 6 — 2026-08-02
-
-Critical review accepted the seventh matching-C slice with a documentation
-correction. The worker result is commit
-`7d527a7ff8c3ad01ba00d586aee6ef7dba567d39`. The review verdict is commit
-`b9a2e5acc53d3aee009a46edae88fd2d5a5b89f8`. The completed cleanup is commit
-`ed78fc639dcdf4593b32d7092313161143ef9b8e`.
-
-At the Wave 6 boundary, the matching-C owners were:
-
-| Structural symbol | Static role | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_000E5938` | Existing overlay target | `0x000E5938..0x000E595C` | 36 |
-| `func_0000B33C` | Boot resource-pool acquire/release | `0x0000B33C..0x0000B3E4` | 168 |
-| `func_00007688` | Boot state-slot flagged dispatch and lookup owner | `0x00007688..0x00007768` | 224 |
-| `func_0000BC8C` | Boot resource-record resolver and loader owner | `0x0000BC8C..0x0000BE98` | 524 |
-| `func_00269470` | Overlay descriptor 12 seven-way state-handler owner | `0x00269470..0x00269798` | 808 |
-| `func_0026B360` | Overlay descriptor 12 structural control-path owner | `0x0026B360..0x0026B7E4` | 1,156 |
-| `func_0026B820` | Overlay descriptor 12 selector and state dispatcher | `0x0026B820..0x0026BCCC` | 1,196 |
-
-The seventh owner has no secondary entry and retains its assembly fallback.
-Overlay descriptor 12 places it at runtime virtual range
-`0x80216C70..0x8021711C`. The linked owner preserves 28 text relocations and
-one `.rel.pdr` relocation.
-
-All seven linked targets match their original bytes. Independent review
-reproduced their placement, relocations, code-region identity, and full-ROM
-identity.
-
-The review proves static structure, clean-room derivation, and exact build
-identity. It does not prove runtime behavior or gameplay meaning.
-
-## Accepted Four-Lane Lane C Target 1 — 2026-08-03
-
-Critical review accepted the cumulative row-565 Phase 5B correction and Lane C
-`func_000241F8`. The function remained on Lane C at this milestone. The
-canonical correction commit is
-`0e2499d35ec34dd7399cfb041cd17cc2c1b99af3`. The frozen Lane C result is
-`bb88c6d175ddf5e65c05bb7b0730d4466d243c13`.
-
-Correction — 2026-08-03: Lane C batch-01 promotion later made this function
-an active canonical owner. See the accepted Lane C batch section below.
-
-The parent review-verdict commit is
-`606771c76bc7b84d0d18a6f2b833b4d9ec3ca5ed`. Two fresh review builds
-preserved exact object, linked, placement, relocation, code-region, and
-full-ROM identities.
-
-This acceptance proves structural and build identity. It does not prove
-gameplay meaning, runtime behavior, editor readiness, or release safety.
-
-## Accepted Four-Lane Lane A Batch 01 Promotion — 2026-08-03
-
-Critical review accepted canonical commit
-`6ca9a3bdbb3197b4289d9d12e86a15bccc055c01` as the eleven-owner baseline.
-The parent review-verdict commit is
-`5dbb72cf3832b972555941a8fc351df652b5046b`.
-
-The bounded report-format correction froze in parent commit
-`2aa340ce7e5e7a996356a12f63d820c96015f624`. It removed one terminal LF and
-preserved every reviewed technical byte and claim.
-
-The four newly active structural owners are:
-
-| Structural symbol | Source owner | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_00003798` | `src/boot/boot_resource_state_reset.c` | `0x00003798..0x000037F8` | 96 |
-| `func_0000A1F8` | `src/boot/boot_resource_node_recursive_payload_clear.c` | `0x0000A1F8..0x0000A250` | 88 |
-| `func_0002CBCC` | `src/lib/rand.c` | `0x0002CBCC..0x0002CC00` | 52 |
-| `func_0025C8A4` | `src/lib/func_0025C8A4.c` | `0x0025C8A4..0x0025C8D0` | 44 |
-
-The accepted matching-C configuration has SHA-256
-`FF8E396A08341C31D28DF12EE9DF021A2A201477D63A68CF4E25B4F4442386F3`.
-Two fresh review runs preserved the canonical ROM and code-region identities.
-
-The eleven owners prove clean-room static structure and exact build identity.
-They do not prove gameplay meaning, runtime behavior, or editor readiness.
-
-## Accepted Four-Lane Lane B Batch 01 Promotion — 2026-08-03
-
-Critical review accepted the Lane B promotion with one record correction. The
-accepted canonical commit is
-`76ab996e818c54e23e51a89ae5fd32e96fcd8794`.
-
-The parent review-verdict commit is
-`31932c39c9b5b2de05a8593703855314d1fa2d65`.
-
-The four newly active structural owners are:
-
-| Structural symbol | Source owner | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_00008564` | `src/boot/boot_state_slot_payload_copy_free.c` | `0x00008564..0x0000859C` | 56 |
-| `func_00023970` | `src/lib/osCreateMesgQueue.c` | `0x00023970..0x000239A0` | 48 |
-| `func_0002CB80` | `src/lib/hypotf.c` | `0x0002CB80..0x0002CBC0` | 64 |
-| `func_0025CAF0` | `src/lib/func_0025CAF0.c` | `0x0025CAF0..0x0025CB60` | 112 |
-
-The fifteen-owner configuration has SHA-256
-`4BA9398C154B4C14097F9500DF45EE9EE15EB0B588CE138A50D5F186DA50887F`.
-Fresh builds preserved the canonical ROM and code-region identities.
-
-## Accepted Four-Lane Lane D Batch 01 Promotion — 2026-08-03
-
-Critical review accepted canonical commit
-`6b493bf1108e026e516c74029e472ace89d7dd75` as the nineteen-owner baseline.
-The parent review-verdict commit is
-`b650ccf2d677a974defcc0b27f8fe1fde77a2266`.
-
-The four newly active structural owners are:
-
-| Structural symbol | Source owner | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_00025000` | `src/lib/list_remove_node.c` | `0x00025000..0x00025040` | 64 |
-| `func_0000D994` | `src/boot/boot_decode_huffman_reset_state.c` | `0x0000D994..0x0000D9B8` | 36 |
-| `func_0002CD70` | `src/lib/memset_0002cd70.c` | `0x0002CD70..0x0002CDA0` | 48 |
-| `func_0025DAB0` | `src/lib/func_0025DAB0.c` | `0x0025DAB0..0x0025DB00` | 80 |
-
-The nineteen-owner configuration has SHA-256
-`0443605E350DA54EA1131DC693B66E630DB9C0B2B2DB13A6F66AE2127904940C`.
-Three fresh review roots preserved exact ROM and code-region identities.
-
-All nineteen owners prove clean-room static structure and exact build identity.
-They do not prove gameplay meaning, runtime behavior, or editor readiness.
-
-## Accepted Four-Lane Lane A Batch 02 Promotion — 2026-08-03
-
-Critical review accepted canonical commit
-`675caf7db95d09ae8e945da9211ef9555983919e` as the twenty-owner baseline.
-The parent review-verdict commit is
-`bda65be82da0e28ea4bd0451022cf21715576a23`.
-
-The newly active structural owner is:
-
-| Structural symbol | Source owner | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_00269798` | `src/lib/func_00269798.c` | `0x00269798..0x002697DC` | 68 |
-
-The twenty-owner configuration has SHA-256
-`EDD763A657223516284ABCA5521F12A25742ACFA5CECC8DF1042AAC06B12685F`.
-Two fresh review roots preserved exact ROM and code-region identities.
-
-All twenty owners prove clean-room static structure and exact build identity.
-They do not prove gameplay meaning, runtime behavior, or editor readiness.
-
-## Accepted Four-Lane Lane C Batch 01 Promotion — 2026-08-03
-
-Critical review accepted canonical commit
-`66871a108c19253248a8bfe6e91009d5c835cdda` as the twenty-three-owner
-baseline. The parent review-verdict commit is
-`3e25d724d05d7ef790403ccd7aa0c8fcc5117bdd`.
-
-The three newly active structural owners are:
-
-| Structural symbol | Source owner | z64 ROM range | Bytes |
-|---|---|---:|---:|
-| `func_000241F8` | `src/lib/list_insert_head_000241f8.c` | `0x000241F8..0x00024250` | 88 |
-| `func_0025CB60` | `src/lib/func_0025CB60.c` | `0x0025CB60..0x0025CBA8` | 72 |
-| `func_0025EFC8` | `src/lib/func_0025EFC8.c` | `0x0025EFC8..0x0025F058` | 144 |
-
-The twenty-three-owner configuration has SHA-256
-`C1221A8FF12270BF20B96E94A159839066F0DCA83FB411BA0B73A7B133AB2513`.
-Two fresh review roots preserved exact ROM and code-region identities. All eight
-worker and reviewer ROM outputs matched the normalized read-only retail master.
-
-All twenty-three owners prove clean-room static structure and exact build
-identity. They do not prove gameplay meaning, runtime behavior, or editor
-readiness.
+The August milestones below established exact build and structural evidence at
+specific commits. They do not prove gameplay meaning, runtime behavior or editor
+readiness, and their historical matching counts are not current progress.
+
+| Date | Milestone | Recorded source/result commit |
+| --- | --- | --- |
+| August 1 | Clean-room external intake; overlay-aware assembly/linker build and first C owner | `31e781898a585285f87a4dd3b4edd91bc6319b5a` |
+| August 2 | Matching wave 1, resource-pool owner | `0a4c16c765272e6ad4aebcf6d12c4c469dd21c9e` (completed cleanup) |
+| August 2 | Matching wave 2, state-slot owner with preserved secondary entry | `f06aea6b5bc8cd9c99ab09881e4f91a55474a602` |
+| August 2 | Matching wave 3, resource-record owner | `b0cdbc4d6efcfc1264214959ca17b3bf8c4b0399` |
+| August 2 | Matching wave 4, overlay state-handler owner | `db8f7e697bdffc9ed6b3224894db4efe5cd2d6aa` |
+| August 2 | Matching wave 5, overlay control-path owner | `470d7c4f9686e73f728d23862601c9d97a9110b2` |
+| August 2 | Matching wave 6, overlay selector/dispatcher owner | `7d527a7ff8c3ad01ba00d586aee6ef7dba567d39` |
+| August 3 | Row-565 correction; Lane C target remained separate until later integration | `0e2499d35ec34dd7399cfb041cd17cc2c1b99af3` |
+| August 3 | Lane A batch 1 | `6ca9a3bdbb3197b4289d9d12e86a15bccc055c01` |
+| August 3 | Lane B batch 1 | `76ab996e818c54e23e51a89ae5fd32e96fcd8794` |
+| August 3 | Lane D batch 1 | `6b493bf1108e026e516c74029e472ace89d7dd75` |
+| August 3 | Lane A batch 2 | `675caf7db95d09ae8e945da9211ef9555983919e` |
+| August 3 | Lane C batch 1, including the previously separate target | `66871a108c19253248a8bfe6e91009d5c835cdda` |
+
+Full owner tables, original review identities, configuration hashes and evidence
+qualifications remain recoverable with:
+
+```text
+git show 2ab2b971f157cf226b4dc4005fbefa08f62b42b2:docs/PLATFORM.md
+```
+
+Git history (`docs/archive/DECOMP_LOG.md` at prior commits) supplies broader chronology; the
+[current queue](NEXT_STEPS.md) and [workflow](WORKFLOW.md) govern new work.
+Original assembly remains the comparison fallback. External-derived source and
+proof-export records stay outside the clean-room repository; these historical
+acceptances grant neither publication authority nor cross-host reproduction.
 
 ## Accepted Non-Descriptor Load-Slab Placement — 2026-08-07
 
@@ -396,7 +99,7 @@ address as LMA through `AT(LMA)`. All fixed overlay descriptors, owner boundarie
 and retail bytes remain unchanged. Additional slab records require direct evidence for their exact
 ROM and runtime endpoints; the scenario-loader delta must not be generalized outside its proven
 range. This structural correction does not activate or establish matching C for
-`func_0019554C`. See the [structural audit](audit/2026-08-07-func-0019554c-slab-placement-blocker.md).
+`func_0019554C`. See the 2026-08-07 `func_0019554C` structural audit in Git history.
 
 ## Structural baseline invariants
 

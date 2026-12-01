@@ -937,7 +937,7 @@ there is no per-function integration pause or requirement to rebase a Git worktr
 Keep one compact current note per worker. A candidate-only helper keeps its note in its private root;
 the Director handles its continuation and relays integration-ready evidence. The production writer
 keeps the existing production cursor. The
-[parallel candidate plan](Plans/parallel-candidate-workers-20261002.md) records rollout evidence and
+historical parallel candidate plan (in Git history) records rollout evidence and
 limits; it adds no ordinary matching review or promotion protocol.
 
 ### Complete inactive multi-owner private diagnostics

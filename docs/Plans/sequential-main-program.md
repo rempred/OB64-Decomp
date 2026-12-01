@@ -12,7 +12,7 @@ diagnostically, while instruction differences and final-wave gates remain. The c
 and seventeen-member Combat action-mode wave remain parked with documented source blockers.
 Sol retains their ownership; the existing top-level private worker continues the complete
 fourteen-member Shop menu/state/entry wave after the accepted earlier Shop waves.
-The [active queue](../NEXT_STEPS.md#current-independent-waves-joes-direction-2026-10-03-local)
+The [active queue](../NEXT_STEPS.md)
 and [private workflow](../WORKFLOW.md#private-candidate-workers) control current execution.
 This supersedes older one-family/same-wave scheduling and the family order below, while retaining
 every original member, real dependency and acceptance gate. Sol alone integrates and verifies

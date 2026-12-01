@@ -104,6 +104,6 @@
     "sourceClass": "PURE_C",
     "sourceSha256": "E7417C2702C4F81D908B58A72552217B70D6EB4020A12F51E4B1712CC9036CD9"
   },
-  "source": "docs/archive/matching-c-candidates/2026-10-13-func_00118E44-71daa24793.c",
+  "source": "src/lib/func_00118e44.c",
   "boundary": "Curated research observations; hashes authenticate inputs, not the authored effect claims or matching acceptance."
 }

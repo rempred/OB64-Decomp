@@ -7,11 +7,11 @@ Updated November 26, 2026.
 - **Claimed by the OB64 Decomp team — army record ownership.** The eight character display functions passed the installed audit. Their C objects reproduce all 26,172 code bytes and the complete 64-byte renderer switch table. The fresh build matched the entire US Rev 0 ROM. Squad-source and record-pool Selection is the remaining seven-function wave. The former advisor is now the sole [Selection source owner](codex://threads/01a21ae8-7fac-7363-b978-02ffeb7fb0cd) for all seven. It owns both [Workflow B slots](Plans/workflow-b.md#selection-assignment), chooses how to finish the panel and renderer, and sends the complete wave to the Director. The outgoing Workflow B worker is retired. The three previous workers are paused. Their renderer, panel and private candidate evidence are preserved. The accepted `00135EE4` owner came in with [PR #8](https://github.com/rempred/OB64-Decomp/pull/8). Count its row once at Selection integration. The integrator owns research publication and final integration when all seven are ready. [Display](https://github.com/rempred/OB64-Decomp/commit/183cbade75d575c541e812c535e40e8a0c51cbf1) · [Formation](https://github.com/rempred/OB64-Decomp/commit/9b2d76dd30f475a7393fc2960b4f319f9fbf2909) · [Helpers](https://github.com/rempred/OB64-Decomp/commit/68cd4a9859947dff56d05224ebde245cc7df54e5) · [Recruitment and transfers](https://github.com/rempred/OB64-Decomp/commit/b29d16e5925a5053d3d0b54674ad3325d3ad5198) · [All 33 claimed functions](Plans/army-record-ownership-program.md#wave-membership)
 - **Boot display-list ownership.** The Decomp side owns a structural follow-up for `emit_rdp_setup_displaylist`. Confirm how to preserve the global and local labels at the same entry before activating its C source. The boot assembly remains the verified owner. [PR #3 closeout and evidence](https://github.com/rempred/OB64-Decomp/pull/3#issuecomment-7068054145)
 - **Open Editor requests.** The [Editor family list](Plans/editor-function-families-20261120.md) and [workbench target list](../config/matching-priorities.json) include mission suspend/restore, story sound command `0x6E`, battle amounts, target selection and strike timing. Check the assigned army roster above and follow the [contributor guide](../CONTRIBUTING.md#find-or-request-a-target) to coordinate a claim.
-- **Editor follow-up.** The Editor Director integrated Decomp `87530794` in local editor commit `5b46b47`, with an exact retail export and a corrected class-comparison declaration. The Editor Director previously received all 39 accepted PR #3 functions for integration and feature work and will flag issues with the accepted C. Existing work includes the two audio corrections in cutscene preview and ROM export, audible story playback with resident audio state, and the alternate directional-input mode for branch previews. [PR #3 merge](https://github.com/rempred/OB64-Decomp/commit/fa42b5e8465332ffd9731acbfd37c3fbdf3791cc) · [Audio corrections](Plans/c-interface-verification.md#accepted-audio-corrections) · [Prior Editor closeout](https://github.com/rempred/LordlyCaliber/pull/14#issuecomment-7031488087)
+- **Editor follow-up.** The Editor Director integrated Decomp `87530794` in local editor commit `5b46b47`, with an exact retail export and a corrected class-comparison declaration. The Editor Director previously received all 39 accepted PR #3 functions for integration and feature work and will flag issues with the accepted C. Existing work includes the two audio corrections in cutscene preview and ROM export, audible story playback with resident audio state, and the alternate directional-input mode for branch previews. [PR #3 merge](https://github.com/rempred/OB64-Decomp/commit/fa42b5e8465332ffd9731acbfd37c3fbdf3791cc) · [Prior Editor closeout](https://github.com/rempred/LordlyCaliber/pull/14#issuecomment-7031488087)
 
 ## Unresolved source and research scope
 
-- The [descriptor serialization program](Plans/descriptor-serialization-program.md)
+- The descriptor serialization program (closed Oct 26, in Git history)
   accepted a revised D1 result with a HYBRID_C exact encoder. Its PURE_C objective
   and unknown sixteen-byte tail remain unresolved; future work needs a fresh
   assignment. The accepted hybrid contributes no matching-C credit.
@@ -19,7 +19,7 @@ Updated November 26, 2026.
   [retained scope roster](Plans/remaining-program-scope-20261011.md) preserves
   their boundaries, explicit interface exclusions and separate semantic gates.
   Its historical worker states do not reopen the completed October program.
-- The [boot decompression trial](audit/2026-09-23-boot-decompression-trial.md)
+- The 2026-09-23 boot decompression trial (in Git history)
   preserves unfinished owners and source experiments outside its accepted wave.
   Licensed LHa reuse was authorized for that library; custom game routines remain
   independently ROM-derived. Unfinished code is not an accepted assembly exception.
@@ -28,7 +28,7 @@ Updated November 26, 2026.
   source controls and earlier scope. Check later acceptance before selecting any
   historical remainder; their dated assignments and model instructions are superseded.
 - Grouped research export remains an optional tooling limitation recorded by the
-  [completed library program](Plans/standard-library-program-draft/PROGRAM.md).
+  completed standard-library program (Oct 17, in Git history).
   Preserve its source evidence; this limitation is not unfinished library matching.
 
 ## Tooling and research follow-ups
@@ -49,11 +49,11 @@ The Director also owns two baseline fixture repairs. Reconcile the conflicting c
 
 The Director also owns restoring historical dependency resolution for the [E04 compiler lesson](dossiers/func_002728C0-5ba3c56c2f.md). Its archived candidate and the two recorded headers reproduce the 4,151-byte compiler input with the pinned preprocessor. The later roster rename changed three declarations, so the current header produces 4,205 bytes and the observation is stale against current inputs. Preserve both identities. [Historical header](https://github.com/rempred/OB64-Decomp/blob/e86969ed/include/game/effect_math_e04.h) · [Rename](https://github.com/rempred/OB64-Decomp/commit/ac88bc9b6ea86d39279eb869c86a65e52ce1cf51)
 
-The [permanent caller check](Plans/c-interface-cleanup.md#four-remaining-compiler-inputs) parses every current compiler input and enforces an empty exception list. The [L4 DMA supplier](Plans/c-interface-cleanup.md#retail-l4-dma-capture) remains a research question pending natural execution of its factory call. Use the current
+The permanent caller check parses every current compiler input and enforces an empty exception list. The L4 DMA supplier remains a research question pending natural execution of its factory call. Use the current
 [private diagnostic workflow](WORKFLOW.md#private-candidate-workers) for candidate
 iteration; it now limits work to the target and consumed inputs. The October 2
 throughput reports describe an older execution path, not a current bottleneck list.
-Later [October 29 acceptance](audit/2026-10-29-attack-p02-integration.md) completed
+Later October 29 acceptance (and the Dec 1 parallelized pipeline at `3c6f014b`, ~8.5 min full fresh verify) completed
 fresh normal verification in under fifteen minutes, so the old timing goals are
 not carried forward as unfinished queue items. Any further performance proposal
 needs measurements of the current relevant command, without weakening acceptance.
@@ -61,7 +61,7 @@ needs measurements of the current relevant command, without weakening acceptance
 Retained future directions, subject to concrete scope and evidence:
 
 - Evidence-backed shared-type/header consolidation and knowledge reuse. The
-  [initial knowledge/declaration rollout](Plans/knowledge-reuse-workflow-20261002.md)
+  initial knowledge/declaration rollout
   is complete; cross-target lookup remains opt-in because usefulness thresholds
   were not met. Broader automatic retrieval remains follow-up work.
 - Documentation/intake and archive curation preserving useful source pairs,
@@ -69,7 +69,7 @@ Retained future directions, subject to concrete scope and evidence:
 - A reviewed ready-batch acceptance proposal preserving coupled producers,
   structural dependencies and full-wave reporting; current wave rules still apply.
 - Bounded permuter, duplicate-family and original-object-boundary experiments.
-  The [matching-methods plan](Plans/matching-methods-improvement-20260904.md)
+  The matching-methods studies
   retains completed studies and follow-ups; another allocator-family study needs
   a new causal or semantic lead.
 
@@ -95,7 +95,7 @@ completion scope. Preserve coupled producers and genuine discovery/structural ga
 | Current Editor limits | Multi-window mission archives; combat buffer capacity/ownership; deployment limits/group construction; stronghold/scincsv descriptors; map-sprite/class deployment and reserve/active character validation. |
 | Broader subsystem leverage | Battle damage/actions, battle AI, event/script interpretation, world-map state, dialogue and audio/resource consumers. |
 
-The [High Attack family plan](Plans/high-attack-battle-stream-families-director-20260902.md)
+The High Attack family plan (in Git history)
 retains original scope; reconcile its historical queue with accepted work before
 assigning more conversions. A useful nonmatching research reconstruction remains
 separate from the exact retail baseline. Matching does not establish runtime meaning.
