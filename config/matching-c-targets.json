@@ -2201,6 +2201,10 @@
       "source": "src/lib/func_0012fbb8.c"
     },
     {
+      "symbol": "func_00136C38",
+      "source": "src/overlays/descriptor_07/func_00136C38.c"
+    },
+    {
       "symbol": "func_001390F0",
       "source": "src/lib/func_001390f0.c"
     },
@@ -13915,6 +13919,10 @@
     {
       "symbol": "func_00120FC4",
       "source": "src/overlays/descriptor_07/func_00120FC4.c"
+    },
+    {
+      "symbol": "func_00159FD4",
+      "source": "src/overlays/descriptor_09/func_00159FD4.c"
     }
   ]
 }
