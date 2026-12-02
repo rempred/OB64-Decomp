@@ -410938,6 +410938,44 @@
           "section": ".rel.text"
         }
       ]
+    },
+    {
+      "symbol": "emit_rdp_setup_displaylist",
+      "expectedRelocations": [
+        {
+          "offset": "0x000000C8",
+          "type": "R_MIPS_26",
+          "symbol": ".text",
+          "section": ".rel.text"
+        }
+      ],
+      "nativeTextTail": {
+        "schemaVersion": 2,
+        "ownerRowIndex": 148,
+        "inputSection": ".text",
+        "outputSection": ".ob64.r0148",
+        "inputShape": {
+          "type": 1,
+          "flags": 6,
+          "alignment": 16,
+          "bytes": 432
+        },
+        "outputShape": {
+          "type": 1,
+          "flags": 6,
+          "alignment": 16,
+          "bytes": 432
+        },
+        "functionBytes": 424,
+        "tail": {
+          "ownerRowIndex": 148,
+          "offset": 424,
+          "bytes": 8,
+          "fillByte": 0,
+          "sha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+          "origin": "native-assembler-section-alignment"
+        }
+      }
     }
   ]
 }

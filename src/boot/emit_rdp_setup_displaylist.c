@@ -1,21 +1,5 @@
-typedef unsigned char u8;
-typedef signed int s32;
-typedef unsigned int u32;
-typedef float f32;
-typedef struct Fade {
-    f32 cur;
-    f32 start;
-    f32 end;
-    u8 dir;
-    f32 step;
-    s32 r;
-    s32 g;
-    s32 b;
-} Fade;
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
+#include "game/rdp_setup_displaylist.h"
+
 void emit_rdp_setup_displaylist(Gfx **pp, Fade *f) {
     Gfx *g = *pp;
     { Gfx *_g = (Gfx *)(g++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
