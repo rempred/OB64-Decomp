@@ -232,15 +232,27 @@ function checkLiveDocLinks() {
   return { docCount: mdFiles.length };
 }
 
+const MAX_AGENTS_MD_BYTES = 20000;
+
+function checkAgentsBudget() {
+  const fullPath = path.join(ROOT, 'AGENTS.md');
+  const bytes = fs.statSync(fullPath).size;
+  assert.ok(bytes > 0 && bytes <= MAX_AGENTS_MD_BYTES,
+    `AGENTS.md is ${bytes} bytes (limit ${MAX_AGENTS_MD_BYTES} bytes to avoid agent context truncation)`);
+  return { agentsMdBytes: bytes };
+}
+
 function main() {
   const configResult = checkConfigJsonAndSorting();
   checkNoTrackedBinaries();
   const docResult = checkLiveDocLinks();
+  const agentsResult = checkAgentsBudget();
   console.log(JSON.stringify({
     status: 'pass',
     configJsonFiles: configResult.jsonCount,
     matchingTargets: configResult.targetCount,
     liveDocsChecked: docResult.docCount,
+    agentsMdBytes: agentsResult.agentsMdBytes,
     trackedForbiddenBinaries: 0,
     brokenLiveDocLinks: 0,
   }));
