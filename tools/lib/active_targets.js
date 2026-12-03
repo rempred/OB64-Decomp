@@ -164,6 +164,14 @@ function compilerOccurrencePaddingBytes(occurrence, cursor, label) {
   return bytes;
 }
 
+function isMixedAuxiliary(auxiliary) {
+  return Boolean(auxiliary && auxiliary.kind === 'switch-table-with-literals');
+}
+
+function auxiliaryInputSection(auxiliary) {
+  return isMixedAuxiliary(auxiliary) ? auxiliary.compilerSection : auxiliary.outputSection;
+}
+
 function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, projection = null, composedGroup = null) {
   if (composedGroup !== null) {
     auxiliaryProjection.groupContract(composedGroup);
@@ -212,9 +220,11 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
         ? ['trailingPaddingBytes', 'expectedTrailingPaddingSha256']
         : []),
     ];
+    const isMixed = contract.kind === 'switch-table-with-literals';
     if (hasTrailingPaddingBytes !== hasTrailingPaddingHash
         || !exactKeys(contract, contractKeys)
-        || contract.kind !== 'switch-table'
+        || (contract.kind !== 'switch-table' && !isMixed)
+        || (isMixed && (!hasCompilerOccurrences || hasTrailingPaddingBytes))
         || contract.compilerSection !== '.rodata'
         || typeof contract.outputSection !== 'string' || !AUXILIARY_OUTPUT_SECTION.test(contract.outputSection)
         || contract.sectionType !== 'SHT_PROGBITS'
@@ -227,6 +237,7 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
         || typeof contract.vramEndExclusive !== 'string' || !/^0x[0-9A-F]{8}$/.test(contract.vramEndExclusive)
         || !Number.isInteger(contract.bytes) || contract.bytes <= 0 || contract.bytes % 4 !== 0
         || !Number.isInteger(contract.entries) || contract.entries <= 0
+        || (isMixed && contract.entries * 4 >= contract.bytes)
         || typeof contract.expectedObjectSha256 !== 'string' || !SHA256.test(contract.expectedObjectSha256)
         || typeof contract.expectedLinkedSha256 !== 'string' || !SHA256.test(contract.expectedLinkedSha256)) {
       fail(`${contractLabel} is malformed`);
@@ -326,6 +337,15 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
       }
       const selection = contract.sourceObjectPrefix;
       const hasDiscardedAlignment = selection && Object.prototype.hasOwnProperty.call(selection, 'discardedTerminalAlignment');
+      const allowMixedSourceShape = Boolean(selection) && isMixed && hasDiscardedAlignment && selection.discardedTerminalAlignment === true;
+      const validSourceFlags = Boolean(selection) && (sameJson(selection.sectionFlags, contract.sectionFlags)
+        || (allowMixedSourceShape && sameJson(selection.sectionFlags, ['SHF_WRITE'])));
+      const validSourceAlignment = Boolean(selection) && (selection.alignment === contract.alignment
+        || (allowMixedSourceShape && Number.isInteger(selection.alignment)
+          && selection.alignment >= contract.alignment && selection.alignment <= 16
+          && (selection.alignment & (selection.alignment - 1)) === 0));
+      const allowMixedZeroPadding = allowMixedSourceShape
+        && (selection.alignment > contract.alignment || sameJson(selection.sectionFlags, ['SHF_WRITE']));
       if (!exactKeys(selection, [
         'sectionType',
         'sectionFlags',
@@ -342,16 +362,18 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
       ])
           || (hasDiscardedAlignment && selection.discardedTerminalAlignment !== true)
           || selection.sectionType !== contract.sectionType
-          || !sameJson(selection.sectionFlags, contract.sectionFlags)
-          || selection.alignment !== contract.alignment
-          || !Number.isInteger(selection.bytes) || selection.bytes <= contract.bytes
+          || !validSourceFlags
+          || !validSourceAlignment
+          || !Number.isInteger(selection.bytes)
+          || (allowMixedZeroPadding ? selection.bytes < contract.bytes : selection.bytes <= contract.bytes)
           || typeof selection.expectedSha256 !== 'string' || !SHA256.test(selection.expectedSha256)
           || typeof selection.prefixOffset !== 'string' || !/^0x[0-9A-F]{8}$/.test(selection.prefixOffset)
           || !Number.isInteger(selection.prefixBytes) || selection.prefixBytes <= 0
           || typeof selection.expectedPrefixSha256 !== 'string' || !SHA256.test(selection.expectedPrefixSha256)
           || typeof selection.trailingPaddingOffset !== 'string'
           || !/^0x[0-9A-F]{8}$/.test(selection.trailingPaddingOffset)
-          || !Number.isInteger(selection.trailingPaddingBytes) || selection.trailingPaddingBytes <= 0
+          || !Number.isInteger(selection.trailingPaddingBytes)
+          || (allowMixedZeroPadding ? selection.trailingPaddingBytes < 0 : selection.trailingPaddingBytes <= 0)
           || typeof selection.expectedTrailingPaddingSha256 !== 'string'
           || !SHA256.test(selection.expectedTrailingPaddingSha256)) {
         fail(`${contractLabel} source-object prefix is malformed`);
@@ -361,7 +383,7 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
         selection.trailingPaddingOffset,
         `${contractLabel} source-object trailing-padding offset`,
       );
-      const requiredSourcePadding = (contract.alignment - (contract.bytes % contract.alignment)) % contract.alignment;
+      const requiredSourcePadding = (selection.alignment - (contract.bytes % selection.alignment)) % selection.alignment;
       // Legacy selection authenticates the same terminal zeros as retained ASM.
       // Explicit discard instead authenticates native alignment only; independent
       // retail prefix/interior/tail contracts still conserve the complete row.
@@ -450,7 +472,7 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
       if(compilerOccurrences.reduce((n,o)=>n+o.entries,0)!==contract.entries || end!==contract.bytes) fail('bundle occurrence coverage');
     }
     if (hasCompilerOccurrences) {
-      const minimumCompilerOccurrences = hasSourceObjectPrefix || composedGroup !== null ? 1 : 2;
+      const minimumCompilerOccurrences = isMixed || hasSourceObjectPrefix || composedGroup !== null ? 1 : 2;
       if (!Array.isArray(contract.compilerOccurrences)
           || contract.compilerOccurrences.length < minimumCompilerOccurrences
           || trailingPaddingBytes !== 0) {
@@ -489,11 +511,20 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
         }
         const offsetNumber = parseNumber(occurrence.offset, `${occurrenceLabel} offset`);
         const endOffsetNumber = offsetNumber + occurrence.bytes;
-        const paddingBytes = compilerOccurrencePaddingBytes(occurrence, occurrenceCursor, occurrenceLabel);
-        if (offsetNumber !== occurrenceCursor + paddingBytes
-            || offsetNumber % occurrence.alignment !== 0
-            || endOffsetNumber > contract.bytes) {
-          fail(`${contractLabel} compiler occurrences have a gap, overlap, or alignment drift`);
+        if (isMixed) {
+          if (Object.prototype.hasOwnProperty.call(occurrence, 'paddingBefore')
+              || offsetNumber < occurrenceCursor
+              || offsetNumber % occurrence.alignment !== 0
+              || endOffsetNumber > contract.bytes) {
+            fail(`${contractLabel} compiler occurrences have a gap, overlap, or alignment drift`);
+          }
+        } else {
+          const paddingBytes = compilerOccurrencePaddingBytes(occurrence, occurrenceCursor, occurrenceLabel);
+          if (offsetNumber !== occurrenceCursor + paddingBytes
+              || offsetNumber % occurrence.alignment !== 0
+              || endOffsetNumber > contract.bytes) {
+            fail(`${contractLabel} compiler occurrences have a gap, overlap, or alignment drift`);
+          }
         }
         const occurrenceRelocations = expectedRelocations.filter((relocation) => {
           const offset = Number.parseInt(relocation.offset.slice(2), 16);
@@ -515,8 +546,12 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
           expectedRelocations: occurrenceRelocations,
         };
       });
-      if (occurrenceCursor !== contract.bytes || occurrenceEntries !== contract.entries
-          || Math.max(...compilerOccurrences.map((occurrence) => occurrence.alignment)) !== contract.alignment) {
+      const maxOccurrenceAlignment = Math.max(...compilerOccurrences.map((occurrence) => occurrence.alignment));
+      if (isMixed
+          ? (occurrenceEntries !== contract.entries || expectedRelocations.length !== occurrenceEntries
+            || maxOccurrenceAlignment > contract.alignment)
+          : (occurrenceCursor !== contract.bytes || occurrenceEntries !== contract.entries
+            || maxOccurrenceAlignment !== contract.alignment)) {
         fail(`${contractLabel} compiler occurrences do not exactly cover the logical auxiliary section`);
       }
     }
@@ -1186,8 +1221,9 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
         ))) {
       fail(`auxiliary baserom range is malformed: ${target.symbol} ${contract.outputSection}`);
     }
-    const objectBytes = Buffer.alloc(contract.bytes);
-    const relocatedBytes = Buffer.alloc(contract.bytes);
+    const retailBytes = Buffer.from(baserom.subarray(contract.romStartNumber, contract.romEndNumber));
+    const objectBytes = isMixedAuxiliary(contract) ? Buffer.from(retailBytes) : Buffer.alloc(contract.bytes);
+    const relocatedBytes = isMixedAuxiliary(contract) ? Buffer.from(retailBytes) : Buffer.alloc(contract.bytes);
     for (const [index, relocation] of contract.expectedRelocations.entries()) {
       const offset = Number.parseInt(relocation.offset.slice(2), 16);
       const addend = Number.parseInt(relocation.addend.slice(2), 16);
@@ -1204,7 +1240,6 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
       objectBytes.writeUInt32BE(addend >>> 0, offset);
       relocatedBytes.writeUInt32BE((referenceBase + addend) >>> 0, offset);
     }
-    const retailBytes = Buffer.from(baserom.subarray(contract.romStartNumber, contract.romEndNumber));
     const retailPrefixBytes = prefix === null
       ? Buffer.alloc(0)
       : Buffer.from(baserom.subarray(prefix.romStartNumber, prefix.romEndNumber));
@@ -2193,6 +2228,8 @@ module.exports = {
   loadActiveTargetModelForContext,
   finishActiveTargetModelSources,
   assemblySymbolNames,
+  auxiliaryInputSection,
+  isMixedAuxiliary,
   compilerOccurrencePaddingBytes,
   normalizeAuxiliaryRelocationRecords,
   normalizeAuxiliarySectionContracts,

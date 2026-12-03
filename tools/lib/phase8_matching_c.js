@@ -40,6 +40,8 @@ const {
   CONFIG_PATH,
   LINKAGE_CONFIG_PATH,
   MULTI_OWNER_CONFIG_PATH,
+  auxiliaryInputSection,
+  isMixedAuxiliary,
   loadActiveTargetModel,
   compilerOccurrencePaddingBytes,
   validateAuxiliaryOwnerGroups,
@@ -150,7 +152,7 @@ function adjustSectionAssembly(compilerAssembly, sectionName, options = {}) {
   const textMatches = [...text.matchAll(/^[ \t]*\.text[ \t]*(\r?)$/gm)];
   const broadTextMatches = text.match(/^[ \t]*\.text\b[^\r\n]*$/gm) || [];
   const explicitSectionLines = [...text.matchAll(/^[ \t]*\.section\b([^\r\n]*)(\r?)$/gm)];
-  const shorthandDataSections = text.match(/^[ \t]*\.(?:data|bss|rdata|sdata)\b[^\r\n]*$/gm) || [];
+  const shorthandDataSections = text.match(/^[ \t]*\.(?:data|bss|rdata|sdata|sbss)\b[^\r\n]*$/gm) || [];
   const allowAuxiliaryReadOnlySections = options.allowAuxiliaryReadOnlySections === true;
   const auxiliarySections = options.auxiliarySections === undefined ? [] : options.auxiliarySections;
   if (!Array.isArray(auxiliarySections)) fail('KMC auxiliary-section contract is malformed');
@@ -178,16 +180,17 @@ function adjustSectionAssembly(compilerAssembly, sectionName, options = {}) {
   let adjusted = text;
   if (auxiliarySections.length > 0) {
     const auxiliary = auxiliarySections[0];
+    const isMixed = isMixedAuxiliary(auxiliary);
     const compilerOccurrences = auxiliary && auxiliary.compilerOccurrences;
     const hasSourceObjectPrefix = auxiliary && Object.prototype.hasOwnProperty.call(
       auxiliary,
       'sourceObjectPrefix',
     );
-    if (hasSourceObjectPrefix && compilerOccurrences === undefined) {
+    if ((hasSourceObjectPrefix || isMixed) && compilerOccurrences === undefined) {
       fail('KMC target source-object prefix compiler grammar is missing: ' + sectionName);
     }
     const occurrenceCount = compilerOccurrences === undefined ? 1 : compilerOccurrences.length;
-    const minimumCompilerOccurrences = hasSourceObjectPrefix || composedGroup !== undefined ? 1 : 2;
+    const minimumCompilerOccurrences = isMixed || hasSourceObjectPrefix || composedGroup !== undefined ? 1 : 2;
     if (auxiliarySections.length !== 1
         || auxiliary.compilerSection !== '.rodata'
         || typeof auxiliary.outputSection !== 'string'
@@ -203,6 +206,12 @@ function adjustSectionAssembly(compilerAssembly, sectionName, options = {}) {
         || explicitSectionLines.length !== occurrenceCount
         || shorthandDataSections.length !== 0) {
       fail('KMC target auxiliary-section grammar drift: ' + sectionName);
+    }
+    if (isMixed && hasSourceObjectPrefix && sameJson(auxiliary.sourceObjectPrefix.sectionFlags, ['SHF_WRITE'])) {
+      const beforeFirstRodata = text.slice(0, explicitSectionLines[0].index);
+      if (!/^[ \t]+li\.[ds]\b/m.test(beforeFirstRodata)) {
+        fail('KMC mixed auxiliary SHF_WRITE requires li.d/li.s before first .section .rodata: ' + sectionName);
+      }
     }
     let occurrenceCursor = 0;
     for (const [occurrenceIndex, explicit] of explicitSectionLines.entries()) {
@@ -242,16 +251,30 @@ function adjustSectionAssembly(compilerAssembly, sectionName, options = {}) {
           || words.some((line) => !/^\.word[ \t]+\.L[0-9]+$/.test(line))) {
         fail('KMC target auxiliary occurrence grammar drift: ' + sectionName + ' ' + occurrence.label);
       }
-      const paddingBytes = compilerOccurrencePaddingBytes(occurrence, occurrenceCursor, sectionName);
-      occurrenceCursor += paddingBytes + occurrence.bytes;
+      if (isMixed) {
+        if (Object.prototype.hasOwnProperty.call(occurrence, 'paddingBefore')
+            || !Number.isInteger(occurrence.offsetNumber)
+            || !Number.isInteger(occurrence.endOffsetNumber)
+            || occurrence.endOffsetNumber !== occurrence.offsetNumber + occurrence.bytes
+            || occurrence.offsetNumber < occurrenceCursor
+            || occurrence.endOffsetNumber > auxiliary.bytes) {
+          fail('KMC target mixed auxiliary occurrence layout drift: ' + sectionName + ' ' + occurrence.label);
+        }
+        occurrenceCursor = occurrence.endOffsetNumber;
+      } else {
+        const paddingBytes = compilerOccurrencePaddingBytes(occurrence, occurrenceCursor, sectionName);
+        occurrenceCursor += paddingBytes + occurrence.bytes;
+      }
     }
-    if (compilerOccurrences !== undefined && occurrenceCursor !== auxiliary.bytes) {
+    if (compilerOccurrences !== undefined && !isMixed && occurrenceCursor !== auxiliary.bytes) {
       fail('KMC target auxiliary occurrence extent drift: ' + sectionName);
     }
-    adjusted = adjusted.replace(
-      /^[ \t]*\.section\b[^\r\n]*(\r?)$/gm,
-      (_, carriageReturn) => `.section ${auxiliary.outputSection},"a",@progbits${carriageReturn}`,
-    );
+    if (!isMixed) {
+      adjusted = adjusted.replace(
+        /^[ \t]*\.section\b[^\r\n]*(\r?)$/gm,
+        (_, carriageReturn) => `.section ${auxiliary.outputSection},"a",@progbits${carriageReturn}`,
+      );
+    }
     adjusted = adjusted.replace(
       /^[ \t]*\.text[ \t]*(\r?)$/gm,
       (_, carriageReturn) => `.section ${sectionName},"ax",@progbits${carriageReturn}`,
@@ -729,6 +752,34 @@ function compareLinkedTargetBytes(target, linkedElf, canonicalBaserom) {
 }
 
 function verifyAuxiliaryPaddingBytes(bytes, auxiliary, label) {
+  if (isMixedAuxiliary(auxiliary)) {
+    if (!Buffer.isBuffer(bytes)
+        || !Array.isArray(auxiliary.compilerOccurrences) || auxiliary.compilerOccurrences.length === 0
+        || !Number.isInteger(auxiliary.bytes) || !Number.isInteger(auxiliary.entryBytes)
+        || auxiliary.entryBytes <= 0 || auxiliary.entryBytes >= auxiliary.bytes
+        || auxiliary.trailingPaddingBytes !== 0
+        || bytes.length !== auxiliary.bytes
+        || auxiliary.expectedTrailingPaddingSha256 !== sha256Buffer(Buffer.alloc(0))) {
+      fail('mixed auxiliary metadata is malformed: ' + label);
+    }
+    let cursor = 0;
+    for (const occurrence of auxiliary.compilerOccurrences) {
+      if (occurrence.paddingBefore
+          || !Number.isInteger(occurrence.offsetNumber)
+          || !Number.isInteger(occurrence.endOffsetNumber)
+          || occurrence.endOffsetNumber !== occurrence.offsetNumber + occurrence.bytes
+          || occurrence.offsetNumber < cursor
+          || occurrence.endOffsetNumber > auxiliary.bytes) {
+        fail('mixed auxiliary compiler-occurrence bounds drift: ' + label);
+      }
+      cursor = occurrence.endOffsetNumber;
+    }
+    return {
+      entryBytes: auxiliary.entryBytes,
+      trailingPaddingBytes: 0,
+      trailingPaddingSha256: auxiliary.expectedTrailingPaddingSha256,
+    };
+  }
   let internalPaddingBytes = 0;
   if (auxiliary && Array.isArray(auxiliary.compilerOccurrences)) {
     let cursor = 0;
@@ -811,14 +862,14 @@ function expectedAuxiliarySourceObjectPrefixEvidence(auxiliary) {
     trailingPaddingBytes: selection.trailingPaddingBytes,
     trailingPaddingSha256: selection.expectedTrailingPaddingSha256,
     acceptedTrailingPaddingSha256: selection.expectedTrailingPaddingSha256,
-    relocationSection: '.rel' + auxiliary.outputSection,
+    relocationSection: '.rel' + auxiliaryInputSection(auxiliary),
     relocationCount: auxiliary.expectedRelocations.length,
     relocationsWithinPrefix: true,
   };
 }
 
 function auxiliaryRelocationSection(elf, section, auxiliary, label) {
-  const expectedName = '.rel' + auxiliary.outputSection;
+  const expectedName = '.rel' + auxiliaryInputSection(auxiliary);
   const named = elf.sections.filter((candidate) => candidate.name === expectedName);
   const owners = elf.sections.filter((candidate) => candidate.type === 9 && candidate.info === section.index);
   if (named.length !== 1 || owners.length !== 1 || named[0] !== owners[0]
@@ -936,13 +987,16 @@ function verifyRetainedAuxiliaryObject(elf, target, auxiliary, section, relocati
 
 function verifyAuxiliarySourceObjectSection(elf, target, auxiliary, label) {
   const selection = auxiliary.sourceObjectPrefix || null;
+  const isMixed = isMixedAuxiliary(auxiliary);
   const expectedBytes = selection ? selection.bytes : auxiliary.bytes;
-  const sections = elf.sections.filter((section) => section.name === auxiliary.outputSection);
+  const expectedFlags = selection && isMixed && sameJson(selection.sectionFlags, ['SHF_WRITE']) ? 1 : 2;
+  const expectedAlignment = selection ? selection.alignment : auxiliary.alignment;
+  const sections = elf.sections.filter((section) => section.name === auxiliaryInputSection(auxiliary));
   if (sections.length !== 1
       || sections[0].type !== 1
-      || sections[0].flags !== 2
+      || sections[0].flags !== expectedFlags
       || sections[0].address !== 0
-      || sections[0].alignment !== auxiliary.alignment
+      || sections[0].alignment !== expectedAlignment
       || sections[0].size !== expectedBytes) {
     fail('KMC auxiliary source-object section shape drift: ' + label);
   }
@@ -970,16 +1024,25 @@ function verifyAuxiliarySourceObjectSection(elf, target, auxiliary, label) {
     };
   }
   const hasDiscardedAlignment = Object.prototype.hasOwnProperty.call(selection, 'discardedTerminalAlignment');
+  const allowMixedSourceShape = isMixed && hasDiscardedAlignment && selection.discardedTerminalAlignment === true;
+  const validSourceFlags = sameJson(selection.sectionFlags, auxiliary.sectionFlags)
+    || (allowMixedSourceShape && sameJson(selection.sectionFlags, ['SHF_WRITE']));
+  const validSourceAlignment = selection.alignment === auxiliary.alignment
+    || (allowMixedSourceShape && Number.isInteger(selection.alignment)
+      && selection.alignment >= auxiliary.alignment && selection.alignment <= 16
+      && (selection.alignment & (selection.alignment - 1)) === 0);
+  const allowMixedZeroPadding = allowMixedSourceShape
+    && (selection.alignment > auxiliary.alignment || sameJson(selection.sectionFlags, ['SHF_WRITE']));
   const requiredSourcePadding = (selection.alignment - (auxiliary.bytes % selection.alignment)) % selection.alignment;
   if ((hasDiscardedAlignment && selection.discardedTerminalAlignment !== true)
       || selection.sectionType !== auxiliary.sectionType
-      || !sameJson(selection.sectionFlags, auxiliary.sectionFlags)
-      || selection.alignment !== auxiliary.alignment
+      || !validSourceFlags
+      || !validSourceAlignment
       || selection.prefixOffsetNumber !== 0
       || selection.prefixBytes !== auxiliary.bytes
       || selection.trailingPaddingOffsetNumber !== selection.prefixBytes
       || selection.bytes !== selection.prefixBytes + selection.trailingPaddingBytes
-      || selection.trailingPaddingBytes <= 0
+      || (allowMixedZeroPadding ? selection.trailingPaddingBytes < 0 : selection.trailingPaddingBytes <= 0)
       || selection.trailingPaddingBytes !== requiredSourcePadding
       || auxiliary.trailingPaddingBytes !== 0
       || selection.bytes % selection.alignment !== 0) {
@@ -1049,7 +1112,7 @@ function verifyAuxiliarySourceObjectSection(elf, target, auxiliary, label) {
 }
 
 function verifyAuxiliaryLinkedObjectSection(elf, target, auxiliary, label) {
-  const sections = elf.sections.filter((section) => section.name === auxiliary.outputSection);
+  const sections = elf.sections.filter((section) => section.name === auxiliaryInputSection(auxiliary));
   if (sections.length !== 1
       || sections[0].type !== 1
       || sections[0].flags !== 2
@@ -1106,7 +1169,13 @@ function selectAuxiliarySourceObjectPrefixes(input, target) {
     if (overlaps.length !== 0) {
       fail('auxiliary source-object prefix selection overlaps another section: ' + target.symbol);
     }
+    if (evidence.section.flags !== 2) {
+      output.writeUInt32BE(2, evidence.section.headerOffset + 8);
+    }
     output.writeUInt32BE(auxiliary.bytes, evidence.section.headerOffset + 20);
+    if (evidence.section.alignment !== auxiliary.alignment) {
+      output.writeUInt32BE(auxiliary.alignment, evidence.section.headerOffset + 32);
+    }
     return { auxiliary, evidence };
   });
   const linkedElf = parseElf32BigEndian(output);
@@ -1134,7 +1203,8 @@ function selectAuxiliarySourceObjectPrefixes(input, target) {
 
 function verifyAuxiliaryCompilerOccurrences(bytes, relocations, auxiliary, label, linkedBytes = null) {
   if (auxiliary.compilerOccurrences === undefined) return null;
-  const minimumCompilerOccurrences = auxiliary.sourceObjectPrefix ? 1 : 2;
+  const isMixed = isMixedAuxiliary(auxiliary);
+  const minimumCompilerOccurrences = isMixed || auxiliary.sourceObjectPrefix ? 1 : 2;
   if (!Buffer.isBuffer(bytes) || bytes.length !== auxiliary.bytes
       || !Array.isArray(relocations)
       || (linkedBytes !== null && (!Buffer.isBuffer(linkedBytes) || linkedBytes.length !== auxiliary.bytes))
@@ -1148,10 +1218,11 @@ function verifyAuxiliaryCompilerOccurrences(bytes, relocations, auxiliary, label
   verifyAuxiliaryPaddingBytes(bytes, auxiliary, label);
   if (linkedBytes !== null) verifyAuxiliaryPaddingBytes(linkedBytes, auxiliary, label + ' linked');
   const evidence = auxiliary.compilerOccurrences.map((occurrence, occurrenceIndex) => {
-    const paddingBytes = compilerOccurrencePaddingBytes(occurrence, cursor, label);
+    const paddingBytes = isMixed ? 0 : compilerOccurrencePaddingBytes(occurrence, cursor, label);
     if (!occurrence || typeof occurrence.label !== 'string' || !/^\.L[0-9]+$/.test(occurrence.label)
         || labels.has(occurrence.label)
-        || occurrence.offsetNumber !== cursor + paddingBytes
+        || (isMixed ? (Boolean(occurrence.paddingBefore) || occurrence.offsetNumber < cursor || occurrence.endOffsetNumber > auxiliary.bytes)
+          : occurrence.offsetNumber !== cursor + paddingBytes)
         || occurrence.endOffsetNumber !== occurrence.offsetNumber + occurrence.bytes
         || occurrence.offsetNumber % occurrence.alignment !== 0
         || occurrence.bytes !== occurrence.entries * 4
@@ -1197,7 +1268,7 @@ function verifyAuxiliaryCompilerOccurrences(bytes, relocations, auxiliary, label
       loadRelevantRelocationsNormalized: occurrenceRelocations,
     };
   });
-  if (cursor !== auxiliary.bytes
+  if ((!isMixed && cursor !== auxiliary.bytes)
       || entryCount !== auxiliary.entries || relocations.length !== entryCount) {
     fail('auxiliary compiler occurrences do not exactly cover the logical section: ' + label);
   }
@@ -1205,7 +1276,7 @@ function verifyAuxiliaryCompilerOccurrences(bytes, relocations, auxiliary, label
 }
 
 function compareLinkedAuxiliaryBytes(target, auxiliary, linkedElf, canonicalBaserom) {
-  if (!auxiliary || auxiliary.kind !== 'switch-table'
+  if (!auxiliary || (auxiliary.kind !== 'switch-table' && !isMixedAuxiliary(auxiliary))
       || !Number.isInteger(auxiliary.ownerSectionBytes)
       || !Number.isInteger(auxiliary.ownerRomStartNumber)
       || !Number.isInteger(auxiliary.ownerVramStartNumber)
@@ -1995,7 +2066,7 @@ function relocationRecords(elf, target) {
     : [{ symbol: target.symbol, offsetNumber: 0 }];
   const auxiliaryBySectionIndex = new Map();
   for (const auxiliary of target.auxiliarySections || []) {
-    const sections = elf.sections.filter((section) => section.name === auxiliary.outputSection);
+    const sections = elf.sections.filter((section) => section.name === auxiliaryInputSection(auxiliary));
     if (sections.length !== 1) fail('auxiliary relocation section owner drift: ' + target.symbol);
     auxiliaryBySectionIndex.set(sections[0].index, auxiliary);
   }
@@ -2036,7 +2107,8 @@ function auxiliaryRelocationRecords(elf, target, auxiliary) {
     if (matches.length !== 1) return null;
     return { owner, section: matches[0] };
   });
-  const auxiliarySections = elf.sections.filter((section) => section.name === auxiliary.outputSection);
+  const inputSection = auxiliaryInputSection(auxiliary);
+  const auxiliarySections = elf.sections.filter((section) => section.name === inputSection);
   if (targetSections.some((record) => !record) || auxiliarySections.length !== 1) {
     fail('auxiliary relocation owner drift: ' + target.symbol + ' ' + auxiliary.outputSection);
   }
@@ -2044,7 +2116,7 @@ function auxiliaryRelocationRecords(elf, target, auxiliary) {
   const auxiliarySection = auxiliarySections[0];
   const auxiliaryBytes = Buffer.from(elfSectionBytes(elf, auxiliarySection));
   const records = rawRelocationRecords(elf)
-    .filter((record) => record.section === '.rel' + auxiliary.outputSection)
+    .filter((record) => record.section === '.rel' + inputSection)
     .map((record) => {
       const offset = Number.parseInt(record.offset.slice(2), 16);
       const isEntry = auxiliary.compilerOccurrences
@@ -2264,8 +2336,8 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
       outputSection: auxiliary.outputSection,
       bytes: bytes.length,
       sha256: sha256Buffer(bytes),
-      alignment: sourceEvidence.section.alignment,
-      flags: sourceEvidence.section.flags,
+      alignment: auxiliary.alignment,
+      flags: 2,
       relocations: auxiliaryRelocations,
       ...paddingEvidence,
       ...(sourceEvidence.sourceObjectPrefix === null ? {} : {
@@ -2291,7 +2363,7 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
   }
   const acceptedAllocSections = new Set([
     ...atomic.objectOwners(target).map((owner) => textContract.inputSection(target, owner.sectionName)),
-    ...acceptedAuxiliarySections.map((auxiliary) => auxiliary.outputSection),
+    ...acceptedAuxiliarySections.map((auxiliary) => auxiliaryInputSection(auxiliary)),
     '.reginfo',
   ]);
   const unexpectedAllocSections = elf.sections.filter((section) => (
@@ -2299,6 +2371,16 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
   ));
   if (enforceAcceptedContract && unexpectedAllocSections.length > 0) {
     fail('KMC target owns an uncontracted allocated section: ' + target.symbol + ' ' + unexpectedAllocSections[0].name);
+  }
+  const acceptedSourceWritable = new Set(acceptedAuxiliarySections
+    .filter((auxiliary) => isMixedAuxiliary(auxiliary) && auxiliary.sourceObjectPrefix
+      && sameJson(auxiliary.sourceObjectPrefix.sectionFlags, ['SHF_WRITE']))
+    .map((auxiliary) => auxiliaryInputSection(auxiliary)));
+  const unexpectedSourceWritable = elf.sections.filter((section) => (
+    section.size > 0 && (section.flags & 1) !== 0 && !acceptedSourceWritable.has(section.name)
+  ));
+  if (enforceAcceptedContract && unexpectedSourceWritable.length > 0) {
+    fail('KMC target unexpectedly owns writable bytes: ' + target.symbol + ' ' + unexpectedSourceWritable[0].name);
   }
   const relocations = relocationRecords(elf, textContract.inputTarget(target));
   if (enforceAcceptedContract && !sameJson(relocations, target.expectedRelocations)) {
@@ -2355,6 +2437,10 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
       fail('ancillary-section removal changed target owner symbol: ' + target.symbol + ' ' + expectedSymbol);
     }
   }
+  const unexpectedLinkedWritable = linkedObjectElf.sections.filter((section) => section.size > 0 && (section.flags & 1) !== 0);
+  if (enforceAcceptedContract && unexpectedLinkedWritable.length > 0) {
+    fail('linked KMC target unexpectedly owns writable bytes: ' + target.symbol + ' ' + unexpectedLinkedWritable[0].name);
+  }
   for (const auxiliary of acceptedAuxiliarySections) {
     const sourceEvidence = verifyAuxiliarySourceObjectSection(
       elf,
@@ -2368,9 +2454,11 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
       auxiliary,
       target.symbol + ' ' + auxiliary.outputSection + ' final link object',
     );
+    const expectedLinkedFlags = auxiliary.sourceObjectPrefix ? 2 : sourceEvidence.section.flags;
+    const expectedLinkedAlignment = auxiliary.sourceObjectPrefix ? auxiliary.alignment : sourceEvidence.section.alignment;
     if (linkedEvidence.section.type !== sourceEvidence.section.type
-        || linkedEvidence.section.flags !== sourceEvidence.section.flags
-        || linkedEvidence.section.alignment !== sourceEvidence.section.alignment
+        || linkedEvidence.section.flags !== expectedLinkedFlags
+        || linkedEvidence.section.alignment !== expectedLinkedAlignment
         || !linkedEvidence.bytes.equals(sourceEvidence.selectedBytes)
         || !sameJson(linkedEvidence.relocations, sourceEvidence.relocations)) {
       fail('ancillary-section removal changed auxiliary evidence: ' + target.symbol + ' ' + auxiliary.outputSection);
@@ -2556,8 +2644,8 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
       outputSection: auxiliary.outputSection,
       bytes: bytes.length,
       sha256: sha256Buffer(bytes),
-      alignment: sourceEvidence.section.alignment,
-      flags: sourceEvidence.section.flags,
+      alignment: auxiliary.alignment,
+      flags: 2,
       relocations: auxiliaryRelocations,
       ...paddingEvidence,
       ...(sourceEvidence.sourceObjectPrefix === null ? {} : {
@@ -2583,7 +2671,7 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
   }
   const acceptedAllocSections = new Set([
     ...atomic.objectOwners(target).map((owner) => textContract.inputSection(target, owner.sectionName)),
-    ...acceptedAuxiliarySections.map((auxiliary) => auxiliary.outputSection),
+    ...acceptedAuxiliarySections.map((auxiliary) => auxiliaryInputSection(auxiliary)),
     '.reginfo',
   ]);
   const unexpectedAllocSections = elf.sections.filter((section) => (
@@ -2591,6 +2679,16 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
   ));
   if (enforceAcceptedContract && unexpectedAllocSections.length > 0) {
     fail('KMC target owns an uncontracted allocated section: ' + target.symbol + ' ' + unexpectedAllocSections[0].name);
+  }
+  const acceptedSourceWritable = new Set(acceptedAuxiliarySections
+    .filter((auxiliary) => isMixedAuxiliary(auxiliary) && auxiliary.sourceObjectPrefix
+      && sameJson(auxiliary.sourceObjectPrefix.sectionFlags, ['SHF_WRITE']))
+    .map((auxiliary) => auxiliaryInputSection(auxiliary)));
+  const unexpectedSourceWritable = elf.sections.filter((section) => (
+    section.size > 0 && (section.flags & 1) !== 0 && !acceptedSourceWritable.has(section.name)
+  ));
+  if (enforceAcceptedContract && unexpectedSourceWritable.length > 0) {
+    fail('KMC target unexpectedly owns writable bytes: ' + target.symbol + ' ' + unexpectedSourceWritable[0].name);
   }
   const relocations = relocationRecords(elf, textContract.inputTarget(target));
   if (enforceAcceptedContract && !sameJson(relocations, target.expectedRelocations)) {
@@ -2647,6 +2745,10 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
       fail('ancillary-section removal changed target owner symbol: ' + target.symbol + ' ' + expectedSymbol);
     }
   }
+  const unexpectedLinkedWritable = linkedObjectElf.sections.filter((section) => section.size > 0 && (section.flags & 1) !== 0);
+  if (enforceAcceptedContract && unexpectedLinkedWritable.length > 0) {
+    fail('linked KMC target unexpectedly owns writable bytes: ' + target.symbol + ' ' + unexpectedLinkedWritable[0].name);
+  }
   for (const auxiliary of acceptedAuxiliarySections) {
     const sourceEvidence = verifyAuxiliarySourceObjectSection(
       elf,
@@ -2660,9 +2762,11 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
       auxiliary,
       target.symbol + ' ' + auxiliary.outputSection + ' final link object',
     );
+    const expectedLinkedFlags = auxiliary.sourceObjectPrefix ? 2 : sourceEvidence.section.flags;
+    const expectedLinkedAlignment = auxiliary.sourceObjectPrefix ? auxiliary.alignment : sourceEvidence.section.alignment;
     if (linkedEvidence.section.type !== sourceEvidence.section.type
-        || linkedEvidence.section.flags !== sourceEvidence.section.flags
-        || linkedEvidence.section.alignment !== sourceEvidence.section.alignment
+        || linkedEvidence.section.flags !== expectedLinkedFlags
+        || linkedEvidence.section.alignment !== expectedLinkedAlignment
         || !linkedEvidence.bytes.equals(sourceEvidence.selectedBytes)
         || !sameJson(linkedEvidence.relocations, sourceEvidence.relocations)) {
       fail('ancillary-section removal changed auxiliary evidence: ' + target.symbol + ' ' + auxiliary.outputSection);
@@ -2875,7 +2979,7 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
     );
     const bytes = sourceEvidence.selectedBytes;
     const paddingEvidence = sourceEvidence.padding;
-    const relocationSection = '.rel' + auxiliary.outputSection;
+    const relocationSection = '.rel' + auxiliaryInputSection(auxiliary);
     loadRelocationSections.add(relocationSection);
     const rawRelocations = allRelocations.filter((record) => record.section === relocationSection);
     const normalizedRelocations = sourceEvidence.relocations;
@@ -3938,7 +4042,7 @@ function renderPhase8LinkerScript(phase8, objectManifest) {
         }
         inputs.push(`    ${expected.objectRelative}(${expected.inputSection})`);
       }
-      inputs.push(`    ${compilationGroups.objectPath(target)}(${auxiliary.outputSection})`);
+      inputs.push(`    ${compilationGroups.objectPath(target)}(${auxiliaryInputSection(auxiliary)})`);
     }
     if (linkerText.split(selector).length !== 2) fail('retained interior linker selector drift');
     linkerText = linkerText.replace(selector, inputs.join('\n'));
@@ -4267,7 +4371,7 @@ function verifyAuxiliaryMapOwner(target, auxiliary, tail, mapText, prefix = null
     } : null;
   }).filter(Boolean).filter((record) => /objects[\\/]/.test(record.owner));
   const cContributions = contributions.filter((record) => (
-    record.inputSection === auxiliary.outputSection && record.owner.includes(expectedOwner)
+    record.inputSection === auxiliaryInputSection(auxiliary) && record.owner.includes(expectedOwner)
   ));
   if (cContributions.length !== 1
       || cContributions[0].address !== auxiliary.vramStartNumber
@@ -4377,7 +4481,9 @@ function verifyAuxiliaryMapOwner(target, auxiliary, tail, mapText, prefix = null
 }
 
 function orderedAuxiliaryGroup(members) {
-  return members.length > 1 || members.some(({ auxiliary }) => auxiliary.preservedInteriorBefore);
+  return members.length > 1 || members.some(({ auxiliary }) => (
+    auxiliary.preservedInteriorBefore || auxiliaryInputSection(auxiliary) !== auxiliary.outputSection
+  ));
 }
 
 // Re-derived at rendering and verification; no persisted ownership certificate.
@@ -4391,7 +4497,7 @@ function sharedAuxiliaryContributions(members) {
     const interior = interiorRecord(member.target, member.auxiliary);
     if (interior) expected.push({ section: interior.inputSection, address: interior.vramStart,
       bytes: interior.bytes, owner: interior.objectRelative });
-    expected.push({ section: member.auxiliary.outputSection, address: member.auxiliary.vramStartNumber,
+    expected.push({ section: auxiliaryInputSection(member.auxiliary), address: member.auxiliary.vramStartNumber,
       bytes: member.auxiliary.bytes, owner: compilationGroups.objectPath(member.target) });
   }
   const last = members[members.length - 1].auxiliary;
@@ -4476,12 +4582,26 @@ function verifySharedAuxiliaryScript(phase8, script) {
     if (blocks.length !== 1 || blocks[0][0] !== expected) fail('shared auxiliary explicit linker selector drift: ' + name);
     const contributions = sharedAuxiliaryContributions(members);
     for (const section of new Set(contributions.map(record => record.section))) {
+      if (section === '.rodata') continue;
       const selectors = inputSelectors.filter(selector => selector.pattern === section);
       const expectedSelectors = contributions.filter(record => record.section === section)
         .map(record => ({ owner: record.owner, pattern: section }));
       if (!sameJson(selectors, expectedSelectors)) {
         fail('shared auxiliary selector census drift: ' + name);
       }
+    }
+  }
+  const allRodataExpected = [];
+  for (const [, members] of [...auxiliaryGroups.entries()].sort(([a], [b]) => a - b)) {
+    if (!orderedAuxiliaryGroup(members)) continue;
+    for (const record of sharedAuxiliaryContributions(members)) {
+      if (record.section === '.rodata') allRodataExpected.push({ owner: record.owner, pattern: '.rodata' });
+    }
+  }
+  if (allRodataExpected.length > 0 || inputSelectors.some(selector => selector.pattern === '.rodata')) {
+    const actualRodata = inputSelectors.filter(selector => selector.pattern === '.rodata');
+    if (!sameJson(actualRodata, allRodataExpected)) {
+      fail('shared auxiliary .rodata selector census drift');
     }
   }
 }

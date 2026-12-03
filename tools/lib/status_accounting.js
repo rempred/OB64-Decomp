@@ -217,14 +217,23 @@ function summarizeAcceptedOwnership(model, targets) {
               || selection.expectedTrailingPaddingSha256 !== auxiliary.ownerTailSha256))
             || (hasDiscardedAlignment && (
               selection.sectionType !== 'SHT_PROGBITS'
-              || JSON.stringify(selection.sectionFlags) !== JSON.stringify(['SHF_ALLOC'])
-              || selection.alignment !== auxiliary.alignment
+              || (JSON.stringify(selection.sectionFlags) !== JSON.stringify(['SHF_ALLOC'])
+                && !(auxiliary.kind === 'switch-table-with-literals'
+                  && JSON.stringify(selection.sectionFlags) === JSON.stringify(['SHF_WRITE'])))
+              || (selection.alignment !== auxiliary.alignment
+                && !(auxiliary.kind === 'switch-table-with-literals'
+                  && selection.alignment > auxiliary.alignment))
               || !Number.isInteger(selection.alignment) || selection.alignment < 4 || selection.alignment > 16
               || (selection.alignment & (selection.alignment - 1)) !== 0
               || !Number.isSafeInteger(selection.bytes)
               || selection.bytes % selection.alignment !== 0
               || auxiliary.trailingPaddingBytes !== 0
-              || !Number.isInteger(selection.trailingPaddingBytes) || selection.trailingPaddingBytes <= 0
+              || !Number.isInteger(selection.trailingPaddingBytes)
+              || ((auxiliary.kind === 'switch-table-with-literals'
+                && (selection.alignment > auxiliary.alignment
+                  || JSON.stringify(selection.sectionFlags) === JSON.stringify(['SHF_WRITE'])))
+                ? selection.trailingPaddingBytes < 0
+                : selection.trailingPaddingBytes <= 0)
               || selection.trailingPaddingBytes !== (selection.alignment - auxiliary.bytes % selection.alignment) % selection.alignment
               || !/^[0-9A-F]{64}$/.test(selection.expectedSha256)
               || !/^[0-9A-F]{64}$/.test(selection.expectedPrefixSha256)

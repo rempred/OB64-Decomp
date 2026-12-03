@@ -355,7 +355,16 @@ function compileScratchCandidate({ session, target, sourceFile, artifactDir, cla
     throw new Error(`scratch object owns executable bytes outside the primary function: ${target.symbol}`);
   }
 
-  const writableSections = elf.sections.filter((section) => section.size > 0 && (section.flags & 1) !== 0);
+  const compilerText = compilerBytes.toString('utf8');
+  const firstRodataMatch = /^[ \t]*\.section[ \t]+\.rodata[ \t]*\r?$/m.exec(compilerText);
+  const beforeFirstRodata = firstRodataMatch ? compilerText.slice(0, firstRodataMatch.index) : compilerText;
+  const hasWritableDataDirectives = /^[ \t]*(?:\.(?:data|bss|sdata|sbss)\b|\.section[ \t]+\.(?:data|bss|sdata|sbss)\b)/m.test(compilerText);
+  const allowLiPseudoRodataWriteFlag = !hasWritableDataDirectives && /^[ \t]+li\.[ds]\b/m.test(beforeFirstRodata);
+
+  const writableSections = elf.sections.filter((section) => (
+    section.size > 0 && (section.flags & 1) !== 0
+    && !(allowLiPseudoRodataWriteFlag && section.name === '.rodata' && section.type === 1 && section.flags === 1)
+  ));
   if (writableSections.length > 0) {
     throw new Error(`scratch object unexpectedly owns writable bytes: ${writableSections[0].name}`);
   }
@@ -366,7 +375,8 @@ function compileScratchCandidate({ session, target, sourceFile, artifactDir, cla
   const rodataSections = elf.sections.filter((section) => section.name === '.rodata' && section.size > 0);
   if (completeCensus && rodataSections.length) throw new Error('complete owner auxiliary scratch sections unsupported');
   if (rodataSections.length > 1) throw new Error('scratch object has multiple .rodata sections');
-  if (rodataSections.some((section) => section.type !== 1 || section.flags !== 2)) {
+  if (rodataSections.some((section) => section.type !== 1
+      || (section.flags !== 2 && !(allowLiPseudoRodataWriteFlag && section.flags === 1)))) {
     throw new Error('scratch object .rodata is not read-only allocated PROGBITS');
   }
   const reginfoSections = elf.sections.filter((section) => section.name === '.reginfo' && section.size > 0);

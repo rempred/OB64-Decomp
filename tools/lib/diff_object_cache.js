@@ -608,9 +608,10 @@ function inspectAuxiliarySections(elf, target, label, sourceObject = false) {
 }
 
 function validateAllocatedSections(elf, target, allowReginfo, label) {
+  const { auxiliaryInputSection, isMixedAuxiliary } = require('./active_targets');
   const accepted = new Set([
     ...targetTextOwners(target).map((owner) => textContract.inputSection(target, owner.sectionName)),
-    ...(target.auxiliarySections || []).map((auxiliary) => auxiliary.outputSection),
+    ...(target.auxiliarySections || []).map((auxiliary) => auxiliaryInputSection(auxiliary)),
     ...(allowReginfo ? ['.reginfo'] : []),
   ]);
   const unexpected = elf.sections.filter((section) => (
@@ -618,6 +619,19 @@ function validateAllocatedSections(elf, target, allowReginfo, label) {
   ));
   if (unexpected.length > 0) {
     fail(`${label} contains an uncontracted allocated section: ${target.symbol} ${unexpected[0].name}`);
+  }
+  const acceptedWritable = allowReginfo
+    ? new Set((target.auxiliarySections || [])
+      .filter((auxiliary) => isMixedAuxiliary(auxiliary)
+        && auxiliary.sourceObjectPrefix
+        && JSON.stringify(auxiliary.sourceObjectPrefix.sectionFlags) === JSON.stringify(['SHF_WRITE']))
+      .map((auxiliary) => auxiliaryInputSection(auxiliary)))
+    : new Set();
+  const unexpectedWritable = elf.sections.filter((section) => (
+    section.size > 0 && (section.flags & 1) !== 0 && !acceptedWritable.has(section.name)
+  ));
+  if (unexpectedWritable.length > 0) {
+    fail(`${label} unexpectedly owns writable bytes: ${target.symbol} ${unexpectedWritable[0].name}`);
   }
   for (const name of ['.data', '.bss']) {
     const section = elf.sections.find((candidate) => candidate.name === name);
@@ -763,8 +777,11 @@ function inspectCapturedTargetArtifacts(options, snapshot) {
   const finalAuxiliary = inspectAuxiliarySections(finalElf, target, 'final object');
   for (const [index, record] of finalAuxiliary.entries()) {
     const source = sourceAuxiliary[index];
-    if (record.section.type !== source.section.type || record.section.flags !== source.section.flags
-        || record.section.alignment !== source.section.alignment
+    const auxiliary = (target.auxiliarySections || [])[index];
+    const expectedFlags = auxiliary && auxiliary.sourceObjectPrefix ? 2 : source.section.flags;
+    const expectedAlignment = auxiliary && auxiliary.sourceObjectPrefix ? auxiliary.alignment : source.section.alignment;
+    if (record.section.type !== source.section.type || record.section.flags !== expectedFlags
+        || record.section.alignment !== expectedAlignment
         || !record.rawBytes.equals(source.rawBytes)
         || !sameValue(record.relocations, source.relocations)) {
       fail(`final object changed auxiliary evidence: ${target.symbol} ${record.outputSection}`);
