@@ -38,12 +38,9 @@ s32 func_0022257C(void *, s32, s32 *);
 s32 func_0022A4E0(void *);
 void func_0022ADFC(void *, s32, s32, s32, s32, u8, s32, s32);
 int func_00233210(BattleRosterRecord *, BattleRosterRecord *);
-UnknownWord func_0023431C(s32 *, s32, u8);
 int func_00235754(BattleRosterRecord *, BattleRosterRecord *);
-s32 func_002361EC(s32 *);
 int func_002363FC(BattleRosterRecord *);
 int func_002365BC(BattleRosterRecord *, BattleRosterRecord *, int, int);
-s32 func_0023697C(s32 *, s32 *, f32, UnknownWord, s32, s32);
 int func_00237AF8(BattleRosterRecord *, int);
 UnknownWord memset_00023780(s32 *, UnknownWord);
 int rand(void);
@@ -245,7 +242,7 @@ s32 func_0022B1F4(BattleRosterRecord *sourceWords, s32 *outWord) {
                 var_s8_30 += temp_s1_280;
             }
         }
-        temp_s0_294 = func_002361EC((s32 *)sourceWords);
+        temp_s0_294 = func_002361EC(sourceWords);
         temp_s3_301 = func_002365BC(sourceWords, temp_v0_169,  temp_s0_294,  func_002363FC(temp_v0_169));
         temp_s0_303 = rand();
         temp_s1_305 = rand();
@@ -348,13 +345,13 @@ s32 func_0022B1F4(BattleRosterRecord *sourceWords, s32 *outWord) {
                 index = 0;
                 do {
                     if (sourceWords->primary_children[index] != 0) {
-                        temp_s0_568 = func_002361EC((s32 *)sourceWords);
+                        temp_s0_568 = func_002361EC(sourceWords);
                         temp_s0_575 = func_002365BC(sourceWords, temp_v0_169,  temp_s0_568,  func_002363FC(temp_v0_169));
                         var_s5_548 += ((s32)func_00022e60() % 100) < (s32) temp_s0_575;
                     }
                     index += 1;
                 } while ((u32)index < 3U);
-                spE4 = func_0023697C((s32 *)sourceWords, (s32 *)temp_v0_169, (f32) (s32) ((f32) func_00235754(sourceWords, temp_v0_169) * (*(f32 *)((s8 *)(((var_s5_548 * 4) + 0x801F0000)) + (0x68D0)))), 0, 0, 0);
+                spE4 = func_0023697C(sourceWords, temp_v0_169, (f32) (s32) ((f32) func_00235754(sourceWords, temp_v0_169) * (*(f32 *)((s8 *)(((var_s5_548 * 4) + 0x801F0000)) + (0x68D0)))), 0, 0, 0);
             } else {
                 spE4 = func_00237750(sourceWords, temp_v0_169, 0, 0, 0);
             }
@@ -406,7 +403,7 @@ s32 func_0022B1F4(BattleRosterRecord *sourceWords, s32 *outWord) {
                 }
             }
             if ((spD7 != 0) && (battle_actor_is_absent_or_has_flag_0(temp_v0_169) == 0) && (battle_actor_has_flag_1(temp_v0_169) == 0)) {
-                func_0023431C((s32 *)temp_v0_169, temp_s6_230 + var_s8_30 + data.buffer[entryCount - 1], spD7);
+                func_0023431C(temp_v0_169, temp_s6_230 + var_s8_30 + data.buffer[entryCount - 1], spD7);
                 temp_v1_803 = (*(s32 *)((s8 *)(temp_v0_169) + (0x94)));
                 if (spB4 < temp_v1_803) {
                     spB4 = temp_v1_803;

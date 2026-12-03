@@ -25,8 +25,6 @@ s32 func_0022257C(void *, s32, s32 *);
 s32 func_0022A4E0(void *);
 void func_0022ADFC(void *, s32, s32, s32, s32, u8, s32, s32);
 int func_00233210(BattleRosterRecord *, BattleRosterRecord *);
-s32 func_0023431C(void *, s32, s32);
-s32 func_002361EC(void *);
 int func_002363FC(BattleRosterRecord *);
 int func_002365BC(BattleRosterRecord *, BattleRosterRecord *, int, int);
 int func_00237AF8(BattleRosterRecord *, int);

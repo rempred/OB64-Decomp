@@ -1,11 +1,9 @@
 #include "game/battle_dispatch_descriptor.h"
-
+#include "game/battle_roster_record.h"
 
 extern void *battle_roster_lookup_actor(unsigned int index);
-extern int func_002361EC(void *);
 extern int func_00235BB0(BattleRosterRecord *, BattleRosterRecord *);
 extern int func_00235DC8(BattleRosterRecord *, BattleRosterRecord *);
-extern int func_0023697C(BattleRosterRecord *, BattleRosterRecord *, float, int, int, int);
 
 static inline void collect_powers(BattleRosterRecord *first, BattleRosterRecord *second,
                                   BattleRosterRecord *third, BattleRosterRecord *target,

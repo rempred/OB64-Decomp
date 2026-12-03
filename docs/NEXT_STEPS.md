@@ -2,15 +2,16 @@
 
 ## Current queue
 
-Updated December 2, 2026.
+Updated December 3, 2026.
 
-- **Editor priority queue — 53/55 COMPLETE (Wave 1 verified, 2 remaining for Wave 2).**
+- **Editor priority queue — 55/55 COMPLETE (100% of `config/matching-priorities.json` accepted `PURE_C`).**
   - **#1 Mission suspend/restore — COMPLETE:** `func_0005b008` (2,140 B) and `func_0005b864` (2,040 B + 4 B `tail-admit`).
+  - **#2 Battle damage/healing — COMPLETE (7/7):** `func_00235DC8`, `func_00235FE0`, `func_00234B54`, `func_00234E68`, `func_00239338`, `func_002351D4` (968 B), and `func_0023697C` (3,540 B). Wave 2 also completed the entire `0x2331AC..0x239EC0` battle damage/AI/targeting engine (`func_002331AC` [+12 B `tail-admit`], `func_002335E0` [4 Editor army-hook sites], `func_00233D0C`, `func_00233FF4`, `func_0023431C`, `func_00234544`, `func_002349D0`, `func_00234A88`, `func_002361EC`, `func_0023887C`) plus `func_00222E50` and `func_00227E64`, achieving 100% C switch-table ownership of `.ob64.r4248` (`table_00239ec0.s`) and 100% C ownership of `.ob64.r4164` (`table_0022a1d8.s`).
   - **#3 Story cutscene sound `0x6E` — COMPLETE:** `func_0028308C`.
-  - **#4 Army record ownership — COMPLETE (all 41 entries in `config/matching-priorities.json`):** original 33-function program plus the 4 remaining catalog targets (`func_0004196c`, `func_001526AC`, `func_00152930`, `func_0021D450`).
+  - **#4 Army record ownership — COMPLETE (all 41 entries in `config/matching-priorities.json`):** original 33-function program plus `func_0004196c`, `func_001526AC`, `func_00152930`, `func_0021D450` (and `func_002335E0`, closing all 4 remaining army-hook sites there).
   - **#5 Battle target selection — COMPLETE:** `func_00237E2C` (2,412 B) and `func_00238D94` (1,444 B).
   - **#6 Spell/Pedra impact timing — COMPLETE:** `func_002226D4` (1,492 B).
-  - **#2 Battle damage/healing — 5/7 accepted, 2/7 matched in scratch:** `func_00235DC8`, `func_00235FE0`, `func_00234B54`, `func_00234E68`, and `func_00239338` are verified `PURE_C` (`3,461` `PURE_C` / `1,181,716` B; 0 definite C-interface conflicts; exact US Rev 0 ROM). The final two (`func_002351D4`, 968 B; `func_0023697C`, 3,540 B) are matched `PURE_C` in scratch and await a small reviewed tooling extension for interleaved `li.d` + switch-table `.rodata` in `.ob64.r4248` (`0x23A0B8..0x23A320`).
+  - Verified baseline: `3,475` `PURE_C` functions / `1,192,440` B (`35` `HYBRID_C` / `13,544` B; 0 definite C-interface findings; 0 reviewed exceptions; exact US Rev 0 ROM).
 - **Boot display-list ownership — COMPLETE.** `emit_rdp_setup_displaylist` (row 148, `0x0000FF60..0x00010110`) is now active `PURE_C` via the `nativeTextTail` schema 2 contract (424-byte function + 8-byte native alignment zero tail, matching the `set_dl_cursor`/`memset` local-label pattern) with its interface reconciled against `func_000f82bc` in [rdp_setup_displaylist.h](../include/game/rdp_setup_displaylist.h). [PR #3 closeout and evidence](https://github.com/rempred/OB64-Decomp/pull/3#issuecomment-7068054145)
 - **Open Editor requests.** See the [Editor family list](Plans/editor-function-families-20261120.md) and [workbench target list](../config/matching-priorities.json). Follow the [contributor guide](../CONTRIBUTING.md#find-or-request-a-target) to coordinate a claim.
 - **Editor follow-up.** The Editor Director integrated Decomp `87530794` in local editor commit `5b46b47`, with an exact retail export and a corrected class-comparison declaration. The Editor Director previously received all 39 accepted PR #3 functions for integration and feature work and will flag issues with the accepted C. Existing work includes the two audio corrections in cutscene preview and ROM export, audible story playback with resident audio state, and the alternate directional-input mode for branch previews. [PR #3 merge](https://github.com/rempred/OB64-Decomp/commit/fa42b5e8465332ffd9731acbfd37c3fbdf3791cc) · [Prior Editor closeout](https://github.com/rempred/LordlyCaliber/pull/14#issuecomment-7031488087)

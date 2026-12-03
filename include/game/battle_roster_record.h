@@ -19,6 +19,9 @@ BattleRosterRecord *func_00233D0C(BattleRosterRecord *source, BattleRosterRecord
 int func_00233ED4(BattleRosterRecord *source);
 int func_00233F38(BattleRosterRecord *source);
 int func_00233F94(BattleRosterRecord *source);
+void func_0023431C(BattleRosterRecord *actor, int time, int new_class);
+int func_002361EC(BattleRosterRecord *actor);
+int func_0023697C(BattleRosterRecord *actor, BattleRosterRecord *target, float power, int secondary, int fixed_amount, int flags);
 int battle_actor_roll_luck_advantage(BattleRosterRecord *source, BattleRosterRecord *target);
 
 int func_00222190(BattleRosterRecord *actor, int x0, int z0, int x1, int z1);
