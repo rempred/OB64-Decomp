@@ -3,10 +3,11 @@
 
 const fs = require('fs');
 const path = require('path');
+const { defaultConcurrency, mapConcurrent } = require('./lib/parallel');
 const {
   ROOT,
   SOURCE_CLASSES,
-  classifySource,
+  classifySourceAsync,
   preprocessorIdentity,
   resolvePreprocessor,
 } = require('./lib/source_policy');
@@ -27,12 +28,38 @@ function parseArgs(argv) {
   return { help: false, target };
 }
 
+function loadGroupSources() {
+  const groupFile = path.join(ROOT, 'config', 'matching-c-compilation-groups.json');
+  if (!fs.existsSync(groupFile)) return new Map();
+  const groupConfig = JSON.parse(fs.readFileSync(groupFile, 'utf8'));
+  const groups = new Map();
+  for (const group of groupConfig.groups || []) {
+    if (group && typeof group.id === 'string' && typeof group.source === 'string' && group.source.length > 0) {
+      groups.set(group.id, group.source);
+    }
+  }
+  return groups;
+}
+
 function loadTargetEntries() {
   const minimal = path.join(ROOT, 'config', 'matching-c-targets.json');
   const legacy = path.join(ROOT, 'config', 'phase8', 'matching-c.json');
   const config = JSON.parse(fs.readFileSync(fs.existsSync(minimal) ? minimal : legacy, 'utf8'));
   if (!Array.isArray(config.targets) || config.targets.length === 0) throw new Error('active target configuration is empty');
-  return config.targets.map((target) => ({ symbol: target.symbol, source: target.source }));
+  const groupSources = loadGroupSources();
+  return config.targets.map((target) => {
+    if (typeof target.source === 'string' && target.source.length > 0) {
+      return { symbol: target.symbol, source: target.source, compilationGroup: null };
+    }
+    if (typeof target.compilationGroup === 'string' && target.compilationGroup.length > 0) {
+      const source = groupSources.get(target.compilationGroup);
+      if (!source) {
+        throw new Error(`compilation group source is missing for ${target.symbol}: ${target.compilationGroup}`);
+      }
+      return { symbol: target.symbol, source, compilationGroup: target.compilationGroup };
+    }
+    throw new Error(`target source is missing for ${target.symbol}`);
+  });
 }
 
 function selectTargets(targets, requested) {
@@ -58,7 +85,31 @@ function writeReport(results, preprocessor) {
   return { output, report };
 }
 
-function main(argv = process.argv.slice(2)) {
+async function classifyEntries(targets, preprocessor) {
+  const uniqueSources = [];
+  const sourceIndexByKey = new Map();
+  const entrySourceIndexes = targets.map((target) => {
+    const key = target.source.toLowerCase();
+    let idx = sourceIndexByKey.get(key);
+    if (idx === undefined) {
+      idx = uniqueSources.length;
+      uniqueSources.push(target.source);
+      sourceIndexByKey.set(key, idx);
+    }
+    return idx;
+  });
+  const classifications = await mapConcurrent(
+    uniqueSources,
+    Math.min(defaultConcurrency(), Math.max(1, uniqueSources.length)),
+    (source) => classifySourceAsync(source, { preprocessor }),
+  );
+  return targets.map((target, index) => ({
+    symbol: target.symbol,
+    ...classifications[entrySourceIndexes[index]],
+  }));
+}
+
+async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (args.help) {
     usage();
@@ -66,7 +117,7 @@ function main(argv = process.argv.slice(2)) {
   }
   const preprocessor = resolvePreprocessor();
   const targets = selectTargets(loadTargetEntries(), args.target);
-  const results = targets.map((target) => ({ symbol: target.symbol, ...classifySource(target.source, { preprocessor }) }));
+  const results = await classifyEntries(targets, preprocessor);
   const { output, report } = writeReport(results, preprocessor);
   console.log('OB64 Source Policy');
   console.log('');
@@ -78,12 +129,10 @@ function main(argv = process.argv.slice(2)) {
 }
 
 if (require.main === module) {
-  try {
-    main();
-  } catch (error) {
+  main().catch((error) => {
     console.error(`Source policy failed: ${error.message}`);
     process.exitCode = 1;
-  }
+  });
 }
 
-module.exports = { loadTargetEntries, main, parseArgs, selectTargets, writeReport };
+module.exports = { classifyEntries, loadTargetEntries, main, parseArgs, selectTargets, writeReport };

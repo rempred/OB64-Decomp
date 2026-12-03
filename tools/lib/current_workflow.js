@@ -894,7 +894,9 @@ async function ensureCurrentBuildAsync(context, options = {}) {
   const output = path.join(root, 'build');
   ensureDir(root);
   const preparedFile = path.join(root, 'prepared-classification.json');
-  const preparedBundle = writePreparedClassificationBundle(preparedFile, context.sourcePolicy);
+  const preparedBundle = writePreparedClassificationBundle(preparedFile, context.sourcePolicy, {
+    includeInventory: context.includeInventory,
+  });
   onStep('Compiling and linking CURRENT');
   let execution;
   try {

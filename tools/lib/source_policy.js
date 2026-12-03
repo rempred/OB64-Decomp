@@ -409,6 +409,7 @@ function scanSource(source, stage) {
   const asmKeywords = new Set(['asm', '__asm', '__asm__']);
   const attributeKeywords = new Set(['__attribute', '__attribute__', '__declspec']);
   const injectionAttributes = new Set(['naked', 'section', 'alias', 'code_seg', 'allocate']);
+  const normalizeAttributeName = (name) => name.replace(/^__(.+)__$/, '$1');
 
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index];
@@ -420,7 +421,7 @@ function scanSource(source, stage) {
     }
     if (attributeKeywords.has(lowered)) {
       const identifiers = attributeIdentifiers(tokens, index);
-      const prohibited = identifiers.find((item) => injectionAttributes.has(item));
+      const prohibited = identifiers.find((item) => injectionAttributes.has(normalizeAttributeName(item)));
       if (prohibited) {
         reasons.push({ stage, code: 'executable-injection-attribute', token: prohibited, line: token.line, column: token.column });
       }
@@ -531,7 +532,7 @@ function safeTemporaryDirectory(prefix) {
   return directory;
 }
 
-function preprocessSource(sourceFile, preprocessor, extraIncludeDirectories = [], options = {}) {
+function preparePreprocessRequest(sourceFile, preprocessor, extraIncludeDirectories = [], options = {}) {
   const inputs = inputSet.context(preprocessor);
   let source;
   try {
@@ -554,9 +555,8 @@ function preprocessSource(sourceFile, preprocessor, extraIncludeDirectories = []
         if (!fs.existsSync(directory) || !fs.lstatSync(directory).isDirectory() || fs.lstatSync(directory).isSymbolicLink()) {
           throw new Error(`source-policy include directory is not a regular directory: ${directory}`);
         }
-        const realRoot = fs.realpathSync.native(ROOT);
         const realDirectory = fs.realpathSync.native(directory);
-        const realRelative = path.relative(realRoot, realDirectory);
+        const realRelative = path.relative(REAL_ROOT, realDirectory);
         if (!realRelative || realRelative === '..' || realRelative.startsWith(`..${path.sep}`) || path.isAbsolute(realRelative)) {
           throw new Error(`source-policy include directory resolves outside the repository: ${directory}`);
         }
@@ -578,60 +578,94 @@ function preprocessSource(sourceFile, preprocessor, extraIncludeDirectories = []
     ...normalizedIncludeDirectories.flatMap((item) => ['-I', item]),
     inputs ? source.file : source.identity.path,
   ];
+  return { ok: true, inputs, source, scratch, dependencyFile, args };
+}
+
+function finalizePreprocessResult(result, prep, preprocessor, options = {}) {
+  const { inputs, source, dependencyFile, args } = prep;
+  if (result.status !== 0 || result.error || !fs.existsSync(dependencyFile)) {
+    return {
+      ok: false,
+      error: result.error
+        ? String(result.error)
+        : Buffer.concat([result.stderr || Buffer.alloc(0), result.stdout || Buffer.alloc(0)]).toString('utf8').trim()
+          || `exit ${result.status}`,
+      args,
+    };
+  }
+  const bytes = profileMeasure(options, 'source-policy.capture-output', () => (
+    Buffer.from(result.stdout || Buffer.alloc(0))
+  ));
+  if (bytes.length === 0) return { ok: false, error: 'preprocessor produced an empty compilation input', args };
+  const dependencyPaths = profileMeasure(options, 'source-policy.depfile-parse', () => (
+    parseDependencyFile(fs.readFileSync(dependencyFile, 'utf8'), preprocessor.dependencyTarget)
+  ));
+  const dependencies = profileMeasure(options, 'source-policy.dependency-authentication', () => (
+    dependencyIdentities(dependencyPaths, source.file, inputs)
+  ));
+  const sourceUnchanged = profileMeasure(options, 'source-policy.source-postcheck', () => {
+    const currentSource = dependencies.find((record) => record.path.toLowerCase() === source.identity.path.toLowerCase());
+    return Boolean(currentSource && currentSource.bytes === source.identity.bytes
+      && currentSource.sha256 === source.identity.sha256);
+  });
+  if (!sourceUnchanged) return { ok: false, error: 'authored source changed during preprocessing', args };
+  return {
+    ok: true,
+    bytes,
+    text: bytes.toString('utf8'),
+    stderr: Buffer.from(result.stderr || Buffer.alloc(0)).toString('utf8'),
+    args,
+    source: source.identity,
+    dependencies,
+  };
+}
+
+function cleanupPreprocessScratch(scratch, options = {}) {
+  profileMeasure(options, 'source-policy.workspace-cleanup', () => {
+    if (path.dirname(path.resolve(scratch)).toLowerCase() !== path.resolve(os.tmpdir()).toLowerCase()) {
+      throw new Error('source-policy temporary cleanup target escaped the system temporary root');
+    }
+    fs.rmSync(scratch, { recursive: true, force: true });
+  });
+}
+
+function preprocessSource(sourceFile, preprocessor, extraIncludeDirectories = [], options = {}) {
+  const prep = preparePreprocessRequest(sourceFile, preprocessor, extraIncludeDirectories, options);
+  if (!prep.ok) return prep;
   try {
     const result = profileMeasure(options, 'source-policy.preprocessor', () => (
-      childProcess.spawnSync(preprocessor.path, args, {
+      childProcess.spawnSync(preprocessor.path, prep.args, {
         cwd: ROOT,
         encoding: null,
         windowsHide: true,
         maxBuffer: 64 * 1024 * 1024,
       })
     ));
-    if (result.status !== 0 || result.error || !fs.existsSync(dependencyFile)) {
-      return {
-        ok: false,
-        error: result.error
-          ? String(result.error)
-          : Buffer.concat([result.stderr || Buffer.alloc(0), result.stdout || Buffer.alloc(0)]).toString('utf8').trim()
-            || `exit ${result.status}`,
-        args,
-      };
-    }
-    const bytes = profileMeasure(options, 'source-policy.capture-output', () => (
-      Buffer.from(result.stdout || Buffer.alloc(0))
-    ));
-    if (bytes.length === 0) return { ok: false, error: 'preprocessor produced an empty compilation input', args };
-    const dependencyPaths = profileMeasure(options, 'source-policy.depfile-parse', () => (
-      parseDependencyFile(fs.readFileSync(dependencyFile, 'utf8'), preprocessor.dependencyTarget)
-    ));
-    const dependencies = profileMeasure(options, 'source-policy.dependency-authentication', () => (
-      dependencyIdentities(dependencyPaths, source.file, inputs)
-    ));
-    const sourceUnchanged = profileMeasure(options, 'source-policy.source-postcheck', () => {
-      const currentSource = dependencies.find((record) => record.path.toLowerCase() === source.identity.path.toLowerCase());
-      return Boolean(currentSource && currentSource.bytes === source.identity.bytes
-        && currentSource.sha256 === source.identity.sha256);
-    });
-    if (!sourceUnchanged) return { ok: false, error: 'authored source changed during preprocessing', args };
-    return {
-      ok: true,
-      bytes,
-      text: bytes.toString('utf8'),
-      stderr: Buffer.from(result.stderr || Buffer.alloc(0)).toString('utf8'),
-      args,
-      source: source.identity,
-      dependencies,
-    };
+    return finalizePreprocessResult(result, prep, preprocessor, options);
   } catch (error) {
-    inputSet.rethrow(error, inputs);
-    return { ok: false, error: error.message, args };
+    inputSet.rethrow(error, prep.inputs);
+    return { ok: false, error: error.message, args: prep.args };
   } finally {
-    profileMeasure(options, 'source-policy.workspace-cleanup', () => {
-      if (path.dirname(path.resolve(scratch)).toLowerCase() !== path.resolve(os.tmpdir()).toLowerCase()) {
-        throw new Error('source-policy temporary cleanup target escaped the system temporary root');
-      }
-      fs.rmSync(scratch, { recursive: true, force: true });
+    cleanupPreprocessScratch(prep.scratch, options);
+  }
+}
+
+async function preprocessSourceAsync(sourceFile, preprocessor, extraIncludeDirectories = [], options = {}) {
+  const prep = preparePreprocessRequest(sourceFile, preprocessor, extraIncludeDirectories, options);
+  if (!prep.ok) return prep;
+  try {
+    const result = await spawnAsync(preprocessor.path, prep.args, {
+      cwd: ROOT,
+      encoding: null,
+      windowsHide: true,
+      maxBuffer: 64 * 1024 * 1024,
     });
+    return finalizePreprocessResult(result, prep, preprocessor, options);
+  } catch (error) {
+    inputSet.rethrow(error, prep.inputs);
+    return { ok: false, error: error.message, args: prep.args };
+  } finally {
+    cleanupPreprocessScratch(prep.scratch, options);
   }
 }
 
@@ -713,7 +747,7 @@ function resultDigest(result) {
   return sha256Buffer(Buffer.from(JSON.stringify(stable), 'utf8'));
 }
 
-function classifySource(source, options = {}) {
+function prepareClassifySource(source, options = {}) {
   const sourceFile = path.resolve(options.root || ROOT, source);
   const inputs = options.inputs || inputSet.context(options.preprocessor);
   const readSource = () => inputs ? inputs.source(sourceFile) : sourceFile;
@@ -722,12 +756,12 @@ function classifySource(source, options = {}) {
   if (['.s', '.asm'].includes(extension)) {
     const result = { class: SOURCE_CLASSES.ASM, source: shownSource, reasons: [] };
     result.digest = resultDigest(result);
-    return result;
+    return { done: true, result };
   }
   if (extension !== '.c') {
     const result = { class: SOURCE_CLASSES.UNKNOWN, source: shownSource, reasons: [], error: `unsupported source extension: ${extension || '<none>'}` };
     result.digest = resultDigest(result);
-    return result;
+    return { done: true, result };
   }
   const sourceExists = profileMeasure(options, 'source-policy.source-existence', () => (
     fs.existsSync(readSource()) && fs.statSync(readSource()).isFile()
@@ -735,9 +769,8 @@ function classifySource(source, options = {}) {
   if (!sourceExists) {
     const result = { class: SOURCE_CLASSES.UNKNOWN, source: shownSource, reasons: [], error: 'source file is missing' };
     result.digest = resultDigest(result);
-    return result;
+    return { done: true, result };
   }
-
   let preprocessor;
   try {
     preprocessor = options.preprocessor || resolvePreprocessor(options.config, inputs);
@@ -745,9 +778,8 @@ function classifySource(source, options = {}) {
     inputSet.rethrow(error, inputs);
     const result = { class: SOURCE_CLASSES.UNKNOWN, source: shownSource, reasons: [], error: error.message };
     result.digest = resultDigest(result);
-    return result;
+    return { done: true, result };
   }
-
   const authored = profileMeasure(options, 'source-policy.authored-read-hash', () => {
     const rawBytes = inputSet.isResearch(inputs) ? inputs.readResearch(sourceFile) : fs.readFileSync(readSource());
     return {
@@ -771,18 +803,13 @@ function classifySource(source, options = {}) {
       preprocessor: preprocessorIdentity(preprocessor),
     };
     result.digest = resultDigest(result);
-    return result;
+    return { done: true, result };
   }
+  return { done: false, sourceFile, inputs, shownSource, preprocessor, rawBytes, sourceSha256, rawReasons };
+}
 
-  // A focused diff may supply authenticated sibling preprocessing bytes. The
-  // ordinary build/verifier path always uses fresh preprocessing. Classification
-  // (both raw and preprocessed scans) is still performed in this invocation.
-  const preprocessed = (options.preprocess || preprocessSource)(
-    sourceFile,
-    preprocessor,
-    options.includeDirectories || [],
-    { profile: options.profile },
-  );
+function finalizeClassifySource(prep, preprocessed, options = {}) {
+  const { inputs, shownSource, preprocessor, rawBytes, sourceSha256, rawReasons } = prep;
   if (!preprocessed.ok) {
     const result = {
       class: SOURCE_CLASSES.UNKNOWN,
@@ -796,7 +823,6 @@ function classifySource(source, options = {}) {
     result.digest = resultDigest(result);
     return result;
   }
-
   const exactUtf8 = profileMeasure(options, 'source-policy.utf8-validation', () => (
     Buffer.from(preprocessed.text, 'utf8').equals(preprocessed.bytes)
   ));
@@ -813,7 +839,6 @@ function classifySource(source, options = {}) {
     result.digest = resultDigest(result);
     return result;
   }
-
   let preprocessedReasons;
   try {
     preprocessedReasons = profileMeasure(options, 'source-policy.preprocessed-scan', () => (
@@ -858,282 +883,34 @@ function classifySource(source, options = {}) {
   });
 }
 
-function classifyTargetSources(targets, options = {}) {
-  if (!Array.isArray(targets) || targets.length === 0) throw new Error('active target source list is missing');
-  const preprocessor = profileMeasure(options, 'source-policy.resolve-preprocessor', () => (
-    options.preprocessor || resolvePreprocessor(options.config, options.inputs)
-  ));
-  const symbols = new Set();
-  const producers = new Map();
-  const records = targets.map((target) => profileMeasure(options, 'source-policy.classify-target', () => {
-    if (!target || typeof target.symbol !== 'string' || typeof target.source !== 'string'
-        || !Number.isInteger(target.bytes) || target.bytes <= 0) {
-      throw new Error('active target source metadata is malformed');
-    }
-    const resolvedSource = path.resolve(ROOT, target.source);
-    const relativeSource = path.relative(ROOT, resolvedSource);
-    if (path.isAbsolute(target.source) || !relativeSource || relativeSource === '..'
-        || relativeSource.startsWith(`..${path.sep}`) || path.isAbsolute(relativeSource)) {
-      throw new Error(`active target source escapes the repository: ${target.source}`);
-    }
-    const key = target.symbol.toLowerCase();
-    if (symbols.has(key)) throw new Error(`active target source is duplicated: ${target.symbol}`);
-    symbols.add(key);
-    const producer = target.compilationGroup ? target.compilationGroup.id : null;
-    const prior = producer && producers.get(producer);
-    const groupIdentity = producer ? JSON.stringify(target.compilationGroup) : null;
-    if (prior && (prior.source !== target.source || prior.groupIdentity !== groupIdentity)) throw new Error('compilation group source/contract drift');
-    const classification = prior?.classification || classifySource(target.source, {
-      preprocessor, profile: options.profile, preprocess: options.preprocess,
-    });
-    if (producer && !prior) producers.set(producer, { source: target.source, classification, groupIdentity });
-    const record = {
-      symbol: target.symbol,
-      bytes: target.bytes,
-      ...classification,
-    };
-    if (classification[COMPILATION_INPUT_BYTES]) {
-      attachCompilationInput(record, classification[COMPILATION_INPUT_BYTES]);
-    }
-    return inputSet.bind(record, inputSet.context(preprocessor));
-  }));
-  const { counts, bytes } = profileMeasure(options, 'source-policy.census', () => {
-    const resultCounts = {};
-    const resultBytes = {};
-    for (const name of Object.values(SOURCE_CLASSES)) {
-      const selected = records.filter((target) => target.class === name);
-      resultCounts[name] = selected.length;
-      resultBytes[name] = selected.reduce((sum, target) => sum + target.bytes, 0);
-    }
-    return { counts: resultCounts, bytes: resultBytes };
-  });
-  const unknown = records.filter((target) => target.class === SOURCE_CLASSES.UNKNOWN);
-  if (unknown.length > 0) {
-    throw new Error(`active target source classification is UNKNOWN: ${unknown.map((target) => target.symbol).join(', ')}`);
-  }
-  const assembly = records.filter((target) => target.class === SOURCE_CLASSES.ASM);
-  if (assembly.length > 0) {
-    throw new Error(`active C target has ASM source class: ${assembly.map((target) => target.symbol).join(', ')}`);
-  }
-  return {
-    schemaVersion: 2,
-    status: 'pass',
-    preprocessor: preprocessorIdentity(preprocessor),
-    counts,
-    bytes,
-    targets: records,
-  };
-}
-
-async function preprocessSourceAsync(sourceFile, preprocessor, extraIncludeDirectories = [], options = {}) {
-  const inputs = inputSet.context(preprocessor);
-  let source;
-  try {
-    source = inputs
-      ? { file: inputs.source(sourceFile), identity: { path: inputs.logical(inputs.source(sourceFile)), ...inputSet.identity(inputs.source(sourceFile)) } }
-      : regularRepositoryFile(sourceFile, 'source-policy source');
-  } catch (error) {
-    inputSet.rethrow(error, inputs);
-    return { ok: false, error: error.message, args: [] };
-  }
-  const includeDirectories = [path.dirname(source.file), ...preprocessor.includeDirectories, ...extraIncludeDirectories]
-    .map((item) => path.resolve(item));
-  let normalizedIncludeDirectories;
-  try {
-    normalizedIncludeDirectories = [...new Set(includeDirectories.map((directory) => {
-      if (inputs) { if (inputSet.isResearch(inputs)) inputs.directoryClosure(directory); inputs.logicalDirectory(directory); return directory; }
-      const relative = repositoryRelative(directory, 'source-policy include directory');
-      if (!fs.existsSync(directory) || !fs.lstatSync(directory).isDirectory() || fs.lstatSync(directory).isSymbolicLink()) {
-        throw new Error(`source-policy include directory is not a regular directory: ${directory}`);
-      }
-      const realDirectory = fs.realpathSync.native(directory);
-      const realRelative = path.relative(REAL_ROOT, realDirectory);
-      if (!realRelative || realRelative === '..' || realRelative.startsWith(`..${path.sep}`) || path.isAbsolute(realRelative)) {
-        throw new Error(`source-policy include directory resolves outside the repository: ${directory}`);
-      }
-      return relative;
-    }))];
-  } catch (error) {
-    inputSet.rethrow(error, inputs);
-    return { ok: false, error: error.message, args: [] };
-  }
-  const scratch = safeTemporaryDirectory('ob64-source-policy-');
-  const dependencyFile = path.join(scratch, 'dependencies.d');
-  const args = [
-    ...preprocessor.flags,
-    '-MD', '-MF', dependencyFile,
-    '-MT', preprocessor.dependencyTarget,
-    ...normalizedIncludeDirectories.flatMap((item) => ['-I', item]),
-    inputs ? source.file : source.identity.path,
-  ];
-  try {
-    const result = await spawnAsync(preprocessor.path, args, {
-      cwd: ROOT,
-      encoding: null,
-      windowsHide: true,
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    if (result.status !== 0 || result.error || !fs.existsSync(dependencyFile)) {
-      return {
-        ok: false,
-        error: result.error
-          ? String(result.error)
-          : Buffer.concat([result.stderr || Buffer.alloc(0), result.stdout || Buffer.alloc(0)]).toString('utf8').trim()
-            || `exit ${result.status}`,
-        args,
-      };
-    }
-    const bytes = Buffer.from(result.stdout || Buffer.alloc(0));
-    if (bytes.length === 0) return { ok: false, error: 'preprocessor produced an empty compilation input', args };
-    const dependencyPaths = parseDependencyFile(fs.readFileSync(dependencyFile, 'utf8'), preprocessor.dependencyTarget);
-    const dependencies = dependencyIdentities(dependencyPaths, source.file, inputs);
-    const currentSource = dependencies.find((record) => record.path.toLowerCase() === source.identity.path.toLowerCase());
-    const sourceUnchanged = Boolean(currentSource && currentSource.bytes === source.identity.bytes
-      && currentSource.sha256 === source.identity.sha256);
-    if (!sourceUnchanged) return { ok: false, error: 'authored source changed during preprocessing', args };
-    return {
-      ok: true,
-      bytes,
-      text: bytes.toString('utf8'),
-      stderr: Buffer.from(result.stderr || Buffer.alloc(0)).toString('utf8'),
-      args,
-      source: source.identity,
-      dependencies,
-    };
-  } catch (error) {
-    inputSet.rethrow(error, inputs);
-    return { ok: false, error: error.message, args };
-  } finally {
-    if (path.dirname(path.resolve(scratch)).toLowerCase() !== path.resolve(os.tmpdir()).toLowerCase()) {
-      throw new Error('source-policy temporary cleanup target escaped the system temporary root');
-    }
-    fs.rmSync(scratch, { recursive: true, force: true });
-  }
+function classifySource(source, options = {}) {
+  const prep = prepareClassifySource(source, options);
+  if (prep.done) return prep.result;
+  // A focused diff may supply authenticated sibling preprocessing bytes. The
+  // ordinary build/verifier path always uses fresh preprocessing. Classification
+  // (both raw and preprocessed scans) is still performed in this invocation.
+  const preprocessed = (options.preprocess || preprocessSource)(
+    prep.sourceFile,
+    prep.preprocessor,
+    options.includeDirectories || [],
+    { profile: options.profile },
+  );
+  return finalizeClassifySource(prep, preprocessed, options);
 }
 
 async function classifySourceAsync(source, options = {}) {
-  const sourceFile = path.resolve(options.root || ROOT, source);
-  const inputs = options.inputs || inputSet.context(options.preprocessor);
-  const readSource = () => inputs ? inputs.source(sourceFile) : sourceFile;
-  const shownSource = displayPath(sourceFile);
-  const extension = path.extname(sourceFile).toLowerCase();
-  if (['.s', '.asm'].includes(extension)) {
-    const result = { class: SOURCE_CLASSES.ASM, source: shownSource, reasons: [] };
-    result.digest = resultDigest(result);
-    return result;
-  }
-  if (extension !== '.c') {
-    const result = { class: SOURCE_CLASSES.UNKNOWN, source: shownSource, reasons: [], error: `unsupported source extension: ${extension || '<none>'}` };
-    result.digest = resultDigest(result);
-    return result;
-  }
-  if (!fs.existsSync(readSource()) || !fs.statSync(readSource()).isFile()) {
-    const result = { class: SOURCE_CLASSES.UNKNOWN, source: shownSource, reasons: [], error: 'source file is missing' };
-    result.digest = resultDigest(result);
-    return result;
-  }
-  let preprocessor;
-  try {
-    preprocessor = options.preprocessor || resolvePreprocessor(options.config, inputs);
-  } catch (error) {
-    inputSet.rethrow(error, inputs);
-    const result = { class: SOURCE_CLASSES.UNKNOWN, source: shownSource, reasons: [], error: error.message };
-    result.digest = resultDigest(result);
-    return result;
-  }
-  const rawBytes = inputSet.isResearch(inputs) ? inputs.readResearch(sourceFile) : fs.readFileSync(readSource());
-  const rawText = rawBytes.toString('utf8');
-  const sourceSha256 = sha256Buffer(rawBytes);
-  let rawReasons;
-  try {
-    rawReasons = scanSource(rawText, 'raw');
-  } catch (error) {
-    const result = {
-      class: SOURCE_CLASSES.UNKNOWN,
-      source: shownSource,
-      sourceBytes: rawBytes.length,
-      sourceSha256,
-      reasons: [],
-      error: `raw source classification failed: ${error.message}`,
-      preprocessor: preprocessorIdentity(preprocessor),
-    };
-    result.digest = resultDigest(result);
-    return result;
-  }
+  const prep = prepareClassifySource(source, options);
+  if (prep.done) return prep.result;
   const preprocessed = options.preprocessAsync
-    ? await options.preprocessAsync(sourceFile, preprocessor, options.includeDirectories || [], { profile: options.profile })
+    ? await options.preprocessAsync(prep.sourceFile, prep.preprocessor, options.includeDirectories || [], { profile: options.profile })
     : options.preprocess
-      ? await options.preprocess(sourceFile, preprocessor, options.includeDirectories || [], { profile: options.profile })
-      : await preprocessSourceAsync(sourceFile, preprocessor, options.includeDirectories || [], { profile: options.profile });
-  if (!preprocessed.ok) {
-    const result = {
-      class: SOURCE_CLASSES.UNKNOWN,
-      source: shownSource,
-      sourceBytes: rawBytes.length,
-      sourceSha256,
-      reasons: rawReasons,
-      error: `preprocessing failed: ${preprocessed.error}`,
-      preprocessor: preprocessorIdentity(preprocessor),
-    };
-    result.digest = resultDigest(result);
-    return result;
-  }
-  if (!Buffer.from(preprocessed.text, 'utf8').equals(preprocessed.bytes)) {
-    const result = {
-      class: SOURCE_CLASSES.UNKNOWN,
-      source: shownSource,
-      sourceBytes: rawBytes.length,
-      sourceSha256,
-      reasons: rawReasons,
-      error: 'preprocessed compilation input is not exact UTF-8',
-      preprocessor: preprocessorIdentity(preprocessor),
-    };
-    result.digest = resultDigest(result);
-    return result;
-  }
-  let preprocessedReasons;
-  try {
-    preprocessedReasons = scanSource(preprocessed.text, 'preprocessed');
-  } catch (error) {
-    const result = {
-      class: SOURCE_CLASSES.UNKNOWN,
-      source: shownSource,
-      sourceBytes: rawBytes.length,
-      sourceSha256,
-      preprocessedSha256: sha256Buffer(preprocessed.bytes),
-      reasons: rawReasons,
-      error: `preprocessed source classification failed: ${error.message}`,
-      preprocessor: preprocessorIdentity(preprocessor),
-    };
-    result.digest = resultDigest(result);
-    return result;
-  }
-  const reasons = [...rawReasons, ...preprocessedReasons];
-  const compilationInput = {
-    bytes: preprocessed.bytes.length,
-    sha256: sha256Buffer(preprocessed.bytes),
-  };
-  const dependencies = preprocessed.dependencies.filter((record) => (
-    record.path.toLowerCase() !== shownSource.toLowerCase()
-  ));
-  const result = {
-    class: reasons.length > 0 ? SOURCE_CLASSES.HYBRID_C : SOURCE_CLASSES.PURE_C,
-    source: shownSource,
-    sourceBytes: rawBytes.length,
-    sourceSha256,
-    preprocessedSha256: compilationInput.sha256,
-    compilationInput,
-    dependencies,
-    reasons,
-    preprocessor: preprocessorIdentity(preprocessor),
-  };
-  result.digest = resultDigest(result);
-  return inputSet.bind(attachCompilationInput(result, preprocessed.bytes), inputs);
+      ? await options.preprocess(prep.sourceFile, prep.preprocessor, options.includeDirectories || [], { profile: options.profile })
+      : await preprocessSourceAsync(prep.sourceFile, prep.preprocessor, options.includeDirectories || [], { profile: options.profile });
+  return finalizeClassifySource(prep, preprocessed, options);
 }
 
-async function classifyTargetSourcesAsync(targets, options = {}) {
+function planTargetClassifications(targets) {
   if (!Array.isArray(targets) || targets.length === 0) throw new Error('active target source list is missing');
-  const preprocessor = options.preprocessor || resolvePreprocessor(options.config, options.inputs);
   const symbols = new Set();
   const producers = new Map();
   const uniqueJobs = [];
@@ -1168,12 +945,10 @@ async function classifyTargetSourcesAsync(targets, options = {}) {
     }
     targetMeta.push({ target, jobIndex });
   }
-  const concurrency = (options.preprocess && !options.preprocessAsync) ? 1 : (options.concurrency || defaultConcurrency());
-  const classifications = await mapConcurrent(uniqueJobs, concurrency, (job) => classifySourceAsync(job.source, {
-    preprocessor,
-    preprocess: options.preprocess,
-    preprocessAsync: options.preprocessAsync,
-  }));
+  return { uniqueJobs, targetMeta };
+}
+
+function finalizeTargetPolicy(targetMeta, classifications, preprocessor, options = {}) {
   const preprocessorCtx = inputSet.context(preprocessor);
   const records = targetMeta.map(({ target, jobIndex }) => {
     const classification = classifications[jobIndex];
@@ -1187,13 +962,16 @@ async function classifyTargetSourcesAsync(targets, options = {}) {
     }
     return inputSet.bind(record, preprocessorCtx);
   });
-  const counts = {};
-  const bytes = {};
-  for (const name of Object.values(SOURCE_CLASSES)) {
-    const selected = records.filter((target) => target.class === name);
-    counts[name] = selected.length;
-    bytes[name] = selected.reduce((sum, target) => sum + target.bytes, 0);
-  }
+  const { counts, bytes } = profileMeasure(options, 'source-policy.census', () => {
+    const resultCounts = {};
+    const resultBytes = {};
+    for (const name of Object.values(SOURCE_CLASSES)) {
+      const selected = records.filter((target) => target.class === name);
+      resultCounts[name] = selected.length;
+      resultBytes[name] = selected.reduce((sum, target) => sum + target.bytes, 0);
+    }
+    return { counts: resultCounts, bytes: resultBytes };
+  });
   const unknown = records.filter((target) => target.class === SOURCE_CLASSES.UNKNOWN);
   if (unknown.length > 0) {
     throw new Error(`active target source classification is UNKNOWN: ${unknown.map((target) => target.symbol).join(', ')}`);
@@ -1210,6 +988,43 @@ async function classifyTargetSourcesAsync(targets, options = {}) {
     bytes,
     targets: records,
   };
+}
+
+function classifyTargetSources(targets, options = {}) {
+  if (!Array.isArray(targets) || targets.length === 0) throw new Error('active target source list is missing');
+  const preprocessor = profileMeasure(options, 'source-policy.resolve-preprocessor', () => (
+    options.preprocessor || resolvePreprocessor(options.config, options.inputs)
+  ));
+  const { uniqueJobs, targetMeta } = planTargetClassifications(targets);
+  const classifications = new Array(uniqueJobs.length);
+  for (const { jobIndex } of targetMeta) {
+    profileMeasure(options, 'source-policy.classify-target', () => {
+      if (!classifications[jobIndex]) {
+        classifications[jobIndex] = classifySource(uniqueJobs[jobIndex].source, {
+          preprocessor,
+          profile: options.profile,
+          preprocess: options.preprocess,
+        });
+      }
+    });
+  }
+  return finalizeTargetPolicy(targetMeta, classifications, preprocessor, options);
+}
+
+async function classifyTargetSourcesAsync(targets, options = {}) {
+  if (!Array.isArray(targets) || targets.length === 0) throw new Error('active target source list is missing');
+  const preprocessor = profileMeasure(options, 'source-policy.resolve-preprocessor', () => (
+    options.preprocessor || resolvePreprocessor(options.config, options.inputs)
+  ));
+  const { uniqueJobs, targetMeta } = planTargetClassifications(targets);
+  const concurrency = (options.preprocess && !options.preprocessAsync) ? 1 : (options.concurrency || defaultConcurrency());
+  const classifications = await mapConcurrent(uniqueJobs, concurrency, (job) => classifySourceAsync(job.source, {
+    preprocessor,
+    profile: options.profile,
+    preprocess: options.preprocess,
+    preprocessAsync: options.preprocessAsync,
+  }));
+  return finalizeTargetPolicy(targetMeta, classifications, preprocessor, options);
 }
 
 function includeDirectoryInventory(preprocessor) {
@@ -1233,10 +1048,13 @@ function includeDirectoryInventory(preprocessor) {
   return results;
 }
 
-function writePreparedClassificationBundle(file, sourcePolicy) {
+function writePreparedClassificationBundle(file, sourcePolicy, options = {}) {
   if (!sourcePolicy || sourcePolicy.schemaVersion !== 2 || !Array.isArray(sourcePolicy.targets)) {
     throw new Error('prepared source-policy classification is malformed');
   }
+  const includeInventory = Array.isArray(options.includeInventory)
+    ? options.includeInventory
+    : includeDirectoryInventory(options.preprocessor || resolvePreprocessor());
   const inputBytesBySha = {};
   for (const record of sourcePolicy.targets) {
     const sha = record.compilationInput.sha256;
@@ -1247,6 +1065,7 @@ function writePreparedClassificationBundle(file, sourcePolicy) {
   const payload = {
     schemaVersion: 1,
     sourcePolicy,
+    includeInventory,
     inputBytesBySha,
   };
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -1259,13 +1078,17 @@ function readPreparedClassificationBundle(file, targets, expectedSha256 = null) 
     throw new Error('prepared source-policy classification bundle identity drift');
   }
   const payload = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!payload || payload.schemaVersion !== 1 || !payload.sourcePolicy || !payload.inputBytesBySha) {
+  if (!payload || payload.schemaVersion !== 1 || !payload.sourcePolicy || !payload.inputBytesBySha
+      || !Array.isArray(payload.includeInventory)) {
     throw new Error('prepared source-policy classification bundle is malformed');
   }
   const preprocessor = resolvePreprocessor();
   const expectedPre = preprocessorIdentity(preprocessor);
   if (JSON.stringify(payload.sourcePolicy.preprocessor) !== JSON.stringify(expectedPre)) {
     throw new Error('prepared source-policy preprocessor identity drift');
+  }
+  if (JSON.stringify(includeDirectoryInventory(preprocessor)) !== JSON.stringify(payload.includeInventory)) {
+    throw new Error('prepared source-policy include tree drift');
   }
   const sourcePolicy = payload.sourcePolicy;
   if (sourcePolicy.schemaVersion !== 2 || sourcePolicy.status !== 'pass'

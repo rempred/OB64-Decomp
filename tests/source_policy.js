@@ -11,13 +11,18 @@ const {
   SOURCE_CLASSES,
   classifySource,
   classifyTargetSources,
+  classifyTargetSourcesAsync,
   compilationInputBytes,
   dependencyIdentities,
   loadPolicyConfig,
+  readPreparedClassificationBundle,
   resolvePreprocessor,
+  scanSource,
   sha256Buffer,
   verifyClassificationInputs,
+  writePreparedClassificationBundle,
 } = require('../tools/lib/source_policy');
+const sourcePolicyCli = require('../tools/source_policy');
 
 const FIXTURES = path.join(__dirname, 'fixtures', 'source-policy');
 
@@ -304,6 +309,55 @@ function main() {
     const unboundEngine = cloneConfig();
     unboundEngine.preprocessor.requiredExecutables[0].path = unboundEngineFile;
     identityFailures.push(expectIdentityFailure('unbound preprocessing engine', unboundEngine, /source-policy preprocessing-engine dependency closure drift/));
+
+    // Double-underscore GCC injection attribute spellings must classify as HYBRID_C
+    for (const [attrName, snippet] of [
+      ['__section__', 'int f(void) __attribute__((__section__(".text")));'],
+      ['__naked__', 'void __attribute__((__naked__)) f(void) {}'],
+      ['__alias__', 'void f(void) __attribute__((__alias__("g")));'],
+    ]) {
+      const reasons = scanSource(snippet, 'raw');
+      if (!reasons.some((r) => r.code === 'executable-injection-attribute')) {
+        throw new Error(`double-underscore attribute ${attrName} bypassed scanSource`);
+      }
+    }
+    if (scanSource('static int f(void) __attribute__((__unused__));', 'raw').length !== 0) {
+      throw new Error('benign __unused__ attribute was falsely flagged');
+    }
+
+    // CLI loadTargetEntries must resolve compilation-group targets to their group source
+    const cliEntries = sourcePolicyCli.loadTargetEntries();
+    const groupedCli = cliEntries.find((entry) => entry.compilationGroup);
+    if (!groupedCli || typeof groupedCli.source !== 'string' || !groupedCli.source.endsWith('.c')) {
+      throw new Error('CLI loadTargetEntries failed to resolve compilation-group source');
+    }
+
+    // Prepared classification bundle must seal & verify includeDirectoryInventory
+    const bundleFile = path.join(scratch, 'prepared-bundle.json');
+    const bundleTargets = sharedTargets.targets.map((t) => ({
+      symbol: t.symbol,
+      source: t.source,
+      bytes: t.bytes,
+      sourceSha256: t.sourceSha256,
+    }));
+    const written = writePreparedClassificationBundle(bundleFile, sharedTargets, { preprocessor });
+    const roundTripped = readPreparedClassificationBundle(written.path, bundleTargets, written.sha256);
+    if (roundTripped.targets.length !== sharedTargets.targets.length) {
+      throw new Error('prepared classification bundle round-trip count drift');
+    }
+    const tampered = JSON.parse(fs.readFileSync(bundleFile, 'utf8'));
+    tampered.includeInventory = [{ root: 'include', sha256: '0'.repeat(64) }];
+    const tamperedFile = path.join(scratch, 'prepared-bundle-tampered.json');
+    fs.writeFileSync(tamperedFile, JSON.stringify(tampered));
+    let includeDriftRejected = false;
+    try {
+      readPreparedClassificationBundle(tamperedFile, bundleTargets);
+    } catch (error) {
+      includeDriftRejected = /include tree drift/.test(error.message);
+    }
+    if (!includeDriftRejected) {
+      throw new Error('prepared classification bundle accepted drifted includeDirectoryInventory');
+    }
   } finally {
     if (path.dirname(path.resolve(scratch)) !== scratchBase) throw new Error('source-policy identity scratch directory escaped the system temporary directory');
     fs.rmSync(scratch, { recursive: true, force: true });
@@ -326,8 +380,28 @@ function main() {
     externalDependenciesRejected: true,
     escapedPathsRejected: true,
     duplicateDependencyRejections,
+    doubleUnderscoreAttributesRejected: true,
+    cliCompilationGroupResolution: true,
+    preparedBundleIncludeInventoryVerified: true,
     executableIdentityFailuresRejectedBeforePreprocessing: identityFailures,
   }, null, 2));
 }
 
-main();
+async function run() {
+  main();
+  const preprocessor = resolvePreprocessor();
+  const sample = [
+    { symbol: 'ordinary_fixture', source: 'tests/fixtures/source-policy/ordinary.c', bytes: 4 },
+    { symbol: 'inline_fixture', source: 'tests/fixtures/source-policy/inline_asm.c', bytes: 4 },
+  ];
+  const syncResult = classifyTargetSources(sample, { preprocessor });
+  const asyncResult = await classifyTargetSourcesAsync(sample, { preprocessor });
+  if (JSON.stringify(syncResult) !== JSON.stringify(asyncResult)) {
+    throw new Error('sync and async target source classification diverged');
+  }
+}
+
+run().catch((error) => {
+  console.error(error && error.stack ? error.stack : String(error));
+  process.exitCode = 1;
+});
