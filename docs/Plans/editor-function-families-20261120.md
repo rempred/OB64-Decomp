@@ -1,6 +1,6 @@
 # Editor requests for matching C
 
-These are the Editor Director’s six requested families for US Rev 0. **The OB64 Decomp team has claimed the 33 functions in the [army record ownership roster](army-record-ownership-program.md#wave-membership).** Mission suspend/restore is the highest-priority open family. Story sound is the smallest standalone target. For other targets, check the [current queue](../NEXT_STEPS.md) and coordinate claims through the [contributor guide](../../CONTRIBUTING.md#find-or-request-a-target).
+These are the Editor Director’s six requested families for US Rev 0. **The OB64 Decomp team has completed all 33 functions in the [army record ownership roster](army-record-ownership-program.md#wave-membership).** Mission suspend/restore is the highest-priority open family. Story sound is the smallest standalone target. For other targets, check the [current queue](../NEXT_STEPS.md) and coordinate claims through the [contributor guide](../../CONTRIBUTING.md#find-or-request-a-target).
 
 | Priority and family | Targets and claims (z64 ROM starts) | What the Editor will check |
 |---|---|---|
