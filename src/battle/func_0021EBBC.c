@@ -123,7 +123,7 @@ extern void func_001F7828();
 /* The retained ROM copy routine is source-first. */
 extern void func_80093380(void *, u32);
 extern float vec3_distance(TerminalCommandVector *, TerminalCommandVector *);
-extern void func_0004196c(int, int);
+extern void func_0004196c(u8, u8);
 extern char *func_00044340(int);
 extern void func_00045d78(int, int);
 extern void func_000466f4(void), func_00048294(void);

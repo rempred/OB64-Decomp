@@ -2,7 +2,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
 extern u8 D_801971F2[];
-u16 D_8020153C(s32 a, u8 c);
+u16 D_8020153C(u8 a, s32 c);
 s32 func_001A2500(u8 u) {
     s32 sum = 0;
     s32 i;

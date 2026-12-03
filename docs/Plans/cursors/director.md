@@ -1,10 +1,16 @@
 # Director handoff — December 2, 2026
 
-**Baseline (`63eb29ba`, verified exact US Rev 0 ROM).** `3,449` `PURE_C` functions (`1,166,544` B), `35` `HYBRID_C` (`13,544` B), `0` definite C-interface conflicts, `0` reviewed interface exceptions, full structural audit (`tools/audit.js`) passing.
+**Baseline (verified exact US Rev 0 ROM).** `3,461` `PURE_C` functions (`1,181,716` B), `35` `HYBRID_C` (`13,544` B), `0` definite C-interface conflicts, `0` reviewed interface exceptions.
 
 **Recently completed:**
-- **Army record ownership — COMPLETE (33/33):** Helpers (`68cd4a98`), Recruitment (`b29d16e5`), Formation (`9b2d76dd`), Display (`183cbade`), and the 7-function Selection wave (`258c5e19`).
-- **Boot display-list ownership (`63eb29ba`):** `emit_rdp_setup_displaylist` (row 148, 424 B + 8 B alignment tail via `nativeTextTail` schema 2) activated as `PURE_C` with shared header [rdp_setup_displaylist.h](../../../include/game/rdp_setup_displaylist.h).
-- **Repo health & CI (`a7b20446`..`0a474e5a`):** All `70/70` routine test suites green; `tools/stage_wave.js` warns on `extern inline` and detects unregistered multi-owner unions; `tools/diff.js` 8.3x faster (`514 s -> 62 s`); `config/c-interface-baseline.json` shrunk (`17.68 MB -> 1.07 MB`); all 5 documented C-interface follow-ups reconciled (including shared [bcopy.h](../../../include/common/bcopy.h)); non-ROM GitHub Actions CI ([ci-non-rom.yml](../../../.github/workflows/ci-non-rom.yml)) live and green.
+- **Editor Priority Wave 1 (+12 `PURE_C`, +15,172 B):**
+  - **#1 Mission suspend & restore (COMPLETE):** `func_0005b008` (2,140 B) and `func_0005b864` (2,040 B + 4 B `tail-admit`).
+  - **#2 Battle damage/healing (5/7 complete):** `func_00234B54` (788 B), `func_00234E68` (876 B), and `func_00239338` (1,180 B) — joining `func_00235DC8` and `func_00235FE0`.
+  - **#4 Army record ownership remainder (COMPLETE, 41/41):** `func_0004196c` (692 B), `func_001526AC` (644 B), `func_00152930` (644 B), and `func_0021D450` (820 B).
+  - **#5 Battle target selection (COMPLETE):** `func_00237E2C` (2,412 B) and `func_00238D94` (1,444 B).
+  - **#6 Spell/Pedra impact timing (COMPLETE):** `func_002226D4` (1,492 B).
+  - Shared 128-byte packet header [battle_dispatch_descriptor.h](../../../include/game/battle_dispatch_descriptor.h); reconciled all 8 caller/callee interfaces (`func_0021EBBC`, `func_001A2500`, `func_002359A4`, `func_00235FE0`, `func_0022D14C`, `func_0022F580`, `func_00232458`, `func_00238798`).
+- **Source policy & docs hardening (`842c701f`..`54d0b014`):** Tightened `AGENTS.md` (11.7 KB) and core docs; fixed all 4 source-policy review findings (`tools/audit.js` PASS); non-ROM CI ([ci-non-rom.yml](../../../.github/workflows/ci-non-rom.yml)) live and green.
 
-**Next queue.** Ready for the next program assignment from [NEXT_STEPS.md](../../NEXT_STEPS.md) and [editor-function-families-20261120.md](../editor-function-families-20261120.md): #1 Mission suspend/restore (`func_0005b864`, `func_0005b008`), #2 Battle damage/healing (`func_00235DC8`, `func_00235FE0`, ...), #3 Cutscene sound `0x6E` (`func_0028308C`), #5 Target selection (`func_00237E2C`, `func_00238D94`), #6 Spell/Pedra impact timing (`func_002226D4`).
+**Next (Wave 2 — closes 55/55 of `config/matching-priorities.json`):**
+- Both remaining Priority #2 targets (`func_002351D4`, 968 B; `func_0023697C`, 3,540 B) are already matched `PURE_C` in private scratch (`build/matching/wb-battle-ctx/` and `build/matching/wb-battle-amt/`). Both emit interleaved `li.d` doubles and switch tables in `.ob64.r4248` (`0x23A0B8..0x23A320`), requiring a small independently-reviewed tooling extension (`phase8_matching_c.js` + `tools/lib/matching/compiler.js` `.rodata` flags fix) + `tools/audit.js` + `tools/verify.js`.

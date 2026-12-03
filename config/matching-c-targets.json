@@ -13943,6 +13943,54 @@
     {
       "symbol": "emit_rdp_setup_displaylist",
       "source": "src/boot/emit_rdp_setup_displaylist.c"
+    },
+    {
+      "symbol": "func_0005b008",
+      "source": "src/lib/func_0005b008.c"
+    },
+    {
+      "symbol": "func_0005b864",
+      "source": "src/lib/func_0005b864.c"
+    },
+    {
+      "symbol": "func_0004196c",
+      "source": "src/lib/func_0004196c.c"
+    },
+    {
+      "symbol": "func_0021D450",
+      "source": "src/battle/func_0021D450.c"
+    },
+    {
+      "symbol": "func_001526AC",
+      "source": "src/overlays/descriptor_09/func_001526AC.c"
+    },
+    {
+      "symbol": "func_00152930",
+      "source": "src/overlays/descriptor_09/func_00152930.c"
+    },
+    {
+      "symbol": "func_002226D4",
+      "source": "src/battle/func_002226D4.c"
+    },
+    {
+      "symbol": "func_00234B54",
+      "source": "src/lib/func_00234B54.c"
+    },
+    {
+      "symbol": "func_00234E68",
+      "source": "src/lib/func_00234E68.c"
+    },
+    {
+      "symbol": "func_00237E2C",
+      "source": "src/lib/func_00237E2C.c"
+    },
+    {
+      "symbol": "func_00238D94",
+      "source": "src/lib/func_00238D94.c"
+    },
+    {
+      "symbol": "func_00239338",
+      "source": "src/lib/func_00239338.c"
     }
   ]
 }

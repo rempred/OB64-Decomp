@@ -1,5 +1,6 @@
 #include "common/bcopy.h"
 #include "game/battle_roster_record.h"
+#include "game/battle_dispatch_descriptor.h"
 #include "game/battle_predicates.h"
 #include "game/battle_resolution_record.h"
 
@@ -55,19 +56,6 @@ typedef struct ResolutionContext {
     u8 unknown824[4];
     int field828;
 } ResolutionContext;
-
-typedef struct ResolutionDescriptor {
-    u8 header[9];
-    u8 unknown09[3];
-    int count;
-    int ids[10];
-    u16 halfwords[10];
-    u8 primary[10];
-    u8 bytes[10];
-    s16 values[10];
-    u8 secondary[10];
-    u8 unknown7E[2];
-} ResolutionDescriptor;
 
 typedef struct ResolutionPointers { ResolutionObject *values[3]; } ResolutionPointers;
 typedef struct StateBlock { int words[4]; } StateBlock;
@@ -150,9 +138,7 @@ int func_002363FC(BattleRosterRecord *);
 int func_002365BC(BattleRosterRecord *, BattleRosterRecord *, int, int);
 int func_00237AF8(BattleRosterRecord *, int);
 extern void func_00237D5C(int, int *, int *);
-extern void func_00237E2C(ResolutionDescriptor *, int, int);
 extern int func_0023887C(int, int, int, int);
-extern void func_00239338(ResolutionDescriptor *, ResolutionObject *, ResolutionObject *, ResolutionObject *);
 extern u8 func_002397D4(ResolutionRecord *, u32, u8 *);
 extern int func_0025FD00(u16);
 
@@ -375,7 +361,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         }
         return 0;
     }
-    func_00239338(&local.descriptor, local.selectedList.values[0], local.selectedList.values[1], local.selectedList.values[2]);
+    func_00239338(&local.descriptor, (BattleRosterRecord *)local.selectedList.values[0], (BattleRosterRecord *)local.selectedList.values[1], (BattleRosterRecord *)local.selectedList.values[2]);
     narrowed = func_0025FD00(rawResult);
     source = (StateBlock *)(local.selectedList.values[0]->first_primary_child + 0x44);
     destination = local.copiedState.blocks;

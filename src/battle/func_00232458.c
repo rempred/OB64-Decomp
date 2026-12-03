@@ -1,6 +1,7 @@
 #include "game/battle_predicates.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
+#include "game/battle_dispatch_descriptor.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -34,19 +35,6 @@ typedef struct DispatchContext {
     int field828;
 } DispatchContext;
 
-typedef struct DispatchDescriptor {
-    u8 header[9];
-    u8 unknown09[3];
-    int count;
-    int ids[10];
-    u16 halfwords[10];
-    u8 primary[10];
-    u8 bytes[10];
-    s16 values[10];
-    u8 secondary[10];
-    u8 unknown7E[2];
-} DispatchDescriptor;
-
 /* Observed byte/list offsets: A8, B0, B8 and E8; gap bytes are unconsumed. */
 typedef struct DispatchLists {
     u8 modifier;
@@ -63,8 +51,6 @@ extern const InputRecord D_8018AA80[];
 extern void func_00023780(void *, u32);
 extern int rand(void);
 extern int func_0023887C(int, int, int, int);
-extern void func_00237E2C(DispatchDescriptor *, int, int);
-extern void func_00239338(DispatchDescriptor *, BattleRosterRecord *, BattleRosterRecord *, BattleRosterRecord *);
 extern int func_0025FD00(u16);
 extern void func_0021D1CC(int, int);
 extern void *battle_roster_lookup_actor(unsigned int index);

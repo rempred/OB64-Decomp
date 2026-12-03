@@ -2,6 +2,7 @@
 #include "game/battle_record_flag.h"
 
 #include "game/battle_roster_record.h"
+#include "game/battle_dispatch_descriptor.h"
 
 #include "game/battle_position_lookup.h"
 typedef signed char s8;
@@ -49,8 +50,6 @@ int func_002363FC(BattleRosterRecord *);
 int func_002365BC(BattleRosterRecord *, BattleRosterRecord *, int, int);
 int func_00237AF8(BattleRosterRecord *, int);
 void func_00237D5C(s32, s32 *, s32 *);
-M2C_UNK func_00238D94(void *, u8, void *);
-M2C_UNK func_00239338(void *, void *, M2C_UNK, M2C_UNK);
 M2C_UNK memset_00023780(s32 *, M2C_UNK);
 int rand(void);
 s32 func_0022D14C(void *arg0, s32 *arg1) {
@@ -201,7 +200,7 @@ s32 func_0022D14C(void *arg0, s32 *arg1) {
     sp164 = func_0020144C((*(u8 *)((s8 *)(arg0) + (0x7F)))) & 0xFF;
     sp1CC = 0;
     sp1D7 = 0;
-    func_00238D94(&prefix.packet, (*(u8 *)((s8 *)(arg0) + (0x7F))), arg0);
+    func_00238D94((BattleDispatchDescriptor *)&prefix.packet, (*(u8 *)((s8 *)(arg0) + (0x7F))), (BattleRosterRecord *)arg0);
     temp_v0_44 = (*(u8 *)((s8 *)((((*(s32 *)((s8 *)(arg0) + (0x7C))) * 0x10) + 0x80190000)) + (-0x557F)));
     sp1C7 = temp_v0_44;
     var_s3_51 = 0;
@@ -279,7 +278,7 @@ s32 func_0022D14C(void *arg0, s32 *arg1) {
         goto block_32;
     }
 block_32:
-    func_00239338(&prefix.packet, arg0, 0, 0);
+    func_00239338((BattleDispatchDescriptor *)&prefix.packet, (BattleRosterRecord *)arg0, (BattleRosterRecord *)0, (BattleRosterRecord *)0);
     if (func_0020BFE4() != 0) {
         if ((u32) ((((BattleRosterRecord *)arg0)->action_kind) - 4) < 2U) {
             void *scanBase073C = *(void **)0x801D073C;
