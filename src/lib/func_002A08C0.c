@@ -36,7 +36,7 @@ typedef struct {
 
 extern Func002A08C0Scene * volatile D_8022A974;
 
-s16 func_80231BBC(s32 source, s32 animation, s32 facing, s32 arg3);
+s32 func_002A13EC(s32 source, s32 animation, s32 facing, s32 arg3);
 void *func_8009C970(void *destination, int value, unsigned int count);
 void func_8022E9E8(Func002A08C0Actor *actor);
 
@@ -70,11 +70,11 @@ s32 func_002A08C0(s32 slot, s32 source, s32 animation, s32 facing,
             variant = actor->variant;
         }
 
-        if (func_80231BBC(actor_source, actor_animation, actor_facing, 0) != none) {
+        if ((s16)func_002A13EC(actor_source, actor_animation, actor_facing, 0) != none) {
             actor->source = actor_source;
             actor->slot = slot;
             actor->animation = actor_animation;
-            actor->state = func_80231BBC(actor->source, (s16)actor_animation,
+            actor->state = func_002A13EC(actor->source, (s16)actor_animation,
                                          actor_facing, 0);
             actor->facing = actor_facing;
             actor->next_facing = actor_facing;

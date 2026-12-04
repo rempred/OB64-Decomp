@@ -171,6 +171,12 @@
       "evidence": "Complete original return and delay slot end at ROM 0xC15EC; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
+      "romStart": 802628,
+      "romEndExclusive": 802640,
+      "expectedBytesSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "evidence": "Complete original return and delay slot end at ROM 0xC3F44; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
       "romStart": 805436,
       "romEndExclusive": 805440,
       "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
@@ -3659,6 +3665,34 @@
           "loadSlabId": "loader-dma-00087200",
           "file": "asm/original/rev0/lib/func_000c1578.s",
           "sha256": "38B0DEF00C5EEF651AE911D9036535508B105435205BC016F1C21AF1129751EB"
+        }
+      ]
+    },
+    {
+      "romStart": 802220,
+      "romEndExclusive": 802628,
+      "symbol": "func_000c3dac",
+      "aliases": [],
+      "expectedBytesSha256": "FBC4093A8BDCBD7CB6077F7F514975AD107764369DB21B78C60F21147F444308",
+      "evidence": {
+        "caseId": "routine-row1821-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0xC3F44; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+      },
+      "fragments": [
+        {
+          "rowIndex": 1821,
+          "romStart": 802220,
+          "romEndExclusive": 802628,
+          "ownerOffset": 0,
+          "bytes": 408,
+          "vramStart": 2149413708,
+          "sectionName": ".ob64.r1821.s0",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "loader-dma-00087200",
+          "file": "asm/original/rev0/lib/func_000c3dac.s",
+          "sha256": "08B06F0AF36A78C9916CEC39736D44735B796FE1BE6F0AFCE5342F9AE835242F"
         }
       ]
     },
