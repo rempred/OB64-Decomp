@@ -1275,10 +1275,23 @@ async function acceptedModelTests() {
     assert(target.logicalCoverageComplete && target.romStart === body.romStart && target.romEndExclusive === body.romEndExclusive
       && target.bytes === body.bytes && target.logicalFunctions.reduce((sum, fn) => sum + fn.bytes, 0) === body.bytes,
       'admitted producer must cover every complete body and exclude retained ASM');
-    assert(!workbench.targets.some(candidate => candidate.romStart >= retained.romStart && candidate.romStart < retained.romEndExclusive),
-      'retained ASM padding must not enter matching target census');
+    const insideRetained = workbench.targets.filter(candidate => candidate.romStart >= retained.romStart && candidate.romStart < retained.romEndExclusive);
+    if (row.retainedPadding.retainedKind === 'original-asm-tail') {
+      assert(insideRetained.every(candidate => candidate.selectionKind === 'logical-body'),
+        'retained original-asm tail may only host scratch logical-body entries');
+    } else {
+      assert(insideRetained.length === 0,
+        'retained ASM padding must not enter matching target census');
+    }
+    const allowedTailStarts = new Set(insideRetained.map(candidate => candidate.romStart));
     for (let address = retained.romStart; address < retained.romEndExclusive; address += 4) {
-      expectError(/does not resolve/, () => resolveTarget(workbench, 'func_' + address.toString(16).toUpperCase().padStart(8, '0')));
+      const sym = 'func_' + address.toString(16).toUpperCase().padStart(8, '0');
+      if (allowedTailStarts.has(address)) {
+        const resolved = resolveTarget(workbench, sym);
+        assert(resolved.selectionKind === 'logical-body' && resolved.romStart === address, 'retained original-asm tail logical-body lookup');
+      } else {
+        expectError(/does not resolve/, () => resolveTarget(workbench, sym));
+      }
     }
   }
   const prefixedTargets = workbench.targets.filter((target) => target.symbolByteOffset !== 0);

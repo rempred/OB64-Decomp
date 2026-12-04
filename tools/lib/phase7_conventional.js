@@ -162,7 +162,11 @@ function validateRetainedPaddingCuts(config, rows, parts, assemblySource = null)
   if (!Array.isArray(records) || records.length !== (config.expected.retainedPaddingCuts || 0)) fail('retained padding cut count drift');
   const seen = new Set(), ids = new Set();
   for (const c of records) {
-    if (!c || Object.keys(c).sort().join(',') !== ['compilerFunctions','edge','expectedSha256','id','romEndExclusive','romStart','rowIndex','sourceSha256'].sort().join(',')
+    const hasRetainedKind = Boolean(c && Object.prototype.hasOwnProperty.call(c, 'retainedKind'));
+    const expectedKeys = ['compilerFunctions','edge','expectedSha256','id','romEndExclusive','romStart','rowIndex','sourceSha256',
+      ...(hasRetainedKind ? ['retainedKind'] : [])].sort().join(',');
+    if (!c || Object.keys(c).sort().join(',') !== expectedKeys
+        || (hasRetainedKind && (c.retainedKind !== 'original-asm-tail' || c.edge !== 'terminal'))
         || !Number.isSafeInteger(c.rowIndex) || seen.has(c.rowIndex) || typeof c.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(c.id) || ids.has(c.id)
         || !['leading','terminal'].includes(c.edge) || !/^[A-F0-9]{64}$/.test(c.sourceSha256) || !/^[A-F0-9]{64}$/.test(c.expectedSha256)
         || ![c.romStart,c.romEndExclusive].every(n=>Number.isSafeInteger(n)&&n%4===0) || c.romStart>=c.romEndExclusive) fail('retained padding cut schema');
@@ -178,7 +182,9 @@ function validateRetainedPaddingCuts(config, rows, parts, assemblySource = null)
     if(words.length*4!==row.bytes || words.some(n=>!Number.isInteger(n)))fail('retained padding original word grammar');
     const bytes=Buffer.alloc(words.length*4);words.forEach((w,i)=>bytes.writeUInt32BE(w>>>0,i*4));
     const padding=bytes.subarray(c.romStart-row.romStart,c.romEndExclusive-row.romStart);
-    if(padding.some(b=>b!==0)||sha256Buffer(padding)!==c.expectedSha256)fail('retained padding original bytes/hash');
+    const isOriginalAsmTail = hasRetainedKind && c.retainedKind === 'original-asm-tail';
+    const nonZeroOk = isOriginalAsmTail ? padding.some(b=>b!==0) : !padding.some(b=>b!==0);
+    if(!nonZeroOk||sha256Buffer(padding)!==c.expectedSha256)fail('retained padding original bytes/hash');
     seen.add(c.rowIndex);ids.add(c.id);
   }
   return records;

@@ -6,31 +6,7 @@
     "reviewSha256": "35AFD4691DADF3006374554FBA2171878636B1500DCFF1D6244717333A3BD4B9",
     "caseIndexSha256": "E5B516468830C3F511929F350A41AE9227D1068945B4005CE8B50D6D0333DFAF"
   },
-  "preservedProductionEnvelopes": [
-    {
-      "symbol": "func_000d0150",
-      "fragments": [
-        {
-          "rowIndex": 1877,
-          "romStart": 852304,
-          "romEndExclusive": 852872,
-          "file": "asm/original/rev0/lib/func_000d0150.s",
-          "sha256": "5AAFC7450940AB2912AD0FDCB10375F809F17AFAE2F8AF19E4032DC52F98EEEF"
-        }
-      ],
-      "compilerTextFunctions": [
-        {
-          "symbol": "func_000d0150",
-          "offset": "0x00000000",
-          "offsetNumber": 0,
-          "bytes": 568,
-          "binding": "GLOBAL",
-          "entryEvidence": "owner"
-        }
-      ],
-      "evidence": "Existing accepted compiler producer includes explicit alignment and retained next-body setup in its568B physical owner. This preserves that producer, not a standalone logical function claim."
-    }
-  ],
+  "preservedProductionEnvelopes": [],
   "padding": [
     {
       "romStart": 24508,
@@ -1344,7 +1320,7 @@
           "ownerOffset": 0,
           "bytes": 548,
           "vramStart": 2147959956,
-          "sectionName": ".ob64.r0035",
+          "sectionName": ".ob64.r0035.s0",
           "placementKind": "early-boot-linear",
           "overlayDescriptorId": null,
           "loadSlabId": null,
@@ -3806,7 +3782,7 @@
         "status": "accepted-primary-before-reviewed-secondary",
         "rationale": "Preserved accepted primary entry; endpoint closes at JR ra plus delay slot before the earliest reviewed candidate. Unproven following candidates remain unknown coverage."
       },
-      "symbol": "func_000D0150",
+      "symbol": "func_000d0150",
       "aliases": [],
       "expectedBytesSha256": "EBF33B614D81A575E12777814FAD236232D099A384D48A8C4FBD9F8803C50FBE",
       "fragments": [
@@ -3817,7 +3793,7 @@
           "ownerOffset": 0,
           "bytes": 548,
           "vramStart": 2149463792,
-          "sectionName": ".ob64.r1877",
+          "sectionName": ".ob64.r1877.s0",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
           "loadSlabId": "loader-dma-00087200",
@@ -3832,10 +3808,12 @@
       "evidence": {
         "caseId": "entry:000D0380",
         "status": "known-entry-or-ownership",
-        "rationale": "Active func_000d0150.c explicitly retains the three alignment words and this two-word a2 preamble; next body reads a2 atD03A8. Prior independent review already explains it. Complete following routine returnsD0B7C/80. This is known retained ownership and does not establish a newly broken active match."
+        "rationale": "Row 1877 retains the three alignment words and this two-word a2 preamble in original ASM (.ob64.r1877.s1); next body reads a2 at D03A8. Complete following routine returns D0B7C/80. Known retained original-ASM ownership."
       },
       "symbol": "func_000D0380",
-      "aliases": [],
+      "aliases": [
+        "func_000D0388"
+      ],
       "expectedBytesSha256": "7E86DDF247BF6B1FD45EBEC8D4396B024E875F7CAEFD04A75BE07B54B80BC0A5",
       "fragments": [
         {
@@ -3845,7 +3823,7 @@
           "ownerOffset": 560,
           "bytes": 8,
           "vramStart": 2149464352,
-          "sectionName": ".ob64.r1877",
+          "sectionName": ".ob64.r1877.s1",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
           "loadSlabId": "loader-dma-00087200",
@@ -6828,7 +6806,7 @@
           "ownerOffset": 0,
           "bytes": 404,
           "vramStart": 2149836032,
-          "sectionName": ".ob64.r5557",
+          "sectionName": ".ob64.r5557.s0",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
           "loadSlabId": "resource-dispatcher-002ae3c0",
@@ -6858,7 +6836,7 @@
           "ownerOffset": 404,
           "bytes": 8,
           "vramStart": 2149836436,
-          "sectionName": ".ob64.r5557",
+          "sectionName": ".ob64.r5557.s1",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
           "loadSlabId": "resource-dispatcher-002ae3c0",

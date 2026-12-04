@@ -28,8 +28,22 @@ rejects(c => c.bodies[0].expectedBytesSha256 = '0'.repeat(64), /hash drift/);
 rejects(c => c.bodies[0].evidence.status = 'probable-unreferenced-function', /malformed/);
 rejects(c => c.padding[0].expectedBytesSha256 = '0'.repeat(64), /padding hash/);
 rejects(c => c.padding[0].romEndExclusive = workbench.baserom.length + 4, /invalid padding/);
-rejects(c => c.preservedProductionEnvelopes.push(clone(c.preservedProductionEnvelopes[0])), /preserved producer/);
-rejects(c => c.preservedProductionEnvelopes[0].compilerTextFunctions[0].bytes -= 4, /coverage drift/);
+const syntheticEnvelope = (() => {
+  const row = workbench.model.rows[82];
+  return {
+    symbol: row.part.name,
+    fragments: [{ rowIndex: row.index, romStart: row.romStart, romEndExclusive: row.romEndExclusive, file: row.part.file, sha256: row.part.sha256 }],
+    compilerTextFunctions: [{ symbol: row.part.name, offset: '0x00000000', offsetNumber: 0, bytes: row.bytes, binding: 'GLOBAL', entryEvidence: 'owner' }],
+    evidence: 'Synthetic preserved-envelope control fixture.',
+  };
+})();
+assert.doesNotThrow(() => {
+  const single = clone(config);
+  single.preservedProductionEnvelopes.push(clone(syntheticEnvelope));
+  registry.loadRegistry(workbench.model, workbench.baserom, single);
+});
+rejects(c => { c.preservedProductionEnvelopes.push(clone(syntheticEnvelope), clone(syntheticEnvelope)); }, /preserved producer/);
+rejects(c => { const e = clone(syntheticEnvelope); e.compilerTextFunctions[0].bytes -= 4; c.preservedProductionEnvelopes.push(e); }, /coverage drift/);
 rejects(c => c.unavailableBodies.push({ ...c.bodies[0], reason: 'assumed-map' }), /unavailable/);
 rejects(c => c.unavailableBodies.push({ ...c.bodies.shift(), reason: 'runtime-placement-unqualified' }), /qualified placement/);
 assert.equal(workbench.logicalRegistry.unavailableBodies.length, 0);
@@ -57,7 +71,7 @@ for (const [start,end,alias] of spans) {
   assert.equal((assembly.match(/glabel (?!jtbl_)/g)||[]).length,1);
   assert(assembly.includes(start.toString(16).toUpperCase().padStart(8,'0')));
   assert.throws(() => registry.assertActivationCompatible(workbench.logicalRegistry,alias,
-    [workbench.model.rows.find(row => row.romStart <= start && row.romEndExclusive > start)]), /logical body|logical-body/); controls++;
+    [workbench.model.rows.find(row => row.romStart <= start && row.romEndExclusive > start)]), /logical body|logical-body|retained padding/); controls++;
 }
 for (const [start,length,count] of [[0x488cc,92,2],[0x7768,644,5],[0x8a58,788,2],[0x1cf9c0,160,2]]) {
   const target = workbench.targets.find(target => target.romStart === start);

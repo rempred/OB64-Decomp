@@ -19,7 +19,8 @@ function intersections(model, start, end, padding = false) {
   for (const row of model.rows.filter(row => row.romStart < end && row.romEndExclusive > start)) {
     const a = Math.max(start, row.romStart), b = Math.min(end, row.romEndExclusive);
     const slice = row.slices.find(slice => slice.romStart <= a && slice.romEndExclusive >= b);
-    if (a !== cursor || !row.part || !slice?.executable || (!padding && slice.retainedPaddingId) || slice.placementKind === 'rom-only') fail('unqualified or noncontiguous body placement');
+    const allowRetainedTail = !padding && slice?.retainedPaddingId && row.retainedPadding?.retainedKind === 'original-asm-tail';
+    if (a !== cursor || !row.part || !slice?.executable || (!padding && slice.retainedPaddingId && !allowRetainedTail) || slice.placementKind === 'rom-only') fail('unqualified or noncontiguous body placement');
     const fragment = { rowIndex: row.index, romStart: a, romEndExclusive: b,
       ownerOffset: a - row.romStart, bytes: b - a, vramStart: slice.vramStart + a - slice.romStart,
       sectionName: slice.sectionName, placementKind: slice.placementKind,
@@ -136,17 +137,33 @@ function loadRegistry(model, baserom, config, assemblySource = null) {
     const edge = require('./phase7_conventional').retainedPaddingSlices(row);
     const cuts = (model.config.retainedPaddingCuts || []).filter(c=>c.rowIndex===row.index);
     if(cuts.length!==1 || JSON.stringify(cuts[0])!==JSON.stringify(edge.record)) fail('retained padding model/config binding drift');
+    const hasRetainedKind = Object.prototype.hasOwnProperty.call(edge.record, 'retainedKind');
+    if (hasRetainedKind && edge.record.retainedKind !== 'original-asm-tail') fail('retained padding cut schema');
+    const isOriginalAsmTail = hasRetainedKind && edge.record.retainedKind === 'original-asm-tail';
     const matches = padding.filter(p => p.romStart < row.romEndExclusive && p.romEndExclusive > row.romStart);
-    const whole = bodies.filter(b => b.romStart < row.romEndExclusive && b.romEndExclusive > row.romStart);
+    const whole = isOriginalAsmTail
+      ? bodies.filter(b => b.romStart >= edge.body.romStart && b.romEndExclusive <= edge.body.romEndExclusive)
+      : bodies.filter(b => b.romStart < row.romEndExclusive && b.romEndExclusive > row.romStart);
     if (edge.record.compilerFunctions.length !== whole.length || whole.some((body,i)=>body.symbol!==edge.record.compilerFunctions[i].symbol)) fail('retained padding registered compiler binding census');
     let cursor = edge.body.romStart;
     for (const body of whole) {
       if (body.romStart !== cursor || body.romEndExclusive > edge.body.romEndExclusive) fail('retained padding complete body census');
       cursor = body.romEndExclusive;
     }
-    if (matches.length !== 1 || matches[0].romStart !== edge.retained.romStart || matches[0].romEndExclusive !== edge.retained.romEndExclusive
+    if (isOriginalAsmTail) {
+      const crossesCut = bodies.some(b => b.romStart < edge.body.romEndExclusive && b.romEndExclusive > edge.body.romEndExclusive);
+      const fullPadding = matches.some(p => p.romStart <= edge.retained.romStart && p.romEndExclusive >= edge.retained.romEndExclusive);
+      if (edge.record.edge !== 'terminal' || crossesCut || fullPadding || !whole.length || cursor !== edge.body.romEndExclusive
+          || registry.unavailableBodies.some(b=>b.romStart<row.romEndExclusive&&b.romEndExclusive>row.romStart)) fail('retained padding registered coverage drift');
+      if (Buffer.isBuffer(baserom)) {
+        const tailBytes = baserom.subarray(edge.retained.romStart, edge.retained.romEndExclusive);
+        if (!tailBytes.some(byte => byte !== 0) || sha256Buffer(tailBytes) !== edge.record.expectedSha256) fail('retained original-asm tail hash drift');
+      }
+    } else if (matches.length !== 1 || matches[0].romStart !== edge.retained.romStart || matches[0].romEndExclusive !== edge.retained.romEndExclusive
         || matches[0].expectedBytesSha256 !== edge.record.expectedSha256 || !whole.length || cursor !== edge.body.romEndExclusive
-        || registry.unavailableBodies.some(b=>b.romStart<row.romEndExclusive&&b.romEndExclusive>row.romStart)) fail('retained padding registered coverage drift');
+        || registry.unavailableBodies.some(b=>b.romStart<row.romEndExclusive&&b.romEndExclusive>row.romStart)) {
+      fail('retained padding registered coverage drift');
+    }
   }
   return registry;
 }

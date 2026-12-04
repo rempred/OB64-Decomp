@@ -91,13 +91,14 @@ assert.deepEqual(encoderCoverage.map(piece => [piece.kind, piece.romStart, piece
   [['function', 0x4894, 0x4AB8], ['unknown', 0x4AB8, 0x4AC8]]);
 assert(!logicalRegistry.bodies.some(body => body.romStart < 0x4AC8 && body.romEndExclusive > 0x4AB8));
 assert(!logicalRegistry.padding.some(piece => piece.romStart < 0x4AC8 && piece.romEndExclusive > 0x4AB8));
-const encoder = targetModel.resolveTarget(workbench, 'func_00004894');
-assert.equal(encoder.selectionKind, 'logical-body');
+const encoder = targetModel.resolveTarget(workbench, 'boot_bitstream_descriptor_encode');
+assert.equal(targetModel.resolveTarget(workbench, 'func_00004894').targetId, encoder.targetId);
+assert.equal(encoder.selectionKind, 'registered-padding-producer');
 assert.equal(encoder.romStart, 0x4894);
 assert.equal(encoder.romEndExclusive, 0x4AB8);
 assert.equal(encoder.bytes, 548);
 targetModel.assertScratchCapability(workbench, encoder);
-// Construct the physical envelope for its capability check. Alias resolution above is intentionally scratch-only.
+// Construct the physical envelope for its capability check; the 16-byte tail remains unknown original ASM.
 const fullEncoder = { ...encoder, selectionKind: 'physical-owner-envelope', romEndExclusive: 0x4AC8,
   bytes: 564, logicalCoverage: encoderCoverage, logicalCoverageComplete: false,
   expectedBytes: baserom.subarray(0x4894, 0x4AC8), expectedBytesSha256: sha256Buffer(baserom.subarray(0x4894, 0x4AC8)) };

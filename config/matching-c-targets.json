@@ -14123,6 +14123,10 @@
     {
       "symbol": "func_00153898",
       "source": "src/lib/func_00153898.c"
+    },
+    {
+      "symbol": "func_002B3300",
+      "source": "src/lib/func_002B3300.c"
     }
   ]
 }

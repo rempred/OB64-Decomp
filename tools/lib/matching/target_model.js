@@ -370,7 +370,9 @@ function compositeFunctionRows(model, { checkEntryOffset = true } = {}) {
 function applyRegisteredAliasCorrection(authority, targets, registry, body) {
   const names=[body.symbol,...body.aliases].map(s=>s.toLowerCase());
   const related=targets.filter(t=>t.row?.retainedPadding && (
-    body.romStart<t.row.romEndExclusive&&body.romEndExclusive>t.row.romStart
+    (t.row.retainedPadding.retainedKind === 'original-asm-tail'
+      ? body.romStart<t.romEndExclusive&&body.romEndExclusive>t.romStart
+      : body.romStart<t.row.romEndExclusive&&body.romEndExclusive>t.row.romStart)
     ||names.includes(t.symbol.toLowerCase())||names.some(n=>(t.logicalAliases||[]).some(a=>a.toLowerCase()===n))));
   if(!related.length)return false;
   if(related.length!==1||!registry.bodies.includes(body))throw new Error('registered alias ownership/registry conflict');
@@ -511,7 +513,13 @@ function buildWorkbenchModel(options, research, scope) {
     if (!selected) throw new Error(`logical correction has no historical target: ${body.symbol}`);
     for (const other of targets) if (other !== selected && other.romStart >= body.romStart && other.romStart < body.romEndExclusive) consumed.add(other);
     const first = body.fragments[0], last = body.fragments[body.fragments.length - 1];
-    Object.assign(selected, { selectionKind: 'logical-body', romStart: body.romStart,
+    const firstRow = model.rows.find(row => row.index === first.rowIndex);
+    const firstBind = firstRow?.retainedPadding?.retainedKind === 'original-asm-tail' && first.rowIndex !== selected.rowIndex
+      ? { row: firstRow, primaryId: firstRow.primaryId, rowIndex: firstRow.index, sectionName: first.sectionName,
+          placementKind: first.placementKind, overlayDescriptorId: first.overlayDescriptorId, loadSlabId: first.loadSlabId,
+          originalAssembly: first.file, originalAssemblySha256: first.sha256 }
+      : {};
+    Object.assign(selected, { ...firstBind, selectionKind: 'logical-body', romStart: body.romStart,
       romEndExclusive: body.romEndExclusive, bytes: body.romEndExclusive - body.romStart,
       vramStart: first.vramStart, vramEndExclusive: last.vramStart + last.bytes,
       entryVram: first.vramStart, symbolByteOffset: 0, logicalAliases: [body.symbol, ...body.aliases],
@@ -530,7 +538,13 @@ function buildWorkbenchModel(options, research, scope) {
       : full.length === 0 && entryBody ? entryBody : null;
     if (!body || body.romStart === target.romStart && body.romEndExclusive === target.romEndExclusive) continue;
     const first = body.fragments[0], last = body.fragments[body.fragments.length - 1];
-    Object.assign(target, { selectionKind: 'logical-body', physicalEnvelope: { romStart: target.romStart, romEndExclusive: target.romEndExclusive, coverage: covered },
+    const firstRow = model.rows.find(row => row.index === first.rowIndex);
+    const firstBind = firstRow?.retainedPadding?.retainedKind === 'original-asm-tail' && first.rowIndex !== target.rowIndex
+      ? { row: firstRow, primaryId: firstRow.primaryId, rowIndex: firstRow.index, sectionName: first.sectionName,
+          placementKind: first.placementKind, overlayDescriptorId: first.overlayDescriptorId, loadSlabId: first.loadSlabId,
+          originalAssembly: first.file, originalAssemblySha256: first.sha256 }
+      : {};
+    Object.assign(target, { ...firstBind, selectionKind: 'logical-body', physicalEnvelope: { romStart: target.romStart, romEndExclusive: target.romEndExclusive, coverage: covered },
       romStart: body.romStart, romEndExclusive: body.romEndExclusive, bytes: body.romEndExclusive - body.romStart,
       vramStart: first.vramStart, vramEndExclusive: last.vramStart + last.bytes, entryVram: first.vramStart,
       symbolByteOffset: 0, logicalFragments: body.fragments,

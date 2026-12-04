@@ -15,10 +15,10 @@
     "primaryRows": 7242,
     "assemblyOwners": 6184,
     "dataOwners": 1058,
-    "linkSlices": 7327,
-    "splitOwners": 85,
+    "linkSlices": 7330,
+    "splitOwners": 88,
     "overlayReservations": 19,
-    "retainedPaddingCuts": 68,
+    "retainedPaddingCuts": 71,
     "fixedOverlayNonExecutableRanges": 4,
     "nonDescriptorLoadSlabs": 30,
     "rspRows": 13
@@ -1152,6 +1152,57 @@
       "compilerFunctions": [
         {
           "symbol": "func_00067fa8",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row35-terminal",
+      "rowIndex": 35,
+      "romStart": 19128,
+      "romEndExclusive": 19144,
+      "edge": "terminal",
+      "retainedKind": "original-asm-tail",
+      "sourceSha256": "C7934F8897549A5DDBBF619F5A7C459621B1E6AE68FC08E0758611393B866A28",
+      "expectedSha256": "8DAF9A9E04A2C6264E1FFF9A632606F1734A02C648D3C1C0F529C2010D101330",
+      "compilerFunctions": [
+        {
+          "symbol": "boot_bitstream_descriptor_encode",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row1877-terminal",
+      "rowIndex": 1877,
+      "romStart": 852852,
+      "romEndExclusive": 852872,
+      "edge": "terminal",
+      "retainedKind": "original-asm-tail",
+      "sourceSha256": "5AAFC7450940AB2912AD0FDCB10375F809F17AFAE2F8AF19E4032DC52F98EEEF",
+      "expectedSha256": "F0D28187738D8B213BCE01E4FA1F5FF213210462FDAE678EFCC00D9E9E1BFD78",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000d0150",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row5557-terminal",
+      "rowIndex": 5557,
+      "romStart": 2831508,
+      "romEndExclusive": 2831516,
+      "edge": "terminal",
+      "retainedKind": "original-asm-tail",
+      "sourceSha256": "5F58A0B61F2F5E7784A14BA9D5F8440B3DD5B653C59FA5CB61E7D86EEA20FF65",
+      "expectedSha256": "8EC747705EE05CF9289A5A00D0E6952E06361322797A85DE7F0BB6F3E28CAAB2",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002B3300",
           "binding": "GLOBAL",
           "entryEvidence": "owner"
         }
