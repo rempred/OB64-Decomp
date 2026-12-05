@@ -1,9 +1,7 @@
-typedef signed int s32;
+#include "game/panel_constructor.h"
 void func_001BE168(s32 a, s32 b);
 void func_001BF2E0(s32 a, s32 b);
 void func_001BF2E0();
-typedef unsigned char u8;
-typedef unsigned int u32;
 extern u8 D_8022A820;
 typedef struct {
     u32 w0;
@@ -12,12 +10,12 @@ typedef struct {
 extern GfxBB *gTitleCardDisplayListCursor;
 extern u8 D_8022A833;
 extern u8 D_8022A0D0[];
-static void func_001C2CE4(void);
+static void func_001C2CE4(Panel *panel, s32 index);
 void func_001C2CA8(s32 a, s32 b) {
     func_001BE168(a, b);
     func_001BF2E0(a, b);
 }
-static void func_001C2CE4(void) {
+static void func_001C2CE4(Panel *panel, s32 index) {
     GfxBB *g;
     if (D_8022A820) {
         g = gTitleCardDisplayListCursor++;

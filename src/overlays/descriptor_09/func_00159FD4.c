@@ -117,7 +117,6 @@ void func_0004cb6c(s32, s32, s32, s32, s32, s32, s32);
 void func_0004ef34(void *, s32, s32);
 void func_0004fe04(u8 *);
 void func_000523b4(s32);
-void func_8017D6D0(void *, u32, u32, u32, s32, s32, s32);
 s32 func_0005c110(s32);
 void func_000e495c(s32);
 void func_000E4BE0(u32, s32, s32);
@@ -1365,7 +1364,7 @@ select_marker:
         {
             COMBAT_DRAW_PAIR(0xE7000000, 0);
             if (selected_page->first_drawn_row <= selected_page->last_drawn_row) {
-                func_8017D6D0(draw_panel, (u32) selected_page->indices.bytes.first_index, (u8)selected_page->first_drawn_row, (u8)selected_page->last_drawn_row, draw_panel->field34 - 4, draw_panel->field30 + 0xC, draw_panel->field38 - 0xC);
+                func_000535d0(draw_panel, (u32) selected_page->indices.bytes.first_index, (u8)selected_page->first_drawn_row, (u8)selected_page->last_drawn_row, draw_panel->field34 - 4, draw_panel->field30 + 0xC, draw_panel->field38 - 0xC);
             }
         }
     }

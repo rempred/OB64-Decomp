@@ -1,9 +1,5 @@
+#include "game/panel_constructor.h"
 void bzero(void *memory, unsigned int bytes);
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
 extern s32 D_8019C8E4;
 typedef struct {
     u8 *obj;
@@ -27,8 +23,7 @@ extern u8 D_8019C238[];
 u8 *D_80228048(s32 a, u8 *b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h, s32 i, s32 j, s32 k);
 void D_80227EB8(u8 *w, s32 a, s32 b, s32 c);
 void D_80227F14(u32, s32 b);
-u8 *D_8017C074(u16 kind, u8 b, void (*fn)(), s16 x, s16 y, s16 w, s16 h);
-void func_0006a628();
+void func_0006a628(Panel *panel, s32 index);
 void func_0006af64(void) {
     u8 mode = D_801936B2;
     u8 *w;
@@ -58,6 +53,6 @@ void func_0006af64(void) {
         D_8019C900.help = D_8019C220;
     }
     D_8019C900.obj =
-        D_8017C074(0x400, 8, func_0006a628, 0x20, 0x14, 0xA8, D_8019C900.n * 20 + 0x18);
+        (u8 *)D_8017C074(0x400, 8, func_0006a628, 0x20, 0x14, 0xA8, D_8019C900.n * 20 + 0x18);
     D_8019C900.sel = D_801936B3;
 }

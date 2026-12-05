@@ -141,6 +141,24 @@
       "evidence": "Complete original return and delay slot end at ROM 0x49A2C; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
+      "romStart": 332972,
+      "romEndExclusive": 332976,
+      "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "evidence": "Complete original return and delay slot end at ROM 0x514AC; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
+      "romStart": 371820,
+      "romEndExclusive": 371824,
+      "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "evidence": "Complete original return and delay slot end at ROM 0x5AC6C; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
+      "romStart": 372708,
+      "romEndExclusive": 372720,
+      "expectedBytesSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "evidence": "Complete original return and delay slot end at ROM 0x5AFE4; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
       "romStart": 376924,
       "romEndExclusive": 376928,
       "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
@@ -3697,6 +3715,90 @@
           "loadSlabId": "cold-boot-loader-00040e80",
           "file": "asm/original/rev0/lib/func_000499cc.s",
           "sha256": "AAE62CAEFF9DDCFA3F5FF827390C52CD65E7B17699428BB836EE4C340E2E73F8"
+        }
+      ]
+    },
+    {
+      "romStart": 332940,
+      "romEndExclusive": 332972,
+      "evidence": {
+        "caseId": "routine-row1193-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0x514AC; 4 following zero bytes remain executable original ASM."
+      },
+      "symbol": "func_0005148c",
+      "aliases": [],
+      "expectedBytesSha256": "D94F2568FAF6870CA6D1B4EF1CFE32B0A69407161E19C1B211320889E33C6DA0",
+      "fragments": [
+        {
+          "rowIndex": 1193,
+          "romStart": 332940,
+          "romEndExclusive": 332972,
+          "ownerOffset": 0,
+          "bytes": 32,
+          "vramStart": 2149037452,
+          "sectionName": ".ob64.r1193.s0",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "cold-boot-loader-00040e80",
+          "file": "asm/original/rev0/lib/func_0005148c.s",
+          "sha256": "19D933924BD2ADA09D8F6D238D3D032D6EF436F964C1413853375D82BDCDB06F"
+        }
+      ]
+    },
+    {
+      "romStart": 368884,
+      "romEndExclusive": 371820,
+      "evidence": {
+        "caseId": "routine-row1251-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0x5AC6C; 4 following zero bytes remain executable original ASM."
+      },
+      "symbol": "func_0005a0f4",
+      "aliases": [],
+      "expectedBytesSha256": "97C6232C1835A71327C8BABCAD73FB927D870606E7565613CBCCBB1B0460ABEF",
+      "fragments": [
+        {
+          "rowIndex": 1251,
+          "romStart": 368884,
+          "romEndExclusive": 371820,
+          "ownerOffset": 0,
+          "bytes": 2936,
+          "vramStart": 2149073396,
+          "sectionName": ".ob64.r1251.s0",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "cold-boot-loader-00040e80",
+          "file": "asm/original/rev0/lib/func_0005a0f4.s",
+          "sha256": "DAC4287B23165C9F381DC7D8C8E088F97BBF949F307CF43B0D02909BB1BA9D54"
+        }
+      ]
+    },
+    {
+      "romStart": 371824,
+      "romEndExclusive": 372708,
+      "evidence": {
+        "caseId": "routine-row1252-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0x5AFE4; 12 following zero bytes remain executable original ASM."
+      },
+      "symbol": "func_0005ac70",
+      "aliases": [],
+      "expectedBytesSha256": "9D257F1A2B6C29AFB0766F84B26E83F66EC95873154A5259B1D748BDA3B5ABD2",
+      "fragments": [
+        {
+          "rowIndex": 1252,
+          "romStart": 371824,
+          "romEndExclusive": 372708,
+          "ownerOffset": 0,
+          "bytes": 884,
+          "vramStart": 2149076336,
+          "sectionName": ".ob64.r1252.s0",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "cold-boot-loader-00040e80",
+          "file": "asm/original/rev0/lib/func_0005ac70.s",
+          "sha256": "56E98133975D24F083B64BD1E0B4F093A2FA707498BE516533F308D81DD37F7B"
         }
       ]
     },

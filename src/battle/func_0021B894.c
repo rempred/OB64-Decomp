@@ -20,7 +20,7 @@ typedef s16 M2C_UNK16;
 typedef s32 M2C_UNK32;
 typedef s64 M2C_UNK64;
 void func_00041674(void);
-M2C_UNK func_0005a0f4();
+void func_0005a0f4(void);
 void func_001F0B40(void);
 M2C_UNK func_001F1E18();
 void func_001FFE80(void);

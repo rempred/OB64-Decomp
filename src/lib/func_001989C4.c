@@ -38,8 +38,6 @@ extern signed char *func_8016F5B0(s32 item);
 extern void func_80179034(void *text, s32 x, s32 y);
 extern void func_801818A0(s32 x, s32 y);
 extern void func_8020E0F0(s32 x, s32 y, u32 value, s32 digits);
-extern void func_8017D6D0(void *window, u32 a, u32 b, u32 c,
-                       s32 width, s32 y, s32 height);
 
 #define W32(off) (*(s32 *)(window + (off)))
 #define W16(off) (*(u16 *)(window + (off)))
@@ -340,7 +338,7 @@ void func_001989C4(Panel *panel, s32 slot)
     if (D_80219D24 == 3) {
         info = ROW();
         if (((s16)info->field04) <= ((s16)info->field06)) {
-            func_8017D6D0(window, ROW_BYTE(info, 3), ((s16)info->field04) & 0xFF,
+            func_000535d0(window, ROW_BYTE(info, 3), ((s16)info->field04) & 0xFF,
                           ((s16)info->field06) & 0xFF, W32(0x34) - 4,
                           W32(0x30) + 24, W32(0x38) - 12);
         }
