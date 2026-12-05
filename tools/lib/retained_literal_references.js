@@ -23,7 +23,58 @@ function validateProducerAndSlab(target, c, model) {
       || target.auxiliarySections.length || target.row.retainedPadding) bad('incompatible producer');
   const row = model.rows.find(r => r.index === c.ownerRowIndex), end = c.romStart + c.bytes;
   if (!row?.part || row.inputKind !== 'tracked-assembly' || row.slices.length !== 1) bad('retained row');
-  const s = row.slices[0], slabs = model.nonDescriptorLoadSlabs.filter(sl => c.romStart >= sl.romStart && end <= sl.romEndExclusive);
+  const s = row.slices[0];
+  if (s.placementKind === 'overlay') {
+    if (target.literalGroup || c.schemaVersion !== 1 || c.bytes < 16 || c.bytes % 16
+        || row.primaryClass !== 'data' || s.executable || s.overlaySection !== 'data-rodata'
+        || c.romStart < row.romStart || end > row.romEndExclusive) bad('overlay literal eligibility');
+    const overlays = (model.overlays || []).filter(o => o.descriptor_id === s.overlayDescriptorId);
+    if (overlays.length !== 1) bad('unique overlay descriptor');
+    const overlay = overlays[0];
+    const overlayBounds = [
+      overlay.data_rodata_rom_start, overlay.data_rodata_rom_end_exclusive,
+      overlay.data_rodata_start, overlay.data_rodata_end_exclusive,
+      overlay.text_rom_start, overlay.text_rom_end_exclusive,
+      overlay.text_start, overlay.text_end_exclusive,
+    ];
+    if (overlayBounds.some(v => !Number.isSafeInteger(v))
+        || s.romStart !== row.romStart || s.romEndExclusive !== row.romEndExclusive
+        || s.bytes !== row.bytes || s.vramEndExclusive - s.vramStart !== row.bytes
+        || s.romStart < overlay.data_rodata_rom_start || s.romEndExclusive > overlay.data_rodata_rom_end_exclusive
+        || c.romStart < overlay.data_rodata_rom_start || end > overlay.data_rodata_rom_end_exclusive
+        || s.vramStart < overlay.data_rodata_start || s.vramEndExclusive > overlay.data_rodata_end_exclusive
+        || s.vramStart !== overlay.data_rodata_start + (s.romStart - overlay.data_rodata_rom_start)
+        || s.vramEndExclusive !== overlay.data_rodata_start + (s.romEndExclusive - overlay.data_rodata_rom_start)) {
+      bad('overlay storage placement');
+    }
+    if (!Array.isArray(target.textOwners) || !target.textOwners.length) bad('overlay producer owners');
+    const producerOwners = target.textOwners.map((owner) => {
+      const ownerRow = model.rows.find(r => r.index === owner.rowIndex);
+      const slice = ownerRow?.slices?.find(sl => sl.sectionName === owner.sectionName);
+      if (!ownerRow || !slice || !slice.executable || slice.placementKind !== 'overlay'
+          || slice.overlayDescriptorId !== overlay.descriptor_id || slice.overlaySection !== 'text'
+          || slice.romStart !== owner.romStartNumber || slice.romEndExclusive !== owner.romEndNumber
+          || slice.vramStart !== owner.vramStartNumber || slice.vramEndExclusive !== owner.vramEndNumber
+          || slice.bytes !== owner.bytes
+          || slice.romStart < overlay.text_rom_start || slice.romEndExclusive > overlay.text_rom_end_exclusive
+          || slice.vramStart < overlay.text_start || slice.vramEndExclusive > overlay.text_end_exclusive
+          || slice.vramStart !== overlay.text_start + (slice.romStart - overlay.text_rom_start)
+          || slice.vramEndExclusive !== overlay.text_start + (slice.romEndExclusive - overlay.text_rom_start)) {
+        bad('overlay producer descriptor mismatch');
+      }
+      return { rowIndex: owner.rowIndex, sectionName: owner.sectionName, slice };
+    });
+    return {
+      row,
+      s,
+      slab: null,
+      overlay,
+      baseVram: overlay.data_rodata_start + (c.romStart - overlay.data_rodata_rom_start),
+      end,
+      producerOwners,
+    };
+  }
+  const slabs = model.nonDescriptorLoadSlabs.filter(sl => c.romStart >= sl.romStart && end <= sl.romEndExclusive);
   if (slabs.length !== 1 || s.loadSlabId !== slabs[0].id || s.placementKind !== 'non-descriptor-load-slab'
       || s.executable || c.romStart < row.romStart || end > row.romEndExclusive) bad('unique boot initial image');
   const slab = slabs[0];
@@ -42,16 +93,24 @@ function validateProducerAndSlab(target, c, model) {
       return { rowIndex: owner.rowIndex, sectionName: owner.sectionName, slice };
     });
   }
-  return { row, s, slab, end, producerOwners };
+  return {
+    row,
+    s,
+    slab,
+    overlay: null,
+    baseVram: slab.vramStart + (c.romStart - slab.romStart),
+    end,
+    producerOwners,
+  };
 }
 function bind(target, allTargets, model, rom, readSource) {
   const c=normalize(target.retainedLiteralReferences); if(!c)return;
   if(c.schemaVersion===2&&!require('./compilation_groups').literalRun(target.literalGroup))bad('literal run mode required');
   if(target.literalGroup&&groupTargets.get(target.literalGroup)!==target)bad('literal group binding authority');
   if(rom.length!==model.config.rom.bytes||hash(rom)!==model.config.rom.sha256)bad('ROM identity');
-  const { row, s, slab, end, producerOwners } = validateProducerAndSlab(target, c, model);
+  const { row, s, slab, overlay, baseVram, end, producerOwners } = validateProducerAndSlab(target, c, model);
   const base=s.vramStart+c.romStart-s.romStart;
-  if(base!==slab.vramStart+c.romStart-slab.romStart || base%16 || end>rom.length)bad('literal placement');
+  if(base!==baseVram || base%16 || end>rom.length)bad('literal placement');
   const source=readSource(row.part.file,row.part.sha256),original=assembleWordAsmText(source).bytes;
   if(hash(Buffer.from(source))!==row.part.sha256 || original.length!==row.bytes
       || !original.equals(rom.subarray(row.romStart,row.romEndExclusive)))bad('retained original source');
@@ -71,8 +130,11 @@ function bind(target, allTargets, model, rom, readSource) {
   if(partition.ownerOriginalAssembly!==row.part.file || partition.ownerOriginalAssemblySha256!==row.part.sha256
       || partition.vramStartNumber+c.romStart-partition.romStartNumber!==base
       || hash(rom.subarray(partition.romStartNumber,partition.romEndNumber))!==partition.expectedSha256)bad('retained partition identity');
+  const modelIdentity=overlay
+    ? digest({overlay,row,aux,producerOwners})
+    : digest({slab,row,aux,...(producerOwners?{producerOwners}:{})});
   const evidence=frozen({contract:c,base,ownerSource:row.part.file,ownerHash:row.part.sha256,partition:structuredClone(partition),
-    modelIdentity:digest({slab,row,aux,...(producerOwners?{producerOwners}:{})}),payloadHash:hash(payload),sourceHash:target.sourceSha256});
+    modelIdentity,payloadHash:hash(payload),sourceHash:target.sourceSha256});
   bindings.set(target,{evidence,contract:digest(c),rom,model,allTargets,readSource});
   target.retainedLiteralBinding=structuredClone(evidence);
 }
@@ -81,9 +143,12 @@ function binding(target){
     || !same(b.evidence,target.retainedLiteralBinding)||b.evidence.sourceHash!==target.sourceSha256)bad('binding authority');
   if(require('./compilation_groups').literalRun(target.literalGroup))require('./compilation_groups').authenticateLiteralRun(target.literalGroup);
   const c=b.evidence.contract;
-  const { row, slab, producerOwners } = validateProducerAndSlab(target, c, b.model);
+  const { row, slab, overlay, producerOwners } = validateProducerAndSlab(target, c, b.model);
   const aux=b.allTargets.flatMap(t=>t.auxiliarySections||[]).filter(a=>a.outputSection===row?.slices[0]?.sectionName);
-  if(target.model!==b.model||digest({slab,row,aux,...(producerOwners?{producerOwners}:{})})!==b.evidence.modelIdentity||hash(b.rom)!==b.model.config.rom.sha256
+  const currentModelIdentity=overlay
+    ? digest({overlay,row,aux,producerOwners})
+    : digest({slab,row,aux,...(producerOwners?{producerOwners}:{})});
+  if(target.model!==b.model||currentModelIdentity!==b.evidence.modelIdentity||hash(b.rom)!==b.model.config.rom.sha256
     ||sha256File(path.join(ROOT,b.evidence.ownerSource))!==b.evidence.ownerHash
     ||sha256File(path.join(ROOT,target.source),inputSet.context(b.model))!==b.evidence.sourceHash
     ||b.allTargets.some(t=>t.textOwners.some(o=>o.rowIndex===row.index)))bad('changed binding inputs');
@@ -242,6 +307,7 @@ function validateProof(proof){
     ||contract.romStart<part.romStartNumber||contract.romStart+contract.bytes>part.romEndNumber
     ||part.vramStartNumber+contract.romStart-part.romStartNumber!==evidence.binding.base
     ||rawRodata.length!==1||rawRodata[0].size!==contract.bytes
+    ||(group&&!isBootRange)
     ||(group&&!run&&![16,64].includes(contract.bytes))
     ||(!group&&isBootRange&&contract.bytes!==16)
     ||evidence.binding.sourceHash!==proof.target.sourceSha256

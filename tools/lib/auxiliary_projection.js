@@ -190,15 +190,20 @@ function checkTarget(target, assemblySource = null) {
       || target.sectionName!==slice.sectionName || target.romStartNumber!==row.romStart || target.romEndNumber!==row.romEndExclusive
       || target.vramStartNumber!==slice.vramStart || target.vramEndNumber!==slice.vramEndExclusive) fail('occurrence complete ordinary text owner');
   }
-  const first = target.auxiliarySections[0];
-  for (const [index, segment] of payloads(contract).entries()) {
+  const first = target.auxiliarySections[0], list = payloads(contract);
+  for (const [index, segment] of list.entries()) {
     const auxiliary = target.auxiliarySections[index];
     if (occurrenceMode(contract)) {
+      const sharedFinalTail = index > 0 && index === list.length - 1
+        && auxiliary.ownerFragmentIndex === 0 && auxiliary.ownerFragmentCount > 1
+        && auxiliary.preservedTail === null && auxiliary.ownerTailBytes === 0;
+      const remainder = sharedFinalTail ? auxiliary.ownerSectionBytes - auxiliary.bytes : auxiliary.ownerTailBytes;
       if(auxiliary.ownerPrefixBytes || auxiliary.ownerRomStartNumber!==auxiliary.romStartNumber
-        || auxiliary.ownerVramStartNumber!==auxiliary.vramStartNumber || auxiliary.ownerSectionBytes!==auxiliary.bytes+auxiliary.ownerTailBytes
-        || auxiliary.ownerRomEndNumber!==auxiliary.romEndNumber+auxiliary.ownerTailBytes
-        || auxiliary.ownerVramEndNumber!==auxiliary.vramEndNumber+auxiliary.ownerTailBytes
-        || Boolean(auxiliary.ownerTailBytes)!==Boolean(auxiliary.preservedTail)
+        || auxiliary.ownerVramStartNumber!==auxiliary.vramStartNumber
+        || (sharedFinalTail ? remainder <= 0 : Boolean(auxiliary.ownerTailBytes)!==Boolean(auxiliary.preservedTail))
+        || auxiliary.ownerSectionBytes!==auxiliary.bytes+remainder
+        || auxiliary.ownerRomEndNumber!==auxiliary.romEndNumber+remainder
+        || auxiliary.ownerVramEndNumber!==auxiliary.vramEndNumber+remainder
         || index===0 && auxiliary.ownerTailBytes) fail('occurrence owner prefix/tail');
       const delta=auxiliary.romStartNumber-first.romStartNumber-segment.offset;
       if(delta!==auxiliary.vramStartNumber-first.vramStartNumber-segment.offset || !integer(delta) || delta%4

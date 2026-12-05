@@ -279,6 +279,12 @@
       "evidence": "Complete original return and delay slot end at ROM 0x112BF8; 8 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
+      "romStart": 1143464,
+      "romEndExclusive": 1143472,
+      "expectedBytesSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "evidence": "Complete original return and delay slot end at ROM 0x1172A8; 8 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
       "romStart": 1160228,
       "romEndExclusive": 1160240,
       "expectedBytesSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
@@ -4612,6 +4618,34 @@
           "loadSlabId": null,
           "file": "asm/original/rev0/lib/func_00112650.s",
           "sha256": "DBD412562F8B67363E09E482D673638980EB0938A053E3F304FC0FC6621C7B46"
+        }
+      ]
+    },
+    {
+      "romStart": 1135680,
+      "romEndExclusive": 1143464,
+      "evidence": {
+        "caseId": "routine-row2303-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0x1172A8; 8 following zero bytes remain executable original ASM."
+      },
+      "symbol": "func_00115440",
+      "aliases": [],
+      "expectedBytesSha256": "4C605F3AF48E7A5DCF5F4340FDDDBB1F58D61E73CA707C535A2631BF33430512",
+      "fragments": [
+        {
+          "rowIndex": 2303,
+          "romStart": 1135680,
+          "romEndExclusive": 1143464,
+          "ownerOffset": 0,
+          "bytes": 7784,
+          "vramStart": 2149321984,
+          "sectionName": ".ob64.r2303.s0",
+          "placementKind": "overlay",
+          "overlayDescriptorId": 7,
+          "loadSlabId": null,
+          "file": "asm/original/rev0/lib/func_00115440.s",
+          "sha256": "2CD368FEC8B613DACBDCD888401F51F322EB22F6B82736A46DB28D0881F51356"
         }
       ]
     },

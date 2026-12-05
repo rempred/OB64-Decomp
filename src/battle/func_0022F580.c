@@ -117,7 +117,6 @@ extern int rand(void);
 extern int func_0020C364(int);
 extern void *battle_roster_lookup_actor(unsigned int index);
 extern u8 func_0020D434(int);
-extern int func_0020D4C8(ResolutionObject *, int);
 extern int battle_roster_find_actor_index(void *);
 extern int func_0020F8DC(void);
 extern int func_0020BFE4(void);

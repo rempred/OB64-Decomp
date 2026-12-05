@@ -14859,6 +14859,86 @@
     {
       "symbol": "func_001172B0",
       "source": "src/overlays/descriptor_07/func_001172B0.c"
+    },
+    {
+      "symbol": "func_00104E34",
+      "source": "src/overlays/descriptor_07/func_00104E34.c"
+    },
+    {
+      "symbol": "func_00113C8C",
+      "source": "src/overlays/descriptor_07/func_00113C8C.c"
+    },
+    {
+      "symbol": "func_00115440",
+      "source": "src/overlays/descriptor_07/func_00115440.c"
+    },
+    {
+      "symbol": "func_00110160",
+      "source": "src/overlays/descriptor_07/func_00110160.c"
+    },
+    {
+      "symbol": "func_0011E750",
+      "source": "src/overlays/descriptor_07/func_0011E750.c"
+    },
+    {
+      "symbol": "func_0023BA34",
+      "source": "src/lib/func_0023BA34.c"
+    },
+    {
+      "symbol": "func_0023C114",
+      "source": "src/lib/func_0023C114.c"
+    },
+    {
+      "symbol": "func_00241BE8",
+      "source": "src/lib/func_00241BE8.c"
+    },
+    {
+      "symbol": "func_001F0F90",
+      "source": "src/overlays/descriptor_10/func_001F0F90.c"
+    },
+    {
+      "symbol": "func_001F1E18",
+      "source": "src/overlays/descriptor_10/func_001F1E18.c"
+    },
+    {
+      "symbol": "func_001F3AE8",
+      "source": "src/overlays/descriptor_10/func_001F3AE8.c"
+    },
+    {
+      "symbol": "func_001FFBFC",
+      "source": "src/overlays/descriptor_10/func_001FFBFC.c"
+    },
+    {
+      "symbol": "func_001FFCC8",
+      "source": "src/overlays/descriptor_10/func_001FFCC8.c"
+    },
+    {
+      "symbol": "func_001FFDA4",
+      "source": "src/overlays/descriptor_10/func_001FFDA4.c"
+    },
+    {
+      "symbol": "func_00202330",
+      "source": "src/overlays/descriptor_10/func_00202330.c"
+    },
+    {
+      "symbol": "func_00202CE8",
+      "source": "src/overlays/descriptor_10/func_00202CE8.c"
+    },
+    {
+      "symbol": "func_0020D4C8",
+      "source": "src/overlays/descriptor_10/func_0020D4C8.c"
+    },
+    {
+      "symbol": "func_0020DA30",
+      "source": "src/overlays/descriptor_10/func_0020DA30.c"
+    },
+    {
+      "symbol": "func_0020F1FC",
+      "source": "src/overlays/descriptor_10/func_0020F1FC.c"
+    },
+    {
+      "symbol": "func_00210598",
+      "source": "src/overlays/descriptor_10/func_00210598.c"
     }
   ]
 }

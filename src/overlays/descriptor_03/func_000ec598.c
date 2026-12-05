@@ -1,3 +1,5 @@
+#include "game/stage_map_draw.h"
+
 typedef unsigned char u8;
 typedef signed short s16;
 typedef signed int s32;
@@ -21,7 +23,6 @@ void D_801B0634(s32 a);
 void D_801F7C40(s32 a, s32 b);
 void D_802167E8(void);
 void D_802154CC(void);
-void D_801C0D00(void);
 void D_80216380(void);
 void D_80215AC8(void);
 void func_000ecd24(s32 x, s32 y);

@@ -2081,7 +2081,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       relocationContract.auxiliarySections,
     );
     validateRetainedAuxiliaryComposition(target);
-    if (target.auxiliaryProjection) target.auxiliaryProjectionRetained = auxiliaryProjection.retainedBindings(target, model, baserom, assemblySource);
+    if (target.auxiliaryProjection && !auxiliaryProjection.occurrenceMode(target.auxiliaryProjection)) target.auxiliaryProjectionRetained = auxiliaryProjection.retainedBindings(target, model, baserom, assemblySource);
     const legacyView = legacyComparisonView(target, legacyTarget, logicalRegistry, baserom, assemblySource);
     const comparisons = legacyTarget ? [
       assertEquivalent(entry.symbol, 'primaryId', legacyView.target.primaryId, legacyTarget.primaryId),
@@ -2155,6 +2155,11 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     }
   }
   validateAuxiliaryOwnerGroups(targets, model);
+  for (const target of targets) {
+    if (auxiliaryProjection.occurrenceMode(target.auxiliaryProjection)) {
+      target.auxiliaryProjectionRetained = auxiliaryProjection.retainedBindings(target, model, baserom, assemblySource);
+    }
+  }
   for (const target of targets) literals.bind(target, targets, model, baserom, assemblySource);
   require("./compilation_groups").finishLiteralRunBindings(targets);
   literals.bindGroups(targets,model,baserom,assemblySource);

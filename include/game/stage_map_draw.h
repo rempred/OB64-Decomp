@@ -6,11 +6,15 @@ typedef struct { void *palette; } PaletteSlot;
 extern void *D_801EB288;
 extern void *D_801EB28C;
 
+void func_00115440(void);
+void D_801C0D00(void);
+
 struct Panel;
 void func_0011C114(void);
 void func_801C79D4(void);
 void func_0011DB44(int *pending);
 void func_00104E34(void);
+void func_00110160(float x, float y);
 void D_801B06F4(void);
 void func_00132538(struct Panel *panel, int slot);
 void func_00133EA0(unsigned int key, int group, int index);

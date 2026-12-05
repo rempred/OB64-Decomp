@@ -244,3 +244,169 @@ console.log(JSON.stringify({status:'pass',mode:'staged-overlay-native',tableBase
 }
 exercise(0x80240000);exercise(0x80247ff0);
 
+// Shared non-initial final payload row (.ob64.r2546: func_00102FA0 168B + func_00104E34 504B, row 2545 ASM)
+{
+  const act = require('../tools/lib/active_targets');
+  const rom = fs.readFileSync(path.join(ROOT, 'build/baserom.us_rev0.z64'));
+  const active = act.loadActiveTargetModel({ baserom: rom });
+  const t102 = active.targets.find(t => t.symbol === 'func_00102FA0');
+  const t104 = active.targets.find(t => t.symbol === 'func_00104E34');
+  assert(t102 && t104, 'func_00102FA0 and func_00104E34 must be active');
+  const a102 = t102.auxiliarySections.find(a => a.outputSection === '.ob64.r2546');
+  const a104 = t104.auxiliarySections.find(a => a.outputSection === '.ob64.r2546');
+  assert.equal(a102.bytes, 168);
+  assert.equal(a104.bytes, 504);
+  assert.equal(a102.ownerSectionBytes, 672);
+  assert.equal(a102.ownerFragmentIndex, 0);
+  assert.equal(a102.ownerFragmentCount, 2);
+  assert.equal(a102.preservedTail, null);
+  assert.equal(a102.ownerTailBytes, 0);
+  assert.equal(a104.ownerFragmentIndex, 1);
+  assert.equal(a104.ownerFragmentCount, 2);
+  assert.equal(t102.auxiliaryProjectionRetained.length, 1);
+  assert.equal(t102.auxiliaryProjectionRetained[0].ownerSection, '.ob64.r2545');
+
+  const sharedRejected = [];
+  const sReject = (name, fn) => { assert.throws(fn, undefined, name); sharedRejected.push(name); };
+
+  // 1. Missing successor (solo occurrenceMode target with preservedTail: null and bytes < ownerSectionBytes)
+  {
+    const solo = structuredClone(t102);
+    solo.auxiliarySections[1].ownerFragmentCount = 1;
+    sReject('shared final missing successor', () => projection.checkTarget(solo));
+  }
+  // 2. Partial initial payload row (index 0) even with ownerFragmentCount > 1
+  {
+    const badFirst = structuredClone(t102);
+    badFirst.auxiliarySections[0].ownerSectionBytes += 8;
+    badFirst.auxiliarySections[0].ownerRomEndNumber += 8;
+    badFirst.auxiliarySections[0].ownerVramEndNumber += 8;
+    badFirst.auxiliarySections[0].ownerFragmentIndex = 0;
+    badFirst.auxiliarySections[0].ownerFragmentCount = 2;
+    sReject('partial initial payload row', () => projection.checkTarget(badFirst));
+  }
+  // 3. Partial intermediate payload row (index > 0 but index < payloads.length - 1; 8-byte remainder keeps 3rd payload within anchor-distance bound)
+  {
+    const badMid = structuredClone(t102);
+    const midAux = badMid.auxiliarySections[1];
+    midAux.ownerSectionBytes = midAux.bytes + 8;
+    midAux.ownerRomEndNumber = midAux.romEndNumber + 8;
+    midAux.ownerVramEndNumber = midAux.vramEndNumber + 8;
+    const tailSeg = structuredClone(badMid.auxiliaryProjection.segments[1]);
+    tailSeg.offset += tailSeg.bytes;
+    tailSeg.bytes = 16;
+    tailSeg.outputSection = '.ob64.r2547';
+    tailSeg.label = '.L999';
+    badMid.auxiliaryProjection.segments.push(tailSeg);
+    badMid.auxiliaryProjection.bytes += tailSeg.bytes;
+    const thirdAux = structuredClone(midAux);
+    thirdAux.outputSection = '.ob64.r2547';
+    thirdAux.bytes = 16;
+    thirdAux.entries = 4;
+    thirdAux.romStartNumber = midAux.ownerRomEndNumber;
+    thirdAux.romEndNumber = thirdAux.romStartNumber + 16;
+    thirdAux.ownerRomStartNumber = thirdAux.romStartNumber;
+    thirdAux.ownerRomEndNumber = thirdAux.romEndNumber;
+    thirdAux.vramStartNumber = midAux.ownerVramEndNumber;
+    thirdAux.vramEndNumber = thirdAux.vramStartNumber + 16;
+    thirdAux.ownerVramStartNumber = thirdAux.vramStartNumber;
+    thirdAux.ownerVramEndNumber = thirdAux.vramEndNumber;
+    thirdAux.ownerSectionBytes = 16;
+    thirdAux.ownerFragmentIndex = 0;
+    thirdAux.ownerFragmentCount = 1;
+    badMid.auxiliarySections.push(thirdAux);
+    sReject('partial intermediate payload row', () => projection.checkTarget(badMid));
+  }
+  // 4. Remainder mismatch across ownerSectionBytes / ROM end / VRAM end
+  {
+    const badRem = structuredClone(t102);
+    badRem.auxiliarySections[1].ownerVramEndNumber += 4;
+    sReject('shared final remainder vram drift', () => projection.checkTarget(badRem));
+  }
+  // 5. Gap (4 B) between func_00102FA0 and func_00104E34 on .ob64.r2546
+  {
+    const c102 = structuredClone(t102), c104 = structuredClone(t104);
+    c104.auxiliarySections[0].romStartNumber += 4;
+    c104.auxiliarySections[0].vramStartNumber += 4;
+    sReject('shared row 4B gap', () => act.validateAuxiliaryOwnerGroups([c102, c104], active.model));
+  }
+  // 6. Overlap (4 B) between func_00102FA0 and func_00104E34 on .ob64.r2546
+  {
+    const c102 = structuredClone(t102), c104 = structuredClone(t104);
+    c104.auxiliarySections[0].romStartNumber -= 4;
+    c104.auxiliarySections[0].vramStartNumber -= 4;
+    sReject('shared row 4B overlap', () => act.validateAuxiliaryOwnerGroups([c102, c104], active.model));
+  }
+  // 7. Missing successor in validateAuxiliaryOwnerGroups
+  {
+    const c102 = structuredClone(t102);
+    sReject('validateAuxiliaryOwnerGroups missing successor', () => act.validateAuxiliaryOwnerGroups([c102], active.model));
+  }
+
+  // Positive map-contribution check: link real compiled func_00102FA0.o + func_00104E34.o + tracked ASM row 2545
+  {
+    const linkRoot = fs.mkdtempSync(path.join(ROOT, 'build/tests/shared-occurrence-'));
+    const tcObj = require('../tools/lib/text_contract');
+    const { assembleWordAsmText } = require('../tools/lib/word_asm');
+    const pairTargets = [t102, t104];
+    const cls = policy.classifyTargetSources(pairTargets);
+    for (const tgt of pairTargets) {
+      p8.compileTarget(active, tgt, linkRoot, local.compiler, tools.assemblerAbs, tools.objcopyAbs, {
+        classification: cls.targets.find(c => c.symbol === tgt.symbol),
+      });
+    }
+    const r2545 = active.model.rows[2545];
+    const asmDir = path.join(linkRoot, 'objects/assembly');
+    fs.mkdirSync(asmDir, { recursive: true });
+    const asmChunk = path.join(asmDir, 'chunk_' + String(r2545.part.chunkIndex).padStart(3, '0') + '.o');
+    const r2545Bytes = assembleWordAsmText(fs.readFileSync(path.join(ROOT, r2545.part.file), 'utf8')).bytes;
+    const r2545S = path.join(linkRoot, 'r2545.s');
+    fs.writeFileSync(r2545S, '.section .ob64.r2545,"a",@progbits\n.byte ' + [...r2545Bytes].join(',') + '\n');
+    runTool(tools.assemblerAbs, [...tools.compilerAssemblerFlags, '-o', asmChunk, r2545S]);
+    const symDefs = new Map();
+    for (const s of active.linkageConfig.symbols) symDefs.set(s.name, s.address);
+    for (const r of active.model.rows) if (r.part?.name && !symDefs.has(r.part.name)) symDefs.set(r.part.name, hex(r.slices[0].vramStart));
+    symDefs.delete('func_00102FA0'); symDefs.delete('func_00104E34');
+    const ldLines = [
+      'OUTPUT_ARCH(mips)',
+      'SECTIONS {',
+      `  ${t102.sectionName} ${hex(t102.vramStartNumber)} : AT(${hex(t102.romStartNumber)}) { objects/c/func_00102FA0.o(${t102.sectionName}) }`,
+      `  ${t104.sectionName} ${hex(t104.vramStartNumber)} : AT(${hex(t104.romStartNumber)}) { objects/c/func_00104E34.o(${t104.sectionName}) }`,
+      `  .ob64.r2544 ${hex(t102.auxiliarySections[0].vramStartNumber)} : AT(${hex(t102.auxiliarySections[0].romStartNumber)}) { objects/c/func_00102FA0.o(.ob64.r2544) }`,
+      `  .ob64.r2545 ${hex(r2545.slices[0].vramStart)} : AT(${hex(r2545.romStart)}) { ${path.relative(linkRoot, asmChunk).replace(/\\/g, '/')}(.ob64.r2545) }`,
+      `  .ob64.r2546 ${hex(a102.vramStartNumber)} : AT(${hex(a102.romStartNumber)}) { objects/c/func_00102FA0.o(.ob64.r2546) objects/c/func_00104E34.o(.ob64.r2546) }`,
+      '  /DISCARD/ : { *(.reginfo) *(.pdr) *(.comment) *(.note) }',
+      '}',
+      ...[...symDefs.entries()].map(([k, v]) => `${k} = ${v};`),
+    ];
+    fs.writeFileSync(path.join(linkRoot, 'shared.ld'), ldLines.join('\n') + '\n');
+    runTool(tools.toolsAbs.linker, ['-T', 'shared.ld', '-Map', 'phase8.map', '-o', 'phase8.elf',
+      'objects/c/func_00102FA0.o', 'objects/c/func_00104E34.o', path.relative(linkRoot, asmChunk).replace(/\\/g, '/')], { cwd: linkRoot });
+    const sharedElf = p7.parseElfFile(path.join(linkRoot, 'phase8.elf'));
+    const sec2546 = sharedElf.sections.find(s => s.name === '.ob64.r2546');
+    assert(p7.elfSectionBytes(sharedElf, sec2546).equals(rom.subarray(0x00142530, 0x001427D0)), 'linked .ob64.r2546 bytes must match retail ROM');
+    const sharedCtx = tcObj.linkContext(linkRoot, rom, sharedElf);
+    const mapLines = sharedCtx.mapText.split(/\r?\n/);
+    const idx2546 = mapLines.findIndex(l => l.startsWith('.ob64.r2546 '));
+    assert(idx2546 >= 0, '.ob64.r2546 map section missing');
+    let end2546 = idx2546 + 1;
+    while (end2546 < mapLines.length && !/^[.\/][^\s]*\s/.test(mapLines[end2546])) end2546++;
+    const contribs = mapLines.slice(idx2546, end2546).map(line => {
+      const m = /^\s+(\.[\w.]+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s+2\*\*(\d+)\s+(.+)$/i.exec(line);
+      return m ? { section: m[1], bytes: parseInt(m[3], 16), object: m[6].trim().replace(/^elf32-bigmips\s+/, '').replace(/\(overhead \d+ bytes\)$/, '').replace(/\\/g, '/') } : null;
+    }).filter(x => x && x.bytes);
+    assert.deepEqual(contribs, [
+      { section: '.ob64.r2546', bytes: 168, object: 'objects/c/func_00102FA0.o' },
+      { section: '.ob64.r2546', bytes: 504, object: 'objects/c/func_00104E34.o' },
+    ]);
+    const retainedEv = projection.linkedEvidence(t102, linkRoot, sharedCtx);
+    assert.equal(retainedEv.length, 1);
+    assert.equal(retainedEv[0].ownerSection, '.ob64.r2545');
+    assert.equal(retainedEv[0].fullRowExact, true);
+    tcObj.finishLinkContext(sharedCtx);
+  }
+
+  console.log(JSON.stringify({ status: 'pass', mode: 'shared-occurrence-final-tail', row: '.ob64.r2546', bytes: [168, 504], retainedAsm: '.ob64.r2545', rejected: sharedRejected }));
+}
+
+

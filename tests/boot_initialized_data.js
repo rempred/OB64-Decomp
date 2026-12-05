@@ -1593,6 +1593,22 @@ function runTests(model = loadAcceptedModel()) {
           "entryEvidence": "owner"
         }
       ]
+    },
+    {
+      "id": "routine-row2303-terminal",
+      "rowIndex": 2303,
+      "edge": "terminal",
+      "romStart": 1143464,
+      "romEndExclusive": 1143472,
+      "sourceSha256": "2CD368FEC8B613DACBDCD888401F51F322EB22F6B82736A46DB28D0881F51356",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00115440",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
     }
   ];
   const testedCuts = [...e02Cuts, ...successorCuts, ...newSuccessorCuts, ...e09SuccessorCuts, ...acceptedWaveCuts, ...c01Cuts, ...laterAcceptedCuts];

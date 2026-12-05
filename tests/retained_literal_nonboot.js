@@ -379,9 +379,182 @@ try {
     const badStraddleLo = makeProof({ ...bootStandalone.retainedLiteralReferences, bytes: 80 }, straddleLoBinding, 18, null);
     assert.throws(() => literals.validateProof(badStraddleLo), /proof binding schema/);
     negatives++;
+
+    // Group proof (library_l2_lookatref, schema 19) redirected to non-boot overlay row 2561 with consistent bounds/base is rejected
+    const ovl2561 = model.rows[2561];
+    const ovl2561Slice = ovl2561.slices[0];
+    const groupOvlContract = {
+      schemaVersion: 1,
+      compilerSection: '.rodata',
+      bytes: 16,
+      alignment: 16,
+      expectedPayloadSha256: p7.sha256Buffer(rom.subarray(ovl2561.romStart, ovl2561.romStart + 16)),
+      ownerRowIndex: 2561,
+      romStart: ovl2561.romStart,
+    };
+    const groupOvlBinding = {
+      ...structuredClone(grpTarget.compilationGroup.retainedLiteralBinding),
+      contract: groupOvlContract,
+      base: ovl2561Slice.vramStart,
+      ownerSource: ovl2561.part.file,
+      ownerHash: ovl2561.part.sha256,
+      partition: {
+        inputSection: ovl2561Slice.sectionName,
+        romStartNumber: ovl2561.romStart,
+        romEndNumber: ovl2561.romEndExclusive,
+        vramStartNumber: ovl2561Slice.vramStart,
+        vramEndNumber: ovl2561Slice.vramEndExclusive,
+        expectedSha256: p7.sha256Buffer(rom.subarray(ovl2561.romStart, ovl2561.romEndExclusive)),
+        ownerOriginalAssembly: ovl2561.part.file,
+        ownerOriginalAssemblySha256: ovl2561.part.sha256,
+      },
+      payloadHash: groupOvlContract.expectedPayloadSha256,
+    };
+    const badGrpRedirectedToOvl = makeProof(groupOvlContract, groupOvlBinding, 19, { id: grpTarget.compilationGroup.id, mode: grpTarget.compilationGroup.mode });
+    assert.throws(() => literals.validateProof(badGrpRedirectedToOvl), /proof binding schema/);
+    negatives++;
   }
 
-  console.log(`retained-literal-nonboot: real 4014->4150 (16B) & 4022->4155 (80B) positives + ${negatives} negative controls pass`);
+  // Same-overlay descriptor standalone retained literals (func_00113C8C row 2299 -> row 2561, 32 B in ovl_07)
+  {
+    const ovlTarget = active.targets.find((t) => t.symbol === 'func_00113C8C');
+    assert(ovlTarget && ovlTarget.retainedLiteralReferences, 'func_00113C8C must be active with retainedLiteralReferences');
+    assert.strictEqual(ovlTarget.retainedLiteralBinding.contract.ownerRowIndex, 2561);
+    assert.strictEqual(ovlTarget.retainedLiteralBinding.contract.bytes, 32);
+    assert.strictEqual(ovlTarget.retainedLiteralBinding.base, 0x801EE330);
+    const nativeOvl = buildNative('src/overlays/descriptor_07/func_00113C8C.c', '.ob64.r2299');
+    const projOvl = literals.project(nativeOvl, ovlTarget);
+    assert(projOvl && Buffer.isBuffer(projOvl.buffer) && projOvl.evidence.groups.length === 4, 'real 2299 -> 2561 (32B, 4 pairs) projection');
+
+    // Negative: producer in descriptor 10 (which shares descriptor 7 text_start) referencing ovl_07 row 2561 is rejected
+    {
+      const m2 = structuredClone(model);
+      const ovl10Row = m2.rows.find((r) => r.primaryClass === 'code' && r.slices[0]?.placementKind === 'overlay' && r.slices[0]?.overlayDescriptorId === 10 && r.slices[0]?.executable);
+      assert(ovl10Row, 'need an executable ovl_10 row');
+      const t2 = {
+        ...ovlTarget,
+        model: m2,
+        row: ovl10Row,
+        textOwners: [{ rowIndex: ovl10Row.index, sectionName: ovl10Row.slices[0].sectionName, bytes: ovl10Row.bytes, logicalOffset: 0, row: ovl10Row }],
+        retainedLiteralBinding: undefined,
+      };
+      assert.throws(() => literals.bind(t2, active.targets, m2, rom, readSource), /overlay producer descriptor mismatch/);
+      negatives++;
+    }
+
+    // Negative: cross-placement (non-descriptor slab producer referencing overlay row 2561) is rejected
+    {
+      const m2 = structuredClone(model);
+      const slabRow = m2.rows[4014];
+      const t2 = {
+        ...ovlTarget,
+        model: m2,
+        row: slabRow,
+        textOwners: [{ rowIndex: slabRow.index, sectionName: slabRow.slices[0].sectionName, bytes: slabRow.bytes, logicalOffset: 0, row: slabRow }],
+        retainedLiteralBinding: undefined,
+      };
+      assert.throws(() => literals.bind(t2, active.targets, m2, rom, readSource), /overlay producer descriptor mismatch/);
+      negatives++;
+    }
+
+    // Negative: executable overlay row as literal storage is rejected
+    {
+      const m2 = structuredClone(model);
+      m2.rows[2561].slices[0].executable = true;
+      const t2 = { ...ovlTarget, model: m2, row: m2.rows[2299], textOwners: [{ ...ovlTarget.textOwners[0], row: m2.rows[2299] }], retainedLiteralBinding: undefined };
+      assert.throws(() => literals.bind(t2, active.targets, m2, rom, readSource), /overlay literal eligibility/);
+      negatives++;
+    }
+
+    // Negative: literalGroup on overlay target via bindGroups() reaches overlay literal eligibility check
+    {
+      const m2 = structuredClone(model);
+      const realGrpTarget = active.targets.find((t) => t.compilationGroup && t.compilationGroup.id === 'library_l2_lookatref');
+      const g2 = structuredClone(realGrpTarget.compilationGroup);
+      const r2561 = m2.rows[2561];
+      g2.retainedLiteralReferences = {
+        schemaVersion: 1,
+        compilerSection: '.rodata',
+        bytes: 16,
+        alignment: 16,
+        expectedPayloadSha256: p7.sha256Buffer(rom.subarray(r2561.romStart, r2561.romStart + 16)),
+        ownerRowIndex: 2561,
+        romStart: r2561.romStart,
+      };
+      g2.retainedLiteralBinding = undefined;
+      const gTargets = active.targets
+        .filter((t) => t.compilationGroup && t.compilationGroup.id === 'library_l2_lookatref')
+        .map((t) => ({ ...t, compilationGroup: g2 }));
+      assert.throws(() => literals.bindGroups(gTargets, m2, rom, readSource), /overlay literal eligibility/);
+      negatives++;
+    }
+
+    // Negative: shortened storage slice on row 2561 (152 B -> 16 B preserving ROM-to-VRAM delta) is rejected
+    {
+      const m2 = structuredClone(model);
+      m2.rows[2561].slices[0].bytes = 16;
+      m2.rows[2561].slices[0].romEndExclusive = m2.rows[2561].slices[0].romStart + 16;
+      m2.rows[2561].slices[0].vramEndExclusive = m2.rows[2561].slices[0].vramStart + 16;
+      const t2 = { ...ovlTarget, model: m2, row: m2.rows[2299], textOwners: [{ ...ovlTarget.textOwners[0], row: m2.rows[2299] }], retainedLiteralBinding: undefined };
+      assert.throws(() => literals.bind(t2, active.targets, m2, rom, readSource), /overlay storage placement/);
+      negatives++;
+    }
+
+    // Negative: shortened producer slice on row 2299 (4020 B -> 16 B) is rejected
+    {
+      const m2 = structuredClone(model);
+      m2.rows[2299].slices[0].bytes = 16;
+      m2.rows[2299].slices[0].romEndExclusive = m2.rows[2299].slices[0].romStart + 16;
+      m2.rows[2299].slices[0].vramEndExclusive = m2.rows[2299].slices[0].vramStart + 16;
+      const t2 = { ...ovlTarget, model: m2, row: m2.rows[2299], textOwners: [{ ...ovlTarget.textOwners[0], row: m2.rows[2299] }], retainedLiteralBinding: undefined };
+      assert.throws(() => literals.bind(t2, active.targets, m2, rom, readSource), /overlay producer descriptor mismatch/);
+      negatives++;
+    }
+
+    // Negative: deleted overlay descriptor bound (data_rodata_rom_end_exclusive) is rejected
+    {
+      const m2 = structuredClone(model);
+      delete m2.overlays.find((o) => o.descriptor_id === 7).data_rodata_rom_end_exclusive;
+      const t2 = { ...ovlTarget, model: m2, row: m2.rows[2299], textOwners: [{ ...ovlTarget.textOwners[0], row: m2.rows[2299] }], retainedLiteralBinding: undefined };
+      assert.throws(() => literals.bind(t2, active.targets, m2, rom, readSource), /overlay storage placement/);
+      negatives++;
+    }
+
+    // Negative: overlay storage VRAM-to-ROM affine drift is rejected
+    {
+      const m2 = structuredClone(model);
+      m2.overlays.find((o) => o.descriptor_id === 7).data_rodata_start += 16;
+      const t2 = { ...ovlTarget, model: m2, row: m2.rows[2299], textOwners: [{ ...ovlTarget.textOwners[0], row: m2.rows[2299] }], retainedLiteralBinding: undefined };
+      assert.throws(() => literals.bind(t2, active.targets, m2, rom, readSource), /overlay storage placement/);
+      negatives++;
+    }
+
+    // Negative: producer text slice VRAM-to-ROM affine drift is rejected
+    {
+      const m2 = structuredClone(model);
+      m2.overlays.find((o) => o.descriptor_id === 7).text_start += 16;
+      const t2 = { ...ovlTarget, model: m2, row: m2.rows[2299], textOwners: [{ ...ovlTarget.textOwners[0], row: m2.rows[2299] }], retainedLiteralBinding: undefined };
+      assert.throws(() => literals.bind(t2, active.targets, m2, rom, readSource), /overlay producer descriptor mismatch/);
+      negatives++;
+    }
+
+    // Negative: post-bind overlay descriptor mutation rejects replay projection
+    {
+      const m2 = structuredClone(model);
+      const t2 = { ...ovlTarget, model: m2, row: m2.rows[2299], textOwners: [{ ...ovlTarget.textOwners[0], row: m2.rows[2299] }], retainedLiteralBinding: undefined };
+      literals.bind(t2, active.targets, m2, rom, readSource);
+      const ovl7 = m2.overlays.find((o) => o.descriptor_id === 7);
+      const origRaw = ovl7.raw_sha256;
+      ovl7.raw_sha256 = '0'.repeat(64);
+      assert.throws(() => literals.project(nativeOvl, t2), /changed binding inputs/);
+      negatives++;
+      ovl7.raw_sha256 = origRaw;
+      const ok = literals.project(nativeOvl, t2);
+      assert(ok && Buffer.isBuffer(ok.buffer), 'restored overlay descriptor must succeed');
+    }
+  }
+
+  console.log(`retained-literal-nonboot: real 4014->4150 (16B), 4022->4155 (80B), 2299->2561 (32B ovl_07) positives + ${negatives} negative controls pass`);
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

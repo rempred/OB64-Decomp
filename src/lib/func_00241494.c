@@ -11,10 +11,10 @@ typedef struct {
 u32 D_801BE978(s32 siz, u16 w, u16 h);
 void func_00241494(u8 *dst, s32 x, s32 y, u8 *src, Rect23 r);
 s32 D_801BEF14(void *img, void *pal, u8 fmt, u8 siz, s32 w, s32 h, s32 x, s32 y, s32 c);
-s32 D_801BF59C(void *img, void *pal, u8 fmt, u8 siz, s32 w, s32 h, s32 x, s32 y);
+u32 D_801BF59C(u8 *img, u8 *pal, u32 fmt, u32 siz, u32 w, u32 h, u32 x, u32 y);
 u32 D_801BE978(s32 siz, u16 w, u16 h);
 s32 D_801BEF14(void *img, void *pal, u8 fmt, u8 siz, s32 w, s32 h, s32 x, s32 y, s32 c);
-s32 D_801BF59C(void *img, void *pal, u8 fmt, u8 siz, s32 w, s32 h, s32 x, s32 y);
+u32 D_801BF59C(u8 *img, u8 *pal, u32 fmt, u32 siz, u32 w, u32 h, u32 x, u32 y);
 void func_00241494(u8 *dst, s32 dx, s32 dy, u8 *src, Rect23 r) {
     u8 *sImg = src + 8;
     u8 *sPal = sImg + D_801BE978(src[3], (*(u16 *)((u8 *)(src) + (4))), (*(u16 *)((u8 *)(src) + (6))));

@@ -71,7 +71,6 @@ void func_801C70FC(void);
 s32 func_801C8C78(void);
 void func_801C9AA4(void);
 s32 func_801C9DD4(void);
-s32 func_801CA010(void);
 void func_801CB940(void);
 void func_801CBB40(void);
 void func_801CBBC8(void);
