@@ -10,5 +10,5 @@
 - **Wave 4 (`52a9c723`, +24 `PURE_C`), Wave 3 (`e34dcbe3`, +23 `PURE_C`), Wave 2 (`73590409`, +14 `PURE_C`), & Wave 1 (`71b94cbf`, +12 `PURE_C`):** eliminated 29/35 historical hybrids (93.8% reduction in hybrid bytes), completed 55/55 `config/matching-priorities.json`, 226/227 Editor `decomp-interest.json` targets, the `0x2331AC..0x239EC0` battle engine, and mixed-`.rodata` tooling (`fc2382e7`).
 
 **Next:**
-- Hand off the `3,524 PURE_C` / `6 HYBRID_C` baseline (226/227 Editor targets) to the Editor Director.
-- Optional follow-ups: 16 B trailing-zero admission for the final Editor target (`func_0023B048`), or next LordlyCaliber leverage wave via `node tools/match.js rank --lane leverage` per [NEXT_STEPS.md](../../NEXT_STEPS.md).
+- Match the newly queued **29 Legion, Army Organization, Stage Engagement, & Soldier Graduation `ASM` targets** (`#7–#9` in [NEXT_STEPS.md](../../NEXT_STEPS.md) and `config/matching-priorities.json`; inspect via `node tools/match.js rank --priorities-only --limit 50`).
+- Hand off the `3,524 PURE_C` / `6 HYBRID_C` baseline (226/227 Editor targets) to the Editor Director, and optionally evaluate 16 B trailing-zero admission for `func_0023B048`.

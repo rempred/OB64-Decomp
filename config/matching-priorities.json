@@ -37,6 +37,24 @@
       "value": 22,
       "reason": "Spell and Pedra playback must consume the queued battle result when each visual strike lands.",
       "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "id": "legion-army-organization",
+      "value": 28,
+      "reason": "Organize UI unpacks and commits persistent SquadRec and LegionDesc tables, enforces Soldier-supported follower squad capacity, and maintains saved Legion and Army order arrays.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "id": "legion-stage-deployment",
+      "value": 27,
+      "reason": "Scenario stage clash handoff and active-Legion range/formation gate control whether battle sides enter combat with active Legion support.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "id": "legion-battle-graduation",
+      "value": 26,
+      "reason": "Post-battle resolution governs Unity gain, Soldier graduation progression, Legion Commander anchor-squad graduation suppression, XP distribution, and Charge Support stream reset.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
     }
   ],
   "targets": [
@@ -423,6 +441,209 @@
       "subsystem": "battle-strike-contact",
       "value": 20,
       "reason": "Consumes a queued result on strike contact. The repeated spell and Pedra playback test covers the strike-count extension.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000bbbf0",
+      "subsystem": "legion-army-organization",
+      "value": 20,
+      "reason": "Computes Organize UI Legion maximum squad capacity (1 + Commander squad Soldier-team count via func_000bbb34).",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000bc0bc",
+      "subsystem": "legion-army-organization",
+      "value": 20,
+      "reason": "Gates Organize UI Legion creation on Commander leadership (func_00043dc4 == 2).",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000c15f0",
+      "subsystem": "legion-army-organization",
+      "value": 20,
+      "reason": "Unpacks persistent D_801971F0 SquadRec[30] and D_801969B8 LegionDesc[10] records into the Organize UI workspace at D_80196AF8.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000c1d68",
+      "subsystem": "legion-army-organization",
+      "value": 20,
+      "reason": "Commits Organize UI workspace edits from D_80196AF8 back into persistent D_801971F0 SquadRec[30] and D_801969B8 LegionDesc[10] tables.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000b8300",
+      "subsystem": "legion-army-organization",
+      "value": 18,
+      "reason": "Revalidates and coordinates Legion membership and Soldier-supported follower capacity after squad edits.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000bfeec",
+      "subsystem": "legion-army-organization",
+      "value": 18,
+      "reason": "Validates candidate squad eligibility before joining an active Legion.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000c01dc",
+      "subsystem": "legion-army-organization",
+      "value": 18,
+      "reason": "Validates squad-leader and Legion-commander candidate eligibility across leadership, HP, and status flags.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000c2f68",
+      "subsystem": "legion-army-organization",
+      "value": 18,
+      "reason": "Handles Army 3x3 formation member placement, slot cost checks, and Soldier (1, 1) class coercion.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000da514",
+      "subsystem": "legion-army-organization",
+      "value": 16,
+      "reason": "Appends a newly created Legion into the 6-slot persistent Legion order array at 0x80193AB0.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000da964",
+      "subsystem": "legion-army-organization",
+      "value": 16,
+      "reason": "Finalizes Legion follower squad attachment and packed squad-count state.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000b75c8",
+      "subsystem": "legion-army-organization",
+      "value": 14,
+      "reason": "Commits newly created player squads and updates the persistent Army order array at 0x801977D8.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000bb8e8",
+      "subsystem": "legion-army-organization",
+      "value": 12,
+      "reason": "Coupled Army menu Soldier-slot and Legion capacity helper preceding func_000bbb34.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000be898",
+      "subsystem": "legion-army-organization",
+      "value": 12,
+      "reason": "Coupled Army leader/commander eligibility predicate adjacent to func_000be820 and func_000bea34.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000be964",
+      "subsystem": "legion-army-organization",
+      "value": 12,
+      "reason": "Coupled Army leader/commander eligibility predicate adjacent to func_000be820 and func_000bea34.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_000beb18",
+      "subsystem": "legion-army-organization",
+      "value": 12,
+      "reason": "Coupled Army leader/commander eligibility helper immediately following func_000bea34.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_0012E12C",
+      "subsystem": "legion-stage-deployment",
+      "value": 20,
+      "reason": "Evaluates the 5-condition stage-map active Legion gate (Legion flag, living Commander, non-garrisoned, pattern != 0, distance <= 1.04f) and sets flags |= 0x01.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_001186CC",
+      "subsystem": "legion-stage-deployment",
+      "value": 20,
+      "reason": "Populates Side-0 (D_801976DC) and Side-1 (D_801976E8) stage-to-battle source descriptors on map engagement and invokes func_0012E12C.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_00118644",
+      "subsystem": "legion-stage-deployment",
+      "value": 14,
+      "reason": "Coupled stage battle-engagement setup helper immediately preceding func_001186CC.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_0012A1A0",
+      "subsystem": "legion-stage-deployment",
+      "value": 14,
+      "reason": "Stage-map Legion formation offset and follower positioning helper.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_0012AEBC",
+      "subsystem": "legion-stage-deployment",
+      "value": 14,
+      "reason": "Stage-map Legion march and formation state update helper.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_002152FC",
+      "subsystem": "legion-battle-graduation",
+      "value": 20,
+      "reason": "Post-battle progression state machine handling Unity gain (+5), Soldier graduation counter gain (+2/+4), and Legion Commander anchor-squad graduation suppression.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_00213E30",
+      "subsystem": "legion-battle-graduation",
+      "value": 20,
+      "reason": "Executes the post-battle Soldier graduation sequence promoting up to 3 Soldiers into Fighter (3) or Amazon (53) character records.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_002247CC",
+      "subsystem": "legion-battle-graduation",
+      "value": 20,
+      "reason": "Scans D_801969B8[0..9] for an active Legion containing side_struct->group_index (used by func_002152FC graduation suppression and paired with func_00224790).",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_002190AC",
+      "subsystem": "legion-battle-graduation",
+      "value": 18,
+      "reason": "Computes post-battle experience award (1..100, bonus item 29 2x multiplier) for one side-0 BattleRosterRecord.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_00219470",
+      "subsystem": "legion-battle-graduation",
+      "value": 18,
+      "reason": "Iterates BattleRosterRecord[0..19], awards post-battle experience from func_002190AC, and triggers level-ups.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_0021D3BC",
+      "subsystem": "legion-battle-graduation",
+      "value": 18,
+      "reason": "Resets the D_801CE8C0 battle command stream while preserving field82E Charge Support consumed flags across Interrupt Commands.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_00213B50",
+      "subsystem": "legion-battle-graduation",
+      "value": 12,
+      "reason": "Coupled post-battle graduation/result setup helper preceding func_00213C60 and func_00213E30.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_00213C60",
+      "subsystem": "legion-battle-graduation",
+      "value": 12,
+      "reason": "Post-battle graduation/result callee invoked directly by func_002152FC.",
+      "evidence": "docs/Plans/editor-function-families-20261120.md"
+    },
+    {
+      "symbol": "func_00214D30",
+      "subsystem": "legion-battle-graduation",
+      "value": 12,
+      "reason": "Coupled post-battle roster/progression helper immediately preceding func_002152FC.",
       "evidence": "docs/Plans/editor-function-families-20261120.md"
     }
   ]
