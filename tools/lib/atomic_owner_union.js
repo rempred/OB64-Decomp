@@ -292,7 +292,7 @@ function validateProof(proof) {
   // artifacts and ELF/map, replay projection and derive all proof fields again.
   // This is read-only reconstruction, not another compiler or linker invocation.
   const fresh=require('./phase8_matching_c').deriveSourceObjectProof(context.phase8,target,linked.root,
-    classification,p7.parseElfFile(path.join(linked.root,'phase8.elf')),linked.rom).proof;
+    classification,null,linked.rom).proof;
   if(!same(fresh,proof))fail('atomic proof differs from independent artifact/link reconstruction');
 }
 function registerLinked(target,root,rom,artifacts){authenticate(target);linkedInputs.set(hash(artifacts),{root,rom:Buffer.from(rom)});}

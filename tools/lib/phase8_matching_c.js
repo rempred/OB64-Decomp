@@ -53,10 +53,166 @@ const {
   classifyTargetSources,
   classifyTargetSourcesAsync,
   compilationInputBytes,
+  createVerifiedInputPass,
   verifyClassificationInputs,
+  verifyRecordedInputsFresh,
 } = require('./source_policy');
 const { defaultConcurrency, mapConcurrent, runAsync } = require('./parallel');
 const { measureAsync } = require('./verification_profile');
+const { Worker } = require('worker_threads');
+const inputSet = require('./matching/input_set');
+
+const constructionRepresentations = new WeakMap();
+
+function isProofWorkerEligible(target) {
+  if (!target || typeof target !== 'object') return false;
+  inputSet.assertProduction(inputSet.context(target));
+  inputSet.assertProduction(inputSet.context(target.model));
+  return !target.compilationGroup
+    && !target.atomicText
+    && !target.nativeTextTail
+    && !target.auxiliaryProjection
+    && !target.retainedLiteralReferences
+    && !target.row?.retainedPadding
+    && !(target.rows || []).some((row) => row?.retainedPadding)
+    && !(target.textOwners || []).some((owner) => owner?.row?.retainedPadding)
+    && !edgePadding(target)
+    && !physicalInterface(target)
+    && !multiOwnerPhysicalInterface(target)
+    && targetTextOwners(target).length === 1
+    && (target.auxiliarySections || []).length === 0;
+}
+
+function cloneWorkerTarget(target) {
+  const excluded = new Set(['model', 'descriptor', 'multiOwnerContract']);
+  const cloned = {};
+  for (const [key, value] of Object.entries(target)) {
+    if (excluded.has(key)) continue;
+    cloned[key] = value;
+  }
+  return cloned;
+}
+
+function defaultProofWorkerCount(itemCount, options = {}) {
+  if (Number.isInteger(options.workerCount) && options.workerCount >= 1) {
+    return Math.min(options.workerCount, itemCount);
+  }
+  return Math.max(1, Math.min(6, defaultConcurrency(), itemCount));
+}
+
+function buildWorkerShards(entries, workerCount, fieldName) {
+  const count = Math.max(1, Math.min(workerCount, entries.length));
+  const shards = Array.from({ length: count }, () => []);
+  for (let i = 0; i < entries.length; i += 1) {
+    shards[i % count].push(entries[i]);
+  }
+  return shards.filter((shard) => shard.length > 0).map((shard) => ({ [fieldName]: shard }));
+}
+
+function runProofWorkers(mode, expectedSymbols, shards, sharedPayload, options = {}) {
+  if (shards.length === 0) return Promise.resolve(new Map());
+  const { WORKER_SCRIPT } = require('./proof_worker');
+  const expectedSet = new Set(expectedSymbols);
+  if (expectedSet.size !== expectedSymbols.length) fail('duplicate expected proof worker target');
+  const workers = [];
+  let failing = false;
+  let settled = false;
+  return new Promise((resolve, reject) => {
+    const resultsBySymbol = new Map();
+    const states = [];
+    function drainAndReject(error) {
+      if (failing || settled) return;
+      failing = true;
+      const err = error instanceof Error ? error : new Error(String(error));
+      Promise.allSettled(workers.map((worker) => {
+        try { return worker.terminate(); } catch (_) { return Promise.resolve(); }
+      })).then(() => {
+        settled = true;
+        reject(err);
+      });
+    }
+    function maybeResolve() {
+      if (failing || settled) return;
+      if (states.length !== shards.length || !states.every((s) => s.gotMessage && s.exitedClean)) return;
+      if (resultsBySymbol.size !== expectedSymbols.length) {
+        drainAndReject(new Error(`proof worker omitted expected targets (${mode})`));
+        return;
+      }
+      settled = true;
+      resolve(resultsBySymbol);
+    }
+    const orderedShards = options.reverseShardOrder ? [...shards].reverse() : shards;
+    try {
+      for (const shard of orderedShards) {
+        const worker = new Worker(WORKER_SCRIPT, {
+          workerData: { ...sharedPayload, mode, ...shard },
+        });
+        workers.push(worker);
+        const state = { gotMessage: false, exitedClean: false };
+        states.push(state);
+        worker.on('message', (message) => {
+          if (failing || settled) return;
+          if (state.gotMessage) {
+            drainAndReject(new Error(`proof worker sent duplicate message (${mode})`));
+            return;
+          }
+          state.gotMessage = true;
+          if (!message || message.ok !== true || !Array.isArray(message.results)) {
+            drainAndReject(new Error(message && message.error ? message.error : `proof worker failed (${mode})`));
+            return;
+          }
+          for (const entry of message.results) {
+            if (!entry || typeof entry.symbol !== 'string' || !expectedSet.has(entry.symbol) || resultsBySymbol.has(entry.symbol)) {
+              drainAndReject(new Error(`proof worker target census drift (${mode}): ${entry && entry.symbol}`));
+              return;
+            }
+            resultsBySymbol.set(entry.symbol, entry);
+          }
+          maybeResolve();
+        });
+        worker.on('error', (error) => drainAndReject(error));
+        worker.on('exit', (code) => {
+          if (failing || settled) return;
+          if (!state.gotMessage || code !== 0) {
+            drainAndReject(new Error(`proof worker exited abnormally (${mode}, code ${code})`));
+            return;
+          }
+          state.exitedClean = true;
+          maybeResolve();
+        });
+      }
+    } catch (error) {
+      drainAndReject(error);
+    }
+  });
+}
+
+function verifyDeferredCompileRecords(target, compiled, workerRecord) {
+  if (!workerRecord || !workerRecord.textContract || !workerRecord.objectEvidence
+      || !workerRecord.objectEvidence.artifacts) {
+    fail('deferred compile evidence is malformed: ' + target.symbol);
+  }
+  const artifacts = workerRecord.objectEvidence.artifacts;
+  if (!artifacts.compilationInput
+      || artifacts.compilationInput.path !== compiled.compilationInput.path
+      || artifacts.compilationInput.bytes !== compiled.compilationInput.bytes
+      || artifacts.compilationInput.sha256 !== compiled.compilationInput.sha256
+      || !artifacts.compilerAssembly
+      || artifacts.compilerAssembly.path !== compiled.compilerAssemblyRelative
+      || artifacts.compilerAssembly.sha256 !== compiled.compilerAssemblySha256
+      || !artifacts.assemblerInput
+      || artifacts.assemblerInput.path !== compiled.linkedAssemblyRelative
+      || artifacts.assemblerInput.sha256 !== compiled.linkedAssemblySha256
+      || !artifacts.rawObject
+      || artifacts.rawObject.path !== compiled.proofObjectRelative
+      || artifacts.rawObject.sha256 !== compiled.proofObjectSha256
+      || !artifacts.strippedObject
+      || artifacts.strippedObject.path !== compiled.objectRelative
+      || artifacts.strippedObject.sha256 !== compiled.objectSha256
+      || artifacts.unsplitAssemblerObject !== null) {
+    fail('deferred compile artifact identity drift: ' + target.symbol);
+  }
+}
 
 const elfIndexCache = new WeakMap();
 function getElfIndex(elf) {
@@ -1921,6 +2077,286 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
   return { linkedObjects, replacements };
 }
 
+async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options = {}) {
+  const concurrency = options.concurrency || defaultConcurrency();
+  const linkedObjects = await mapConcurrent(phase7.objectManifest.objects, concurrency, async (record) => {
+    const relative = safeRelative(record.path, 'Phase 7 object path');
+    const source = resolveRelative(path.dirname(phase7.files.objectManifest), relative.replace(/^objects\//, ''), 'Phase 7 object source');
+    const destination = resolveRelative(output, relative, 'Phase 8 object destination');
+    ensureDir(path.dirname(destination));
+    await fs.promises.copyFile(source, destination);
+    const bytes = await fs.promises.readFile(destination);
+    if (bytes.length !== record.bytes || sha256Buffer(bytes) !== record.sha256) {
+      fail('copied Phase 7 object drift: ' + relative);
+    }
+    return relative;
+  });
+  const linkedSet = new Set(linkedObjects);
+  const chunkEntries = [...targetsByChunk(phase8).entries()];
+  const baserom = chunkEntries.some(([, ts]) => ts.some((t) => (t.auxiliarySections || []).some((a) => a.preservedInteriorBefore)))
+    ? loadCanonicalBaserom(phase8) : null;
+  const chunkResults = await mapConcurrent(chunkEntries, concurrency, async ([chunkIndex, chunkTargets]) => {
+    const chunkName = String(chunkIndex).padStart(3, '0');
+    const chunkRelative = 'objects/assembly/chunk_' + chunkName + '.o';
+    if (!linkedSet.has(chunkRelative)) fail('target Phase 7 chunk is absent: ' + chunkRelative);
+    const linkedChunk = resolveRelative(output, chunkRelative, 'linked target chunk');
+    const fallbackRelative = 'comparison/original/chunk_' + chunkName + '.o';
+    const fallbackObject = resolveRelative(output, fallbackRelative, 'fallback object');
+    ensureDir(path.dirname(fallbackObject));
+    await fs.promises.copyFile(linkedChunk, fallbackObject);
+
+    const originalElf = parseElfFile(fallbackObject);
+    const originalTargets = [];
+    const auxiliaryGroups = new Map();
+    for (const target of chunkTargets) {
+      const chunkOwners = targetTextOwners(target).filter((owner) => owner.chunkIndex === chunkIndex);
+      for (const textOwner of chunkOwners) {
+        const matches = originalElf.sections.filter((section) => section.name === textOwner.sectionName);
+        if (matches.length !== 1 || matches[0].size !== textOwner.bytes) {
+          fail('original fallback target section drift: ' + target.symbol + ' ' + textOwner.sectionName);
+        }
+        const originalBytes = Buffer.from(elfSectionBytes(originalElf, matches[0]));
+        if (sha256Buffer(originalBytes) !== textOwner.expectedTextSha256) {
+          fail('original fallback target bytes drift: ' + target.symbol + ' ' + textOwner.sectionName);
+        }
+        const ownerSymbols = originalElf.symbols.filter((symbol) => symbol.name === textOwner.symbol);
+        if (edgePadding(target)) verifyEdgeFallback(target, originalElf, edgeInterfaceSymbols(phase8));
+        if (!edgePadding(target) && (ownerSymbols.length !== 1 || ownerSymbols[0].value !== 0 || ownerSymbols[0].size !== 0
+            || ownerSymbols[0].binding !== 1 || ownerSymbols[0].symbolType !== 2
+            || ownerSymbols[0].sectionIndex !== matches[0].index)) {
+          fail('original fallback target symbol drift: ' + target.symbol + ' ' + textOwner.symbol);
+        }
+        originalTargets.push({ target, textOwner, section: matches[0], bytes: originalBytes });
+      }
+      for (const auxiliary of (target.auxiliarySections || []).filter((candidate) => candidate.ownerChunkIndex === chunkIndex)) {
+        if (!auxiliaryGroups.has(auxiliary.ownerRowIndex)) auxiliaryGroups.set(auxiliary.ownerRowIndex, []);
+        auxiliaryGroups.get(auxiliary.ownerRowIndex).push({ target, auxiliary });
+      }
+    }
+    const originalAuxiliaryOwners = [];
+    for (const unorderedMembers of auxiliaryGroups.values()) {
+      const members = [...unorderedMembers].sort((left, right) => (
+        left.auxiliary.ownerFragmentIndex - right.auxiliary.ownerFragmentIndex
+      ));
+      const first = members[0];
+      const auxiliaryMatches = originalElf.sections.filter((section) => section.name === first.auxiliary.outputSection);
+      if (auxiliaryMatches.length !== 1
+          || auxiliaryMatches[0].type !== 1
+          || auxiliaryMatches[0].flags !== 2
+          || auxiliaryMatches[0].size !== first.auxiliary.ownerSectionBytes) {
+        fail('original fallback auxiliary section drift: ' + first.target.symbol + ' ' + first.auxiliary.outputSection);
+      }
+      const ownerBytes = Buffer.from(elfSectionBytes(originalElf, auxiliaryMatches[0]));
+      for (const member of members) {
+        const offset = member.auxiliary.romStartNumber - member.auxiliary.ownerRomStartNumber;
+        const tableBytes = Buffer.from(ownerBytes.subarray(offset, offset + member.auxiliary.bytes));
+        verifyAuxiliaryPaddingBytes(
+          tableBytes,
+          member.auxiliary,
+          member.target.symbol + ' ' + member.auxiliary.outputSection + ' original fallback bytes',
+        );
+        if (tableBytes.length !== member.auxiliary.bytes
+            || sha256Buffer(tableBytes) !== member.auxiliary.expectedLinkedSha256) {
+          fail('original fallback auxiliary bytes drift: ' + member.target.symbol + ' ' + member.auxiliary.outputSection);
+        }
+      }
+      const prefixContract = auxiliaryRetainedContract(first.auxiliary, 'prefix');
+      const prefixOffset = prefixContract.romStart - first.auxiliary.ownerRomStartNumber;
+      const prefixBytes = Buffer.from(ownerBytes.subarray(prefixOffset, prefixOffset + prefixContract.bytes));
+      if (prefixBytes.length !== prefixContract.bytes
+          || sha256Buffer(prefixBytes) !== prefixContract.sha256) {
+        fail('original fallback shared auxiliary prefix drift: ' + first.target.symbol + ' ' + first.auxiliary.outputSection);
+      }
+      const final = members[members.length - 1];
+      const tailOffset = final.auxiliary.ownerTailRomStartNumber - final.auxiliary.ownerRomStartNumber;
+      const tailBytes = Buffer.from(ownerBytes.subarray(tailOffset));
+      if (tailBytes.length !== final.auxiliary.ownerTailBytes
+          || sha256Buffer(tailBytes) !== final.auxiliary.ownerTailSha256) {
+        fail('original fallback shared auxiliary tail drift: ' + final.target.symbol + ' ' + final.auxiliary.outputSection);
+      }
+      originalAuxiliaryOwners.push({
+        members, target: final.target, auxiliary: final.auxiliary, section: auxiliaryMatches[0],
+        ownerBytes, prefixTarget: first.target, prefixAuxiliary: first.auxiliary, prefixBytes, tailBytes,
+      });
+    }
+
+    const objcopyArgs = [];
+    for (const owner of originalTargets) {
+      objcopyArgs.push('--remove-section=' + owner.textOwner.sectionName);
+      if (!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target))) objcopyArgs.push('--strip-symbol=' + owner.textOwner.symbol);
+    }
+    for (const owner of originalAuxiliaryOwners) {
+      objcopyArgs.push('--remove-section=' + owner.auxiliary.outputSection);
+    }
+    await runAsync(objcopy, [...objcopyArgs, linkedChunk]);
+    const prunedElf = parseElfFile(linkedChunk);
+    for (const owner of originalTargets) {
+      if (prunedElf.sections.some((section) => section.name === owner.textOwner.sectionName)) {
+        fail('target section survived fallback pruning: ' + owner.target.symbol + ' ' + owner.textOwner.sectionName);
+      }
+      if ((!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target))) && prunedElf.symbols.some((symbol) => symbol.name === owner.textOwner.symbol)) {
+        fail('target symbol survived fallback pruning: ' + owner.target.symbol + ' ' + owner.textOwner.symbol);
+      }
+    }
+    for (const owner of originalAuxiliaryOwners) {
+      if (prunedElf.sections.some((section) => section.name === owner.auxiliary.outputSection)) {
+        fail('auxiliary original owner survived fallback pruning: ' + owner.target.symbol + ' ' + owner.auxiliary.outputSection);
+      }
+    }
+
+    const excludedSections = new Set([
+      ...originalTargets.map((owner) => owner.textOwner.sectionName),
+      ...originalAuxiliaryOwners.map((owner) => owner.auxiliary.outputSection),
+    ]);
+    const originalSections = originalElf.sections.filter((section) => (
+      /^\.ob64\.r\d{4}(?:\.s\d+)?$/.test(section.name) && !excludedSections.has(section.name)
+    ));
+    const prunedSections = prunedElf.sections.filter((section) => /^\.ob64\.r\d{4}(?:\.s\d+)?$/.test(section.name));
+    if (originalSections.length !== prunedSections.length) fail('fallback pruning changed another accepted owner section');
+    const prunedByName = new Map(prunedSections.map((section) => [section.name, section]));
+    for (const section of originalSections) {
+      const candidate = prunedByName.get(section.name);
+      if (!candidate || candidate.size !== section.size || !Buffer.from(elfSectionBytes(prunedElf, candidate)).equals(elfSectionBytes(originalElf, section))) {
+        fail('fallback pruning changed accepted owner bytes: ' + section.name);
+      }
+    }
+
+    const auxiliaryPrefixes = [];
+    const auxiliaryTails = [];
+    const auxiliaryInteriors = [];
+    for (const owner of originalAuxiliaryOwners) {
+      for (const member of owner.members.filter(({ auxiliary }) => auxiliary.preservedInteriorBefore)) {
+        auxiliaryInteriors.push(buildInteriorObject(member.target, member.auxiliary, output, fallbackObject, objcopy, baserom));
+      }
+      const firstMember = owner.members[0];
+      const prefixContract = auxiliaryRetainedContract(firstMember.auxiliary, 'prefix');
+      let prefixArtifacts = {
+        inputSection: null, sectionType: 'SHT_PROGBITS', sectionFlags: ['SHF_ALLOC'], alignment: prefixContract.alignment,
+        binaryRelative: null, binarySha256: null, objectRelative: null, objectSha256: null,
+      };
+      if (owner.prefixBytes.length > 0) {
+        const retainedRoot = path.join(output, 'objects', 'assembly', 'auxiliary');
+        ensureDir(retainedRoot);
+        const binaryRelative = auxiliaryRetainedRelative(chunkIndex, firstMember.auxiliary.outputSection, 'prefix', 'bin');
+        const objectRelative = auxiliaryRetainedRelative(chunkIndex, firstMember.auxiliary.outputSection, 'prefix', 'o');
+        const binaryFile = resolveRelative(output, binaryRelative, 'auxiliary preserved-prefix binary');
+        const objectFile = resolveRelative(output, objectRelative, 'auxiliary preserved-prefix object');
+        await fs.promises.writeFile(binaryFile, owner.prefixBytes);
+        await fs.promises.copyFile(fallbackObject, objectFile);
+        const retainedElfMetadata = new Set(['.symtab', '.strtab', '.shstrtab']);
+        const seedRemovals = originalElf.sections
+          .filter((section) => section.name && !retainedElfMetadata.has(section.name))
+          .map((section) => '--remove-section=' + section.name);
+        await runAsync(objcopy, ['--strip-all', ...seedRemovals, objectRelative], { cwd: output });
+        await runAsync(objcopy, [
+          '--add-section=' + prefixContract.inputSection + '=' + binaryRelative,
+          '--set-section-flags=' + prefixContract.inputSection + '=alloc,load,readonly,data,contents',
+          objectRelative,
+        ], { cwd: output });
+        const prefixElf = parseElfFile(objectFile);
+        const prefixEvidence = validateAuxiliaryPrefixObject(prefixElf, firstMember.auxiliary, owner.prefixBytes);
+        prefixArtifacts = { ...prefixEvidence, binaryRelative, binarySha256: sha256File(binaryFile), objectRelative, objectSha256: sha256File(objectFile) };
+      }
+      auxiliaryPrefixes.push({
+        symbol: firstMember.target.symbol, outputSection: firstMember.auxiliary.outputSection,
+        inputSection: prefixArtifacts.inputSection, sectionType: prefixArtifacts.sectionType,
+        sectionFlags: prefixArtifacts.sectionFlags, alignment: prefixArtifacts.alignment,
+        prefixBytes: owner.prefixBytes.length, prefixSha256: prefixContract.sha256,
+        romStart: prefixContract.romStart, romEndExclusive: prefixContract.romEndExclusive,
+        vramStart: prefixContract.vramStart, vramEndExclusive: prefixContract.vramEndExclusive,
+        ownerOriginalAssembly: firstMember.auxiliary.ownerOriginalAssembly,
+        ownerOriginalAssemblySha256: firstMember.auxiliary.ownerOriginalAssemblySha256,
+        binaryRelative: prefixArtifacts.binaryRelative, binarySha256: prefixArtifacts.binarySha256,
+        objectRelative: prefixArtifacts.objectRelative, objectSha256: prefixArtifacts.objectSha256,
+      });
+      for (const member of owner.members.slice(1)) {
+        const emptyPrefix = auxiliaryRetainedContract(member.auxiliary, 'prefix');
+        auxiliaryPrefixes.push({
+          symbol: member.target.symbol, outputSection: member.auxiliary.outputSection,
+          inputSection: null, sectionType: 'SHT_PROGBITS', sectionFlags: ['SHF_ALLOC'], alignment: emptyPrefix.alignment,
+          prefixBytes: 0, prefixSha256: emptyPrefix.sha256,
+          romStart: emptyPrefix.romStart, romEndExclusive: emptyPrefix.romEndExclusive,
+          vramStart: emptyPrefix.vramStart, vramEndExclusive: emptyPrefix.vramEndExclusive,
+          ownerOriginalAssembly: member.auxiliary.ownerOriginalAssembly,
+          ownerOriginalAssemblySha256: member.auxiliary.ownerOriginalAssemblySha256,
+          binaryRelative: null, binarySha256: null, objectRelative: null, objectSha256: null,
+        });
+      }
+      for (const member of owner.members.slice(0, -1)) {
+        auxiliaryTails.push({
+          symbol: member.target.symbol, outputSection: member.auxiliary.outputSection,
+          inputSection: null, sectionType: 'SHT_PROGBITS', sectionFlags: ['SHF_ALLOC'], alignment: member.auxiliary.ownerTailAlignment,
+          tableBytes: member.auxiliary.bytes, entryBytes: member.auxiliary.entryBytes,
+          trailingPaddingBytes: member.auxiliary.trailingPaddingBytes, trailingPaddingSha256: member.auxiliary.expectedTrailingPaddingSha256,
+          tailBytes: 0, tailSha256: member.auxiliary.ownerTailSha256,
+          romStart: member.auxiliary.ownerTailRomStartNumber, romEndExclusive: member.auxiliary.ownerTailRomEndNumber,
+          vramStart: member.auxiliary.ownerTailVramStartNumber, vramEndExclusive: member.auxiliary.ownerTailVramEndNumber,
+          ownerOriginalAssembly: member.auxiliary.ownerOriginalAssembly,
+          ownerOriginalAssemblySha256: member.auxiliary.ownerOriginalAssemblySha256,
+          binaryRelative: null, binarySha256: null, objectRelative: null, objectSha256: null,
+        });
+      }
+      if (owner.tailBytes.length === 0) {
+        auxiliaryTails.push({
+          symbol: owner.target.symbol, outputSection: owner.auxiliary.outputSection,
+          inputSection: null, sectionType: 'SHT_PROGBITS', sectionFlags: ['SHF_ALLOC'], alignment: owner.auxiliary.ownerTailAlignment,
+          tableBytes: owner.auxiliary.bytes, entryBytes: owner.auxiliary.entryBytes,
+          trailingPaddingBytes: owner.auxiliary.trailingPaddingBytes, trailingPaddingSha256: owner.auxiliary.expectedTrailingPaddingSha256,
+          tailBytes: 0, tailSha256: owner.auxiliary.ownerTailSha256,
+          romStart: owner.auxiliary.ownerTailRomStartNumber, romEndExclusive: owner.auxiliary.ownerTailRomEndNumber,
+          vramStart: owner.auxiliary.ownerTailVramStartNumber, vramEndExclusive: owner.auxiliary.ownerTailVramEndNumber,
+          ownerOriginalAssembly: owner.auxiliary.ownerOriginalAssembly,
+          ownerOriginalAssemblySha256: owner.auxiliary.ownerOriginalAssemblySha256,
+          binaryRelative: null, binarySha256: null, objectRelative: null, objectSha256: null,
+        });
+        continue;
+      }
+      const tailRoot = path.join(output, 'objects', 'assembly', 'auxiliary');
+      ensureDir(tailRoot);
+      const binaryRelative = auxiliaryTailRelative(chunkIndex, owner.auxiliary.outputSection, 'bin');
+      const objectRelative = auxiliaryTailRelative(chunkIndex, owner.auxiliary.outputSection, 'o');
+      const binaryFile = resolveRelative(output, binaryRelative, 'auxiliary preserved-tail binary');
+      const objectFile = resolveRelative(output, objectRelative, 'auxiliary preserved-tail object');
+      await fs.promises.writeFile(binaryFile, owner.tailBytes);
+      await fs.promises.copyFile(fallbackObject, objectFile);
+      const retainedElfMetadata = new Set(['.symtab', '.strtab', '.shstrtab']);
+      const seedRemovals = originalElf.sections
+        .filter((section) => section.name && !retainedElfMetadata.has(section.name))
+        .map((section) => '--remove-section=' + section.name);
+      await runAsync(objcopy, ['--strip-all', ...seedRemovals, objectRelative], { cwd: output });
+      await runAsync(objcopy, [
+        '--add-section=' + owner.auxiliary.ownerTailSection + '=' + binaryRelative,
+        '--set-section-flags=' + owner.auxiliary.ownerTailSection + '=alloc,load,readonly,data,contents',
+        objectRelative,
+      ], { cwd: output });
+      const tailElf = parseElfFile(objectFile);
+      const tailEvidence = validateAuxiliaryTailObject(tailElf, owner.auxiliary, owner.tailBytes);
+      auxiliaryTails.push({
+        symbol: owner.target.symbol, outputSection: owner.auxiliary.outputSection,
+        inputSection: tailEvidence.inputSection, sectionType: tailEvidence.sectionType,
+        sectionFlags: tailEvidence.sectionFlags, alignment: tailEvidence.alignment,
+        tableBytes: owner.auxiliary.bytes, entryBytes: owner.auxiliary.entryBytes,
+        trailingPaddingBytes: owner.auxiliary.trailingPaddingBytes, trailingPaddingSha256: owner.auxiliary.expectedTrailingPaddingSha256,
+        tailBytes: owner.tailBytes.length, tailSha256: sha256Buffer(owner.tailBytes),
+        romStart: owner.auxiliary.ownerTailRomStartNumber, romEndExclusive: owner.auxiliary.ownerTailRomEndNumber,
+        vramStart: owner.auxiliary.ownerTailVramStartNumber, vramEndExclusive: owner.auxiliary.ownerTailVramEndNumber,
+        ownerOriginalAssembly: owner.auxiliary.ownerOriginalAssembly,
+        ownerOriginalAssemblySha256: owner.auxiliary.ownerOriginalAssemblySha256,
+        binaryRelative, binarySha256: sha256File(binaryFile),
+        objectRelative, objectSha256: sha256File(objectFile),
+      });
+    }
+    return [chunkIndex, {
+      chunkIndex, linkedChunkRelative: chunkRelative, fallbackRelative,
+      fallbackSha256: sha256File(fallbackObject), prunedSha256: sha256File(linkedChunk),
+      preservedTargetChunkSections: originalSections.length,
+      targets: chunkTargets, auxiliaryPrefixes, auxiliaryTails, auxiliaryInteriors,
+    }];
+  });
+  const replacements = new Map(chunkResults);
+  return { linkedObjects, replacements };
+}
+
 function rawRelocationRecords(elf) {
   const typeNames = {
     2: 'R_MIPS_32',
@@ -2143,7 +2579,7 @@ function auxiliaryRelocationRecords(elf, target, auxiliary) {
   ));
 }
 
-function validateTargetClassification(target, classification) {
+function validateTargetClassification(target, classification, options = {}) {
   if (!classification || typeof classification !== 'object'
       || classification.symbol !== target.symbol
       || classification.source !== target.source
@@ -2163,14 +2599,14 @@ function validateTargetClassification(target, classification) {
     fail('active target source classification drift: ' + target.symbol);
   }
   try {
-    verifyClassificationInputs(classification);
+    verifyClassificationInputs(classification, options.verifiedPass ? { verifiedPass: options.verifiedPass } : {});
   } catch (error) {
     fail(error.message + ': ' + target.symbol);
   }
   return classification;
 }
 
-function validateTargetClassifications(phase8, sourcePolicy) {
+function validateTargetClassifications(phase8, sourcePolicy, options = {}) {
   if (!sourcePolicy || sourcePolicy.schemaVersion !== 2 || sourcePolicy.status !== 'pass'
       || !Array.isArray(sourcePolicy.targets) || sourcePolicy.targets.length !== phase8.targets.length) {
     fail('active target source-classification census drift');
@@ -2182,7 +2618,7 @@ function validateTargetClassifications(phase8, sourcePolicy) {
     }
     bySymbol.set(classification.symbol, classification);
   }
-  for (const target of phase8.targets) validateTargetClassification(target, bySymbol.get(target.symbol));
+  for (const target of phase8.targets) validateTargetClassification(target, bySymbol.get(target.symbol), options);
   const expectedCounts = Object.fromEntries(Object.values(SOURCE_CLASSES).map((name) => [
     name,
     sourcePolicy.targets.filter((classification) => classification.class === name).length,
@@ -2202,7 +2638,7 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
   if (target.compilationGroup) return compilationGroups.compile(phase8, target, output, compiler, assembler, objcopy, options);
   const enforceAcceptedContract = options.enforceAcceptedContract !== false;
   const acceptedAuxiliarySections = target.auxiliarySections || [];
-  const classification = validateTargetClassification(target, options.classification);
+  const classification = validateTargetClassification(target, options.classification, options);
   const generatedRoot = path.join(output, 'generated', 'c');
   const objectRoot = path.join(output, 'objects', 'c');
   ensureDir(generatedRoot);
@@ -2510,7 +2946,7 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
   if (target.compilationGroup) return compilationGroups.compileAsync(phase8, target, output, compiler, assembler, objcopy, options);
   const enforceAcceptedContract = options.enforceAcceptedContract !== false;
   const acceptedAuxiliarySections = target.auxiliarySections || [];
-  const classification = validateTargetClassification(target, options.classification);
+  const classification = validateTargetClassification(target, options.classification, options);
   const generatedRoot = path.join(output, 'generated', 'c');
   const objectRoot = path.join(output, 'objects', 'c');
   ensureDir(generatedRoot);
@@ -2536,10 +2972,12 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
     fail('KMC compiler input identity drift: ' + target.symbol);
   }
   await runAsync(compiler, [...phase8.config.compiler.compileFlags, '-o', compilerAssembly, sourceRelative], { cwd: output });
-  try {
-    verifyClassificationInputs(classification);
-  } catch (error) {
-    fail(error.message + ': ' + target.symbol);
+  if (!options.verifiedPass) {
+    try {
+      verifyClassificationInputs(classification);
+    } catch (error) {
+      fail(error.message + ': ' + target.symbol);
+    }
   }
 
   const compilerBytes = fs.readFileSync(compilerAssembly);
@@ -2772,8 +3210,11 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
       fail('ancillary-section removal changed auxiliary evidence: ' + target.symbol + ' ' + auxiliary.outputSection);
     }
   }
+  if (options.deferRecordsForTarget && !isProofWorkerEligible(target)) {
+    fail('deferred compile records requested for ineligible target: ' + target.symbol);
+  }
   return {
-    ...textContract.recordsForTarget(target, output),
+    ...(options.deferRecordsForTarget ? {} : textContract.recordsForTarget(target, output)),
     symbol: target.symbol,
     objectRelative: compilationGroups.objectPath(target),
     objectSha256: sha256File(objectFile),
@@ -2827,11 +3268,17 @@ async function compileTargetsParallel(phase8, output, compiler, assembler, objco
     }
     primaryJobs.push(target);
   }
-  const primaryResults = await mapConcurrent(primaryJobs, options.concurrency || defaultConcurrency(), (target) => (
-    compileTargetAsync(phase8, target, output, compiler, assembler, objcopy, {
+  const verifiedPass = createVerifiedInputPass();
+  const deferredTargets = [];
+  const primaryResults = await mapConcurrent(primaryJobs, options.concurrency || defaultConcurrency(), (target) => {
+    const deferRecordsForTarget = isProofWorkerEligible(target);
+    if (deferRecordsForTarget) deferredTargets.push(target);
+    return compileTargetAsync(phase8, target, output, compiler, assembler, objcopy, {
       classification: classificationBySymbol.get(target.symbol),
-    })
-  ));
+      verifiedPass,
+      deferRecordsForTarget,
+    });
+  });
   const compiled = new Map();
   for (let i = 0; i < primaryJobs.length; i += 1) {
     compiled.set(primaryJobs[i].symbol, primaryResults[i]);
@@ -2839,8 +3286,39 @@ async function compileTargetsParallel(phase8, output, compiler, assembler, objco
   for (const target of secondaryMembers) {
     compiled.set(target.symbol, compilationGroups.compile(phase8, target, output, compiler, assembler, objcopy, {
       classification: classificationBySymbol.get(target.symbol),
+      verifiedPass,
     }));
   }
+  if (deferredTargets.length > 0) {
+    const workerCount = defaultProofWorkerCount(deferredTargets.length, options);
+    let recordsBySymbol;
+    if (workerCount > 1 && (deferredTargets.length >= 8 || options.forceWorkers)) {
+      const shards = buildWorkerShards(deferredTargets.map(cloneWorkerTarget), workerCount, 'targets');
+      recordsBySymbol = await runProofWorkers(
+        'compile-records',
+        deferredTargets.map((target) => target.symbol),
+        shards,
+        { output: path.resolve(output) },
+        options,
+      );
+    } else {
+      recordsBySymbol = require('./current_workflow').withCanonicalRoot(output, () => {
+        const map = new Map();
+        for (const target of deferredTargets) {
+          map.set(target.symbol, { symbol: target.symbol, ...textContract.recordsForTarget(target, output) });
+        }
+        return map;
+      });
+    }
+    for (const target of deferredTargets) {
+      const compiledRecord = compiled.get(target.symbol);
+      const workerRecord = recordsBySymbol.get(target.symbol);
+      verifyDeferredCompileRecords(target, compiledRecord, workerRecord);
+      compiledRecord.textContract = workerRecord.textContract;
+      compiledRecord.objectEvidence = workerRecord.objectEvidence;
+    }
+  }
+  verifyRecordedInputsFresh(verifiedPass);
   // Preserve canonical phase8.targets iteration order in the returned Map.
   const ordered = new Map();
   for (const target of phase8.targets) ordered.set(target.symbol, compiled.get(target.symbol));
@@ -2858,7 +3336,7 @@ function fileIdentity(output, relative, label) {
 }
 
 let activeIndependentProof = null;
-function deriveSourceObjectProof(phase8, target, output, classification, linkedElf, canonicalBaserom, sharedLinkContext = null) {
+function deriveSourceObjectProof(phase8, target, output, classification, linkedElf, canonicalBaserom, sharedLinkContext = null, proofOptions = null) {
   const active = activeIndependentProof;
   if (active && active.phase8 === phase8 && active.target === target && path.resolve(output) === active.output
       && classification.digest === active.classificationDigest) {
@@ -2866,12 +3344,13 @@ function deriveSourceObjectProof(phase8, target, output, classification, linkedE
     // validator may request reconstruction again, but cannot supply its authority.
     return { proof: JSON.parse(active.bytes), proofBytes: Buffer.from(active.bytes) };
   }
-  return deriveSourceObjectProofUncached(phase8, target, output, classification, linkedElf, canonicalBaserom, sharedLinkContext);
+  const resolvedElf = linkedElf || parseElfFile(path.join(path.resolve(output), 'phase8.elf'));
+  return deriveSourceObjectProofUncached(phase8, target, output, classification, resolvedElf, canonicalBaserom, sharedLinkContext, proofOptions);
 }
-function deriveSourceObjectProofUncached(phase8, target, output, classification, linkedElf, canonicalBaserom, sharedLinkContext = null) {
+function deriveSourceObjectProofUncached(phase8, target, output, classification, linkedElf, canonicalBaserom, sharedLinkContext = null, proofOptions = null) {
   require('./active_targets').validateRetainedAuxiliaryComposition(target);
   if (sharedLinkContext && (sharedLinkContext.elf !== linkedElf || sharedLinkContext.canonicalBaserom !== canonicalBaserom)) fail('shared source proof link inputs differ');
-  validateTargetClassification(target, classification);
+  validateTargetClassification(target, classification, proofOptions || {});
   if (target.atomicText) atomic.registerClassification(target,classification);
   const compilerInputRelative = target.source;
   const compilerRelative = compilationGroups.assemblyPath(target);
@@ -3189,7 +3668,8 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
 
 function writeSourceObjectProofs(phase8, options) {
   const output = path.resolve(options.output);
-  const classificationBySymbol = validateTargetClassifications(phase8, options.sourcePolicy);
+  const verifiedPass = createVerifiedInputPass();
+  const classificationBySymbol = validateTargetClassifications(phase8, options.sourcePolicy, { verifiedPass });
   if (!(options.compiled instanceof Map) || options.compiled.size !== phase8.targets.length) {
     fail('compiled target census is missing before source-to-object proof generation');
   }
@@ -3197,6 +3677,7 @@ function writeSourceObjectProofs(phase8, options) {
   const canonicalBaserom = options.canonicalBaserom || loadCanonicalBaserom(phase8);
   const proofs = new Map();
   const nativeContext = options.linkContext || textContract.linkContext(output, canonicalBaserom, linkedElf);
+  const proofOptions = { verifiedPass };
   for (const target of phase8.targets.filter(value => value.nativeTextTail)) {
     textContract.recordsForTarget(target, output, nativeContext);
   }
@@ -3206,7 +3687,7 @@ function writeSourceObjectProofs(phase8, options) {
     if (!compiled || compiled.sourceClass !== classification.class || compiled.sourcePolicyDigest !== classification.digest) {
       fail('compiled target classification provenance drift: ' + target.symbol);
     }
-    const derived = deriveSourceObjectProof(phase8, target, output, classification, linkedElf, canonicalBaserom, nativeContext);
+    const derived = deriveSourceObjectProof(phase8, target, output, classification, linkedElf, canonicalBaserom, nativeContext, proofOptions);
     const proofRelative = 'generated/c/' + target.symbol + '.source-object-proof.json';
     const proofFile = resolveRelative(output, proofRelative, 'source-to-object proof');
     textContract.validateRecords(derived.proof, { textContract: compiled.textContract, objectEvidence: compiled.objectEvidence }, 'compile/proof equality');
@@ -3217,7 +3698,144 @@ function writeSourceObjectProofs(phase8, options) {
     compiled.sourceObjectProofBytes = record.bytes;
     compiled.sourceObjectProofSha256 = record.sha256;
   }
+  verifyRecordedInputsFresh(verifiedPass);
   if (!options.linkContext) textContract.finishLinkContext(nativeContext);
+  return proofs;
+}
+
+async function writeSourceObjectProofsAsync(phase8, options) {
+  const output = path.resolve(options.output);
+  const verifiedPass = createVerifiedInputPass();
+  const classificationBySymbol = validateTargetClassifications(phase8, options.sourcePolicy, { verifiedPass });
+  if (!(options.compiled instanceof Map) || options.compiled.size !== phase8.targets.length) {
+    fail('compiled target census is missing before source-to-object proof generation');
+  }
+  const linkedElf = options.linkedElf || parseElfFile(path.join(output, 'phase8.elf'));
+  const canonicalBaserom = options.canonicalBaserom || loadCanonicalBaserom(phase8);
+  const nativeContext = options.linkContext || textContract.linkContext(output, canonicalBaserom, linkedElf);
+  preparedLink.assertContext(nativeContext, output);
+  if (nativeContext.elf !== linkedElf || nativeContext.canonicalBaserom !== canonicalBaserom) {
+    fail('shared source proof link inputs differ');
+  }
+  const proofOptions = { verifiedPass };
+  const targetSnapshots = phase8.targets.map((target) => ({
+    target,
+    symbol: target.symbol,
+    source: target.source,
+    sourceSha256: target.sourceSha256,
+    textContractSha256: textContract.hash(textContract.resolveTextContract(target)),
+  }));
+  const eligibleItems = [];
+  const ineligibleTargets = [];
+  for (const { target } of targetSnapshots) {
+    const compiled = options.compiled.get(target.symbol);
+    const classification = classificationBySymbol.get(target.symbol);
+    if (!compiled || compiled.sourceClass !== classification.class || compiled.sourcePolicyDigest !== classification.digest) {
+      fail('compiled target classification provenance drift: ' + target.symbol);
+    }
+    if (isProofWorkerEligible(target)) {
+      eligibleItems.push({
+        target: cloneWorkerTarget(target),
+        classification,
+        compilationInputBytes: compilationInputBytes(classification),
+        compiled: { textContract: compiled.textContract, objectEvidence: compiled.objectEvidence },
+      });
+    } else {
+      ineligibleTargets.push(target);
+    }
+  }
+  const workerCount = defaultProofWorkerCount(eligibleItems.length, options);
+  const useWorkers = eligibleItems.length > 0 && workerCount > 1 && (eligibleItems.length >= 8 || options.forceWorkers);
+  const workerPromise = useWorkers
+    ? runProofWorkers(
+      'write-proofs',
+      eligibleItems.map((item) => item.target.symbol),
+      buildWorkerShards(eligibleItems, workerCount, 'items'),
+      {
+        output,
+        phase8Meta: { config: { compiler: phase8.config.compiler }, toolchain: { identity: phase8.toolchain.identity } },
+        baserom: canonicalBaserom,
+        expectedRomSha256: sha256Buffer(canonicalBaserom),
+        expectedElfSha256: nativeContext.elfSha256,
+        expectedMapSha256: nativeContext.mapSha256,
+      },
+      options,
+    )
+    : Promise.resolve(new Map());
+  workerPromise.catch(() => {});
+
+  const mainResults = new Map();
+  const mainTargets = useWorkers ? ineligibleTargets : phase8.targets;
+  const { withCanonicalRoot } = require('./current_workflow');
+  try {
+    withCanonicalRoot(output, () => {
+      for (const target of mainTargets) {
+        const compiled = options.compiled.get(target.symbol);
+        const classification = classificationBySymbol.get(target.symbol);
+        const derived = deriveSourceObjectProof(phase8, target, output, classification, linkedElf, canonicalBaserom, nativeContext, proofOptions);
+        const proofRelative = 'generated/c/' + target.symbol + '.source-object-proof.json';
+        const proofFile = resolveRelative(output, proofRelative, 'source-to-object proof');
+        textContract.validateRecords(derived.proof, { textContract: compiled.textContract, objectEvidence: compiled.objectEvidence }, 'compile/proof equality');
+        fs.writeFileSync(proofFile, derived.proofBytes);
+        mainResults.set(target.symbol, {
+          symbol: target.symbol,
+          record: { path: proofRelative, bytes: derived.proofBytes.length, sha256: sha256Buffer(derived.proofBytes) },
+          representation: {
+            textContract: derived.proof.textContract,
+            objectEvidence: derived.proof.objectEvidence,
+            linkEvidence: derived.proof.linkEvidence,
+          },
+        });
+      }
+    });
+  } catch (error) {
+    await workerPromise.catch(() => {});
+    throw error;
+  }
+
+  const workerResults = await workerPromise;
+  if (phase8.targets.length !== targetSnapshots.length) fail('source-to-object proof generation target census drift');
+  const proofs = new Map();
+  const representationsBySymbol = new Map();
+  for (let i = 0; i < targetSnapshots.length; i += 1) {
+    const snap = targetSnapshots[i];
+    const currentTarget = phase8.targets[i];
+    if (currentTarget !== snap.target || currentTarget.symbol !== snap.symbol
+        || currentTarget.source !== snap.source || currentTarget.sourceSha256 !== snap.sourceSha256
+        || textContract.hash(textContract.resolveTextContract(currentTarget)) !== snap.textContractSha256) {
+      fail('source-to-object proof generation target mutated during execution: ' + snap.symbol);
+    }
+    const inMain = mainResults.has(snap.symbol);
+    const inWorker = workerResults.has(snap.symbol);
+    if (inMain === inWorker) fail('source-to-object proof generation target census drift: ' + snap.symbol);
+    const entry = inMain ? mainResults.get(snap.symbol) : workerResults.get(snap.symbol);
+    if (textContract.hash(entry.representation.textContract) !== snap.textContractSha256) {
+      fail('source-to-object proof generation representation contract drift: ' + snap.symbol);
+    }
+    proofs.set(snap.symbol, entry.record);
+    representationsBySymbol.set(snap.symbol, {
+      target: snap.target,
+      source: snap.source,
+      sourceSha256: snap.sourceSha256,
+      textContractSha256: snap.textContractSha256,
+      representation: entry.representation,
+    });
+    const compiled = options.compiled.get(snap.symbol);
+    compiled.sourceObjectProofRelative = entry.record.path;
+    compiled.sourceObjectProofBytes = entry.record.bytes;
+    compiled.sourceObjectProofSha256 = entry.record.sha256;
+  }
+  verifyRecordedInputsFresh(verifiedPass);
+  if (options.linkContext) {
+    constructionRepresentations.set(proofs, {
+      phase8,
+      output,
+      linkContext: nativeContext,
+      bySymbol: representationsBySymbol,
+    });
+  } else {
+    textContract.finishLinkContext(nativeContext);
+  }
   return proofs;
 }
 
@@ -3357,7 +3975,8 @@ const verifiedOutputs = new WeakMap();
 function verifySourceObjectProofs(phase8, options) {
   const output = path.resolve(options.output);
   const sourcePolicy = options.sourcePolicy || classifyTargetSources(phase8.targets, { profile: options.profile });
-  const classificationBySymbol = validateTargetClassifications(phase8, sourcePolicy);
+  const verifiedPass = createVerifiedInputPass();
+  const classificationBySymbol = validateTargetClassifications(phase8, sourcePolicy, { verifiedPass });
   const linkedElf = options.linkedElf || parseElfFile(path.join(output, 'phase8.elf'));
   const canonicalBaserom = options.canonicalBaserom || loadCanonicalBaserom(phase8);
   const proofLinkContext = options.linkContext || textContract.linkContext(output, canonicalBaserom, linkedElf);
@@ -3375,7 +3994,7 @@ function verifySourceObjectProofs(phase8, options) {
   }
   for (const target of phase8.targets) {
     const classification = classificationBySymbol.get(target.symbol);
-    const derive = () => deriveSourceObjectProof(phase8, target, output, classification, linkedElf, canonicalBaserom, proofLinkContext);
+    const derive = () => deriveSourceObjectProof(phase8, target, output, classification, linkedElf, canonicalBaserom, proofLinkContext, { verifiedPass });
     const derived = options.profile ? options.profile.measure(targetStage('source-proof', target.symbol), derive) : derive();
     const representation = { textContract: derived.proof.textContract, objectEvidence: derived.proof.objectEvidence, linkEvidence: derived.proof.linkEvidence };
     textContract.validateRecords(layoutTargetBySymbol.get(target.symbol), representation, 'layout');
@@ -3413,6 +4032,166 @@ function verifySourceObjectProofs(phase8, options) {
       proof: { path: proofRelative, bytes: derived.proofBytes.length, sha256: sha256Buffer(derived.proofBytes) },
     });
   }
+  verifyRecordedInputsFresh(verifiedPass);
+  if (!options.linkContext) textContract.finishLinkContext(proofLinkContext);
+  const result = {
+    identity: phase8.toolchain.identity,
+    sourcePolicy: {
+      config: { path: normalizePath(path.relative(ROOT, POLICY_CONFIG_PATH)), sha256: sha256File(POLICY_CONFIG_PATH) },
+      preprocessor: sourcePolicy.preprocessor,
+      counts: sourcePolicy.counts,
+      bytes: sourcePolicy.bytes,
+    },
+    counts: {
+      proofTargets: records.length,
+      pureTargets: records.filter((record) => record.sourceClass === SOURCE_CLASSES.PURE_C).length,
+      hybridTargets: records.filter((record) => record.sourceClass === SOURCE_CLASSES.HYBRID_C).length,
+      compilerAssemblyRewrites: 0,
+      auxiliarySections: records.reduce((sum, record) => sum + record.auxiliarySections, 0),
+      loadRelevantRelocations: records.reduce((sum, record) => sum + record.loadRelevantRelocations, 0),
+      ancillaryRelocations: records.reduce((sum, record) => sum + record.ancillaryRelocations, 0),
+      retiredPdrRelocations: records.reduce((sum, record) => sum + record.retiredPdrRelocations, 0),
+    },
+    targets: records,
+  };
+  verifiedSourceProofs.set(result, { phase8, output, representations });
+  return result;
+}
+
+async function verifySourceObjectProofsAsync(phase8, options) {
+  const output = path.resolve(options.output);
+  const sourcePolicy = options.sourcePolicy || await classifyTargetSourcesAsync(phase8.targets, { profile: options.profile });
+  const verifiedPass = createVerifiedInputPass();
+  const classificationBySymbol = validateTargetClassifications(phase8, sourcePolicy, { verifiedPass });
+  const linkedElf = options.linkedElf || parseElfFile(path.join(output, 'phase8.elf'));
+  const canonicalBaserom = options.canonicalBaserom || loadCanonicalBaserom(phase8);
+  const proofLinkContext = options.linkContext || textContract.linkContext(output, canonicalBaserom, linkedElf);
+  preparedLink.assertContext(proofLinkContext, output);
+  if (proofLinkContext.elf !== linkedElf || proofLinkContext.canonicalBaserom !== canonicalBaserom) {
+    fail('shared source proof link inputs differ');
+  }
+  const { withCanonicalRoot, confinedArtifactContents } = require('./current_workflow');
+
+  const { layoutArtifact, manifestArtifact, layoutTargetBySymbol, memberBySymbol } = withCanonicalRoot(output, () => {
+    const layoutArt = confinedArtifactContents(output, 'layout.json', 'Phase 8 layout');
+    const manifestArt = confinedArtifactContents(output, 'objects/manifest.json', 'Phase 8 object manifest');
+    const layout = JSON.parse(layoutArt.contents.toString('utf8'));
+    const members = compilationGroups.manifestMembers(JSON.parse(manifestArt.contents.toString('utf8')).linkedObjects, phase8);
+    const layoutMap = new Map();
+    for (const record of layout.phase8MatchingCTargets || []) {
+      if (!layoutMap.has(record.symbol)) layoutMap.set(record.symbol, record);
+    }
+    const memberMap = new Map();
+    for (const record of members) {
+      if (record.ownerKind === 'matching-c-target' && !memberMap.has(record.targetSymbol)) memberMap.set(record.targetSymbol, record);
+    }
+    return { layoutArtifact: layoutArt, manifestArtifact: manifestArt, layoutTargetBySymbol: layoutMap, memberBySymbol: memberMap };
+  });
+
+  const eligibleItems = [];
+  const ineligibleTargets = [];
+  for (const target of phase8.targets) {
+    const classification = classificationBySymbol.get(target.symbol);
+    if (isProofWorkerEligible(target)) {
+      eligibleItems.push({
+        target: cloneWorkerTarget(target),
+        classification,
+        compilationInputBytes: compilationInputBytes(classification),
+      });
+    } else {
+      ineligibleTargets.push(target);
+    }
+  }
+  const workerCount = defaultProofWorkerCount(eligibleItems.length, options);
+  const useWorkers = eligibleItems.length > 0 && workerCount > 1 && (eligibleItems.length >= 8 || options.forceWorkers);
+  const workerPromise = useWorkers
+    ? runProofWorkers(
+      'verify-proofs',
+      eligibleItems.map((item) => item.target.symbol),
+      buildWorkerShards(eligibleItems, workerCount, 'items'),
+      {
+        output,
+        phase8Meta: { config: { compiler: phase8.config.compiler }, toolchain: { identity: phase8.toolchain.identity } },
+        baserom: canonicalBaserom,
+        expectedRomSha256: sha256Buffer(canonicalBaserom),
+        expectedElfSha256: proofLinkContext.elfSha256,
+        expectedMapSha256: proofLinkContext.mapSha256,
+        expectedLayoutSha256: layoutArtifact.sha256,
+        expectedManifestSha256: manifestArtifact.sha256,
+      },
+      options,
+    )
+    : Promise.resolve(new Map());
+  workerPromise.catch(() => {});
+
+  const mainResults = new Map();
+  const mainTargets = useWorkers ? ineligibleTargets : phase8.targets;
+  try {
+    withCanonicalRoot(output, () => {
+      for (const target of mainTargets) {
+        const classification = classificationBySymbol.get(target.symbol);
+        const derive = () => deriveSourceObjectProof(phase8, target, output, classification, linkedElf, canonicalBaserom, proofLinkContext, { verifiedPass });
+        const derived = options.profile ? options.profile.measure(targetStage('source-proof', target.symbol), derive) : derive();
+        const representation = { textContract: derived.proof.textContract, objectEvidence: derived.proof.objectEvidence, linkEvidence: derived.proof.linkEvidence };
+        textContract.validateRecords(layoutTargetBySymbol.get(target.symbol), representation, 'layout');
+        textContract.validateRecords(memberBySymbol.get(target.symbol),
+          { textContract: representation.textContract, objectEvidence: representation.objectEvidence }, 'manifest');
+        const representationDigest = {
+          representationSha256: textContract.representationDigest(representation),
+          objectRepresentationSha256: textContract.representationDigest(representation, false),
+        };
+        const proofRelative = 'generated/c/' + target.symbol + '.source-object-proof.json';
+        const proofFile = resolveRelative(output, proofRelative, 'source-to-object proof');
+        if (!fs.existsSync(proofFile)) fail('source-to-object proof is missing: ' + target.symbol);
+        const descriptor = { path: proofRelative, bytes: derived.proofBytes.length, sha256: sha256Buffer(derived.proofBytes) };
+        if (activeIndependentProof) fail('nested independent proof scope');
+        activeIndependentProof = { phase8, target, output, classificationDigest: classification.digest, bytes: Buffer.from(derived.proofBytes) };
+        try {
+          textContract.withSourceObjectProof(output, target, { ...derived.proof.target, proof: descriptor }, (proof, bytes) => {
+            validateSourceObjectProofBytes(bytes, derived.proofBytes);
+            textContract.validateRecords(proof, representation, 'derived proof');
+          });
+        } finally { activeIndependentProof = null; }
+        mainResults.set(target.symbol, {
+          symbol: target.symbol,
+          representation: representationDigest,
+          record: {
+            symbol: target.symbol,
+            sourceClass: classification.class,
+            sourcePolicyDigest: classification.digest,
+            compilationInput: classification.compilationInput,
+            dependencies: classification.dependencies,
+            compilerAssemblyRewritten: false,
+            auxiliarySections: derived.proof.finalObject.auxiliarySections.length,
+            loadRelevantRelocations: derived.proof.finalObject.loadRelevantRelocationsNormalized.length
+              + derived.proof.finalObject.auxiliarySections.reduce((sum, auxiliary) => (
+                sum + auxiliary.loadRelevantRelocationsNormalized.length
+              ), 0),
+            relocationContractSource: target.relocationContractSource,
+            ancillaryRelocations: derived.proof.finalObject.ancillaryDiscardedRelocations.length,
+            retiredPdrRelocations: target.legacyAncillaryRelocations.length,
+            proof: descriptor,
+          },
+        });
+      }
+    });
+  } catch (error) {
+    await workerPromise.catch(() => {});
+    throw error;
+  }
+
+  const workerResults = await workerPromise;
+  const records = [];
+  const representations = new Map();
+  for (const target of phase8.targets) {
+    const inMain = mainResults.has(target.symbol);
+    const inWorker = workerResults.has(target.symbol);
+    if (inMain === inWorker) fail('verified source-to-object proof target census drift: ' + target.symbol);
+    const entry = inMain ? mainResults.get(target.symbol) : workerResults.get(target.symbol);
+    representations.set(target.symbol, entry.representation);
+    records.push(entry.record);
+  }
+  verifyRecordedInputsFresh(verifiedPass);
   if (!options.linkContext) textContract.finishLinkContext(proofLinkContext);
   const result = {
     identity: phase8.toolchain.identity,
@@ -3594,9 +4373,30 @@ function writeLayout(phase8, phase7, output, replacements, options = {}) {
     }
     return;
   }
+  let constructionHandoff = null;
+  if (options.constructionProofs !== undefined) {
+    constructionHandoff = constructionRepresentations.get(options.constructionProofs);
+    if (!constructionHandoff || constructionHandoff.phase8 !== phase8
+        || constructionHandoff.output !== path.resolve(output)
+        || constructionHandoff.linkContext !== textLinkContext
+        || constructionHandoff.bySymbol.size !== phase8.targets.length) {
+      fail('construction representation handoff is foreign or inactive');
+    }
+  }
   const representations = new Map();
   for (const target of phase8.targets) {
-    const representation = textContract.recordsForTarget(target, output, textLinkContext);
+    let representation;
+    if (constructionHandoff) {
+      const bound = constructionHandoff.bySymbol.get(target.symbol);
+      if (!bound || bound.target !== target || bound.source !== target.source
+          || bound.sourceSha256 !== target.sourceSha256
+          || bound.textContractSha256 !== textContract.hash(textContract.resolveTextContract(target))) {
+        fail('construction representation target binding drift: ' + target.symbol);
+      }
+      representation = bound.representation;
+    } else {
+      representation = textContract.recordsForTarget(target, output, textLinkContext);
+    }
     if (options.compiledBySymbol) {
       textContract.validateRecords(options.compiledBySymbol.get(target.symbol), {
         textContract: representation.textContract, objectEvidence: representation.objectEvidence,
@@ -4801,10 +5601,34 @@ function verifyPhase8Output(phase8, options) {
 }
 async function verifyPhase8OutputAsync(phase8, options) {
   return textContract.withEvidenceProfile(options.profile, () => compilationGroups.withProducerEvidence(async () => {
-    const sourcePolicy = options.sourcePolicy || await measureAsync(options.profile, 'verify-classification', () => (
-      classifyTargetSourcesAsync(phase8.targets, { profile: options.profile })
+    const sourcePolicyPromise = options.sourcePolicy
+      ? Promise.resolve(options.sourcePolicy)
+      : measureAsync(options.profile, 'verify-classification', () => (
+        classifyTargetSourcesAsync(phase8.targets, { profile: options.profile })
+      ));
+    sourcePolicyPromise.catch(() => {});
+    let prelude;
+    try {
+      prelude = prepareVerifyPhase8Prelude(phase8, options);
+    } catch (error) {
+      await sourcePolicyPromise.catch(() => {});
+      throw error;
+    }
+    const sourcePolicy = await sourcePolicyPromise;
+    const sourceObjectEvidence = await measureAsync(options.profile, 'verify-source-object-proofs', () => verifySourceObjectProofsAsync(phase8, {
+      output: prelude.output,
+      linkedElf: prelude.elf,
+      canonicalBaserom: prelude.canonicalBaserom,
+      linkContext: prelude.textLinkContext,
+      profile: options.profile,
+      sourcePolicy,
+      workerCount: options.workerCount,
+      forceWorkers: options.forceWorkers,
+      reverseShardOrder: options.reverseShardOrder,
+    }));
+    return require('./current_workflow').withCanonicalRoot(prelude.output, () => (
+      finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence)
     ));
-    return verifyPhase8OutputProfiled(phase8, { ...options, sourcePolicy });
   }));
 }
 // Bind the actual linked file payload to the extracted image. Hashing an image
@@ -4833,7 +5657,33 @@ function verifyElfRomBinding(model, elf, rom) {
   if (end !== rom.length) fail('ELF/ROM coverage is incomplete');
   return { schemaVersion: 1, status: 'pass', bytes: end, slices: slices.length };
 }
-function verifyPhase8OutputProfiled(phase8, options) {
+function createChunkElfCache() {
+  const entries = new Map();
+  return {
+    entries,
+    parse(filePath) {
+      const fullPath = path.resolve(filePath);
+      const cached = entries.get(fullPath);
+      if (cached) return cached.elf;
+      const buffer = fs.readFileSync(fullPath);
+      const sha256 = sha256Buffer(buffer);
+      const elf = parseElf32BigEndian(buffer);
+      entries.set(fullPath, { fullPath, elf, bytes: buffer.length, sha256 });
+      return elf;
+    },
+    verifyFresh() {
+      for (const entry of entries.values()) {
+        const current = fs.readFileSync(entry.fullPath);
+        if (current.length !== entry.bytes || sha256Buffer(current) !== entry.sha256) {
+          fail('cached chunk ELF changed during verification: ' + entry.fullPath);
+        }
+      }
+      return entries.size;
+    },
+  };
+}
+
+function prepareVerifyPhase8Prelude(phase8, options) {
   const measure = options.profile ? options.profile.measure : (_name, callback) => callback();
   const output = path.resolve(options.output);
   const files = {
@@ -4859,8 +5709,29 @@ function verifyPhase8OutputProfiled(phase8, options) {
   if (!romBytes.equals(canonicalBaserom)) fail('complete ROM bytes differ from canonical baserom');
   const elfRomBinding = measure('verify-elf-rom-binding', () => verifyElfRomBinding(outputModel, elf, romBytes));
   const romResult = measure('verify-rom', () => verifyRom(phase8.model, romBytes));
-  const sourceObjectEvidence = measure('verify-source-object-proofs', () => verifySourceObjectProofs(phase8,
-    { output, linkedElf: elf, canonicalBaserom, linkContext: textLinkContext, profile: options.profile, sourcePolicy: options.sourcePolicy }));
+  return { output, files, canonicalBaserom, textLinkContext, elf, outputModel, elfResult, mapText, mapResult, elfRomBinding, romResult };
+}
+
+function verifyPhase8OutputProfiled(phase8, options) {
+  return require('./current_workflow').withCanonicalRoot(path.resolve(options.output), () => {
+    const prelude = prepareVerifyPhase8Prelude(phase8, options);
+    const measure = options.profile ? options.profile.measure : (_name, callback) => callback();
+    const sourceObjectEvidence = measure('verify-source-object-proofs', () => verifySourceObjectProofs(phase8, {
+      output: prelude.output,
+      linkedElf: prelude.elf,
+      canonicalBaserom: prelude.canonicalBaserom,
+      linkContext: prelude.textLinkContext,
+      profile: options.profile,
+      sourcePolicy: options.sourcePolicy,
+    }));
+    return finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence);
+  });
+}
+
+function finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence) {
+  const { output, files, canonicalBaserom, textLinkContext, elf, outputModel, elfResult, mapText, mapResult, elfRomBinding, romResult } = prelude;
+  const chunkElfCache = createChunkElfCache();
+  const measure = options.profile ? options.profile.measure : (_name, callback) => callback();
   const replacements = options.replacements || new Map([...targetsByChunk(phase8).entries()].map(([chunkIndex, chunkTargets]) => [chunkIndex, {
     linkedChunkRelative: 'objects/assembly/chunk_' + String(chunkIndex).padStart(3, '0') + '.o',
     fallbackRelative: 'comparison/original/chunk_' + String(chunkIndex).padStart(3, '0') + '.o',
@@ -4987,13 +5858,13 @@ function verifyPhase8OutputProfiled(phase8, options) {
       if (cSections.length !== 1 || cSections[0].size !== (target.atomicText ? target.bytes : owner.bytes)) {
         fail('recorded C object target section shape drift: ' + target.symbol + ' ' + owner.sectionName);
       }
-      const fallbackElf = parseElfFile(record.fallbackObject);
+      const fallbackElf = chunkElfCache.parse(record.fallbackObject);
       const fallbackSections = fallbackElf.sections.filter((section) => section.name === owner.sectionName);
       if (fallbackSections.length !== 1 || fallbackSections[0].size !== owner.bytes
           || !Buffer.from(elfSectionBytes(fallbackElf, fallbackSections[0])).equals(rawComparison.owners[ownerIndex].linkedBytes)) {
         fail('original assembly comparison bytes drift: ' + target.symbol + ' ' + owner.sectionName);
       }
-      const prunedElf = parseElfFile(record.prunedObject);
+      const prunedElf = chunkElfCache.parse(record.prunedObject);
       if (prunedElf.sections.some((section) => section.name === owner.sectionName)
           || ((!edgePadding(target) || target.symbol === owner.symbol || Boolean(physicalInterface(target))) && prunedElf.symbols.some((symbol) => symbol.name === owner.symbol))) {
         fail('original assembly fallback remains a linked target owner: ' + target.symbol + ' ' + owner.sectionName);
@@ -5021,8 +5892,8 @@ function verifyPhase8OutputProfiled(phase8, options) {
     const retainedAssemblyResults = targetRetainedAssemblySlices(target).map((retained) => {
       const replacement = replacements.get(retained.chunkIndex);
       if (!replacement) fail('retained assembly slice replacement is missing: ' + target.symbol + ' ' + retained.sectionName);
-      const fallbackElf = parseElfFile(path.join(output, replacement.fallbackRelative));
-      const prunedElf = parseElfFile(path.join(output, replacement.linkedChunkRelative));
+      const fallbackElf = chunkElfCache.parse(path.join(output, replacement.fallbackRelative));
+      const prunedElf = chunkElfCache.parse(path.join(output, replacement.linkedChunkRelative));
       const fallbackSections = fallbackElf.sections.filter((section) => section.name === retained.sectionName);
       const prunedSections = prunedElf.sections.filter((section) => section.name === retained.sectionName);
       const linkedSections = elf.sections.filter((section) => section.name === retained.sectionName);
@@ -5077,8 +5948,8 @@ function verifyPhase8OutputProfiled(phase8, options) {
     for (const auxiliary of target.auxiliarySections) {
       const auxiliaryReplacement = replacements.get(auxiliary.ownerChunkIndex);
       if (!auxiliaryReplacement) fail('auxiliary replacement chunk is missing: ' + target.symbol + ' ' + auxiliary.outputSection);
-      const fallbackElf = parseElfFile(path.join(output, auxiliaryReplacement.fallbackRelative));
-      const prunedElf = parseElfFile(path.join(
+      const fallbackElf = chunkElfCache.parse(path.join(output, auxiliaryReplacement.fallbackRelative));
+      const prunedElf = chunkElfCache.parse(path.join(
         output,
         'objects',
         'assembly',
@@ -5275,7 +6146,7 @@ function verifyPhase8OutputProfiled(phase8, options) {
       mapContribution: mapOwner.contribution,
       owners: ownerResults,
       retainedAssemblySlices: retainedAssemblyResults,
-      ...(edgePadding(target) ? { physicalOwnerEvidence: verifyEdgePhysicalOwner(target, parseElfFile(ownerFiles[0].fallbackObject), parseElfFile(ownerFiles[0].prunedObject), cElf, elf, canonicalBaserom, edgeInterfaceSymbols(phase8)) } : {}),
+      ...(edgePadding(target) ? { physicalOwnerEvidence: verifyEdgePhysicalOwner(target, chunkElfCache.parse(ownerFiles[0].fallbackObject), chunkElfCache.parse(ownerFiles[0].prunedObject), cElf, elf, canonicalBaserom, edgeInterfaceSymbols(phase8)) } : {}),
       relocations,
       auxiliarySections: auxiliaryResults,
       sourceObjectEvidence: sourceObjectTarget,
@@ -5344,6 +6215,7 @@ function verifyPhase8OutputProfiled(phase8, options) {
       ? { status: 'not-run', reason: 'raw-exact-with-elf-rom-binding' }
       : { status: 'pass', targets: asmDiffer },
   };
+  chunkElfCache.verifyFresh();
   measure('verify-linked-view-final-identity', () => textContract.finishLinkContext(textLinkContext));
   verifiedOutputs.set(verification, { output, proofScope });
   return verification;
@@ -5415,13 +6287,22 @@ function validateRecordedPhase8BuildProfiled(phase8, options) {
   if (!sameJson(recordedDependencies, [...expectedDependencies.values()].sort((left, right) => left.path.localeCompare(right.path)))) {
     fail('recorded Phase 8 preprocessing dependency census drift');
   }
+  const targetCount = phase8.targets.length;
+  const recordedSourcesByPath = new Map();
+  for (const record of recordedSources) {
+    if (record && !recordedSourcesByPath.has(record.path)) recordedSourcesByPath.set(record.path, record);
+  }
+  const reportVerification = construction ? verification : buildReport.verification;
+  const buildIndexes = textContract.createBuildRecordIndexes(buildReport, targetCount, reportVerification);
+  const verifiedIndex = textContract.createReportIndex(verification.targets, targetCount);
+  require('./current_workflow').withCanonicalRoot(output, () => {
   for (const target of phase8.targets) {
-    const source = recordedSources.find((record) => record.path === target.source);
-    const { replacement, verified: embeddedVerified } = textContract.buildTargetRecords(buildReport, target, phase8.targets.length,
-      construction ? verification : buildReport.verification);
+    const source = recordedSourcesByPath.get(target.source);
+    const { replacement, verified: embeddedVerified } = textContract.buildTargetRecords(buildReport, target, targetCount,
+      reportVerification, buildIndexes);
     const representation = independent.proofScope.representations.get(target.symbol);
     if (embeddedVerified.representationSha256 !== representation.representationSha256) fail('recorded independent representation digest drift');
-    const verifiedTarget = textContract.uniqueReportTarget(verification.targets, target.symbol, phase8.targets.length);
+    const verifiedTarget = textContract.uniqueReportTarget(verification.targets, target.symbol, targetCount, verifiedIndex);
     if (verifiedTarget.representationSha256 !== representation.representationSha256) fail('current independent representation digest drift');
     textContract.withSourceObjectProof(output, target, verifiedTarget.sourceObjectEvidence, proof => {
       for (const [pathField, hashField, artifact] of [
@@ -5614,6 +6495,9 @@ function validateRecordedPhase8BuildProfiled(phase8, options) {
       }
     }
   }
+  textContract.verifyBuildRecordIndexes(buildIndexes);
+  textContract.verifyReportIndex(verifiedIndex);
+  });
   for (const name of ['elf', 'map', 'rom', 'layout', 'elfReport', 'objectManifest']) {
     const outputs = construction ? buildReport.outputs : buildReport.verification.outputs;
     if (!outputs[name] || outputs[name].sha256 !== verification.outputs[name].sha256
@@ -5657,7 +6541,13 @@ module.exports = {
   compileTargetAsync,
   compileTargetsParallel,
   copyPhase7Objects,
+  copyPhase7ObjectsAsync,
+  createChunkElfCache,
+  deriveSourceObjectProof,
   fail,
+  isProofWorkerEligible,
+  resolveRelative,
+  verifyDeferredCompileRecords,
   linkPhase8,
   legalizeCop1BinaryAssembly,
   loadCanonicalBaserom,
@@ -5693,6 +6583,7 @@ module.exports = {
   primaryCompilerFunctionBytes,
   verifyCompiler,
   verifySourceObjectProofs,
+  verifySourceObjectProofsAsync,
   verifyObjectManifest,
   verifyPhase7Input,
   verifyPhase8Output,
@@ -5706,6 +6597,7 @@ module.exports = {
   verifyRecordedSharedAuxiliaryScript,
   writeJson,
   writeSourceObjectProofs,
+  writeSourceObjectProofsAsync,
   writeLayout,
   writeObjectManifest,
 };

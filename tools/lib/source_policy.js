@@ -532,6 +532,58 @@ function safeTemporaryDirectory(prefix) {
   return directory;
 }
 
+const scratchPoolContexts = new WeakMap();
+
+function assertScratchPoolDirIdentity(state) {
+  const resolvedDir = path.resolve(state.dir);
+  if (path.dirname(resolvedDir).toLowerCase() !== path.resolve(os.tmpdir()).toLowerCase()) {
+    throw new Error('source-policy temporary cleanup target escaped the system temporary root');
+  }
+  const dirStat = fs.lstatSync(resolvedDir, { bigint: true });
+  if (!dirStat.isDirectory() || dirStat.isSymbolicLink()
+      || dirStat.dev !== state.dev || dirStat.ino !== state.ino) {
+    throw new Error('source-policy scratch pool directory identity drift');
+  }
+  return resolvedDir;
+}
+
+function createScratchPool(options = {}) {
+  const dir = profileMeasure(options, 'source-policy.workspace-create', () => (
+    safeTemporaryDirectory(`ob64-source-policy-pass-${process.pid}-`)
+  ));
+  const dirStat = fs.lstatSync(dir, { bigint: true });
+  if (!dirStat.isDirectory() || dirStat.isSymbolicLink()) {
+    throw new Error('source-policy scratch pool directory is not a regular directory');
+  }
+  const pool = Object.freeze({});
+  scratchPoolContexts.set(pool, { dir, dev: dirStat.dev, ino: dirStat.ino, files: new Set() });
+  return pool;
+}
+
+function cleanupScratchPool(pool, options = {}) {
+  const state = scratchPoolContexts.get(pool);
+  if (!state) throw new Error('source-policy scratch pool handle is malformed');
+  scratchPoolContexts.delete(pool);
+  profileMeasure(options, 'source-policy.workspace-cleanup', () => {
+    const resolvedDir = assertScratchPoolDirIdentity(state);
+    for (const file of state.files) {
+      assertScratchPoolDirIdentity(state);
+      try {
+        const fileStat = fs.lstatSync(file);
+        if (fileStat.isSymbolicLink() || !fileStat.isFile()) {
+          throw new Error(`source-policy scratch depfile is not a regular file: ${file}`);
+        }
+        fs.unlinkSync(file);
+      } catch (error) {
+        if (error && error.code === 'ENOENT') continue;
+        throw error;
+      }
+    }
+    assertScratchPoolDirIdentity(state);
+    fs.rmdirSync(resolvedDir);
+  });
+}
+
 function preparePreprocessRequest(sourceFile, preprocessor, extraIncludeDirectories = [], options = {}) {
   const inputs = inputSet.context(preprocessor);
   let source;
@@ -567,10 +619,33 @@ function preparePreprocessRequest(sourceFile, preprocessor, extraIncludeDirector
     inputSet.rethrow(error, inputs);
     return { ok: false, error: error.message, args: [] };
   }
-  const scratch = profileMeasure(options, 'source-policy.workspace-create', () => (
-    safeTemporaryDirectory('ob64-source-policy-')
-  ));
-  const dependencyFile = path.join(scratch, 'dependencies.d');
+  let scratch = null;
+  let ownedScratch = true;
+  let scratchPoolState = null;
+  let dependencyFile;
+  if (options.scratchPool !== undefined) {
+    const poolState = scratchPoolContexts.get(options.scratchPool);
+    if (!poolState) {
+      throw new Error('source-policy scratch pool handle is foreign or inactive');
+    }
+    assertScratchPoolDirIdentity(poolState);
+    const tag = String(options.scratchTag || '');
+    if (!/^[A-Za-z0-9_-]+$/.test(tag)) {
+      throw new Error('source-policy shared scratch tag is malformed');
+    }
+    ownedScratch = false;
+    scratchPoolState = poolState;
+    dependencyFile = path.join(poolState.dir, `dep-${tag}.d`);
+    if (poolState.files.has(dependencyFile) || fs.existsSync(dependencyFile)) {
+      throw new Error(`source-policy dependency file already exists: ${dependencyFile}`);
+    }
+    poolState.files.add(dependencyFile);
+  } else {
+    scratch = profileMeasure(options, 'source-policy.workspace-create', () => (
+      safeTemporaryDirectory('ob64-source-policy-')
+    ));
+    dependencyFile = path.join(scratch, 'dependencies.d');
+  }
   const args = [
     ...preprocessor.flags,
     '-MD', '-MF', dependencyFile,
@@ -578,11 +653,12 @@ function preparePreprocessRequest(sourceFile, preprocessor, extraIncludeDirector
     ...normalizedIncludeDirectories.flatMap((item) => ['-I', item]),
     inputs ? source.file : source.identity.path,
   ];
-  return { ok: true, inputs, source, scratch, dependencyFile, args };
+  return { ok: true, inputs, source, scratch, ownedScratch, scratchPoolState, dependencyFile, args };
 }
 
 function finalizePreprocessResult(result, prep, preprocessor, options = {}) {
-  const { inputs, source, dependencyFile, args } = prep;
+  const { inputs, source, scratchPoolState, dependencyFile, args } = prep;
+  if (scratchPoolState) assertScratchPoolDirIdentity(scratchPoolState);
   if (result.status !== 0 || result.error || !fs.existsSync(dependencyFile)) {
     return {
       ok: false,
@@ -597,9 +673,14 @@ function finalizePreprocessResult(result, prep, preprocessor, options = {}) {
     Buffer.from(result.stdout || Buffer.alloc(0))
   ));
   if (bytes.length === 0) return { ok: false, error: 'preprocessor produced an empty compilation input', args };
-  const dependencyPaths = profileMeasure(options, 'source-policy.depfile-parse', () => (
-    parseDependencyFile(fs.readFileSync(dependencyFile, 'utf8'), preprocessor.dependencyTarget)
-  ));
+  const dependencyPaths = profileMeasure(options, 'source-policy.depfile-parse', () => {
+    if (scratchPoolState) assertScratchPoolDirIdentity(scratchPoolState);
+    const depStat = fs.lstatSync(dependencyFile);
+    if (!depStat.isFile() || depStat.isSymbolicLink()) {
+      throw new Error(`source-policy dependency file is not a regular file: ${dependencyFile}`);
+    }
+    return parseDependencyFile(fs.readFileSync(dependencyFile, 'utf8'), preprocessor.dependencyTarget);
+  });
   const dependencies = profileMeasure(options, 'source-policy.dependency-authentication', () => (
     dependencyIdentities(dependencyPaths, source.file, inputs)
   ));
@@ -646,7 +727,7 @@ function preprocessSource(sourceFile, preprocessor, extraIncludeDirectories = []
     inputSet.rethrow(error, prep.inputs);
     return { ok: false, error: error.message, args: prep.args };
   } finally {
-    cleanupPreprocessScratch(prep.scratch, options);
+    if (prep.ownedScratch && prep.scratch) cleanupPreprocessScratch(prep.scratch, options);
   }
 }
 
@@ -665,7 +746,7 @@ async function preprocessSourceAsync(sourceFile, preprocessor, extraIncludeDirec
     inputSet.rethrow(error, prep.inputs);
     return { ok: false, error: error.message, args: prep.args };
   } finally {
-    cleanupPreprocessScratch(prep.scratch, options);
+    if (prep.ownedScratch && prep.scratch) cleanupPreprocessScratch(prep.scratch, options);
   }
 }
 
@@ -690,17 +771,54 @@ function compilationInputBytes(classification) {
   return Buffer.from(bytes);
 }
 
-function verifyRecordedInput(record, label, inputs) {
+const verifiedPassContexts = new WeakMap();
+
+function createVerifiedInputPass(inputs = undefined) {
+  const pass = Object.freeze({});
+  verifiedPassContexts.set(pass, { inputs, files: new Map() });
+  return pass;
+}
+
+function verifyRecordedInput(record, label, inputs, verifiedPass = null) {
   if (!record || typeof record.path !== 'string' || !Number.isInteger(record.bytes) || record.bytes < 0
       || typeof record.sha256 !== 'string' || !SHA256.test(record.sha256)) {
     throw new Error(`${label} identity is malformed`);
   }
   const file = path.join(ROOT, ...record.path.split('/'));
+  if (verifiedPass) {
+    const passState = verifiedPassContexts.get(verifiedPass);
+    if (!passState || passState.inputs !== inputs) {
+      throw new Error(`${label} verified-input pass context drift: ${record.path}`);
+    }
+    const key = record.path.toLowerCase();
+    const cached = passState.files.get(key);
+    if (cached) {
+      if (cached.path !== record.path || cached.bytes !== record.bytes || cached.sha256 !== record.sha256) {
+        throw new Error(`${label} identity drift: ${record.path}`);
+      }
+      return { path: cached.path, bytes: cached.bytes, sha256: cached.sha256 };
+    }
+    const actual = inputs ? { path: record.path, ...inputSet.identity(inputs.source(file)) } : regularRepositoryFile(file, label).identity;
+    if (actual.path !== record.path || actual.bytes !== record.bytes || actual.sha256 !== record.sha256) {
+      throw new Error(`${label} identity drift: ${record.path}`);
+    }
+    passState.files.set(key, { path: actual.path, bytes: actual.bytes, sha256: actual.sha256, label });
+    return actual;
+  }
   const actual = inputs ? { path: record.path, ...inputSet.identity(inputs.source(file)) } : regularRepositoryFile(file, label).identity;
   if (actual.path !== record.path || actual.bytes !== record.bytes || actual.sha256 !== record.sha256) {
     throw new Error(`${label} identity drift: ${record.path}`);
   }
   return actual;
+}
+
+function verifyRecordedInputsFresh(verifiedPass) {
+  const passState = verifiedPassContexts.get(verifiedPass);
+  if (!passState) throw new Error('verified-input pass is malformed');
+  for (const record of passState.files.values()) {
+    verifyRecordedInput(record, record.label || 'source dependency', passState.inputs, null);
+  }
+  return passState.files.size;
 }
 
 function verifyClassificationInputs(classification, options = {}) {
@@ -714,17 +832,19 @@ function verifyClassificationInputs(classification, options = {}) {
       || !SHA256.test(classification.compilationInput.sha256)) {
     throw new Error('source-policy classification input contract is malformed');
   }
+  const inputs = options.inputs || inputSet.context(classification);
+  const verifiedPass = options.verifiedPass || null;
   verifyRecordedInput({
     path: classification.source,
     bytes: classification.sourceBytes,
     sha256: classification.sourceSha256,
-  }, 'authored source', options.inputs || inputSet.context(classification));
+  }, 'authored source', inputs, verifiedPass);
   const seen = new Set([classification.source.toLowerCase()]);
   for (const dependency of classification.dependencies) {
     if (seen.has(String(dependency && dependency.path).toLowerCase())) {
       throw new Error('source-policy dependency identity is duplicated');
     }
-    verifyRecordedInput(dependency, 'source dependency', options.inputs || inputSet.context(classification));
+    verifyRecordedInput(dependency, 'source dependency', inputs, verifiedPass);
     seen.add(dependency.path.toLowerCase());
   }
   if (options.requireBytes !== false) compilationInputBytes(classification);
@@ -901,11 +1021,15 @@ function classifySource(source, options = {}) {
 async function classifySourceAsync(source, options = {}) {
   const prep = prepareClassifySource(source, options);
   if (prep.done) return prep.result;
+  const preprocessOptions = {
+    profile: options.profile,
+    ...(options.scratchPool !== undefined ? { scratchPool: options.scratchPool, scratchTag: options.scratchTag } : {}),
+  };
   const preprocessed = options.preprocessAsync
-    ? await options.preprocessAsync(prep.sourceFile, prep.preprocessor, options.includeDirectories || [], { profile: options.profile })
+    ? await options.preprocessAsync(prep.sourceFile, prep.preprocessor, options.includeDirectories || [], preprocessOptions)
     : options.preprocess
-      ? await options.preprocess(prep.sourceFile, prep.preprocessor, options.includeDirectories || [], { profile: options.profile })
-      : await preprocessSourceAsync(prep.sourceFile, prep.preprocessor, options.includeDirectories || [], { profile: options.profile });
+      ? await options.preprocess(prep.sourceFile, prep.preprocessor, options.includeDirectories || [], preprocessOptions)
+      : await preprocessSourceAsync(prep.sourceFile, prep.preprocessor, options.includeDirectories || [], preprocessOptions);
   return finalizeClassifySource(prep, preprocessed, options);
 }
 
@@ -1018,12 +1142,21 @@ async function classifyTargetSourcesAsync(targets, options = {}) {
   ));
   const { uniqueJobs, targetMeta } = planTargetClassifications(targets);
   const concurrency = (options.preprocess && !options.preprocessAsync) ? 1 : (options.concurrency || defaultConcurrency());
-  const classifications = await mapConcurrent(uniqueJobs, concurrency, (job) => classifySourceAsync(job.source, {
-    preprocessor,
-    profile: options.profile,
-    preprocess: options.preprocess,
-    preprocessAsync: options.preprocessAsync,
-  }));
+  const useScratchPool = !options.preprocess && !options.preprocessAsync;
+  const scratchPool = useScratchPool ? createScratchPool(options) : null;
+  let classifications;
+  try {
+    classifications = await mapConcurrent(uniqueJobs, concurrency, (job, index) => classifySourceAsync(job.source, {
+      preprocessor,
+      profile: options.profile,
+      preprocess: options.preprocess,
+      preprocessAsync: options.preprocessAsync,
+      ...(scratchPool ? { scratchPool, scratchTag: String(index) } : {}),
+    }));
+  } finally {
+    // mapConcurrent awaits all in-flight worker promises before settling.
+    if (scratchPool) cleanupScratchPool(scratchPool, options);
+  }
   return finalizeTargetPolicy(targetMeta, classifications, preprocessor, options);
 }
 
@@ -1134,11 +1267,15 @@ module.exports = {
   POLICY_CONFIG_PATH,
   ROOT,
   SOURCE_CLASSES,
+  attachCompilationInput,
   classifySource,
   classifySourceAsync,
   classifyTargetSources,
   classifyTargetSourcesAsync,
   compilationInputBytes,
+  createScratchPool,
+  cleanupScratchPool,
+  createVerifiedInputPass,
   dependencyIdentities,
   includeDirectoryInventory,
   loadPolicyConfig,
@@ -1153,5 +1290,6 @@ module.exports = {
   sha256File,
   tokenizeC,
   verifyClassificationInputs,
+  verifyRecordedInputsFresh,
   writePreparedClassificationBundle,
 };

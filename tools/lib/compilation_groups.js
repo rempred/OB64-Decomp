@@ -26,12 +26,12 @@ const interiorContexts = new Map();
 let producerEvidenceScope = null;
 function withProducerEvidence(callback) {
   if (producerEvidenceScope) return callback();
-  const scope = { authenticated: new Map(), producer: null };
+  const scope = { authenticated: new Map(), producers: new Map() };
   producerEvidenceScope = scope;
   function closeScope() {
-    finishProducer(scope.producer);
-    // Bypass the memo for the closing authentication sweep.
+    // Clear the active scope first so a failing closing sweep can never poison the next invocation.
     producerEvidenceScope = null;
+    for (const producer of scope.producers.values()) finishProducer(producer);
     for (const { identity, group, authenticate } of scope.authenticated.values()) {
       if (hash(group) !== identity) fail('group mutated during evidence scope');
       authenticate(group);
@@ -545,9 +545,8 @@ function evidence(target, root, files = null) {
     ...(readonlyProducer(group) ? { textProjectedObject: artifact('textProjectedObject', objectPath(target, '.text-projected.o')) } : {}) };
   const read = role => fs.readFileSync(files ? files[role] : path.join(root, artifacts[role].path));
   const producerKey = hash({ group, artifacts, root: root ? path.resolve(root) : null, files });
-  let shared = producerEvidenceScope?.producer;
-  if (!shared || shared.key !== producerKey) {
-    if (producerEvidenceScope) finishProducer(shared);
+  let shared = producerEvidenceScope?.producers.get(producerKey);
+  if (!shared) {
   const compiler = read('compilerAssembly');
   if (!compiler.equals(read('assemblerInput'))) fail('compiler assembly was rewritten');
   if (readonlyProducer(group)) auxiliary.groupGrammar(compiler, group, require('./phase8_matching_c').adjustSectionAssembly);
@@ -570,7 +569,7 @@ function evidence(target, root, files = null) {
   const mixedEvidence=mixedMode(group)?auxiliary.mixedDerive(target,root,Object.fromEntries(Object.keys(artifacts).map(role=>[role,files?files[role]:path.join(root,artifacts[role].path)]))):null;
     shared = { key: producerKey, files: Object.entries(artifacts).map(([role, record]) =>
       [files ? files[role] : path.join(root, record.path), record]), value: { compiler, native, projected, stripped, reproduction, stages, literalEvidence, mixedEvidence } };
-    if (producerEvidenceScope) producerEvidenceScope.producer = shared;
+    if (producerEvidenceScope) producerEvidenceScope.producers.set(producerKey, shared);
   }
   const { compiler, native, projected, stripped, reproduction, stages, literalEvidence, mixedEvidence } = shared.value;
   const memberContract = contract(target), rawOwners = tc.ownerEvidence(projected, memberContract), strippedOwners = tc.ownerEvidence(stripped, memberContract);
@@ -603,7 +602,7 @@ const compiledProducers = new Map();
 function compile(phase8, target, output, compiler, assembler, objcopy, options) {
   auxiliaryMode(target.compilationGroup);
   const p7 = require('./phase7_conventional'), policy = require('./source_policy'), p8 = require('./phase8_matching_c');
-  const classification = p8.validateTargetClassification(target, options.classification);
+  const classification = p8.validateTargetClassification(target, options.classification, options);
   const key = path.resolve(output) + '\0' + target.compilationGroup.id;
   const identity = hash({ group: target.compilationGroup, classification: classification.digest,
     input: classification.compilationInput, compiler, assembler, objcopy });
@@ -620,7 +619,7 @@ function compile(phase8, target, output, compiler, assembler, objcopy, options) 
     }
     fs.writeFileSync(sourceFile, policy.compilationInputBytes(classification), { flag: 'wx' });
     p7.run(compiler, [...phase8.config.compiler.compileFlags, '-o', compilerFile, target.source], { cwd: output });
-    policy.verifyClassificationInputs(classification);
+    if (!options.verifiedPass) policy.verifyClassificationInputs(classification);
     const bytes = fs.readFileSync(compilerFile);
     if (readonlyProducer(target.compilationGroup)) auxiliary.groupGrammar(bytes, target.compilationGroup, p8.adjustSectionAssembly);
     else p8.adjustSectionAssembly(bytes, target.sectionName, {});
@@ -642,7 +641,7 @@ async function compileAsync(phase8, target, output, compiler, assembler, objcopy
   auxiliaryMode(target.compilationGroup);
   const { runAsync } = require('./parallel');
   const policy = require('./source_policy'), p8 = require('./phase8_matching_c');
-  const classification = p8.validateTargetClassification(target, options.classification);
+  const classification = p8.validateTargetClassification(target, options.classification, options);
   const key = path.resolve(output) + '\0' + target.compilationGroup.id;
   const identity = hash({ group: target.compilationGroup, classification: classification.digest,
     input: classification.compilationInput, compiler, assembler, objcopy });
@@ -659,7 +658,7 @@ async function compileAsync(phase8, target, output, compiler, assembler, objcopy
     }
     fs.writeFileSync(sourceFile, policy.compilationInputBytes(classification), { flag: 'wx' });
     await runAsync(compiler, [...phase8.config.compiler.compileFlags, '-o', compilerFile, target.source], { cwd: output });
-    policy.verifyClassificationInputs(classification);
+    if (!options.verifiedPass) policy.verifyClassificationInputs(classification);
     const bytes = fs.readFileSync(compilerFile);
     if (readonlyProducer(target.compilationGroup)) auxiliary.groupGrammar(bytes, target.compilationGroup, p8.adjustSectionAssembly);
     else p8.adjustSectionAssembly(bytes, target.sectionName, {});
@@ -773,7 +772,7 @@ function validateBundleProofArtifacts(proof) {
   // intermediate, projected, stripped and linked files, and reproduce every
   // source-policy, occurrence, relocation, ownership and map field independently.
   const fresh = require('./phase8_matching_c').deriveSourceObjectProof(context.phase8, context.target,
-    context.output, context.classification, parseElfFile(path.join(context.output, 'phase8.elf')), context.rom).proof;
+    context.output, context.classification, null, context.rom).proof;
   if (!same(fresh, proof)) fail('bundle proof differs from independent artifact/link reconstruction');
 }
 Object.assign(module.exports, { registerBundleProofContext, validateBundleProofArtifacts });
@@ -1346,7 +1345,7 @@ function validateFragmentProof(proof) {
       || !same(contract(context.target), proof.textContract)) fail('fragment proof lacks fresh authenticated context');
   require('./source_policy').verifyClassificationInputs(context.classification);
   const fresh = require('./phase8_matching_c').deriveSourceObjectProof(context.phase8, context.target,
-    context.output, context.classification, parseElfFile(path.join(context.output, 'phase8.elf')), context.rom).proof;
+    context.output, context.classification, null, context.rom).proof;
   if (!same(fresh, proof)) fail('fragment proof differs from independent artifact/link reconstruction');
 }
 Object.assign(module.exports, { validateFragmentProof, finishFragmentBindings });
@@ -1420,7 +1419,7 @@ function validateLiteralRunProof(proof){
   authenticateLiteralRun(group);const key=hash(object.artifacts)+':'+proof.target?.symbol,ctx=fragmentProofContexts.get(key);
   if(!ctx||!literalRun(ctx.target.compilationGroup)||!same(contract(ctx.target),proof.textContract))fail('literal run proof lacks fresh context');
   require('./source_policy').verifyClassificationInputs(ctx.classification);
-  const fresh=require('./phase8_matching_c').deriveSourceObjectProof(ctx.phase8,ctx.target,ctx.output,ctx.classification,parseElfFile(path.join(ctx.output,'phase8.elf')),ctx.rom).proof;
+  const fresh=require('./phase8_matching_c').deriveSourceObjectProof(ctx.phase8,ctx.target,ctx.output,ctx.classification,null,ctx.rom).proof;
   if(!same(fresh,proof))fail('literal run proof differs from reconstruction');
 }
 Object.assign(module.exports,{literalRun,authenticateLiteralRun,finishLiteralRunBindings,literalRunLinkedEvidence,validateLiteralRunProof});
@@ -1486,9 +1485,20 @@ function singleFragmentAliases(group,symbols){
       return {symbol,address,kind:'fixed-address',ownerRowIndex:group.members[0].ownerRowIndex,sectionName:group.owners[0].sectionName,ownerOffset:offset};
     }).sort((a,b)=>a.symbol.localeCompare(b.symbol));
 }
-function singleFragmentCanonical(group){
+function singleFragmentCanonical(group, loaderContext){
   const p=require('./phase7_conventional'),logical=require('./logical_functions'),active=require('./active_targets');
-  const inputs=inputSet.context(group),model=p.loadAcceptedModel({inputs}),rom=inputSet.read(inputs,path.join(ROOT,'build/baserom.us_rev0.z64'));
+  const inputs=inputSet.context(group);
+  let model, rom;
+  if (loaderContext !== undefined) {
+    if (!active.hasCanonicalLoaderProvenance(loaderContext?.model, loaderContext?.baserom, inputs)) {
+      fail('single fragment foreign model/ROM provenance');
+    }
+    model = loaderContext.model;
+    rom = loaderContext.baserom;
+  } else {
+    model = p.loadAcceptedModel({ inputs });
+    rom = inputSet.read(inputs, path.join(ROOT, 'build/baserom.us_rev0.z64'));
+  }
   if(p.sha256Buffer(rom)!==model.config.rom.sha256)fail('single fragment ROM identity');
   const row=model.rows.find(r=>r.index===group.members[0].ownerRowIndex),data=model.rows.find(r=>r.slices.some(s=>s.sectionName===group.auxiliary.sections[0].outputSection));
   if(!row||!data||row.slices.length!==1||data.slices.length!==1||row.retainedPadding||row.ambiguous!==false||row.primaryClass!=='code')fail('single fragment accepted owner');
@@ -1517,8 +1527,8 @@ function singleFragmentCanonical(group){
     'asm/original/rev0/manifest.json','config/roms/us_rev0.json','config/logical-functions.json','config/matching-c-linkage.json','config/matching-c-compilation-groups.json','config/matching-c-targets.json',row.part.file,data.part.file];
   return {identity:{inputs:paths.map(file=>({path:file,sha256:p.sha256File(path.join(ROOT,file),inputs)})),rows:[row,data],logical:reg.identity,aliases},aliases};
 }
-function bindSingleFragmentContext(group){
-  const c=singleFragmentCanonical(group);group.singleFragmentBinding=c.identity;group.fixedBindings=c.aliases;
+function bindSingleFragmentContext(group, _member, loaderContext){
+  const c=singleFragmentCanonical(group, loaderContext);group.singleFragmentBinding=c.identity;group.fixedBindings=c.aliases;
   group.singleFragmentImplementationSha256=singleFragmentImplementationIdentity();
   const context={unordered:singleFragmentUnordered(group),identity:hash(group.singleFragmentBinding),implementation:group.singleFragmentImplementationSha256,finished:false,inputs:inputSet.context(group)};
   singleFragmentBindings.set(group,context);singleFragmentContexts.set(hash(group),context);
@@ -1569,7 +1579,7 @@ function validateSingleFragmentProof(proof){
   const c=singleFragmentProofContexts.get(hash(o.artifacts)+':'+proof.target?.symbol);
   if(!c||!same(contract(c.target),proof.textContract))fail('single fragment proof lacks fresh authority');
   require('./source_policy').verifyClassificationInputs(c.classification);
-  const fresh=require('./phase8_matching_c').deriveSourceObjectProof(c.phase8,c.target,c.output,c.classification,parseElfFile(path.join(c.output,'phase8.elf')),c.rom).proof;
+  const fresh=require('./phase8_matching_c').deriveSourceObjectProof(c.phase8,c.target,c.output,c.classification,null,c.rom).proof;
   if(!same(fresh,proof))fail('single fragment proof differs from fresh artifact/link reconstruction');
 }
 Object.assign(module.exports,{singleFragment,bindSingleFragmentContext,authenticateSingleFragment,finishSingleFragmentBindings,

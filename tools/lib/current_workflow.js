@@ -120,9 +120,43 @@ function canonicalArtifactPath(relative, label) {
   return normalized;
 }
 
-function confinedArtifactContents(root, relative, label) {
+const canonicalRootScopes = new Map();
+
+function withCanonicalRoot(root, callback) {
   const resolvedRoot = path.resolve(root);
   if (!fs.existsSync(resolvedRoot) || !fs.statSync(resolvedRoot).isDirectory()) {
+    throw new Error(`canonical artifact root is missing or not a directory: ${resolvedRoot}`);
+  }
+  const realRoot = fs.realpathSync.native(resolvedRoot);
+  const previous = canonicalRootScopes.get(resolvedRoot);
+  canonicalRootScopes.set(resolvedRoot, realRoot);
+  const restore = (verifyClosing) => {
+    if (previous === undefined) canonicalRootScopes.delete(resolvedRoot);
+    else canonicalRootScopes.set(resolvedRoot, previous);
+    if (verifyClosing) {
+      if (!fs.existsSync(resolvedRoot) || !fs.statSync(resolvedRoot).isDirectory()
+          || fs.realpathSync.native(resolvedRoot) !== realRoot) {
+        throw new Error(`canonical artifact root changed during verification: ${resolvedRoot}`);
+      }
+    }
+  };
+  try {
+    const result = callback(realRoot);
+    if (result && typeof result.then === 'function') {
+      throw new Error('withCanonicalRoot requires a synchronous callback');
+    }
+    restore(true);
+    return result;
+  } catch (error) {
+    restore(false);
+    throw error;
+  }
+}
+
+function confinedArtifactContents(root, relative, label) {
+  const resolvedRoot = path.resolve(root);
+  const cachedRealRoot = canonicalRootScopes.get(resolvedRoot);
+  if (cachedRealRoot === undefined && (!fs.existsSync(resolvedRoot) || !fs.statSync(resolvedRoot).isDirectory())) {
     throw new Error(`${label} root is missing or not a directory`);
   }
   const shown = canonicalArtifactPath(relative, label);
@@ -137,7 +171,7 @@ function confinedArtifactContents(root, relative, label) {
   if (!status.isFile() || status.isSymbolicLink()) {
     throw new Error(`${label} is not a regular nonsymlink file`);
   }
-  const realRoot = fs.realpathSync.native(resolvedRoot);
+  const realRoot = cachedRealRoot !== undefined ? cachedRealRoot : fs.realpathSync.native(resolvedRoot);
   const realFile = fs.realpathSync.native(file);
   const canonicalRelative = path.relative(realRoot, realFile);
   if (!canonicalRelative || canonicalRelative === '..' || canonicalRelative.startsWith(`..${path.sep}`)
@@ -322,6 +356,7 @@ function currentFingerprint(phase8, baseline, localTools, sourcePolicy) {
       'tools/build_phase8_matching_c.js',
       'tools/verify_phase8_matching_c.js',
       'tools/lib/phase8_matching_c.js',
+      'tools/lib/proof_worker.js',
       'tools/lib/active_targets.js',
       'tools/lib/overlay_config.js',
       'tools/lib/rom.js',
@@ -391,9 +426,11 @@ function completeCurrent(directory, phase8, sourcePolicy) {
     // exact contents at the end; this is only invocation-local parse reuse.
     metadataInputs = metadataInputs.map(({ contents, ...identity }) => identity);
   } catch (_) { return false; }
+  let reusableIndexes;
+  try { reusableIndexes = textContract.createBuildRecordIndexes(report, phase8.targets.length, verification); } catch (_) { return false; }
   for (const target of phase8.targets) {
     let record, verifiedRecord;
-    try { ({ replacement: record, verified: verifiedRecord } = textContract.buildTargetRecords(report, target, phase8.targets.length, verification)); } catch (_) { return false; }
+    try { ({ replacement: record, verified: verifiedRecord } = textContract.buildTargetRecords(report, target, phase8.targets.length, verification, reusableIndexes)); } catch (_) { return false; }
     const policyMatches = sourcePolicy.targets.filter((candidate) => candidate.symbol === target.symbol);
     const identities = record && [
       { path: record.compilerAssembly, sha256: record.compilerAssemblySha256 },
@@ -438,6 +475,7 @@ function completeCurrent(directory, phase8, sourcePolicy) {
     }
   }
   try {
+    textContract.verifyBuildRecordIndexes(reusableIndexes);
     textContract.finishLinkContext(textLinkContext);
     if (!isDeepStrictEqual(reportIdentity, textContract.readCompactReport(directory).identity)) return false;
     for (const expected of metadataInputs) {
@@ -472,23 +510,31 @@ function validateVerifiedCompanions(build, fresh, verified, output, phase8) {
         || verified.verification.elfRomBinding?.status !== 'pass'
         || verified.verification.elfRomBinding.bytes !== phase8.model.config.rom.bytes
         || !isDeepStrictEqual(verified.verification.decodedDiagnostics, { status: 'not-run', reason: 'raw-exact-with-elf-rom-binding' }))) throw new Error('verified companion schema or build identity drift');
-  for (const target of phase8.targets) {
-    const count = phase8.targets.length;
-    const { replacement, verified: embedded } = textContract.buildTargetRecords(build, target, count, verified.verification);
-    const freshRecord = textContract.uniqueReportTarget(fresh.targets, target.symbol, count);
-    const verifiedRecord = textContract.uniqueReportTarget(verified.verification.targets, target.symbol, count);
-    if (freshRecord.source !== target.source || freshRecord.sourceClass !== replacement.sourceClass || freshRecord.sourceSha256 !== target.sourceSha256
-        || freshRecord.sourcePolicyDigest !== replacement.sourcePolicyDigest
-        || !isDeepStrictEqual(freshRecord.compilationInput, replacement.compilationInput)
-        || !isDeepStrictEqual(textContract.proofDescriptor(freshRecord), textContract.proofDescriptor(replacement))
-        || !isDeepStrictEqual(verifiedRecord, embedded)
-        || typeof freshRecord.freshRepresentationSha256 !== 'string') throw new Error('verified companion target identity drift');
-    textContract.withSourceObjectProof(output, target, replacement, proof => {
-      if (proof.linkEvidence.fullOwnerExact !== true
-          || verifiedRecord.representationSha256 !== textContract.representationDigest(proof)
-          || freshRecord.freshRepresentationSha256 !== textContract.representationDigest(proof, false)) throw new Error('verified companion representation drift');
-    });
-  }
+  const count = phase8.targets.length;
+  const buildIndexes = textContract.createBuildRecordIndexes(build, count, verified.verification);
+  const freshIndex = textContract.createReportIndex(fresh.targets, count);
+  const verifiedIndex = textContract.createReportIndex(verified.verification.targets, count);
+  withCanonicalRoot(output, () => {
+    for (const target of phase8.targets) {
+      const { replacement, verified: embedded } = textContract.buildTargetRecords(build, target, count, verified.verification, buildIndexes);
+      const freshRecord = textContract.uniqueReportTarget(fresh.targets, target.symbol, count, freshIndex);
+      const verifiedRecord = textContract.uniqueReportTarget(verified.verification.targets, target.symbol, count, verifiedIndex);
+      if (freshRecord.source !== target.source || freshRecord.sourceClass !== replacement.sourceClass || freshRecord.sourceSha256 !== target.sourceSha256
+          || freshRecord.sourcePolicyDigest !== replacement.sourcePolicyDigest
+          || !isDeepStrictEqual(freshRecord.compilationInput, replacement.compilationInput)
+          || !isDeepStrictEqual(textContract.proofDescriptor(freshRecord), textContract.proofDescriptor(replacement))
+          || !isDeepStrictEqual(verifiedRecord, embedded)
+          || typeof freshRecord.freshRepresentationSha256 !== 'string') throw new Error('verified companion target identity drift');
+      textContract.withSourceObjectProof(output, target, replacement, proof => {
+        if (proof.linkEvidence.fullOwnerExact !== true
+            || verifiedRecord.representationSha256 !== textContract.representationDigest(proof)
+            || freshRecord.freshRepresentationSha256 !== textContract.representationDigest(proof, false)) throw new Error('verified companion representation drift');
+      });
+    }
+    textContract.verifyBuildRecordIndexes(buildIndexes);
+    textContract.verifyReportIndex(freshIndex);
+    textContract.verifyReportIndex(verifiedIndex);
+  });
 }
 function reusableCurrentState(context, state) {
   const inputs = inputSet.context(context);
@@ -943,21 +989,36 @@ async function verifyCurrentAsync(context, options = {}) {
   if (!session || session.fingerprint !== context.currentFingerprint) throw new Error('fresh build execution is not owned by this controller');
   const reportFile = path.join(path.dirname(build.output), 'verification.json');
   const onStep = options.onStep || (() => {});
-  onStep('Verifying ownership, placement, relocations, and exact bytes');
-  const verificationExecution = await measureAsync(profile, 'verify-current-output', () => runNodeAsync('verify_phase8_matching_c.js', [
-    '--output', build.output,
-    '--compiler', context.localTools.compiler,
-    ...runtimeArgs(context.localTools),
-    '--report', reportFile,
-    ...(profile ? ['--profile'] : []),
-  ], 'CURRENT verification'));
+  const actualBuildForInterfaces = textContract.readCompactReport(build.output);
+  if (!isDeepStrictEqual(session.buildReport, actualBuildForInterfaces.identity)) throw new Error('fresh construction changed before verified state');
+  onStep('Verifying ownership, placement, relocations, exact bytes, and C interfaces');
+  const [verifyOutcome, interfaceOutcome] = await Promise.allSettled([
+    measureAsync(profile, 'verify-current-output', () => runNodeAsync('verify_phase8_matching_c.js', [
+      '--output', build.output,
+      '--compiler', context.localTools.compiler,
+      ...runtimeArgs(context.localTools),
+      '--report', reportFile,
+      ...(profile ? ['--profile'] : []),
+    ], 'CURRENT verification')),
+    measureAsync(profile, 'c-interface-consistency', () => require('./c_interfaces').runAsync(
+      ROOT,
+      build.output,
+      actualBuildForInterfaces.report,
+      readJson(path.join(ROOT, 'config/c-interface-frontend.json')),
+      readJson(path.join(ROOT, 'config/c-interface-baseline.json')),
+      { reference: interfaceReference },
+    )),
+  ]);
+  if (verifyOutcome.status === 'rejected') throw verifyOutcome.reason;
+  const verificationExecution = verifyOutcome.value;
   const verifiedReportSha256 = executionReportSha256(verificationExecution, 'Verification');
   const receivedVerification = textContract.readCompactReport(path.dirname(reportFile), path.basename(reportFile));
   if (receivedVerification.identity.sha256 !== verifiedReportSha256) throw new Error('verification report differs from executed verifier result');
   const verification = receivedVerification.report;
   const actualBuild = textContract.readCompactReport(build.output);
-  const targets = context.phase8.targets.map(target => {
-    const { replacement } = textContract.buildTargetRecords(actualBuild.report, target, context.phase8.targets.length, verification.verification);
+  const targetIndexes = textContract.createBuildRecordIndexes(actualBuild.report, context.phase8.targets.length, verification.verification);
+  const targets = withCanonicalRoot(build.output, () => context.phase8.targets.map(target => {
+    const { replacement } = textContract.buildTargetRecords(actualBuild.report, target, context.phase8.targets.length, verification.verification, targetIndexes);
     let freshRepresentationSha256;
     textContract.withSourceObjectProof(build.output, target, replacement, proof => {
       freshRepresentationSha256 = textContract.representationDigest(proof, false);
@@ -967,7 +1028,8 @@ async function verifyCurrentAsync(context, options = {}) {
       compilationInput: replacement.compilationInput, sourceObjectProof: replacement.sourceObjectProof,
       freshRepresentationSha256, objectSha256: replacement.cObjectSha256,
       compilerAssemblySha256: replacement.compilerAssemblySha256, compilerAssemblyRewritten: false };
-  });
+  }));
+  textContract.verifyBuildRecordIndexes(targetIndexes);
   const freshReport = { schemaVersion: 7, status: 'pass', mode: 'single-isolated-build',
     buildReport: actualBuild.identity, compilerSha256: context.phase8.config.compiler.executableSha256,
     inputFingerprint: context.currentFingerprint, baselineFingerprint: context.baselineFingerprint,
@@ -979,15 +1041,8 @@ async function verifyCurrentAsync(context, options = {}) {
   const freshCompilation = { report: freshReport, reportFile: freshFile };
   validateVerifiedCompanions(actualBuild.report, freshCompilation.report, verification, build.output, context.phase8);
   if (!isDeepStrictEqual(session.buildReport, actualBuild.identity)) throw new Error('fresh construction changed before verified state');
-  onStep('Checking C interface consistency');
-  const interfaceReport = await measureAsync(profile, 'c-interface-consistency', () => require('./c_interfaces').runAsync(
-    ROOT,
-    build.output,
-    actualBuild.report,
-    readJson(path.join(ROOT, 'config/c-interface-frontend.json')),
-    readJson(path.join(ROOT, 'config/c-interface-baseline.json')),
-    { reference: interfaceReference },
-  ));
+  if (interfaceOutcome.status === 'rejected') throw interfaceOutcome.reason;
+  const interfaceReport = interfaceOutcome.value;
   interfaceReport.acceptanceBinding = { inputFingerprint: context.currentFingerprint, baselineFingerprint: context.baselineFingerprint, buildReport: actualBuild.identity };
   textContract.publishCompactReport(path.join(path.dirname(build.output), 'c-interface-report.json'), interfaceReport);
   if (!interfaceReport.verdict.pass || !interfaceReport.verdict.readyForPublication) throw new Error('C interface consistency failed (ROM equality is reported separately); inspect c-interface-report.json');
@@ -1173,5 +1228,6 @@ module.exports = {
   verifyCurrentAsync,
   verifyCompilationInputArtifact,
   verifyFreshCompilation,
+  withCanonicalRoot,
   writeJson,
 };

@@ -28,6 +28,7 @@ const ROUTINE_TESTS = [
   ['matching-input-capture', 'tests/matching_input_capture.js'],
   ['matching-input-runtime', 'tests/matching_input_runtime.js'],
   ['audit-squad-migration', 'tests/audit_squad_migration.js'],
+  ['verification-performance', 'tests/verification_performance.js'],
   ['source-policy', 'tests/source_policy.js'],
   ['compilation-input-confinement', 'tests/compilation_input_confinement.js'],
   ['current-metadata-reuse', 'tests/current_metadata_reuse.js'],

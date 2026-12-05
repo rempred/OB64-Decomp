@@ -9,6 +9,7 @@ const { resolveLocalTools } = require('./lib/local_tools');
 const {
   prepareContextAsync,
   ensureBaseline,
+  ensureCanonicalBaserom,
   runNode,
   verifyCurrentAsync,
   writeJson,
@@ -141,8 +142,9 @@ function main(argv = process.argv.slice(2)) {
 }
 
 async function runAudit(args, profile) {
-  let context = await measureAsync(profile, 'prepare-context', () => prepareContextAsync({ profile }));
-  const phase5aRoot = args.phase5aRoot || resolveLocalTools({ audit: true }).phase5aRoot;
+  const localTools = resolveLocalTools({ audit: !args.phase5aRoot });
+  measure(profile, 'prepare-baserom', () => ensureCanonicalBaserom(localTools));
+  const phase5aRoot = args.phase5aRoot || localTools.phase5aRoot;
   if (!fs.existsSync(phase5aRoot) || !fs.statSync(phase5aRoot).isDirectory()) {
     throw new Error(`accepted Phase 5A evidence root is missing: ${phase5aRoot}`);
   }
@@ -157,10 +159,10 @@ async function runAudit(args, profile) {
   measure(profile, 'retained-auxiliary-composition', () => require('../tests/retained_auxiliary_composition').main());
   measure(profile, 'physical-interface', () => require('../tests/physical_interface').main());
   const func002861C8Structure = measure(profile, 'func002861c8-structure', () => verifyFunc002861C8Structure({ runMutations: true }));
-  measure(profile, 'baseline-setup', () => ensureBaseline(context));
   console.log('Running CURRENT ownership and exact-ROM verification...');
-  // All post-fresh assertions use the exact context passed to verification.
-  context = await prepareContextAsync({ profile });
+  // All post-fresh assertions use the exact post-structural context passed to verification.
+  const context = await measureAsync(profile, 'prepare-context', () => prepareContextAsync({ profile }));
+  measure(profile, 'baseline-setup', () => ensureBaseline(context));
   const current = await measureAsync(profile, 'normal-fresh-acceptance', () => verifyCurrentAsync(context, { profile, forceFresh: true }));
   const sourceObjectEvidence = current.verification.verification.sourceObjectEvidence;
   if (!sourceObjectEvidence
@@ -202,8 +204,10 @@ async function runAudit(args, profile) {
     throw new Error('func_0002CD70 hybrid target gate failed');
   }
   const squadMigration = validateSquadMigration(context.phase8.targets, current.verification.verification.targets);
-  const textRepresentations = sourceObjectEvidence.targets.map((record) => {
-    const target = context.phase8.targets.find((entry) => entry.symbol === record.symbol);
+  const { withCanonicalRoot } = require('./lib/current_workflow');
+  const targetsBySymbol = new Map(context.phase8.targets.map((entry) => [entry.symbol, entry]));
+  const textRepresentations = withCanonicalRoot(current.build.output, () => sourceObjectEvidence.targets.map((record) => {
+    const target = targetsBySymbol.get(record.symbol);
     let summary;
     textContract.withSourceObjectProof(current.build.output, target, record, proof => {
       textContract.validateRecords(proof, { textContract: textContract.resolveTextContract(target) }, 'audit');
@@ -214,7 +218,7 @@ async function runAudit(args, profile) {
       summary = { symbol: target.symbol, mode: proof.textContract.mode, textContractSha256: textContract.hash(proof.textContract) };
     });
     return summary;
-  });
+  }));
   const report = {
     schemaVersion: 5,
     logicalFunctionConfig: context.phase8.logicalFunctionConfigIdentity,

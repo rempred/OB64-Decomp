@@ -712,7 +712,50 @@ function assertCompactRecord(record) {
     fail('compact report contains inline or missing representation');
   }
 }
-function uniqueReportTarget(records, symbol, count) {
+const reportIndexState = new WeakMap();
+function createReportIndex(records, count) {
+  if (!Array.isArray(records) || records.length !== count) fail('compact target census drift');
+  const bySymbol = new Map();
+  for (let pos = 0; pos < records.length; pos += 1) {
+    const record = records[pos];
+    if (!record || bySymbol.has(record.symbol)) fail('compact target census drift');
+    bySymbol.set(record.symbol, { pos, record });
+  }
+  const token = Object.freeze({});
+  reportIndexState.set(token, { records, count, bySymbol });
+  return token;
+}
+function verifyReportIndex(index) {
+  const state = reportIndexState.get(index);
+  if (!state || !Array.isArray(state.records) || state.records.length !== state.count) {
+    fail('compact target census drift');
+  }
+  for (const [symbol, entry] of state.bySymbol.entries()) {
+    if (state.records[entry.pos] !== entry.record || entry.record?.symbol !== symbol) {
+      fail('compact target census drift');
+    }
+  }
+  return state.count;
+}
+function verifyBuildRecordIndexes(indexes) {
+  if (!indexes) fail('compact target census drift');
+  verifyReportIndex(indexes.replacements);
+  verifyReportIndex(indexes.verified);
+  verifyReportIndex(indexes.evidence);
+  if (indexes.embedded) verifyReportIndex(indexes.embedded);
+}
+function uniqueReportTarget(records, symbol, count, index = null) {
+  if (index) {
+    const state = reportIndexState.get(index);
+    if (!state || state.records !== records || state.count !== count || !Array.isArray(records) || records.length !== count) {
+      fail('compact target census drift');
+    }
+    const entry = state.bySymbol.get(symbol);
+    if (!entry) fail('compact target identity drift');
+    if (records[entry.pos] !== entry.record || entry.record?.symbol !== symbol) fail('compact target census drift');
+    assertCompactRecord(entry.record);
+    return entry.record;
+  }
   if (!Array.isArray(records) || records.length !== count
       || new Set(records.map(record => record.symbol)).size !== count) fail('compact target census drift');
   const matches = records.filter(record => record.symbol === symbol);
@@ -720,14 +763,31 @@ function uniqueReportTarget(records, symbol, count) {
   assertCompactRecord(matches[0]);
   return matches[0];
 }
-function buildTargetRecords(build, target, count, verification = build?.verification) {
+function createBuildRecordIndexes(build, count, verification = build?.verification) {
   const construction = build?.schemaVersion === 8 && build.status === 'constructed';
   if (!(construction || build?.schemaVersion === 7 && build.status === 'pass')
       || verification?.schemaVersion !== (construction ? 7 : 6) || verification.status !== 'pass') fail('compact build schema drift');
-  const replacement = uniqueReportTarget(build.targetReplacements, target.symbol, count);
-  const verified = uniqueReportTarget(verification.targets, target.symbol, count);
-  const evidence = uniqueReportTarget((construction ? verification.sourceObjectEvidence : build.sourceObjectEvidence)?.targets, target.symbol, count);
-  const embedded = uniqueReportTarget(verification.sourceObjectEvidence?.targets, target.symbol, count);
+  const evidenceRecords = (construction ? verification.sourceObjectEvidence : build.sourceObjectEvidence)?.targets;
+  const embeddedRecords = verification.sourceObjectEvidence?.targets;
+  return {
+    replacements: createReportIndex(build.targetReplacements, count),
+    verified: createReportIndex(verification.targets, count),
+    evidence: createReportIndex(evidenceRecords, count),
+    embedded: embeddedRecords === evidenceRecords
+      ? null
+      : createReportIndex(embeddedRecords, count),
+  };
+}
+function buildTargetRecords(build, target, count, verification = build?.verification, indexes = null) {
+  const construction = build?.schemaVersion === 8 && build.status === 'constructed';
+  if (!(construction || build?.schemaVersion === 7 && build.status === 'pass')
+      || verification?.schemaVersion !== (construction ? 7 : 6) || verification.status !== 'pass') fail('compact build schema drift');
+  const evidenceRecords = (construction ? verification.sourceObjectEvidence : build.sourceObjectEvidence)?.targets;
+  const embeddedRecords = verification.sourceObjectEvidence?.targets;
+  const replacement = uniqueReportTarget(build.targetReplacements, target.symbol, count, indexes?.replacements);
+  const verified = uniqueReportTarget(verification.targets, target.symbol, count, indexes?.verified);
+  const evidence = uniqueReportTarget(evidenceRecords, target.symbol, count, indexes?.evidence);
+  const embedded = uniqueReportTarget(embeddedRecords, target.symbol, count, indexes ? (indexes.embedded || indexes.evidence) : null);
   assertCompactRecord(verified.sourceObjectEvidence);
   if (!same(evidence, embedded) || !same(evidence, verified.sourceObjectEvidence)
       || !same(proofDescriptor(replacement), proofDescriptor(evidence))
@@ -829,7 +889,7 @@ function publishCompactReport(file, value) {
 
 module.exports = { nativeSingleOwnerCensus, NATIVE_SYMBOL, NATIVE_SHAPE, TAIL_SHA256, exactKeys, same, hash, nativeDescriptor,
   readVerifiedBuildView,
-  buildTargetRecords, representationDigest, assertCompactRecord, uniqueReportTarget, proofDescriptor, withSourceObjectProof, readCompactReport, publishCompactReport,
+  createReportIndex, verifyReportIndex, createBuildRecordIndexes, verifyBuildRecordIndexes, buildTargetRecords, representationDigest, assertCompactRecord, uniqueReportTarget, proofDescriptor, withSourceObjectProof, readCompactReport, publishCompactReport,
   withObjectEvidenceMemo, withEvidenceProfile, measureEvidence, objectInputs,
   withObjectArtifactSnapshot, objectArtifactBytes, deriveObjectEvidenceFromSnapshot,
   validateResearchNativeTextMetadata, normalizeNativeTextTail, resolveTextContract, resolveWorkbenchActiveTarget, bindWorkbenchTarget, inputTarget, inputSection, assemblerInput, artifact, shape,

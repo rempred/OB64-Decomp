@@ -790,6 +790,12 @@ function verifyRowSymbolSourceCache(cache) {
   return true;
 }
 
+const canonicalLoaderAuth = new WeakMap();
+function hasCanonicalLoaderProvenance(model, rom, inputs) {
+  const auth = model && canonicalLoaderAuth.get(model);
+  return Boolean(auth && auth.baserom === rom && auth.inputs === inputs
+    && Buffer.isBuffer(rom) && sha256Buffer(rom) === model?.config?.rom?.sha256);
+}
 const preparedModelSources = new WeakMap();
 const workbenchViews = new WeakMap();
 function workbenchView(phase8) {
@@ -2121,7 +2127,12 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   });
 
   logicalSupport.bindPhysicalInterfaces(targets, logicalRegistry, reviewedLinkage.linkSymbols);
-  groupSupport.bind(compilationGroups, targets, { model, baserom, logicalRegistry, linkSymbols: reviewedLinkage.linkSymbols });
+  canonicalLoaderAuth.set(model, { baserom, inputs });
+  try {
+    groupSupport.bind(compilationGroups, targets, { model, baserom, logicalRegistry, linkSymbols: reviewedLinkage.linkSymbols });
+  } finally {
+    canonicalLoaderAuth.delete(model);
+  }
   require('./atomic_owner_union').assertCensus(targets);
   require('./atomic_owner_union').outputModel(model, targets);
   if (compilationGroups.length) {
@@ -2221,7 +2232,7 @@ function loadActiveTargetModelForContext(options = {}) { inputSet.assertProducti
 
 module.exports = {
   workbenchView, loadActiveTargetModelForResearch,
-  consumeFixedEntryBindingOrigin, consumeMultiOwnerInterfaceBindingOrigin,
+  consumeFixedEntryBindingOrigin, consumeMultiOwnerInterfaceBindingOrigin, hasCanonicalLoaderProvenance,
   legacyComparisonView,
   CONFIG_PATH,
   LINKAGE_CONFIG_PATH,

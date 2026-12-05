@@ -86,23 +86,26 @@ async function main(options = {}) {
   empty.identity = { sourceCommit: '54514ded39ceb32165a125ddba04ca5b551773a2' };
   Object.assign(empty.counts, { pureTargets: 0, hybridTargets: 0, compilerAssemblyRewrites: 0 });
   const stop = new Error('test stopped before ROM read');
-  const workflow = { prepareContextAsync: async () => ++preparations === 1 ? outer : fresh, ensureBaseline: () => {}, runNode: () => {}, writeJson: () => assert.fail('report must not publish'),
+  const workflow = { prepareContextAsync: async () => (++preparations, fresh), ensureBaseline: () => {}, ensureCanonicalBaserom: () => {}, runNode: () => {}, writeJson: () => assert.fail('report must not publish'),
     verifyCurrentAsync: async (context, opts) => { assert.equal(context, fresh); assert.equal(opts.forceFresh, true); verified = true;
       return { build: { output: 'unused' }, sourcePolicy: { counts: { PURE_C: 0, HYBRID_C: 0 } }, verification: { verification: { sourceObjectEvidence: empty } } }; } };
   const mod = { exports: {} };
+  let resolvedAuditFlag = null;
   const request = name => {
     if (name === 'fs') return { existsSync: () => true, statSync: () => ({ isDirectory: () => true }), readFileSync: () => { throw stop; } };
     if (name === 'path' || name === 'util') return require(name);
     if (name === './lib/current_workflow') return workflow;
     if (name === './lib/verification_profile') return { measure: (_, __, f) => f(), measureAsync: (_, __, f) => f(), withVerificationProfile: (_, __, f) => f(null) };
-    if (name === './lib/local_tools') return { resolveLocalTools: () => ({ phase5aRoot: 'unused' }) };
+    if (name === './lib/local_tools') return { resolveLocalTools: (opts) => { resolvedAuditFlag = Boolean(opts?.audit); if (opts?.audit) return { phase5aRoot: 'unused' }; return {}; } };
     if (name === './lib/phase7_conventional') return { ROOT: sourceRoot };
     if (name === './lib/text_contract') return {};
     if (name.startsWith('../tests/')) return { main: () => {}, run: () => {}, verifyFunc002861C8Structure: () => ({}) };
     throw new Error('unexpected test dependency ' + name);
   };
   vm.runInNewContext(audit, { require: request, module: mod, process: { argv: [] }, console: { log: () => {} } });
-  await assert.rejects(() => mod.exports.main([]), error => error === stop); assert(verified); assert.equal(preparations, 2);
+  await assert.rejects(() => mod.exports.main([]), error => error === stop); assert(verified); assert.equal(preparations, 1); assert.equal(resolvedAuditFlag, true);
+  await assert.rejects(() => mod.exports.main(['--phase5a-root', 'explicit-root']), error => error === stop); assert.equal(resolvedAuditFlag, false);
+  checks.push('explicit --phase5a-root bypasses configured default validation');
   assert.match(audit, /isDeepStrictEqual\(proof\.finalObject\?\.legacyPdrRelocationsRetired, target\.legacyAncillaryRelocations\)/);
   checks.push('post-fresh census uses exact verification context', 'forceFresh and no report promotion', 'authenticated callback preserves exact array check');
   // Execute the actual callback body with synthetic already-open proof inputs.

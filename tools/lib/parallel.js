@@ -12,7 +12,8 @@ function defaultConcurrency() {
   const cpus = typeof os.availableParallelism === 'function'
     ? os.availableParallelism()
     : (os.cpus() || []).length;
-  return Math.max(1, Math.min(cpus || 1, 16));
+  const available = cpus || 1;
+  return available > 4 ? Math.min(available - 2, 12) : Math.max(1, available);
 }
 
 async function mapConcurrent(items, concurrency, workerFn) {

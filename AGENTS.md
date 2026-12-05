@@ -103,8 +103,10 @@ and the worker matching loop in [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
 - **Tooling review:** Tooling design and necessary independent exact-code review use one dedicated
   reviewer separate from the author (reused across design and implementation), recommending the
-  smallest effective fix without speculative hardening. Director approval and applicable structural
-  audit gates remain mandatory.
+  smallest effective fix without speculative hardening. Flag only real bugs, verification-gate
+  regressions, or concrete contract mismatches — do not request or add speculative in-process
+  mutation, synthetic caller, or same-host TOCTOU hardening across extra review rounds. Director
+  approval and applicable structural audit gates remain mandatory.
 
 ### 2. Structural work
 

@@ -11,7 +11,7 @@ const {
   ROOT,
   assertBuildLocations,
   compileTargetsParallel,
-  copyPhase7Objects,
+  copyPhase7ObjectsAsync,
   fail,
   linkPhase8,
   loadPhase8Model,
@@ -22,7 +22,7 @@ const {
   compareLinkedTargetBytes,
   loadCanonicalBaserom,
   verifyRuntimeTools,
-  writeSourceObjectProofs,
+  writeSourceObjectProofsAsync,
   writeLayout,
   writeObjectManifest,
 } = require('./lib/phase8_matching_c');
@@ -86,7 +86,7 @@ async function construct(phase8, args, profile) {
     ))
     : await measureAsync(profile, 'build-classification', () => classifyTargetSourcesAsync(phase8.targets));
   const classificationBySymbol = new Map(sourcePolicy.targets.map((record) => [record.symbol, record]));
-  const replacement = measure(profile, 'build-copy-prune', () => copyPhase7Objects(
+  const replacement = await measureAsync(profile, 'build-copy-prune', () => copyPhase7ObjectsAsync(
     phase8,
     phase7,
     args.output,
@@ -100,33 +100,37 @@ async function construct(phase8, args, profile) {
     runtime.tools['mips-kmc-elf-objcopy.exe'].path,
     classificationBySymbol,
   ));
-  const objectManifest = measure(profile, 'build-object-manifest', () => writeObjectManifest(
-    args.output,
-    replacement.linkedObjects,
-    phase8,
-    replacement.replacements,
+  const { withCanonicalRoot } = require('./lib/current_workflow');
+  const { objectManifest, linked, baserom, linkedElf, buildLinkContext } = withCanonicalRoot(args.output, () => textContract.withObjectEvidenceMemo(() => {
+    const manifest = measure(profile, 'build-object-manifest', () => writeObjectManifest(
+      args.output,
+      replacement.linkedObjects,
+      phase8,
+      replacement.replacements,
+      compiled,
+    ));
+    const linkResult = measure(profile, 'build-link-extract', () => linkPhase8(phase8, args.output, manifest, runtime.tools));
+    const canonicalRom = loadCanonicalBaserom(phase8);
+    const parsedLinkedElf = parseElfFile(linkResult.elfFile);
+    const linkCtx = textContract.linkContext(args.output, canonicalRom, parsedLinkedElf);
+    return { objectManifest: manifest, linked: linkResult, baserom: canonicalRom, linkedElf: parsedLinkedElf, buildLinkContext: linkCtx };
+  }));
+  const sourceObjectProofs = await measureAsync(profile, 'build-proofs', () => writeSourceObjectProofsAsync(phase8, {
+    output: args.output,
     compiled,
-  ));
-  const linked = measure(profile, 'build-link-extract', () => linkPhase8(phase8, args.output, objectManifest, runtime.tools));
-  const baserom = loadCanonicalBaserom(phase8);
-  const linkedElf = parseElfFile(linked.elfFile);
-  const buildLinkContext = textContract.linkContext(args.output, baserom, linkedElf);
-  const sourceObjectProofs = textContract.withObjectEvidenceMemo(() => {
+    sourcePolicy,
+    linkContext: buildLinkContext,
+    linkedElf,
+    canonicalBaserom: baserom,
+  }));
+  withCanonicalRoot(args.output, () => {
     measure(profile, 'build-layout', () => writeLayout(phase8, phase7, args.output, replacement.replacements, {
       linkContext: buildLinkContext,
       compiledBySymbol: compiled,
+      constructionProofs: sourceObjectProofs,
     }));
-    return measure(profile, 'build-proofs', () => writeSourceObjectProofs(phase8, {
-      output: args.output,
-      compiled,
-      sourcePolicy,
-      linkContext: buildLinkContext,
-      linkedElf,
-      canonicalBaserom: baserom,
-    }));
+    textContract.finishLinkContext(buildLinkContext);
   });
-  textContract.finishLinkContext(buildLinkContext);
-
   const targetReplacements = phase8.targets.map((target) => {
     const compiledTarget = compiled.get(target.symbol);
     const chunkReplacement = replacement.replacements.get(target.chunkIndex);
