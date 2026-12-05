@@ -1,3 +1,4 @@
+#include "game/battle_scene_steps.h"
 #include "common/types.h"
 #include "game/combat_draw_commands.h"
 
@@ -41,9 +42,6 @@ void func_001F8A54(void);
 void func_001F3790(void);
 void func_002006E8(s16, s16, s16, s16);
 void func_00228090(void);
-void func_0021765C(void);
-void func_00217FB0(void);
-void func_002187BC(void);
 
 void func_0021C5B0(s32 frame_address)
 {

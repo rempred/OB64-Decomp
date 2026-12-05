@@ -12,7 +12,8 @@ function normalize(value) {
   if (value === undefined) return null;
   const keys=['schemaVersion','compilerSection','bytes','alignment','expectedPayloadSha256','ownerRowIndex','romStart'];
   if (!value || !same(Object.keys(value).sort(),keys.sort()) || ![1,2].includes(value.schemaVersion) || value.compilerSection!=='.rodata'
-      || !(value.schemaVersion===2?value.bytes===32:[16,64].includes(value.bytes)) || value.alignment!==16 || !/^[A-F0-9]{64}$/.test(value.expectedPayloadSha256)
+      || !(value.schemaVersion===2 ? value.bytes===32 : Number.isSafeInteger(value.bytes) && value.bytes>=16 && value.bytes%16===0)
+      || value.alignment!==16 || !/^[A-F0-9]{64}$/.test(value.expectedPayloadSha256)
       || !Number.isSafeInteger(value.ownerRowIndex) || value.ownerRowIndex<0 || !Number.isSafeInteger(value.romStart)
       || value.romStart<0 || value.romStart%16) bad('contract schema');
   return {...value};
@@ -27,8 +28,11 @@ function validateProducerAndSlab(target, c, model) {
       || s.executable || c.romStart < row.romStart || end > row.romEndExclusive) bad('unique boot initial image');
   const slab = slabs[0];
   let producerOwners = null;
-  if (slab.kind !== 'boot-initialized-data') {
-    if (target.literalGroup || c.schemaVersion !== 1 || c.bytes !== 16 || row.primaryClass !== 'data') bad('non-boot literal eligibility');
+  if (slab.kind === 'boot-initialized-data') {
+    if (!target.literalGroup && (c.bytes !== 16 || c.schemaVersion !== 1)) bad('standalone literal size');
+    if (target.literalGroup && c.schemaVersion === 1 && ![16, 64].includes(c.bytes)) bad('contract schema');
+  } else {
+    if (target.literalGroup || c.schemaVersion !== 1 || c.bytes < 16 || c.bytes % 16 || row.primaryClass !== 'data') bad('non-boot literal eligibility');
     if (!Array.isArray(target.textOwners) || !target.textOwners.length) bad('non-boot producer owners');
     producerOwners = target.textOwners.map((owner) => {
       const ownerRow = model.rows.find(r => r.index === owner.rowIndex);
@@ -42,7 +46,6 @@ function validateProducerAndSlab(target, c, model) {
 }
 function bind(target, allTargets, model, rom, readSource) {
   const c=normalize(target.retainedLiteralReferences); if(!c)return;
-  if((c.bytes!==16||c.schemaVersion!==1)&&!target.literalGroup)bad('standalone literal size');
   if(c.schemaVersion===2&&!require('./compilation_groups').literalRun(target.literalGroup))bad('literal run mode required');
   if(target.literalGroup&&groupTargets.get(target.literalGroup)!==target)bad('literal group binding authority');
   if(rom.length!==model.config.rom.bytes||hash(rom)!==model.config.rom.sha256)bad('ROM identity');
@@ -225,9 +228,22 @@ function validateProof(proof){
   const group=proof?.textContract?.producer,contract=proof?.target?.retainedLiteralReferences||group?.retainedLiteralReferences,evidence=proof?.objectEvidence?.retainedLiteralReferences;
   if(!contract&&!evidence&&![18,19,22].includes(proof?.objectEvidence?.schemaVersion))return;
   const run=require('./compilation_groups').literalRun(group);
+  const rawRodata=(evidence?.projection?.raw?.sections||[]).filter(s=>s.name===contract?.compilerSection);
+  const part=evidence?.binding?.partition;
+  const overlapsBoot=Boolean(part&&part.romStartNumber<0x3F1B0&&part.romEndNumber>0x3DDC0);
+  const isBootRange=Boolean(part&&part.romStartNumber>=0x3DDC0&&part.romEndNumber<=0x3F1B0);
   if(!contract||!evidence||proof.objectEvidence.schemaVersion!==(run?22:group?19:18)||evidence.schemaVersion!==(run?2:1)||(!run&&(contract.schemaVersion!==1||group?.retainedNativeAlignment))
     ||!same(normalize(contract),evidence.binding?.contract)||!same(contract,proof.textContract?.retainedLiteralReferences)
     ||!same(evidence.binding,proof.textContract?.retainedLiteralBinding)
+    ||!part||!Number.isSafeInteger(part.romStartNumber)||!Number.isSafeInteger(part.romEndNumber)
+    ||!Number.isSafeInteger(part.vramStartNumber)||!Number.isSafeInteger(part.vramEndNumber)
+    ||part.romEndNumber<=part.romStartNumber||part.vramEndNumber-part.vramStartNumber!==part.romEndNumber-part.romStartNumber
+    ||(overlapsBoot&&!isBootRange)
+    ||contract.romStart<part.romStartNumber||contract.romStart+contract.bytes>part.romEndNumber
+    ||part.vramStartNumber+contract.romStart-part.romStartNumber!==evidence.binding.base
+    ||rawRodata.length!==1||rawRodata[0].size!==contract.bytes
+    ||(group&&!run&&![16,64].includes(contract.bytes))
+    ||(!group&&isBootRange&&contract.bytes!==16)
     ||evidence.binding.sourceHash!==proof.target.sourceSha256
     ||evidence.implementationSha256!==proof.textContract.literalImplementationSha256
     ||!same(evidence.projection?.binding,evidence.binding))bad('proof binding schema');
@@ -292,7 +308,7 @@ function registryGroups(group){
   if(!group.retainedLiteralReferences)return [];
   const c=normalize(group.retainedLiteralReferences);
   const run=require('./compilation_groups').literalRun(group);
-  if((run?(c.schemaVersion!==2||group.members.length<2||group.functions.length!==group.members.length):(c.schemaVersion!==1||group.mode!=='native-text-owner-projection'||group.members.length!==2||group.functions.length!==2))||group.auxiliary||group.interiorRun)bad('literal group mode');
+  if((run?(c.schemaVersion!==2||group.members.length<2||group.functions.length!==group.members.length):(c.schemaVersion!==1||![16,64].includes(c.bytes)||group.mode!=='native-text-owner-projection'||group.members.length!==2||group.functions.length!==2))||group.auxiliary||group.interiorRun)bad('literal group mode');
   const refs=group.relocations.map((r,index)=>({...r,index})).filter(r=>r.symbolSection==='.rodata'),sets=[],coverage=Buffer.alloc(c.bytes);
   for(let i=0;i<refs.length;){const hi=refs[i++],lo=refs[i++];
     if(!lo||hi.type!==5||lo.type!==6||hi.symbol!=='.rodata'||lo.symbol!=='.rodata'||hi.symbolValue||lo.symbolValue

@@ -15,10 +15,10 @@
     "primaryRows": 7242,
     "assemblyOwners": 6184,
     "dataOwners": 1058,
-    "linkSlices": 7334,
-    "splitOwners": 92,
+    "linkSlices": 7341,
+    "splitOwners": 99,
     "overlayReservations": 19,
-    "retainedPaddingCuts": 75,
+    "retainedPaddingCuts": 82,
     "fixedOverlayNonExecutableRanges": 4,
     "nonDescriptorLoadSlabs": 30,
     "rspRows": 13
@@ -1267,6 +1267,118 @@
       "compilerFunctions": [
         {
           "symbol": "func_0023B048",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row0826-terminal",
+      "rowIndex": 826,
+      "edge": "terminal",
+      "romStart": 270536,
+      "romEndExclusive": 270544,
+      "sourceSha256": "AB3B9F1F03DAD6E8EFF437FD9180B0633BA0824A3C3F553E7FFF2B7C16CD0FD7",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00042050",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row0839-terminal",
+      "rowIndex": 839,
+      "edge": "terminal",
+      "romStart": 273452,
+      "romEndExclusive": 273456,
+      "sourceSha256": "A00BEE2781F47E20AD7114D2A422EE0B9EAD572E3C98A05A9E285CC1CC80967D",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00042b2c",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row0843-terminal",
+      "rowIndex": 843,
+      "edge": "terminal",
+      "romStart": 273544,
+      "romEndExclusive": 273552,
+      "sourceSha256": "39064A268961F49F7140C9BFEC022834267390CE8974BFAE80FCF7CA6CC9081B",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00042c5c",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row0950-terminal",
+      "rowIndex": 950,
+      "edge": "terminal",
+      "romStart": 285864,
+      "romEndExclusive": 285872,
+      "sourceSha256": "BD84EA9C407879BE9E58B5C66ADCD852508F70C28D40E6E2EE01FF170179C2D1",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00045bec",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row1045-terminal",
+      "rowIndex": 1045,
+      "edge": "terminal",
+      "romStart": 300300,
+      "romEndExclusive": 300304,
+      "sourceSha256": "D7972B67C97FA4CC41D2762380295BC67DC07257E37CE74C0AC662FD516F96F5",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000493d4",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row1057-terminal",
+      "rowIndex": 1057,
+      "edge": "terminal",
+      "romStart": 301084,
+      "romEndExclusive": 301088,
+      "sourceSha256": "EE9BFC65C9E7E02BC6EF844A7B6691B403FB7A4215FA8224AB5765E5EDF13A34",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000497bc",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row1061-terminal",
+      "rowIndex": 1061,
+      "edge": "terminal",
+      "romStart": 301612,
+      "romEndExclusive": 301616,
+      "sourceSha256": "AAE62CAEFF9DDCFA3F5FF827390C52CD65E7B17699428BB836EE4C340E2E73F8",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000499cc",
           "binding": "GLOBAL",
           "entryEvidence": "owner"
         }

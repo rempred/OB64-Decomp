@@ -1,3 +1,4 @@
+#include "game/battle_scene_steps.h"
 #include "game/battle_effect_updates.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
@@ -18,7 +19,7 @@ typedef s8 M2C_UNK8;
 typedef s16 M2C_UNK16;
 typedef s32 M2C_UNK32;
 typedef s64 M2C_UNK64;
-M2C_UNK func_00041674();
+void func_00041674(void);
 M2C_UNK func_0005a0f4();
 void func_001F0B40(void);
 M2C_UNK func_001F1E18();
@@ -37,10 +38,7 @@ void func_00217BA8(void);
 void func_0021840C(void);
 void func_00218B58(void);
 void func_00219470(void);
-M2C_UNK func_00219F0C();
 void func_0021A438(void);
-M2C_UNK func_0021A5C8();
-M2C_UNK func_0021A9B4();
 void func_0021B0A0(void);
 void func_0021B2E0(void);
 void func_0021B438(void);

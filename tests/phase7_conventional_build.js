@@ -957,15 +957,23 @@ function main() {
   assert.strictEqual(whollyContainedColdBootOwners.filter((row) => row.primaryClass === 'data').length, 22, 'cold-boot data-owner count drift');
   assert.strictEqual(whollyContainedColdBootOwners.reduce((sum, row) => sum + row.bytes, 0), 0x25F80, 'cold-boot wholly contained owner byte count drift');
   for (const row of whollyContainedColdBootOwners) {
-    assert.strictEqual(row.slices.length, 1, `cold-boot owner was unexpectedly split: p${row.index}`);
-    const slice = row.slices[0];
-    assert.strictEqual(slice.placementKind, 'non-descriptor-load-slab', `cold-boot placement kind drift: p${row.index}`);
-    assert.strictEqual(slice.loadSlabId, 'cold-boot-loader-00040e80', `cold-boot slab identity drift: p${row.index}`);
-    assert.strictEqual(slice.overlayDescriptorId, null, `fixed descriptor leaked into cold-boot owner p${row.index}`);
-    assert.strictEqual(slice.vramStart, row.romStart + 0x8012A100, `cold-boot VMA drift: p${row.index}`);
-    assert.strictEqual(slice.vramEndExclusive, row.romEndExclusive + 0x8012A100, `cold-boot VMA end drift: p${row.index}`);
-    assert.strictEqual(slice.executable, row.primaryClass === 'code' && row.processorClass !== 'rsp', `cold-boot source-class executable treatment drift: p${row.index}`);
-    assert.strictEqual(slice.executableRangeId, null, `unexpected executable-range treatment: p${row.index}`);
+    const expectedSlices = row.retainedPadding ? 2 : 1;
+    assert.strictEqual(row.slices.length, expectedSlices, `cold-boot owner slice count drift: p${row.index}`);
+    assert.strictEqual(row.slices[0].romStart, row.romStart, `cold-boot owner first slice start drift: p${row.index}`);
+    assert.strictEqual(row.slices[row.slices.length - 1].romEndExclusive, row.romEndExclusive, `cold-boot owner final slice end drift: p${row.index}`);
+    let expectedRomCursor = row.romStart;
+    for (const slice of row.slices) {
+      assert.strictEqual(slice.romStart, expectedRomCursor, `cold-boot owner non-contiguous slice: p${row.index}`);
+      expectedRomCursor = slice.romEndExclusive;
+      assert.strictEqual(slice.placementKind, 'non-descriptor-load-slab', `cold-boot placement kind drift: p${row.index}`);
+      assert.strictEqual(slice.loadSlabId, 'cold-boot-loader-00040e80', `cold-boot slab identity drift: p${row.index}`);
+      assert.strictEqual(slice.overlayDescriptorId, null, `fixed descriptor leaked into cold-boot owner p${row.index}`);
+      assert.strictEqual(slice.vramStart, slice.romStart + 0x8012A100, `cold-boot VMA drift: p${row.index}`);
+      assert.strictEqual(slice.vramEndExclusive, slice.romEndExclusive + 0x8012A100, `cold-boot VMA end drift: p${row.index}`);
+      assert.strictEqual(slice.executable, row.primaryClass === 'code' && row.processorClass !== 'rsp', `cold-boot source-class executable treatment drift: p${row.index}`);
+      assert.strictEqual(slice.executableRangeId, null, `unexpected executable-range treatment: p${row.index}`);
+    }
+    assert.strictEqual(expectedRomCursor - row.romStart, row.bytes, `cold-boot owner slice byte sum drift: p${row.index}`);
   }
   assert.strictEqual(runtimeEntryPointers[2], model.rows[811].slices[0].vramStart, 'p0811 entry pointer does not match slab placement');
 

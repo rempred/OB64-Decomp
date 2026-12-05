@@ -1,3 +1,4 @@
+#include "game/battle_scene_steps.h"
 #include "game/battle_effect_updates.h"
 #include "game/battle_roster_replacement.h"
 #include "common/bcopy.h"
@@ -150,7 +151,7 @@ extern u8 func_0020D434(int);
 extern int func_0020D444(int, int), func_0020D4C8(void *, int);
 extern int battle_roster_find_actor_index(void *), func_0020F80C(void);
 extern void func_0020FA04(void *, int), func_002158E4(void);
-extern void func_0021AE6C(float, int), func_0021C074(void *), func_0021C140(void *);
+extern void func_0021C074(void *), func_0021C140(void *);
 extern u32 func_0021C970(u32);
 extern void func_0021D784(void *), func_0021D7A8(void *), func_0021D7CC(void *);
 extern void func_0021D7F0(TerminalMotionState *, int, int);

@@ -23,28 +23,37 @@ const cpp = path.join(ROOT, '.toolchains/gcc-toolchain-mips64-win64/bin/mips64-e
 const asExe = path.join(ROOT, '.toolchains/gnu-binutils-2.6-mips-kmc-elf-msys2/bin/mips-kmc-elf-as.exe');
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ob64-nonboot-lit-'));
 
-function buildNative2190AC() {
-  const iFile = path.join(tmpDir, 'f.i');
-  const sFile = path.join(tmpDir, 'f.s');
-  const adjFile = path.join(tmpDir, 'f.adj.s');
-  const oFile = path.join(tmpDir, 'f.o');
-  cp.execFileSync(cpp, ['-I', path.join(ROOT, 'include'), '-o', iFile, path.join(ROOT, 'src/lib/func_002190AC.c')]);
+function buildNative(srcRel, secName) {
+  const iFile = path.join(tmpDir, secName + '.i');
+  const sFile = path.join(tmpDir, secName + '.s');
+  const adjFile = path.join(tmpDir, secName + '.adj.s');
+  const oFile = path.join(tmpDir, secName + '.o');
+  cp.execFileSync(cpp, ['-I', path.join(ROOT, 'include'), '-o', iFile, path.join(ROOT, srcRel)]);
   cp.execFileSync(tc.compiler, ['-quiet', '-O2', '-G0', '-mips3', '-mgp32', '-mfp32', '-meb', '-fno-builtin', iFile, '-o', sFile]);
-  fs.writeFileSync(adjFile, p8.adjustSectionAssembly(fs.readFileSync(sFile), '.ob64.r4014'));
+  fs.writeFileSync(adjFile, p8.adjustSectionAssembly(fs.readFileSync(sFile), secName));
   cp.execFileSync(asExe, ['-G', '0', '-mips3', '-mabi=32', '-force-n64align', '-EB', '-o', oFile, adjFile]);
   return fs.readFileSync(oFile);
 }
 
 try {
-  const nativeObj = buildNative2190AC();
+  const nativeObj = buildNative('src/lib/func_002190AC.c', '.ob64.r4014');
+  const nativeObj80 = buildNative('src/lib/func_0021AE6C.c', '.ob64.r4022');
   const realTarget = active.targets.find((t) => t.symbol === 'func_002190AC');
   assert(realTarget && realTarget.retainedLiteralReferences, 'func_002190AC must be active with retainedLiteralReferences');
   assert.strictEqual(realTarget.retainedLiteralBinding.contract.ownerRowIndex, 4150);
   assert.strictEqual(realTarget.retainedLiteralBinding.base, 0x801E66D0);
 
-  // Positive control: real 4014 -> 4150 projection succeeds
+  // Positive control 1: real 4014 -> 4150 (16 B) projection succeeds
   const projected = literals.project(nativeObj, realTarget);
   assert(projected && Buffer.isBuffer(projected.buffer) && projected.evidence.groups.length === 2, 'real 4014 -> 4150 projection');
+
+  // Positive control 2: real 4022 -> 4155 (80 B, 10 LUI/LDC1 pairs) projection succeeds
+  const realTarget80 = active.targets.find((t) => t.symbol === 'func_0021AE6C');
+  assert(realTarget80 && realTarget80.retainedLiteralReferences, 'func_0021AE6C must be active with retainedLiteralReferences');
+  assert.strictEqual(realTarget80.retainedLiteralBinding.contract.ownerRowIndex, 4155);
+  assert.strictEqual(realTarget80.retainedLiteralBinding.contract.bytes, 80);
+  const projected80 = literals.project(nativeObj80, realTarget80);
+  assert(projected80 && Buffer.isBuffer(projected80.buffer) && projected80.evidence.groups.length === 10, 'real 4022 -> 4155 80B projection');
 
   let negatives = 0;
 
@@ -202,7 +211,177 @@ try {
     negatives++;
   }
 
-  console.log(`retained-literal-nonboot: real 4014->4150 positive + ${negatives} negative controls pass`);
+  // Negative 12: non-multiple-of-16 byte size rejected by normalize()
+  assert.throws(() => literals.normalize({ ...realTarget80.retainedLiteralReferences, bytes: 24 }), /contract schema/);
+  negatives++;
+
+  // Negative 13: standalone boot-initialized-data target with 80 B (or 32 B) remains rejected
+  {
+    const m2 = structuredClone(model);
+    const bootLitRow = m2.rows[789];
+    const tBoot = {
+      ...realTarget80,
+      model: m2,
+      row: m2.rows[4022],
+      retainedLiteralReferences: {
+        ...realTarget80.retainedLiteralReferences,
+        bytes: 32,
+        ownerRowIndex: bootLitRow.index,
+        romStart: 257344,
+      },
+      retainedLiteralBinding: undefined,
+    };
+    assert.throws(() => literals.bind(tBoot, active.targets, m2, rom, readSource), /standalone literal size/);
+    negatives++;
+  }
+
+  // Negative 14: boot-initialized-data schema-1 group with 80 B (outside [16, 64]) remains rejected
+  {
+    const m2 = structuredClone(model);
+    const groupMembers = active.targets.filter((t) => t.compilationGroup && t.compilationGroup.id === 'library_l2_lookatref');
+    const origGroup = groupMembers[0].compilationGroup;
+    const clonedGroup = {
+      ...structuredClone(origGroup),
+      retainedLiteralReferences: { ...origGroup.retainedLiteralReferences, bytes: 80 },
+    };
+    const clonedMembers = groupMembers.map((t) => ({
+      ...t,
+      model: m2,
+      row: m2.rows[t.row.index],
+      compilationGroup: clonedGroup,
+      retainedLiteralBinding: undefined,
+    }));
+    assert.throws(() => literals.bindGroups(clonedMembers, m2, rom, readSource), /literal group mode/);
+    negatives++;
+  }
+
+  // Negatives 15–18: validateProof() rejects 16 -> 80 width tamper on boot standalone (func_00020d40) & boot schema-1 group (library_l2_lookatref), both with recorded 16B .rodata and forged 80B .rodata
+  {
+    const implHash = p7.sha256File(path.join(ROOT, 'tools/lib/retained_literal_references.js'));
+    const makeProof = (contract, binding, schemaVersion, groupObj) => {
+      const dummyArt = { path: 'objects/c/x.o', bytes: 64, sha256: 'A'.repeat(64) };
+      const bindingClone = structuredClone(binding);
+      bindingClone.contract = structuredClone(contract);
+      return {
+        target: {
+          sourceSha256: bindingClone.sourceHash,
+          ...(groupObj ? {} : { retainedLiteralReferences: structuredClone(contract) }),
+        },
+        textContract: {
+          ...(groupObj ? { producer: { ...groupObj, retainedLiteralReferences: structuredClone(contract) } } : {}),
+          retainedLiteralReferences: structuredClone(contract),
+          retainedLiteralBinding: structuredClone(bindingClone),
+          literalImplementationSha256: implHash,
+        },
+        objectEvidence: {
+          schemaVersion,
+          artifacts: {
+            unsplitAssemblerObject: dummyArt,
+            literalProjectedObject: dummyArt,
+            rawObject: dummyArt,
+            stripIntermediateObject: dummyArt,
+            strippedObject: dummyArt,
+          },
+          retainedLiteralReferences: {
+            schemaVersion: 1,
+            binding: structuredClone(bindingClone),
+            implementationSha256: implHash,
+            projection: {
+              binding: structuredClone(bindingClone),
+              raw: { sha256: dummyArt.sha256, sections: [{ name: '.rodata', size: contract.bytes }] },
+              projected: { sha256: dummyArt.sha256 },
+            },
+            strip: {
+              intermediate: { sha256: dummyArt.sha256 },
+              final: { sha256: dummyArt.sha256 },
+              correction: { old: 1, new: 0, fileOffset: 16 },
+            },
+            artifacts: { native: dummyArt, reference: dummyArt, source: dummyArt, intermediate: dummyArt, final: dummyArt },
+          },
+        },
+        linkEvidence: {
+          retainedLiteralReferences: {
+            schemaVersion: 1,
+            binding: structuredClone(bindingClone),
+            allReferencesExact: true,
+            linkedAnchor: { symbolType: 0, binding: 0, sectionIndex: 0xFFF1, value: bindingClone.base, size: 0, visibility: 0 },
+          },
+        },
+      };
+    };
+
+    const bootStandalone = active.targets.find((t) => t.symbol === 'func_00020d40');
+    assert(bootStandalone && bootStandalone.retainedLiteralReferences, 'func_00020d40 boot standalone target required');
+    const validBootProof = makeProof(bootStandalone.retainedLiteralReferences, bootStandalone.retainedLiteralBinding, 18, null);
+    literals.validateProof(validBootProof);
+
+    // Boot standalone mutated to 80 B while raw .rodata remains 16 B
+    const badBootRaw16 = makeProof({ ...bootStandalone.retainedLiteralReferences, bytes: 80 }, bootStandalone.retainedLiteralBinding, 18, null);
+    badBootRaw16.objectEvidence.retainedLiteralReferences.projection.raw.sections[0].size = 16;
+    assert.throws(() => literals.validateProof(badBootRaw16), /proof binding schema/);
+    negatives++;
+
+    // Boot standalone mutated to 80 B even with forged 80 B raw .rodata
+    const badBootRaw80 = makeProof({ ...bootStandalone.retainedLiteralReferences, bytes: 80 }, bootStandalone.retainedLiteralBinding, 18, null);
+    assert.throws(() => literals.validateProof(badBootRaw80), /proof binding schema/);
+    negatives++;
+
+    const grpTarget = active.targets.find((t) => t.compilationGroup && t.compilationGroup.id === 'library_l2_lookatref');
+    assert(grpTarget, 'library_l2_lookatref group required');
+    const validGroupProof = makeProof(grpTarget.compilationGroup.retainedLiteralReferences, grpTarget.compilationGroup.retainedLiteralBinding, 19, { id: grpTarget.compilationGroup.id, mode: grpTarget.compilationGroup.mode });
+    literals.validateProof(validGroupProof);
+
+    // Boot schema-1 group mutated to 80 B while raw .rodata remains 16 B
+    const badGrpRaw16 = makeProof({ ...grpTarget.compilationGroup.retainedLiteralReferences, bytes: 80 }, grpTarget.compilationGroup.retainedLiteralBinding, 19, { id: grpTarget.compilationGroup.id, mode: grpTarget.compilationGroup.mode });
+    badGrpRaw16.objectEvidence.retainedLiteralReferences.projection.raw.sections[0].size = 16;
+    assert.throws(() => literals.validateProof(badGrpRaw16), /proof binding schema/);
+    negatives++;
+
+    // Boot schema-1 group mutated to 80 B even with forged 80 B raw .rodata
+    const badGrpRaw80 = makeProof({ ...grpTarget.compilationGroup.retainedLiteralReferences, bytes: 80 }, grpTarget.compilationGroup.retainedLiteralBinding, 19, { id: grpTarget.compilationGroup.id, mode: grpTarget.compilationGroup.mode });
+    assert.throws(() => literals.validateProof(badGrpRaw80), /proof binding schema/);
+    negatives++;
+
+    // Boot standalone claiming romStart outside its recorded partition (e.g. 0x3F1B0, 80 B) is rejected
+    const badBootOutsidePartition = makeProof({ ...bootStandalone.retainedLiteralReferences, romStart: 0x3F1B0, bytes: 80 }, bootStandalone.retainedLiteralBinding, 18, null);
+    assert.throws(() => literals.validateProof(badBootOutsidePartition), /proof binding schema/);
+    negatives++;
+
+    // Non-boot standalone (func_002190AC, 16 B row 4150 partition) claiming 80 B overflows its recorded partition and is rejected
+    const nonBoot16 = active.targets.find((t) => t.symbol === 'func_002190AC');
+    assert(nonBoot16 && nonBoot16.retainedLiteralReferences, 'func_002190AC non-boot standalone target required');
+    literals.validateProof(makeProof(nonBoot16.retainedLiteralReferences, nonBoot16.retainedLiteralBinding, 18, null));
+    const badNonBootOverflow = makeProof({ ...nonBoot16.retainedLiteralReferences, bytes: 80 }, nonBoot16.retainedLiteralBinding, 18, null);
+    assert.throws(() => literals.validateProof(badNonBootOverflow), /proof binding schema/);
+    negatives++;
+
+    // Partition-to-base mapping drift (shifted base while keeping romStart inside partition) is rejected
+    const badBaseDrift = makeProof(bootStandalone.retainedLiteralReferences, { ...bootStandalone.retainedLiteralBinding, base: bootStandalone.retainedLiteralBinding.base + 16 }, 18, null);
+    assert.throws(() => literals.validateProof(badBaseDrift), /proof binding schema/);
+    negatives++;
+
+    // Boot-straddling partition (extending past 0x3F1B0 or before 0x3DDC0) is rejected
+    const origPart = bootStandalone.retainedLiteralBinding.partition;
+    const extendHi = 0x3F1C0 - origPart.romEndNumber;
+    const straddleHiBinding = {
+      ...structuredClone(bootStandalone.retainedLiteralBinding),
+      partition: { ...origPart, romEndNumber: 0x3F1C0, vramEndNumber: origPart.vramEndNumber + extendHi },
+    };
+    const badStraddleHi = makeProof({ ...bootStandalone.retainedLiteralReferences, bytes: 80 }, straddleHiBinding, 18, null);
+    assert.throws(() => literals.validateProof(badStraddleHi), /proof binding schema/);
+    negatives++;
+
+    const extendLo = origPart.romStartNumber - 0x3DDB0;
+    const straddleLoBinding = {
+      ...structuredClone(bootStandalone.retainedLiteralBinding),
+      partition: { ...origPart, romStartNumber: 0x3DDB0, vramStartNumber: origPart.vramStartNumber - extendLo },
+    };
+    const badStraddleLo = makeProof({ ...bootStandalone.retainedLiteralReferences, bytes: 80 }, straddleLoBinding, 18, null);
+    assert.throws(() => literals.validateProof(badStraddleLo), /proof binding schema/);
+    negatives++;
+  }
+
+  console.log(`retained-literal-nonboot: real 4014->4150 (16B) & 4022->4155 (80B) positives + ${negatives} negative controls pass`);
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
