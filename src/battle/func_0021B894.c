@@ -1,3 +1,4 @@
+#include "game/battle_effect_updates.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
 #include "game/battle_recruitment.h"
@@ -47,7 +48,6 @@ void battle_roster_reset_member_fatigue(void);
 void battle_roster_write_back_members(void);
 void func_002215D0(void);
 s32 func_002224F4(void);
-M2C_UNK func_00226AFC();
 void func_0025FCB4(void);
 M2C_UNK memset_00023780(void *, M2C_UNK);
 extern u8 *volatile D_801CE8BC;

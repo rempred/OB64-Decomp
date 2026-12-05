@@ -89,7 +89,9 @@ function verifyCompletedMappings(model, rom) {
 
   const newIds = new Set(expected.map(slab => slab.id));
   const executable = model.slices.filter(slice => newIds.has(slice.loadSlabId) && slice.executable);
-  assert.strictEqual(executable.length, 864, 'executable-slice conservation drift');
+  const reviewedSplits = executable.filter(slice => slice.retainedPaddingId);
+  assert.strictEqual(executable.length, 873, 'reviewed executable-slice total drift');
+  assert.strictEqual(executable.length - reviewedSplits.length, 864, 'executable-slice conservation drift');
   assert.strictEqual(executable.reduce((sum, slice) => sum + slice.bytes, 0), 570736, 'executable-byte conservation drift');
   assert.strictEqual(model.slices.filter(slice => slice.executable && slice.placementKind === 'rom-only').length, 0,
     'executable owner still lacks qualified placement');

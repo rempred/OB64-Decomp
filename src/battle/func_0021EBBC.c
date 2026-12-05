@@ -1,3 +1,5 @@
+#include "game/battle_effect_updates.h"
+#include "game/battle_roster_replacement.h"
 #include "common/bcopy.h"
 #include "game/battle_predicates.h"
 #include "game/battle_roster_record.h"
@@ -157,8 +159,6 @@ extern void func_0021E070(TerminalMotionState *, TerminalMotionActor *);
 extern void func_0021E2C4(TerminalMotionState *, float, float, u8);
 extern void func_0021E50C(TerminalMotionState *);
 extern void func_0021E99C(TerminalCopyState *, TerminalCopyState *);
-extern void *func_00224930(void *, int, int);
-extern void func_00224D18(void *, u8 *), func_002267A8(void *, int, int);
 extern void func_0022EF50(void *), func_0025FC94(int, u8 *, u8 *, u8 *);
 extern void func_0025FD90(s16, s16 *, s16 *);
 

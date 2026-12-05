@@ -7,7 +7,7 @@
 /* Prefix shared by the descriptor 10 callback dispatchers. */
 typedef struct {
     s32 (*f0)(void);
-    void (*f1)(void);
+    void (*f1)(s32 frame_address);
     void (*f2)(s32);
     void (*f3)(s16);
     void (*f4)(s16, s32);

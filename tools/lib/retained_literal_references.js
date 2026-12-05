@@ -17,21 +17,37 @@ function normalize(value) {
       || value.romStart<0 || value.romStart%16) bad('contract schema');
   return {...value};
 }
+function validateProducerAndSlab(target, c, model) {
+  if (target.compilationGroup || target.compilationGroupId || target.auxiliaryProjection || target.atomicText
+      || target.auxiliarySections.length || target.row.retainedPadding) bad('incompatible producer');
+  const row = model.rows.find(r => r.index === c.ownerRowIndex), end = c.romStart + c.bytes;
+  if (!row?.part || row.inputKind !== 'tracked-assembly' || row.slices.length !== 1) bad('retained row');
+  const s = row.slices[0], slabs = model.nonDescriptorLoadSlabs.filter(sl => c.romStart >= sl.romStart && end <= sl.romEndExclusive);
+  if (slabs.length !== 1 || s.loadSlabId !== slabs[0].id || s.placementKind !== 'non-descriptor-load-slab'
+      || s.executable || c.romStart < row.romStart || end > row.romEndExclusive) bad('unique boot initial image');
+  const slab = slabs[0];
+  let producerOwners = null;
+  if (slab.kind !== 'boot-initialized-data') {
+    if (target.literalGroup || c.schemaVersion !== 1 || c.bytes !== 16 || row.primaryClass !== 'data') bad('non-boot literal eligibility');
+    if (!Array.isArray(target.textOwners) || !target.textOwners.length) bad('non-boot producer owners');
+    producerOwners = target.textOwners.map((owner) => {
+      const ownerRow = model.rows.find(r => r.index === owner.rowIndex);
+      const slice = ownerRow?.slices?.find(sl => sl.sectionName === owner.sectionName);
+      if (!ownerRow || !slice || !slice.executable || slice.placementKind !== 'non-descriptor-load-slab'
+          || slice.loadSlabId !== slab.id) bad('non-boot producer slab mismatch');
+      return { rowIndex: owner.rowIndex, sectionName: owner.sectionName, slice };
+    });
+  }
+  return { row, s, slab, end, producerOwners };
+}
 function bind(target, allTargets, model, rom, readSource) {
   const c=normalize(target.retainedLiteralReferences); if(!c)return;
   if((c.bytes!==16||c.schemaVersion!==1)&&!target.literalGroup)bad('standalone literal size');
   if(c.schemaVersion===2&&!require('./compilation_groups').literalRun(target.literalGroup))bad('literal run mode required');
   if(target.literalGroup&&groupTargets.get(target.literalGroup)!==target)bad('literal group binding authority');
   if(rom.length!==model.config.rom.bytes||hash(rom)!==model.config.rom.sha256)bad('ROM identity');
-  if(target.compilationGroup || target.compilationGroupId || target.auxiliaryProjection || target.atomicText
-      || target.auxiliarySections.length || target.row.retainedPadding)bad('incompatible producer');
-  const row=model.rows.find(r=>r.index===c.ownerRowIndex),end=c.romStart+c.bytes;
-  if(!row?.part || row.inputKind!=='tracked-assembly' || row.slices.length!==1)bad('retained row');
-  const s=row.slices[0],slabs=model.nonDescriptorLoadSlabs.filter(s=>s.kind==='boot-initialized-data'
-    && c.romStart>=s.romStart && end<=s.romEndExclusive);
-  if(slabs.length!==1 || s.loadSlabId!==slabs[0].id || s.placementKind!=='non-descriptor-load-slab'
-      || s.executable || c.romStart<row.romStart || end>row.romEndExclusive)bad('unique boot initial image');
-  const slab=slabs[0],base=s.vramStart+c.romStart-s.romStart;
+  const { row, s, slab, end, producerOwners } = validateProducerAndSlab(target, c, model);
+  const base=s.vramStart+c.romStart-s.romStart;
   if(base!==slab.vramStart+c.romStart-slab.romStart || base%16 || end>rom.length)bad('literal placement');
   const source=readSource(row.part.file,row.part.sha256),original=assembleWordAsmText(source).bytes;
   if(hash(Buffer.from(source))!==row.part.sha256 || original.length!==row.bytes
@@ -53,7 +69,7 @@ function bind(target, allTargets, model, rom, readSource) {
       || partition.vramStartNumber+c.romStart-partition.romStartNumber!==base
       || hash(rom.subarray(partition.romStartNumber,partition.romEndNumber))!==partition.expectedSha256)bad('retained partition identity');
   const evidence=frozen({contract:c,base,ownerSource:row.part.file,ownerHash:row.part.sha256,partition:structuredClone(partition),
-    modelIdentity:digest({slab,row,aux}),payloadHash:hash(payload),sourceHash:target.sourceSha256});
+    modelIdentity:digest({slab,row,aux,...(producerOwners?{producerOwners}:{})}),payloadHash:hash(payload),sourceHash:target.sourceSha256});
   bindings.set(target,{evidence,contract:digest(c),rom,model,allTargets,readSource});
   target.retainedLiteralBinding=structuredClone(evidence);
 }
@@ -61,8 +77,10 @@ function binding(target){
   const b=bindings.get(target);if(!b||b.contract!==digest(target.retainedLiteralReferences)
     || !same(b.evidence,target.retainedLiteralBinding)||b.evidence.sourceHash!==target.sourceSha256)bad('binding authority');
   if(require('./compilation_groups').literalRun(target.literalGroup))require('./compilation_groups').authenticateLiteralRun(target.literalGroup);
-  const c=b.evidence.contract,row=b.model.rows.find(r=>r.index===c.ownerRowIndex),slab=b.model.nonDescriptorLoadSlabs.find(s=>s.id===row?.slices[0]?.loadSlabId),aux=b.allTargets.flatMap(t=>t.auxiliarySections||[]).filter(a=>a.outputSection===row?.slices[0]?.sectionName);
-  if(target.model!==b.model||digest({slab,row,aux})!==b.evidence.modelIdentity||hash(b.rom)!==b.model.config.rom.sha256
+  const c=b.evidence.contract;
+  const { row, slab, producerOwners } = validateProducerAndSlab(target, c, b.model);
+  const aux=b.allTargets.flatMap(t=>t.auxiliarySections||[]).filter(a=>a.outputSection===row?.slices[0]?.sectionName);
+  if(target.model!==b.model||digest({slab,row,aux,...(producerOwners?{producerOwners}:{})})!==b.evidence.modelIdentity||hash(b.rom)!==b.model.config.rom.sha256
     ||sha256File(path.join(ROOT,b.evidence.ownerSource))!==b.evidence.ownerHash
     ||sha256File(path.join(ROOT,target.source),inputSet.context(b.model))!==b.evidence.sourceHash
     ||b.allTargets.some(t=>t.textOwners.some(o=>o.rowIndex===row.index)))bad('changed binding inputs');
