@@ -20,6 +20,10 @@ extern BattleCallbacks *D_801D0810;
 typedef int (*BattleChildCallback)(void *child);
 
 int func_001F7148(void *child);
+int func_001F7370(void *child);
+int D_801B3EE0(void *child);
 int func_001F89B4(void *child);
+int func_001F7584(void *child);
+int func_001F7828(void *child);
 
 #endif

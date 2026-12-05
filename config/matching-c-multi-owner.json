@@ -265,6 +265,18 @@
       "vramStart": "0x801ADB00",
       "vramEndExclusive": "0x801ADB9C",
       "expectedTextSha256": "3BF86C1B9D1D7BF35056C94CC89170278C518D8E978CC6BA9CA31A6ACF27FD48"
+    },
+    {
+      "symbol": "func_002006E8",
+      "ownerRows": [
+        3755,
+        3756
+      ],
+      "romStart": "0x002006E8",
+      "romEndExclusive": "0x00201108",
+      "vramStart": "0x801BD258",
+      "vramEndExclusive": "0x801BDC78",
+      "expectedTextSha256": "D406EB78CBAFA025320D5966E0C07A70B1D414DD84C32ADFA183FCD38E03FCFD"
     }
   ]
 }

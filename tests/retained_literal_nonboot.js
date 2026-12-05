@@ -258,10 +258,13 @@ try {
   // Negatives 15–18: validateProof() rejects 16 -> 80 width tamper on boot standalone (func_00020d40) & boot schema-1 group (library_l2_lookatref), both with recorded 16B .rodata and forged 80B .rodata
   {
     const implHash = p7.sha256File(path.join(ROOT, 'tools/lib/retained_literal_references.js'));
-    const makeProof = (contract, binding, schemaVersion, groupObj) => {
+    const makeProof = (contract, binding, schemaVersion, groupObj, projEv) => {
       const dummyArt = { path: 'objects/c/x.o', bytes: 64, sha256: 'A'.repeat(64) };
       const bindingClone = structuredClone(binding);
       bindingClone.contract = structuredClone(contract);
+      const projRaw = projEv
+        ? { ...structuredClone(projEv.raw), sha256: dummyArt.sha256 }
+        : { sha256: dummyArt.sha256, sections: [{ name: '.rodata', size: contract.bytes }] };
       return {
         target: {
           sourceSha256: bindingClone.sourceHash,
@@ -288,8 +291,9 @@ try {
             implementationSha256: implHash,
             projection: {
               binding: structuredClone(bindingClone),
-              raw: { sha256: dummyArt.sha256, sections: [{ name: '.rodata', size: contract.bytes }] },
+              raw: projRaw,
               projected: { sha256: dummyArt.sha256 },
+              ...(projEv ? { anchorIndex: projEv.anchorIndex, anchorTable: projEv.anchorTable, groups: structuredClone(projEv.groups) } : {}),
             },
             strip: {
               intermediate: { sha256: dummyArt.sha256 },
@@ -350,10 +354,67 @@ try {
     // Non-boot standalone (func_002190AC, 16 B row 4150 partition) claiming 80 B overflows its recorded partition and is rejected
     const nonBoot16 = active.targets.find((t) => t.symbol === 'func_002190AC');
     assert(nonBoot16 && nonBoot16.retainedLiteralReferences, 'func_002190AC non-boot standalone target required');
-    literals.validateProof(makeProof(nonBoot16.retainedLiteralReferences, nonBoot16.retainedLiteralBinding, 18, null));
-    const badNonBootOverflow = makeProof({ ...nonBoot16.retainedLiteralReferences, bytes: 80 }, nonBoot16.retainedLiteralBinding, 18, null);
+    literals.validateProof(makeProof(nonBoot16.retainedLiteralReferences, nonBoot16.retainedLiteralBinding, 18, null, projected.evidence));
+    const badNonBootOverflow = makeProof({ ...nonBoot16.retainedLiteralReferences, bytes: 80 }, nonBoot16.retainedLiteralBinding, 18, null, projected.evidence);
     assert.throws(() => literals.validateProof(badNonBootOverflow), /proof binding schema/);
     negatives++;
+
+    // trailingZeroPaddingBytes: 8 rejected on boot standalone & boot group proofs, and flag flip + dropped-group relabeling rejected by proof literal coverage
+    assert.throws(
+      () => literals.validateProof(makeProof({ ...bootStandalone.retainedLiteralReferences, trailingZeroPaddingBytes: 8 }, bootStandalone.retainedLiteralBinding, 18, null)),
+      /proof binding schema/,
+    );
+    negatives++;
+    assert.throws(
+      () => literals.validateProof(makeProof({ ...grpTarget.compilationGroup.retainedLiteralReferences, trailingZeroPaddingBytes: 8 }, grpTarget.compilationGroup.retainedLiteralBinding, 19, { id: grpTarget.compilationGroup.id, mode: grpTarget.compilationGroup.mode })),
+      /proof binding schema/,
+    );
+    negatives++;
+    assert.throws(
+      () => literals.validateProof(makeProof({ ...nonBoot16.retainedLiteralReferences, trailingZeroPaddingBytes: 8 }, nonBoot16.retainedLiteralBinding, 18, null, projected.evidence)),
+      /proof literal coverage/,
+    );
+    negatives++;
+    // Contradictory proof: relabeling a loaded double as padding by adding trailingZeroPaddingBytes: 8 AND dropping its group while raw native relocs still reference it
+    {
+      const droppedEv = { ...structuredClone(projected.evidence), groups: [structuredClone(projected.evidence.groups[0])] };
+      assert.throws(
+        () => literals.validateProof(makeProof({ ...nonBoot16.retainedLiteralReferences, trailingZeroPaddingBytes: 8 }, nonBoot16.retainedLiteralBinding, 18, null, droppedEv)),
+        /proof literal coverage/,
+      );
+      negatives++;
+    }
+    // Wrong-anchor proof: claiming a non-.rodata symbol (e.g. D_801976DC) as anchor to hide genuine .rodata literal relocations is rejected
+    {
+      const otherSym = projected.evidence.raw.symbols.find((s) => s.name === 'D_801976DC');
+      assert(otherSym, 'need D_801976DC symbol in func_002190AC raw native census');
+      const wrongEv = structuredClone(projected.evidence);
+      wrongEv.anchorIndex = otherSym.symbolIndex;
+      wrongEv.anchorTable = otherSym.symbolTableIndex;
+      const otherRels = [];
+      for (const r of wrongEv.raw.relocationSections) {
+        const buf = Buffer.from(r.payloadHex, 'hex');
+        for (let i = 0; i < r.bytes; i += 8) {
+          const place = buf.readUInt32BE(i), info = buf.readUInt32BE(i + 4);
+          if (r.link === otherSym.symbolTableIndex && (info >>> 8) === otherSym.symbolIndex) {
+            otherRels.push({ relocationSectionIndex: r.index, recordOffset: i, place, info, type: info & 255 });
+          }
+        }
+      }
+      assert(otherRels.length >= 2, 'need at least one HI/LO pair for D_801976DC');
+      const g0 = structuredClone(wrongEv.groups[0]);
+      g0.anchorIndex = otherSym.symbolIndex;
+      g0.hi = otherRels[0].place;
+      g0.los = [otherRels[1].place];
+      g0.records[0] = { ...g0.records[0], ...otherRels[0] };
+      g0.records[1] = { ...g0.records[1], ...otherRels[1] };
+      wrongEv.groups = [g0];
+      assert.throws(
+        () => literals.validateProof(makeProof({ ...nonBoot16.retainedLiteralReferences, trailingZeroPaddingBytes: 8 }, nonBoot16.retainedLiteralBinding, 18, null, wrongEv)),
+        /proof literal coverage/,
+      );
+      negatives++;
+    }
 
     // Partition-to-base mapping drift (shifted base while keeping romStart inside partition) is rejected
     const badBaseDrift = makeProof(bootStandalone.retainedLiteralReferences, { ...bootStandalone.retainedLiteralBinding, base: bootStandalone.retainedLiteralBinding.base + 16 }, 18, null);
@@ -554,7 +615,189 @@ try {
     }
   }
 
-  console.log(`retained-literal-nonboot: real 4014->4150 (16B), 4022->4155 (80B), 2299->2561 (32B ovl_07) positives + ${negatives} negative controls pass`);
+  // Same-overlay odd-double literal pool with trailingZeroPaddingBytes: 8 (func_002023A4 row 3795 -> row 3983, 208 B = 25 doubles + 8 zero pad in ovl_10)
+  {
+    const padTarget = active.targets.find((t) => t.symbol === 'func_002023A4');
+    assert(padTarget && padTarget.retainedLiteralReferences, 'func_002023A4 must be active with retainedLiteralReferences');
+    assert.strictEqual(padTarget.retainedLiteralBinding.contract.ownerRowIndex, 3983);
+    assert.strictEqual(padTarget.retainedLiteralBinding.contract.bytes, 208);
+    assert.strictEqual(padTarget.retainedLiteralBinding.contract.trailingZeroPaddingBytes, 8);
+    assert.strictEqual(padTarget.retainedLiteralBinding.base, 0x801D02D0);
+    const nativePad = buildNative('src/overlays/descriptor_10/func_002023A4.c', '.ob64.r3795');
+    const projPad = literals.project(nativePad, padTarget);
+    assert(projPad && Buffer.isBuffer(projPad.buffer) && projPad.evidence.groups.length === 25, 'real 3795 -> 3983 (208B, 25 doubles + 8 zero pad) projection');
+
+    // Invalid trailingZeroPaddingBytes values and schemaVersion 2 rejected by normalize()
+    for (const badVal of [0, 4, 16]) {
+      assert.throws(() => literals.normalize({ ...padTarget.retainedLiteralReferences, trailingZeroPaddingBytes: badVal }), /contract schema/);
+      negatives++;
+    }
+    assert.throws(() => literals.normalize({ ...padTarget.retainedLiteralReferences, schemaVersion: 2, bytes: 32, trailingZeroPaddingBytes: 8 }), /contract schema/);
+    negatives++;
+
+    // Omitting trailingZeroPaddingBytes on func_002023A4 rejects at project() with unexplained literal bytes
+    {
+      const m2 = structuredClone(model);
+      const noPadContract = { ...padTarget.retainedLiteralReferences };
+      delete noPadContract.trailingZeroPaddingBytes;
+      const t2 = {
+        ...padTarget,
+        model: m2,
+        row: m2.rows[3795],
+        textOwners: [{ ...padTarget.textOwners[0], row: m2.rows[3795] }],
+        retainedLiteralReferences: noPadContract,
+        retainedLiteralBinding: undefined,
+      };
+      literals.bind(t2, active.targets, m2, rom, readSource);
+      assert.throws(() => literals.project(nativePad, t2), /unexplained literal bytes/);
+      negatives++;
+    }
+
+    // Boot standalone and boot group reject trailingZeroPaddingBytes: 8
+    {
+      const m2 = structuredClone(model);
+      const bootStandalone = active.targets.find((t) => t.symbol === 'func_00020d40');
+      const tBoot = {
+        ...bootStandalone,
+        model: m2,
+        row: m2.rows[bootStandalone.row.index],
+        retainedLiteralReferences: { ...bootStandalone.retainedLiteralReferences, trailingZeroPaddingBytes: 8 },
+        retainedLiteralBinding: undefined,
+      };
+      assert.throws(() => literals.bind(tBoot, active.targets, m2, rom, readSource), /boot literal padding unsupported/);
+      negatives++;
+    }
+    {
+      const m2 = structuredClone(model);
+      const groupMembers = active.targets.filter((t) => t.compilationGroup && t.compilationGroup.id === 'library_l2_lookatref');
+      const g2 = structuredClone(groupMembers[0].compilationGroup);
+      g2.retainedLiteralReferences = { ...g2.retainedLiteralReferences, trailingZeroPaddingBytes: 8 };
+      g2.retainedLiteralBinding = undefined;
+      assert.throws(
+        () => literals.bindGroups(groupMembers.map((t) => ({ ...t, compilationGroup: g2 })), m2, rom, readSource),
+        /literal group padding unsupported/,
+      );
+      negatives++;
+    }
+
+    // Non-boot standalone with non-zero trailing 8 bytes (func_002190AC opted into padding) rejected at bind()
+    {
+      const m2 = structuredClone(model);
+      const tNonZero = {
+        ...realTarget,
+        model: m2,
+        row: m2.rows[4014],
+        textOwners: [{ ...realTarget.textOwners[0], row: m2.rows[4014] }],
+        retainedLiteralReferences: { ...realTarget.retainedLiteralReferences, trailingZeroPaddingBytes: 8 },
+        retainedLiteralBinding: undefined,
+      };
+      assert.throws(() => literals.bind(tNonZero, active.targets, m2, rom, readSource), /nonzero trailing literal padding/);
+      negatives++;
+    }
+
+    // Native load targeting the reserved trailing 8-byte padding slot (offset 200) rejected by project()
+    {
+      const elfPad = p7.parseElf32BigEndian(nativePad);
+      const textSec = elfPad.sections.find((s) => s.name === '.ob64.r3795');
+      const lastGroup = projPad.evidence.groups[projPad.evidence.groups.length - 1];
+      const loRec = lastGroup.records[1];
+      const tamperedObj = Buffer.from(nativePad);
+      const origWord = tamperedObj.readUInt32BE(textSec.offset + loRec.place);
+      tamperedObj.writeUInt32BE(((origWord & 0xFFFF0000) | 200) >>> 0, textSec.offset + loRec.place);
+      assert.throws(() => literals.project(tamperedObj, padTarget), /literal coverage\/alignment/);
+      negatives++;
+    }
+
+    // validateProof() positive for 25-group padded proof + negatives for flag removal, padding-slot load, and paired-LW second-word into padding
+    {
+      const implHash = p7.sha256File(path.join(ROOT, 'tools/lib/retained_literal_references.js'));
+      const dummyArt = { path: 'objects/c/x.o', bytes: 64, sha256: 'A'.repeat(64) };
+      const buildPadProof = (contract, projEv) => {
+        const bClone = structuredClone(padTarget.retainedLiteralBinding);
+        bClone.contract = structuredClone(contract);
+        return {
+          target: { sourceSha256: bClone.sourceHash, retainedLiteralReferences: structuredClone(contract) },
+          textContract: { retainedLiteralReferences: structuredClone(contract), retainedLiteralBinding: structuredClone(bClone), literalImplementationSha256: implHash },
+          objectEvidence: {
+            schemaVersion: 18,
+            artifacts: { unsplitAssemblerObject: dummyArt, literalProjectedObject: dummyArt, rawObject: dummyArt, stripIntermediateObject: dummyArt, strippedObject: dummyArt },
+            retainedLiteralReferences: {
+              schemaVersion: 1,
+              binding: structuredClone(bClone),
+              implementationSha256: implHash,
+              projection: {
+                binding: structuredClone(bClone),
+                raw: { ...structuredClone(projEv.raw), sha256: dummyArt.sha256 },
+                projected: { sha256: dummyArt.sha256 },
+                anchorIndex: projEv.anchorIndex,
+                anchorTable: projEv.anchorTable,
+                groups: structuredClone(projEv.groups),
+              },
+              strip: { intermediate: { sha256: dummyArt.sha256 }, final: { sha256: dummyArt.sha256 }, correction: { old: 1, new: 0, fileOffset: 16 } },
+              artifacts: { native: dummyArt, reference: dummyArt, source: dummyArt, intermediate: dummyArt, final: dummyArt },
+            },
+          },
+          linkEvidence: {
+            retainedLiteralReferences: {
+              schemaVersion: 1,
+              binding: structuredClone(bClone),
+              allReferencesExact: true,
+              linkedAnchor: { symbolType: 0, binding: 0, sectionIndex: 0xFFF1, value: bClone.base, size: 0, visibility: 0 },
+            },
+          },
+        };
+      };
+      literals.validateProof(buildPadProof(padTarget.retainedLiteralReferences, projPad.evidence));
+      const noPadContract = { ...padTarget.retainedLiteralReferences };
+      delete noPadContract.trailingZeroPaddingBytes;
+      assert.throws(() => literals.validateProof(buildPadProof(noPadContract, projPad.evidence)), /proof literal coverage/);
+      negatives++;
+      const badPadEv = structuredClone(projPad.evidence);
+      badPadEv.groups[badPadEv.groups.length - 1].records[1].word = ((badPadEv.groups[badPadEv.groups.length - 1].records[1].word & 0xFFFF0000) | 200) >>> 0;
+      assert.throws(() => literals.validateProof(buildPadProof(padTarget.retainedLiteralReferences, badPadEv)), /proof literal coverage/);
+      negatives++;
+
+      // Paired-LW group: valid (192, 196) passes, whereas mutating second LW into trailing padding (192, 200) is rejected
+      {
+        const lwEv = structuredClone(projPad.evidence);
+        const lastIdx = lwEv.groups.length - 1;
+        const g = lwEv.groups[lastIdx];
+        const hi = g.records[0];
+        const lo1 = { ...g.records[1], word: ((35 << 26) | (1 << 21) | (4 << 16) | 192) >>> 0 };
+        const lo2Ok = {
+          place: hi.place + 8,
+          info: lo1.info,
+          type: 6,
+          relocationSectionIndex: lo1.relocationSectionIndex,
+          recordOffset: lo1.recordOffset + 8,
+          word: ((35 << 26) | (1 << 21) | (5 << 16) | 196) >>> 0,
+        };
+        g.los = [lo1.place, lo2Ok.place];
+        g.records = [hi, lo1, lo2Ok];
+        const relSec = lwEv.raw.relocationSections.find((r) => r.index === lo1.relocationSectionIndex);
+        const origRelBuf = Buffer.from(relSec.payloadHex, 'hex');
+        const extra = Buffer.alloc(8);
+        extra.writeUInt32BE(lo2Ok.place >>> 0, 0);
+        extra.writeUInt32BE(lo2Ok.info >>> 0, 4);
+        const insAt = lo1.recordOffset + 8;
+        const newRelBuf = Buffer.concat([origRelBuf.subarray(0, insAt), extra, origRelBuf.subarray(insAt)]);
+        relSec.bytes = newRelBuf.length;
+        relSec.payloadHex = newRelBuf.toString('hex');
+        for (const og of lwEv.groups) {
+          if (og === g) continue;
+          for (const rec of og.records) {
+            if (rec.relocationSectionIndex === lo1.relocationSectionIndex && rec.recordOffset >= insAt) rec.recordOffset += 8;
+          }
+        }
+        literals.validateProof(buildPadProof(padTarget.retainedLiteralReferences, lwEv));
+        lo2Ok.word = ((35 << 26) | (1 << 21) | (5 << 16) | 200) >>> 0;
+        assert.throws(() => literals.validateProof(buildPadProof(padTarget.retainedLiteralReferences, lwEv)), /proof literal coverage/);
+        negatives++;
+      }
+    }
+  }
+
+  console.log(`retained-literal-nonboot: real 4014->4150 (16B), 4022->4155 (80B), 2299->2561 (32B ovl_07), 3795->3983 (208B+8z ovl_10) positives + ${negatives} negative controls pass`);
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

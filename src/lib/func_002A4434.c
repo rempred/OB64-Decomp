@@ -10,7 +10,7 @@ typedef struct {
 } Battle2A3;
 extern Battle2A3 *D_8022A974;
 extern u8 D_8018FC19;
-extern s32 D_80197774;
+extern void *D_80197774;
 extern u8 D_8022A960;
 void D_801C22E8(s32 a);
 void D_801C45E0(void);

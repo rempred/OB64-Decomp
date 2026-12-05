@@ -36,6 +36,13 @@ typedef struct TerminalMotionState {
     int wordB8;
     TerminalProfile *profile;
 } TerminalMotionState;
+typedef struct {
+    u8 reserved[0x22];
+    u16 stats[7];
+    u8 reserved_30[0x18];
+    s32 primary_class, secondary_class;
+} BootActor;
+
 typedef struct Task23 Task23;
 typedef int (*Task23Callback)(int command, Task23 *task);
 struct Task23 {
@@ -56,5 +63,8 @@ void func_0023B66C(Task23 *task);
 void func_0023B6C4(TerminalMotionState *state, int x, int z);
 void func_0023BA34(TerminalMotionState *state, BattleRosterRecord *target);
 void func_002418A8(BattleRosterRecord *actor, u8 mode);
+
+void func_0023F638(u8 class_id);
+void func_0023FDCC(BootActor *actor);
 
 #endif

@@ -32,3 +32,7 @@ jobs:
 
       - name: Config JSON validity, sorting, binary hygiene, and live doc links
         run: node tools/ci_non_rom_checks.js
+
+      - name: Publish decompilation progress summary
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node tools/progress.js >> "$GITHUB_STEP_SUMMARY"

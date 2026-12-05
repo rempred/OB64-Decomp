@@ -249,6 +249,7 @@ function main() {
   checkNoTrackedBinaries();
   const docResult = checkLiveDocLinks();
   const agentsResult = checkAgentsBudget();
+  require('./progress').checkReadme();
   console.log(JSON.stringify({
     status: 'pass',
     configJsonFiles: configResult.jsonCount,

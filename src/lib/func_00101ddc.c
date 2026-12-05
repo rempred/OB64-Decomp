@@ -1,3 +1,4 @@
+#include "game/sound_channel_table.h"
 #include "game/stage_map_lighting.h"
 #include "common/bcopy.h"
 #include "game/runtime_unit_source.h"
@@ -13,7 +14,6 @@ typedef struct Q7Unit Q7Unit;
 extern void func_8020CE00(void);
 extern void func_80186190(s32, s32);
 extern s32 func_80186210(s32);
-extern void func_800EA6B0(void *, s32, s32);
 extern void func_00048294(void);
 extern void func_00131388(void *);
 extern void func_00129978(s32);
@@ -95,7 +95,7 @@ void func_00101DDC(void)
         s32 next = D_801E7E17[D_8018F481][0];
         s32 *current = &D_800EB0DC;
         if (*current != next + 1)
-            func_800EA6B0((u8 *)current - 0x2C, next, 10);
+            func_800EA6B0((SoundChannel *)((u8 *)current - 0x2C), next, 10);
     }
     func_00048294();
     for (index = 0; index < 50; ++index) {

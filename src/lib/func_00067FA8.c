@@ -1,3 +1,4 @@
+#include "game/ovl00_image.h"
 #include "game/launch_config.h"
 
 typedef union {
@@ -20,9 +21,6 @@ u32 func_0002def4(u32 resource);
 void *resource_alloc(u32 size);
 void *func_0002dfb8(void *destination, u32 resource);
 void *resource_free(void *pointer);
-void *func_80198B04(u32 resource);
-s32 func_80198360(u8 selector);
-void func_801988A8(void);
 void func_0004ec10(void);
 
 s32 func_00067fa8(void)

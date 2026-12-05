@@ -13,12 +13,6 @@ typedef struct {
 typedef struct {
     u32 words[20];
 } ChildPose;
-typedef struct {
-    u8 reserved[0x22];
-    u16 stats[7];
-    u8 reserved_30[0x18];
-    s32 primary_class, secondary_class;
-} BootActor;
 
 extern u8 *D_801CE8BC;
 int func_0020D9C4(void *descriptor);
@@ -34,9 +28,9 @@ void func_00205760(int), func_002057A0(void), func_002057DC(void);
 void func_002248B0(u8 *, int);
 void func_0023D888(void), func_0023E674(void), func_0023EC00(void);
 int func_0023E708(void), func_0023EC2C(void), func_0023ECC8(void);
-void func_0023F20C(void), func_0023F638(u8), func_0023F760(void);
+void func_0023F20C(void), func_0023F760(void);
 int func_0023F224(void);
-void func_0023FDCC(BootActor *), func_002401C8(u8), func_00240720(u8 *);
+void func_002401C8(u8), func_00240720(u8 *);
 void func_00240EB0(void), func_00240FF0(void);
 void memset_00023780(void *, int);
 void *resource_free(void *);

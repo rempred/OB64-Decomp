@@ -1,19 +1,7 @@
+#include "game/battle_scene_units.h"
 #include "game/battle_scene_color.h"
 #include "common/types.h"
 
-typedef struct {
-    u8 unknown00[4];
-    s32 scaled[3];
-    u8 unknown10[8];
-    s32 kind;
-    s16 position[3];
-    u8 unknown22[6];
-    s16 initial[3];
-    u8 unknown2E[9];
-    u8 flag;
-    u8 color[3];
-    u8 second_color[3];
-} EffectPosition;
 
 void *func_0020F1FC(EffectPosition *effect, int kind, int x, int y, int z)
 {

@@ -1609,6 +1609,54 @@ function runTests(model = loadAcceptedModel()) {
           "entryEvidence": "owner"
         }
       ]
+    },
+    {
+      "id": "routine-row4265-terminal",
+      "rowIndex": 4265,
+      "edge": "terminal",
+      "romStart": 2340472,
+      "romEndExclusive": 2340480,
+      "sourceSha256": "946CFD0D74E7DC6D1E247166375CFE1891D0AFAB278D00281F86FE0B1E335CE4",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_0023B66C",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row3709-terminal",
+      "rowIndex": 3709,
+      "edge": "terminal",
+      "romStart": 2067820,
+      "romEndExclusive": 2067824,
+      "sourceSha256": "4F8BBAE86E27853A08742B99CF9CDDAA1D23372FE531D01EC1190022973879AB",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_001F8BDC",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row1291-terminal",
+      "rowIndex": 1291,
+      "edge": "terminal",
+      "romStart": 423268,
+      "romEndExclusive": 423280,
+      "sourceSha256": "1BC07D638C0BEDB9F6E8EB920BE589819EB3556E8D7A65C8C4F9400C98AB82AE",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00067320",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
     }
   ];
   const testedCuts = [...e02Cuts, ...successorCuts, ...newSuccessorCuts, ...e09SuccessorCuts, ...acceptedWaveCuts, ...c01Cuts, ...laterAcceptedCuts];

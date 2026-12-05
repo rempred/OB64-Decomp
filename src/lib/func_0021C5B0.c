@@ -1,3 +1,4 @@
+#include "game/battle_panel_draw.h"
 #include "game/battle_scene_steps.h"
 #include "common/types.h"
 #include "game/combat_draw_commands.h"
@@ -40,7 +41,6 @@ void func_00262F50(u16 value);
 void func_001F8BDC(u8 value);
 void func_001F8A54(void);
 void func_001F3790(void);
-void func_002006E8(s16, s16, s16, s16);
 void func_00228090(void);
 
 void func_0021C5B0(s32 frame_address)
@@ -89,4 +89,3 @@ void func_0021C5B0(s32 frame_address)
     gCardMatrixCount += D_801969B0 - (buffers->matrices + gCardMatrixCount);
     D_800E79E0 += D_80197178 - (buffers->vertices + D_800E79E0);
 }
-

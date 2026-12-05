@@ -1,3 +1,4 @@
+#include "game/battle_callbacks.h"
 #include "game/battle_scene_steps.h"
 #include "game/battle_effect_updates.h"
 #include "game/battle_roster_replacement.h"
@@ -115,13 +116,6 @@ extern u16 D_80196A70;
 extern u8 D_801976DC, D_801976E8;
 extern u8 D_801971F2[];
 extern u8 D_801CEAAC, D_801CEAAD, D_801CEAAE, D_801CEAA9;
-
-/* These function symbols are used only as opaque stored addresses here.
- * No call signature or callback behavior is inferred by these declarations. */
-extern void func_001F7370();
-extern void func_001F7148();
-extern void func_001F7584();
-extern void func_001F7828();
 
 /* The retained ROM copy routine is source-first. */
 extern void func_80093380(void *, u32);

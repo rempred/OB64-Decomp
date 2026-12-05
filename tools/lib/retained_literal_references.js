@@ -10,9 +10,11 @@ const digest = value => hash(Buffer.from(JSON.stringify(value)));
 const frozen = value => { if(value && typeof value==='object'){Object.values(value).forEach(frozen);Object.freeze(value);} return value; };
 function normalize(value) {
   if (value === undefined) return null;
-  const keys=['schemaVersion','compilerSection','bytes','alignment','expectedPayloadSha256','ownerRowIndex','romStart'];
+  const hasPad = Boolean(value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'trailingZeroPaddingBytes'));
+  const keys=['schemaVersion','compilerSection','bytes','alignment','expectedPayloadSha256','ownerRowIndex','romStart',...(hasPad ? ['trailingZeroPaddingBytes'] : [])];
   if (!value || !same(Object.keys(value).sort(),keys.sort()) || ![1,2].includes(value.schemaVersion) || value.compilerSection!=='.rodata'
       || !(value.schemaVersion===2 ? value.bytes===32 : Number.isSafeInteger(value.bytes) && value.bytes>=16 && value.bytes%16===0)
+      || (hasPad && (value.schemaVersion !== 1 || value.trailingZeroPaddingBytes !== 8))
       || value.alignment!==16 || !/^[A-F0-9]{64}$/.test(value.expectedPayloadSha256)
       || !Number.isSafeInteger(value.ownerRowIndex) || value.ownerRowIndex<0 || !Number.isSafeInteger(value.romStart)
       || value.romStart<0 || value.romStart%16) bad('contract schema');
@@ -80,6 +82,7 @@ function validateProducerAndSlab(target, c, model) {
   const slab = slabs[0];
   let producerOwners = null;
   if (slab.kind === 'boot-initialized-data') {
+    if (c.trailingZeroPaddingBytes !== undefined) bad('boot literal padding unsupported');
     if (!target.literalGroup && (c.bytes !== 16 || c.schemaVersion !== 1)) bad('standalone literal size');
     if (target.literalGroup && c.schemaVersion === 1 && ![16, 64].includes(c.bytes)) bad('contract schema');
   } else {
@@ -115,6 +118,7 @@ function bind(target, allTargets, model, rom, readSource) {
   if(hash(Buffer.from(source))!==row.part.sha256 || original.length!==row.bytes
       || !original.equals(rom.subarray(row.romStart,row.romEndExclusive)))bad('retained original source');
   const payload=rom.subarray(c.romStart,end);if(hash(payload)!==c.expectedPayloadSha256)bad('payload hash');
+  if(c.trailingZeroPaddingBytes===8&&payload.subarray(c.bytes-8).some(b=>b!==0))bad('nonzero trailing literal padding');
   const aux=allTargets.flatMap(t=>t.auxiliarySections||[]).filter(a=>a.outputSection===s.sectionName);
   if(allTargets.some(t=>t.textOwners.some(o=>o.rowIndex===row.index)))bad('text-owned storage');
   const ranges=[];
@@ -181,14 +185,15 @@ function project(input,target){
   const payload=input.subarray(literal.offset,literal.offset+c.bytes);if(hash(payload)!==c.expectedPayloadSha256
     ||!payload.equals(b.rom.subarray(c.romStart,c.romStart+c.bytes)))bad('literal payload');
   const texts=e.sections.filter(s=>s.name===(target.nativeTextTail||target.literalGroup?'.text':target.sectionName));if(texts.length!==1)bad('native text');const text=texts[0];
-  const refs=references(input,e,text,a),groups=[],coverage=Buffer.alloc(c.bytes);
+  const activeBytes=c.bytes-(c.trailingZeroPaddingBytes||0);
+  const refs=references(input,e,text,a),groups=[],coverage=Buffer.alloc(activeBytes);
   for(let i=0;i<refs.length;){const hi=refs[i++],lo=refs[i++];
     if(!lo||hi.type!==5||lo.type!==6||(hi.word>>>16)!==0x3c01||lo.place!==hi.place+4||(lo.word>>>21&31)!==1)bad('literal load grammar');
     const op=lo.word>>>26,los=[lo];if(op===35){const next=refs[i++];if(!next||next.type!==6||next.place!==hi.place+8||next.word>>>26!==35
       ||(next.word>>>21&31)!==1||(next.word>>>16&31)!==(lo.word>>>16&31)+1||(next.word&65535)!==(lo.word&65535)+4)bad('double-word load grammar');los.push(next)}else if(op!==53)bad('unsupported literal load');
     if(los.some((lo,j)=>lo.relocationSectionIndex!==hi.relocationSectionIndex||lo.recordOffset!==hi.recordOffset+8*(j+1)))bad('interleaved literal REL set');
     const addends=los.map(l=>(((hi.word&65535)<<16)+(l.word<<16>>16))>>>0),start=addends[0];
-    if(start%8||start+8>c.bytes||coverage.subarray(start,start+8).some(v=>v))bad('literal coverage/alignment');coverage.fill(1,start,start+8);
+    if(start%8||start+8>activeBytes||coverage.subarray(start,start+8).some(v=>v))bad('literal coverage/alignment');coverage.fill(1,start,start+8);
     const highs=new Set();for(let j=0;j<los.length;j++){const l=los[j],addend=addends[j],at=target.romStartNumber;
       const oh=b.rom.readUInt32BE(at+hi.place),ol=b.rom.readUInt32BE(at+l.place),address=(((oh&65535)<<16)+(ol<<16>>16))>>>0;
       if((oh>>>16)!==(hi.word>>>16)||(ol>>>16)!==(l.word>>>16)||address!==b.evidence.base+addend)bad('original literal address');
@@ -308,11 +313,52 @@ function validateProof(proof){
     ||part.vramStartNumber+contract.romStart-part.romStartNumber!==evidence.binding.base
     ||rawRodata.length!==1||rawRodata[0].size!==contract.bytes
     ||(group&&!isBootRange)
+    ||(Boolean(contract.trailingZeroPaddingBytes)&&(group||isBootRange))
     ||(group&&!run&&![16,64].includes(contract.bytes))
     ||(!group&&isBootRange&&contract.bytes!==16)
     ||evidence.binding.sourceHash!==proof.target.sourceSha256
     ||evidence.implementationSha256!==proof.textContract.literalImplementationSha256
     ||!same(evidence.projection?.binding,evidence.binding))bad('proof binding schema');
+  if(!group&&!isBootRange){
+    const activeBytes=contract.bytes-(contract.trailingZeroPaddingBytes||0);
+    const recordedGroups=evidence.projection?.groups,anchorIndex=evidence.projection?.anchorIndex,anchorTable=evidence.projection?.anchorTable;
+    const rawRels=evidence.projection?.raw?.relocationSections,rawSyms=evidence.projection?.raw?.symbols;
+    const rawAnchors=Array.isArray(rawSyms)?rawSyms.filter(s=>s.sectionIndex===rawRodata[0].index):[];
+    const a=rawAnchors.length===1?rawAnchors[0]:null;
+    if(!Array.isArray(recordedGroups)||recordedGroups.length!==activeBytes/8||!a||a.name!==''||a.symbolType!==3||a.binding!==0
+      ||a.value||a.size||a.visibility||anchorIndex!==a.symbolIndex||anchorTable!==a.symbolTableIndex||!Array.isArray(rawRels))bad('proof literal coverage');
+    const expectedRels=[];
+    for(const r of rawRels){
+      if(r.entrySize!==8||!Number.isSafeInteger(r.bytes)||r.bytes<0||r.bytes%8||typeof r.payloadHex!=='string'||r.payloadHex.length!==r.bytes*2||!/^[0-9a-fA-F]*$/.test(r.payloadHex))bad('proof literal coverage');
+      const buf=Buffer.from(r.payloadHex,'hex');
+      for(let i=0;i<r.bytes;i+=8){
+        const place=buf.readUInt32BE(i),info=buf.readUInt32BE(i+4);
+        if(r.link===anchorTable&&(info>>>8)===anchorIndex)expectedRels.push({relocationSectionIndex:r.index,recordOffset:i,place,info,type:info&255});
+      }
+    }
+    const covered=Buffer.alloc(activeBytes),actualRels=[];
+    for(const g of recordedGroups){
+      if(!g||g.anchorIndex!==anchorIndex||!Array.isArray(g.records)||g.records.length<2)bad('proof literal coverage');
+      const hi=g.records[0],lo=g.records[1];
+      if(!hi||!lo||hi.type!==5||lo.type!==6||!Number.isSafeInteger(hi.word)||!Number.isSafeInteger(lo.word)
+        ||(hi.word>>>16)!==0x3c01||lo.place!==hi.place+4||(lo.word>>>21&31)!==1)bad('proof literal coverage');
+      const op=lo.word>>>26,los=[lo];
+      if(op===35){
+        const next=g.records[2];
+        if(g.records.length!==3||!next||next.type!==6||!Number.isSafeInteger(next.word)||next.place!==hi.place+8
+          ||(next.word>>>26)!==35||(next.word>>>21&31)!==1||(next.word>>>16&31)!==(lo.word>>>16&31)+1
+          ||(next.word&65535)!==(lo.word&65535)+4)bad('proof literal coverage');
+        los.push(next);
+      }else if(op!==53||g.records.length!==2)bad('proof literal coverage');
+      if(g.hi!==hi.place||!same(g.los,los.map(l=>l.place))
+        ||los.some((l,j)=>l.relocationSectionIndex!==hi.relocationSectionIndex||l.recordOffset!==hi.recordOffset+8*(j+1)))bad('proof literal coverage');
+      const addends=los.map(l=>(((hi.word&65535)<<16)+(l.word<<16>>16))>>>0),start=addends[0];
+      if(start%8||start+8>activeBytes||los.some((_,j)=>addends[j]!==start+4*j)||covered.subarray(start,start+8).some(v=>v))bad('proof literal coverage');
+      covered.fill(1,start,start+8);
+      for(const rec of [hi,...los])actualRels.push({relocationSectionIndex:rec.relocationSectionIndex,recordOffset:rec.recordOffset,place:rec.place,info:rec.info,type:rec.type});
+    }
+    if(covered.some(v=>v!==1)||!same(actualRels,expectedRels))bad('proof literal coverage');
+  }
   const linked=proof.linkEvidence?.retainedLiteralReferences;
   if(!linked||linked.schemaVersion!==1||!same(linked.binding,evidence.binding)||linked.allReferencesExact!==true
     ||linked.linkedAnchor?.symbolType!==0||linked.linkedAnchor.binding!==0||linked.linkedAnchor.sectionIndex!==0xfff1
@@ -373,6 +419,7 @@ module.exports.linkedEvidence=linkedEvidence;
 function registryGroups(group){
   if(!group.retainedLiteralReferences)return [];
   const c=normalize(group.retainedLiteralReferences);
+  if(c.trailingZeroPaddingBytes!==undefined)bad('literal group padding unsupported');
   const run=require('./compilation_groups').literalRun(group);
   if((run?(c.schemaVersion!==2||group.members.length<2||group.functions.length!==group.members.length):(c.schemaVersion!==1||![16,64].includes(c.bytes)||group.mode!=='native-text-owner-projection'||group.members.length!==2||group.functions.length!==2))||group.auxiliary||group.interiorRun)bad('literal group mode');
   const refs=group.relocations.map((r,index)=>({...r,index})).filter(r=>r.symbolSection==='.rodata'),sets=[],coverage=Buffer.alloc(c.bytes);

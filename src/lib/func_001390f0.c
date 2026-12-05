@@ -1,3 +1,4 @@
+#include "game/sound_channel_table.h"
 #include "game/stage_map_events.h"
 #include "game/stage_map_camera.h"
 #include "game/stage_map_site.h"
@@ -35,7 +36,6 @@ extern void func_00130E60(u16, u8);
 s32 func_00139C88(void);
 s32 func_00139CE8(void);
 s32 func_00139D74(void);
-M2C_UNK func_800EA6B0(void *, M2C_UNK, M2C_UNK, M2C_UNK);
 void func_800EA6C8(SoundChannel *);
 M2C_UNK memset_00023780(void *, s32);
 M2C_UNK os_inval_dcache(void *, s32);
@@ -569,7 +569,7 @@ block_124: {
     D_801F0DE8 = -1;
     D_801F365D = (u8)(flags | 1);
     if (final_word != 0xB) {
-        func_800EA6B0(final_state - 0x2C, 0xA, 0xA, (s32)var_a3_248);
+        func_800EA6B0((SoundChannel *)(final_state - 0x2C), 0xA, 0xA);
     }
     if (D_8018F481 != 0x36) {
         return 1;
