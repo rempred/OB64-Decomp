@@ -1,3 +1,4 @@
+#include "game/stage_map_site.h"
 #include "game/unit_record_lookup.h"
 
 #include "game/character_template.h"
@@ -68,7 +69,6 @@ void func_0012A958(RuntimeUnit *);
 void func_0012BC64(f32 *, u8 *, s32 *, s32);
 void func_0012D170(RuntimeUnit *, u8, s32 *, s32);
 s32 func_0012E950(s32);
-M2C_UNK func_0012EA80(M2C_UNK, f32 *);
 s32 func_00131480(void *, M2C_UNK);
 void func_00147BDC(void *);
 void func_00195D9C(u8, u8, u8, u8);

@@ -1,0 +1,17 @@
+#ifndef OB64_GAME_STAGE_MAP_COMMANDS_H
+#define OB64_GAME_STAGE_MAP_COMMANDS_H
+
+typedef struct { unsigned int w[0x30]; } Unit105;
+void func_00105C78(Unit105 *unit);
+
+int func_0011C8C8(void);
+int func_801C8188(void);
+void func_0011F6A8(void);
+void func_801CAF68(void);
+
+int func_801E5730(void *unit);
+int func_801DCF90(void *unit);
+int func_000ec838(int, int, int, int, int, int, int, int, int);
+int func_8019FAD8(int, int, int, int, int, int, int, int, int);
+
+#endif

@@ -1,4 +1,5 @@
 #include "game/combat_draw_commands.h"
+#include "game/texture_load_calls.h"
 typedef unsigned char u8;
 typedef signed short s16;
 typedef signed int s32;
@@ -8,7 +9,6 @@ extern u8 D_8018F480;
 extern u8 D_8021EB50[];
 void D_8017C4B4(int);
 void D_80176C6C(s32 x0, s32 y0, s32 x1, s32 y1, s32 s, s32 t, s32 tile);
-u8 *D_80197E60(s32 a, s32 b, s32 c);
 void D_80179034(void *, int, int);
 typedef struct {
     signed char name[0x600];

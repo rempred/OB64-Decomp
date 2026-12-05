@@ -1497,6 +1497,102 @@ function runTests(model = loadAcceptedModel()) {
           "entryEvidence": "owner"
         }
       ]
+    },
+    {
+      "id": "registered-row2388-leading",
+      "rowIndex": 2388,
+      "romStart": 1212244,
+      "romEndExclusive": 1212256,
+      "edge": "leading",
+      "sourceSha256": "AC85981D3A58ABDC8AAE02EB173CAFBE203C41829693A797E31920B4E227659C",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00127F60",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "registered-row2413-leading",
+      "rowIndex": 2413,
+      "romStart": 1224196,
+      "romEndExclusive": 1224208,
+      "edge": "leading",
+      "sourceSha256": "41839B4D52DCADA62C6B0BF199AA6941F8BE3DE78035C1C561CE4144EC82FA64",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_0012AE10",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row2467-terminal",
+      "rowIndex": 2467,
+      "edge": "terminal",
+      "romStart": 1256740,
+      "romEndExclusive": 1256752,
+      "sourceSha256": "8B9960E7C7232126F83B4C7CA531C76C3DC244403047341554F87D90B6943266",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00132CBC",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row2224-terminal",
+      "rowIndex": 2224,
+      "edge": "terminal",
+      "romStart": 1072148,
+      "romEndExclusive": 1072160,
+      "sourceSha256": "467438BE6655358B2B879CCF686DC92E3AB4A1CCBEF5027A6A89541C9DDF089F",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00105A6C",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row2482-terminal",
+      "rowIndex": 2482,
+      "edge": "terminal",
+      "romStart": 1263656,
+      "romEndExclusive": 1263664,
+      "sourceSha256": "0DC80F9914E74E02C0FB5755C18E44C9CAC692DFEF950A48E6E11D98CE7B52D9",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_001346F0",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row2291-terminal",
+      "rowIndex": 2291,
+      "edge": "terminal",
+      "romStart": 1125368,
+      "romEndExclusive": 1125376,
+      "sourceSha256": "DBD412562F8B67363E09E482D673638980EB0938A053E3F304FC0FC6621C7B46",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00112650",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
     }
   ];
   const testedCuts = [...e02Cuts, ...successorCuts, ...newSuccessorCuts, ...e09SuccessorCuts, ...acceptedWaveCuts, ...c01Cuts, ...laterAcceptedCuts];
@@ -1616,6 +1712,7 @@ function runTests(model = loadAcceptedModel()) {
       assert.strictEqual(owner.slices.length, 2);
       assert.strictEqual(owner.slices.reduce((bytes, part) => bytes + part.bytes, 0), owner.bytes);
       assert.strictEqual(owner.slices.filter(part => part.retainedPaddingId).length, 1);
+      assert(!Object.hasOwn(body, 'retainedPaddingId'));
       assert(owner.slices.every(part => part.executable && part.nonExecutableRangeId === null));
     }
   }
@@ -1641,12 +1738,12 @@ function runTests(model = loadAcceptedModel()) {
     const l4Successor = characterLevelUp || identity === 'B9850563A1974FF155A16F9DCBCFB4494B6572166F894A5B5057D204AF801F68';
     const row566Successor = model.config.acceptedInputSha256['config/splat/us_rev0.semantic.json']
       === 'BF8C79BFDB2AB3DDBFA0B160AD14CCA9E17884813C1007D37E384DB40BBD8204';
-    assert.strictEqual(digest(model.rows.flatMap(owner => testedCuts.some(cut => cut.rowIndex === owner.index) ? [{
-      ...owner.slices[0], sliceIndex: 0, sliceCount: 1,
+    assert.strictEqual(digest(model.rows.flatMap(owner => testedCuts.some(cut => cut.rowIndex === owner.index) ? [((({ retainedPaddingId, ...base }) => ({
+      ...(owner.retainedPadding.edge === 'leading' ? base : owner.slices[0]), sliceIndex: 0, sliceCount: 1,
       sectionName: '.ob64.r' + String(owner.index).padStart(4, '0'),
       romEndExclusive: owner.romEndExclusive, bytes: owner.bytes,
       vramEndExclusive: owner.slices.at(-1).vramEndExclusive,
-    }] : owner.slices).map((part, ordinal) => ({ ...part, ordinal,
+    }))(owner.slices[0]))] : owner.slices).map((part, ordinal) => ({ ...part, ordinal,
       phdrName: 'p' + String(ordinal).padStart(5, '0') })).filter(part => part.rowIndex !== 789)), l4Successor
       ? 'C87A8AB0AEE83724B56E525178E0F5B27100F837877C7A9238E99BD8953816F9' : row566Successor
       ? 'F5E4B7AB19AA0FDB97C2E013DA8CE6E6E49C3132E9C625916EBCC61C47C68D37'
@@ -1674,9 +1771,9 @@ function runTests(model = loadAcceptedModel()) {
   checkProfile();
   let profileNegativeControls = 0;
   function profileMutation(object, key, value) {
-    checkProfile(); const previous = object[key]; object[key] = value;
+    checkProfile(); const had = Object.hasOwn(object, key); const previous = object[key]; object[key] = value;
     try { assert.throws(checkProfile); profileNegativeControls++; }
-    finally { object[key] = previous; }
+    finally { if (had) object[key] = previous; else delete object[key]; }
     checkProfile();
   }
   for (const cut of testedCuts) {
@@ -1684,6 +1781,7 @@ function runTests(model = loadAcceptedModel()) {
     profileMutation(model.rows[cut.rowIndex].retainedPadding, 'romStart', cut.romStart + 4);
     profileMutation(model.rows[cut.rowIndex].slices[1], 'bytes', 0);
   }
+  profileMutation(model.rows[1193].slices[0], 'retainedPaddingId', '');
   // Each newer successor is independently falsified; omitted fixtures cannot
   // silently lower the expected census, and source/tail hashes remain pinned.
   for (const cut of [...newSuccessorCuts, ...e09SuccessorCuts, ...c01Cuts]) {

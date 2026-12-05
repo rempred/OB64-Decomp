@@ -1,3 +1,5 @@
+#include "game/stage_map_dialog_calls.h"
+
 typedef unsigned char u8;
 typedef signed short s16;
 typedef unsigned short u16;

@@ -1,3 +1,4 @@
+#include "game/stage_map_camera.h"
 struct Panel;
 #include "game/panel_constructor.h"
 #include "game/indexed_record_lookup.h"
@@ -61,7 +62,7 @@ extern u8 func_801E027C(s32, void *, s32, s32, s32, s32, s32);
 extern s32 func_801E00F0(u8, s32, s32, s32, s32, s32);
 extern void func_8021DC08(u16, s32, s32, s32, u8);
 extern f32 sqrtf(f32), func_80092DB0(f32), func_800907F0(f32);
-extern void func_801B8D44(f32, f32, f32, ScenarioCamera *, s32), func_801B2D2C(ScenarioUnit *);
+extern void func_801B2D2C(ScenarioUnit *);
 
 #define POOL_FLAG(n) (*(u8 *)(0x80191010U + (n)))
 #define LOCATION_BYTE(n) (*(u8 *)(0x801969BAU + (n) * 11))

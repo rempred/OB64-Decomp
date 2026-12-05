@@ -1,3 +1,10 @@
+#include "game/stage_map_selection.h"
+#include "game/stage_map_lighting.h"
+#include "game/stage_map_draw.h"
+#include "game/stage_map_display.h"
+#include "game/stage_map_commands.h"
+#include "game/stage_map_requests.h"
+#include "game/stage_map_dialog_calls.h"
 #include "game/boot_command_stream.h"
 
 #include "game/sound_channel.h"
@@ -41,40 +48,30 @@ void func_8017BED4(void);
 void func_80186178(void);
 void func_80186190(s32,s32);
 s32 func_80186210(s32);
-void func_8019FAD8(s32,s32,s32,s32,s32,s32,s32,s32,s32);
-s32 func_8019FC8C(s32);
 void func_8019FD5C(s32);
 void func_801A12F0(void);
-void func_801AA8A4(u8,void*,f32,f32,void*);
-void func_801AAE10(void*,f32,f32,void*);
 s32 func_801AB0FC(u16,s32);
 void func_801AD5A0(void);
-void func_801B0D58(s32);
 void func_801B132C(void);
 void func_801B2E2C(void);
 void func_801B44DC(void*,void*,s32);
 void func_801B4D7C(void);
 s32 func_801B8D10(void);
 s32 func_801B9674(void*);
-void func_801BE4C0(f32);
 void func_801BECD0(f32);
 void func_801BEF54(void);
 void func_801BF2F0(void);
 void func_801BF520(void);
 void func_801C0500(void);
-void func_801C2B70(void);
 void func_801C3F04(s32,s32);
 void func_801C3F8C(s32,s32);
 void func_801C45CC(s32*);
 void func_801C6CF0(void);
 void func_801C70FC(void);
-void func_801C79D4(void);
-s32 func_801C8188(void);
 s32 func_801C8C78(void);
 void func_801C9AA4(void);
 s32 func_801C9DD4(void);
 s32 func_801CA010(void);
-void func_801CAF68(void);
 void func_801CB940(void);
 void func_801CBB40(void);
 void func_801CBBC8(void);
@@ -85,7 +82,6 @@ void func_801CC180(void);
 void func_801CC254(void);
 void func_801D30F0(s32);
 void func_801D4740(void);
-void func_801D51D8(s32*);
 void func_801D5A60(void);
 void func_801D5E34(s32*);
 s32 func_801DA228(s32*);
@@ -95,7 +91,6 @@ void func_801DC094(void);
 void func_801DC910(void);
 void func_801DCCC4(void);
 s32 func_801DCF20(void);
-s32 func_801DCF90(void*);
 s32 func_801DD244(void);
 void func_801DD530(void);
 void func_801DDDA8(void);
@@ -104,7 +99,6 @@ void func_801DE57C(void);
 void func_801DFF50(void);
 void func_801DFF80(void);
 void func_801E16F4(void);
-void func_801E1ABC(s32,s32);
 s32 func_801E49B0(void);
 s32 func_801E55A8(void);
 void func_801E6F0C(void);
@@ -534,7 +528,7 @@ s3_set_flag:
         func_801BEF54();
         vector_view = D_801F0DC8 + 3;
         temp_v0_2 = D_801AB850;
-        func_801AAE10(D_8018F58C, temp_v0_2->field_08, temp_v0_2->field_0C, vector_view);
+        func_801AAE10((CamF63 *)D_8018F58C, temp_v0_2->field_08, temp_v0_2->field_0C, vector_view);
         temp_v0_3 = D_801AB850;
         vector_view -= 3;
         loop_active = 1;

@@ -1,4 +1,5 @@
 #include "game/cutscene_panels.h"
+#include "game/texture_load_calls.h"
 #include "game/character_record.h"
 #include "game/scenario_source_record.h"
 #include "game/combat_draw_commands.h"
@@ -119,10 +120,8 @@ void func_0004fe04(u8 *);
 void func_000523b4(s32);
 s32 func_0005c110(s32);
 void func_000e495c(s32);
-void func_000E4BE0(u32, s32, s32);
 void func_000E4C54(u32, s32, s32);
 void func_000E4DC8(u32, s32, s32);
-void func_000E4FE4(u32, s32, s32, u32, s32);
 s32 func_0012E968(void *);
 void func_00130D74(u16, s8 *, u8 *);
 void func_00151BA8(s32, s32);

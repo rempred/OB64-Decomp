@@ -1,3 +1,4 @@
+#include "game/stage_map_lighting.h"
 #include "common/bcopy.h"
 #include "game/runtime_unit_source.h"
 #include "game/unit_record_lookup.h"
@@ -20,9 +21,7 @@ extern void func_0012A050(void);
 extern void memset_00023780(void *, s32);
 extern void func_00113C28(void);
 extern void *resource_alloc(u32);
-extern void func_00105498(s32);
 extern s32 func_00119454(void);
-extern s32 func_801DD2B0(Q7Unit *);
 extern u32 func_00022E60(void);
 void func_00132B80(int);
 extern void func_00130E60(u16, u8);

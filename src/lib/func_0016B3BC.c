@@ -1,9 +1,7 @@
+#include "game/stage_map_request.h"
 typedef unsigned char u8;
 typedef signed short s16;
 typedef signed int s32;
-typedef struct {
-    u8 b[6];
-} Arg167;
 extern u8 D_80214A60;
 extern u8 D_8021EEF8;
 extern u8 D_8021EEF9;
