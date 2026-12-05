@@ -1,3 +1,4 @@
+#include "game/ovl14_scene.h"
 #include "common/syncprintf.h"
 #include "game/combat_selector.h"
 #include "game/battle_roster_types.h"
@@ -56,7 +57,7 @@ static inline void set_selector(Func001F0E64Record *record, u32 incomingSelector
     memset_00023780(record->field_22, 16);
 }
 
-void func_001F32C0(void)
+void func_001F32C0(int unused)
 {
     int slot, index;
     unsigned int i;

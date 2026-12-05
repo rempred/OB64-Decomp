@@ -12,7 +12,7 @@ For a first look with Node.js and your own ROM, follow the
 
 <!-- PROGRESS:START -->
 **OB64 Decomp Progress**
-`[████████████░░░░░░░░]` **59.7%** (1.39/2.33 MiB) · **3,794** matched functions · **13/49** modules at 100%
+`[████████████░░░░░░░░]` **62.3%** (1.45/2.33 MiB) · **3,884** matched functions · **18/49** modules at 100%
 ```
 ✅ ovl_07                100%  234K
 ✅ ovl_10                100%  133K
@@ -21,30 +21,32 @@ For a first look with Node.js and your own ROM, follow the
 ✅ ovl_11                100% 73.5K
 ✅ Battle Engine 22A280  100% 62.3K
 ✅ Cold Boot 23B220      100% 35.2K
+✅ Cold Boot 071280      100% 28.3K
+✅ ovl_14                100% 19.6K
 ✅ Scenario 1977E0       100% 18.0K
+✅ ovl_17                100% 17.6K
 ✅ ovl_13                100% 17.3K
+✅ ovl_01                100% 10.0K
 ✅ ovl_00                100%  9.6K
 ✅ Scenario 195410       100%  8.8K
 ✅ Cold Boot 23A3A0      100%  3.6K
+✅ ovl_04                100%  1.5K
 ✅ ovl_05                100%  16 B
    Resident Core Engine 99.9%  109K
-   ovl_14               88.9% 19.6K
    Boot / OS / Core Lib 76.6%  180K
+   Cold Boot 079730     68.5% 48.2K
    Dispatcher 2A8D20    60.2% 21.5K
    Scenario 188B60      58.7% 25.2K
    Loader / DMA 29A4C0  56.5% 55.5K
-   Cold Boot 071280     55.8% 28.3K
    ovl_09               54.7% 68.0K
    ovl_02               51.1% 25.5K
    Scenario 1A9290      50.4% 36.0K
-   ovl_04               45.2%  1.5K
    Scenario 1A2C20      43.1%  6.1K
    Dispatcher 286BD0    40.8% 76.4K
    ovl_03               40.2% 50.4K
    ovl_16               37.0% 27.3K
    Dispatcher 2AE3C0    36.8% 41.5K
    ovl_18               35.9% 35.4K
-   ovl_01               35.4% 10.0K
    Cold Boot 2447A0     33.0% 27.1K
    ovl_06               31.5% 23.5K
    Loader / DMA 087200  22.4%  334K
@@ -55,9 +57,7 @@ For a first look with Node.js and your own ROM, follow the
    Scenario 1B2670      17.9% 28.7K
    ovl_15               17.0%  129K
    ovl_08               16.5% 35.1K
-   Cold Boot 079730     15.4% 48.2K
    Scenario 171EA0      14.3% 16.1K
-   ovl_17               12.7% 17.6K
    Scenario 165FC0      12.2% 39.0K
    Scenario 19C760      10.5% 25.0K
    Scenario 177ED0       8.0% 15.5K

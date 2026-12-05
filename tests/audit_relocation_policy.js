@@ -19,7 +19,7 @@ function fixture(lengths) {
   } };
 }
 
-function main(options = {}) {
+async function main(options = {}) {
   const checks = [], verify = value => validateRetiredPdrEvidence(value.targets, value.evidence);
   const reject = (name, change) => {
     const f = fixture([0, 1, 2]); change(f);
@@ -86,15 +86,15 @@ function main(options = {}) {
   empty.identity = { sourceCommit: '54514ded39ceb32165a125ddba04ca5b551773a2' };
   Object.assign(empty.counts, { pureTargets: 0, hybridTargets: 0, compilerAssemblyRewrites: 0 });
   const stop = new Error('test stopped before ROM read');
-  const workflow = { prepareContext: () => ++preparations === 1 ? outer : fresh, ensureBaseline: () => {}, runNode: () => {}, writeJson: () => assert.fail('report must not publish'),
-    verifyCurrent: (context, opts) => { assert.equal(context, fresh); assert.equal(opts.forceFresh, true); verified = true;
+  const workflow = { prepareContextAsync: async () => ++preparations === 1 ? outer : fresh, ensureBaseline: () => {}, runNode: () => {}, writeJson: () => assert.fail('report must not publish'),
+    verifyCurrentAsync: async (context, opts) => { assert.equal(context, fresh); assert.equal(opts.forceFresh, true); verified = true;
       return { build: { output: 'unused' }, sourcePolicy: { counts: { PURE_C: 0, HYBRID_C: 0 } }, verification: { verification: { sourceObjectEvidence: empty } } }; } };
   const mod = { exports: {} };
   const request = name => {
     if (name === 'fs') return { existsSync: () => true, statSync: () => ({ isDirectory: () => true }), readFileSync: () => { throw stop; } };
     if (name === 'path' || name === 'util') return require(name);
     if (name === './lib/current_workflow') return workflow;
-    if (name === './lib/verification_profile') return { measure: (_, __, f) => f(), withVerificationProfile: (_, __, f) => f(null) };
+    if (name === './lib/verification_profile') return { measure: (_, __, f) => f(), measureAsync: (_, __, f) => f(), withVerificationProfile: (_, __, f) => f(null) };
     if (name === './lib/local_tools') return { resolveLocalTools: () => ({ phase5aRoot: 'unused' }) };
     if (name === './lib/phase7_conventional') return { ROOT: sourceRoot };
     if (name === './lib/text_contract') return {};
@@ -102,7 +102,7 @@ function main(options = {}) {
     throw new Error('unexpected test dependency ' + name);
   };
   vm.runInNewContext(audit, { require: request, module: mod, process: { argv: [] }, console: { log: () => {} } });
-  assert.throws(() => mod.exports.main([]), error => error === stop); assert(verified); assert.equal(preparations, 2);
+  await assert.rejects(() => mod.exports.main([]), error => error === stop); assert(verified); assert.equal(preparations, 2);
   assert.match(audit, /isDeepStrictEqual\(proof\.finalObject\?\.legacyPdrRelocationsRetired, target\.legacyAncillaryRelocations\)/);
   checks.push('post-fresh census uses exact verification context', 'forceFresh and no report promotion', 'authenticated callback preserves exact array check');
   // Execute the actual callback body with synthetic already-open proof inputs.
@@ -127,5 +127,5 @@ function main(options = {}) {
   const result = { status: 'pass', checks, scope: 'pure rejection and mocked control-flow tests; no native/full audit/build' };
   console.log(JSON.stringify(result)); return result;
 }
-if (require.main === module) main();
+if (require.main === module) Promise.resolve().then(() => main()).catch(error => { console.error(error); process.exitCode = 1; });
 module.exports = { main };

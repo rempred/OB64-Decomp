@@ -50,7 +50,7 @@ typedef struct {
 } Scene;
 extern Scene g_state_slot_records[];
 extern u8 D_8019EE48;
-extern u8 D_80198BE8[];
+extern void D_80198BE8(s16 windowId);
 s32 func_000ec9ec(u8 k) {
     s32 i;
     for (i = 0; i < 6; i++) {

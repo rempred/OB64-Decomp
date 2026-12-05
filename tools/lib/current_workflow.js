@@ -996,7 +996,10 @@ async function verifyCurrentAsync(context, options = {}) {
   const interfaceState = { ...build, fingerprint: context.currentFingerprint, baselineFingerprint: context.baselineFingerprint, buildReport: actualBuild.identity, ...interfaceBinding };
   freshReport.cInterfaceEvidence = interfaceBinding;
   interfaceCompanion.validate({ root: ROOT, state: interfaceState, fresh: freshReport });
-  measure(profile, 'final-input-seal', () => verifyFinalInputsUnchanged(context));
+  const finalContext = await measureAsync(profile, 'final-input-seal', () => prepareContextAsync({ profile }));
+  if (finalContext.currentFingerprint !== context.currentFingerprint || finalContext.baselineFingerprint !== context.baselineFingerprint) {
+    throw new Error('fresh build inputs changed before publication');
+  }
   measure(profile, 'final-tool-authentication', () => verifyRuntimeTools(context.phase8.model, context.localTools));
   if (!isDeepStrictEqual(session.outputs, await measureAsync(profile, 'final-output-seal', () => outputSealAsync(build.output)))) throw new Error('fresh output changed before verified state');
   freshBuilds.delete(build);

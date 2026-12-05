@@ -58,10 +58,9 @@ extern u8 overlay_2ae3c0_dma_rom_end[];
 extern u8 overlay_2ae3c0_dma_text_start[];
 extern u8 overlay_2ae3c0_bss_start[];
 extern u8 overlay_2ae3c0_bss_end[];
-extern u8 resource_80225A1C[];
+#include "game/ovl14_scene.h"
 extern u8 resource_80225C08[];
 extern u8 resource_80225F40[];
-extern u8 resource_802260F0[];
 extern u8 resource_80226324[];
 extern u8 resource_8022643C[];
 extern u8 D_800E7A33;

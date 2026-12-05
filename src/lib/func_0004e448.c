@@ -9,7 +9,7 @@ extern void func_801D0A8C(void);
 extern void func_801D14E8(void);
 extern void func_801D0840(void);
 extern void func_801AFC0C(s32);
-extern void func_80073164(s32, s32, s32, s32, s32, s32, s32);
+#include "game/boot_mode_message_fields.h"
 
 /* These are separate linker boundaries even where their addresses coincide.
  * The original loader subtracts boundaries and conditionally clears each BSS. */
@@ -32,7 +32,7 @@ extern Func0004ED60Launch D_80190C80;
 extern void *D_80197AF0;
 extern void *resource_alloc(u32);
 extern void func_0020BCE0(void);
-extern s32 func_00282F58(void);
+#include "game/ovl14_scene.h"
 
 void func_0004e448(void)
 {

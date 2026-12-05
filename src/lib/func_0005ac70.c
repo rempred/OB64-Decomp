@@ -11,8 +11,9 @@ extern u8 D_801939D0, D_801939D1, D_801939D7, D_80196A9A;
 extern u8 D_80196AA5, D_80196AA6, D_801936AB, D_801936A7;
 extern u8 D_80190F80[], D_80190F81, D_80193C09, D_80193C0A, D_80193C2C, D_80197711;
 extern u8 D_801971F0[], D_801969B8[], D_80196B00[], D_80193AB0[], D_801977D8[], D_80197710[];
-extern u16 D_80196A9C, D_80196A9E, D_80196AA0, D_80196AA2, D_80196A70, D_80190F82;
-extern u32 D_80193A8C, D_80196A6C;
+extern u16 D_80196A9C[4], D_80196A9E, D_80196AA0, D_80196AA2, D_80196A70, D_80190F82;
+extern u8 *D_80193A8C;
+extern u32 D_80196A6C;
 extern void func_80093380(void *destination, u32 bytes);
 extern void *__builtin_memcpy(void *, const void *, u32);
 
@@ -28,7 +29,7 @@ void func_0005ac70(void)
     func_80093380(D_80196A58, 0x94);
     __builtin_memcpy(D_80196A58, D_80190EFC, 13);
     D_80196A6C = 1000;
-    D_80196A9C = 0xa4;
+    D_80196A9C[0] = 0xa4;
     D_80196A9E = 0x46;
     D_80196AA0 = 0xbc;
     D_80196A70 = 0;

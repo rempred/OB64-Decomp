@@ -6,7 +6,7 @@ extern void os_inval_icache(void *, s32);
 extern void os_inval_dcache(void *, s32);
 extern void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
 extern void func_80093380(void *, u32);
-extern void func_80073164(s32, s32, s32, s32, s32, s32, s32);
+#include "game/boot_mode_message_fields.h"
 extern s32 func_0007413c(void);
 extern unsigned short D_800C4C26;
 

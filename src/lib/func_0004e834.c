@@ -10,7 +10,7 @@ extern u8 func_002836BC(void);
 extern void func_8007337C(void);
 extern s32 func_0020BCF4(void);
 extern void func_0004eb90(void);
-extern s32 func_00282F58(void);
+#include "game/ovl14_scene.h"
 extern void func_00208EB0(void);
 extern void func_00208D80(void);
 extern u16 D_800E8100, D_800E79B0, D_800C4C26;

@@ -3285,6 +3285,7 @@ function validateSourceObjectProofBytes(actualBytes, expectedBytes) {
       fail('source-to-object auxiliary projection evidence schema drift');
     }
     if(occurrenceProjection) auxiliaryProjection.validateOccurrenceProof(actual);
+    auxiliaryProjection.validateRetainedProof(actual);
     if (nativeFunctionsProjection) {
       const native = projectionEvidence.nativeText;
       if (!textContract.exactKeys(native, ['bytes', 'alignment', 'outputAlignment', 'terminal', 'nativeSha256', 'projectedSha256', 'functions', 'tableAttribution'])

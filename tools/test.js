@@ -45,6 +45,7 @@ const ROUTINE_TESTS = [
   ['auxiliary-interior', 'tests/auxiliary_interior.js'],
   ['auxiliary-mixed-rodata', 'tests/auxiliary_mixed_rodata.js'],
   ['auxiliary-projection', 'tests/auxiliary_projection.js'],
+  ['auxiliary-partial-final-projection', 'tests/auxiliary_partial_final_projection.js'],
   ['auxiliary-occurrence-projection', 'tests/auxiliary_occurrence_projection.js'],
   ['group-auxiliary-projection', 'tests/group_auxiliary_projection.js'],
   ['group-auxiliary-bundles', 'tests/group_auxiliary_bundles.js'],

@@ -4,13 +4,13 @@
 const fs = require('fs');
 const textContract = require('./lib/text_contract');
 const path = require('path');
-const { withVerificationProfile, measure } = require('./lib/verification_profile');
+const { withVerificationProfile, measure, measureAsync } = require('./lib/verification_profile');
 const { resolveLocalTools } = require('./lib/local_tools');
 const {
-  prepareContext,
+  prepareContextAsync,
   ensureBaseline,
   runNode,
-  verifyCurrent,
+  verifyCurrentAsync,
   writeJson,
 } = require('./lib/current_workflow');
 const { ROOT, sha256Buffer } = require('./lib/phase7_conventional');
@@ -140,8 +140,8 @@ function main(argv = process.argv.slice(2)) {
   return withVerificationProfile(args.profile, 'audit', (profile) => runAudit(args, profile));
 }
 
-function runAudit(args, profile) {
-  let context = measure(profile, 'prepare-context', () => prepareContext({ profile }));
+async function runAudit(args, profile) {
+  let context = await measureAsync(profile, 'prepare-context', () => prepareContextAsync({ profile }));
   const phase5aRoot = args.phase5aRoot || resolveLocalTools({ audit: true }).phase5aRoot;
   if (!fs.existsSync(phase5aRoot) || !fs.statSync(phase5aRoot).isDirectory()) {
     throw new Error(`accepted Phase 5A evidence root is missing: ${phase5aRoot}`);
@@ -160,8 +160,8 @@ function runAudit(args, profile) {
   measure(profile, 'baseline-setup', () => ensureBaseline(context));
   console.log('Running CURRENT ownership and exact-ROM verification...');
   // All post-fresh assertions use the exact context passed to verification.
-  context = prepareContext({ profile });
-  const current = measure(profile, 'normal-fresh-acceptance', () => verifyCurrent(context, { profile, forceFresh: true }));
+  context = await prepareContextAsync({ profile });
+  const current = await measureAsync(profile, 'normal-fresh-acceptance', () => verifyCurrentAsync(context, { profile, forceFresh: true }));
   const sourceObjectEvidence = current.verification.verification.sourceObjectEvidence;
   if (!sourceObjectEvidence
       || sourceObjectEvidence.identity.sourceCommit !== '54514ded39ceb32165a125ddba04ca5b551773a2'
@@ -255,13 +255,11 @@ function runAudit(args, profile) {
 }
 
 if (require.main === module) {
-  try {
-    main();
-  } catch (error) {
+  Promise.resolve().then(() => main()).catch((error) => {
     console.error(`Audit failed: ${error.message}`);
     console.error('RESULT: AUDIT FAIL');
     process.exitCode = 1;
-  }
+  });
 }
 
 module.exports = { main, parseArgs, validateSquadMigration, validateSquadMigrationModel, validateRetiredPdrEvidence };

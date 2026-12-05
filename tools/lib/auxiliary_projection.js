@@ -22,6 +22,16 @@ function retainedSegments(contract) {
     : contract.segments.filter(segment => segment.kind === 'zero');
 }
 function payloads(contract) { return contract.segments.filter(segment => segment.kind === 'payload'); }
+function sameRowZeroEdge(segment, prefixBytes, payloadBytes, tailBytes) {
+  if (prefixBytes > 0 && segment.ownerOffset >= 0 && segment.ownerOffset + segment.bytes <= prefixBytes) return 'prefix';
+  const tailStart = prefixBytes + payloadBytes;
+  if (tailBytes > 0 && segment.ownerOffset >= tailStart && segment.ownerOffset + segment.bytes <= tailStart + tailBytes) return 'tail';
+  return null;
+}
+function isPartialFinalSchema2(contract, auxiliary, index, total) {
+  return contract?.schemaVersion === 2 && index > 0 && index === total - 1
+    && Boolean(auxiliary && (auxiliary.preservedPrefix || auxiliary.preservedTail !== null));
+}
 function entryBytes(segment, auxiliaries) {
   return auxiliaries.find(value => value.outputSection === segment.outputSection).entries * 4;
 }
@@ -96,6 +106,7 @@ function normalizeContract(contract, auxiliaries, minimumPayloads) {
         || !integer(segment.bytes, 4) || segment.bytes % 4 || cursor + segment.bytes > contract.bytes) fail('segment tiling');
     if (payload) {
       const auxiliary = auxiliaries[count++];
+      const partialFinal = isPartialFinalSchema2(contract, auxiliary, count - 1, auxiliaries.length);
       if (contract.schemaVersion === 4) {
         if (!Array.isArray(segment.occurrences) || !segment.occurrences.length) fail('row bundle occurrence census');
         let end = segment.offset;
@@ -119,7 +130,8 @@ function normalizeContract(contract, auxiliaries, minimumPayloads) {
           || !auxiliary || auxiliary.outputSection !== segment.outputSection || auxiliary.bytes !== segment.bytes
           || auxiliary.compilerSection !== contract.compilerSection || !integer(auxiliary.entries, 1)
           || auxiliary.entries * 4 + ([2, 4].includes(contract.schemaVersion) ? (auxiliary.trailingPaddingBytes || 0) : 0) !== segment.bytes
-          || (!occurrenceMode(contract) && auxiliary.preservedTail !== null) || auxiliary.preservedPrefix || auxiliary.preservedInteriorBefore
+          || (!occurrenceMode(contract) && !partialFinal && auxiliary.preservedTail !== null)
+          || (auxiliary.preservedPrefix && !partialFinal) || auxiliary.preservedInteriorBefore
           || auxiliary.compilerOccurrences || auxiliary.sourceObjectPrefix || (![2, 4].includes(contract.schemaVersion) && auxiliary.trailingPaddingBytes)
           || (count === 1 && segment.offset !== 0)) fail('payload occurrence or complete-row contract');
       const occurrenceAlignment = contract.schemaVersion === 4 ? contract.alignment : Math.max(...segment.alignmentDirectives.map(value => 2 ** value));
@@ -137,8 +149,17 @@ function normalizeContract(contract, auxiliaries, minimumPayloads) {
         || !SHA.test(segment.expectedOwnerSha256)) fail('check-only zero binding');
     cursor += segment.bytes;
   }
-  if (cursor !== contract.bytes || count < minimumPayloads || count !== auxiliaries.length
-      || contract.segments.some(segment => segment.kind === 'zero' && sections.has(segment.ownerSection))) fail('payload/zero census');
+  if (cursor !== contract.bytes || count < minimumPayloads || count !== auxiliaries.length) fail('payload/zero census');
+  const lastAux = auxiliaries[auxiliaries.length - 1];
+  const lastPartialFinal = isPartialFinalSchema2(contract, lastAux, auxiliaries.length - 1, auxiliaries.length);
+  for (const segment of contract.segments) {
+    if (segment.kind !== 'zero' || !sections.has(segment.ownerSection)) continue;
+    if (!lastPartialFinal || segment.ownerSection !== lastAux.outputSection) fail('payload/zero census');
+    const prefixBytes = lastAux.preservedPrefix ? lastAux.preservedPrefix.bytes : 0;
+    const tailBytes = lastAux.preservedTail ? lastAux.preservedTail.bytes : 0;
+    if (segment.ownerBytes !== prefixBytes + lastAux.bytes + tailBytes
+        || !sameRowZeroEdge(segment, prefixBytes, lastAux.bytes, tailBytes)) fail('payload/zero census');
+  }
   const tables = payloads(contract);
   if(occurrenceMode(contract) && contract.retainedRows.some(row=>sections.has(row.ownerSection))) fail('retained row also payload');
   for (let i = 0; i < tables.length; i++) {
@@ -149,6 +170,11 @@ function normalizeContract(contract, auxiliaries, minimumPayloads) {
   // Terminal padding stays check-only in v2. Supporting an owned terminal pad
   // requires a separate reviewed extension, never dual C/ASM ownership.
   if (contract.schemaVersion === 2 && last.bytes !== entryBytes(last, auxiliaries)) fail('owned terminal padding unsupported');
+  if (lastPartialFinal) {
+    const trailing = contract.segments.filter(segment => segment.offset >= last.offset + last.bytes);
+    if (trailing.length !== 1 || trailing[0].kind !== 'zero' || ![4, 8].includes(trailing[0].bytes)
+        || trailing[0].ownerSection !== lastAux.outputSection) fail('partial final terminal zero contract');
+  }
   if (contract.bytes !== Math.ceil((last.offset + last.bytes) / contract.alignment) * contract.alignment) fail('non-native terminal padding');
   return structuredClone(contract);
 }
@@ -219,6 +245,23 @@ function checkTarget(target, assemblySource = null) {
       }
       continue;
     }
+    if (isPartialFinalSchema2(contract, auxiliary, index, list.length)) {
+      const prefixBytes = auxiliary.ownerPrefixBytes || 0;
+      const tailBytes = auxiliary.ownerTailBytes || 0;
+      if (auxiliary.romStartNumber - first.romStartNumber !== segment.offset
+          || auxiliary.vramStartNumber - first.vramStartNumber !== segment.offset
+          || Boolean(prefixBytes) !== Boolean(auxiliary.preservedPrefix)
+          || Boolean(tailBytes) !== Boolean(auxiliary.preservedTail)
+          || (auxiliary.ownerFragmentCount !== undefined && auxiliary.ownerFragmentCount !== 1)
+          || auxiliary.ownerSectionBytes !== prefixBytes + segment.bytes + tailBytes
+          || auxiliary.ownerRomStartNumber + prefixBytes !== auxiliary.romStartNumber
+          || auxiliary.ownerVramStartNumber + prefixBytes !== auxiliary.vramStartNumber
+          || auxiliary.ownerRomEndNumber !== auxiliary.romEndNumber + tailBytes
+          || auxiliary.ownerVramEndNumber !== auxiliary.vramEndNumber + tailBytes) {
+        fail('fixed payload row or ROM/RAM spacing');
+      }
+      continue;
+    }
     if (auxiliary.romStartNumber - first.romStartNumber !== segment.offset
         || auxiliary.vramStartNumber - first.vramStartNumber !== segment.offset
         || auxiliary.ownerSectionBytes !== segment.bytes || auxiliary.ownerPrefixBytes
@@ -248,6 +291,8 @@ function retainedBindings(target, model, baserom, assemblySource = null) {
     if (!slice || slice.placementKind !== anchor.placementKind || slice.overlayDescriptorId !== anchor.overlayDescriptorId
         || slice.loadSlabId !== anchor.loadSlabId || slice.overlaySection !== anchor.overlaySection) fail('payload placement context');
   }
+  const lastAux = sections[sections.length - 1];
+  const lastPartialFinal = isPartialFinalSchema2(contract, lastAux, sections.length - 1, sections.length);
   return retainedSegments(contract).map(segment => {
     const rows = model.rows.filter(row => (row.slices || []).some(slice => slice.sectionName === segment.ownerSection));
     if (rows.length !== 1) fail('retained original row census');
@@ -262,13 +307,35 @@ function retainedBindings(target, model, baserom, assemblySource = null) {
         || slice.vramStart + segment.ownerOffset !== first.vramStartNumber + segment.offset) fail('retained original row or spacing');
     const original = path.resolve(ROOT, row.part.file);
     if (!original.startsWith(ROOT + path.sep) || !fs.existsSync(original) || sha256File(original) !== row.part.sha256) fail('retained original source identity');
-    if (!Buffer.isBuffer(baserom) || row.romStart < 0 || row.romEndExclusive > baserom.length
+    const sameRowPartial = lastPartialFinal && segment.kind === 'zero' && segment.ownerSection === lastAux.outputSection;
+    let edgeMeta = null;
+    if (sameRowPartial) {
+      const edge = sameRowZeroEdge(segment, lastAux.ownerPrefixBytes || 0, lastAux.bytes, lastAux.ownerTailBytes || 0);
+      if (!edge) fail('retained partial zero edge placement');
+      const cap = edge[0].toUpperCase() + edge.slice(1);
+      const edgeRomStart = lastAux[`owner${cap}RomStartNumber`];
+      const edgeRomEnd = lastAux[`owner${cap}RomEndNumber`];
+      const edgeVramStart = lastAux[`owner${cap}VramStartNumber`];
+      const edgeVramEnd = lastAux[`owner${cap}VramEndNumber`];
+      const edgeBytes = lastAux[`owner${cap}Bytes`];
+      const edgeSha256 = lastAux[`owner${cap}Sha256`];
+      const edgeSection = lastAux[`owner${cap}Section`];
+      if (lastAux.ownerOriginalAssembly !== row.part.file || lastAux.ownerOriginalAssemblySha256 !== row.part.sha256
+          || !Buffer.isBuffer(baserom) || row.romStart < 0 || row.romEndExclusive > baserom.length
+          || row.romStart + segment.ownerOffset < edgeRomStart || row.romStart + segment.ownerOffset + segment.bytes > edgeRomEnd
+          || !baserom.subarray(row.romStart + segment.ownerOffset, row.romStart + segment.ownerOffset + segment.bytes).every(byte => byte === 0)
+          || hash(baserom.subarray(edgeRomStart, edgeRomEnd)) !== edgeSha256
+          || hash(baserom.subarray(row.romStart, row.romEndExclusive)) !== segment.expectedOwnerSha256) fail('retained partial zero bytes');
+      edgeMeta = { retainedEdge: edge, edgeSection, edgeRomStart, edgeRomEndExclusive: edgeRomEnd, edgeVramStart, edgeVramEndExclusive: edgeVramEnd, edgeBytes, edgeSha256 };
+    } else if (!Buffer.isBuffer(baserom) || row.romStart < 0 || row.romEndExclusive > baserom.length
         || (!occurrenceMode(contract) && !baserom.subarray(row.romStart, row.romEndExclusive).every(byte => byte === 0))
-        || hash(baserom.subarray(row.romStart, row.romEndExclusive)) !== segment.expectedOwnerSha256) fail('complete retained original row bytes');
+        || hash(baserom.subarray(row.romStart, row.romEndExclusive)) !== segment.expectedOwnerSha256) {
+      fail('complete retained original row bytes');
+    }
     return { ...segment, rowIndex: row.index, primaryId: row.primaryId, chunkIndex: row.part.chunkIndex,
       originalAssembly: row.part.file, originalAssemblySha256: row.part.sha256,
       romStart: row.romStart, romEndExclusive: row.romEndExclusive, vramStart: slice.vramStart,
-      vramEndExclusive: slice.vramEndExclusive };
+      vramEndExclusive: slice.vramEndExclusive, ...(edgeMeta || {}) };
   });
 }
 function validateBindings(target, model, baserom) {
@@ -288,9 +355,22 @@ function validateCensus(targets, assemblySource = null) {
         if (matches.length !== 1 || !same(matches[0].compilationGroup, target.compilationGroup)) fail('incomplete auxiliary member bundle');
       }
     }
+    const lastAux = !composed(target.compilationGroup) && target.auxiliarySections?.length
+      ? target.auxiliarySections[target.auxiliarySections.length - 1] : null;
+    const lastPartialFinal = lastAux && isPartialFinalSchema2(contract, lastAux, target.auxiliarySections.length - 1, target.auxiliarySections.length);
     for (const zero of retainedSegments(contract)) {
-      if (targets.some(value => (value.auxiliarySections || []).some(auxiliary => auxiliary.outputSection === zero.ownerSection)
-          || (value.textOwners || []).some(owner => owner.sectionName === zero.ownerSection))) fail('check-only row also has a C owner');
+      const allowOwnPartial = lastPartialFinal && zero.kind === 'zero' && zero.ownerSection === lastAux.outputSection;
+      if (targets.some(value => (value.textOwners || []).some(owner => owner.sectionName === zero.ownerSection))) {
+        fail('check-only row also has a C owner');
+      }
+      for (const value of targets) {
+        const claims = (value.auxiliarySections || []).filter(auxiliary => auxiliary.outputSection === zero.ownerSection);
+        if (!claims.length) continue;
+        if (!allowOwnPartial || value !== target || claims.length !== 1 || claims[0] !== lastAux
+            || !sameRowZeroEdge(zero, lastAux.ownerPrefixBytes || 0, lastAux.bytes, lastAux.ownerTailBytes || 0)) {
+          fail('check-only row also has a C owner');
+        }
+      }
     }
   }
 }
@@ -533,42 +613,135 @@ function project(input, target) {
     payloadBytes: tables.reduce((sum, segment) => sum + segment.bytes, 0),
     checkOnlyBytes: contract.bytes - tables.reduce((sum, segment) => sum + segment.bytes, 0) } };
 }
+function retainedEdgeObjectPath(chunkIndex, ownerSection, edge) {
+  const chunkName = String(chunkIndex).padStart(3, '0');
+  const suffix = ownerSection.replace(/^\.ob64\./, '').replace(/\./g, '_');
+  return `objects/assembly/auxiliary/chunk_${chunkName}_${suffix}_${edge}.o`;
+}
 function linkedEvidence(target, root, context) {
   const bindings = validateBindings(target, target.model, context.canonicalBaserom);
   const lines = context.mapText.split(/\r?\n/);
+  const lastAux = target.auxiliarySections?.[target.auxiliarySections.length - 1] || null;
   return bindings.map(binding => {
     const sections = context.elf.sections.filter(section => section.name === binding.ownerSection);
-    const objectPath = 'objects/assembly/chunk_' + String(binding.chunkIndex).padStart(3, '0') + '.o';
-    const object = parseElfFile(path.join(root, objectPath));
-    const originals = object.sections.filter(section => section.name === binding.ownerSection);
-    if (sections.length !== 1 || originals.length !== 1) fail('retained section census');
-    const section = sections[0], original = originals[0];
+    if (sections.length !== 1) fail('retained section census');
+    const section = sections[0];
+    const linkedBytes = Buffer.from(elfSectionBytes(context.elf, section));
     if (section.type !== 1 || section.flags !== 2 || section.address !== binding.vramStart || section.size !== binding.ownerBytes
-        || original.type !== 1 || original.flags !== 2 || original.size !== binding.ownerBytes || original.address !== 0
-        || hash(Buffer.from(elfSectionBytes(object, original))) !== binding.expectedOwnerSha256
-        || hash(Buffer.from(elfSectionBytes(context.elf, section))) !== binding.expectedOwnerSha256
-        || object.sections.some(rel => [4, 9].includes(rel.type) && rel.info === original.index && rel.size)) fail('retained full ASM object or linked bytes');
+        || hash(linkedBytes) !== binding.expectedOwnerSha256) fail('retained full ASM object or linked bytes');
     const start = lines.findIndex(line => line.startsWith(binding.ownerSection + ' '));
     if (start < 0) fail('retained map section missing');
     let end = start + 1;
     while (end < lines.length && !/^[.\/][^\s]*\s/.test(lines[end])) end++;
     const block = lines.slice(start, end);
+    if (block.some(line => /\*fill\*/.test(line))) fail('retained sole ASM contribution');
     const contributions = block.map(line => {
       const match = /^\s+(\.[\w.]+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s+2\*\*(\d+)\s+(.+)$/i.exec(line);
       return match ? { section: match[1], address: parseInt(match[2], 16), bytes: parseInt(match[3], 16),
         object: match[6].trim().replace(/^elf32-bigmips\s+/, '').replace(/\(overhead \d+ bytes\)$/, '').replace(/\\/g, '/') } : null;
     }).filter(value => value && value.bytes);
-    if (contributions.length !== 1 || contributions[0].section !== binding.ownerSection
-        || contributions[0].address !== binding.vramStart || contributions[0].bytes !== binding.ownerBytes
-        || contributions[0].object !== objectPath || block.some(line => /\*fill\*/.test(line))) fail('retained sole ASM contribution');
     const loads = context.elf.programHeaders.filter(load => load.type === 1 && load.vaddr === binding.vramStart
       && load.paddr === binding.romStart && load.fileSize === binding.ownerBytes && load.memorySize === binding.ownerBytes && load.flags === 4);
     if (loads.length !== 1) fail('retained load mapping');
+    if (binding.retainedEdge) {
+      if (!lastAux || lastAux.outputSection !== binding.ownerSection) fail('retained partial owner mismatch');
+      if (!linkedBytes.subarray(binding.ownerOffset, binding.ownerOffset + binding.bytes).every(byte => byte === 0)) fail('retained partial linked zeros');
+      const objectPath = retainedEdgeObjectPath(binding.chunkIndex, binding.ownerSection, binding.retainedEdge);
+      const object = parseElfFile(path.join(root, objectPath));
+      const originals = object.sections.filter(s => s.name === binding.edgeSection);
+      if (originals.length !== 1) fail('retained edge section census');
+      const original = originals[0], edgeData = Buffer.from(elfSectionBytes(object, original));
+      const relOff = binding.ownerOffset - (binding.edgeRomStart - binding.romStart);
+      if (original.type !== 1 || original.flags !== 2 || original.size !== binding.edgeBytes || original.address !== 0
+          || hash(edgeData) !== binding.edgeSha256
+          || !edgeData.subarray(relOff, relOff + binding.bytes).every(byte => byte === 0)
+          || object.sections.some(rel => [4, 9].includes(rel.type) && rel.info === original.index && rel.size)) fail('retained partial edge object');
+      const expectedContributions = [
+        ...(lastAux.ownerPrefixBytes ? [{ section: lastAux.ownerPrefixSection, address: lastAux.ownerPrefixVramStartNumber, bytes: lastAux.ownerPrefixBytes, object: retainedEdgeObjectPath(binding.chunkIndex, binding.ownerSection, 'prefix') }] : []),
+        { section: lastAux.outputSection, address: lastAux.vramStartNumber, bytes: lastAux.bytes, object: `objects/c/${target.symbol}.o` },
+        ...(lastAux.ownerTailBytes ? [{ section: lastAux.ownerTailSection, address: lastAux.ownerTailVramStartNumber, bytes: lastAux.ownerTailBytes, object: retainedEdgeObjectPath(binding.chunkIndex, binding.ownerSection, 'tail') }] : []),
+      ];
+      if (!same(contributions, expectedContributions)) fail('retained partial map contributions');
+      const edgeContribution = expectedContributions.find(c => c.section === binding.edgeSection);
+      return { ...binding, objectPath, objectSha256: sha256File(path.join(root, objectPath)), loadIndex: loads[0].index,
+        contributionCount: contributions.length, edgeContribution, fullRowExact: true };
+    }
+    const objectPath = 'objects/assembly/chunk_' + String(binding.chunkIndex).padStart(3, '0') + '.o';
+    const object = parseElfFile(path.join(root, objectPath));
+    const originals = object.sections.filter(s => s.name === binding.ownerSection);
+    if (originals.length !== 1) fail('retained section census');
+    const original = originals[0];
+    if (original.type !== 1 || original.flags !== 2 || original.size !== binding.ownerBytes || original.address !== 0
+        || hash(Buffer.from(elfSectionBytes(object, original))) !== binding.expectedOwnerSha256
+        || object.sections.some(rel => [4, 9].includes(rel.type) && rel.info === original.index && rel.size)) fail('retained full ASM object or linked bytes');
+    if (contributions.length !== 1 || contributions[0].section !== binding.ownerSection
+        || contributions[0].address !== binding.vramStart || contributions[0].bytes !== binding.ownerBytes
+        || contributions[0].object !== objectPath) fail('retained sole ASM contribution');
     return { ...binding, objectPath, objectSha256: sha256File(path.join(root, objectPath)), loadIndex: loads[0].index,
       contributionCount: 1, fullRowExact: true };
   });
 }
-module.exports = { occurrenceMode, normalize, checkTarget, retainedBindings, validateBindings, validateCensus, assembly, project, linkedEvidence };
+function validateRetainedProof(actual) {
+  const projected = actual?.target?.auxiliaryProjection;
+  const objRetained = actual?.objectEvidence?.auxiliaryProjection?.retained;
+  const linkRetained = actual?.linkEvidence?.auxiliaryProjectionRetained;
+  if (!projected) return;
+  const expectedSegments = retainedSegments(projected);
+  if (!Array.isArray(objRetained) || !Array.isArray(linkRetained)
+      || objRetained.length !== expectedSegments.length || linkRetained.length !== expectedSegments.length) {
+    fail('recorded retained proof census');
+  }
+  const firstAux = actual.finalObject?.auxiliarySections?.[0];
+  const firstVramStart = typeof firstAux?.finalPlacement?.vramStart === 'string' ? parseInt(firstAux.finalPlacement.vramStart, 16) : NaN;
+  const payloadSegments = payloads(projected);
+  const lastPayloadSegment = payloadSegments[payloadSegments.length - 1];
+  const lastAux = actual.finalObject?.auxiliarySections?.[actual.finalObject.auxiliarySections.length - 1];
+  const placement = lastAux?.finalPlacement;
+  const lastPrefixBytes = placement?.retainedPrefix ? placement.retainedPrefix.bytes : 0;
+  const lastPayloadBytes = placement?.bytes;
+  const lastTailBytes = placement && Number.isSafeInteger(placement.ownerSectionBytes) && Number.isSafeInteger(lastPayloadBytes)
+    ? placement.ownerSectionBytes - lastPrefixBytes - lastPayloadBytes
+    : 0;
+  const payloadVramStart = typeof placement?.vramStart === 'string' ? parseInt(placement.vramStart, 16) : NaN;
+  const payloadVramEnd = typeof placement?.vramEndExclusive === 'string' ? parseInt(placement.vramEndExclusive, 16) : NaN;
+  const expectedPayloadStart = Number.isSafeInteger(firstVramStart) && lastPayloadSegment ? firstVramStart + lastPayloadSegment.offset : NaN;
+  const expectedPayloadEnd = Number.isSafeInteger(expectedPayloadStart) && lastPayloadSegment ? expectedPayloadStart + lastPayloadSegment.bytes : NaN;
+  for (const [index, segment] of expectedSegments.entries()) {
+    const objRec = objRetained[index], linkRec = linkRetained[index];
+    if (!objRec || !linkRec || Object.entries(segment).some(([k, v]) => !same(objRec[k], v) || !same(linkRec[k], v))
+        || linkRec.fullRowExact !== true || !SHA.test(linkRec.objectSha256) || !Number.isSafeInteger(linkRec.loadIndex)
+        || objRec.chunkIndex !== linkRec.chunkIndex || objRec.rowIndex !== linkRec.rowIndex) {
+      fail('recorded retained proof binding');
+    }
+    const sameRowPartial = projected.schemaVersion === 2 && lastAux && segment.ownerSection === lastAux.outputSection;
+    if (sameRowPartial) {
+      const expectedEdge = placement ? sameRowZeroEdge(segment, lastPrefixBytes, lastPayloadBytes, lastTailBytes) : null;
+      const expectedEdgeBytes = expectedEdge === 'prefix' ? lastPrefixBytes : lastTailBytes;
+      const expectedEdgeVramStart = expectedEdge === 'prefix'
+        ? (Number.isSafeInteger(expectedPayloadStart) ? expectedPayloadStart - lastPrefixBytes : NaN)
+        : expectedPayloadEnd;
+      const expectedContributions = 1 + (lastPrefixBytes > 0 ? 1 : 0) + (lastTailBytes > 0 ? 1 : 0);
+      if (!expectedEdge || !Number.isSafeInteger(expectedEdgeVramStart)
+          || payloadVramStart !== expectedPayloadStart || payloadVramEnd !== expectedPayloadEnd || lastPayloadBytes !== lastPayloadSegment.bytes
+          || (expectedEdge === 'prefix' && placement.retainedPrefix?.vramStart !== expectedEdgeVramStart)
+          || objRec.retainedEdge !== expectedEdge || linkRec.retainedEdge !== expectedEdge
+          || linkRec.edgeSection !== `${objRec.ownerSection}.${expectedEdge}` || objRec.edgeSection !== linkRec.edgeSection
+          || objRec.edgeBytes !== expectedEdgeBytes || linkRec.edgeBytes !== expectedEdgeBytes
+          || objRec.edgeVramStart !== expectedEdgeVramStart || linkRec.edgeVramStart !== expectedEdgeVramStart
+          || linkRec.edgeSha256 !== objRec.edgeSha256 || !SHA.test(objRec.edgeSha256)
+          || linkRec.objectPath !== retainedEdgeObjectPath(objRec.chunkIndex, objRec.ownerSection, expectedEdge)
+          || !same(linkRec.edgeContribution, { section: objRec.edgeSection, address: expectedEdgeVramStart, bytes: expectedEdgeBytes, object: linkRec.objectPath })
+          || linkRec.contributionCount !== expectedContributions) {
+        fail('recorded retained partial proof binding');
+      }
+    } else if (objRec.retainedEdge !== undefined || linkRec.retainedEdge !== undefined
+        || linkRec.contributionCount !== 1 || linkRec.edgeContribution !== undefined
+        || linkRec.objectPath !== 'objects/assembly/chunk_' + String(objRec.chunkIndex).padStart(3, '0') + '.o') {
+      fail('recorded retained full-row proof binding');
+    }
+  }
+}
+module.exports = { occurrenceMode, normalize, checkTarget, retainedBindings, validateBindings, validateCensus, assembly, project, linkedEvidence, validateRetainedProof };
 
 function singleOwner(group) { return group?.mode === 'native-text-readonly-single-owner-projection'; }
 function composed(group) { return singleOwner(group) || ['native-text-readonly-owner-projection','native-text-readonly-interior-run-projection'].includes(group?.mode); }
