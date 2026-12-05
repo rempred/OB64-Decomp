@@ -1,10 +1,9 @@
 #include "game/cold_boot_071280.h"
-#include "common/types.h"
+#include "game/cold_boot_loader_79730.h"
 
 extern s32 D_801977C8;
 extern u16 D_800C4C26, D_8018F1A2;
 extern u8 D_801939D1;
-extern s32 func_00079e7c(void);
 extern s32 func_000aeb8c(void);
 extern void func_00048294(void);
 extern int func_00048024(void);

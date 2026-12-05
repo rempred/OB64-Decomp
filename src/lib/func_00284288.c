@@ -1,3 +1,4 @@
+#include "game/resource_dispatcher.h"
 #include "game/battle_panel_record.h"
 
 /* Command-stream dispatcher, ROM 00284288..002861C8.
@@ -98,7 +99,6 @@ void func_002AF470(s16, s16, s16, s16, s32, s32);
 void func_002AF5C4(void);
 void func_002AF6C0(void *);
 void func_002AAC60(s32);
-void func_002AB2A8(s16);
 s32 func_002AB4DC(void);
 void func_00297CC8(s32, s32);
 void func_002AB508(s32);
@@ -122,7 +122,6 @@ void func_002AD434(s32, s32);
 void func_00299CA8(u8, s32);
 void func_002AD6D0(s32, s32, s32, s32, s32, s32);
 s32 func_002ADA20();
-void func_002ADA80();
 void func_002B3494(s32, f32, f32, f32, f32, f32, s32, s32);
 void func_002B3798(u8, u8, u8);
 s32 func_002B38A0(void);

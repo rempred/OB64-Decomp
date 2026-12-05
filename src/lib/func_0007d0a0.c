@@ -1,12 +1,7 @@
-#include "common/types.h"
+#include "game/cold_boot_loader_79730.h"
 #include "game/sound_channel_services.h"
 
 extern SoundChannel D_800EB240;
-
-typedef struct {
-    s16 selection;
-    u16 first, visible, last;
-} LoaderSelection;
 
 extern u16 D_800E8100, D_800E8700;
 

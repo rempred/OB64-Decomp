@@ -1,3 +1,4 @@
+#include "game/resource_dispatcher.h"
 #include "common/types.h"
 
 typedef struct {
@@ -23,7 +24,6 @@ void func_0029A6B4(void);
 void func_002A0EF0(void);
 void func_0029C790(void);
 void func_002A0804(void);
-void func_002ADAB4(void);
 void func_002071F4(void);
 void func_002A9258(void);
 void func_002AD224(void);

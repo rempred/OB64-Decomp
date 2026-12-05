@@ -273,6 +273,12 @@
       "evidence": "Reviewed executable-end/leading-padding distinction; canonical words are zero. Not a function."
     },
     {
+      "romStart": 936916,
+      "romEndExclusive": 936928,
+      "expectedBytesSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "evidence": "Complete original return and delay slot end at ROM 0xE4BD4; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
       "romStart": 940380,
       "romEndExclusive": 940384,
       "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
@@ -685,6 +691,12 @@
       "romEndExclusive": 2765584,
       "expectedBytesSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
       "evidence": "Complete original return and delay slot end at ROM 0x2A3308; 8 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
+      "romStart": 2808436,
+      "romEndExclusive": 2808448,
+      "expectedBytesSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "evidence": "Complete original return and delay slot end at ROM 0x2ADA74; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     }
   ],
   "unavailableBodies": [],
@@ -4527,6 +4539,34 @@
       ]
     },
     {
+      "romStart": 936284,
+      "romEndExclusive": 936916,
+      "symbol": "func_000e495c",
+      "aliases": [],
+      "expectedBytesSha256": "84BA97B69C101ECC20D5C5ECAD9609B4DBEE98C3A293A8A2C84408D7D2294242",
+      "evidence": {
+        "caseId": "routine-row1961-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0xE4BD4; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+      },
+      "fragments": [
+        {
+          "rowIndex": 1961,
+          "romStart": 936284,
+          "romEndExclusive": 936916,
+          "ownerOffset": 0,
+          "bytes": 632,
+          "vramStart": 2149153756,
+          "sectionName": ".ob64.r1961.s0",
+          "placementKind": "overlay",
+          "overlayDescriptorId": 2,
+          "loadSlabId": null,
+          "file": "asm/original/rev0/lib/func_000e495c.s",
+          "sha256": "F43868357FA7D06C9149B8FC091B860552E04DE4F94526330F05FBC4C05F41AD"
+        }
+      ]
+    },
+    {
       "romStart": 940384,
       "romEndExclusive": 940392,
       "evidence": {
@@ -7770,6 +7810,34 @@
           "loadSlabId": "loader-dma-0029a4c0",
           "file": "asm/original/rev0/lib/func_002a3198.s",
           "sha256": "2FF1825A0CDA480FB29E248D3FD86DAC34DC96391BDE328E0CE1DF52C358CB90"
+        }
+      ]
+    },
+    {
+      "romStart": 2808392,
+      "romEndExclusive": 2808436,
+      "symbol": "func_002ADA48",
+      "aliases": [],
+      "expectedBytesSha256": "A6B4C0B9BF87BC7F7D297414952C8F625D7A496D371163C8565E34451C599AA4",
+      "evidence": {
+        "caseId": "routine-row5506-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0x2ADA74; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+      },
+      "fragments": [
+        {
+          "rowIndex": 5506,
+          "romStart": 2808392,
+          "romEndExclusive": 2808436,
+          "ownerOffset": 0,
+          "bytes": 44,
+          "vramStart": 2149835496,
+          "sectionName": ".ob64.r5506.s0",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "resource-dispatcher-002a8d20",
+          "file": "asm/original/rev0/lib/func_002ADA48.s",
+          "sha256": "9AA74381ACA7A98095C9574DCB223FD303D36FE28E5B44CAC7A6148E3F30B995"
         }
       ]
     },

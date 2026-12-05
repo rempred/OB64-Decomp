@@ -1,3 +1,4 @@
+#include "game/resource_dispatcher.h"
 #include "common/types.h"
 #include "game/ovl14_scene.h"
 
@@ -6,7 +7,6 @@ void func_0004ed30(void);
 void func_0004eb90(void);
 void func_0020BCE0(void);
 void func_002AC11C(void);
-void func_002ADF30(void);
 extern s8 D_801CFC70;
 extern u8 D_8022A981;
 

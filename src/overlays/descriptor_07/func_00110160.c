@@ -15,7 +15,6 @@ extern s8 D_801E918A;
 extern FrameList *D_801E90E4[];
 extern s32 D_801E915C[];
 extern s32 D_801E9028[], D_801E9068[];
-extern void func_000E4DC8(u32 resource, s32 group, s32 image);
 extern void func_0004cb6c(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 tile);
 
 #define SYNC() COMBAT_DRAW_PAIR(0xE7000000, 0)

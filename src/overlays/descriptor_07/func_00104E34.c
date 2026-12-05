@@ -1,3 +1,4 @@
+#include "game/scenario_loader_171ea0.h"
 #include "game/stage_map_draw.h"
 #include "game/stage_map_clock.h"
 #include "common/types.h"
@@ -22,7 +23,6 @@ extern s32 D_801F3618, D_801F3660, D_801EB2AC, D_801EB290;
 extern u8 D_800E7AB9, D_801F3600, D_801F365D, D_80214A68, D_80214F68, D_801EACC0;
 extern void *D_8018F58C;
 
-void func_001752A8(void);
 int func_0010D450(void);
 void func_0016A56C(float, float, float, float, float, float, u8);
 void func_00167DE0(u8 index);

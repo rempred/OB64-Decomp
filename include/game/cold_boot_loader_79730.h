@@ -5,6 +5,11 @@
 #include "game/sprite_sequence.h"
 
 typedef struct {
+    s16 selection;
+    u16 first, visible, last;
+} LoaderSelection;
+
+typedef struct {
     s8 pair, reverse, step;
     u8 visible;
     u8 active;
@@ -34,15 +39,23 @@ typedef struct {
     void *buffer38;
     void *buffer3C;
     s32 x, y;
-    u8 pad48[0xA];
+    float dx, dy;
+    u8 field50, pad51;
     s16 offsetX, offsetY;
-    u8 pad56[6];
+    u8 pad56[2];
+    float speed;
     s16 referenceX, referenceY;
-    u8 pad60[0xA8];
+    s16 pathX[16], pathY[16];
+    u8 fieldA0, route[64];
+    u8 fieldE1, fieldE2, fieldE3, fieldE4, fade, fieldE6, padE7;
+    float stepX, stepY;
+    u8 padF0[24];
     u32 frame;
-    u8 pad10C[0xBA];
+    s32 timer;
+    struct {s16 phase, arg0, arg1;} history[30];
+    s16 phase;
     s16 radiusScale;
-    u8 pad1C8[4];
+    s16 field1C8, depth;
     u8 count, pad1CD;
     u16 selection;
     u8 choices[7];
@@ -53,7 +66,8 @@ typedef struct {
     u8 nodes[40];
     u8 pad205[0x103];
     s16 saveRowIndex;
-    u8 pad30A[8];
+    u16 saveFirst, saveVisible, saveLast;
+    u8 pad310[2];
     Loader79730Path path;
     u8 pad317;
     u16 squadCount;
@@ -68,6 +82,8 @@ typedef struct {
     s8 alphaStep;
     u8 pad42A[2];
     SpriteSequence frames[2];
+    u8 pad44C[32];
+    u16 result;
 } Loader79730State;
 
 typedef struct {
@@ -95,5 +111,18 @@ s8 func_0007dc08(u8 first, u8 second);
 void func_0008265c(s32 x, s32 y, s32 number, s32 digits);
 void func_0007dc00(u32 highBit);
 void func_00079730(void);
+
+void func_00081380(s32 x, s32 y);
+void func_00081630(s32 x, s32 y);
+void func_000819ec(s32 x, s32 y);
+void func_00081cf4(s32 left, s32 top);
+void func_0008240c(s32 x, s32 y);
+void func_00082924(void);
+void func_0007FFAC(void);
+/* The resident loader caller imports the draw entry by its runtime address. */
+void D_801A101C(void);
+
+s32 func_00079e7c(void);
+s32 func_0007d0a0(LoaderSelection *list);
 
 #endif

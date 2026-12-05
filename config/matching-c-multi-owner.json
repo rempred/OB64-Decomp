@@ -3,6 +3,18 @@
   "profile": "us-rev0",
   "targets": [
     {
+      "symbol": "func_0007FFAC",
+      "ownerRows": [
+        1458,
+        1459
+      ],
+      "romStart": "0x0007FFAC",
+      "romEndExclusive": "0x000810DC",
+      "vramStart": "0x801A101C",
+      "vramEndExclusive": "0x801A214C",
+      "expectedTextSha256": "AF365E21AD402390AE505DEA5B642B385FCBB692B7F475CCFAFEACDC57250E9D"
+    },
+    {
       "symbol": "func_002A0EF0",
       "ownerRows": [
         5366,

@@ -15,10 +15,10 @@
     "primaryRows": 7242,
     "assemblyOwners": 6184,
     "dataOwners": 1058,
-    "linkSlices": 7361,
-    "splitOwners": 119,
+    "linkSlices": 7363,
+    "splitOwners": 121,
     "overlayReservations": 19,
-    "retainedPaddingCuts": 102,
+    "retainedPaddingCuts": 104,
     "fixedOverlayNonExecutableRanges": 4,
     "nonDescriptorLoadSlabs": 30,
     "rspRows": 13
@@ -1699,6 +1699,38 @@
       "compilerFunctions": [
         {
           "symbol": "func_000fa56c",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row5506-terminal",
+      "rowIndex": 5506,
+      "romStart": 2808436,
+      "romEndExclusive": 2808448,
+      "edge": "terminal",
+      "sourceSha256": "9AA74381ACA7A98095C9574DCB223FD303D36FE28E5B44CAC7A6148E3F30B995",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002ADA48",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row1961-terminal",
+      "rowIndex": 1961,
+      "romStart": 936916,
+      "romEndExclusive": 936928,
+      "edge": "terminal",
+      "sourceSha256": "F43868357FA7D06C9149B8FC091B860552E04DE4F94526330F05FBC4C05F41AD",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000e495c",
           "binding": "GLOBAL",
           "entryEvidence": "owner"
         }
