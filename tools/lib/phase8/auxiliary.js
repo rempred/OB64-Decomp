@@ -572,9 +572,13 @@ function compareLinkedAuxiliaryBytes(target, auxiliary, linkedElf, canonicalBase
   const ownerSymbols = linkedElf.symbols.filter((symbol) => (
     symbol.name === auxiliary.ownerSymbol && symbol.sectionIndex !== 0
   ));
+  const ownerSymbolSection = auxiliary.ownerSymbolSection
+    ? linkedElf.sections.find((candidate) => candidate.name === auxiliary.ownerSymbolSection)
+    : section;
   if (ownerSymbols.length !== 1
       || ownerSymbols[0].value !== auxiliary.ownerSymbolVram
-      || ownerSymbols[0].binding !== 1) {
+      || ownerSymbols[0].binding !== 1
+      || (auxiliary.ownerMultiSlice && (!ownerSymbolSection || ownerSymbols[0].sectionIndex !== ownerSymbolSection.index))) {
     fail('raw linked-auxiliary owner symbol drift: ' + target.symbol);
   }
   const ownerBytes = Buffer.from(elfSectionBytes(linkedElf, section));

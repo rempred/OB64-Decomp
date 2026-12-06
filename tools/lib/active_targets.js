@@ -1184,11 +1184,16 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
         ? target.row.slices.find((slice) => slice.sectionName === target.sectionName)
         : targetModelSlices.length === 1 ? targetModelSlices[0] : null;
     const auxiliarySlice = slices[0];
+    const isMultiSliceDataRow = row.slices.length > 1;
     if (row.inputKind !== 'tracked-assembly'
         || row.primaryClass !== 'data'
         || !row.part
         || slices.length !== 1
         || slices[0].executable
+        || (isMultiSliceDataRow && (group || target.auxiliaryProjection || contract.kind !== 'switch-table'
+          || row.slices.some((candidate) => candidate.executable)
+          || auxiliarySlice.placementKind !== 'overlay'
+          || auxiliarySlice.overlaySection !== 'data-rodata'))
         || !auxiliaryPlacementPair(model, targetSlice, auxiliarySlice)) {
       fail(`auxiliary output section is not one accepted read-only data owner: ${target.symbol} ${contract.outputSection}`);
     }
@@ -1220,11 +1225,12 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
     }
     if (contract.preservedInteriorBefore) resolveInterior(contract.preservedInteriorBefore, row, slice, baserom);
     if (contract.outputSection === target.sectionName
-        || contract.romStartNumber < row.romStart
+        || contract.romStartNumber < slice.romStart
         || contract.vramStartNumber < slice.vramStart
-        || contract.romEndNumber > row.romEndExclusive
+        || contract.romEndNumber > slice.romEndExclusive
         || contract.vramEndNumber > slice.vramEndExclusive
-        || row.romEndExclusive - row.romStart !== slice.vramEndExclusive - slice.vramStart) {
+        || contract.vramStartNumber - slice.vramStart !== contract.romStartNumber - slice.romStart
+        || slice.romEndExclusive - slice.romStart !== slice.vramEndExclusive - slice.vramStart) {
       fail(`auxiliary output section placement drift: ${target.symbol} ${contract.outputSection}`);
     }
     const ownerFile = resolveRelative(ROOT, row.part.file, 'auxiliary original assembly');
@@ -1240,14 +1246,14 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
           prefix.romStartNumber < 0
           || prefix.romEndNumber !== contract.romStartNumber
           || prefix.vramEndNumber !== contract.vramStartNumber
-          || prefix.romStartNumber !== row.romStart
+          || prefix.romStartNumber !== slice.romStart
           || prefix.vramStartNumber !== slice.vramStart
           || prefix.ownerOriginalAssembly !== row.part.file
           || prefix.ownerOriginalAssemblySha256 !== row.part.sha256
         ))
         || (tail !== null && (
           tail.romEndNumber > baserom.length
-          || tail.romEndNumber !== row.romEndExclusive
+          || tail.romEndNumber !== slice.romEndExclusive
           || tail.vramEndNumber !== slice.vramEndExclusive
           || tail.ownerOriginalAssembly !== row.part.file
           || tail.ownerOriginalAssemblySha256 !== row.part.sha256
@@ -1356,21 +1362,27 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
       }
       return { ...occurrence };
     });
+    const symbolRom = row.romStart + row.part.symbolByteOffset;
+    const symbolSlice = row.slices.find((candidate) => symbolRom >= candidate.romStart && symbolRom < candidate.romEndExclusive);
+    if (!symbolSlice) fail(`auxiliary owner symbol falls outside accepted slices: ${target.symbol} ${contract.outputSection}`);
     return {
       ...contract,
       ...(compilerOccurrences ? { compilerOccurrences } : {}),
       ownerRowIndex: row.index,
       ownerPrimaryId: row.primaryId,
       ownerChunkIndex: row.part.chunkIndex,
-      ownerSectionBytes: row.bytes,
-      ownerRomStartNumber: row.romStart,
-      ownerRomEndNumber: row.romEndExclusive,
+      ownerSectionBytes: slice.bytes,
+      ownerRomStartNumber: slice.romStart,
+      ownerRomEndNumber: slice.romEndExclusive,
       ownerVramStartNumber: slice.vramStart,
       ownerVramEndNumber: slice.vramEndExclusive,
       ownerOriginalAssembly: row.part.file,
       ownerOriginalAssemblySha256: row.part.sha256,
       ownerSymbol: row.part.name,
-      ownerSymbolVram: slice.vramStart + row.part.symbolByteOffset,
+      ownerSymbolVram: symbolSlice.vramStart + (symbolRom - symbolSlice.romStart),
+      ownerSymbolInSlice: symbolSlice.sectionName === slice.sectionName,
+      ownerSymbolSection: symbolSlice.sectionName,
+      ownerMultiSlice: isMultiSliceDataRow,
       ...(prefix === null ? {} : {
         ownerPrefixSection: prefix.inputSection,
         ownerPrefixAlignment: prefix.alignment,
@@ -1674,16 +1686,28 @@ function validateAuxiliaryOwnerGroups(targets, model) {
       const accepted = slicesBySection.get(auxiliary.outputSection);
       if (!accepted) fail('shared auxiliary accepted data owner is missing');
       const { row, slice } = accepted;
+      const symbolRom = row.part ? row.romStart + row.part.symbolByteOffset : -1;
+      const symbolSlice = row.slices.find((candidate) => symbolRom >= candidate.romStart && symbolRom < candidate.romEndExclusive);
+      const isMultiSliceDataRow = row.slices.length > 1;
       const expected = {
         ownerRowIndex: row.index, ownerPrimaryId: row.primaryId, ownerChunkIndex: row.part?.chunkIndex,
-        ownerSectionBytes: row.bytes, ownerRomStartNumber: row.romStart, ownerRomEndNumber: row.romEndExclusive,
+        ownerSectionBytes: slice.bytes, ownerRomStartNumber: slice.romStart, ownerRomEndNumber: slice.romEndExclusive,
         ownerVramStartNumber: slice.vramStart, ownerVramEndNumber: slice.vramEndExclusive,
         ownerOriginalAssembly: row.part?.file, ownerOriginalAssemblySha256: row.part?.sha256,
-        ownerSymbol: row.part?.name, ownerSymbolVram: slice.vramStart + row.part?.symbolByteOffset,
+        ownerSymbol: row.part?.name, ownerSymbolVram: symbolSlice ? symbolSlice.vramStart + (symbolRom - symbolSlice.romStart) : -1,
+        ownerSymbolInSlice: symbolSlice ? symbolSlice.sectionName === slice.sectionName : false,
+        ownerSymbolSection: symbolSlice ? symbolSlice.sectionName : null,
       };
-      if (row.inputKind !== 'tracked-assembly' || row.primaryClass !== 'data' || !row.part
-          || row.slices.length !== 1 || slice.executable || slice.bytes !== row.bytes
-          || slice.romStart !== row.romStart || slice.romEndExclusive !== row.romEndExclusive
+      if (row.inputKind !== 'tracked-assembly' || row.primaryClass !== 'data' || !row.part || !symbolSlice
+          || slice.executable || slice.bytes !== slice.romEndExclusive - slice.romStart
+          || (isMultiSliceDataRow
+            ? (target.compilationGroup || target.compilationGroupId || target.auxiliaryProjection
+              || auxiliary.kind !== 'switch-table'
+              || row.slices.some((candidate) => candidate.executable)
+              || slice.placementKind !== 'overlay' || slice.overlaySection !== 'data-rodata'
+              || slice.romStart < row.romStart || slice.romEndExclusive > row.romEndExclusive)
+            : (slice.bytes !== row.bytes || slice.romStart !== row.romStart || slice.romEndExclusive !== row.romEndExclusive))
+          || Boolean(auxiliary.ownerMultiSlice) !== isMultiSliceDataRow
           || !Object.entries(expected).every(([key, value]) => auxiliary[key] === value)
           || acceptedSlices.some(text => !auxiliaryPlacementPair(model, text, slice))) {
         fail('shared auxiliary accepted data identity or placement drift');
@@ -1713,7 +1737,8 @@ function validateAuxiliaryOwnerGroups(targets, model) {
     }
     outputOwners.set(first.outputSection, first.ownerRowIndex);
     const chunks = new Set(members.flatMap(({ target }) => target.textOwners.map(owner => owner.chunkIndex)));
-    if (chunks.size > 1) {
+    const isMultiSliceGroup = (rowsByIndex.get(first.ownerRowIndex)?.slices?.length || 0) > 1;
+    if (chunks.size > 1 || isMultiSliceGroup) {
       // Keep archive identities immutable. The accepted overlay, loader-DMA,
       // or boot image must prove every contribution; equal addresses do not.
       const slabs = validateNonDescriptorLoadSlabs(model.config, model.overlays);
@@ -1748,6 +1773,9 @@ function validateAuxiliaryOwnerGroups(targets, model) {
       || auxiliary.ownerChunkIndex !== first.ownerChunkIndex
       || auxiliary.ownerSymbol !== first.ownerSymbol
       || auxiliary.ownerSymbolVram !== first.ownerSymbolVram
+      || auxiliary.ownerSymbolInSlice !== first.ownerSymbolInSlice
+      || auxiliary.ownerSymbolSection !== first.ownerSymbolSection
+      || Boolean(auxiliary.ownerMultiSlice) !== Boolean(first.ownerMultiSlice)
       || auxiliary.ownerRowIndex !== first.ownerRowIndex
       || auxiliary.ownerSectionBytes !== first.ownerSectionBytes
       || auxiliary.ownerRomStartNumber !== first.ownerRomStartNumber

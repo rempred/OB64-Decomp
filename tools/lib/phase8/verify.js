@@ -301,11 +301,37 @@ function verifyRecordedEdgePadding(phase8, output, verification, context = null)
 }
 
 function verifyInteriorGroupMapOwners(phase8, mapText) {
+  const lines = mapText.split(/\r?\n/);
   for (const members of validateAuxiliaryOwnerGroups(phase8.targets, phase8.model).values()) {
-    if (!orderedAuxiliaryGroup(members)) continue;
     const auxiliary = members[0].auxiliary;
+    const ownerRow = phase8.model.rows.find((row) => row.index === auxiliary.ownerRowIndex);
+    if (ownerRow && ownerRow.slices.length > 1) {
+      const chunkRelative = 'objects/assembly/chunk_' + String(auxiliary.ownerChunkIndex).padStart(3, '0') + '.o';
+      for (const sibling of ownerRow.slices) {
+        if (sibling.sectionName === auxiliary.outputSection) continue;
+        const sibHeadings = lines.map((line, index) => (line.startsWith(sibling.sectionName + ' ') ? index : -1)).filter((i) => i >= 0);
+        if (sibHeadings.length !== 1) fail('multi-slice auxiliary sibling map heading drift: ' + sibling.sectionName);
+        const sibHead = new RegExp('^' + escapeRegex(sibling.sectionName)
+          + '\\s+(?:0x)?([0-9A-Fa-f]+)\\s+(?:0x)?([0-9A-Fa-f]+)\\s').exec(lines[sibHeadings[0]]);
+        if (!sibHead || parseInt(sibHead[1], 16) !== sibling.vramStart
+            || parseInt(sibHead[2], 16) !== sibling.bytes) fail('multi-slice auxiliary sibling map placement drift: ' + sibling.sectionName);
+        let sibEnd = sibHeadings[0] + 1;
+        while (sibEnd < lines.length && !/^(?:\.[A-Za-z0-9_.]+|\/DISCARD\/)\s/.test(lines[sibEnd])) sibEnd += 1;
+        const sibActual = lines.slice(sibHeadings[0] + 1, sibEnd).map((line) => {
+          const match = /^\s+(\.[A-Za-z0-9_.]+)\s+(?:0x)?([0-9A-Fa-f]+)\s+(?:0x)?([0-9A-Fa-f]+)\s+(.+)$/.exec(line);
+          if (!match) return null;
+          const owner = /^[0-9A-Fa-f]+\s+2\*\*\d+\s+elf32-bigmips\s+(\S+)\(overhead \d+ bytes\)$/.exec(match[4].trim());
+          if (!owner) fail('multi-slice auxiliary sibling map contribution grammar drift: ' + sibling.sectionName);
+          return { section: match[1], address: parseInt(match[2], 16), bytes: parseInt(match[3], 16),
+            owner: owner[1].replace(/\\/g, '/') };
+        }).filter(Boolean);
+        if (!isDeepStrictEqual(sibActual, [{ section: sibling.sectionName, address: sibling.vramStart, bytes: sibling.bytes, owner: chunkRelative }])) {
+          fail('multi-slice auxiliary sibling map owner drift: ' + sibling.sectionName);
+        }
+      }
+    }
+    if (!orderedAuxiliaryGroup(members)) continue;
     const expected = sharedAuxiliaryContributions(members);
-    const lines = mapText.split(/\r?\n/);
     const headings = lines.map((line, index) => new RegExp(`^${escapeRegex(auxiliary.outputSection)}\\s`).test(line) ? index : -1)
       .filter((index) => index >= 0);
     if (headings.length !== 1) fail('retained interior row map heading census drift');

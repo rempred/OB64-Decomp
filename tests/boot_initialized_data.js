@@ -1993,6 +1993,39 @@ function runTests(model = loadAcceptedModel()) {
           "entryEvidence": "owner"
         }
       ]
+    },
+    {
+      "id": "registered-row3236-leading",
+      "rowIndex": 3236,
+      "romStart": 1799724,
+      "romEndExclusive": 1799728,
+      "edge": "leading",
+      "sourceSha256": "0A5C3675EE3F536B71F29A4A59B861291F3965BFD9E00BDAD0025A9B65389A9B",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_001B7630",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row2025-terminal",
+      "rowIndex": 2025,
+      "romStart": 974928,
+      "romEndExclusive": 974936,
+      "edge": "terminal",
+      "retainedKind": "original-asm-tail",
+      "sourceSha256": "D89DB422D4FA847C6BC79F223BC71F54062985BF93FA11219433D2CC371A41BC",
+      "expectedSha256": "E15BD27798D70679BEC83240C318E87F536A16C05C6124A94806248F7E05DCFF",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000ED530",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
     }
   ];
   const testedCuts = [...e02Cuts, ...successorCuts, ...newSuccessorCuts, ...e09SuccessorCuts, ...acceptedWaveCuts, ...c01Cuts, ...laterAcceptedCuts];

@@ -441,6 +441,12 @@
       "evidence": "Complete original return and delay slot end at ROM 0x1A59EC; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
+      "romStart": 1799724,
+      "romEndExclusive": 1799728,
+      "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "evidence": "Leading 4 zero alignment bytes at ROM 0x1B762C before func_001B7630 entry; remain executable original ASM."
+    },
+    {
       "romStart": 2067820,
       "romEndExclusive": 2067824,
       "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
@@ -4735,7 +4741,7 @@
           "ownerOffset": 0,
           "bytes": 2848,
           "vramStart": 2149189584,
-          "sectionName": ".ob64.r2025",
+          "sectionName": ".ob64.r2025.s0",
           "placementKind": "overlay",
           "overlayDescriptorId": 3,
           "loadSlabId": null,
@@ -4765,7 +4771,7 @@
           "ownerOffset": 2848,
           "bytes": 8,
           "vramStart": 2149192432,
-          "sectionName": ".ob64.r2025",
+          "sectionName": ".ob64.r2025.s1",
           "placementKind": "overlay",
           "overlayDescriptorId": 3,
           "loadSlabId": null,
@@ -5767,6 +5773,34 @@
       ]
     },
     {
+      "romStart": 1799728,
+      "romEndExclusive": 1800020,
+      "symbol": "func_001B7630",
+      "aliases": [],
+      "expectedBytesSha256": "8F2F4349DC6EA3D96A4D41BAC2A854F9DAA47497675B63465C41C39B529556DF",
+      "evidence": {
+        "caseId": "registered-row3236-leading",
+        "status": "known-entry-or-ownership",
+        "rationale": "Four leading zero bytes at ROM 0x1B762C remain executable original ASM; complete callable body func_001B7630 begins at ROM 0x1B7630 (VRAM 0x80219F40, 292 bytes)."
+      },
+      "fragments": [
+        {
+          "rowIndex": 3236,
+          "romStart": 1799728,
+          "romEndExclusive": 1800020,
+          "ownerOffset": 4,
+          "bytes": 292,
+          "vramStart": 2149687104,
+          "sectionName": ".ob64.r3236.s1",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "scenario-loader-001b2670",
+          "file": "asm/original/rev0/lib/func_001B762C.s",
+          "sha256": "0A5C3675EE3F536B71F29A4A59B861291F3965BFD9E00BDAD0025A9B65389A9B"
+        }
+      ]
+    },
+    {
       "romStart": 1843300,
       "romEndExclusive": 1843448,
       "evidence": {
@@ -5847,6 +5881,62 @@
           "loadSlabId": null,
           "file": "asm/original/rev0/lib/func_001C2064.s",
           "sha256": "BC3838656BD9A5B73D12D63A38EE3539F4100EBA4C5A32A3E5D2F185CB77932D"
+        }
+      ]
+    },
+    {
+      "romStart": 1843564,
+      "romEndExclusive": 1843916,
+      "symbol": "func_001C216C",
+      "aliases": [],
+      "expectedBytesSha256": "CD534B33DD61311AC414A0CDF5D809DA0FF37AF1C17BF04F781C3ACAA551E407",
+      "evidence": {
+        "caseId": "accepted-primary",
+        "status": "accepted-primary-before-reviewed-secondary",
+        "rationale": "Preserved accepted primary entry in descriptor 18 row 3361; closes at JR ra plus delay slot before reviewed local leaf func_001C22CC."
+      },
+      "fragments": [
+        {
+          "rowIndex": 3361,
+          "romStart": 1843564,
+          "romEndExclusive": 1843916,
+          "ownerOffset": 0,
+          "bytes": 352,
+          "vramStart": 2149748828,
+          "sectionName": ".ob64.r3361",
+          "placementKind": "overlay",
+          "overlayDescriptorId": 18,
+          "loadSlabId": null,
+          "file": "asm/original/rev0/lib/func_001C216C.s",
+          "sha256": "8949C9D1C21B0A7CE4FFCBFFC506C8879E973D34C649987AA4D2D8A27E60BBD0"
+        }
+      ]
+    },
+    {
+      "romStart": 1843916,
+      "romEndExclusive": 1843952,
+      "symbol": "func_001C22CC",
+      "aliases": [],
+      "expectedBytesSha256": "9172E71AD3D1CB5972B2B7842C82BDD142372ED85647AD2E259372FCD4AA98A8",
+      "evidence": {
+        "caseId": "entry:001C22CC",
+        "status": "supplemental-reviewed-body",
+        "rationale": "Reviewed 36-byte local leaf in descriptor 18 row 3361 (ROM 0x1C22CC..0x1C22F0, VRAM 0x802291BC): stores four halfwords into global state and returns via JR ra + delay slot; no ROM caller found in full scan, emitted as static LOCAL helper in func_001C216C.c."
+      },
+      "fragments": [
+        {
+          "rowIndex": 3361,
+          "romStart": 1843916,
+          "romEndExclusive": 1843952,
+          "ownerOffset": 352,
+          "bytes": 36,
+          "vramStart": 2149749180,
+          "sectionName": ".ob64.r3361",
+          "placementKind": "overlay",
+          "overlayDescriptorId": 18,
+          "loadSlabId": null,
+          "file": "asm/original/rev0/lib/func_001C216C.s",
+          "sha256": "8949C9D1C21B0A7CE4FFCBFFC506C8879E973D34C649987AA4D2D8A27E60BBD0"
         }
       ]
     },

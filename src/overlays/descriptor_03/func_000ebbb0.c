@@ -64,7 +64,7 @@ void func_000ebbb0(int slot)
     D_800E7A30.unk89 = func_000077D4();
     D_800E7A30.slotsA[D_800E7A30.unk89] = D_8018F58C;
     *D_8018F58C = D_801AB7F0;
-    D_800E7A30.unk89 = func_0000745C(0xC000, func_000ed530, D_800E7A30.x, D_800E7A30.y,
+    D_800E7A30.unk89 = func_0000745C(0xC000, func_000ED530, D_800E7A30.x, D_800E7A30.y,
         D_800E7A30.x2, D_800E7A30.y2, (u16)(D_800E7A30.unk0E - 3));
     g_state_slot_records[D_800E7A30.unk89].unk88 = D_8018F5A3[D_800E7A30.unk88].code;
     g_state_slot_records[D_800E7A30.unk89].unk8A = slot;

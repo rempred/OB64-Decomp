@@ -156,7 +156,9 @@ function verifySharedAuxiliaryScript(phase8, script) {
     const stem = '__' + name.replace(/^\./, '').replace(/[^A-Za-z0-9_]/g, '_');
     const header = `  ${name} ${hex(auxiliary.ownerVramStartNumber)} : AT(${hex(auxiliary.ownerRomStartNumber)})`;
     const expected = [header, '  {', `    ${stem}_vram_start = .;`,
-      `    ${auxiliary.ownerSymbol} = . + ${hex(auxiliary.ownerSymbolVram - auxiliary.ownerVramStartNumber)};`,
+      ...(auxiliary.ownerSymbolInSlice === false
+        ? []
+        : [`    ${auxiliary.ownerSymbol} = . + ${hex(auxiliary.ownerSymbolVram - auxiliary.ownerVramStartNumber)};`]),
       ...sharedAuxiliaryContributions(members).map(record => `    ${record.owner}(${record.section})`),
       `    ${stem}_vram_end = .;`, '  }'].join('\n');
     const blocks = [...script.replace(/\r\n/g, '\n').matchAll(new RegExp(
@@ -747,6 +749,7 @@ function renderPhase8LinkerScript(phase8, objectManifest) {
     for (const auxiliary of target.auxiliarySections) {
       if (assignedAuxiliaryOwners.has(auxiliary.ownerRowIndex)) continue;
       assignedAuxiliaryOwners.add(auxiliary.ownerRowIndex);
+      if (auxiliary.ownerSymbolInSlice === false) continue;
       const selector = `    *(${auxiliary.outputSection})`;
       const occurrences = linkerText.split(selector).length - 1;
       const symbolOffset = auxiliary.ownerSymbolVram - auxiliary.ownerVramStartNumber;

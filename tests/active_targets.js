@@ -1249,6 +1249,42 @@ function main() {
     targets: [{ symbol: 'func_000135a0', expectedRelocations: '' }],
   }, active.minimalConfig.profile), /array under schemaVersion 4/);
 
+  // Multi-slice non-executable overlay data owner checks (row 2700 .s1 & row 2113 .s0) + fail-closed controls
+  const r2700Members = active.targets.filter((t) => t.auxiliarySections.some((a) => a.outputSection === '.ob64.r2700.s1'));
+  const r2113Members = active.targets.filter((t) => t.auxiliarySections.some((a) => a.outputSection === '.ob64.r2113.s0'));
+  assert.strictEqual(r2700Members.length, 6, 'row 2700 .s1 must have 6 switch-table contributors');
+  assert.strictEqual(r2113Members.length, 3, 'row 2113 .s0 must have 3 switch-table contributors');
+  assert.strictEqual(new Set(r2113Members.map((t) => t.chunkIndex)).size, 2, 'row 2113 contributors must span chunks 14 and 15');
+  assert.ok(r2700Members.every((t) => t.auxiliarySections[0].ownerSymbolInSlice === false && t.auxiliarySections[0].ownerSymbolVram === 0x801FCCA8));
+  assert.ok(r2113Members.every((t) => t.auxiliarySections[0].ownerSymbolInSlice === true && t.auxiliarySections[0].ownerSymbolVram === 0x801AD134));
+  const t2700First = r2700Members.find((t) => t.symbol === 'func_00145290');
+  const raw2700First = structuredClone(active.linkageConfig.targets.find((t) => t.symbol === 'func_00145290').auxiliarySections[0]);
+  raw2700First.preservedPrefix.romStart = '0x0014DE88';
+  raw2700First.preservedPrefix.vramStart = '0x801FCCA8';
+  raw2700First.preservedPrefix.bytes += 8;
+  raw2700First.preservedPrefix.expectedSha256 = sha256Buffer(baserom.subarray(0x0014DE88, 0x0014EA70));
+  assert.throws(() => resolveAuxiliarySectionContracts(active.model, baserom, t2700First,
+    normalizeAuxiliarySectionContracts([raw2700First], t2700First.symbol, 'spill prefix into sibling s0')), /baserom range|malformed/i);
+  const t2113Last = r2113Members.find((t) => t.symbol === 'func_000f44b4');
+  const raw2113Last = structuredClone(active.linkageConfig.targets.find((t) => t.symbol === 'func_000f44b4').auxiliarySections[0]);
+  raw2113Last.preservedTail.romEndExclusive = '0x000F9FF8';
+  raw2113Last.preservedTail.vramEndExclusive = '0x801AD298';
+  raw2113Last.preservedTail.bytes += 8;
+  raw2113Last.preservedTail.expectedSha256 = sha256Buffer(baserom.subarray(0x000F9FD8, 0x000F9FF8));
+  assert.throws(() => resolveAuxiliarySectionContracts(active.model, baserom, t2113Last,
+    normalizeAuxiliarySectionContracts([raw2113Last], t2113Last.symbol, 'spill tail into sibling s1')), /baserom range|malformed/i);
+  const execSiblingModel = structuredClone(active.model);
+  execSiblingModel.rows[2700].slices[0].executable = true;
+  assert.throws(() => validateAuxiliaryOwnerGroups(r2700Members, execSiblingModel), /identity or placement drift/);
+  const forgedSymbolInSlice = structuredClone(r2700Members);
+  forgedSymbolInSlice[0].auxiliarySections[0].ownerSymbolInSlice = true;
+  assert.throws(() => validateAuxiliaryOwnerGroups(forgedSymbolInSlice, active.model), /identity or placement drift/);
+  const nonOverlayMulti = structuredClone(active.model);
+  nonOverlayMulti.rows[2700].slices[1].placementKind = 'non-descriptor-load-slab';
+  nonOverlayMulti.rows[2700].slices[1].overlayDescriptorId = null;
+  nonOverlayMulti.rows[2700].slices[1].overlaySection = null;
+  assert.throws(() => validateAuxiliaryOwnerGroups(r2700Members, nonOverlayMulti), /identity or placement drift/);
+
   const retiredPaths = [
     path.join(ROOT, 'config', 'compiler-assembly-dialect.json'),
     path.join(ROOT, 'tools', 'lib', 'compiler_assembly_dialect.js'),

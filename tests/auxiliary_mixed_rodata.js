@@ -405,6 +405,8 @@ function makeFakeElf({ rodataFlags, rodataAlign, rodataBytes, relocOffsets, text
       ownerVramEndNumber: auxRow.slices[0].vramEndExclusive,
       ownerSymbol: auxRow.part.name,
       ownerSymbolVram: auxRow.slices[0].vramStart,
+      ownerSymbolInSlice: true,
+      ownerSymbolSection: auxRow.slices[0].sectionName,
       ownerOriginalAssembly: auxRow.part.file,
       ownerOriginalAssemblySha256: sha,
       ownerPrefixBytes: 0,

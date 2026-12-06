@@ -198,9 +198,9 @@ function summarizeAcceptedOwnership(model, targets) {
         originalAssemblySha256: auxiliary.ownerOriginalAssemblySha256,
       }, `target auxiliary owner ${target.symbol}`);
       const slice = acceptedSlice(row, auxiliary.outputSection, `target auxiliary owner ${target.symbol}`);
-      if (slice.executable !== false || auxiliary.ownerSectionBytes !== row.bytes
-          || auxiliary.ownerRomStartNumber !== row.romStart
-          || auxiliary.ownerRomEndNumber !== row.romEndExclusive
+      if (slice.executable !== false || auxiliary.ownerSectionBytes !== slice.bytes
+          || auxiliary.ownerRomStartNumber !== slice.romStart
+          || auxiliary.ownerRomEndNumber !== slice.romEndExclusive
           || auxiliary.romEndNumber - auxiliary.romStartNumber !== auxiliary.bytes) {
         fail(`target auxiliary owner extent drift: ${target.symbol} ${auxiliary.outputSection}`);
       }

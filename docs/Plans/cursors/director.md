@@ -1,18 +1,18 @@
 # Director handoff — December 6, 2026
 
-**Baseline (verified exact US Rev 0 ROM via `tools/verify.js --profile --fresh`).** `4,201` `PURE_C` functions (`1,836,940` B), `6` `HYBRID_C` (`792` B), `4,207` matched functions total, `0` definite C-interface findings, `0` reviewed interface exceptions. Progress: **75.2%** (`1.75/2.33 MiB`, `28/49` modules at 100% — three-quarters of the game matched!).
+**Baseline (verified exact US Rev 0 ROM via `tools/audit.js --profile` + `Astra-Reviewer` `xhigh` `APPROVE`).** `4,213` `PURE_C` functions, `6` `HYBRID_C` (`792` B), `4,219` matched functions total, `0` definite C-interface findings, `0` reviewed interface exceptions. Progress: **75.9%** (`1.77/2.33 MiB`, **31/49** modules at 100%!).
 
 **Completed milestones:**
-- **Super-Wave 13 (`tools/verify.js --profile --fresh` PASS in `511.8 s`; +36 `PURE_C`, +41,960 B -> `75.2%`!):**
-  - **`scenario-loader-001b2670` (`p2h20`, 14 ordinary functions -> `99.0%`, `23,796 B`):** 14 functions in `src/lib/` + both switch tables in `.ob64.r3249` (`func_001B29CC` with 176 B `preservedPrefix`; `func_001B6538` with 224 B `preservedInteriorBefore`, 4 B `trailingPaddingBytes`, and 8 B `preservedTail`), shared `scenario_1b_*.h` headers. Only row `3236` (`func_001B762C`, 4 B leading zero pad, already privately matched) remains for structural wave -> 100%.
-  - **`ovl_03` (`p2h18`, 22 ordinary functions -> `75.4%`, `18,164 B`):** 22 functions in `src/overlays/descriptor_03/` including `func_000ec6d4` switch table on `.ob64.r2112` (16 B `preservedPrefix` + `sourceObjectPrefix` `discardedTerminalAlignment: true`), shared `ovl03_*.h` + `ovl03_blk58.h` headers. Five more `ovl_03` functions (`func_000ee8d8`, `func_000F1354`, `func_000f44b4` on two-slice row `2113`; `func_000ed530` + `func_000ee058` on rows `2025–2026`) are already privately matched for the structural wave.
-- **Super-Wave 12 (`0e92ff42`; +69 `PURE_C` -> `73.5%`, `ovl_08` 89.6% + `resource-dispatcher-002ae3c0` 90.7%), Repo Polish Pass 2 (`943cebd3`, `Astra-Reviewer` `xhigh` `APPROVE`, `tools/audit.js` PASS), Super-Wave 11 (`f30da6bd`), Repo Polish Pass 1 (`ca89277b`), Super-Waves 2–10.**
+- **Structural Wave 14S (`tools/audit.js --profile` PASS in `626.0 s`, `Astra-Reviewer` `xhigh` `APPROVE`; +12 `PURE_C` -> `75.9%`, +3 modules closed to 100% [`28 -> 31/49`]):**
+  - **Multi-slice non-executable overlay auxiliary owner support** (`tools/lib/active_targets.js`, `auxiliary_interior.js`, `status_accounting.js`, `phase8/layout_link.js`, `phase8/auxiliary.js`, `phase8/verify.js`): resolves `ownerSymbolVram` / `ownerSymbolInSlice` / `ownerSymbolSection` / `ownerMultiSlice` per slice, gates linker owner-symbol emission to the owning slice, enforces exact ELF symbol-section index for multi-slice owners, and checks untouched sibling slices in linker map verification.
+  - **100% `ovl_08` (6 switch-table functions on `.ob64.r2700.s1`):** `func_00145290`, `func_00145538`, `func_001459EC`, `func_00147074`, `func_0014750C`, and `func_00149DB0` (`discardedTerminalAlignment: true`).
+  - **`ovl_03` -> `97.9%` (4 functions):** `func_000ee8d8`, `func_000F1354` (+ `static func_000F16FC` `fixed-address-call`), and `func_000f44b4` on `.ob64.r2113.s0`, plus `func_000ED530` (row `2025`, 8 B `original-asm-tail` cut).
+  - **100% `scenario-loader-001b2670`:** `func_001B7630` (row `3236`, 4 B leading zero cut).
+  - **100% `ovl_18`:** `func_001C216C` + `LOCAL` `func_001C22CC` (`supplemental-reviewed-body` + `reviewed-local-body`, row `3361`).
+- **Super-Wave 13 (`2b43604c`, +36 `PURE_C` -> `75.2%`), Super-Wave 12 (`0e92ff42`, +69 `PURE_C` -> `73.5%`), Repo Polish Pass 2 (`943cebd3`), Super-Wave 11 (`f30da6bd`), Repo Polish Pass 1 (`ca89277b`), Super-Waves 2–10.**
 
-**In flight across 3 Astra (`high`) workers (all progressing rapidly):**
-- `W1` on `p2h23` (`scenario-loader-00165fc0`, 19 rows / `35,008 B`, 9+ ready).
-- `W2` on `p2h22` (`ovl_09`, 32 functions / `31,508 B`, 15+ ready).
-- `W3` on `p2h21` (`loader-dma-0029a4c0`, 44 rows / `24,728 B`, 34+ ready).
+**Next immediate step (local salvage, zero Codex tokens):**
+- Codex quota reached 100% exhaustion at `08:19Z`. Stage and verify **Super-Wave 15** locally from the 64 already-matched ordinary `PURE_C` functions (`+37,604 B`) banked in `build/matching/p2h21..24/ready/` (`p2h21`: 36, `p2h22`: 16, `p2h23`: 11, `p2h24`: 1 `func_00286BD0`).
 
-**Structural wave queue (already matched in scratch — huge instant-100% payoff!):**
-- Two-slice auxiliary support unlocks **9 matched switch-table functions** at once (`ovl_08` row `2700` × 6 -> **100% `ovl_08`**, `ovl_03` row `2113` × 3).
-- Leading/split cuts: `func_001B762C` (row `3236` -> **100% `scenario-1b2670`**), `func_001C216C` (`ovl_18` -> **100%**), `func_00248C20` (`cold-boot-2447a0` -> **100%**), `func_0018BAB4` (`scenario-188b60` -> **100%**), `func_002B3494` (rows `5557–5558`), `func_000ed530`+`func_000ee058` (rows `2025–2026`).
+**Remaining structural queue in scratch (next structural wave):**
+- `func_00248C20` (`cold-boot-2447a0` -> **100%**), `func_0018BAB4` (`scenario-188b60` -> **100%**), `func_002A6E50` (`p2h21` row `5432` switch+12B tail), `func_0015DF70` (`p2h22` row `2781` 8B leading pad), `func_0016EC9C` + `func_0016F98C` (`p2h23` rows `2890–2891` 4B leading pads), `func_002B3494` (rows `5557–5558`), `func_000ee058` (row `2026`).

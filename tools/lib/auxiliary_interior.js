@@ -39,9 +39,9 @@ function normalizeInterior(raw, auxiliary) {
 }
 
 function resolveInterior(interior, row, slice, baserom) {
-  if (interior.romStartNumber <= row.romStart || interior.romEndNumber >= row.romEndExclusive
-      || interior.vramStartNumber - slice.vramStart !== interior.romStartNumber - row.romStart
-      || interior.vramEndNumber - slice.vramStart !== interior.romEndNumber - row.romStart
+  if (interior.romStartNumber <= slice.romStart || interior.romEndNumber >= slice.romEndExclusive
+      || interior.vramStartNumber - slice.vramStart !== interior.romStartNumber - slice.romStart
+      || interior.vramEndNumber - slice.vramStart !== interior.romEndNumber - slice.romStart
       || interior.ownerOriginalAssembly !== row.part.file
       || interior.ownerOriginalAssemblySha256 !== row.part.sha256
       || sha256Buffer(baserom.subarray(interior.romStartNumber, interior.romEndNumber)) !== interior.expectedSha256) {
