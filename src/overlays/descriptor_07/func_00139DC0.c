@@ -1,10 +1,10 @@
+#include "game/ovl03_terrain_height.h"
 #include "game/stage_map_events.h"
 #include "common/types.h"
 
 extern u8 D_8018F481;
 extern u8 D_800E7AB9[];
 extern float D_801ED6D0[][2];
-float func_000F315C(u8 selector, float x, float z);
 
 void func_00139DC0(u32 index, float *position)
 {

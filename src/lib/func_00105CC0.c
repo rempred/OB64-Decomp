@@ -1,3 +1,4 @@
+#include "game/ovl03_terrain_height.h"
 #include "game/stage_map_site.h"
 #include "game/unit_record_lookup.h"
 
@@ -43,8 +44,6 @@ typedef s64 M2C_UNK64;
 void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
 void func_0005c090(s32, s32);
 s32 func_0005c110(M2C_UNK);
-f32 func_000F315C(u8, f32, f32);
-f32 func_000F3428(u8, f32, f32);
 void func_00106CE0(f32 *, f32 *, f32);
 void func_0010766C(RuntimeUnit *);
 void func_00118D0C(RuntimeUnit *);

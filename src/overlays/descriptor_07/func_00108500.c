@@ -1,3 +1,4 @@
+#include "game/ovl03_terrain_height.h"
 #include "common/types.h"
 
 extern u8 D_800E7AC5, D_800E7AB9;
@@ -5,7 +6,6 @@ extern s32 D_801F1070, D_801F3658;
 extern float *D_801F0D28;
 extern float D_801F0DC8[];
 extern s32 func_801DD244(void);
-extern float func_000F315C(u8, float, float);
 extern s32 func_00108818(float, float, s32);
 extern void func_000f6b10(void *, float *, float *, float *);
 extern float hypotf(float, float);

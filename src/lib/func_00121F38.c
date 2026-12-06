@@ -1,3 +1,4 @@
+#include "game/ovl03_terrain_height.h"
 #include "game/stage_map_site.h"
 #include "game/unit_cleanup.h"
 
@@ -29,8 +30,6 @@ extern f64 D_801EE628;
 extern f64 D_801EE630;
 extern u8 D_801971F1[];
 
-f32 func_000F315C(u8, f32, f32);                    /* extern */
-f32 func_000F3428(u8, f32, f32);                    /* extern */
 
 
 /* By-value publishers retain each point across the cleanup call. Count-three

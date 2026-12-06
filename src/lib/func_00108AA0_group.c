@@ -1,3 +1,4 @@
+#include "game/ovl03_terrain_height.h"
 #include "game/stage_map_site.h"
 #include "common/bcopy.h"
 #include "common/syncprintf.h"
@@ -93,8 +94,6 @@ extern u16 D_801951CC[][18];
 extern char D_801EE0F0[];
 extern s32 func_00108500(f32 *, f32 *, s32);
 extern s32 func_00108AA0(f32, f32, s32);
-extern f32 func_000F3428(u8, f32, f32);
-extern f32 func_000F315C(u8, f32, f32);
 extern void *resource_alloc(u32);
 extern void *resource_free(void *);
 extern s32 D_801F367C;

@@ -1,3 +1,4 @@
+#include "game/ovl03_terrain_height.h"
 #include "game/sound_channel_table.h"
 #include "game/stage_map_events.h"
 #include "game/stage_map_camera.h"
@@ -27,7 +28,6 @@ typedef s64 M2C_UNK64;
 void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
 void func_0005c090(s32, s32);
 s32 func_0005c110(M2C_UNK);
-f32 func_000F315C(u8, f32, f32);
 extern void func_00121DA8(RuntimeUnit *unit);
 void func_00127154(s32, s32, s32);
 s32 func_00127BFC(void);

@@ -13,7 +13,6 @@ void func_801CAF68(void);
 
 int func_801E5730(void *unit);
 int func_801DCF90(void *unit);
-int func_000ec838(int, int, int, int, int, int, int, int, int);
-int func_8019FAD8(int, int, int, int, int, int, int, int, int);
+#include "game/stage_map_dialog_calls.h"
 
 #endif

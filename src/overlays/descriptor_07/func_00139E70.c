@@ -1,3 +1,4 @@
+#include "game/ovl03_terrain_height.h"
 #include "common/types.h"
 #include "game/stage_map_selection.h"
 
@@ -10,7 +11,6 @@ extern u8 D_8018F481, D_800E7AB9[];
 extern u8 *D_801F361C;
 extern s8 D_801F1039[];
 extern s32 func_0005c110(s32 flag);
-extern float func_000F315C(u8 map, float x, float z);
 
 #define SELECT_SLOT(first_tile, slot, flag) do { \
     if (D_801F1039[slot] == -1) { \
