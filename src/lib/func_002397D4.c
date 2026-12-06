@@ -1,3 +1,4 @@
+#include "game/loader_scene.h"
 #include "common/types.h"
 
 typedef struct ResolutionRecord {
@@ -9,7 +10,6 @@ void func_002101DC(void *base, int count, int size, Comparator compare);
 int func_00239B84(const void *left, const void *right);
 int func_00239B74(const void *left, const void *right);
 int func_001F0F5C(const void *left, const void *right);
-int func_0025FD00(u16 id);
 u8 func_00201538(int id);
 int func_00210820(u8 *keys, int count);
 int func_00210730(u8 *keys, int count);

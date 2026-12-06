@@ -1,3 +1,4 @@
+#include "game/loader_scene.h"
 #include "game/resource_dispatcher.h"
 #include "game/battle_panel_record.h"
 #include "game/dispatch_transform.h"
@@ -41,7 +42,6 @@ void func_00283FA8(s32, s32);
 s32 func_002861C8(s32 *nesting, s32 cursor, s32 *stream, s32 value, s32 skip, s32 scan_mode);
 s32 func_002864F8(s32);
 void func_0029A4C0(s32 *);
-void func_0029A59C(s32, s32, s32, s32);
 s32 func_0029A7C4(u8, s32, s32, s32, s32, s32, s32, s32, s32);
 void func_0029AC44(s32);
 void func_0029AF24(void);
@@ -49,18 +49,12 @@ void func_0029B78C(s32 *);
 void func_0029B9E0(s32);
 void func_0029BA80(s32, s32, s32, s32, s32, s32, s32, s32, s32);
 s32 func_0029BDC4(s32);
-void func_0029BDF8(s32);
-void func_0029BEF4(s32, void *);
 s32 func_0029C19C(void);
-void func_0029C1B8(void *, void *, s32, s32);
 void func_0029C5A0(s32, s32);
-void func_0029C624(s32, s32, s32, s32, s32);
-s32 func_0029C92C(s32);
 void func_0029D790(s32, s32, s32, s32, f32, f32, f32, u8, u8);
 void func_0029DEC8(s32, f32, s32);
 s32 func_0029DF04(s32);
 s32 func_0029FF74(s32);
-void func_002A0088(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 void func_002A053C(s32);
 u8 func_002A05DC(s32);
 void func_002A05EC(s32);
@@ -68,14 +62,9 @@ s32 func_002A08C0(s32, s32, s32, s32, f32, f32, f32, s32, s32);
 void func_002A0B14(s32, f32, f32, f32, f32, s32, s32);
 s32 func_002A13C4(s32);
 void func_002A1610(s32, f32, f32, f32);
-void func_002A1690(s32, s32);
 void func_002A175C(s32, s32);
 void func_002A2C78();
-void func_002A44EC(u8, u16);
-void func_002A6150(s32, s32);
 void *func_002A7010(s32, f32, f32, f32);
-void func_002a3bc0(s32, s32, s32, s32);
-s32 func_002a3efc(s32);
 s32 func_8022A428(s32, s32 *);
 void func_00289D04(void);
 void func_00289D24();
@@ -101,7 +90,6 @@ void func_002AAC60(s32);
 s32 func_002AB4DC(void);
 void func_00297CC8(s32, s32);
 void func_002AB508(s32);
-s16 func_002B0D30(s32, s32);
 s32 func_002B1014(void);
 s32 func_002ABB3C(s32, s32, s32);
 s32 func_002ABF64(s32);

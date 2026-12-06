@@ -1,3 +1,4 @@
+#include "game/scenario_loader_165fc0.h"
 #include "game/stage_map_request.h"
 typedef unsigned char u8;
 typedef signed short s16;
@@ -7,8 +8,7 @@ extern u8 D_8021EEF8;
 extern u8 D_8021EEF9;
 extern u8 D_8021EEFA;
 extern u8 D_8021EEFB;
-s32 func_0000735C(s32 a, void *fn, s32 b, s32 c, s32 d, s32 e, s32 f);
-void func_0016BA08(s16 k);
+int func_0000735C(unsigned short flags, void *callback, short x, short y, unsigned short x2, unsigned short y2, unsigned short z);
 void func_0016B3BC(Arg167 s, s32 c) {
     D_80214A60 = 0;
     D_8021EEF8 = c;

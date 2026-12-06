@@ -1,3 +1,4 @@
+#include "game/ovl09_draw.h"
 #include "game/scenario_1b_resources.h"
 #include "game/scenario_1b_scene.h"
 #include "game/scenario_loader_draw.h"
@@ -8,7 +9,6 @@ extern u8 D_8021C9B3, D_8021C9B4;
 extern char D_8021C93C[];
 extern void *D_801ED404, *D_801ED408, *D_801ED40C;
 void func_0015239C(u32 palette);
-void func_001546C8(s32, s32, s32, s32);
 void bzero(void *, s32);
 int sprintf(char *, const char *, ...);
 

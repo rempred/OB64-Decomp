@@ -1,3 +1,4 @@
+#include "game/ovl09_draw.h"
 #include "game/scenario_loader_1a4c10.h"
 #include "game/scenario_loader_draw.h"
 extern Panel *D_80219678[2];
@@ -5,7 +6,6 @@ extern s32 D_80219644, D_80219660, D_8021964C, D_80219664;
 extern u8 D_8021965D, D_80219670[5];
 extern u8 D_801971F0[][25], D_80193BC0_copy[][56];
 extern CombatDrawCommand D_801EB1D0[];
-void func_00151BA8(s32 x, s32 y);
 void *D_8016B070(u8 strategy);
 
 void func_001A62F4(Panel *panel, s32 page)

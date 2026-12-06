@@ -1,3 +1,4 @@
+#include "game/ovl09_draw.h"
 #include "game/scenario_1b_scene.h"
 #include "game/scenario_1b_resources.h"
 #include "game/scenario_loader_draw.h"
@@ -12,7 +13,6 @@ extern u8 D_80213648[], D_80211558[], D_8021C6E0[];
 extern u16 D_8021C740;
 extern s8 *func_000454b0(s32);
 void func_0015239C(u32);
-void func_0015F260(s32, s32, u32, s32);
 
 #define PAIR COMBAT_DRAW_PAIR
 #define SYNC() PAIR(0xE7000000, 0)

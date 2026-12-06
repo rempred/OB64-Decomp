@@ -1,3 +1,4 @@
+#include "game/ovl09_draw.h"
 #include "game/scenario_1a9290.h"
 #include "game/scenario_loader_draw.h"
 #include "game/scenario_item_views.h"
@@ -16,7 +17,6 @@ extern u8 D_80211558[], D_80211578[], D_802115A0[], D_80211BC8[], D_80212318[], 
 extern u8 *D_8021E3CC, *D_8021E3D0;
 extern void func_001551C0(s32), func_00050604(void), func_00050614(void);
 extern void func_0015239C(u32), func_001ADB8C(void *, s32, s32), func_000577a0(s32, s32);
-extern void func_0015F260(s32, s32, u32, s32);
 extern s32 func_00041638(s32);
 #define PAIR COMBAT_DRAW_PAIR
 #define STAGE_PAIR(id, a, b) ((((id) & 255) == (a)) | (((id) & 255) == (b)))

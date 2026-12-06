@@ -1,3 +1,4 @@
+#include "game/ovl09_draw.h"
 #include "game/scenario_1a9290.h"
 #include "game/stage_map_selection.h"
 #include "game/stage_map_lighting.h"
@@ -108,8 +109,6 @@ void func_801E76F4(void);
 void func_801E7920(void);
 void func_801F69FC(s32*);
 s32 func_801F6BC0(s32*);
-void func_801FDA70(s32,s32);
-s32 func_8020E6C8(void*);
 void func_8020E9E0(void);
 void func_8020EA18(void);
 void func_80214F80(void);

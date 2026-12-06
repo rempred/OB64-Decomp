@@ -1,3 +1,4 @@
+#include "game/ovl09_draw.h"
 #include "game/scenario_loader_1a4c10.h"
 #include "game/scenario_loader_draw.h"
 #include "game/class_field_lookups.h"
@@ -12,7 +13,6 @@ extern u8 D_80219621[9], D_802195E0[];
 extern u16 D_80190EBC[], D_80190F82;
 u8 func_00043dc4(s32 primary, s32 secondary);
 u8 func_00043100(s32 primary, s32 secondary);
-u16 func_00152638(u8 member);
 void func_00153ADC(s32 x, s32 y, s32 element);
 void func_00153F80(s32 x, s32 y, u8 alignment);
 void func_001540C4(s32 x, s32 y, u8 alignment);

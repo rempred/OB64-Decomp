@@ -1,3 +1,4 @@
+#include "game/scenario_loader_165fc0.h"
 #include "game/scenario_1a9290.h"
 #include "game/scenario_loader_1a4c10.h"
 #include "game/scenario_loader_171ea0.h"
@@ -26,8 +27,6 @@ extern u8 D_800E7AB9, D_801F3600, D_801F365D, D_80214A68, D_80214F68, D_801EACC0
 extern void *D_8018F58C;
 
 int func_0010D450(void);
-void func_0016A56C(float, float, float, float, float, float, u8);
-void func_00167DE0(u8 index);
 void func_00112650(int, float);
 void func_00110160(float, float);
 void func_00114CE4(void);

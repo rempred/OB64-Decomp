@@ -1,3 +1,4 @@
+#include "game/loader_scene.h"
 #include "game/resource_dispatcher.h"
 #include "game/resource_dispatcher_types.h"
 #include "game/combat_draw_commands.h"
@@ -18,7 +19,7 @@ extern u8 *D_801CE8BC;
 extern int func_001F8DC4(void), func_001F8DD0(void);
 extern void func_001FC3BC(u8 *), func_001FEA1C(ImgRef1F8 *), func_001FED0C(ImgRef1F8 *);
 extern void func_001F8BDC(u8);
-extern void func_0029A930(s16, u8), func_0029B660(void), func_002a4044(void), func_002A2AD0(void);
+extern void func_0029A930(s16, u8), func_0029B660(void), func_002A2AD0(void);
 extern void guScale(void *, float, float, float);
 extern void memcpy_aligned(void *, const void *, int);
 extern void guTranslate(void *, float, float, float);

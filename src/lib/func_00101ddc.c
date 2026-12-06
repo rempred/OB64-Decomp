@@ -1,3 +1,4 @@
+#include "game/ovl09_draw.h"
 #include "game/sound_channel_table.h"
 #include "game/stage_map_lighting.h"
 #include "common/bcopy.h"
@@ -11,7 +12,6 @@ typedef float f32;
 typedef struct Q7Unit Q7Unit;
 #define FIELD(p, type, offset) (*(type *)((u32)(p) + (offset)))
 
-extern void func_8020CE00(void);
 extern void func_80186190(s32, s32);
 extern s32 func_80186210(s32);
 extern void func_00048294(void);

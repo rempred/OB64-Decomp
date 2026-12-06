@@ -1,3 +1,4 @@
+#include "game/loader_scene.h"
 #include "game/resource_dispatcher.h"
 #include "game/dispatch_view.h"
 
@@ -11,7 +12,7 @@ extern u8 D_8022AA90[], D_8022AAE0[];
 extern void memcpy_aligned(void *dst, void *src, s32 bytes);
 extern void guTranslate(void *matrix, float x, float y, float z);
 extern void guScale(void *matrix, float x, float y, float z);
-extern void func_0029BBD8(u8 *actor), func_0029B87C(u8 *actor);
+extern void func_0029B87C(u8 *actor);
 
 #define ACTOR(i) (((DispatchActor **)(D_8022A974 + 0x18))[i])
 #define ENTRY(i) (((DrawEntry *)(D_8022A974 + 0x328))[i])

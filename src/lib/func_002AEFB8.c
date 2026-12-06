@@ -1,3 +1,4 @@
+#include "game/loader_scene.h"
 #include "game/resource_dispatcher.h"
 #include "game/dispatch_view.h"
 #include "game/cutscene_panels.h"
@@ -12,11 +13,11 @@ extern u8 D_800A81F0, D_8022A996, D_801CEAA8, D_801CEAA9, D_801CEAAA, D_801CEAAB
 
 extern u8 D_8022A997;
 extern s8 D_801CFC70;
-extern void func_0029D2B4(void), func_8007337C(void), func_0025FCB4(void);
+extern void func_8007337C(void), func_0025FCB4(void);
 extern void func_002AEB48(void);
 extern s16 func_0029D634(void);
 extern void func_001F8BDC(u8 value);
-extern void func_0029B660(void), func_002a4044(void), func_002A2AD0(void);
+extern void func_0029B660(void), func_002A2AD0(void);
 extern void memcpy_aligned(void *dst, void *src, s32 bytes);
 static inline void begin_buffers(void)
 {

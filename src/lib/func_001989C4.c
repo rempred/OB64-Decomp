@@ -1,3 +1,4 @@
+#include "game/ovl09_draw.h"
 #include "game/rect_0015f964.h"
 #include "game/cutscene_panels.h"
 #include "game/indexed_record_lookup.h"
@@ -37,7 +38,6 @@ extern void func_8017A714(void);
 extern signed char *func_8016F5B0(s32 item);
 extern void func_80179034(void *text, s32 x, s32 y);
 extern void func_801818A0(s32 x, s32 y);
-extern void func_8020E0F0(s32 x, s32 y, u32 value, s32 digits);
 
 #define W32(off) (*(s32 *)(window + (off)))
 #define W16(off) (*(u16 *)(window + (off)))

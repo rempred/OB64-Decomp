@@ -1,3 +1,4 @@
+#include "game/loader_scene.h"
 #include "game/resource_dispatcher.h"
 #include "game/resource_dispatcher_types.h"
 #include "game/combat_draw_commands.h"
@@ -32,7 +33,7 @@ extern s16 D_801D071C, D_801D0820;
 extern void func_8007337C(void), func_0025FCB4(void), func_001FFE80(void);
 extern void func_002AA3B0(void), func_001FC3BC(u8 *);
 extern short func_0029D634(void);
-extern void func_0029BBD8(u8 *), func_0029B87C(u8 *);
+extern void func_0029B87C(u8 *);
 
 static inline void emit_scale(void)
 {

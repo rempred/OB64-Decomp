@@ -1,3 +1,4 @@
+#include "game/loader_scene.h"
 #include "game/resource_dispatcher.h"
 #include "common/types.h"
 
@@ -17,7 +18,6 @@ extern float D_801D0768, D_801D0814, D_801D0718, D_801D06F0, D_801D0764, D_801D0
 extern const double D_8023EC10, D_8023EC18, D_8023EC20, D_8023EC28;
 extern float func_0002d3b0(float);
 extern float func_001FF7EC(s16, s16);
-extern float func_0029D158(u8 *, float *), func_0029D1B8(u8 *, float *);
 extern void guScaleF(Matrix, float, float, float), guTranslateF(Matrix, float, float, float);
 extern void func_00022e90(Matrix, float, float, float);
 extern void guMtxCatF(Matrix, Matrix, Matrix), guMtxF2L(Matrix, void *);

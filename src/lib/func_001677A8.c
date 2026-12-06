@@ -1,3 +1,4 @@
+#include "game/scenario_loader_165fc0.h"
 #include "game/combat_draw_commands.h"
 #include "game/texture_load_calls.h"
 typedef unsigned char u8;
@@ -22,7 +23,8 @@ typedef struct {
     u8 pad34[0xD0 - 0x34];
     Rec165 *rec;
 } Win165;
-void func_001677A8(Win165 *w, s32 k) {
+void func_001677A8(struct Panel *panel, s32 k) {
+    Win165 *w = (Win165 *)panel;
     s32 x;
     s32 y;
     Rec165 *d;

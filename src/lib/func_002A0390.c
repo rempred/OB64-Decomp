@@ -1,3 +1,4 @@
+#include "game/loader_scene.h"
 typedef unsigned char u8;
 typedef signed short s16;
 typedef unsigned short u16;
@@ -45,7 +46,6 @@ typedef struct {
 } Battle;
 extern Battle *D_8022A974;
 typedef struct Vec3f { f32 x, y, z; } Vec3f;
-void func_0029CD64(Vec3f *position, f32 *out, void *transform);
 extern Vec3f D_80239240;
 void func_002A0390(void);
 typedef struct {

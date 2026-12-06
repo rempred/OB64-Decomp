@@ -15,10 +15,10 @@
     "primaryRows": 7242,
     "assemblyOwners": 6184,
     "dataOwners": 1058,
-    "linkSlices": 7377,
-    "splitOwners": 135,
+    "linkSlices": 7382,
+    "splitOwners": 140,
     "overlayReservations": 19,
-    "retainedPaddingCuts": 118,
+    "retainedPaddingCuts": 123,
     "fixedOverlayNonExecutableRanges": 4,
     "nonDescriptorLoadSlabs": 30,
     "rspRows": 13
@@ -1956,6 +1956,86 @@
       "compilerFunctions": [
         {
           "symbol": "func_000ED530",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row5325-terminal",
+      "rowIndex": 5325,
+      "romStart": 2738504,
+      "romEndExclusive": 2738512,
+      "edge": "terminal",
+      "sourceSha256": "9119FC08B3380E64BF2AC97459944C9EEFE18DEDCB7688FD185D4A191107D4C3",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_0029C92C",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row5381-terminal",
+      "rowIndex": 5381,
+      "romStart": 2761180,
+      "romEndExclusive": 2761184,
+      "edge": "terminal",
+      "sourceSha256": "CB490CE76A5FFDA4677D5F7C9F61853DBB1B627AEAB7FCE2E291492715CFAF16",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002A1EC4",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row5407-terminal",
+      "rowIndex": 5407,
+      "romStart": 2768664,
+      "romEndExclusive": 2768672,
+      "edge": "terminal",
+      "sourceSha256": "B3CC94515F12D3435A149B31B53F4D8D3C51A11A42AABE669E446D453E0692C1",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002a3efc",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row5441-terminal",
+      "rowIndex": 5441,
+      "romStart": 2784604,
+      "romEndExclusive": 2784608,
+      "edge": "terminal",
+      "sourceSha256": "EE4B6F3A960D686F909FDEB0213E58DABC5FC8FF896B8D574BBBBE1C4A81DA72",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002A7C4C",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row5443-terminal",
+      "rowIndex": 5443,
+      "romStart": 2785356,
+      "romEndExclusive": 2785360,
+      "edge": "terminal",
+      "sourceSha256": "D98A2FEC1AFF18B8DDF7AAD27C935022E21A6B84F90428F8FFCDF69E75D95BF8",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002A7F3C",
           "binding": "GLOBAL",
           "entryEvidence": "owner"
         }
