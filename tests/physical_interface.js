@@ -134,7 +134,8 @@ function multiOwnerScenario() {
   const whole = p.loadPhase8Model();
   const candidates = whole.targets.filter(t => t.multiOwner && t.textOwners[0].symbol !== t.symbol
     && t.compilerTextFunctions.length === 1 && !t.compilationGroup && !t.atomicText && !t.nativeTextTail
-    && !t.auxiliaryProjection && !t.retainedLiteralReferences && !t.rows.some(row => row.retainedPadding));
+    && !t.auxiliaryProjection && !t.retainedLiteralReferences && !t.rows.some(row => row.retainedPadding)
+    && t.expectedRelocations.every(r => r.symbol === '.text' || r.symbol === '.rodata' || Object.prototype.hasOwnProperty.call(whole.linkSymbols, r.symbol)));
   assert(candidates.length > 0, 'integrated different-name multi-owner producer must be present');
   const target = candidates[0], descriptor = p.multiOwnerPhysicalInterface(target);
   assert(descriptor); assert.equal(p.physicalInterface(target), null);

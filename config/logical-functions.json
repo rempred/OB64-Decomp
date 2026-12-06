@@ -93,6 +93,12 @@
       "evidence": "Reviewed executable-end/leading-padding distinction; canonical words are zero. Not a function."
     },
     {
+      "romStart": 261736,
+      "romEndExclusive": 261744,
+      "expectedBytesSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "evidence": "8 leading zero bytes before func_0003fe70 at ROM 0x0003FE70 remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
       "romStart": 270536,
       "romEndExclusive": 270544,
       "expectedBytesSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
@@ -387,10 +393,28 @@
       "evidence": "Complete original return and delay slot end at ROM 0x15E66C; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
+      "romStart": 1540796,
+      "romEndExclusive": 1540800,
+      "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "evidence": "4 leading zero bytes before func_001782C0 at ROM 0x001782C0 remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
+      "romStart": 1541188,
+      "romEndExclusive": 1541200,
+      "expectedBytesSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "evidence": "12 leading zero bytes before func_00178450 at ROM 0x00178450 remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
       "romStart": 1646156,
       "romEndExclusive": 1646160,
       "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
       "evidence": "Complete original return and delay slot end at ROM 0x191E4C; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
+      "romStart": 1720932,
+      "romEndExclusive": 1720944,
+      "expectedBytesSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "evidence": "12 leading zero bytes before func_001A4270 at ROM 0x001A4270 remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
       "romStart": 1726956,
@@ -3373,6 +3397,34 @@
       ]
     },
     {
+      "romStart": 261744,
+      "romEndExclusive": 261812,
+      "evidence": {
+        "caseId": "entry:0003FE70",
+        "status": "known-entry-or-ownership",
+        "rationale": "Row 805 begins with two alignment nops at 0x3FE68..0x3FE70; direct JAL at ROM 0x25F4 targets VRAM 0x800EA8E0 (ROM 0x3FE70), entering the 68-byte leaf body ending at jr $ra + delay slot."
+      },
+      "symbol": "func_0003fe70",
+      "aliases": [],
+      "expectedBytesSha256": "C764B401EE8046EAFFF1538A37D7902EB402FE20BC2D55587E4D95C6AC095582",
+      "fragments": [
+        {
+          "rowIndex": 805,
+          "romStart": 261744,
+          "romEndExclusive": 261812,
+          "ownerOffset": 8,
+          "bytes": 68,
+          "vramStart": 2148444384,
+          "sectionName": ".ob64.r0805.s1",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "boot-resource-loader-0003f1b0",
+          "file": "asm/original/rev0/lib/func_0003fe68.s",
+          "sha256": "858FCD008E7BE0D97605C749960CD18DE9E46B1E7A0D87055C43ECE1BEFD764D"
+        }
+      ]
+    },
+    {
       "romStart": 265856,
       "romEndExclusive": 265864,
       "evidence": {
@@ -4585,7 +4637,7 @@
           "ownerOffset": 4,
           "bytes": 8,
           "vramStart": 2149157856,
-          "sectionName": ".ob64.r1973",
+          "sectionName": ".ob64.r1973.s1",
           "placementKind": "overlay",
           "overlayDescriptorId": 2,
           "loadSlabId": null,
@@ -5467,7 +5519,7 @@
           "ownerOffset": 4,
           "bytes": 348,
           "vramStart": 2149667696,
-          "sectionName": ".ob64.r2948",
+          "sectionName": ".ob64.r2948.s1",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
           "loadSlabId": "scenario-loader-00177ed0",
@@ -5495,7 +5547,7 @@
           "ownerOffset": 12,
           "bytes": 1524,
           "vramStart": 2149668096,
-          "sectionName": ".ob64.r2950",
+          "sectionName": ".ob64.r2950.s1",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
           "loadSlabId": "scenario-loader-00177ed0",
@@ -5529,6 +5581,34 @@
           "loadSlabId": "scenario-loader-0018f100",
           "file": "asm/original/rev0/lib/func_00191DE8.s",
           "sha256": "C694522B6FDC57154D56D8614AF46054CFB1E4E4528624D6CC47AFA3A197D252"
+        }
+      ]
+    },
+    {
+      "romStart": 1720944,
+      "romEndExclusive": 1721460,
+      "evidence": {
+        "caseId": "entry:001A4270",
+        "status": "known-entry-or-ownership",
+        "rationale": "Source documents three leading alignment nops at 0x1A4264..0x1A4270; direct JAL at ROM 0x103A5C targets VRAM 0x802165D0 (ROM 0x1A4270), entering the 516-byte FP body ending at jr $ra + delay slot."
+      },
+      "symbol": "func_001A4270",
+      "aliases": [],
+      "expectedBytesSha256": "FDBB9BBFC89A776C6B37CE43D11538491797670162F548150F9C1A55E03F03F4",
+      "fragments": [
+        {
+          "rowIndex": 3144,
+          "romStart": 1720944,
+          "romEndExclusive": 1721460,
+          "ownerOffset": 12,
+          "bytes": 516,
+          "vramStart": 2149672400,
+          "sectionName": ".ob64.r3144.s1",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "scenario-loader-001a2c20",
+          "file": "asm/original/rev0/lib/func_001A4264.s",
+          "sha256": "134842721BD7E4286EE744AA310EB62998A702FAF219C14AFA9B246C8F5E30AF"
         }
       ]
     },

@@ -4,7 +4,7 @@
 extern u8 D_800E7ABA, D_800E920C;
 extern u16 *D_800C4BDC, *D_800C4C4C;
 extern char D_8019E22C[];
-extern void func_0003ff4c(s32, s32, s32, s32, s32);
+#include "game/sound_loader_calls.h"
 extern void func_000ea184(void), func_000ea628(void), func_000eacc0(void);
 
 void func_000E6650(void)

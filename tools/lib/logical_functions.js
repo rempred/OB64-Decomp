@@ -376,13 +376,15 @@ function assertActivationCompatible(registry, symbol, rows, compilerTextFunction
     : inputSet.read(inputSet.context(registry), path.join(ROOT, rows[0].part.file)).toString('utf8');
   let emitted = 0;
   let entryDefinition = false;
-  for (const line of source.split(/\r?\n/)) {
+  const withoutComments = source.replace(/\/\*[\s\S]*?\*\/|#[^\r\n]*/g, match =>
+    match.startsWith('/*') ? match.replace(/[^\r\n]/g, ' ') : '');
+  for (const line of withoutComments.split(/\r?\n/)) {
     const definition = /^\s*([A-Za-z_.$][A-Za-z0-9_.$]*):/.exec(line);
     if (definition && definition[1].toLowerCase() === symbol.toLowerCase()) {
       if (emitted !== 0) fail(`interior assembly-label activation: ${symbol}`);
       entryDefinition = true;
     }
-    const words = /\.word\s+([^#\n]+)/.exec(line);
+    const words = /\.word\s+([^\n]+)/.exec(line);
     if (words) emitted += words[1].split(',').length * 4;
   }
   const structuralNames = [rows[0].part.name.toLowerCase(), `func_${start.toString(16).padStart(8,'0')}`];

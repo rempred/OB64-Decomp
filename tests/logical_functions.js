@@ -153,4 +153,8 @@ assert.equal(history.length,1);assert.equal(history[0].symbol,'func_00261D60');a
 assert.equal(history[0].target_id,oldTarget.targetId);
 const researchRows=requestStore({action:'query',name:'research_intake',args:{symbol:'func_00261d60',limit:10}},storeOptions);
 assert.equal(researchRows.length,1);assert.equal(researchRows[0].symbol,'func_00261D60');
+const commentWordRow=workbench.model.rows[3155];
+assert.doesNotThrow(()=>registry.assertActivationCompatible(workbench.logicalRegistry,'func_001A59F0',[commentWordRow]));
+assert.throws(()=>registry.assertActivationCompatible(workbench.logicalRegistry,'func_001A59F0',[commentWordRow],[],()=>'.text\n.word 0x00000000\nfunc_001A59F0:\n.word 0x03E00008\n'),/interior assembly-label activation/);controls++;
+assert.throws(()=>registry.assertActivationCompatible(workbench.logicalRegistry,'func_001A59F8',[commentWordRow],[],()=>'.text\n# /*\n.word 0x3C02801F\n.word 0x8C423658\n# */\nfunc_001A59F8:\n.word 0x27BDFFD8\n'),/interior assembly-label activation/);controls++;
 console.log(`logical functions: nine spans, five newly placed bodies, four complete envelopes, helper store/alias history and ${controls} negative controls pass`);

@@ -8,7 +8,7 @@ extern char D_8019E3F8[];
 extern void func_000E5968(s16 window);
 extern void func_000E93A4(s32 advance);
 extern s32 func_000eacfc(s32 code), func_000ea8ec(u8 *digits);
-extern void func_0003ff4c(s32, s32, s32, s32, s32);
+#include "game/sound_loader_calls.h"
 extern s32 ui_set_scroll_window(s32 callback, s16 x, s16 y, s16 arg3, u16 arg4);
 extern void memset_00023780(void *dst, s32 size);
 extern int sprintf(char *buffer, const char *format, ...);
