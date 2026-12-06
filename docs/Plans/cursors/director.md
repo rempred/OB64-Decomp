@@ -1,17 +1,15 @@
 # Director handoff — December 5, 2026
 
-**Baseline (verified exact US Rev 0 ROM via `tools/audit.js --profile` in 726.5 s, Astra `xhigh` `APPROVE`).** `3,999` `PURE_C` functions (`1,628,072` B), `6` `HYBRID_C` (`792` B), `4,005` matched functions total, `0` definite C-interface findings, `0` reviewed interface exceptions. Progress: **66.7%** (`24/49` modules at 100%).
+**Baseline (verified exact US Rev 0 ROM via `tools/verify.js --profile --fresh`).** `4,048` `PURE_C` functions (`1,681,836` B), `6` `HYBRID_C` (`792` B), `4,054` matched functions total, `0` definite C-interface findings, `0` reviewed interface exceptions. Progress: **68.9%** (`26/49` modules at 100%).
 
 **Completed milestones:**
-- **Wave 9S (`tools/audit.js --profile` PASS in 726.5 s under 3-worker load, Astra `xhigh` `APPROVE`; +8 `PURE_C`, +4,160 B):**
-  - **4 modules closed to 100% (`24/49` total):** `ovl_02` (`func_000E5960`, +4z leading cut row 1973), `scenario-loader-001a4c10` (`func_001A59F0`, left-to-right comment scanner fix in `tools/lib/logical_functions.js`), `scenario-loader-001a2c20` (`func_001A4270`, +12z leading cut row 3144), and `scenario-loader-00177ed0` (`func_001782C0` +4z row 2948, `func_00178450` +12z row 2950, `func_0017A170` existing `retainedLiteralReferences` row 2968).
-  - **`boot-resource-loader-0003f1b0` (-> 63.3%):** `func_0003fe70` (+8z leading cut row 805) and `func_0003ff4c` (internal `func_000400D0`, reconciled `func_000E6650`/`func_000E87F8`).
-  - **Tests updated:** `tests/logical_functions.js` (47 negative controls), `tests/boot_initialized_data.js` (+7 `laterAcceptedCuts`), `tests/manual_load_mappings.js` (`882`), `tests/physical_interface.js` (bounded self-contained fixture filter).
-- **Super-Wave 8B (`60fcf4da`; +70 `PURE_C`, +54,124 B, verified in 411.7 s):** `p2h9` (11), `p2h5` (14), `p2h6` (15), `p2h4` (13), `p2h3` (13), `p2h11` (4).
-- **Super-Wave 8A (`9779da4d`; +43 `PURE_C`, +49,044 B):** closed 100% `cold-boot-loader-00079730` & `resource-dispatcher-002a8d20`.
-- **Verification Speedup (`2b362d2e`, Astra `xhigh` `APPROVE`):** parallel `proof_worker.js`, overlapped verification/C-interface passes, WeakMap layout handoff, pooled CPP scratch dirs, `AGENTS.md#tooling-review` anti-speculative-hardening rule.
-- **Prior milestones:** Super-Wave 7 (`55ae999f`, 5 modules), Super-Wave 6 (`225bd5f0`, 3 modules + `progress.js`), Super-Wave 5 (`35d8df04`, 100% `ovl_07`), Super-Wave 4 (`d244b893`), Super-Wave 3 (`9157ca9a`, 100% Resident Core), Super-Wave 2 (`c552d893`, 100% Battle Engine), Wave 1B (`3ba29009`, 84/84 priorities + 227/227 Editor targets).
+- **Super-Wave 10 (`tools/verify.js --profile --fresh` PASS; +49 `PURE_C`, +53,764 B):**
+  - **2 modules closed to 100% (`26/49` total — >50% of all modules!):** `scenario-loader-0017f9c0` (`p2h8`, 11 funcs, multi-owner `func_0017FF4C` rows 2975–2976, +12z `tail-admit` row 2978 `func_00181454`) and `scenario-loader-0018f100` (`p2h13`, 12 logical funcs / 13 rows, multi-owner `func_0018FB30` rows 3038–3039, +12z `tail-admit` row 3041 `func_001911E8`, `.ob64.r3061` switch table on `func_00191E50`).
+  - **`cold-boot-loader-002447a0` (`p2h12`, 19/20 -> 94.1%):** 100% `.ob64.r4406` (`func_00244E70`/`func_00245208`), `.ob64.r4410` (`func_0024AF04`), +12z `tail-admit` row 4378 (`func_00248088`).
+  - **`scenario-loader-00188b60` (`p2h8`, 7/8 -> 91.9%):** only `func_0018BAB4` deferred for switch-tail review.
+- **Wave 9S (`21346e9a`, `tools/audit.js` PASS in 726.5 s, Astra `xhigh` `APPROVE`; +8 `PURE_C`):** closed 100% `ovl_02`, `scenario-loader-001a4c10`, `scenario-loader-001a2c20`, and `scenario-loader-00177ed0` (`24/49` modules).
+- **Super-Wave 8B (`60fcf4da`; +70 `PURE_C`), Super-Wave 8A (`9779da4d`; +43 `PURE_C`), Verification Speedup (`2b362d2e`, Astra `xhigh` `APPROVE`), Super-Waves 2–7 (`c552d893`..`55ae999f`), Wave 1B (`3ba29009`, 84/84 priorities + 227/227 Editor targets).**
 
-**Ready & in flight (3 Astra `high` workers saturated):**
-- **Ready in scratch for Super-Wave 10:** `p2h12` (`cold-boot-loader-002447a0`, 20/20 `PURE_C`, 18,596 B).
-- **In flight:** `W1` on `p2h8` (`scenario-loader-0017f9c0` + `00188b60`, 17/19 ready), `W2` on `p2h13` (`scenario-loader-0018f100`, 8/12 ready), `W3` on `p2h14` (`scenario-loader-0019c760`, 13 logical funcs / 22,916 B).
+**In flight (3 Astra `high` workers saturated -> pushing past 70%):**
+- `W3` on `p2h14` (`scenario-loader-0019c760`, 12/13 ready), `W1` on `p2h15` (`scenario-loader-001a9290`, 7/14 ready), `W2` on `p2h16` (`ovl_18`, 11/22 ready).
+- Next structural audit will sync the 3 routine `tail-admit` fixtures (`2978`, `3041`, `4378`) into `tests/boot_initialized_data.js` / `tests/manual_load_mappings.js` and close remaining structural leftovers (`func_00248C20`, `func_0018BAB4`, etc.).

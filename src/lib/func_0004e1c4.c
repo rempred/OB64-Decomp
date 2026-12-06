@@ -1,3 +1,4 @@
+#include "game/loader_2447a0_entries.h"
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef signed int s32;
@@ -5,7 +6,6 @@ extern void os_inval_icache(void *, s32);
 extern void os_inval_dcache(void *, s32);
 extern void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
 extern void func_80093380(void *, s32);
-extern void func_801D6280(void);
 extern void func_801D3FEC(u8);
 #include "game/boot_mode_message_fields.h"
 extern u8 D_8018FAE0, D_8018FBDC;

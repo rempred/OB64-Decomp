@@ -16027,6 +16027,202 @@
     {
       "symbol": "func_0003ff4c",
       "source": "src/lib/func_0003ff4c.c"
+    },
+    {
+      "symbol": "func_00244BB0",
+      "source": "src/lib/func_00244BB0.c"
+    },
+    {
+      "symbol": "func_00244CE8",
+      "source": "src/lib/func_00244CE8.c"
+    },
+    {
+      "symbol": "func_00244E70",
+      "source": "src/lib/func_00244E70.c"
+    },
+    {
+      "symbol": "func_00245208",
+      "source": "src/lib/func_00245208.c"
+    },
+    {
+      "symbol": "func_0024576C",
+      "source": "src/lib/func_0024576C.c"
+    },
+    {
+      "symbol": "func_002459B0",
+      "source": "src/lib/func_002459B0.c"
+    },
+    {
+      "symbol": "func_00246270",
+      "source": "src/lib/func_00246270.c"
+    },
+    {
+      "symbol": "func_0024660C",
+      "source": "src/lib/func_0024660C.c"
+    },
+    {
+      "symbol": "func_00247320",
+      "source": "src/lib/func_00247320.c"
+    },
+    {
+      "symbol": "func_002478D4",
+      "source": "src/lib/func_002478D4.c"
+    },
+    {
+      "symbol": "func_00247B40",
+      "source": "src/lib/func_00247B40.c"
+    },
+    {
+      "symbol": "func_00248088",
+      "source": "src/lib/func_00248088.c"
+    },
+    {
+      "symbol": "func_00248134",
+      "source": "src/lib/func_00248134.c"
+    },
+    {
+      "symbol": "func_00248410",
+      "source": "src/lib/func_00248410.c"
+    },
+    {
+      "symbol": "func_00248708",
+      "source": "src/lib/func_00248708.c"
+    },
+    {
+      "symbol": "func_00248A3C",
+      "source": "src/lib/func_00248A3C.c"
+    },
+    {
+      "symbol": "func_0024A1E0",
+      "source": "src/lib/func_0024A1E0.c"
+    },
+    {
+      "symbol": "func_0024A7D8",
+      "source": "src/lib/func_0024A7D8.c"
+    },
+    {
+      "symbol": "func_0024AF04",
+      "source": "src/lib/func_0024AF04.c"
+    },
+    {
+      "symbol": "func_0017F9C0",
+      "source": "src/lib/func_0017F9C0.c"
+    },
+    {
+      "symbol": "func_0017FA04",
+      "source": "src/lib/func_0017FA04.c"
+    },
+    {
+      "symbol": "func_0017FAD4",
+      "source": "src/lib/func_0017FAD4.c"
+    },
+    {
+      "symbol": "func_0017FF4C",
+      "source": "src/lib/func_0017FF4C.c"
+    },
+    {
+      "symbol": "func_00181118",
+      "source": "src/lib/func_00181118.c"
+    },
+    {
+      "symbol": "func_00181454",
+      "source": "src/lib/func_00181454.c"
+    },
+    {
+      "symbol": "func_00181648",
+      "source": "src/lib/func_00181648.c"
+    },
+    {
+      "symbol": "func_00181EB4",
+      "source": "src/lib/func_00181EB4.c"
+    },
+    {
+      "symbol": "func_00181F5C",
+      "source": "src/lib/func_00181F5C.c"
+    },
+    {
+      "symbol": "func_00181FF0",
+      "source": "src/lib/func_00181FF0.c"
+    },
+    {
+      "symbol": "func_00182080",
+      "source": "src/lib/func_00182080.c"
+    },
+    {
+      "symbol": "func_0018BA8C",
+      "source": "src/lib/func_0018BA8C.c"
+    },
+    {
+      "symbol": "func_0018C2E0",
+      "source": "src/lib/func_0018C2E0.c"
+    },
+    {
+      "symbol": "func_0018C4CC",
+      "source": "src/lib/func_0018C4CC.c"
+    },
+    {
+      "symbol": "func_0018CB54",
+      "source": "src/lib/func_0018CB54.c"
+    },
+    {
+      "symbol": "func_0018DC84",
+      "source": "src/lib/func_0018DC84.c"
+    },
+    {
+      "symbol": "func_0018E61C",
+      "source": "src/lib/func_0018E61C.c"
+    },
+    {
+      "symbol": "func_0018EBB8",
+      "source": "src/lib/func_0018EBB8.c"
+    },
+    {
+      "symbol": "func_0018FB30",
+      "source": "src/lib/func_0018FB30.c"
+    },
+    {
+      "symbol": "func_001911E8",
+      "source": "src/lib/func_001911E8.c"
+    },
+    {
+      "symbol": "func_0019173C",
+      "source": "src/lib/func_0019173C.c"
+    },
+    {
+      "symbol": "func_00191E50",
+      "source": "src/lib/func_00191E50.c"
+    },
+    {
+      "symbol": "func_00192B50",
+      "source": "src/lib/func_00192B50.c"
+    },
+    {
+      "symbol": "func_001936F4",
+      "source": "src/lib/func_001936F4.c"
+    },
+    {
+      "symbol": "func_001942F0",
+      "source": "src/lib/func_001942F0.c"
+    },
+    {
+      "symbol": "func_00194624",
+      "source": "src/lib/func_00194624.c"
+    },
+    {
+      "symbol": "func_00194AC0",
+      "source": "src/lib/func_00194AC0.c"
+    },
+    {
+      "symbol": "func_00194BA8",
+      "source": "src/lib/func_00194BA8.c"
+    },
+    {
+      "symbol": "func_00194C50",
+      "source": "src/lib/func_00194C50.c"
+    },
+    {
+      "symbol": "func_0019510C",
+      "source": "src/lib/func_0019510C.c"
     }
   ]
 }
