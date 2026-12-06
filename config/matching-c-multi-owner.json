@@ -313,6 +313,30 @@
       "vramStart": "0x802159B0",
       "vramEndExclusive": "0x80216FF4",
       "expectedTextSha256": "A703635AA99B309B3E70A549895AC25C687DD4128440CB67CE42C7F7F50F3ECA"
+    },
+    {
+      "symbol": "func_001A0264",
+      "ownerRows": [
+        3109,
+        3110
+      ],
+      "romStart": "0x001A0264",
+      "romEndExclusive": "0x001A11F8",
+      "vramStart": "0x80218A84",
+      "vramEndExclusive": "0x80219A18",
+      "expectedTextSha256": "18152DA048E3C6AC90FABDFFF3F04FA1784C00CB290422BF9F42AED9BA3790C5"
+    },
+    {
+      "symbol": "func_001B0F78",
+      "ownerRows": [
+        3205,
+        3206
+      ],
+      "romStart": "0x001B0F78",
+      "romEndExclusive": "0x001B1070",
+      "vramStart": "0x8021CC68",
+      "vramEndExclusive": "0x8021CD60",
+      "expectedTextSha256": "58ADC320D056C527BF6B9FB14F501BBE1CA49CC617605767235B906E3E0387A5"
     }
   ]
 }

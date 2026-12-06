@@ -1,3 +1,4 @@
+#include "game/scenario_1a9290.h"
 #include "game/scenario_loader_1a4c10.h"
 #include "game/scenario_loader_171ea0.h"
 #include "game/stage_map_draw.h"
@@ -37,9 +38,7 @@ void func_0017FF4C(void);
 void func_00136C38(int, int);
 void func_0015D964(void);
 void func_00131CC4(void);
-void func_001B044C(void);
 void func_001AE25C(void);
-void func_001B1518(void);
 void func_0015F694(int, int);
 
 /* The cursor vector begins 24 bytes before the mode word. */

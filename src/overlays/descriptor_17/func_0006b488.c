@@ -1,3 +1,4 @@
+#include "overlays/descriptor_18_panels.h"
 #include "game/ovl_17_menus.h"
 #include "game/ovl_17_records.h"
 #include "game/sound_channel_services.h"
@@ -50,8 +51,6 @@ void func_001BF540(u8 *state, s32 text);
 void func_001C0F10(s32 id);
 void func_001C0FC8(u8 *state, s32 resource, s32 b, s32 flags);
 void func_001C1024(u32 id, s32 value);
-u8 *func_001C1158(s32 id, u8 *data, s32 flags, s32 x0, s32 y0, s32 x1, s32 y1,
-                  s32 x2, s32 y2, s32 x3, s32 y3);
 void D_800EA7E4(SoundChannel *channel, s32 value);
 void D_800EA884(SoundChannel *channel, s32 value);
 

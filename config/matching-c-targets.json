@@ -16223,6 +16223,198 @@
     {
       "symbol": "func_0019510C",
       "source": "src/lib/func_0019510C.c"
+    },
+    {
+      "symbol": "func_0019C760",
+      "source": "src/lib/func_0019C760.c"
+    },
+    {
+      "symbol": "func_0019D64C",
+      "source": "src/lib/func_0019D64C.c"
+    },
+    {
+      "symbol": "func_0019E2E0",
+      "source": "src/lib/func_0019E2E0.c"
+    },
+    {
+      "symbol": "func_0019F830",
+      "source": "src/lib/func_0019F830.c"
+    },
+    {
+      "symbol": "func_0019FF9C",
+      "source": "src/lib/func_0019FF9C.c"
+    },
+    {
+      "symbol": "func_001A0264",
+      "source": "src/lib/func_001A0264.c"
+    },
+    {
+      "symbol": "func_001A11F8",
+      "source": "src/lib/func_001A11F8.c"
+    },
+    {
+      "symbol": "func_001A131C",
+      "source": "src/lib/func_001A131C.c"
+    },
+    {
+      "symbol": "func_001A1440",
+      "source": "src/lib/func_001A1440.c"
+    },
+    {
+      "symbol": "func_001A1B38",
+      "source": "src/lib/func_001A1B38.c"
+    },
+    {
+      "symbol": "func_001A215C",
+      "source": "src/lib/func_001A215C.c"
+    },
+    {
+      "symbol": "func_001A2580",
+      "source": "src/lib/func_001A2580.c"
+    },
+    {
+      "symbol": "func_001A2990",
+      "source": "src/lib/func_001A2990.c"
+    },
+    {
+      "symbol": "func_001AB7DC",
+      "source": "src/lib/func_001AB7DC.c"
+    },
+    {
+      "symbol": "func_001AB958",
+      "source": "src/lib/func_001AB958.c"
+    },
+    {
+      "symbol": "func_001AC710",
+      "source": "src/lib/func_001AC710.c"
+    },
+    {
+      "symbol": "func_001ACB98",
+      "source": "src/lib/func_001ACB98.c"
+    },
+    {
+      "symbol": "func_001AF188",
+      "source": "src/lib/func_001AF188.c"
+    },
+    {
+      "symbol": "func_001AF8F0",
+      "source": "src/lib/func_001AF8F0.c"
+    },
+    {
+      "symbol": "func_001AFB74",
+      "source": "src/lib/func_001AFB74.c"
+    },
+    {
+      "symbol": "func_001B044C",
+      "source": "src/lib/func_001B044C.c"
+    },
+    {
+      "symbol": "func_001B0B0C",
+      "source": "src/lib/func_001B0B0C.c"
+    },
+    {
+      "symbol": "func_001B0F78",
+      "source": "src/lib/func_001B0F78.c"
+    },
+    {
+      "symbol": "func_001B1070",
+      "source": "src/lib/func_001B1070.c"
+    },
+    {
+      "symbol": "func_001B1518",
+      "source": "src/lib/func_001B1518.c"
+    },
+    {
+      "symbol": "func_001B1C8C",
+      "source": "src/lib/func_001B1C8C.c"
+    },
+    {
+      "symbol": "func_001B1F18",
+      "source": "src/lib/func_001B1F18.c"
+    },
+    {
+      "symbol": "func_001BA140",
+      "source": "src/overlays/descriptor_18/func_001BA140.c"
+    },
+    {
+      "symbol": "func_001BA5E8",
+      "source": "src/overlays/descriptor_18/func_001BA5E8.c"
+    },
+    {
+      "symbol": "func_001BA87C",
+      "source": "src/overlays/descriptor_18/func_001BA87C.c"
+    },
+    {
+      "symbol": "func_001BB438",
+      "source": "src/overlays/descriptor_18/func_001BB438.c"
+    },
+    {
+      "symbol": "func_001BC020",
+      "source": "src/overlays/descriptor_18/func_001BC020.c"
+    },
+    {
+      "symbol": "func_001BD13C",
+      "source": "src/overlays/descriptor_18/func_001BD13C.c"
+    },
+    {
+      "symbol": "func_001BD89C",
+      "source": "src/overlays/descriptor_18/func_001BD89C.c"
+    },
+    {
+      "symbol": "func_001BDF84",
+      "source": "src/overlays/descriptor_18/func_001BDF84.c"
+    },
+    {
+      "symbol": "func_001BE168",
+      "source": "src/overlays/descriptor_18/func_001BE168.c"
+    },
+    {
+      "symbol": "func_001BEF0C",
+      "source": "src/overlays/descriptor_18/func_001BEF0C.c"
+    },
+    {
+      "symbol": "func_001BF2E0",
+      "source": "src/overlays/descriptor_18/func_001BF2E0.c"
+    },
+    {
+      "symbol": "func_001BF41C",
+      "source": "src/overlays/descriptor_18/func_001BF41C.c"
+    },
+    {
+      "symbol": "func_001BF674",
+      "source": "src/overlays/descriptor_18/func_001BF674.c"
+    },
+    {
+      "symbol": "func_001BFB2C",
+      "source": "src/overlays/descriptor_18/func_001BFB2C.c"
+    },
+    {
+      "symbol": "func_001BFF9C",
+      "source": "src/overlays/descriptor_18/func_001BFF9C.c"
+    },
+    {
+      "symbol": "func_001C0344",
+      "source": "src/overlays/descriptor_18/func_001C0344.c"
+    },
+    {
+      "symbol": "func_001C061C",
+      "source": "src/overlays/descriptor_18/func_001C061C.c"
+    },
+    {
+      "symbol": "func_001C1158",
+      "source": "src/overlays/descriptor_18/func_001C1158.c"
+    },
+    {
+      "symbol": "func_001C15C4",
+      "source": "src/overlays/descriptor_18/func_001C15C4.c"
+    },
+    {
+      "symbol": "func_001C23EC",
+      "source": "src/overlays/descriptor_18/func_001C23EC.c"
+    },
+    {
+      "symbol": "func_001C2A6C",
+      "source": "src/overlays/descriptor_18/func_001C2A6C.c"
     }
   ]
 }

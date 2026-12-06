@@ -9,7 +9,7 @@ extern s32 D_8019C210[];
 extern u8 D_8019C220[];
 extern s32 D_8019C224[];
 extern u8 D_8019C238[];
-u8 *D_80228048(s32 a, u8 *b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h, s32 i, s32 j, s32 k);
+u8 *D_80228048(s32 a, u8 *b, s32 c, s16 d, s16 e, s16 f, s16 g, s16 h, s16 i, s16 j, s16 k);
 void D_80227EB8(u8 *w, s32 a, s32 b, s32 c);
 void D_80227F14(u32, s32 b);
 void func_0006af64(void) {

@@ -1,3 +1,4 @@
+#include "game/scenario_1a9290.h"
 #include "game/stage_map_selection.h"
 #include "game/stage_map_lighting.h"
 #include "game/stage_map_draw.h"
@@ -134,8 +135,6 @@ void func_80219574(void);
 void func_8021AE28(void);
 void func_8021AFD8(void);
 void func_8021B08C(void);
-void func_8021CC68(void);
-void func_8021CD60(void);
 void func_8021D828(void);
 void func_8021E950(void);
 void func_8021EA50(void);
