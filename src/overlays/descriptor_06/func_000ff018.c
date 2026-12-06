@@ -9,7 +9,7 @@ void memcpy_aligned(void *dest, void *src, s32 bytes);
 float func_0002d3e0(float y, float x);
 float func_00020bf0(float angle);
 float sinf(float angle);
-s16 func_00011170(float coordinate);
+s32 func_00011170(float coordinate);
 void func_000fed00(float *out_x, float *out_y, s16 samples, s16 count, float *x, float *y);
 
 static inline s16 nearest_sample(float control_x, float control_y, float *samples_x, float *samples_y, s16 limit)

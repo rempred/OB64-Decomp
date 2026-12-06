@@ -1,5 +1,5 @@
 #include "game/scenario_17f9c0.h"
-#include "game/scenario_graphics_request.h"
+#include "game/ovl08_resource_slots.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
 
@@ -12,7 +12,6 @@ extern u8 *D_80214F54[];
 extern u16 *D_80214E88[];
 extern void *resource_alloc(u32 bytes);
 extern s32 func_00145210(s32 index, s32 alt);
-extern void func_00145290(void *resource);
 extern void func_00145C14(u8 *source, u8 *dest, s32 size);
 extern void func_00145C4C(u8 *source, u8 *image, u16 alt, u16 *dest, s32 size);
 extern s32 func_00181454(float value);

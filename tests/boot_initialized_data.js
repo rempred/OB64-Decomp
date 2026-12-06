@@ -1929,6 +1929,70 @@ function runTests(model = loadAcceptedModel()) {
           "entryEvidence": "owner"
         }
       ]
+    },
+    {
+      "id": "routine-row2687-terminal",
+      "rowIndex": 2687,
+      "romStart": 1354564,
+      "romEndExclusive": 1354576,
+      "edge": "terminal",
+      "sourceSha256": "9D3BF970B7B5844E1B4CA646647DBDCD7C6F9B3DBDFAEC52A12B097EA8F83BC5",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_0014AA6C",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row5550-terminal",
+      "rowIndex": 5550,
+      "romStart": 2826600,
+      "romEndExclusive": 2826612,
+      "edge": "terminal",
+      "sourceSha256": "8CAE411C577850A0E48A8054E2EE0BDBD707A4F2D1E695404FD73E7E70D9C874",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002B2118",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row5579-terminal",
+      "rowIndex": 5579,
+      "romStart": 2839080,
+      "romEndExclusive": 2839088,
+      "edge": "terminal",
+      "sourceSha256": "C6070DFE3A9B07FEE8B4E10F3847B124268A0C9318CFA7D4E1E00962063B3A51",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002B506C",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row5601-terminal",
+      "rowIndex": 5601,
+      "romStart": 2846516,
+      "romEndExclusive": 2846528,
+      "edge": "terminal",
+      "sourceSha256": "3FBEE935870E7E876D20CBE70E0EB364FDAE519DC0E9ED250DC1599821670A71",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002B6EDC",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
     }
   ];
   const testedCuts = [...e02Cuts, ...successorCuts, ...newSuccessorCuts, ...e09SuccessorCuts, ...acceptedWaveCuts, ...c01Cuts, ...laterAcceptedCuts];

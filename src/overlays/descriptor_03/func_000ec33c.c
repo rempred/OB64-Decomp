@@ -1,8 +1,4 @@
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
+#include "game/ovl08_camera.h"
 typedef struct {
     u16 flags;
     u8 flags2;
@@ -71,7 +67,6 @@ extern u8 D_800E7A32;
 s32 D_801AE860(void);
 void D_8022A840(void);
 void D_80221030(void);
-void D_801F6E14(s32 a);
 void func_000ecc4c(u32 d);
 void func_000eccb8(u32 d);
 void func_000ecbe0(u32 d);
@@ -99,7 +94,7 @@ void func_000ec33c(void) {
     if (D_801AB84C == 0) {
         func_000ecf94();
         if (D_801F0DE0 != 0x13) {
-            D_801F6E14(D_8018F58C);
+            D_801F6E14((Ovl08Camera *)D_8018F58C);
         }
     }
     func_000ecbe0(0x1000);

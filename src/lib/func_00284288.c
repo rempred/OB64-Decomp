@@ -1,5 +1,6 @@
 #include "game/resource_dispatcher.h"
 #include "game/battle_panel_record.h"
+#include "game/dispatch_transform.h"
 
 /* Command-stream dispatcher, ROM 00284288..002861C8.
 * Numeric commands and field offsets retain uncertainty in their meanings.
@@ -95,17 +96,13 @@ s32 func_002A92C8();
 s32 func_002A9364(s32, s32, s32, s32, s32, s32, u8, u8);
 s32 func_002A98C4(s32);
 void func_002AF3EC(s32, s32);
-void func_002AF470(s16, s16, s16, s16, s32, s32);
 void func_002AF5C4(void);
-void func_002AF6C0(void *);
 void func_002AAC60(s32);
 s32 func_002AB4DC(void);
 void func_00297CC8(s32, s32);
 void func_002AB508(s32);
 s16 func_002B0D30(s32, s32);
-void func_002B0E8C(s32, s32, s32);
 s32 func_002B1014(void);
-void func_002B1028(s32, s32, s32);
 s32 func_002ABB3C(s32, s32, s32);
 s32 func_002ABF64(s32);
 void func_002ABFD4(s32);
@@ -122,23 +119,19 @@ void func_002AD434(s32, s32);
 void func_00299CA8(u8, s32);
 void func_002AD6D0(s32, s32, s32, s32, s32, s32);
 s32 func_002ADA20();
-void func_002B3494(s32, f32, f32, f32, f32, f32, s32, s32);
 void func_002B3798(u8, u8, u8);
 s32 func_002B38A0(void);
-void func_002B4104();
-void func_002B4990(s32);
+void func_002B4104(void);
 void func_002B4B88(void);
 void func_002B4D58(s32, s32, s32, s32, s32, s32, s32);
 s32 func_002B4FA0(void);
 void func_002B56A8(s32, s32);
 void func_002B578C(s32, s32, s32);
-s32 func_002B57C4(s32);
 void func_002B5AA8(s32, s32, s32, s32, s32, s32, s32, s32, s32);
 s32 func_002B5D58(void);
 void func_002B64AC(s32, s32, s32, s32, s32, s32, s32, s32, s32);
 void func_002B6CD0(u8, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 void func_002B6E30(u8, s32, s32, s32);
-s32 func_002B6EDC(s32);
 s32 func_002B88C8(s16, s16);
 void *resource_free(void *);
 extern u16 D_800E8100;

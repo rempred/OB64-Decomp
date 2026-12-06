@@ -3,7 +3,7 @@
 float func_0002d3e0(float y, float x);
 float func_00020bf0(float radians);
 float sinf(float radians);
-s16 func_00011170(float coordinate);
+s32 func_00011170(float coordinate);
 extern const double D_801B4C88, D_801B4C90;
 
 /* KMC uses these six values to reserve five unused eight-byte spill slots.

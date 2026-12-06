@@ -1,15 +1,20 @@
 # Director handoff — December 6, 2026
 
-**Baseline (verified exact US Rev 0 ROM via `tools/verify.js --profile --fresh`).** `4,096` `PURE_C` functions (`1,745,848` B), `6` `HYBRID_C` (`792` B), `4,102` matched functions total, `0` definite C-interface findings, `0` reviewed interface exceptions. Progress: **71.5%** (`28/49` modules at 100%).
+**Baseline (verified exact US Rev 0 ROM via `tools/verify.js --profile --fresh`).** `4,165` `PURE_C` functions (`1,794,980` B), `6` `HYBRID_C` (`792` B), `4,171` matched functions total, `0` definite C-interface findings, `0` reviewed interface exceptions. Progress: **73.5%** (`28/49` modules at 100%).
 
 **Completed milestones:**
-- **Super-Wave 11 (`tools/verify.js --profile --fresh` PASS in `551.3 s`; +48 `PURE_C`, +64,012 B):**
-  - **2 modules closed to 100% (`28/49` total — past 71%!):** `scenario-loader-0019c760` (`p2h14`, 13 logical funcs / 14 rows, `22,916 B`, multi-owner `func_001A0264` rows `3109–3110`, `.ob64.r3128` 64 B switch table on `func_0019C760`) and `scenario-loader-001a9290` (`p2h15`, 14 logical funcs / 15 rows, `18,268 B`, multi-owner `func_001B0F78` rows `3205–3206`, `.ob64.r3218` 64 B switch table on `func_001AC710` + 24 B `preservedInteriorBefore` on `func_001AD0E4`).
-  - **`ovl_18` (`p2h16`, 21/22 ordinary -> 98.9%, `22,828 B`):** 100% C switch-table ownership of row `3378` (`.ob64.r3378`: `func_001BF674`, `func_001BFF9C`, `func_001C0344`) + `compilerTextFunctions` (`fixed-address-call` `func_001C2B30`) on `func_001C2A6C` (row `3368`). Only row `3361` (`func_001C216C`) deferred to structural review.
-- **Repo Polish Pass 1 (`ca89277b`):** removed 10 personal/one-off scripts from `tools/`, sanitized personal names & hardcoded local paths across 72 files, added `tools/lib/local_paths.js`, added `checkNoLocalUserPaths()` CI guardrail, and added the README architecture & layout note.
-- **Super-Wave 10 (`892a28ff`; +49 `PURE_C`), Wave 9S (`21346e9a`, `tools/audit.js` PASS, Astra `xhigh` `APPROVE`; +8 `PURE_C`), Super-Waves 2–8B (`c552d893`..`60fcf4da`), Wave 1B (`3ba29009`).**
+- **Super-Wave 12 (`tools/verify.js --profile --fresh` PASS in `602.7 s`; +69 `PURE_C`, +49,132 B -> `73.5%`!):**
+  - **`ovl_08` (`p2h17`, 29 ordinary functions -> `89.6%`, `26,204 B`):** 29 functions in `src/overlays/descriptor_08/` (+12 B `tail-admit` row `2687` `func_0014AA6C`, shared `ovl08_*.h` headers). All 6 remaining switch-table functions (`func_00145290`, `func_00145538`, `func_001459EC`, `func_00147074`, `func_0014750C`, `func_00149DB0`) are already 100% privately matched in `build/matching/p2h17/ready/` pending two-slice row-2700 structural support.
+  - **`resource-dispatcher-002ae3c0` (`p2h19`, 40 ordinary functions -> `90.7%`, `22,928 B`):** multi-owner `func_002B0E8C` (rows `5537–5538`), 3 `tail-admit`s (`5550`, `5579`, `5601`), reconciled `s32 func_00011170(float)` across callers and `void func_002B4104(void)` in `func_00284288.c`, shared `dispatch_*.h` headers. `func_002B3494` (rows `5557–5558`, 624 B) is already privately matched for structural integration.
+- **Repo Polish Pass 2 (`943cebd3`, `Astra-Reviewer` `xhigh` `APPROVE`, `tools/audit.js` PASS, `tools/verify.js --fresh` PASS):** shrunk `config/matching-c-linkage.json` by 87.3% (`16.87 MB -> 2.15 MB`, lossless `schemaVersion: 5` via `tools/lib/linkage_format.js`), pruned `config/c-interface-baseline.json` by 52.2%, modularized `tools/lib/phase8_matching_c.js` into 11 acyclic modules under `tools/lib/phase8/`, tidied `tools/README.md`.
+- **Super-Wave 11 (`f30da6bd`; +48 `PURE_C`, 100% `scenario-19c760` + 100% `scenario-1a9290` + `ovl_18` 98.9%), Repo Polish Pass 1 (`ca89277b`), Super-Wave 10 (`892a28ff`), Wave 9S (`21346e9a`), Super-Waves 2–8B.**
 
-**In flight:**
-- **Pass 2 repo polish** (design reviewed by `Astra-Reviewer` `xhigh`): shrink `config/matching-c-linkage.json` (`16.5 MB -> ~2.1 MB`, lossless `schemaVersion: 5`), prune `config/c-interface-baseline.json`, modularize `tools/lib/phase8_matching_c.js` under `tools/lib/phase8/`, tidy `tools/README.md`, then `Astra-Reviewer` `xhigh` `APPROVE` + `tools/audit.js --profile` + `tools/verify.js --profile --fresh`.
-- **3 Astra (`high`) workers saturated:** `W3` on `p2h17` (`ovl_08`, 21/35 ready), `W2` on `p2h18` (`ovl_03`, 19/27 ready), `W1` on `p2h19` (`resource-dispatcher-002ae3c0`, 38/46 ready).
-- **Structural queue:** sync `tail-admit` fixtures (`2978`, `3041`, `4378`) + resolve `func_001C216C` (`ovl_18`), `func_00248C20` (`cold-boot-2447a0`), `func_0018BAB4` (`scenario-188b60`), row `2700` (`ovl_08`), and `func_000F0F64` (`ovl_03`).
+**Ready to integrate next (Super-Wave 13):**
+- **`p2h18` (`ovl_03`, 27/28 -> `29,868 B`, all 4 switch tables matched)** + **`p2h20` (`scenario-loader-001b2670`, 15/15 -> `24,092 B`, both switch tables matched)** — banked in scratch!
+
+**In flight across 3 Astra (`high`) workers:**
+- `W1` on `p2h23` (`scenario-loader-00165fc0`, 19 rows, `35,008 B`).
+- `W2` on `p2h22` (`ovl_09`, 32 functions, `31,508 B`).
+- `W3` on `p2h21` (`loader-dma-0029a4c0`, 44 rows, `24,728 B`).
+
+**Structural wave queue:** `ovl_08` row `2700` (6 matched switch funcs -> 100% `ovl_08`), `func_002B3494` (rows `5557–5558`), `func_001B762C` (4 B leading zero -> 100% `scenario-1b2670`), `func_001C216C` (`ovl_18`), `func_00248C20` (`cold-boot-2447a0`), `func_0018BAB4` (`scenario-188b60`), `func_000F0F64` (`ovl_03`).
