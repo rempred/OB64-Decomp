@@ -13,7 +13,7 @@ extern u16 D_8019532C[];
 extern CharacterClassRecord D_80187C14[];
 extern u8 D_8018ECE4[][6];
 
-u8 func_00040FF4(u8 alternate_roster, u8 member_index);
+#include "game/member_sprite_count.h"
 u8 func_00043d1c(int primary_class_id, int secondary_class_id);
 int func_00043e18(int primary_class_id, int secondary_class_id);
 void func_00208F90(int x, int y, u16 tile);

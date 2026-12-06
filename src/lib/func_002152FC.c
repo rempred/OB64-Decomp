@@ -1,3 +1,4 @@
+#include "game/sound_mix_calls.h"
 #include "game/battle_predicates.h"
 #include "game/battle_record_flag.h"
 #include "game/character_record.h"
@@ -6,7 +7,6 @@
 extern u8 *D_801CE8BC, *D_801CE8C0;
 extern u8 D_801976DC, D_801976E8, D_801971F0[][25];
 extern SoundChannel D_800EB0B0;
-void func_000118c4(int flags, s16 volume);
 int func_00213B50(void);
 void func_00213C60(void);
 void func_00213E30(void);

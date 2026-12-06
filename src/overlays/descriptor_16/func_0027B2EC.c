@@ -1,5 +1,5 @@
+#include "game/ovl16_callbacks.h"
 #include "game/scene_projection.h"
-void func_0027A488(void);
 void func_0027CD40(void);
 typedef signed char s8;
 typedef unsigned char u8;

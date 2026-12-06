@@ -1,3 +1,4 @@
+#include "game/scenario_loader_1a4c10.h"
 #include "game/stage_map_overlay_load.h"
 
 extern u8 bc4c_icache_start[], bc4c_icache_end[];
@@ -6,7 +7,6 @@ extern u8 bc4c_dma_destination[], bc4c_bss_start[], bc4c_bss_end[];
 extern u8 D_001A4C10[], D_001A9290[];
 extern s32 D_801F0DE0;
 extern u8 D_801F365D;
-void func_001A59F0(void);
 
 void func_0010BDB8(void)
 {

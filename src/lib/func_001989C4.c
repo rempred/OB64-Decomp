@@ -1,3 +1,4 @@
+#include "game/rect_0015f964.h"
 #include "game/cutscene_panels.h"
 #include "game/indexed_record_lookup.h"
 #include "game/shop_price_interface.h"
@@ -30,7 +31,6 @@ extern void func_80200F70(void *a, void *b, s32 width, s32 height, s32 mode);
 extern void func_80200DD0(s32 x, s32 y, s32 size);
 extern void func_802012D8(void *data);
 extern void func_8020122C(void *data);
-extern void func_8020E7F4(s32 x, s32 width, s32 y0, s32 y1, u32 alpha);
 extern void func_80204050(s32 value);
 extern void func_8017A704(void);
 extern void func_8017A714(void);

@@ -1,5 +1,5 @@
 #include "game/character_record.h"
-u8 func_00040FF4(u8 page, u8 index);
+#include "game/member_sprite_count.h"
 
 typedef struct { u8 number, flags, pad[9]; } Legion;
 typedef struct { u8 number, flags, pad[23]; } Squad;
@@ -55,7 +55,7 @@ void func_0007e2e4(void)
     hp = &D_80190EBC[100];
     slot = 100;
     do {
-        s32 rank = func_00040FF4(0, slot);
+        s32 rank = (u8)func_00040FF4(0, slot);
         *hp = scaled_hp(rank, third, base);
         hp++;
         *(D_80191010 + slot) = 0;

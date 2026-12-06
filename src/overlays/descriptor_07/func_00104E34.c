@@ -1,3 +1,4 @@
+#include "game/scenario_loader_1a4c10.h"
 #include "game/scenario_loader_171ea0.h"
 #include "game/stage_map_draw.h"
 #include "game/stage_map_clock.h"
@@ -31,7 +32,6 @@ void func_00110160(float, float);
 void func_00114CE4(void);
 void func_8021DC60(void);
 void func_001151E4(void);
-void func_001A6D5C(void);
 void func_0018DC84(void);
 void func_0017FF4C(void);
 void func_00136C38(int, int);

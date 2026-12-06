@@ -50,7 +50,7 @@ extern u8 D_80196AD7[][6], D_80196AA7[][3];
 extern u16 D_80190EBC[];
 extern u8 D_80191010[];
 u8 func_00043d1c(int primary, int secondary);
-u8 func_00040FF4(u8 alternate, u8 target);
+#include "game/member_sprite_count.h"
 u16 func_000bcdd8(u8 squad);
 void func_000c43d8(u8 squad);
 u8 func_000bbb34(u16 squad);
@@ -244,7 +244,7 @@ void func_000c15f0(void)
     }
     for (index = 100; index < 121; index++) {
         member = &MENU->members[index];
-        if (func_00040FF4(0, index) && !(member->flags & 0x40)) {
+        if ((u8)func_00040FF4(0, index) && !(member->flags & 0x40)) {
             D_80190EBC[index] = 0;
             D_80191010[index] = 0;
         }
