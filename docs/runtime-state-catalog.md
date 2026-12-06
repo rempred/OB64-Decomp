@@ -3,10 +3,10 @@
 This decomp repo does not own savestate files. The curated vanilla Rev 0
 Project64 state catalog lives in the parent research workspace:
 
-`C:\Users\Joe\Projects\OgreBattlel64\runtime-states\vanilla\rev0`
+`<parent-workspace>\runtime-states\vanilla\rev0`
 
 Do not move, edit, rename, or delete those states from this repo workflow unless
-Joe explicitly asks. Treat the catalog as runtime evidence support for
+The maintainer explicitly asks. Treat the catalog as runtime evidence support for
 source-ownership, overlay/RAM mapping, behavior-confidence, and patch-safety
 questions, not as a replacement for static source ownership.
 
@@ -25,7 +25,7 @@ curation promise, not a license to skip per-run safety checks.
 Preferred preflight when Project64 bridge tooling is available:
 
 ```powershell
-python C:\Users\Joe\Projects\OgreBattlel64\tools\project64\pj64.py --port <port> stateinfo "<path-to-state.pj.zip>"
+python <parent-workspace>\tools\project64\pj64.py --port <port> stateinfo "<path-to-state.pj.zip>"
 ```
 
 ## Per-State Index And LOADING-Lane Facts (2026-07-03)
@@ -98,9 +98,9 @@ the target situation, needed ROM/RAM addresses, watches/registers, expected
 screen or scenario, and the proof needed.
 
 Autonomous emulator/runtime work must follow
-`C:\Users\Joe\Projects\OgreBattlel64\TestingWorkFlow.MD`. During user-driven
+`<parent-workspace>\TestingWorkFlow.MD`. During user-driven
 testing, stay passive unless asked: prepare watches, drain logs, capture
-artifacts, and wait for Joe's observations.
+artifacts, and wait for the maintainer's observations.
 
 ## Current Coverage Snapshot
 

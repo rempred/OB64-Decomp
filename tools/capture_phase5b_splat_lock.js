@@ -7,9 +7,10 @@ const path = require('path');
 const childProcess = require('child_process');
 const { normalize, directInventory, parentEdges } = require('./lib/phase5b_splat_dependencies');
 const { validateReproducibleBuild } = require('./lib/phase5b_splat_reproducible_build');
+const { resolveLocalPath, toPortablePath } = require('./lib/local_paths');
 const ROOT = path.resolve(__dirname, '..');
-function value(flag, fallback = null) { const i = process.argv.indexOf(flag); if (i < 0) { if (fallback) return path.resolve(fallback); throw new Error(`Missing ${flag}`); } if (!process.argv[i + 1]) throw new Error(`Missing ${flag}`); return path.resolve(process.argv[i + 1]); }
-function sha256(file) { return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').toUpperCase(); }
+function value(flag, fallback = null) { const i = process.argv.indexOf(flag); if (i < 0) { if (fallback) return path.resolve(resolveLocalPath(fallback)); throw new Error(`Missing ${flag}`); } if (!process.argv[i + 1]) throw new Error(`Missing ${flag}`); return path.resolve(resolveLocalPath(process.argv[i + 1])); }
+function sha256(file) { return crypto.createHash('sha256').update(fs.readFileSync(resolveLocalPath(file))).digest('hex').toUpperCase(); }
 function artifactFor(name, version, files) {
   const prefix = `${name.replace(/-/g, '_')}-${version}`;
   const alt = `${name}-${version}`;
@@ -22,8 +23,9 @@ function localBuildArtifacts(provenance, artifactRoot) {
     if (records.has(build.wheel)) throw new Error(`Duplicate authenticated local build output: ${build.wheel}`);
     const source = path.join(artifactRoot, build.source);
     const wheel = path.join(artifactRoot, build.wheel);
+    const buildLog = resolveLocalPath(build.buildLog);
     if (!fs.existsSync(source) || sha256(source) !== build.sourceSha256) throw new Error(`Authenticated local build source drift: ${packageName}`);
-    if (!fs.existsSync(build.buildLog) || sha256(build.buildLog) !== build.buildLogSha256) throw new Error(`Authenticated local build inputs drift: ${packageName}`);
+    if (!fs.existsSync(buildLog) || sha256(buildLog) !== build.buildLogSha256) throw new Error(`Authenticated local build inputs drift: ${packageName}`);
     if (!fs.existsSync(wheel) || sha256(wheel) !== build.wheelSha256) throw new Error(`Authenticated local build output drift: ${packageName}`);
     records.set(build.wheel, { packageName: normalize(packageName), source: build.source });
   }
@@ -40,7 +42,7 @@ function main() {
   if (provenance.schemaVersion !== 1 || provenance.splatSnapshot.pyprojectSha256 !== sha256(pyproject)) throw new Error('Authenticated provenance manifest or pyproject drift');
   if (sha256(provenance.machineAcquisition.summary) !== provenance.machineAcquisition.summarySha256) throw new Error('Machine acquisition record drift');
   validateReproducibleBuild(provenance);
-  const acquisitionByFile = new Map(JSON.parse(fs.readFileSync(provenance.machineAcquisition.summary, 'utf8')).map((row) => [row.file, row]));
+  const acquisitionByFile = new Map(JSON.parse(fs.readFileSync(resolveLocalPath(provenance.machineAcquisition.summary), 'utf8')).map((row) => [row.file, row]));
   const declared = directInventory(python, pyproject);
   if (declared.length !== 16) throw new Error('Authenticated pyproject direct inventory drift');
   const files = fs.readdirSync(artifactRoot).filter((name) => fs.statSync(path.join(artifactRoot, name)).isFile()).sort();
@@ -79,7 +81,7 @@ function main() {
   });
   const version = childProcess.spawnSync(python, ['--version'], { encoding: 'utf8' });
   const pip = childProcess.spawnSync(python, ['-m', 'pip', '--version'], { encoding: 'utf8' });
-  const lock = { schemaVersion: 3, artifactRoot, splat: { version: '0.34.0', commit: '999c792fdda1002f29926717d2b7197bb90480a9', license: 'MIT', pyprojectSha256: sha256(pyproject), sourceArchiveSha256: sha256(path.join(artifactRoot, 'splat-999c792f.zip')) }, isolatedEnvironment: { interpreter: python, pythonVersion: version.stdout.trim(), installerVersion: pip.stdout.trim() }, declaredDependencyInventory: { entries: declared, inactiveEnvironmentMarkers: [] }, packages, artifacts };
+  const lock = { schemaVersion: 3, artifactRoot: toPortablePath(artifactRoot), splat: { version: '0.34.0', commit: '999c792fdda1002f29926717d2b7197bb90480a9', license: 'MIT', pyprojectSha256: sha256(pyproject), sourceArchiveSha256: sha256(path.join(artifactRoot, 'splat-999c792f.zip')) }, isolatedEnvironment: { interpreter: toPortablePath(python), pythonVersion: version.stdout.trim(), installerVersion: toPortablePath(pip.stdout.trim()) }, declaredDependencyInventory: { entries: declared, inactiveEnvironmentMarkers: [] }, packages, artifacts };
   fs.writeFileSync(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
   console.log(`Captured Phase 5B Splat lock: ${packages.length} installed distributions, ${artifacts.length} artifacts`);
 }

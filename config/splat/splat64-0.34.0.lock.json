@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "artifactRoot": "C:\\Users\\Joe\\.codex\\phase5b-splat-20260801-r4\\artifacts",
+  "artifactRoot": "<CODEX_HOME>\\phase5b-splat-20260801-r4\\artifacts",
   "splat": {
     "version": "0.34.0",
     "commit": "999c792fdda1002f29926717d2b7197bb90480a9",
@@ -9,9 +9,9 @@
     "sourceArchiveSha256": "55CB9F6AA53F038FD5916066480719875B72D879974E17BA503BF750D11FDE25"
   },
   "isolatedEnvironment": {
-    "interpreter": "C:\\Users\\Joe\\.codex\\phase5b-splat-20260801-r4\\venv\\Scripts\\python.exe",
+    "interpreter": "<CODEX_HOME>\\phase5b-splat-20260801-r4\\venv\\Scripts\\python.exe",
     "pythonVersion": "Python 3.11.15",
-    "installerVersion": "pip 24.0 from C:\\Users\\Joe\\.codex\\phase5b-splat-20260801-r4\\venv\\Lib\\site-packages\\pip (python 3.11)"
+    "installerVersion": "pip 24.0 from <CODEX_HOME>\\phase5b-splat-20260801-r4\\venv\\Lib\\site-packages\\pip (python 3.11)"
   },
   "declaredDependencyInventory": {
     "entries": [

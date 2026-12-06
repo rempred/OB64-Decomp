@@ -778,7 +778,7 @@ structural task proves a concrete layout or ownership benefit. See
   entry, reviewed its seven candidate relocations into
   `config/matching-c-linkage.json`, and omitted the obsolete legacy
   `config/phase8/matching-c.json` record.
-- When Joe has explicitly authorized a fresh Git worktree, remember that it
+- When the maintainer has explicitly authorized a fresh Git worktree, remember that it
   does not inherit ignored tool bundles. The
   `func_000490ec` worktree had its isolated local-tools configuration but was
   missing both the pinned GNU Binutils bundle and the source-policy

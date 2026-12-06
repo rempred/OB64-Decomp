@@ -1,6 +1,6 @@
 # Ordinary Matching-C Agent Prompt Guide
 
-Use this guide to brief a private source worker in Joe's assigned program.
+Use this guide to brief a private source worker in the maintainer's assigned program.
 Contributors working in their own forks use [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Before Writing the Prompt

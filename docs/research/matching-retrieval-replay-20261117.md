@@ -1,6 +1,6 @@
 # Matching priority and research discovery correction
 
-Joe requested correction of the November 17 onboarding/tooling findings and an
+The project maintainer requested correction of the November 17 onboarding/tooling findings and an
 assessment of actual matching methods. This bounded pass changes discovery only.
 It starts no matching assignment. Exact source, toolchain, owner, relocation and
 full-ROM acceptance continue through their existing commands.
@@ -24,7 +24,7 @@ unknown runtime reach. Priority does not activate source or establish semantics.
 
 ## Temporal held-out retrieval replay
 
-Generator `tools/replay_knowledge_20261117.js` fixes three recent queries and uses
+Historical generator `tools/replay_knowledge_20261117.js` (now retired in Git history) fixed three recent queries and used
 the parent of each solve commit as the donor/index cutoff. It reads each cutoff's
 Git index blob and source/dossier availability, excludes lessons naming the
 receiving target, then invokes the existing pure family selector and reproduces

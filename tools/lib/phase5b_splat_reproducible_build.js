@@ -3,13 +3,15 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { resolveLocalPath } = require('./local_paths');
 
 function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').toUpperCase();
 }
 
 function requireHash(file, expected, label) {
-  if (!file || !expected || !fs.existsSync(file) || sha256(file) !== expected) {
+  const resolved = resolveLocalPath(file);
+  if (!resolved || !expected || !fs.existsSync(resolved) || sha256(resolved) !== expected) {
     throw new Error(`${label} drift`);
   }
 }
@@ -18,8 +20,9 @@ function validateReproducibleBuild(provenance) {
   const local = provenance?.localBuilds?.pylibyaml;
   const reference = local?.reproducibleBuild;
   if (!reference || reference.route !== 'A') throw new Error('reproducible pylibyaml route missing');
-  requireHash(reference.manifest, reference.manifestSha256, 'reproducible build manifest');
-  const manifest = JSON.parse(fs.readFileSync(reference.manifest, 'utf8'));
+  const manifestPath = resolveLocalPath(reference.manifest);
+  requireHash(manifestPath, reference.manifestSha256, 'reproducible build manifest');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   if (manifest.schemaVersion !== 1 || manifest.route !== 'A' || manifest.status !== 'complete') throw new Error('reproducible build manifest schema drift');
   requireHash(manifest.source.path, manifest.source.sha256, 'reproducible build source');
   if (manifest.source.sha256 !== local.sourceSha256) throw new Error('reproducible build source identity drift');

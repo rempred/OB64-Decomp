@@ -7,15 +7,16 @@ const {prepareContext,ensureBaseline}=require('../tools/lib/current_workflow');
 const {resolveAcceptedRow}=require('../tools/lib/active_targets');
 const {classifyTargetSources}=require('../tools/lib/source_policy');
 const {prepareCompilerSession}=require('../tools/lib/matching/compiler');
+const {resolveLocalPath}=require('../tools/lib/local_paths');
 const {withVerificationProfile,targetStage}=require('../tools/lib/verification_profile');
-function main(){
+async function main(){
  const context=prepareContext(),baselineIndex=process.argv.indexOf('--phase7-output');
  const baseline=baselineIndex<0?ensureBaseline(context):{phase7Output:path.resolve(process.argv[baselineIndex+1])},session=prepareCompilerSession({context});
  const evidenceRoot=path.join(p7.ROOT,'build/compilation-groups-implementation-r1');fs.mkdirSync(evidenceRoot,{recursive:true});
  const root=fs.mkdtempSync(path.join(evidenceRoot,'pose-'));
- const workRoot='C:/Users/Joe/.codex/ob64-compilation-groups-implementation-20260906-r1';fs.mkdirSync(workRoot,{recursive:true});
+ const workRoot=resolveLocalPath('<CODEX_HOME>/ob64-compilation-groups-implementation-20260906-r1');fs.mkdirSync(workRoot,{recursive:true});
  const output=fs.mkdtempSync(path.join(workRoot,'pose-'));
- const research='C:/Users/Joe/.codex/ob64-pose-split-research-20260906-r1';
+ const research=resolveLocalPath('<CODEX_HOME>/ob64-pose-split-research-20260906-r1');
  const sourceFile=path.join(root,'group.c');fs.copyFileSync(path.join(research,'group.c'),sourceFile);
  const source=path.relative(p7.ROOT,sourceFile).replace(/\\/g,'/');
  const raw=p7.parseElfFile(path.join(research,'group.native.o')),text=raw.sections.find(s=>s.name==='.text');
@@ -45,14 +46,14 @@ function main(){
  const policy=classifyTargetSources(active);assert.equal(policy.counts.PURE_C,6);
  const runtime=session.runtime;
  const profileMessages=[];
- withVerificationProfile(true,'native-construction-fixture',profile=>tc.withEvidenceProfile(profile,()=>g.withProducerEvidence(()=>
+ await withVerificationProfile(true,'native-construction-fixture',profile=>tc.withEvidenceProfile(profile,()=>g.withProducerEvidence(()=>
   require('../tools/build_phase8_matching_c').construct(phase8,{...context.localTools,output,phase7Output:baseline.phase7Output},profile))),
   {log:message=>{profileMessages.push(message);console.log(message);}});
  const profileFile=profileMessages.find(message=>message.startsWith('Timing profile: '))?.slice('Timing profile: '.length);
  assert(profileFile,'profile-enabled construction did not publish a profile');
  const profileReport=JSON.parse(fs.readFileSync(profileFile));assert.equal(profileReport.status,'pass');
- for(const target of active){const stages=profileReport.stages.filter(stage=>stage.name===targetStage('build-compile',target.symbol));
-  assert.equal(stages.length,1);assert.equal(stages[0].count,1);assert.equal(stages[0].failures,0);}
+ const compileStage=profileReport.stages.find(stage=>stage.name==='build-compile-parallel');
+ assert(compileStage&&compileStage.count===1&&compileStage.failures===0,'build-compile-parallel stage did not succeed');
  const manifest=JSON.parse(fs.readFileSync(path.join(output,'objects/manifest.json')));
  assert.equal(manifest.linkedObjects.filter(record=>record.ownerKind==='matching-c-group').length,1);
  const verification=p8.verifyPhase8Output(phase8,{output,asmDifferRoot:context.localTools.asmDifferRoot,splatPython:context.localTools.splatPython,
@@ -78,4 +79,4 @@ function main(){
   constructionProfile:{path:profileFile,totalMs:profileReport.totalMs,compileStages:active.map(target=>targetStage('build-compile',target.symbol))}};
  fs.writeFileSync(path.join(root,'report.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));
 }
-main();
+main().catch(error=>{console.error(error&&error.stack?error.stack:String(error));process.exitCode=1;});

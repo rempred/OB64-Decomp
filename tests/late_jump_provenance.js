@@ -3,6 +3,7 @@ const assert=require('assert');
 const fs=require('fs');
 const path=require('path');
 const {comparePeControls,compareCoffControls}=require('../tools/matching_studies/late_jump_provenance');
+const {resolveLocalPath}=require('../tools/lib/local_paths');
 
 // Fixtures are constructed independently from format fields, not copied from
 // parser output or proprietary executables. No compiler or linker is invoked.
@@ -52,5 +53,5 @@ assert.throws(()=>compareCoffControls(c,Buffer.concat([c,Buffer.from([0])])),/pr
 const overlap=Buffer.from(p);overlap.writeUInt32LE(1024,192+248+40+20);assert.throws(()=>comparePeControls(overlap,overlap),/provenance:/);checks++;
 const out=path.resolve('build/late-jump-trace/provenance-tests');fs.mkdirSync(out,{recursive:true});
 const report={checks,synthetic:'passed'};
-if(process.argv.includes('--actual')){const original='C:/Users/Joe/.codex/ob64-phase6-kmc-20260801/clean-d/source/mips-gcc-2.7.2/',root='build/late-jump-trace/compiler-7457FAA5607D/';const read=f=>fs.readFileSync(f);report.actual={untouchedRelink:comparePeControls(read(original+'cc1.exe'),read(root+'control-relink.exe')),rebuiltExecutable:comparePeControls(read(original+'cc1.exe'),read(root+'cc1.exe')),rebuiltObject:compareCoffControls(read(root+'control-original-jump.obj'),read(root+'jump.obj'))};}
+if(process.argv.includes('--actual')){const original=resolveLocalPath(process.env.OB64_KMC_GCC_SOURCE||'<CODEX_HOME>/ob64-phase6-kmc-20260801/clean-d/source/mips-gcc-2.7.2'),root='build/late-jump-trace/compiler-7457FAA5607D';const read=f=>fs.readFileSync(f);report.actual={untouchedRelink:comparePeControls(read(path.join(original,'cc1.exe')),read(path.join(root,'control-relink.exe'))),rebuiltExecutable:comparePeControls(read(path.join(original,'cc1.exe')),read(path.join(root,'cc1.exe'))),rebuiltObject:compareCoffControls(read(path.join(root,'control-original-jump.obj')),read(path.join(root,'jump.obj')))};}
 fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');console.log(`late_jump_provenance: ${checks} checks passed${report.actual?', three actual control comparisons passed':''}`);

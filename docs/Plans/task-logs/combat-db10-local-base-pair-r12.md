@@ -1,6 +1,6 @@
 # DB10: keep real predecessor bases local
 
-This R12 pair records a useful HYBRID_C mechanism, not a selected match. Joe allowed minimal hybrid completion for the three unresolved W8 members. The pure-C 5BF6 reference and the earlier [two-reservation frame intermediate](combat-db10-hybrid-frame-r12.md) remain separately recoverable. Neither input here passes the target-byte gate; the complete fourteen-target W8 verifier remains required.
+This R12 pair records a useful HYBRID_C mechanism, not a selected match. The maintainer allowed minimal hybrid completion for the three unresolved W8 members. The pure-C 5BF6 reference and the earlier [two-reservation frame intermediate](combat-db10-hybrid-frame-r12.md) remain separately recoverable. Neither input here passes the target-byte gate; the complete fourteen-target W8 verifier remains required.
 
 ## Source contexts and measured effects
 

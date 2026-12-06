@@ -17,6 +17,6 @@
   "guardedAssemblySha256": "E6BC778511B9A3DF2EB6E38F4EB481A693007690A2C7426831B9C083B0B5F630",
   "unguardedAssemblySha256": "74A5DEE05A4DF2E875792FCCC8A54BCE94BEA020E03EFDAF2A65A2E795EA73CE",
   "unguardedExpectedFailure": "Label ._m2c_.L_8022A178before refers to a delay slot; this is currently not supported.",
-  "reproducer": "node tools/reproduce_func_00284288_m2c_delay_slot.js --m2c-root <pinned-m2c-checkout>",
+  "reproducer": "retired historical script (verified against pinned m2c commit 3478473441a1e6da75d6bf07629452f410390ef4)",
   "workaround": "Insert a synthetic nop immediately before each guarded label in m2c's analysis input only; retail bytes and candidate C are unchanged."
 }

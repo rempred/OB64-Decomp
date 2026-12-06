@@ -17,9 +17,9 @@ database operations were run.
 
 | Repository | Inspected at | State |
 |---|---|---|
-| `C:\Users\Joe\Projects\OgreBattlel64` (parent; owns `tools/project64` bridge tree) | `e8d275b` "feat(project64): add ordered trace and input capture" | 42 dirty entries preserved untouched, including `M tools/project64/ob64_pj64_bridge.js` |
-| `C:\Users\Joe\Projects\OgreBattlel64\OB64 Decomp` | `1c4eaa6` "feat(total-resolver): implement schema 3 query pipeline" (`main`, ahead 8 of origin) | Clean |
-| `C:\Users\Joe\Projects\project64` (native fork, branch `ob64-core`) | `463653b3b` "Fix scripted ROM launch path lifetime" | 81 dirty runtime/config entries preserved untouched |
+| `<parent-workspace>` (parent; owns `tools/project64` bridge tree) | `e8d275b` "feat(project64): add ordered trace and input capture" | 42 dirty entries preserved untouched, including `M tools/project64/ob64_pj64_bridge.js` |
+| `<repo-root>` | `1c4eaa6` "feat(total-resolver): implement schema 3 query pipeline" (`main`, ahead 8 of origin) | Clean |
+| `<project64-root>` (native fork, branch `ob64-core`) | `463653b3b` "Fix scripted ROM launch path lifetime" | 81 dirty runtime/config entries preserved untouched |
 
 No `AGENTS.md` exists in the native fork or beneath the parent's
 `tools/project64`; the governing rules are the decomp root `AGENTS.md`,

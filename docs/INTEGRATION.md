@@ -16,12 +16,12 @@ rules).
 2. On a provisioned checkout, `.\tools\status.ps1 --snapshot` reads the saved proof and ROM;
    `.\tools\status.ps1` also re-authenticates today's source tree. A handoff alone requires no new
    verification run. For fresh setup, follow [README setup](../README.md#start-here).
-3. If no program is assigned in `NEXT_STEPS.md`, propose a concrete scope to Joe before starting.
+3. If no program is assigned in `NEXT_STEPS.md`, propose a concrete scope to the project maintainer before starting.
 
 ## Program staffing and wave cadence
 
-Work on `main` with **one dedicated production writer/integrator** alongside Joe's assigned
-matching workers (following Joe's model and staffing instructions for the program).
+Work on `main` with **one dedicated production writer/integrator** alongside the assigned
+matching workers (following the maintainer's model and staffing instructions for the program).
 
 - **Role separation:** Matching workers own disjoint complete waves inside ignored private scratch
   roots (`build/matching/<root>`) and never edit canonical `src/`, `include/`, `config/`, or shared
@@ -30,7 +30,7 @@ matching workers (following Joe's model and staffing instructions for the progra
 - **Wave cadence:**
   1. Preflight every target in the worker's complete wave before dispatch.
   2. Worker iterates privately (`match.js watch`/`probe`) through Stages 0–4 without stopping to ask
-     Joe for matching tactics, preserving `best` and distinct controls.
+     the maintainer for matching tactics, preserving `best` and distinct controls.
   3. On complete-wave handoff, the integrator stages the wave (`tools/stage_wave.js`), reconciles
      C interfaces, checks linked diffs (`tools/diff.js --batch ...`), and runs **one fresh
      `tools/verify.js`** on the combined wave.
@@ -192,7 +192,7 @@ Check existing headers under `include/` before adding local declarations (`inclu
 Use `& $node tools/declarations.js --target <symbol> --json` (and `--header <h> --check --json`)
 for advisory declaration checks (`compilerChecked: false`). When editing a shared header, verify
 every affected consumer (including compilation groups) via `diff.js --batch` and one wave-boundary
-`verify.js`. Escalate to Joe if a header edit could break previously matched C. Never edit headers
+`verify.js`. Escalate to the project maintainer if a header edit could break previously matched C. Never edit headers
 pinned by historical dossier observations (such as `include/common/types.h`) without checking
 `tests/matching_knowledge.js`.
 
@@ -230,7 +230,7 @@ Apply to all scratch cleanup and authorized worktree removal:
    `git worktree remove`. Detach links nonrecursively first, or stop and report.
 4. Re-check immediately before deleting in one shell, then verify protected targets remain intact.
 5. If an authorized disposable item cannot be deleted, move it (using the same safety checks) to a
-   uniquely named subfolder of `C:/Users/Joe/Desktop/Recycling`; never auto-empty Recycling.
+   uniquely named subfolder of `<local-recycling-dir>`; never auto-empty it.
 
 ## Private candidate worker infrastructure
 

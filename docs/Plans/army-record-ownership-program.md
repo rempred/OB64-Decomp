@@ -16,7 +16,7 @@ All entries are normalized US Rev 0 ROM starts. Each row is a complete wave. For
 
 ## Selection source assignments
 
-Joe paused the three original source workers on November 25 and retired their Workflow B successor on November 29. The existing Astra Medium advisor chat is now the sole [Selection source owner](codex://threads/01a21ae8-7fac-7363-b978-02ffeb7fb0cd) for all seven functions. It owns both `build/matching/wb-army-a` and `build/matching/wb-army-b`, chooses the next experiment, and hands off the complete wave to the Director. Both roots passed guarded preparation for the full roster. The combined compiler budget is four jobs by default, with up to eight for a useful wider search. [Workflow B](workflow-b.md#run-with-one-source-worker)
+The maintainer paused the three original source workers on November 25 and retired their Workflow B successor on November 29. The existing Astra Medium advisor chat is now the sole [Selection source owner](codex://threads/01a21ae8-7fac-7363-b978-02ffeb7fb0cd) for all seven functions. It owns both `build/matching/wb-army-a` and `build/matching/wb-army-b`, chooses the next experiment, and hands off the complete wave to the Director. Both roots passed guarded preparation for the full roster. The combined compiler budget is four jobs by default, with up to eight for a useful wider search. [Workflow B](workflow-b.md#run-with-one-source-worker)
 
 | Targets | Evidence at the November 25 handoff |
 | --- | --- |

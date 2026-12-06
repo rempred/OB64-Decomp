@@ -67,7 +67,7 @@ For each active C target, the deterministic lexer-based classifier:
   run. Neither `source_policy.js` alone nor a ROM build alone establishes acceptance.
 - **No per-function full-ROM checks:** use `tools/diff.js` (or private `match.js watch`) during
   iteration and verify once per complete wave. PR replies/merges follow
-  [Joe's review policy](../AGENTS.md#pull-request-notifications-and-review).
+  [the PR review policy](../AGENTS.md#pull-request-notifications-and-review).
 - **Legacy hybrids:** existing accepted `HYBRID_C` sources do not fail the baseline. When converting
   one to `PURE_C`, preserve the exact hybrid as reference until the `PURE_C` replacement regains
   exact target and full-ROM bytes.

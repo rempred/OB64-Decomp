@@ -83,7 +83,7 @@
   "ownershipAssessment": "yes (independent reviewer). All 65,536 bytes of chunk 89 byte-exact owned as 5 structural parts (4 data + 1 zero_fill); 0 code (data-only-safe); block tails parser-backed; directory + HUFF pool start classified. partialChunkResolved=true: owning the WHOLE chunk 89 with separate Section B tail + Section C subranges resolves the prior partial-chunk-89 fallback (no pipeline change needed; the mid-chunk B/C boundary 0x594280 is an internal part boundary in the chunk-aligned manifest entry). Downgrades to caveats only (HUFF payload HUFF-entropy-decoded / final-render-pending; directory per-entry + block62-assumed-size + B/C dual-pin) — none affect byte-exact ownership.",
   "recommendedFollowups": [
     "Implement the NJPG render stage for Section C HUFF coefficient buffers and resolve the remaining directory entries.",
-    "Do not continue past 0x0063676C without Joe explicitly asking; the first LHA archive is at 0x636784 just past the structural gap."
+    "Do not continue past 0x0063676C without the maintainer explicitly asking; the first LHA archive is at 0x636784 just past the structural gap."
   ],
   "subregions": [
     {

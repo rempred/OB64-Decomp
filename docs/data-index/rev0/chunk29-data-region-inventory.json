@@ -95,12 +95,12 @@
   "parentEvidence": {
     "usefulMatches": [
       {
-        "path": "C:/Users/Joe/Projects/OgreBattlel64/scripts/ob64_functions.json",
+        "path": "<parent-workspace>/scripts/ob64_functions.json",
         "classification": "parent code/control-flow leads",
         "effect": "Used only as seeds and reconciled against local byte-exact disassembly."
       },
       {
-        "path": "C:/Users/Joe/Projects/OgreBattlel64/scripts/ob64_multu72_search_output.txt",
+        "path": "<parent-workspace>/scripts/ob64_multu72_search_output.txt",
         "addresses": [
           "0x001D39E4",
           "0x001D9B98",

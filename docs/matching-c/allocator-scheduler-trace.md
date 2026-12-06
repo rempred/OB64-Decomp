@@ -188,7 +188,7 @@ evidence that a `PURE_C` solution must exist.
 From the repository root in PowerShell:
 
 ```powershell
-$env:OB64_KMC_GCC_SOURCE = 'C:\Users\Joe\.codex\ob64-phase6-kmc-20260801\clean-d\source\mips-gcc-2.7.2'
+$env:OB64_KMC_GCC_SOURCE = '<CODEX_HOME>\ob64-phase6-kmc-20260801\clean-d\source\mips-gcc-2.7.2'
 node tests/allocator_scheduler_trace.js
 node tools/matching_studies/allocator_scheduler_trace.js prepare
 node tools/matching_studies/allocator_scheduler_trace.js build

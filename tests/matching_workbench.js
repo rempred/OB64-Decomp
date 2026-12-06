@@ -1394,8 +1394,8 @@ async function acceptedModelTests() {
   'func_00284288 compact case-CFG evidence lost its reproducible comparison contract');
   const cutsceneResearchReport = fs.readFileSync(path.join(ROOT, 'docs', 'audit',
     '2026-08-31-func-00284288-preparatory-reconstruction.md'), 'utf8');
-  assert(cutsceneResearchReport.includes('node tools/reproduce_func_00284288_case_cfg.js --actual-dispatch 0x80 --actual-body 0x8A0 --actual-tail post-command=0x1EC8'),
-    'func_00284288 fresh-worktree case-CFG reproduction command is not documented');
+  assert(cutsceneResearchReport.includes(archivedContract.candidateId),
+    'func_00284288 preparatory research report lost its archived candidate identity');
   const cutsceneAssembly = emitM2cAssembly(cutsceneParser, workbench);
   const cutsceneGuards = [...cutsceneAssembly.matchAll(/nop # m2c analysis guard:[^\n]+\n(\.L_[0-9A-F]+):/g)]
     .map((match) => match[1]);

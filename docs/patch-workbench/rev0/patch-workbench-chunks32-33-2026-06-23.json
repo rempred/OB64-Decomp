@@ -13,9 +13,9 @@
       "rangeZ64": "0x0021CBC4..0x0021D1CC",
       "summary": "func_0021CBC4 is a damage/attack value scale-and-accumulate routine: it scales a value (sra-by-7, x3 via sll+add) and accumulates into $s3, then fetches the global state pointer (0x801D_E8C0). The High-Attack streamsplit 'primary insert hook' (parent build_high_attack_stream_shift_rom.py) hooks at 0x0021CD48. Behavior named from parent docs + static disasm; NOT runtime-confirmed.",
       "provenance": [
-        "C:/Users/Joe/Projects/OgreBattlel64/tools/build_high_attack_stream_shift_rom.py",
-        "C:/Users/Joe/Projects/OgreBattlel64/docs/combat-attack-buffer.md",
-        "C:/Users/Joe/Projects/OgreBattlel64/scripts/ob64_patch_hook_audit.js",
+        "<parent-workspace>/tools/build_high_attack_stream_shift_rom.py",
+        "<parent-workspace>/docs/combat-attack-buffer.md",
+        "<parent-workspace>/scripts/ob64_patch_hook_audit.js",
         "asm/original/rev0/lib/func_0021CBC4.s"
       ],
       "unresolvedQuestions": ["Exact runtime semantics of the scaled value and the 0x801D_E8C0+0x814 field read just after the hook.", "Whether the insert is safe across all attack-count states."]
@@ -27,8 +27,8 @@
       "rangeZ64": "0x0021B894..0x0021C074",
       "summary": "func_0021B894 contains a branch-on-zero guard (beq $s3,$zero) at 0x0021BF84 ahead of a jal; the High-Attack 'slot0 zero-return/source hook' targets this guard. Static lead only.",
       "provenance": [
-        "C:/Users/Joe/Projects/OgreBattlel64/tools/build_high_attack_stream_shift_rom.py",
-        "C:/Users/Joe/Projects/OgreBattlel64/docs/combat-attack-buffer.md",
+        "<parent-workspace>/tools/build_high_attack_stream_shift_rom.py",
+        "<parent-workspace>/docs/combat-attack-buffer.md",
         "asm/original/rev0/lib/func_0021B894.s"
       ],
       "unresolvedQuestions": ["What $s3 holds at 0x21BF84 (slot index / count?) and the effect of altering the zero-skip."]
@@ -55,7 +55,7 @@
         "PROLOGUE/EPILOGUE: the hook is mid-function (func_0021CBC4, frame -0x40); return at 0x21D1C4.",
         "OVERLAY/RAM: overlay-relocated; the 0x801D_E8C0 global and any RAM lead are overlay addresses, not z64 back-maps."
       ],
-      "provenance": ["asm/original/rev0/lib/func_0021CBC4.s", "C:/Users/Joe/Projects/OgreBattlel64/tools/build_high_attack_stream_shift_rom.py"],
+      "provenance": ["asm/original/rev0/lib/func_0021CBC4.s", "<parent-workspace>/tools/build_high_attack_stream_shift_rom.py"],
       "reason": "Naturally encountered during chunk-33 source ownership; matches the parent-documented Rev 0 High-Attack primary insert hook. Static-only candidate; behavior/patch safety require runtime proof."
     },
     {
@@ -78,7 +78,7 @@
         "$s3 is the guarded value (zero-check); $v0 set from $s3 in the delay slot is consumed downstream.",
         "OVERLAY/RAM: overlay-relocated; addresses are overlay leads, not z64 back-maps."
       ],
-      "provenance": ["asm/original/rev0/lib/func_0021B894.s", "C:/Users/Joe/Projects/OgreBattlel64/tools/build_high_attack_stream_shift_rom.py"],
+      "provenance": ["asm/original/rev0/lib/func_0021B894.s", "<parent-workspace>/tools/build_high_attack_stream_shift_rom.py"],
       "reason": "Naturally encountered during chunk-33 source ownership; matches the parent-documented Rev 0 High-Attack slot0 zero-return/source hook. Static-only candidate."
     }
   ],
@@ -103,9 +103,9 @@
   "provenance": {
     "method": "Parent-workspace evidence sweep (build_high_attack_stream_shift_rom.py, docs/combat-attack-buffer.md, scripts/ob64_patch_hook_audit.js, ob64_symbols_v2.json) reconciled against byte-exact Rev 0 disassembly of the promoted chunk-33 source.",
     "parentArtifacts": [
-      "C:/Users/Joe/Projects/OgreBattlel64/tools/build_high_attack_stream_shift_rom.py",
-      "C:/Users/Joe/Projects/OgreBattlel64/docs/combat-attack-buffer.md",
-      "C:/Users/Joe/Projects/OgreBattlel64/scripts/ob64_patch_hook_audit.js"
+      "<parent-workspace>/tools/build_high_attack_stream_shift_rom.py",
+      "<parent-workspace>/docs/combat-attack-buffer.md",
+      "<parent-workspace>/scripts/ob64_patch_hook_audit.js"
     ]
   },
   "caveats": [

@@ -125,7 +125,7 @@ Render-stage update, 2026-07-08 (`tools/render_section_c_njpg.js`):
 - REFUTED: the "animation loop" hypothesis — consecutive-block luma-DC
   difference (mean 68.1) is no smaller than distant-block difference (53.9),
   so ROM order is not temporal frame order.
-- Joe's eyeball pass (2026-07-08, same day): tentative ID = **battle
+- the maintainer's eyeball pass (2026-07-08, same day): tentative ID = **battle
   backgrounds**, and the 29 blocks visually group in PAIRS of 2 ("same image,
   different hue"). Numerically: pairs share near-identical chroma-DC
   signatures ((0,1)(2,3)(6,7)(8,9)(10,11)(12,13)(16,17)(20,21)(26,27)... =
@@ -224,7 +224,7 @@ git status --short --branch
 ## Stop Condition
 
 The normal data-ownership loop stops at `0x0063676C`. Do not continue chunk
-prompts into the rest of the 40 MB ROM unless Joe explicitly asks for a new
+prompts into the rest of the 40 MB ROM unless the maintainer explicitly asks for a new
 workflow, such as archive/audio/LZSS/raw-owner promotion or deeper indexing.
 
 ## Recommended Optional Future Workflows

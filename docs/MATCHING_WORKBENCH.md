@@ -504,20 +504,11 @@ external jump relocations are normalized for this comparison. A case-CFG report
 does not establish semantics, exact bytes, linked ownership, or full-ROM
 identity.
 
-The tracked `func_00284288` comparison can be reproduced in an isolated local
-database:
-
-```powershell
-node tools/reproduce_func_00284288_case_cfg.js --actual-dispatch 0x80 --actual-body 0x8A0 --actual-tail post-command=0x1EC8
-```
-
-Its m2c delay-slot adapter regression is:
-
-```powershell
-node tools/reproduce_func_00284288_m2c_delay_slot.js --m2c-root <pinned-m2c-checkout>
-```
-
-Both are target-specific research evidence.
+The archived `func_00284288` case-CFG evidence and m2c delay-slot fixture remain
+in `docs/audit/evidence/2026-08-31-func-00284288-preparatory/` and
+`tests/fixtures/matching/func_00284288-m2c-delay-slot.json` as historical
+target-specific research evidence (the one-off `func_00284288` driver scripts
+were retired from `tools/` once no longer needed).
 
 ## Compiler probes
 

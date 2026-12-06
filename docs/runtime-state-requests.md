@@ -1,12 +1,12 @@
 # Runtime-State Requests
 
-This is the Joe-facing backlog for vanilla Rev 0 runtime states and runtime
+This is the maintainer-facing backlog for vanilla Rev 0 runtime states and runtime
 proof requests that would improve source ownership, patch-workbench metadata, or
 future ROM patch safety.
 
 The curated state catalog lives outside this decomp repo:
 
-`C:\Users\Joe\Projects\OgreBattlel64\runtime-states\vanilla\rev0`
+`<parent-workspace>\runtime-states\vanilla\rev0`
 
 The catalog usage guide is `docs/runtime-state-catalog.md`.
 
@@ -23,8 +23,8 @@ The catalog usage guide is `docs/runtime-state-catalog.md`.
   is vanilla US Rev 0 Project64 CRC `E6419BC5/69011DE3`, country `0x45`,
   version `0`.
 - Autonomous emulator/runtime work must follow
-  `C:\Users\Joe\Projects\OgreBattlel64\TestingWorkFlow.MD`. User-driven testing
-  should stay passive unless Joe asks.
+  `<parent-workspace>\TestingWorkFlow.MD`. User-driven testing
+  should stay passive unless the maintainer asks.
 - Source ownership remains primary. These requests should support narrowed
   questions: overlay/RAM mapping, register meaning, active call paths, behavior
   confidence, data layout, and patch safety.
@@ -56,12 +56,12 @@ The catalog usage guide is `docs/runtime-state-catalog.md`.
 | RSR-011 | needs-runtime | high | Existing curated states if sufficient; otherwise exact missing category per hook | For patch-workbench hook candidates, record original words, displaced instructions, likely resume addresses, delay-slot/prologue/epilogue hazards, and runtime proof of active path/register assumptions before marking any hook proven. | This is a standing proof request for candidate hook sites harvested during source ownership. |
 | RSR-012 | satisfied | high | Existing curated states plus request-specific missing captures | Retrospectively triage previous source-owned chunks and patch-workbench artifacts against the curated state catalog: mark requests as served by existing state, still needs capture, or not actionable. | Next source-ownership prompt should run this as a bounded one-shot over already source-owned work, without starting future chunks or speculative emulator work. **Backfill one-shot ran 2026-06-23 (chunks 34-35 prompt); see Backfill Triage section below.** |
 | RSR-013 | candidate-state-available | medium | `core-menus\class_change` (6 states), `core-menus\army_management` (7 states) | Promotion / level-up / class-def overlay+register proof for chunks 34-35 code (e.g. `func_002226D4` level-up dispatcher and its callees, `func_0021EBBC` class-change state machine, the many `promotion consumer` / `class-def consumer` functions). Prove overlay/RAM mapping for the combat overlay these run in, and the meaning of the 0x801CE8xx / 0x801D08xx / 0x8018AA8x globals they read/write. | Opened by the chunks 34-35 source-ownership run. Broad class-change/army-management states exist and are the nearest starting points, but no runtime proof was recorded this run (static-only). Needs header-verified state load + register/memory watches. |
-| RSR-014 | satisfied (static examination) | high | Newly populated `battle\*` catalog leaves | Next-run one-shot: examine the newly added combat states against already source-owned past work and patch-workbench artifacts, especially combat/battle code in chunks 30-35, High Attack hook candidates (`0x0021CD48`, `0x0021BF84`), the `0x001F36F0` cleanup-guard site, scheduler/stream state, battle command UI, and reward/results paths. | **Static one-shot examination ran 2026-06-23 (chunks 36-37 prompt); see "Combat-State One-Shot" section below.** It mapped each combat target to its nearest battle state and recorded the exact runtime proof still needed. No states were loaded into an emulator and no behavior was proven this run; the actual runtime observation (per `TestingWorkFlow.MD`, Joe-driven) remains open under RSR-001/RSR-011/RSR-013. |
+| RSR-014 | satisfied (static examination) | high | Newly populated `battle\*` catalog leaves | Next-run one-shot: examine the newly added combat states against already source-owned past work and patch-workbench artifacts, especially combat/battle code in chunks 30-35, High Attack hook candidates (`0x0021CD48`, `0x0021BF84`), the `0x001F36F0` cleanup-guard site, scheduler/stream state, battle command UI, and reward/results paths. | **Static one-shot examination ran 2026-06-23 (chunks 36-37 prompt); see "Combat-State One-Shot" section below.** It mapped each combat target to its nearest battle state and recorded the exact runtime proof still needed. No states were loaded into an emulator and no behavior was proven this run; the actual runtime observation (per `TestingWorkFlow.MD`, maintainer-driven) remains open under RSR-001/RSR-011/RSR-013. |
 
 ## Combat-State Catalog Update - 2026-06-23
 
-Joe added 19 vanilla Rev 0 combat states under
-`C:\Users\Joe\Projects\OgreBattlel64\runtime-states\vanilla\rev0\battle`.
+The maintainer added 19 vanilla Rev 0 combat states under
+`<parent-workspace>\runtime-states\vanilla\rev0\battle`.
 Read-only static header parsing confirmed all 19 match CRC
 `E6419BC5/69011DE3`, country `0x45`, version `0`.
 
@@ -87,7 +87,7 @@ renamed; no emulator sweeps were run.** Read-only directory re-inventory on 2026
 confirmed the 19 states (7 loading/intro, 2 command_prompt, 4 active, 6 ending/results);
 catalog identity was previously header-verified by the coordinator
 (`E6419BC5/69011DE3`, country `0x45`, version `0`). Per `TestingWorkFlow.MD`, actual
-runtime observation is Joe-driven and was NOT performed this run, so nothing below is
+runtime observation is maintainer-driven and was NOT performed this run, so nothing below is
 marked proven.
 
 Target → nearest broad state → exact runtime proof still needed:
@@ -114,12 +114,12 @@ the curated catalog. **No runtime states were loaded, captured, or mutated this
 run; no emulator sweeps were performed.** Catalog directory was re-inventoried
 read-only on 2026-06-23 and matched the then-current documented snapshot (79
 `.pj.zip` states; `battle\*` and `data-coverage\*` leaves empty). The battle
-portion of this triage was superseded later on 2026-06-23 when Joe added the 19
+portion of this triage was superseded later on 2026-06-23 when the maintainer added the 19
 combat states recorded above.
 
 | ID | Triage | Reason |
 | --- | --- | --- |
-| RSR-001 | superseded by combat-state update | During the one-shot, `battle\*` leaves were empty. Joe later added 19 combat states, so current status is `candidate-state-available`; runtime proof is still needed. |
+| RSR-001 | superseded by combat-state update | During the one-shot, `battle\*` leaves were empty. The maintainer later added 19 combat states, so current status is `candidate-state-available`; runtime proof is still needed. |
 | RSR-002 | still-needs-capture | `data-coverage\normal_enemy_squads_loaded` empty. |
 | RSR-003 | still-needs-capture | `data-coverage\neutral_encounter_available` empty. |
 | RSR-004 | still-needs-capture | `data-coverage\shop_inventory_loaded` empty; `core-menus\shop` (1 state) is only a UI-entry start, not a data-load proof. |

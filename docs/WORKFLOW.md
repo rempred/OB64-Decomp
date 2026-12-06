@@ -130,7 +130,7 @@ shapes/declaration orders could resolve a stubborn register or scheduling diff.
 **Trigger:** ~20–30 trials with no net reduction in differing instructions, or edits keep trading
 one register/spill/delay-slot diff for another.
 
-**Do NOT stop to ask Joe for matching tactics.** Reset autonomously:
+**Do NOT stop to ask the maintainer for matching tactics.** Reset autonomously:
 
 1. **Freeze `best`** as a recoverable checkpoint.
 2. **Strip accumulated hacks** in the stuck region (synthetic temporaries, forced wrappers,
@@ -146,7 +146,7 @@ one register/spill/delay-slot diff for another.
   regressions while preserving `best`, and private scratch iteration.
 - **Route to Director:** wave scope/ownership, shared-input drains, private workbench setup, shared
   research publication, or emulator capture requests.
-- **Escalate to Joe ONLY for:** (1) tooling/compiler-wrapper/verification defects or changes;
+- **Escalate to the project maintainer ONLY for:** (1) tooling/compiler-wrapper/verification defects or changes;
   (2) structural/boundary/overlay/linker defects; (3) any change that could break previously
   matched C; (4) PR comments/reviews/merges ([PR review policy](../AGENTS.md#pull-request-notifications-and-review));
   (5) program-boundary scope decisions.
@@ -163,7 +163,7 @@ one register/spill/delay-slot diff for another.
 Include these rules in every matching worker brief: (1) reconcile full disassembly, owners, and
 intake before tuning; (2) fix natural C structure, types, and frame before registers; (3) compare
 early and distinguish real diffs from unresolved relocations; (4) progress cleanly through Stages
-1–4 without stopping to ask Joe for matching tactics; (5) preserve `best`, allow informative
+1–4 without stopping to ask the maintainer for matching tactics; (5) preserve `best`, allow informative
 temporary regressions, keep scratch bounded, and escalate only true tooling/structural/scope
 blockers; (6) treat all private scratch/isolated-link verdicts as provisional diagnostics, never
 canonical acceptance.

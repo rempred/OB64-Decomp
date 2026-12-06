@@ -184,7 +184,7 @@ bytes and the complete-wave exact-ROM proof remain required.
 
 ## Explicitly deferred
 
-- Linux toolchain host/CI until Joe decides.
+- Linux toolchain host/CI until the maintainer decides.
 - Another Splat upgrade or compiler/Binutils replacement.
 - Rev 1 support or a native-PC/static-recomp project.
 - New segmentation or broad boundary reclassification without a structural task.

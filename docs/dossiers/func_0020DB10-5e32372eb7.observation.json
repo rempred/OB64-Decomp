@@ -4,7 +4,7 @@
   "observationId": "6FF2C52183BEAFB3C8D26F1C79FE41A343D1925C0435C3764301598F27CB4652",
   "symbol": "func_0020DB10",
   "authored": {
-    "context": "Final R12 DB10 under Joe's explicit minimal HYBRID_C exact permission for W8. Connected descendant of the local-base pair after real backward-cursor reconstruction and bounded removal of temporary constraints. Canonical focused proof passes; the one combined fourteen-target verifier is pending at this record.",
+    "context": "Final R12 DB10 under the maintainer's explicit minimal HYBRID_C exact permission for W8. Connected descendant of the local-base pair after real backward-cursor reconstruction and bounded removal of temporary constraints. Canonical focused proof passes; the one combined fourteen-target verifier is pending at this record.",
     "effects": [
       "focused-target-exact",
       "assembly-minimized",
@@ -23,7 +23,7 @@
     "references": [
       {
         "path": "docs/Plans/task-logs/combat-db10-minimal-hybrid-r12.md",
-        "sha256": "B98A76DD9B01CE112CF39D37D0F8FAAD4FCB02D6675945F20F3E267625AF2F4E"
+        "sha256": "F2B8F7FA08DEC02D81903FBF6023341178B2B0AC033112C25A6CB9C18B778EBF"
       }
     ],
     "relatedCandidateIds": [

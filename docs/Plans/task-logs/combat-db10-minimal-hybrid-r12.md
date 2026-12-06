@@ -1,6 +1,6 @@
 # DB10: exact hybrid after real-cursor reconstruction
 
-Joe explicitly allowed minimal HYBRID_C exact completion for the three unresolved W8 targets. The final R12 source retains readable C and one explicit `move` instruction, two fixed-register bindings and three empty templates. It does not count as matching C. The earlier [5BF6 pure-C reference and frame intermediate](combat-db10-hybrid-frame-r12.md) remain available for later conversion.
+The maintainer explicitly allowed minimal HYBRID_C exact completion for the three unresolved W8 targets. The final R12 source retains readable C and one explicit `move` instruction, two fixed-register bindings and three empty templates. It does not count as matching C. The earlier [5BF6 pure-C reference and frame intermediate](combat-db10-hybrid-frame-r12.md) remain available for later conversion.
 
 ## Source and development proof
 

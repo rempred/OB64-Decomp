@@ -112,24 +112,24 @@ Current local paths below were observed during packaging, without executing or r
 | Prerequisite | Current local location / identity |
 |---|---|
 | Normalized US Rev 0 ROM | `build/baserom.us_rev0.z64`, ignored; 41,943,040 bytes, accepted SHA-256 `571E83396BC81E70DA4C0A20313D82DBD7DFE685F2C37418C8E27F927E2CC67A` |
-| KMC GCC 2.7.2 compiler | `C:/Users/Joe/.codex/ob64-phase6-kmc-20260801/clean-d/toolchain/kmc-gcc-2.7.2/cc1.exe` |
-| Pinned Windows PowerShell | `C:/Users/Joe/.codex/ob64-powershell-runtime-5.1.26100.8972-complete-20260904` |
-| Splat Python and source | `C:/Users/Joe/.codex/phase5b-splat-20260801-r4/venv/Scripts/python.exe`; sibling `splat-source/split.py` and snapshot |
+| KMC GCC 2.7.2 compiler | `<CODEX_HOME>/ob64-phase6-kmc-20260801/clean-d/toolchain/kmc-gcc-2.7.2/cc1.exe` |
+| Pinned Windows PowerShell | `<CODEX_HOME>/ob64-powershell-runtime-5.1.26100.8972-complete-20260904` |
+| Splat Python and source | `<CODEX_HOME>/phase5b-splat-20260801-r4/venv/Scripts/python.exe`; sibling `splat-source/split.py` and snapshot |
 | GNU Binutils 2.6 and GCC 12.2 preprocessing bundles | Ignored `.toolchains/gnu-binutils-2.6-mips-kmc-elf-msys2/` and `.toolchains/gcc-toolchain-mips64-win64/` |
-| asm-differ | `C:/Users/Joe/Projects/OgreBattlel64/ModderResources/External Decomp Research/ogrebattle64-codeberg/tools/asm-differ` |
+| asm-differ | `<parent-workspace>/ModderResources/External Decomp Research/ogrebattle64-codeberg/tools/asm-differ` |
 | Optional m2c | `../tools/m2c`, commit `3478473441a1e6da75d6bf07629452f410390ef4`; needed for workbench generation/doctor, not ordinary build/diff/verify |
-| Ignored local configuration/output | `config/local-tools.json`; configured `workRoot` is `C:/Users/Joe/.codex/ob64-decomp-current` |
-| Structural audit only | `phase5aRoot`: `C:/Users/Joe/.codex/ob64-matching-c-worktrees/outputs/lane-c/row565-phase5b-sol-correction-r1/phase5a-cumulative-successor` |
+| Ignored local configuration/output | `config/local-tools.json`; configured `workRoot` is `<CODEX_HOME>/ob64-decomp-current` |
+| Structural audit only | `phase5aRoot`: `<CODEX_HOME>/ob64-matching-c-worktrees/outputs/lane-c/row565-phase5b-sol-correction-r1/phase5a-cumulative-successor` |
 
 Normal commands must authenticate the existing pinned identities. The host/tool pins and companion data remain required; no ambient-tool fallback is implied.
 On a new machine, supply the legitimate ROM, ignored tool bundles, local configuration, and external output directory before rebuilding.
 
-Historical exact-proof artifacts remain in `C:/Users/Joe/.codex/ob64-consolidated-intake-20260906/work` and the review root `C:/Users/Joe/.codex/ob64-consolidated-review-20260906/work`.
-Combat scratch/diagnosis evidence remains under `C:/Users/Joe/.codex/ob64-editor-feature-matching-2/work` and the donor's ignored `build/matching` tree.
-Squad proof/supply evidence remains under `C:/Users/Joe/.codex/ob64-squad-construction/work`.
+Historical exact-proof artifacts remain in `<CODEX_HOME>/ob64-consolidated-intake-20260906/work` and the review root `<CODEX_HOME>/ob64-consolidated-review-20260906/work`.
+Combat scratch/diagnosis evidence remains under `<CODEX_HOME>/ob64-editor-feature-matching-2/work` and the donor's ignored `build/matching` tree.
+Squad proof/supply evidence remains under `<CODEX_HOME>/ob64-squad-construction/work`.
 High Attack evidence remains under the donor's ignored `build/audit`, `build/matching`, and `build/diff` roots, with exact paths in the retained notes.
 These files are needed to inspect old measurements; they do not substitute for new-input verification.
-The old compiler-source tree under `C:/Users/Joe/.codex/ob64-phase6-kmc-20260801/clean-d/source/mips-gcc-2.7.2` is needed only to repeat source-level compiler research.
+The old compiler-source tree under `<CODEX_HOME>/ob64-phase6-kmc-20260801/clean-d/source/mips-gcc-2.7.2` is needed only to repeat source-level compiler research.
 No emulator, Project64 runtime, or new capture is needed for the ordinary matching loop.
 
 All three donor worktrees, their branches, and ignored evidence remain preserved. No rebase, deletion, cleanup, or publication follows from this consolidation.

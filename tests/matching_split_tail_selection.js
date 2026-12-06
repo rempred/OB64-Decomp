@@ -166,8 +166,48 @@ async function run(workbench = loadWorkbenchModel()) {
   const matchesTarget = candidate => candidate.symbol === target.symbol && candidate.bytes === target.bytes
     && candidate.romStartNumber === target.romStart && candidate.vramStartNumber === target.vramStart;
   assert.equal(authority.targets.filter(matchesTarget).length, 1, 'real fixture must have one exact active owner');
+  const assertDeepEqualGraph = (left, right, message, seen = new WeakMap()) => {
+    if (Object.is(left, right)) return;
+    if (!left || !right || typeof left !== 'object' || typeof right !== 'object') {
+      assert.deepStrictEqual(left, right, message);
+      return;
+    }
+    let pairs = seen.get(left);
+    if (pairs && pairs.has(right)) return;
+    if (!pairs) { pairs = new WeakSet(); seen.set(left, pairs); }
+    pairs.add(right);
+    assert.strictEqual(Object.getPrototypeOf(left), Object.getPrototypeOf(right), message);
+    if (Buffer.isBuffer(left) || ArrayBuffer.isView(left)) {
+      assert.ok(Buffer.from(left.buffer, left.byteOffset, left.byteLength).equals(
+        Buffer.from(right.buffer, right.byteOffset, right.byteLength)), message);
+      return;
+    }
+    if (left instanceof Map) {
+      assert.strictEqual(left.size, right.size, message);
+      const lEntries = [...left.entries()], rEntries = [...right.entries()];
+      for (let i = 0; i < lEntries.length; i++) {
+        assertDeepEqualGraph(lEntries[i][0], rEntries[i][0], message, seen);
+        assertDeepEqualGraph(lEntries[i][1], rEntries[i][1], message, seen);
+      }
+      return;
+    }
+    if (left instanceof Set) {
+      assert.strictEqual(left.size, right.size, message);
+      const lVals = [...left.values()], rVals = [...right.values()];
+      for (let i = 0; i < lVals.length; i++) assertDeepEqualGraph(lVals[i], rVals[i], message, seen);
+      return;
+    }
+    if (Array.isArray(left)) {
+      assert.strictEqual(left.length, right.length, message);
+      for (let i = 0; i < left.length; i++) assertDeepEqualGraph(left[i], right[i], message, seen);
+      return;
+    }
+    const lKeys = Reflect.ownKeys(left), rKeys = Reflect.ownKeys(right);
+    assert.deepStrictEqual(lKeys, rKeys, message);
+    for (const k of lKeys) assertDeepEqualGraph(left[k], right[k], message, seen);
+  };
   const snapshot = v8.deserialize(v8.serialize({ authority, target }));
-  assert.deepStrictEqual(snapshot, { authority, target }, 'snapshot must preserve authority and target data types');
+  assertDeepEqualGraph(snapshot, { authority, target }, 'snapshot must preserve authority and target data types');
   const canonicalTargets = authority.targets;
   const removedIndex = authority.targets.findIndex(matchesTarget);
   const removedTarget = authority.targets[removedIndex];
@@ -177,7 +217,7 @@ async function run(workbench = loadWorkbenchModel()) {
   assert.strictEqual(inactiveAuthority.model, authority.model);
   const restoredTargets = [...inactiveAuthority.targets];
   restoredTargets.splice(removedIndex, 0, removedTarget);
-  assert.deepStrictEqual({ ...inactiveAuthority, targets: restoredTargets }, snapshot.authority);
+  assertDeepEqualGraph({ ...inactiveAuthority, targets: restoredTargets }, snapshot.authority, 'restored authority drift');
   const inactiveSession = { ...session, context: { ...session.context, phase8: inactiveAuthority } };
   assert.equal(prepareTargetDiagnostic(session, target,
     { available: false, reason: 'active fixture missing relocation evidence' }).code, 'missing-accepted-relocation-contract');
@@ -199,9 +239,9 @@ async function run(workbench = loadWorkbenchModel()) {
   assert(!comparisonIsCurrent({ details: { ...comparison, comparisonScope: { ...comparison.comparisonScope, fullOriginalOwnerCompared: true } } }, prepared));
   assert(!comparisonIsCurrent({ details: { ...comparison, originalOwnerComparison: { available: true } } }, prepared));
   assert.strictEqual(authority.targets, canonicalTargets);
-  assert.deepStrictEqual(authority, snapshot.authority, 'synthetic diagnostic mutated real authority');
-  assert.deepStrictEqual(authority.targets, snapshot.authority.targets, 'synthetic diagnostic mutated active targets');
-  assert.deepStrictEqual(target, snapshot.target, 'synthetic diagnostic mutated target bytes or metadata');
+  assertDeepEqualGraph(authority, snapshot.authority, 'synthetic diagnostic mutated real authority');
+  assertDeepEqualGraph(authority.targets, snapshot.authority.targets, 'synthetic diagnostic mutated active targets');
+  assertDeepEqualGraph(target, snapshot.target, 'synthetic diagnostic mutated target bytes or metadata');
 
   // 013D0 has coincidentally equal 12-byte native rounding and retained ASM.
   const equalTail = resolveTarget(workbench, 'func_002013D0');

@@ -28,7 +28,7 @@ and contributors, including Nobutaka Watazaki; those headers are preserved.
 
 ## Game adaptation
 
-Joe authorized this upstream-source intake and adaptation on September 23, 2026.
+The maintainer authorized this upstream-source intake and adaptation on September 23, 2026.
 That authorization applies to this library; the game's separate bitstream and
 custom LZSS code continue to use the ROM and project evidence.
 

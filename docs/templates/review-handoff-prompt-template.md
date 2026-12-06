@@ -121,7 +121,7 @@ If no runtime states were used, write:
 
 If runtime states were used, include:
 - Exact state path under
-  `C:\Users\Joe\Projects\OgreBattlel64\runtime-states\vanilla\rev0`.
+  `<parent-workspace>\runtime-states\vanilla\rev0`.
 - Header/ROM identity that was checked: CRC pair, country, version, and whether
   it matched the running ROM.
 - Broad catalog folder chosen and why it was the nearest state.
@@ -225,8 +225,8 @@ Writing requirements:
   situations should become runtime-state requests in
   `docs\runtime-state-requests.md`, not guesses.
 - Autonomous emulator/runtime work must follow
-  `C:\Users\Joe\Projects\OgreBattlel64\TestingWorkFlow.MD`; user-driven testing
-  should stay passive unless Joe asks otherwise.
+  `<parent-workspace>\TestingWorkFlow.MD`; user-driven testing
+  should stay passive unless the maintainer asks otherwise.
 - Keep source ownership as the priority. Do not report speculative patch hunts
   as run work.
 - Do not call mixed code/data chunks "fully split into functions"; say

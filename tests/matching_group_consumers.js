@@ -19,6 +19,8 @@ async function run(workbench) {
   assert.equal(members.length, groupedActive.length);
   assert.deepEqual(producerView(null), null);
   assert.deepEqual(producerView({ source: 'src/fixture.c' }), { kind: 'standalone', source: 'src/fixture.c' });
+  const sweepTargetIds = [{}, { includeSolved: true }, { set: 'smallest-leaves-200' }]
+    .map(selector => new Set(selectSweepTargets(workbench, selector).map(t => t.targetId)));
   for (const member of members) {
     const active = resolveWorkbenchActiveTarget(groupedActive, member);
     assert.equal(member.activeMatchingSource, active.source);
@@ -30,8 +32,8 @@ async function run(workbench) {
       scratchCompilation: { supported: true } };
     assert.deepEqual(targetRecord(member, 'fixed'), targetRecord(changed, 'fixed'));
     assert.equal(scratchCapability(workbench, changed).supported, false, 'stored/stripped metadata bypassed the live binding');
-    for (const selector of [{}, { includeSolved: true }, { set: 'smallest-leaves-200' }]) {
-      assert(!selectSweepTargets(workbench, selector).some(t => t.targetId === member.targetId));
+    for (const ids of sweepTargetIds) {
+      assert(!ids.has(member.targetId));
     }
   }
   const separatelyLoaded = require('../tools/lib/active_targets').loadActiveTargetModel().targets;

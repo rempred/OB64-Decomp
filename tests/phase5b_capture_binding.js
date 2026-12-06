@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { resolveLocalPath } = require('../tools/lib/local_paths');
 
 const ROOT = path.resolve(__dirname, '..');
 const CAPTURE = path.join(ROOT, 'tools', 'capture_phase5b_splat_lock.js');
@@ -13,11 +14,11 @@ const LOCK = path.join(ROOT, 'config', 'splat', 'splat64-0.34.0.lock.json');
 const PROVENANCE = path.join(ROOT, 'config', 'splat', 'splat64-0.34.0.provenance.json');
 const SUPERSEDED = {
   historical: {
-    path: 'C:\\Users\\Joe\\.codex\\phase5b-splat-20260801-r4\\historical\\pylibyaml-0.1.0-frozen-py3-none-any.whl',
+    path: resolveLocalPath('<CODEX_HOME>\\phase5b-splat-20260801-r4\\historical\\pylibyaml-0.1.0-frozen-py3-none-any.whl'),
     sha256: 'D00EE73032DA40E52314BB48401BDABE70D7FEAD0DFE4622F2468B4913FEAC42',
   },
   r6: {
-    path: 'C:\\Users\\Joe\\.codex\\phase5b-splat-20260801-r6\\build\\pylibyaml-0.1.0-py3-none-any.whl',
+    path: resolveLocalPath('<CODEX_HOME>\\phase5b-splat-20260801-r6\\build\\pylibyaml-0.1.0-py3-none-any.whl'),
     sha256: '545D40F5EDABD59C305361BD6C7A4CCC9113139B36A7D66CA5E049193B1C1108',
   },
 };
@@ -35,17 +36,20 @@ function main() {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'ob64-phase5b-capture-binding-'));
   const trackedBefore = sha256(LOCK);
   const controls = [];
+  const resolvedArtifactRoot = resolveLocalPath(lock.artifactRoot);
+  const resolvedInterpreter = resolveLocalPath(lock.isolatedEnvironment.interpreter);
+  const resolvedPyproject = resolveLocalPath(provenance.splatSnapshot.pyproject);
   try {
     for (const [name, superseded] of Object.entries(SUPERSEDED)) {
       assert.strictEqual(sha256(superseded.path), superseded.sha256, `${name} control wheel identity drift`);
       const artifactRoot = path.join(scratch, `${name}-artifacts`);
       fs.mkdirSync(artifactRoot);
-      for (const file of fs.readdirSync(lock.artifactRoot)) fs.copyFileSync(path.join(lock.artifactRoot, file), path.join(artifactRoot, file));
+      for (const file of fs.readdirSync(resolvedArtifactRoot)) fs.copyFileSync(path.join(resolvedArtifactRoot, file), path.join(artifactRoot, file));
       fs.copyFileSync(superseded.path, path.join(artifactRoot, provenance.localBuilds.pylibyaml.wheel));
       const destination = path.join(scratch, `${name}.lock.json`);
       fs.copyFileSync(LOCK, destination);
       const before = sha256(destination);
-      const result = run(artifactRoot, destination, lock.isolatedEnvironment.interpreter, provenance.splatSnapshot.pyproject);
+      const result = run(artifactRoot, destination, resolvedInterpreter, resolvedPyproject);
       const after = sha256(destination);
       assert.notStrictEqual(result.status, 0, `${name} superseded wheel unexpectedly captured`);
       assert.strictEqual(after, before, `${name} rejection changed the destination lock`);
@@ -54,7 +58,7 @@ function main() {
     }
     const acceptedDestination = path.join(scratch, 'accepted.lock.json');
     fs.copyFileSync(LOCK, acceptedDestination);
-    const accepted = run(lock.artifactRoot, acceptedDestination, lock.isolatedEnvironment.interpreter, provenance.splatSnapshot.pyproject);
+    const accepted = run(resolvedArtifactRoot, acceptedDestination, resolvedInterpreter, resolvedPyproject);
     assert.strictEqual(accepted.status, 0, accepted.stderr || accepted.stdout);
     assert.strictEqual(sha256(acceptedDestination), sha256(LOCK), 'accepted capture changed the frozen lock');
     assert.strictEqual(sha256(LOCK), trackedBefore, 'focused controls changed the tracked valid lock');

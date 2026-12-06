@@ -1,6 +1,6 @@
 # DB10: hybrid frame control with a remaining preheader difference
 
-This stable R12 record preserves a useful nonexact intermediate under Joe's 2026-09-08 allowance for minimal HYBRID_C completion of the three unresolved W8 targets. It changes neither production ownership nor completed-wave acceptance. Production remains the preserved 5BF6 pure-C reference while source experiments continue.
+This stable R12 record preserves a useful nonexact intermediate under the maintainer's 2026-09-08 allowance for minimal HYBRID_C completion of the three unresolved W8 targets. It changes neither production ownership nor completed-wave acceptance. Production remains the preserved 5BF6 pure-C reference while source experiments continue.
 
 ## Connected source pair
 

@@ -60,11 +60,11 @@
           "lines": "11,28-30"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/editor/squadblob.js",
+          "path": "<parent-workspace>/editor/squadblob.js",
           "lines": "6-12,27-37"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/AGENTS.md",
+          "path": "<parent-workspace>/AGENTS.md",
           "lines": "193"
         }
       ]
@@ -81,11 +81,11 @@
           "lines": "105-110"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/editor/tools-data.js",
+          "path": "<parent-workspace>/editor/tools-data.js",
           "lines": "14-37"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/AGENTS.md",
+          "path": "<parent-workspace>/AGENTS.md",
           "lines": "75"
         }
       ]
@@ -102,11 +102,11 @@
           "lines": "44,72"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/editor/tools-data.js",
+          "path": "<parent-workspace>/editor/tools-data.js",
           "lines": "102-165"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/combat-attack-buffer.md",
+          "path": "<parent-workspace>/docs/combat-attack-buffer.md",
           "lines": "5"
         }
       ]
@@ -119,11 +119,11 @@
       "summary": "Older runtime-override hook family is runtime-proven for generated scenario overrides and remains patch-workbench archaeology for already-owned ranges.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "150-154,476-486"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/wiki/runtime-override-demo-volmus-full-overlayf07fc.json",
+          "path": "<parent-workspace>/wiki/runtime-override-demo-volmus-full-overlayf07fc.json",
           "lines": "4"
         }
       ]
@@ -136,11 +136,11 @@
       "summary": "Direct reward writer hook has ROM-side proof for the narrow reward queue path.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "174-176,415-418"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/wiki/runtime-override-plan-crenel-valkyrie-powerfruit-direct132b80.json",
+          "path": "<parent-workspace>/wiki/runtime-override-plan-crenel-valkyrie-powerfruit-direct132b80.json",
           "lines": "4"
         }
       ]
@@ -153,7 +153,7 @@
       "summary": "Only low resident ROM follows the simple RAM = ROM + 0x8006FC00 mapping; later code is overlay/state-loaded and must not be back-mapped from 0x8022/0x8023 decode comments.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/overlay-system.md",
+          "path": "<parent-workspace>/docs/overlay-system.md",
           "lines": "5,11"
         },
         {
@@ -192,7 +192,7 @@
           "lines": "24-31"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/editor/squadblob.js",
+          "path": "<parent-workspace>/editor/squadblob.js",
           "lines": "27-37"
         }
       ]
@@ -229,7 +229,7 @@
           "lines": "105-110"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/editor/tools-data.js",
+          "path": "<parent-workspace>/editor/tools-data.js",
           "lines": "20-37"
         }
       ]
@@ -256,11 +256,11 @@
       ],
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/editor/tools-data.js",
+          "path": "<parent-workspace>/editor/tools-data.js",
           "lines": "111-123"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "18-22"
         }
       ]
@@ -284,7 +284,7 @@
       ],
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "150-154,476-486"
         }
       ]
@@ -305,7 +305,7 @@
       ],
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "415-418"
         }
       ]
@@ -327,7 +327,7 @@
       ],
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "123-127,257-265"
         }
       ]
@@ -341,11 +341,11 @@
       "rejectionReason": "A pure no-op trampoline stalled Volmus preload before drop slots populated.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "136-145"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/wiki/runtime-override-hook-experiments.json",
+          "path": "<parent-workspace>/wiki/runtime-override-hook-experiments.json",
           "lines": "24"
         }
       ]
@@ -358,7 +358,7 @@
       "rejectionReason": "Later disassembly showed this was display-list/resource-buffer confusion, not a squad hook anchor.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "679-700"
         }
       ]
@@ -407,7 +407,7 @@
           "lines": "1-44"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/editor/tools-data.js",
+          "path": "<parent-workspace>/editor/tools-data.js",
           "lines": "20-37"
         }
       ]
@@ -427,7 +427,7 @@
           "lines": "44-68"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/editor/tools-data.js",
+          "path": "<parent-workspace>/editor/tools-data.js",
           "lines": "111-165"
         }
       ]
@@ -461,7 +461,7 @@
           "lines": "96-97"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/AGENTS.md",
+          "path": "<parent-workspace>/AGENTS.md",
           "lines": "33,45"
         }
       ]
@@ -491,11 +491,11 @@
       "request": "Rerun clean Project64 interpreter cold-boot/manual or harness gates for the moved Rev 0 streamsplit lane with post-complete frames; confirm no 0xB0 corruption and no early-completion/menu-stall regressions.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/combat-attack-buffer.md",
+          "path": "<parent-workspace>/docs/combat-attack-buffer.md",
           "lines": "5"
         },
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/AGENTS.md",
+          "path": "<parent-workspace>/AGENTS.md",
           "lines": "405"
         }
       ]
@@ -506,7 +506,7 @@
       "request": "For raw-capacity squads, capture deployment, map object placement, battle targeting, and movement/AI state before treating over-5-unit records as patch-safe.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/AGENTS.md",
+          "path": "<parent-workspace>/AGENTS.md",
           "lines": "73"
         }
       ]
@@ -517,7 +517,7 @@
       "request": "Rerun the 30-frame pixel diff and sub-screen regression gates for the no-state-guard Chaos Frame module.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/AGENTS.md",
+          "path": "<parent-workspace>/AGENTS.md",
           "lines": "75"
         }
       ]
@@ -528,7 +528,7 @@
       "request": "If 0x001574B8 is reused, capture registers/state around the load transition and prove visible effect timing before marking it candidate-safe.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "123-127,257-265"
         }
       ]
@@ -539,7 +539,7 @@
       "request": "For any overlay-band hook, capture runtime PC, RAM mapping, relocated globals, and registers in the exact state used by the patch; never infer from 0x8022/0x8023 decode comments alone.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/overlay-system.md",
+          "path": "<parent-workspace>/docs/overlay-system.md",
           "lines": "5,11"
         },
         {
@@ -556,7 +556,7 @@
       "reason": "Old Chaos Frame payload/title caves 0x033DD0 and 0x030550 are superseded and intentionally untouched by the current module lane.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/AGENTS.md",
+          "path": "<parent-workspace>/AGENTS.md",
           "lines": "75"
         }
       ]
@@ -567,7 +567,7 @@
       "reason": "No-op trampoline stalled Volmus preload before drop slots populated.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "136-145"
         }
       ]
@@ -578,7 +578,7 @@
       "reason": "Display-list/resource-buffer confusion; not a squad hook anchor.",
       "provenance": [
         {
-          "path": "C:/Users/Joe/Projects/OgreBattlel64/docs/runtime-override-rom-plan.md",
+          "path": "<parent-workspace>/docs/runtime-override-rom-plan.md",
           "lines": "696-700"
         }
       ]
@@ -617,7 +617,7 @@
     },
     {
       "id": "parent-allocation-rule",
-      "path": "C:/Users/Joe/Projects/OgreBattlel64/AGENTS.md",
+      "path": "<parent-workspace>/AGENTS.md",
       "lines": "33,45"
     },
     {

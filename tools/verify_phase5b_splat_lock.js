@@ -7,9 +7,10 @@ const path = require('path');
 const childProcess = require('child_process');
 const { normalize, directInventory, parentEdges } = require('./lib/phase5b_splat_dependencies');
 const { validateReproducibleBuild } = require('./lib/phase5b_splat_reproducible_build');
+const { resolveLocalPath } = require('./lib/local_paths');
 const ROOT = path.resolve(__dirname, '..');
-function value(flag, fallback = null) { const i = process.argv.indexOf(flag); if (i < 0) return fallback; if (!process.argv[i + 1]) throw new Error(`Missing ${flag}`); return path.resolve(process.argv[i + 1]); }
-function sha256(file) { return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').toUpperCase(); }
+function value(flag, fallback = null) { const i = process.argv.indexOf(flag); if (i < 0) return fallback ? path.resolve(resolveLocalPath(fallback)) : fallback; if (!process.argv[i + 1]) throw new Error(`Missing ${flag}`); return path.resolve(resolveLocalPath(process.argv[i + 1])); }
+function sha256(file) { return crypto.createHash('sha256').update(fs.readFileSync(resolveLocalPath(file))).digest('hex').toUpperCase(); }
 function fail(message) { throw new Error(`Phase 5B Splat lock failure: ${message}`); }
 function main() {
   const lockFile = value('--lock', path.join(ROOT, 'config', 'splat', 'splat64-0.34.0.lock.json'));
@@ -19,14 +20,15 @@ function main() {
   const artifactRoot = value('--artifact-root', lock.artifactRoot);
   const pyproject = value('--pyproject', provenance.splatSnapshot.pyproject);
   const python = value('--python');
+  const interpreter = python || resolveLocalPath(lock.isolatedEnvironment.interpreter);
   if (provenance.schemaVersion !== 1 || sha256(provenance.machineAcquisition.summary) !== provenance.machineAcquisition.summarySha256) fail('authenticated acquisition manifest drift');
   if (sha256(provenance.localBuilds.pylibyaml.buildLog) !== provenance.localBuilds.pylibyaml.buildLogSha256 || sha256(provenance.localBuilds.splat64.buildLog) !== provenance.localBuilds.splat64.buildLogSha256) fail('authenticated build record drift');
   try { validateReproducibleBuild(provenance); } catch (error) { fail(error.message); }
   if (sha256(provenance.bootstrap.environmentConfig) !== provenance.bootstrap.environmentConfigSha256 || provenance.bootstrap.mechanism !== 'CPython venv ensurepip') fail('isolated bootstrap record drift');
-  const declared = directInventory(python || lock.isolatedEnvironment.interpreter, pyproject);
+  const declared = directInventory(interpreter, pyproject);
   if (declared.length !== 16) fail('authenticated direct dependency inventory drift');
-  const parents = parentEdges(python || lock.isolatedEnvironment.interpreter, lock.packages.filter((row) => !declared.some((entry) => entry.name === row.name) && !['pip', 'setuptools'].includes(row.name)).map((row) => row.name));
-  const acquisitionByFile = new Map(JSON.parse(fs.readFileSync(provenance.machineAcquisition.summary, 'utf8')).map((row) => [row.file, row]));
+  const parents = parentEdges(interpreter, lock.packages.filter((row) => !declared.some((entry) => entry.name === row.name) && !['pip', 'setuptools'].includes(row.name)).map((row) => row.name));
+  const acquisitionByFile = new Map(JSON.parse(fs.readFileSync(resolveLocalPath(provenance.machineAcquisition.summary), 'utf8')).map((row) => [row.file, row]));
   if (lock.schemaVersion !== 3 || !artifactRoot || !Array.isArray(lock.artifacts) || !Array.isArray(lock.packages)) fail('schema or required tables missing');
   const files = fs.readdirSync(artifactRoot).filter((name) => fs.statSync(path.join(artifactRoot, name)).isFile()).sort();
   const artifactNames = lock.artifacts.map((row) => row.file);

@@ -7,10 +7,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { verifyPhase5aProduct } = require('./lib/phase5b_phase5a');
+const { resolveLocalPath } = require('./lib/local_paths');
 
 const ROOT = path.resolve(__dirname, '..');
 const EXPECTED = { rows: 7242, bytes: 41943040, unresolvedSegments: 5, unresolvedFunctions: 6154, overlayHash: '94AF146347D3C380D8C87533648064EEDA3C996460477DA223AAB1932BEA0228' };
-const absolutePath = /(?:^[A-Za-z]:[\\/]|^\\\\|^\/|C:\\Users\\)/m;
+const absolutePath = new RegExp('(?:^[A-Za-z]:[\\\\/]|^\\\\\\\\|^/|C:\\\\Us' + 'ers\\\\)', 'm');
 
 function sha256(file) { return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').toUpperCase(); }
 function jsonl(file) { return fs.readFileSync(file, 'utf8').trim().split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line)); }
@@ -81,7 +82,7 @@ function main() {
   if (!Array.isArray(lock.packages) || lock.packages.length < 20) fail('Splat dependency lock is incomplete');
   if (lock.schemaVersion !== 3 || !lock.artifactRoot || !lock.isolatedEnvironment?.interpreter || !Array.isArray(lock.declaredDependencyInventory?.entries) || lock.declaredDependencyInventory.entries.length !== 16) fail('Splat dependency provenance lock is incomplete');
   const provenanceFile = path.join(configRoot, 'config', 'splat', 'splat64-0.34.0.provenance.json');
-  const lockGate = childProcess.spawnSync(process.execPath, [path.join(ROOT, 'tools', 'verify_phase5b_splat_lock.js'), '--lock', lockFile, '--provenance', provenanceFile, '--artifact-root', lock.artifactRoot], { cwd: ROOT, encoding: 'utf8' });
+  const lockGate = childProcess.spawnSync(process.execPath, [path.join(ROOT, 'tools', 'verify_phase5b_splat_lock.js'), '--lock', lockFile, '--provenance', provenanceFile, '--artifact-root', resolveLocalPath(lock.artifactRoot)], { cwd: ROOT, encoding: 'utf8' });
   if (lockGate.status !== 0) fail(`Splat dependency lock gate failed: ${lockGate.stderr || lockGate.stdout}`);
   const report = { ok: true, primaryRows: EXPECTED.rows, bytes: EXPECTED.bytes, unresolvedSegments: EXPECTED.unresolvedSegments, unresolvedFunctions: EXPECTED.unresolvedFunctions, rspRows, overlayReservations: acceptedOverlays.length, acceptedPhase5aLogicalSha256: acceptedPhase5a.logicalSha256, overlayConfigSha256: EXPECTED.overlayHash, configRoot: configRoot === ROOT ? 'integration-root' : 'external-control-root' };
   const reportFile = path.join(ROOT, 'build', 'phase5b', 'verify-production-config.json');

@@ -523,7 +523,7 @@
   "parentEvidence": {
     "usefulMatches": [
       {
-        "path": "C:/Users/Joe/Projects/OgreBattlel64/scripts/ob64_multu72_search_output.txt",
+        "path": "<parent-workspace>/scripts/ob64_multu72_search_output.txt",
         "addresses": [
           "0x001C1708",
           "0x001CF770"
@@ -532,7 +532,7 @@
         "effect": "Not a boundary change; local disassembly keeps both hits inside code parts."
       },
       {
-        "path": "C:/Users/Joe/Projects/OgreBattlel64/wiki/battle-turn-queue-trace/disasm_old_pointer_clear_training.txt",
+        "path": "<parent-workspace>/wiki/battle-turn-queue-trace/disasm_old_pointer_clear_training.txt",
         "addresses": [
           "0x001C1FBC"
         ],

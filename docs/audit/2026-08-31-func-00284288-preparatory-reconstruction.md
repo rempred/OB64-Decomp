@@ -184,9 +184,11 @@ machine-local prerequisites are:
   compilation and fail closed.
 
 No existing `build/matching/workbench.sqlite`, candidate snapshot, prepared
-assembly, or prior report is an input. The direct tracked task inputs are:
+assembly, or prior report is an input. The direct tracked task inputs at the time of the study were (note: the one-off
+`func_00284288` helper scripts listed below have since been retired from `tools/`
+and remain in Git history):
 
-- `tools/reproduce_func_00284288_case_cfg.js` and its checked-in matching
+- `tools/reproduce_func_00284288_case_cfg.js` (retired) and its checked-in matching
   libraries;
 - `docs/audit/evidence/2026-08-31-func-00284288-preparatory/case-cfg-map.json`;
 - `docs/archive/matching-c-candidates/2026-08-31-func_00284288-9ed0fdee46.c`;

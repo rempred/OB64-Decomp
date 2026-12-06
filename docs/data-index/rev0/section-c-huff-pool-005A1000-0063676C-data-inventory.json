@@ -349,7 +349,7 @@
   "recommendedFollowups": [
     "Consolidated coordinator report: the configured code region 0x1000..0x63676C is now fully source-owned (data-ownership loop complete).",
     "Optional decode track: attempt to decode the custom \"HUFF\" Huffman codec (candidate in-game decoder: boot 0xB030..0xF22C canonical/adaptive-Huffman subsystem) and map the chunk-89 65-entry directory to the 29 decompressed blocks.",
-    "Out of scope without Joe: the 24-byte structural gap 0x63676C..0x636784 and the LHA -lh5- archive region at 0x636784+."
+    "Out of scope without the maintainer: the 24-byte structural gap 0x63676C..0x636784 and the LHA -lh5- archive region at 0x636784+."
   ],
   "subregions": [
     {

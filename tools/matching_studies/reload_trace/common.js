@@ -1,8 +1,9 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process');
+const { resolveLocalPath } = require('../../lib/local_paths');
 const ROOT = path.resolve(__dirname, '../../..');
 const OUT = path.join(ROOT, 'build/matching-studies/reload-trace');
-const SOURCE = 'C:/Users/Joe/.codex/ob64-phase6-kmc-20260801/clean-d/source/mips-gcc-2.7.2';
+const SOURCE = resolveLocalPath(process.env.OB64_KMC_GCC_SOURCE || '<CODEX_HOME>/ob64-phase6-kmc-20260801/clean-d/source/mips-gcc-2.7.2');
 const COMMIT = '43d1cdb67ed135879869b5266f01efaaada5e35a', TREE = 'bbed133c38a1feffafe941c36b20d3b38ba47a33';
 const COMPILER = 'F3F1C99A322F5B3D8C108C2A44AF1D6D084DD27575C5D60BF0F0D33FFF34B1C6';
 const BOOTSTRAP = '67F92A13C607836C90DF877E93A8D1096F44DC9D4193986C12783D7D3B57E904';

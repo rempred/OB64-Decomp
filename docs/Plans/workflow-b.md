@@ -21,7 +21,7 @@ Follow the 4-stage loop in [WORKFLOW.md](../WORKFLOW.md#unified-matching-loop):
    `objdump` because GNU 2.6 `objdump` decodes zero instructions; use upstream
    `build/combat-guided-permuter-trial-r1/upstream/simonlindholm-decomp-permuter-059609d/permuter.py`).
 4. **Stage 4 — Autonomous plateau reset & simplify** (strip accumulated hacks back to natural
-   C alongside `best` and continue without stopping to ask Joe).
+   C alongside `best` and continue without stopping to ask the maintainer).
 
 When two exclusive sibling scratch roots are assigned to one worker, they can test
 competing whole-function reconstructions or pair guided and `PERM_RANDOMIZE` searches for

@@ -11,7 +11,7 @@ remain distinct. Rev 1 is out of scope until Rev 0 is stable.
 ## Read Order
 
 Outside contributors working in forks start with [CONTRIBUTING.md](CONTRIBUTING.md). The team,
-checkout, and routing rules below govern Joe's assigned team; everyone proposing matching C uses
+checkout, and routing rules below govern the project's assigned team; everyone proposing matching C uses
 the same source, ownership, relocation, and byte-equality rules.
 
 - **Director:** start with [docs/Plans/cursors/director.md](docs/Plans/cursors/director.md),
@@ -61,7 +61,7 @@ During assigned PR intake, fix routine issues locally and summarize fixes and ve
 returning work when remaining changes are extensive.
 
 Bring findings, proposed changes, test results, and any draft reply or acceptance recommendation to
-Joe first. **Wait for Joe's explicit authorization** before posting a GitHub comment/review/reply,
+the project maintainer first. **Wait for the maintainer's explicit authorization** before posting a GitHub comment/review/reply,
 requesting changes, approving, merging a PR, or pushing to a contributor's branch. Earlier
 authorization does not carry over to a new revision.
 
@@ -69,7 +69,7 @@ authorization does not carry over to a new revision.
 
 ### 1. Normal matching work
 
-Follow Joe's staffing and model instructions for the assigned program, with detailed Director,
+Follow the maintainer's staffing and model instructions for the assigned program, with detailed Director,
 private-root, drain, and integration procedures in [docs/INTEGRATION.md](docs/INTEGRATION.md)
 and the worker matching loop in [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
@@ -85,9 +85,9 @@ and the worker matching loop in [docs/WORKFLOW.md](docs/WORKFLOW.md).
   shared-input drain — not per-experiment or per-function status updates.
 - **Autonomous matching:** Reconcile logical bodies, physical owners, and disassembly before tuning
   ([coverage check](docs/WORKFLOW.md#check-target-coverage-before-tuning)). Running out of ideas is
-  part of the assignment, not grounds to stop and ask Joe for matching tactics — follow
+  part of the assignment, not grounds to stop and ask the maintainer for matching tactics — follow
   [When matching ideas run out](docs/WORKFLOW.md#when-matching-ideas-run-out) and preserve the best
-  recoverable candidate through temporary regressions. Escalate to Joe only for tooling/verification
+  recoverable candidate through temporary regressions. Escalate to the maintainer only for tooling/verification
   defects, structural defects, risk to previously matched C, PR authorization, or program scope.
 - **Readability & curation:** Derive readable C independently from ROM/project evidence, name locals
   by observed role ([Naming identifiers](docs/WORKFLOW.md#naming-identifiers)), keep existing
@@ -160,7 +160,7 @@ Do not run `build.js` or `verify.js` after every single function; use `tools/dif
 
 ## Sequential Work
 
-In Joe's shared checkout, **do not create a Git branch or worktree** unless Joe explicitly directs
+In the shared integration checkout, **do not create a Git branch or worktree** unless the maintainer explicitly directs
 you to. Work on `main` with one production writer at a time; matching workers stay in private
 ignored scratch roots (`build/matching/...`).
 
@@ -173,8 +173,8 @@ ROM inputs, live `build/current/`, and referenced research evidence
 ([cleanup procedure](docs/WORKFLOW.md#safe-filesystem-cleanup)).
 
 If an authorized disposable item cannot be deleted, move it to a uniquely named subfolder of
-`C:/Users/Joe/Desktop/Recycling` after running the same safety checks; do not automatically empty
-Recycling.
+`<local-recycling-dir>` after running the same safety checks; do not automatically empty
+it.
 
 ## Clean-Room Boundary
 

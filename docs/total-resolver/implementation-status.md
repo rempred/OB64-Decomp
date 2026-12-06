@@ -190,7 +190,7 @@ frame/status context in the drain response instead of separate polls.
 
 The protocol-0.17 native Release/Win32 build, standalone exact-novelty tests, protocol tests, and
 production JavaScript replay harness pass. Project64 was not launched during this correction. Real-game FPS
-must still be measured by Joe; no FPS claim is inferred from synthetic tests.
+must still be measured by the maintainer; no FPS claim is inferred from synthetic tests.
 
 ## Focused Capture
 
@@ -271,7 +271,7 @@ bounded common-opcode lookup measured 0.54 ms. Opening the context and revalidat
 source identities took 2.85 seconds. Query plans use the opcode, session/frame/sequence, unresolved,
 and marker-context indexes, so lookup work does not scan linearly with total history.
 
-A real gameplay FPS comparison remains intentionally unperformed because it requires Joe to launch
+A real gameplay FPS comparison remains intentionally unperformed because it requires the maintainer to launch
 and play Project64. No capture was started during this correction.
 
 ## Verification

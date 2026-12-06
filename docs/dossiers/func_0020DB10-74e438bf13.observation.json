@@ -4,7 +4,7 @@
   "observationId": "7A0071D09964808E4606549069FC18AA3785550C5DE4308B6918B67570BA0868",
   "symbol": "func_0020DB10",
   "authored": {
-    "context": "Connected refinement of the preserved 5BF6 pure-C reference under Joe's minimal-HYBRID allowance for remaining W8 work. The pinned compiler, shared inputs and linkage rules are unchanged.",
+    "context": "Connected refinement of the preserved 5BF6 pure-C reference under the maintainer's minimal-HYBRID allowance for remaining W8 work. The pinned compiler, shared inputs and linkage rules are unchanged.",
     "effects": [
       "frame-reservations",
       "hybrid-source-pair",
@@ -21,7 +21,7 @@
     "references": [
       {
         "path": "docs/Plans/task-logs/combat-db10-hybrid-frame-r12.md",
-        "sha256": "2304CC3656668B96AA55ED34D9472772FE83FE672D60FC22A0F23CA19E8CAB67"
+        "sha256": "9191C90571D0095C10BE96D40DD7B618B533A5B0640CD1F182CC02D6687EDBDB"
       }
     ],
     "relatedCandidateIds": [],

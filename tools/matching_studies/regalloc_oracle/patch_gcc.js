@@ -21,10 +21,11 @@ const childProcess = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const outputPaths = require('../../lib/fresh_output');
+const { resolveLocalPath } = require('../../lib/local_paths');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const SOURCE = process.env.OB64_KMC_GCC_SOURCE
-  || 'C:\\Users\\Joe\\.codex\\ob64-phase6-kmc-20260801\\clean-d\\source\\mips-gcc-2.7.2';
+const SOURCE = resolveLocalPath(process.env.OB64_KMC_GCC_SOURCE
+  || '<CODEX_HOME>\\ob64-phase6-kmc-20260801\\clean-d\\source\\mips-gcc-2.7.2');
 const OUT = process.env.OB64_RA_OUT || path.join(ROOT, 'build', 'regalloc-oracle', 'gcc');
 const VCVARS = process.env.OB64_VCVARS
   || 'C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\vcvarsall.bat';

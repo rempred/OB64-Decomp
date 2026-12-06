@@ -8,6 +8,7 @@ const cp = require('child_process');
 const { prepareCompilerSession, compileScratchCandidate } = require('../lib/matching/compiler');
 const { loadWorkbenchModel, resolveTarget, canonicalJson } = require('../lib/matching/target_model');
 const { classifySource } = require('../lib/source_policy');
+const { resolveLocalPath } = require('../lib/local_paths');
 const ROOT = path.resolve(__dirname, '../..');
 const OUT = path.join(ROOT, 'build/late-jump-trace');
 const SOURCE_COMMIT = '43d1cdb67ed135879869b5266f01efaaada5e35a';
@@ -17,7 +18,7 @@ const JUMP_SHA = '45860E25B20891170703EB33848B01A6B03AC5D9A6629995E40C3748B1B9E6
 const BOOTSTRAP_SHA = '67F92A13C607836C90DF877E93A8D1096F44DC9D4193986C12783D7D3B57E904';
 const HOST_CL_SHA = 'FD29EB2CCE4DBB94AB4E238B7F64CF88929ED47097940CC2F87995313F4F0215';
 const HOST_LINK_SHA = '818AE071E8E52D9CD7872BF03ADECB794BA5219FD0A4E4553FB7FA9375075B0F';
-const DEFAULT_SOURCE = 'C:/Users/Joe/.codex/ob64-phase6-kmc-20260801/clean-d/source/mips-gcc-2.7.2';
+const DEFAULT_SOURCE = resolveLocalPath(process.env.OB64_KMC_GCC_SOURCE || '<CODEX_HOME>/ob64-phase6-kmc-20260801/clean-d/source/mips-gcc-2.7.2');
 const MAX_EVENTS = 200000;
 const HOST_CFLAGS = Object.freeze([
   '/nologo',

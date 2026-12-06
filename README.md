@@ -131,7 +131,7 @@ checks the complete ROM and recompiles every active C replacement.
 A successful matching-C result requires exact linked target bytes, sole C-object
 ownership, `PURE_C` source, and an exact complete ROM for the combined wave.
 The canonical verifier and each wave target's final source classification establish
-the technical match. Joe reviews and authorizes the Director's public PR actions
+the technical match. The project maintainer reviews and authorizes the Director's public PR actions
 under the [PR review policy](AGENTS.md#pull-request-notifications-and-review).
 Structural, tooling/verification, and semantic changes retain their applicable review.
 Verify changed integration inputs at the completed-wave boundary. An unchanged
@@ -227,6 +227,14 @@ does not prove a descriptive function name, field name, or gameplay explanation.
 Its exact-looking scratch results are never acceptance. See
 [the matching workbench reference](docs/MATCHING_WORKBENCH.md) and
 `node tools/match.js --help`.
+
+## Architecture & layout note
+
+The current per-function `.c` source layout and Windows/Node verification harness are intentional
+Phase-2 matching scaffolding designed for high-parallelism, independent function matching with
+strict per-target byte, ownership, relocation, and C-interface verification. Once the ROM reaches
+100% matching C, follow-up modernization is planned to reunify translation units into idiomatic
+source files and streamline the build system.
 
 ## Repository hygiene
 

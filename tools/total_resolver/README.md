@@ -153,7 +153,7 @@ The authenticated local deployment uses port `64656`.
 The configured executable is:
 
 ```text
-C:\Users\Joe\Projects\project64\Bin\Win32\Release_totalresolver_visual_64656\Project64-TR-CallAware.exe
+<project64-root>\Bin\Win32\Release_totalresolver_visual_64656\Project64-TR-CallAware.exe
 ```
 
 The launch button does not load a ROM.

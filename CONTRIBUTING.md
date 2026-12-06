@@ -2,7 +2,7 @@
 
 We welcome matching C for *Ogre Battle 64* US Rev 0, research on game behavior, and fixes to documentation and tools. Recovered game code belongs here. For changes to the Lordly Caliber editor, see the [Editor contributor guide](https://github.com/rempred/LordlyCaliber/blob/main/CONTRIBUTING.md).
 
-Contributors work on a branch in their own fork. You can use any editor and submit through GitHub. The Director, private worker folders and chat watchers in [AGENTS.md](AGENTS.md) coordinate Joe's assigned team. The same [source policy](docs/SOURCE_POLICY.md) and [matching requirements](docs/WORKFLOW.md#acceptance-boundary) apply to a contribution from either route.
+Contributors work on a branch in their own fork. You can use any editor and submit through GitHub. The Director, private worker folders and chat watchers in [AGENTS.md](AGENTS.md) coordinate the project's assigned team. The same [source policy](docs/SOURCE_POLICY.md) and [matching requirements](docs/WORKFLOW.md#acceptance-boundary) apply to a contribution from either route.
 
 ## Find or request a target
 
@@ -82,4 +82,4 @@ In the PR, identify the commit you tested. If you used a different compiler or c
 
 ## Respond to review
 
-Push revisions to the same PR branch and summarize what changed. If you or your tools find that a review suggestion is incorrect, say so in the review thread. A caller, linker-map entry, or reproducible command showing the discrepancy gives both sides a way to settle it. The integration maintainer verifies the combined revision. Joe reviews the findings and authorizes any public response or acceptance. An Editor feature can then link the accepted Decomp commit in its own PR.
+Push revisions to the same PR branch and summarize what changed. If you or your tools find that a review suggestion is incorrect, say so in the review thread. A caller, linker-map entry, or reproducible command showing the discrepancy gives both sides a way to settle it. The integration maintainer verifies the combined revision. The project maintainer reviews the findings and authorizes any public response or acceptance. An Editor feature can then link the accepted Decomp commit in its own PR.

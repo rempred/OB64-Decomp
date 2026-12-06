@@ -244,11 +244,40 @@ function checkAgentsBudget() {
   return { agentsMdBytes: bytes };
 }
 
+const LOCAL_USER_PATH_RE = new RegExp(
+  '(?:[A-Za-z]:[/\\\\]+Us' + 'ers[/\\\\]+[A-Za-z0-9._-]+|Us' + 'ers[/\\\\]+J' + 'oe\\b|OgreBattle' + 'l64)',
+  'i',
+);
+const BINARY_EXT_RE = /\.(?:srcbin|bin|png|jpg|jpeg|gif|ico|zip|gz|xz|z64|n64|v64|o|elf|exe|dll|pdf)$/i;
+
+function checkNoLocalUserPaths() {
+  const tracked = gitFiles(['.']);
+  const hits = [];
+  for (const rel of tracked) {
+    if (BINARY_EXT_RE.test(rel)) continue;
+    const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    if (LOCAL_USER_PATH_RE.test(text)) {
+      const lines = text.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i += 1) {
+        if (LOCAL_USER_PATH_RE.test(lines[i])) {
+          hits.push(`${rel}:${i + 1}`);
+          if (hits.length >= 25) break;
+        }
+      }
+      if (hits.length >= 25) break;
+    }
+  }
+  assert.strictEqual(hits.length, 0,
+    `Hardcoded local user path(s) found in tracked files:\n  ${hits.join('\n  ')}`);
+  return { trackedFilesScanned: tracked.length };
+}
+
 function main() {
   const configResult = checkConfigJsonAndSorting();
   checkNoTrackedBinaries();
   const docResult = checkLiveDocLinks();
   const agentsResult = checkAgentsBudget();
+  const hygieneResult = checkNoLocalUserPaths();
   require('./progress').checkReadme();
   console.log(JSON.stringify({
     status: 'pass',
@@ -257,6 +286,8 @@ function main() {
     liveDocsChecked: docResult.docCount,
     agentsMdBytes: agentsResult.agentsMdBytes,
     trackedForbiddenBinaries: 0,
+    trackedLocalUserPaths: 0,
+    trackedFilesScanned: hygieneResult.trackedFilesScanned,
     brokenLiveDocLinks: 0,
   }));
 }
@@ -270,4 +301,10 @@ if (require.main === module) {
   }
 }
 
-module.exports = { checkConfigJsonAndSorting, checkNoTrackedBinaries, checkLiveDocLinks, main };
+module.exports = {
+  checkConfigJsonAndSorting,
+  checkNoTrackedBinaries,
+  checkLiveDocLinks,
+  checkNoLocalUserPaths,
+  main,
+};
