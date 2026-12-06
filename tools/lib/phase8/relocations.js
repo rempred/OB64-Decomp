@@ -1,0 +1,156 @@
+'use strict';
+
+const textContract = require('../text_contract');
+const auxiliaryProjection = require('../auxiliary_projection');
+const compilationGroups = require('../compilation_groups');
+const atomic = require('../atomic_owner_union');
+const { elfSectionBytes, fail, hex } = require('../phase7_conventional');
+const { auxiliaryInputSection } = require('../active_targets');
+
+function rawRelocationRecords(elf) {
+  const typeNames = {
+    2: 'R_MIPS_32',
+    4: 'R_MIPS_26',
+    5: 'R_MIPS_HI16',
+    6: 'R_MIPS_LO16',
+  };
+  const symbolTables = new Map();
+  for (const symbol of elf.symbols) {
+    if (!Number.isInteger(symbol.symbolTableIndex) || !Number.isInteger(symbol.symbolIndex)) continue;
+    if (!symbolTables.has(symbol.symbolTableIndex)) symbolTables.set(symbol.symbolTableIndex, new Map());
+    symbolTables.get(symbol.symbolTableIndex).set(symbol.symbolIndex, symbol);
+  }
+  const records = [];
+  for (const section of elf.sections.filter((candidate) => candidate.type === 9)) {
+    if (section.entrySize !== 8 || section.offset + section.size > elf.buffer.length) fail('ELF relocation section is invalid: ' + section.name);
+    const symbols = symbolTables.get(section.link);
+    if (!symbols) fail('ELF relocation symbol table is missing: ' + section.name);
+    const count = section.size / section.entrySize;
+    for (let index = 0; index < count; index += 1) {
+      const offset = section.offset + index * section.entrySize;
+      const relocationOffset = elf.buffer.readUInt32BE(offset);
+      const info = elf.buffer.readUInt32BE(offset + 4);
+      const symbol = symbols.get(info >>> 8);
+      const type = typeNames[info & 0xff];
+      if (!symbol || type === undefined) fail('unsupported ELF relocation entry: ' + section.name);
+      records.push({
+        offset: hex(relocationOffset),
+        type,
+        symbol: symbol.name,
+        symbolSectionIndex: symbol.sectionIndex,
+        symbolType: symbol.symbolType,
+        symbolValue: symbol.value,
+        section: section.name,
+      });
+    }
+  }
+  return records;
+}
+
+function sortRelocationRecords(records) {
+  return records.sort((left, right) => {
+    const leftRank = left.section === '.rel.text' ? 0 : 1;
+    const rightRank = right.section === '.rel.text' ? 0 : 1;
+    if (leftRank !== rightRank) return leftRank - rightRank;
+    return Number.parseInt(left.offset.slice(2), 16) - Number.parseInt(right.offset.slice(2), 16);
+  });
+}
+
+function relocationRecords(elf, target) {
+  auxiliaryProjection.validateOccurrenceObject(elf,target);
+  if (target.compilationGroup) return compilationGroups.memberRelocations(target, elf);
+  const owners = atomic.objectOwners(target);
+  const targetSections = owners.map((owner) => {
+    const matches = elf.sections.filter((section) => section.name === textContract.inputSection(target, owner.sectionName));
+    if (matches.length !== 1) fail('target relocation section owner drift: ' + target.symbol + ' ' + owner.sectionName);
+    return { owner, section: matches[0] };
+  });
+  const targetBySectionIndex = new Map(targetSections.map((record) => [record.section.index, record.owner]));
+  const compilerTextFunctions = Array.isArray(target.compilerTextFunctions)
+    ? target.compilerTextFunctions
+    : [{ symbol: target.symbol, offsetNumber: 0 }];
+  const auxiliaryBySectionIndex = new Map();
+  for (const auxiliary of target.auxiliarySections || []) {
+    const sections = elf.sections.filter((section) => section.name === auxiliaryInputSection(auxiliary));
+    if (sections.length !== 1) fail('auxiliary relocation section owner drift: ' + target.symbol);
+    auxiliaryBySectionIndex.set(sections[0].index, auxiliary);
+  }
+  const relocationOwners = new Map(owners.map((owner) => ['.rel' + textContract.inputSection(target, owner.sectionName), owner]));
+  const records = rawRelocationRecords(elf)
+    .filter((record) => relocationOwners.has(record.section))
+    .map((record) => {
+      const relocationOwner = relocationOwners.get(record.section);
+      let symbol = record.symbol;
+      const contractedFunction = compilerTextFunctions.find((entry) => entry.symbol === record.symbol);
+      if ((contractedFunction
+            && record.symbolType === 2
+            && targetBySectionIndex.has(record.symbolSectionIndex)
+            && record.symbolValue + targetBySectionIndex.get(record.symbolSectionIndex).logicalOffset
+              === contractedFunction.offsetNumber)
+          || (record.symbolType === 3 && targetBySectionIndex.has(record.symbolSectionIndex) && record.symbolValue === 0)) {
+        symbol = '.text';
+      } else if (record.symbolType === 3
+          && record.symbolValue === 0
+          && auxiliaryBySectionIndex.has(record.symbolSectionIndex)) {
+        symbol = auxiliaryBySectionIndex.get(record.symbolSectionIndex).compilerSection;
+      }
+      return {
+        offset: hex(Number.parseInt(record.offset.slice(2), 16) + relocationOwner.logicalOffset),
+        type: record.type,
+        symbol,
+        section: '.rel.text',
+      };
+    });
+  return sortRelocationRecords(records);
+}
+
+function auxiliaryRelocationRecords(elf, target, auxiliary) {
+  const auxiliaryTextOwners = compilationGroups.readonlyProducer(target.compilationGroup)
+    ? target.compilationGroup.owners.map(owner => ({ ...owner, logicalOffset: owner.groupOffset })) : atomic.objectOwners(target);
+  const targetSections = auxiliaryTextOwners.map((owner) => {
+    const matches = elf.sections.filter((section) => section.name === owner.sectionName);
+    if (matches.length !== 1) return null;
+    return { owner, section: matches[0] };
+  });
+  const inputSection = auxiliaryInputSection(auxiliary);
+  const auxiliarySections = elf.sections.filter((section) => section.name === inputSection);
+  if (targetSections.some((record) => !record) || auxiliarySections.length !== 1) {
+    fail('auxiliary relocation owner drift: ' + target.symbol + ' ' + auxiliary.outputSection);
+  }
+  const targetBySectionIndex = new Map(targetSections.map((record) => [record.section.index, record.owner]));
+  const auxiliarySection = auxiliarySections[0];
+  const auxiliaryBytes = Buffer.from(elfSectionBytes(elf, auxiliarySection));
+  const records = rawRelocationRecords(elf)
+    .filter((record) => record.section === '.rel' + inputSection)
+    .map((record) => {
+      const offset = Number.parseInt(record.offset.slice(2), 16);
+      const isEntry = auxiliary.compilerOccurrences
+        ? auxiliary.compilerOccurrences.some((occurrence) => offset >= occurrence.offsetNumber
+          && offset + 4 <= occurrence.endOffsetNumber)
+        : offset + 4 <= auxiliary.entryBytes;
+      if (offset < 0 || !isEntry || offset + 4 > auxiliaryBytes.length || offset % 4 !== 0
+          || record.type !== 'R_MIPS_32'
+          || record.symbolType !== 3
+          || !targetBySectionIndex.has(record.symbolSectionIndex)
+          || record.symbolValue !== 0) {
+        fail('auxiliary local-label relocation drift: ' + target.symbol + ' ' + auxiliary.outputSection);
+      }
+      return {
+        offset: record.offset,
+        type: record.type,
+        symbol: '.text',
+        addend: hex(auxiliaryBytes.readUInt32BE(offset) + targetBySectionIndex.get(record.symbolSectionIndex).logicalOffset),
+        section: '.rel.rodata',
+      };
+    });
+  return records.sort((left, right) => (
+    Number.parseInt(left.offset.slice(2), 16) - Number.parseInt(right.offset.slice(2), 16)
+  ));
+}
+
+module.exports = {
+  rawRelocationRecords,
+  sortRelocationRecords,
+  relocationRecords,
+  auxiliaryRelocationRecords,
+};

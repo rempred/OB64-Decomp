@@ -50,7 +50,7 @@ function focused(manifestFile, definitions = FOCUSED) {
   same(identity(compiler).sha256, config.compiler.executableSha256, 'canonical compiler contract');
   same(identity(compiler).sha256, c.COMPILER, 'pinned compiler identity');
   const report = { schemaVersion: 1, researchOnly: true, acceptanceEligible: false, started: new Date().toISOString(), root: dir, buildManifest: identity(manifestFile), flags: config.compiler.compileFlags, config: identity(configFile),
-    implementation: [__filename, require.resolve('./common'), require.resolve('./parse'), require.resolve('./provenance'), require.resolve('../../lib/source_policy'), require.resolve('../../lib/phase8_matching_c'), require.resolve('../../lib/phase7_conventional')].map(identity),
+    implementation: [__filename, require.resolve('./common'), require.resolve('./parse'), require.resolve('./provenance'), require.resolve('../../lib/source_policy'), require.resolve('../../lib/phase8_matching_c'), ...p8.PHASE8_MODULE_FILES.map(f => path.join(ROOT, f)), require.resolve('../../lib/phase7_conventional')].map(identity),
     tools: { assembler: identity(tools.assemblerAbs), flags: tools.compilerAssemblerFlags }, cases: [] };
   try {
     for (const definition of definitions) {

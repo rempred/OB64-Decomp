@@ -4,6 +4,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { encodeRelocations, formatLinkageConfig } = require('./lib/linkage_format');
 const {
   CONFIG_PATH,
   LINKAGE_CONFIG_PATH,
@@ -272,11 +273,12 @@ function main(argv = process.argv.slice(2)) {
         if (idx >= 0) targetsConfig.targets[idx] = targetEntry;
         else targetsConfig.targets.push(targetEntry);
       }
+      const encodedRelocs = linkageConfig.schemaVersion === 5 ? encodeRelocations(relocations, '.rel.text') : relocations;
       const lIdx = linkageConfig.targets.findIndex((t) => t.symbol.toLowerCase() === item.symbol.toLowerCase());
       if (lIdx >= 0) {
-        linkageConfig.targets[lIdx] = { ...linkageConfig.targets[lIdx], symbol: item.symbol, expectedRelocations: relocations };
+        linkageConfig.targets[lIdx] = { ...linkageConfig.targets[lIdx], symbol: item.symbol, expectedRelocations: encodedRelocs };
       } else {
-        linkageConfig.targets.push({ symbol: item.symbol, expectedRelocations: relocations });
+        linkageConfig.targets.push({ symbol: item.symbol, expectedRelocations: encodedRelocs });
       }
       stagedSummaries.push({
         symbol: item.symbol,
@@ -302,7 +304,8 @@ function main(argv = process.argv.slice(2)) {
 
   if (!args.dryRun) {
     fs.writeFileSync(CONFIG_PATH, `${JSON.stringify(targetsConfig, null, 2)}\n`);
-    fs.writeFileSync(LINKAGE_CONFIG_PATH, `${JSON.stringify(linkageConfig, null, 2)}\n`);
+    const linkageOut = linkageConfig.schemaVersion === 5 ? formatLinkageConfig(linkageConfig) : `${JSON.stringify(linkageConfig, null, 2)}\n`;
+    fs.writeFileSync(LINKAGE_CONFIG_PATH, linkageOut);
   }
 
   console.log(JSON.stringify({

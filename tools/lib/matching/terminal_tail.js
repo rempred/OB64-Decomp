@@ -473,18 +473,24 @@ function diagnose(args) {
   catch (error) { inputs.rethrow(error); return { status: 'not-routine', reason: error.message, linkedQualified: false, acceptanceBoundary: boundary }; }
 }
 
+const { encodeRelocations, decodeRelocations, formatLinkageConfig } = require('../linkage_format');
+
 function compose(model, rom, configs, proposals) {
   const [conventional, registry, linkage] = structuredClone(configs);
   if (!proposals.length || new Set(proposals.map(p => p.symbol)).size !== proposals.length) fail('empty or duplicate batch');
   active.validateLinkageConfig(linkage, model.config.profile);
+  const isCompactLinkage = linkage.schemaVersion === 5;
   const proposed = structuredClone(model);
   for (const p of proposals) {
     const row = proposed.rows.find(r => r.index === p.row.index);
     if (!text.same(row, p.row) || row.retainedPadding || row.slices.length !== 1) fail('stale owner or cut conflict');
     const existing = linkage.targets.filter(t => t.symbol.toLowerCase() === p.symbol.toLowerCase());
     if (existing.length > 1 || existing.some(t => Object.keys(t).some(k => !['symbol', 'expectedRelocations'].includes(k)))) fail('conflicting linkage contract');
-    if (existing.length && !text.same(existing[0].expectedRelocations, p.relocations)) fail('existing relocation contract differs');
-    const record = existing[0] || { symbol: p.symbol, expectedRelocations: p.relocations };
+    if (existing.length && !text.same(decodeRelocations(existing[0].expectedRelocations, '.rel.text'), p.relocations)) fail('existing relocation contract differs');
+    const record = existing[0] || {
+      symbol: p.symbol,
+      expectedRelocations: isCompactLinkage ? encodeRelocations(p.relocations, '.rel.text') : p.relocations,
+    };
     if (!existing.length) linkage.targets.push(record);
     if (p.nativeTextTail) { record.nativeTextTail = p.nativeTextTail; continue; }
     const start = row.romStart + p.bodyBytes, id = `routine-row${row.index}-terminal`;
@@ -565,7 +571,10 @@ function admit(symbols, options = {}) {
     return inspect({ session, target, classification, artifactDir });
   });
   const configs = compose(context.phase8.model, fs.readFileSync(context.baserom.path), before.map(b => JSON.parse(b)), proposals);
-  const after = configs.map((c, i) => Buffer.from((JSON.stringify(c, null, 2) + '\n').replace(/\n/g, before[i].includes(Buffer.from('\r\n')) ? '\r\n' : '\n')));
+  const after = configs.map((c, i) => {
+    const formatted = (i === 2 && c.schemaVersion === 5) ? formatLinkageConfig(c) : (JSON.stringify(c, null, 2) + '\n');
+    return Buffer.from(formatted.replace(/\n/g, before[i].includes(Buffer.from('\r\n')) ? '\r\n' : '\n'));
+  });
   before.forEach((b, i) => fs.writeFileSync(path.join(output, 'base-' + i + '.json'), b));
   after.forEach((b, i) => fs.writeFileSync(path.join(output, 'proposed-' + i + '.json'), b));
   seal.assertUnchanged();

@@ -11,7 +11,9 @@ const {
   LEGACY_CONFIG_PATH,
   MULTI_OWNER_CONFIG_PATH,
   loadActiveTargetModel,
+  normalizeAuxiliaryRelocationRecords,
   normalizeAuxiliarySectionContracts,
+  normalizeRelocationRecords,
   resolveAcceptedRow,
   resolveAcceptedRows,
   resolveAuxiliarySectionContracts,
@@ -1211,6 +1213,41 @@ function main() {
       throw new Error(`canonical relocation status drift: ${record.symbol}`);
     }
   }
+
+  // Compact schemaVersion 5 linkage format round-trip and fail-closed controls
+  const linkageFormat = require('../tools/lib/linkage_format');
+  const emptySymRels = [
+    { offset: '0x000001E8', type: 'R_MIPS_HI16', symbol: '', section: '.rel.text' },
+    { offset: '0x000001EC', type: 'R_MIPS_LO16', symbol: '', section: '.rel.text' },
+    { offset: '0x000001F4', type: 'R_MIPS_26', symbol: 'func_000135a0', section: '.rel.text' },
+    { offset: '0x000001FC', type: 'R_MIPS_26', symbol: 'func_000135a0', section: '.rel.text' },
+  ];
+  const encodedEmpty = linkageFormat.encodeRelocations(emptySymRels, '.rel.text');
+  assert.strictEqual(encodedEmpty, '1e8:H: 1ec:L:= 1f4:26:func_000135a0 1fc:26:=');
+  assert.deepStrictEqual(linkageFormat.decodeRelocations(encodedEmpty, '.rel.text'), emptySymRels);
+  assert.strictEqual(linkageFormat.encodeRelocations([], '.rel.text'), '');
+  assert.deepStrictEqual(linkageFormat.decodeRelocations('', '.rel.text'), []);
+  const auxRelsSample = [
+    { offset: '0x00000000', type: 'R_MIPS_32', symbol: '.text', addend: '0x00000058', section: '.rel.rodata' },
+    { offset: '0x00000004', type: 'R_MIPS_32', symbol: '.text', addend: '0x00000184', section: '.rel.rodata' },
+  ];
+  const encodedAux = linkageFormat.encodeRelocations(auxRelsSample, '.rel.rodata');
+  assert.strictEqual(encodedAux, '0:32:.text@58 4:32:=@184');
+  assert.deepStrictEqual(linkageFormat.decodeRelocations(encodedAux, '.rel.rodata'), auxRelsSample);
+  for (const bad of ['0:26:=', ' 0:26:.text', '0:26:.text ', '0:26:.text  4:26:=', '00:26:.text', '0:BAD:.text', '0:constructor:x', '0:toString:x', '0:__proto__:x', '0:26', '0:26:.text@1@2', '0:26:.text/a/b']) {
+    assert.throws(() => linkageFormat.decodeRelocations(bad, '.rel.text', 'bad compact'), /compact|token|whitespace|repeat|type|separator|offset/i);
+  }
+  assert.throws(() => linkageFormat.encodeRelocations([{ offset: '0x00000000', type: 'constructor', symbol: 'x', section: '.rel.text' }]), /unsupported type/i);
+  assert.throws(() => normalizeRelocationRecords('0:26:.text', 'func_000135a0', 'non-schema5 text'), /is not an array/);
+  assert.throws(() => normalizeAuxiliaryRelocationRecords('0:32:.text@58', 'non-schema5 aux'), /is not an array/);
+  assert.throws(() => validateLinkageConfig({
+    schemaVersion: 5, profile: active.minimalConfig.profile, symbols: [],
+    targets: [{ symbol: 'func_000135a0', expectedRelocations: [] }],
+  }, active.minimalConfig.profile), /compact string under schemaVersion 5/);
+  assert.throws(() => validateLinkageConfig({
+    schemaVersion: 4, profile: active.minimalConfig.profile, symbols: [],
+    targets: [{ symbol: 'func_000135a0', expectedRelocations: '' }],
+  }, active.minimalConfig.profile), /array under schemaVersion 4/);
 
   const retiredPaths = [
     path.join(ROOT, 'config', 'compiler-assembly-dialect.json'),

@@ -15,7 +15,7 @@ const {
   sha256Buffer,
   sha256File,
 } = require('../phase7_conventional');
-const { relocationRecords } = require('../phase8_matching_c');
+const { relocationRecords, PHASE8_MODULE_FILES } = require('../phase8_matching_c');
 const { currentVerificationState } = require('../current_workflow');
 const { compareMips } = require('./mips_analysis');
 const { canonicalJson, digest, assertExecutablePrefixSelection, executablePrefixComparisonScope, originalOwnerComparison } = require('./target_model');
@@ -41,7 +41,9 @@ const COMPARISON_ALGORITHM_FILES = Object.freeze([
   path.join(__dirname, '..', 'logical_functions.js'),
   path.join(__dirname, '..', 'current_workflow.js'),
   path.join(__dirname, '..', 'phase7_conventional.js'),
+  path.join(__dirname, '..', 'linkage_format.js'),
   path.join(__dirname, '..', 'phase8_matching_c.js'),
+  ...PHASE8_MODULE_FILES.map((file) => path.join(__dirname, '..', '..', '..', ...file.split('/'))),
   path.join(__dirname, '..', 'auxiliary_interior.js'),
   path.join(__dirname, '..', 'text_contract.js'),
   path.join(__dirname, '..', 'prepared_link_view.js'),

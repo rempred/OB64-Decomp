@@ -239,7 +239,8 @@ function runTests(model = loadAcceptedModel()) {
       rejects(() => grammar(assembly.replace(/\t.text\n$/, suffix + '\t.text\n')));
     }
   }
-  const legacyRaw = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/matching-c-linkage.json'))).targets
+  const { decodeLinkageConfig } = require('../tools/lib/linkage_format');
+  const legacyRaw = decodeLinkageConfig(JSON.parse(fs.readFileSync(path.join(ROOT, 'config/matching-c-linkage.json')))).targets
     .find(t => t.symbol === 'func_0021B894').auxiliarySections[0];
   assert.ok(!Object.prototype.hasOwnProperty.call(legacyRaw.sourceObjectPrefix, 'discardedTerminalAlignment'));
   const legacyRow = model.rows.find(r => r.part && r.part.name === 'func_0021B894');

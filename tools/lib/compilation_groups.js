@@ -1318,7 +1318,9 @@ Object.assign(module.exports,{interior,interiorGrammar,interiorObject});
 const fragmentProofContexts = new Map();
 function fragmentImplementationIdentity() {
   const p7 = require('./phase7_conventional');
-  return hash(['compilation_groups','auxiliary_projection','active_targets','phase8_matching_c','text_contract','elf_text_split','boot_initialized_data','auxiliary_interior','retained_literal_references']
+  const { PHASE8_MODULE_FILES } = require('./phase8/common');
+  const phase8Names = PHASE8_MODULE_FILES.map(f => f.replace(/^tools\/lib\//, '').replace(/\.js$/, ''));
+  return hash(['compilation_groups','auxiliary_projection','active_targets','linkage_format','phase8_matching_c',...phase8Names,'text_contract','elf_text_split','boot_initialized_data','auxiliary_interior','retained_literal_references']
     .map(name=>({name,sha256:p7.sha256File(require.resolve('./'+name))})));
 }
 const fragmentBindingContexts = new WeakMap();
@@ -1463,7 +1465,9 @@ const singleFragmentContexts=new Map(), singleFragmentBindings=new WeakMap(), si
 let recoveringSingleFragment=false;
 function singleFragmentImplementationIdentity(){
   const p=require('./phase7_conventional');
-  return hash(['compilation_groups','auxiliary_projection','active_targets','elf_text_split','text_contract','phase8_matching_c',
+  const { PHASE8_MODULE_FILES } = require('./phase8/common');
+  const phase8Names = PHASE8_MODULE_FILES.map(f => f.replace(/^tools\/lib\//, '').replace(/\.js$/, ''));
+  return hash(['compilation_groups','auxiliary_projection','active_targets','linkage_format','elf_text_split','text_contract','phase8_matching_c',...phase8Names,
     'logical_functions','boot_initialized_data','auxiliary_interior','retained_literal_references','source_policy','matching/input_set']
     .map(name=>({name,sha256:p.sha256File(require.resolve('./'+name))})));
 }

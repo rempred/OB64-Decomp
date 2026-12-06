@@ -1867,6 +1867,54 @@ function runTests(model = loadAcceptedModel()) {
       ]
     },
     {
+      "id": "routine-row2978-terminal",
+      "rowIndex": 2978,
+      "romStart": 1578260,
+      "romEndExclusive": 1578272,
+      "edge": "terminal",
+      "sourceSha256": "853C85E9B9EB42D35B607E6A60D42BB96D57DAFB8AB81C55D6B0032B53EE052F",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00181454",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row3041-terminal",
+      "rowIndex": 3041,
+      "romStart": 1643716,
+      "romEndExclusive": 1643728,
+      "edge": "terminal",
+      "sourceSha256": "B5F45A9B25AD0A12219A1F4ADFA11C64DF7C10EF25A34D60F3017876D9A668CD",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_001911E8",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row4378-terminal",
+      "rowIndex": 4378,
+      "romStart": 2392260,
+      "romEndExclusive": 2392272,
+      "edge": "terminal",
+      "sourceSha256": "CF3F479160DC0D74BACD51CB0338A34F62D86D013A16A4878B8C9493830C932D",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_00248088",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
       "id": "registered-row3144-leading",
       "rowIndex": 3144,
       "romStart": 1720932,
@@ -2217,7 +2265,7 @@ function runSharedChunkTests() {
   const active = require('../tools/lib/active_targets');
   const context = active.loadActiveTargetModel(), model = context.model;
   const rom = fs.readFileSync(path.join(ROOT, 'build/baserom.us_rev0.z64'));
-  const config = JSON.parse(fs.readFileSync(active.LINKAGE_CONFIG_PATH));
+  const config = context.linkageConfig;
   const row = model.rows[789], slice = row.slices[0];
   const hex = n => '0x' + n.toString(16).toUpperCase().padStart(8, '0');
   const retained = (start, end, suffix) => ({ inputSection: '.ob64.r0789.' + suffix,

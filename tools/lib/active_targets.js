@@ -1,6 +1,7 @@
 'use strict';
 const auxiliaryProjection = require('./auxiliary_projection');
 const literals = require('./retained_literal_references');
+const { decodeLinkageTarget } = require('./linkage_format');
 const bootData = require('./boot_initialized_data');
 const inputSet = require('./matching/input_set');
 
@@ -598,10 +599,11 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
 
 function validateLinkageConfig(linkage, expectedProfile) {
   if (!exactKeys(linkage, ['schemaVersion', 'profile', 'symbols', 'targets'])
-      || linkage.schemaVersion !== 4 || linkage.profile !== expectedProfile
+      || (linkage.schemaVersion !== 4 && linkage.schemaVersion !== 5) || linkage.profile !== expectedProfile
       || !Array.isArray(linkage.symbols) || !Array.isArray(linkage.targets)) {
     fail('matching-C linkage configuration schema or profile drift');
   }
+  const isCompact = linkage.schemaVersion === 5;
   const linkSymbols = {};
   for (const [index, entry] of linkage.symbols.entries()) {
     if (!exactKeys(entry, ['name', 'address'])
@@ -615,6 +617,7 @@ function validateLinkageConfig(linkage, expectedProfile) {
     linkSymbols[entry.name] = entry.address;
   }
   const targets = new Map();
+  const decodedTargets = [];
   for (const [index, entry] of linkage.targets.entries()) {
     const expectedKeys = [
       'symbol',
@@ -630,41 +633,65 @@ function validateLinkageConfig(linkage, expectedProfile) {
         || typeof entry.symbol !== 'string' || !SAFE_LINK_SYMBOL.test(entry.symbol)) {
       fail(`matching-C linkage target ${index} is malformed`);
     }
+    if (isCompact) {
+      if (typeof entry.expectedRelocations !== 'string') {
+        fail(`matching-C linkage target ${entry.symbol} expectedRelocations must be a compact string under schemaVersion 5`);
+      }
+      if (Array.isArray(entry.auxiliarySections)
+          && entry.auxiliarySections.some((aux) => !aux || typeof aux !== 'object' || typeof aux.expectedRelocations !== 'string')) {
+        fail(`matching-C linkage target ${entry.symbol} auxiliary expectedRelocations must be a compact string under schemaVersion 5`);
+      }
+    } else {
+      if (!Array.isArray(entry.expectedRelocations)) {
+        fail(`matching-C linkage target ${entry.symbol} expectedRelocations must be an array under schemaVersion 4`);
+      }
+      if (Array.isArray(entry.auxiliarySections)
+          && entry.auxiliarySections.some((aux) => !aux || typeof aux !== 'object' || !Array.isArray(aux.expectedRelocations))) {
+        fail(`matching-C linkage target ${entry.symbol} auxiliary expectedRelocations must be an array under schemaVersion 4`);
+      }
+    }
+    const decodedEntry = isCompact
+      ? decodeLinkageTarget(entry, `matching-C linkage target ${entry.symbol}`)
+      : entry;
     const key = entry.symbol.toLowerCase();
     if (targets.has(key)) fail(`matching-C linkage target is duplicated: ${entry.symbol}`);
-    const literalContract = literals.normalize(entry.retainedLiteralReferences);
-    const nativeTextTail = normalizeNativeTextTail(entry.nativeTextTail, entry.symbol);
-    const atomicText = require('./atomic_owner_union').normalize(entry.atomicText);
-    if (nativeTextTail && (entry.compilerTextFunctions !== undefined || entry.auxiliarySections !== undefined)) {
+    const literalContract = literals.normalize(decodedEntry.retainedLiteralReferences);
+    const nativeTextTail = normalizeNativeTextTail(decodedEntry.nativeTextTail, decodedEntry.symbol);
+    const atomicText = require('./atomic_owner_union').normalize(decodedEntry.atomicText);
+    if (nativeTextTail && (decodedEntry.compilerTextFunctions !== undefined || decodedEntry.auxiliarySections !== undefined)) {
       fail('native text cannot combine auxiliary or multi-function contracts');
     }
-    const projectedAuxiliaries = normalizeAuxiliarySectionContracts(entry.auxiliarySections, entry.symbol,
-      `matching-C linkage target ${entry.symbol} auxiliary sections`, entry.auxiliaryProjection);
-    const projection = auxiliaryProjection.normalize(entry.auxiliaryProjection, projectedAuxiliaries);
-    if (Boolean(atomicText) !== (projection?.schemaVersion === 4) || atomicText && (nativeTextTail || entry.compilerTextFunctions !== undefined)) fail('atomic projection admission');
-    if (projection && (nativeTextTail || (projection.schemaVersion !== 3 && entry.compilerTextFunctions !== undefined)
-        || (projection.schemaVersion === 3 && !Array.isArray(entry.compilerTextFunctions)))) fail('auxiliary projection incompatible text contract');
+    const projectedAuxiliaries = normalizeAuxiliarySectionContracts(decodedEntry.auxiliarySections, decodedEntry.symbol,
+      `matching-C linkage target ${decodedEntry.symbol} auxiliary sections`, decodedEntry.auxiliaryProjection);
+    const projection = auxiliaryProjection.normalize(decodedEntry.auxiliaryProjection, projectedAuxiliaries);
+    if (Boolean(atomicText) !== (projection?.schemaVersion === 4) || atomicText && (nativeTextTail || decodedEntry.compilerTextFunctions !== undefined)) fail('atomic projection admission');
+    if (projection && (nativeTextTail || (projection.schemaVersion !== 3 && decodedEntry.compilerTextFunctions !== undefined)
+        || (projection.schemaVersion === 3 && !Array.isArray(decodedEntry.compilerTextFunctions)))) fail('auxiliary projection incompatible text contract');
     targets.set(key, {
       ...(projection ? { auxiliaryProjection: projection } : {}),
       ...(atomicText ? { atomicText } : {}),
-      symbol: entry.symbol,
+      symbol: decodedEntry.symbol,
       ...(literalContract ? { retainedLiteralReferences: literalContract } : {}),
       nativeTextTail,
       expectedRelocations: normalizeRelocationRecords(
-        entry.expectedRelocations,
-        entry.symbol,
-        `matching-C linkage target ${entry.symbol}`,
+        decodedEntry.expectedRelocations,
+        decodedEntry.symbol,
+        `matching-C linkage target ${decodedEntry.symbol}`,
         literalContract,
       ),
       compilerTextFunctions: normalizeCompilerTextFunctions(
-        entry.compilerTextFunctions,
-        entry.symbol,
-        `matching-C linkage target ${entry.symbol} compiler text functions`,
+        decodedEntry.compilerTextFunctions,
+        decodedEntry.symbol,
+        `matching-C linkage target ${decodedEntry.symbol} compiler text functions`,
       ),
       auxiliarySections: projectedAuxiliaries,
     });
+    decodedTargets.push(decodedEntry);
   }
-  return { config: linkage, linkSymbols, targets };
+  const decodedConfig = isCompact
+    ? { schemaVersion: 4, profile: linkage.profile, symbols: linkage.symbols, targets: decodedTargets }
+    : linkage;
+  return { config: decodedConfig, linkSymbols, targets };
 }
 
 function validateNoActiveLinkSymbolShadows(targets, linkSymbols, assemblySource = null) {

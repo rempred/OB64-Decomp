@@ -9,16 +9,21 @@ For contributor setup and the ordinary function loop, start with
 [the canonical workflow](../docs/WORKFLOW.md). Executable `--help` output is the
 authority for command options.
 
-## Normal matching interface
+## Primary user-facing entrypoints
+
+Start with these commands for day-to-day matching, progress reporting, and verification:
 
 | Command | Role |
 | --- | --- |
 | `node tools/build.js` | Build the accepted baseline plus active replacements and require an exact complete ROM. |
+| `node tools/verify.js [--target <symbol>] [--require-pure] [--profile]` | Run the canonical tool, source, ownership, placement, relocation, target-byte, C-interface, and complete-ROM gate. |
 | `node tools/diff.js <symbol>` | Compile and link one active target; show instruction diagnostics and linked-byte equality. |
-| `node tools/source_policy.js [--target <symbol>]` | Mechanically classify active source. |
-| `node tools/verify.js [--target <symbol>] [--require-pure] [--profile]` | Run the canonical tool, source, ownership, placement, relocation, target-byte, and complete-ROM gate. |
-| `node tools/status.js` | Derive progress from accepted configuration and the current valid verification state. |
-| `node tools/audit.js [--profile]` | Run heavyweight structural verification; this is not the ordinary function gate. |
+| `node tools/match.js <subcommand>` | Optional scratch candidate-generation, diffing, sweeping, and compiler-probe workbench (`--help` for subcommands). |
+| `node tools/progress.js [--update-readme \| --write <file>]` | Generate zero-baserom per-module decompilation progress tables and sync the `README.md` chart. |
+| `node tools/audit.js [--profile]` | Run heavyweight structural verification; required for boundary, overlay, linker, or tooling/verification changes. |
+| `node tools/status.js` / `.\tools\status.ps1` | Derive progress from accepted configuration and the current valid verification state. |
+| `node tools/source_policy.js [--target <symbol>]` | Mechanically classify active source (`PURE_C` / `HYBRID_C` / `ASM` / `UNKNOWN`). |
+| `node tools/test.js` | Run the required routine tooling regression manifest. |
 
 `--profile` writes phase and child-process timings to ignored `build/verification-profile/`
 sidecars, including a separate profile for the strict verification subprocess. It does
@@ -123,10 +128,17 @@ overlays, executable ranges, ownership, linker layout, or toolchain contracts.
 | `node tools/split_original_mips_part.js ...` | Split one accepted original-MIPS part while preserving its exact `.word` lines. |
 | `node tools/build_gnu_binutils_2_6.js ...` | Reproduce the authenticated GNU Binutils bundle under the contract in `docs/TOOLCHAIN.md`. |
 
-Low-level phase-named scripts are retained implementation and audit components.
-They are not the public matching interface. Historical reports can cite those
-commands for a fixed commit, but current work should use `build.js`, `diff.js`,
-`verify.js`, `status.js`, and `audit.js`.
+## Internal and historical phase scripts
+
+Low-level phase-named scripts (`build_phase7_conventional.js`, `verify_phase7_conventional.js`,
+`build_phase8_matching_c.js`, `verify_phase8_matching_c.js`, `generate_phase5b_production_config.js`,
+`verify_phase5b_*.js`, `capture_phase5b_*.js`, `check_c_interfaces.js`, `setup_c_interfaces.js`,
+`stage_wave.js`, `declarations.js`, `ci_non_rom_checks.js`) and modular libraries under
+`tools/lib/` (including `tools/lib/phase8/*` behind the `tools/lib/phase8_matching_c.js` facade)
+are internal implementation, integration, and audit components — not the primary user-facing
+matching interface. Historical reports may cite phase-named commands for a fixed commit, but
+current work should use `build.js`, `verify.js`, `diff.js`, `match.js`, `progress.js`, `audit.js`,
+and `status.js`.
 
 ## Generated output
 

@@ -422,7 +422,9 @@ function inventory(options = {}) {
       bodySignatures: [...new Set(bodies.flatMap(item => item.contexts.filter(context => context.supported).map(context => context.signature)))],
       locations: entries.map(item => item.id), supportedSignatures: signatures,
       mappings: linkage.symbols.filter(item => item.name === name),
-      mappedReferences: linkage.targets.filter(target => target.expectedRelocations?.some(relocation => relocation.symbol === name)).map(target => ({ target: target.symbol,
+      mappedReferences: linkage.targets.filter(target => (target.expectedRelocations
+        ? require('./lib/linkage_format').decodeRelocations(target.expectedRelocations, '.rel.text')
+        : []).some(relocation => relocation.symbol === name)).map(target => ({ target: target.symbol,
         producer: bySymbol.get(target.symbol.toLowerCase())?.source || null, overlayContext: bySymbol.get(target.symbol.toLowerCase())?.overlayContext || 'unresolved' })),
       identity: 'producer/overlay context required; equal names or addresses do not establish one object' });
   }
