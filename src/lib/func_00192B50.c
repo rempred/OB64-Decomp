@@ -1,7 +1,7 @@
 #include "game/scenario_loader_draw.h"
 #include "game/scenario_18f100_panels.h"
 #include "game/scenario_item_views.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 #include "game/indexed_record_lookup.h"
 
 extern u8 D_801F365B, D_8021B2E0, D_8021B1FC, D_8021B309;
@@ -72,11 +72,11 @@ void func_00192B50(Panel *panel, s32 page)
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
     func_0015239C((u32)D_801F3614);
     for (slot = 0; slot < count; ++slot) {
-        if ((g_squad_records[record].field_0D[slot] != 0) & (slot != hidden)) {
+        if ((g_squad_records[record].items[slot] != 0) & (slot != hidden)) {
             s32 slot_y;
             SLOT_COORDS(slot, grid_x, panel_y, x, slot_y);
             COMBAT_DRAW_PAIR(0xFD500000, (u32)(D_801F3614 + 
-                             (g_squad_records[record].field_0D[slot] * 256 + 256)));
+                             (g_squad_records[record].items[slot] * 256 + 256)));
             COMBAT_DRAW_PAIR(0xF5500000, 0x07000000);
             COMBAT_DRAW_PAIR(0xE6000000, 0);
             COMBAT_DRAW_PAIR(0xF3000000, 0x0707F400);
@@ -92,7 +92,7 @@ void func_00192B50(Panel *panel, s32 page)
     func_00151F40(info_x + 6, y, 4);
     func_00151F40(info_x + 25, y, 0);
     func_00151F40(info_x + 6, panel_y + 19, 5);
-    func_00151318(info_x + 42, y, g_squad_records[record].field_00, 2);
+    func_00151318(info_x + 42, y, g_squad_records[record].number, 2);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFFC0);
     COMBAT_DRAW_PAIR(0xE3001001, 0);
@@ -144,7 +144,7 @@ void func_00192B50(Panel *panel, s32 page)
     COMBAT_DRAW_PAIR(0xF2000000, 0x3C05C);
     func_00151F40(PORTRAIT_X(panel, info_x) + 8, panel_y + 32, 0x5E);
     if (active >= 0) {
-        func_0004ef34(item_get_name(g_squad_records[record].field_0D[active]),
+        func_0004ef34(item_get_name(g_squad_records[record].items[active]),
                       info_x + label_offset((s8)panel->field22), panel_y + 36);
     } else {
         func_0004ef34(D_8021B230, info_x + label_offset((s8)panel->field22), panel_y + 38);

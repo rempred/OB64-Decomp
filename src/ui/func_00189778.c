@@ -3,7 +3,7 @@
 #include "game/character_display_records.h"
 #include "game/character_display_members.h"
 #include "game/character_record.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 
 typedef struct {
     u8 field00;
@@ -309,20 +309,20 @@ load_squad:
         if (func_0012DA10(squad) == 0 || func_0012DA9C(squad) != 0) {
             goto select_record;
         }
-        leader_class = g_scenario_character_records[g_squad_records[D_8021B573].field_02[0]].secondary_class_id;
+        leader_class = g_scenario_character_records[g_squad_records[D_8021B573].members[0]].secondary_class_id;
         goto check_leader_class;
 
 member_found:
         member_index = D_8021B470.member_indices[panel_index];
         squad_member_slot = panel_index;
-        position_state = g_squad_records[D_8021B573].field_07[panel_index];
+        position_state = g_squad_records[D_8021B573].positions[panel_index];
         goto load_squad;
 
 check_first_pool:
         if (func_0012DA10(squad) == 0 || func_0012DA9C(squad) != 0) {
             goto select_record;
         }
-        leader_class = g_player_character_records[g_squad_records[D_8021B573].field_02[0]].record.secondary_class_id;
+        leader_class = g_player_character_records[g_squad_records[D_8021B573].members[0]].record.secondary_class_id;
 
 check_leader_class:
         if (leader_class == 0x21) {

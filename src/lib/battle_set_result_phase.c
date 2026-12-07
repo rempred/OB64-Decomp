@@ -1,7 +1,7 @@
+#include "game/army_records.h"
 #include "game/battle_predicates.h"
 #include "game/battle_record_flag.h"
 #include "game/character_record.h"
-#include "game/scenario_source_record.h"
 #include "game/sound_channel_table.h"
 #include "game/sound_mix_calls.h"
 
@@ -28,11 +28,6 @@ typedef struct BattleCommandStream {
     u8 pad_000[0x814];
     s32 field_814;
 } BattleCommandStream;
-
-typedef struct BattleLegionDesc {
-    u8 pad_00[2];
-    u8 leader_squad_index;
-} BattleLegionDesc;
 
 enum {
     BATTLE_ROSTER_CAPACITY = 20,
@@ -90,7 +85,7 @@ void battle_set_result_phase(int state)
     int enemy_count;
     BattleRosterRecord *leader;
     BattleRosterRecord *actor;
-    BattleLegionDesc *legion;
+    LegionRecord *legion;
 
     switch (state) {
     case 0:
@@ -204,7 +199,7 @@ void battle_set_result_phase(int state)
             int soldiers;
             BattleRosterRecord *commander;
 
-            legion = (BattleLegionDesc *)battle_find_side_legion_desc(0);
+            legion = (LegionRecord *)battle_find_side_legion_desc(0);
             commander = battle_roster_find_first_side_zero_with_flag_9();
             if (g_battle_side0_source < PLAYER_SQUAD_LIMIT) {
                 int unity = g_squad_records[g_battle_side0_source].field_0C + 5;
@@ -216,7 +211,7 @@ void battle_set_result_phase(int state)
             if (!battle_actor_is_absent_or_has_flag_0(commander) &&
                 !battle_actor_has_flag_1(commander) &&
                 !func_0020BF7C() && !func_0020BF8C() && !func_0020BF6C() &&
-                (!legion || legion->leader_squad_index != g_battle_side0_source)) {
+                (!legion || legion->squads[0] != g_battle_side0_source)) {
                 soldiers = 0;
                 for (index = 0; index < BATTLE_ROSTER_CAPACITY; index++) {
                     actor = battle_roster_lookup_actor(index);

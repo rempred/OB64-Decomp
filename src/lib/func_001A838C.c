@@ -88,14 +88,14 @@ void func_001A838C(Panel *panel, s32 page)
         s32 pos;
         formation = func_0012E968(unit);
         COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
-        func_001520E0(D_801F36C0 + 0x360, D_801F0B90 + ((g_legion_records[formation][8] << 7) + 0x11C8), 16, 16, 2);
+        func_001520E0(D_801F36C0 + 0x360, D_801F0B90 + ((g_legion_records[formation].formation << 7) + 0x11C8), 16, 16, 2);
         func_00151F40(x + 42, y + 1, 0x21);
         func_001520E0(D_801F36C0 + 0x1A0, D_801F0B90 + 0x1648, 16, 4, 2);
-        func_0012AE10(slots, g_legion_records[formation], g_legion_records[formation][8]);
+        func_0012AE10(slots, (u8 *)&g_legion_records[formation], g_legion_records[formation].formation);
         for (slot = 0; slot < 5; slot++)
             if (slots[slot] == D_801F3658)
                 break;
-        pos = D_80210217[g_legion_records[formation][8]][slot];
+        pos = D_80210217[g_legion_records[formation].formation][slot];
         {
             s32 col = (pos >> 4) * 3 + 42;
             s32 row = (pos & 15) + 1;

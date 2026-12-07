@@ -1,7 +1,7 @@
 #include "common/types.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 #include "game/unit_record_lookup.h"
 
 

@@ -1,14 +1,7 @@
 #include "common/syncprintf.h"
 #include "common/types.h"
+#include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
-
-typedef struct RuntimeUnit RuntimeUnit;
-
-typedef struct {
-    u32 flags;
-    u8 pad_04[0xB6];
-    u8 gate_code;
-} EsetUnitView;
 
 extern u8 D_801F0FDE;
 extern u8 D_801F0EBF[][18];
@@ -21,7 +14,7 @@ extern u16 D_80195214;
 extern u16 D_80195238;
 extern u16 D_801952A4;
 extern char D_801EE638[];
-extern s32 func_00123458(s32 row, RuntimeUnit *unit);
+extern s32 func_00123458(s32 row, MapUnit *unit);
 extern void func_0005c090(s32 index, s32 value);
 extern s32 func_0005c110(s32 index);
 
@@ -33,7 +26,7 @@ static inline s32 return_qualified_fallback(u8 mode_two, s32 ready, s32 fallback
     return 0;
 }
 
-static inline s32 eval_and_return_fallback(s32 condition, RuntimeUnit *unit, u8 mode_two, s32 ready, s32 fallback)
+static inline s32 eval_and_return_fallback(s32 condition, MapUnit *unit, u8 mode_two, s32 ready, s32 fallback)
 {
     if (!func_00123458(condition, unit)) {
         return 0;
@@ -49,10 +42,9 @@ static inline void advance_gate_cycle(s32 clear_flag, s32 set_flag)
     func_0005c090(27, 0);
 }
 
-s32 eset_resolve_section2_gate(RuntimeUnit *unit)
+s32 eset_resolve_section2_gate(MapUnit *unit)
 {
-    EsetUnitView *unit_view = (EsetUnitView *)unit;
-    s32 code = unit_view->gate_code;
+    s32 code = unit->eset_node_id;
     u8 mode_two;
     s32 ready;
     s32 index;
@@ -76,7 +68,7 @@ s32 eset_resolve_section2_gate(RuntimeUnit *unit)
         }
         return 0;
     }
-    if (!(unit_view->flags & 0x11)) {
+    if (!(unit->flags & (MAP_UNIT_FLAG_ACTIVE | MAP_UNIT_FLAG_WAKEABLE))) {
         return 0;
     }
     index = code - 4;
@@ -86,7 +78,7 @@ s32 eset_resolve_section2_gate(RuntimeUnit *unit)
     ready = 0;
     if (mode_two) {
         if (D_801F0FDE < 15) {
-            if (unit_view->flags & 0x40) {
+            if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
                 s32 available = 15 - D_801F0FDE;
                 ready = available >= func_0012E8EC(unit);
             } else {

@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/map_unit.h"
 
 typedef struct {
     u32 words[16];
@@ -7,35 +8,6 @@ typedef struct {
     u8 bytes[16];
     u8 pad_a6[2];
 } SuspendUnitRecord;
-
-typedef struct {
-    u32 word_00;
-    u8 byte_04;
-    u8 pad_05[3];
-    float pos[3];
-    u32 word_14;
-    float angles[2];
-    u8 byte_20;
-    u8 pad_21[3];
-    u32 word_24;
-    float motion_floats[12];
-    u32 words_58[4];
-    u32 runtime_68;
-    u32 words_6c[3];
-    u32 word_78;
-    u32 words_7c[5];
-    u8 bytes_90[3];
-    u8 pad_93;
-    float float_94;
-    u8 byte_98;
-    u8 pad_99[3];
-    float float_9c;
-    u32 runtime_a0[3];
-    float floats_ac[2];
-    u8 bytes_b4[2];
-    u16 half_b6;
-    u8 bytes_b8[8];
-} ResidentUnitRecord;
 
 typedef struct {
     u8 byte_00;
@@ -113,7 +85,7 @@ typedef struct {
     u16 halves_23c0[6];
 } SuspendPayload;
 
-extern ResidentUnitRecord suspend_records_801910F0[50];
+extern MapUnit suspend_records_801910F0[50];
 extern SuspendStageState suspend_state_801936E8;
 extern SuspendTableState D_80193812;
 extern SuspendRosterState D_80193936;
@@ -125,17 +97,17 @@ extern s32 D_801951A8;
 
 static inline void restore_unit_record(s32 i, const SuspendPayload *payload)
 {
-    suspend_records_801910F0[i].word_00 = payload->records[i].words[0];
+    suspend_records_801910F0[i].flags = payload->records[i].words[0];
     suspend_records_801910F0[i].word_78 = payload->records[i].words[1];
-    suspend_records_801910F0[i].word_14 = payload->records[i].words[2];
+    suspend_records_801910F0[i].map_cell = payload->records[i].words[2];
     suspend_records_801910F0[i].word_24 = payload->records[i].words[3];
     suspend_records_801910F0[i].words_58[0] = payload->records[i].words[4];
     suspend_records_801910F0[i].words_58[1] = payload->records[i].words[5];
     suspend_records_801910F0[i].words_58[2] = payload->records[i].words[6];
-    suspend_records_801910F0[i].words_58[3] = payload->records[i].words[7];
-    suspend_records_801910F0[i].words_6c[0] = payload->records[i].words[8];
-    suspend_records_801910F0[i].words_6c[1] = payload->records[i].words[9];
-    suspend_records_801910F0[i].words_6c[2] = payload->records[i].words[10];
+    suspend_records_801910F0[i].home_tile = payload->records[i].words[7];
+    suspend_records_801910F0[i].word_6c = payload->records[i].words[8];
+    suspend_records_801910F0[i].unit_kind = payload->records[i].words[9];
+    suspend_records_801910F0[i].location = payload->records[i].words[10];
     suspend_records_801910F0[i].words_7c[0] = payload->records[i].words[11];
     suspend_records_801910F0[i].words_7c[1] = payload->records[i].words[12];
     suspend_records_801910F0[i].words_7c[2] = payload->records[i].words[13];
@@ -145,28 +117,28 @@ static inline void restore_unit_record(s32 i, const SuspendPayload *payload)
     suspend_records_801910F0[i].pos[0] = payload->records[i].floats[0];
     suspend_records_801910F0[i].pos[1] = payload->records[i].floats[1];
     suspend_records_801910F0[i].pos[2] = payload->records[i].floats[2];
-    suspend_records_801910F0[i].angles[0] = payload->records[i].floats[3];
-    suspend_records_801910F0[i].angles[1] = payload->records[i].floats[4];
-    suspend_records_801910F0[i].motion_floats[0] = payload->records[i].floats[5];
-    suspend_records_801910F0[i].motion_floats[1] = payload->records[i].floats[6];
-    suspend_records_801910F0[i].motion_floats[2] = payload->records[i].floats[7];
-    suspend_records_801910F0[i].motion_floats[3] = payload->records[i].floats[8];
-    suspend_records_801910F0[i].motion_floats[4] = payload->records[i].floats[9];
-    suspend_records_801910F0[i].motion_floats[5] = payload->records[i].floats[10];
-    suspend_records_801910F0[i].motion_floats[6] = payload->records[i].floats[11];
-    suspend_records_801910F0[i].motion_floats[7] = payload->records[i].floats[12];
-    suspend_records_801910F0[i].motion_floats[8] = payload->records[i].floats[13];
-    suspend_records_801910F0[i].motion_floats[9] = payload->records[i].floats[14];
-    suspend_records_801910F0[i].motion_floats[10] = payload->records[i].floats[15];
-    suspend_records_801910F0[i].motion_floats[11] = payload->records[i].floats[16];
+    suspend_records_801910F0[i].angle = payload->records[i].floats[3];
+    suspend_records_801910F0[i].target_angle = payload->records[i].floats[4];
+    suspend_records_801910F0[i].waypoint_pos[0] = payload->records[i].floats[5];
+    suspend_records_801910F0[i].waypoint_pos[1] = payload->records[i].floats[6];
+    suspend_records_801910F0[i].waypoint_pos[2] = payload->records[i].floats[7];
+    suspend_records_801910F0[i].floats_34[0] = payload->records[i].floats[8];
+    suspend_records_801910F0[i].floats_34[1] = payload->records[i].floats[9];
+    suspend_records_801910F0[i].floats_34[2] = payload->records[i].floats[10];
+    suspend_records_801910F0[i].floats_34[3] = payload->records[i].floats[11];
+    suspend_records_801910F0[i].floats_34[4] = payload->records[i].floats[12];
+    suspend_records_801910F0[i].floats_34[5] = payload->records[i].floats[13];
+    suspend_records_801910F0[i].dest_pos[0] = payload->records[i].floats[14];
+    suspend_records_801910F0[i].dest_pos[1] = payload->records[i].floats[15];
+    suspend_records_801910F0[i].dest_pos[2] = payload->records[i].floats[16];
     suspend_records_801910F0[i].float_94 = payload->records[i].floats[17];
     suspend_records_801910F0[i].float_9c = payload->records[i].floats[18];
     suspend_records_801910F0[i].floats_ac[0] = payload->records[i].floats[19];
     suspend_records_801910F0[i].floats_ac[1] = payload->records[i].floats[20];
 
     suspend_records_801910F0[i].half_b6 = payload->records[i].half_94;
-    suspend_records_801910F0[i].byte_04 = payload->records[i].bytes[0];
-    suspend_records_801910F0[i].byte_20 = payload->records[i].bytes[1];
+    suspend_records_801910F0[i].squad_index = payload->records[i].bytes[0];
+    suspend_records_801910F0[i].field_20 = payload->records[i].bytes[1];
     suspend_records_801910F0[i].bytes_90[0] = payload->records[i].bytes[2];
     suspend_records_801910F0[i].bytes_90[1] = payload->records[i].bytes[3];
     suspend_records_801910F0[i].bytes_90[2] = payload->records[i].bytes[4];
@@ -175,12 +147,12 @@ static inline void restore_unit_record(s32 i, const SuspendPayload *payload)
     suspend_records_801910F0[i].bytes_b4[1] = payload->records[i].bytes[7];
     suspend_records_801910F0[i].bytes_b8[0] = payload->records[i].bytes[8];
     suspend_records_801910F0[i].bytes_b8[1] = payload->records[i].bytes[9];
-    suspend_records_801910F0[i].bytes_b8[2] = payload->records[i].bytes[10];
-    suspend_records_801910F0[i].bytes_b8[3] = payload->records[i].bytes[11];
-    suspend_records_801910F0[i].bytes_b8[4] = payload->records[i].bytes[12];
-    suspend_records_801910F0[i].bytes_b8[5] = payload->records[i].bytes[13];
-    suspend_records_801910F0[i].bytes_b8[6] = payload->records[i].bytes[14];
-    suspend_records_801910F0[i].bytes_b8[7] = payload->records[i].bytes[15];
+    suspend_records_801910F0[i].eset_node_id = payload->records[i].bytes[10];
+    suspend_records_801910F0[i].bytes_bb[0] = payload->records[i].bytes[11];
+    suspend_records_801910F0[i].bytes_bb[1] = payload->records[i].bytes[12];
+    suspend_records_801910F0[i].bytes_bb[2] = payload->records[i].bytes[13];
+    suspend_records_801910F0[i].bytes_bb[3] = payload->records[i].bytes[14];
+    suspend_records_801910F0[i].bytes_bb[4] = payload->records[i].bytes[15];
 
     suspend_records_801910F0[i].runtime_68 = 0;
     suspend_records_801910F0[i].runtime_a0[0] = 0;

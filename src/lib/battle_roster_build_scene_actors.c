@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/battle_clash.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
 #include "game/character_record.h"
@@ -11,29 +12,6 @@ typedef struct BattleSquadRecord {
     u8 formation_tokens[5];
     u8 field_0C[0x0D];
 } BattleSquadRecord;
-
-typedef struct BattleSoldierPool {
-    u16 header_00;
-    u16 max_hp;
-    u16 hp[120];
-    u8 status_flags[120];
-} BattleSoldierPool;
-
-typedef struct BattleSideSetup {
-    u8 squad_index;
-    u8 status_flags;
-    u8 pad_02[2];
-    float facing;
-    u32 field_08;
-} BattleSideSetup;
-
-typedef struct BattleSetupState {
-    u8 field_00;
-    u8 side1_present;
-    u8 pad_02[2];
-    BattleSideSetup side0;
-    BattleSideSetup side1;
-} BattleSetupState;
 
 typedef struct BattleSceneNode {
     int (*callback)(void *);
@@ -52,7 +30,7 @@ typedef struct BattleSceneContext {
 } BattleSceneContext;
 
 /* Direct-address resident views (preserve zero symbol relocations). */
-#define BATTLE_SETUP_STATE ((BattleSetupState *)0x801976D8U)
+#define BATTLE_CLASH_DESCRIPTOR ((BattleClashDescriptor *)0x801976D8U)
 #define BATTLE_SESSION_FLAGS (*(u16 *)0x80197B60U)
 #define FORMATION_REMAP_TABLE_0 ((const u8 *)0x801CFC98U)
 #define FORMATION_REMAP_TABLE_1 ((const u8 *)0x801CFCA4U)
@@ -61,10 +39,7 @@ typedef struct BattleSceneContext {
 #define SIDE0_REMAP_BANDS ((const double *)0x801D0610U)
 
 extern BattleSceneContext *g_battle_scene_context;
-extern BattleSideSetup g_battle_side1_source;
 extern BattleSquadRecord g_squad_records[];
-extern BattleSoldierPool g_player_soldier_pool;
-extern BattleSoldierPool g_scenario_soldier_pool;
 
 extern int func_0020D9C4(void *);
 extern void func_00023780(void *destination, u32 size);
@@ -320,9 +295,9 @@ void battle_roster_build_scene_actors(int selector)
     actor_count = 0;
     leadership_latch = 0;
 
-    if (BATTLE_SETUP_STATE->side1_present) {
+    if (BATTLE_CLASH_DESCRIPTOR->terrain) {
         for (slot = 0; slot < 5; slot++) {
-            u8 squad_index = BATTLE_SETUP_STATE->side1.squad_index;
+            u8 squad_index = BATTLE_CLASH_DESCRIPTOR->side1.squad_index;
             u8 member_index;
             u8 member_index_arg;
 
@@ -340,13 +315,13 @@ void battle_roster_build_scene_actors(int selector)
                     soldier_pool = &g_scenario_soldier_pool;
                 }
 
-                position = BATTLE_SETUP_STATE->side1.facing;
+                position = BATTLE_CLASH_DESCRIPTOR->side1.angle;
                 token = remap_formation_token(position, squad->formation_tokens[slot], SIDE1_REMAP_BANDS);
                 member_index_arg = squad->member_indices[slot];
                 member_index_or_count = member_index_arg;
                 if (member_index_or_count < 100) {
                     if ((member_record->hp != 0) | (selector != 0)) {
-                        if (BATTLE_SETUP_STATE->side1.squad_index < 30) {
+                        if (BATTLE_CLASH_DESCRIPTOR->side1.squad_index < 30) {
                             init_actor_from_player_character(
                                 actor, &g_player_character_records[member_index_or_count], member_index_or_count);
                         } else {
@@ -387,7 +362,7 @@ void battle_roster_build_scene_actors(int selector)
                     }
                 } else {
                     if (soldier_pool->hp[member_index_or_count - 100]) {
-                        if (BATTLE_SETUP_STATE->side1.squad_index < 30) {
+                        if (BATTLE_CLASH_DESCRIPTOR->side1.squad_index < 30) {
                             init_actor_from_player_character(actor, &g_player_character_records[0], 0);
                         } else {
                             battle_roster_init_actor_from_scenario_member(actor, 0);
@@ -422,7 +397,7 @@ void battle_roster_build_scene_actors(int selector)
         leadership_latch = 0;
 
         for (slot = 0; slot < 5; slot++) {
-            u8 squad_index = BATTLE_SETUP_STATE->side0.squad_index;
+            u8 squad_index = BATTLE_CLASH_DESCRIPTOR->side0.squad_index;
             u8 member_index;
             u8 member_index_arg;
 
@@ -445,13 +420,13 @@ void battle_roster_build_scene_actors(int selector)
                     soldier_pool = &g_scenario_soldier_pool;
                 }
 
-                position = BATTLE_SETUP_STATE->side0.facing;
+                position = BATTLE_CLASH_DESCRIPTOR->side0.angle;
                 token = remap_formation_token(position, squad->formation_tokens[slot], SIDE0_REMAP_BANDS);
                 member_index_arg = squad->member_indices[slot];
                 member_index_or_count = member_index_arg;
                 if (member_index_or_count < 100) {
                     if ((member_record->hp != 0) | (selector != 0)) {
-                        if (BATTLE_SETUP_STATE->side0.squad_index < 30) {
+                        if (BATTLE_CLASH_DESCRIPTOR->side0.squad_index < 30) {
                             init_actor_from_player_character(
                                 actor, &g_player_character_records[member_index_or_count], member_index_or_count);
                         } else {
@@ -474,7 +449,7 @@ void battle_roster_build_scene_actors(int selector)
                     }
                 } else {
                     if (soldier_pool->hp[member_index_or_count - 100]) {
-                        if (BATTLE_SETUP_STATE->side0.squad_index < 30) {
+                        if (BATTLE_CLASH_DESCRIPTOR->side0.squad_index < 30) {
                             init_actor_from_player_character(actor, &g_player_character_records[0], 0);
                         } else {
                             battle_roster_init_actor_from_scenario_member(actor, 0);
@@ -589,12 +564,12 @@ void battle_roster_build_scene_actors(int selector)
                 if (policy_actor && !((policy_actor->battle_flags >> 1) & 1) &&
                     !func_0021062C(policy_actor->primary_class_id.word, policy_actor->secondary_class_id.word, 4)) {
                     int side = battle_actor_is_side_zero(policy_actor);
-                    BattleSideSetup *side_setup = &g_battle_side1_source;
+                    BattleSideSource *side_setup = &g_battle_side1_source;
 
                     if (side) {
                         side_setup--;
                     }
-                    if (side_setup->status_flags & 2) {
+                    if (side_setup->flags & 2) {
                         policy_actor->battle_flags |= 4;
                         func_0020FC7C(policy_actor);
                     }

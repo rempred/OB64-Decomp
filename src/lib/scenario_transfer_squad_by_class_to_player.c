@@ -1,9 +1,9 @@
 #include "game/character_equipment_preview.h"
 #include "game/character_record.h"
 #include "game/class_field_lookups.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 
-extern Func001957D0SourceRecord D_801974DE[];
+extern SquadRecord D_801974DE[];
 extern EquipmentSelector table_0024b844[];
 extern void bzero(void *destination, s32 size);
 extern void memcpy_aligned(void *destination, const void *source, s32 size);
@@ -33,9 +33,9 @@ u16 scenario_transfer_squad_by_class_to_player(u16 primary_class_id)
     u32 scenario_index;
     u32 source_squad_index;
     u32 slot;
-    Func001957D0SourceRecord *scenario_squad;
-    Func001957D0SourceRecord *squad;
-    Func001957D0SourceRecord *destination_squad;
+    SquadRecord *scenario_squad;
+    SquadRecord *squad;
+    SquadRecord *destination_squad;
     u16 free_character_indices[SQUAD_MEMBER_COUNT];
     u16 *next_free_index;
     EquipmentSelector *equipment_selectors;
@@ -57,7 +57,7 @@ u16 scenario_transfer_squad_by_class_to_player(u16 primary_class_id)
         squad = scenario_squad;
 
         for (slot = 0; slot < SQUAD_MEMBER_COUNT; slot++) {
-            if (squad->field_02[slot] == index) {
+            if (squad->members[slot] == index) {
                 break;
             }
         }
@@ -71,7 +71,7 @@ u16 scenario_transfer_squad_by_class_to_player(u16 primary_class_id)
     source_squad_index = scenario_index;
 
     for (scenario_index = 0; scenario_index < PLAYER_SQUAD_LIMIT; scenario_index++) {
-        if ((g_squad_records[scenario_index].field_01 & SQUAD_ACTIVE_FLAG) == 0) {
+        if ((g_squad_records[scenario_index].flags & SQUAD_ACTIVE_FLAG) == 0) {
             player_squad_index = scenario_index;
             break;
         }
@@ -104,12 +104,12 @@ u16 scenario_transfer_squad_by_class_to_player(u16 primary_class_id)
     }
 
     slot = func_8016BFC0();
-    bzero(g_squad_records[source_squad_index].field_0D, sizeof(squad->field_0D));
+    bzero(g_squad_records[source_squad_index].items, sizeof(squad->items));
     destination_squad = &g_squad_records[player_squad_index];
     memcpy_aligned(destination_squad, &g_squad_records[source_squad_index],
                    sizeof(*destination_squad));
     squad = destination_squad;
-    squad->field_00 = slot;
+    squad->number = slot;
     func_8016C150((u8)player_squad_index);
 
     index = 0;
@@ -118,13 +118,13 @@ u16 scenario_transfer_squad_by_class_to_player(u16 primary_class_id)
     equipment_selectors = table_0024b844;
     inventory = g_equipment_inventory;
     for (; index < SQUAD_MEMBER_COUNT; index++) {
-        Func001957D0SourceRecord *member_view =
-            (Func001957D0SourceRecord *)((u8 *)squad + index);
+        SquadRecord *member_view =
+            (SquadRecord *)((u8 *)squad + index);
         u16 *new_index;
         CharacterRecord56 *character;
         u16 *equipment_slot;
 
-        if (member_view->field_02[0] == 0) {
+        if (member_view->members[0] == 0) {
             continue;
         }
         {
@@ -134,10 +134,10 @@ u16 scenario_transfer_squad_by_class_to_player(u16 primary_class_id)
         character = &g_player_character_records[*new_index];
         bzero(character, sizeof(*character));
         slot = func_8016C048();
-        memcpy_aligned(character, &g_scenario_character_records[member_view->field_02[0]],
+        memcpy_aligned(character, &g_scenario_character_records[member_view->members[0]],
                        sizeof(CharacterRecord));
         character->field_34 = slot;
-        member_view->field_02[0] = *new_index;
+        member_view->members[0] = *new_index;
         func_8016C0C8((u8)*new_index);
 
         if (character->record.primary_class_id == one) {

@@ -1,4 +1,4 @@
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 #include "game/character_equipment_preview.h"
 
 extern InventoryEntry g_item_inventory[];
@@ -24,7 +24,7 @@ void inventory_recount_equipped(void)
     u16 item = 0;
     s32 row, slot;
     u16 index;
-    Func001957D0SourceRecord *unit;
+    SquadRecord *unit;
     CharacterRecord *character;
     InventoryEntry *items;
     InventoryEntry *equipment;
@@ -38,9 +38,9 @@ void inventory_recount_equipped(void)
     items = g_item_inventory;
     for (; row < 30; row++) {
         unit = &g_squad_records[row];
-        if (unit->field_01 & 1) {
+        if (unit->flags & 1) {
             for (slot = 0; slot < 10; slot++) {
-                item = unit->field_0D[slot];
+                item = unit->items[slot];
                 if (item) {
                     index = find_entry(items, item, 40);
                     items[index].equipped_count = g_item_inventory[index].equipped_count + 1;

@@ -4,7 +4,7 @@
 u8 class_get_unit_size(int primary_class_id, int secondary_class_id);
 
 /* Build formation display flags from the five members of a scenario record. */
-void func_00083970(s32 use_source_positions, const Func001957D0SourceRecord *source_record)
+void func_00083970(s32 use_source_positions, const SquadRecord *source_record)
 {
     FormationDisplayState *display;
     s32 slot;
@@ -32,17 +32,17 @@ void func_00083970(s32 use_source_positions, const Func001957D0SourceRecord *sou
     slot = 0;
     do {
         if (use_source_positions == 0) {
-            position = 8 - source_record->field_07[slot];
+            position = 8 - source_record->positions[slot];
         } else {
-            position = source_record->field_07[slot];
+            position = source_record->positions[slot];
         }
-        member_id = source_record->field_02[slot];
+        member_id = source_record->members[slot];
         member_index = member_id;
         secondary_class = 0;
         if (member_index >= 100) {
             primary_class = 0;
             member_id = 0;
-        } else if (display->source_record->field_01 & 0x80) {
+        } else if (display->source_record->flags & 0x80) {
             primary_class = g_scenario_character_records[member_index].primary_class_id;
             secondary_class = g_scenario_character_records[member_index].secondary_class_id;
         } else {

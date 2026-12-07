@@ -1,3 +1,4 @@
+#include "game/army_records.h"
 #include "game/character_display_records.h"
 
 typedef struct BattleSideSource {
@@ -23,7 +24,7 @@ int battle_count_legion_support_soldiers(int side)
 {
     BattleSideSource *source;
     SoldierPool *pool;
-    u8 *support;
+    LegionRecord *support;
     u8 *member;
     u8 *end;
     int total;
@@ -36,11 +37,11 @@ int battle_count_legion_support_soldiers(int side)
         pool = (SoldierPool *)g_scenario_soldier_pool;
     }
 
-    support = battle_get_active_side_legion_desc(side);
-    if (support && support[2] != source->group_index &&
+    support = (LegionRecord *)battle_get_active_side_legion_desc(side);
+    if (support && support->squads[0] != source->group_index &&
         __builtin_fabs((double)source->value_08) < D_801F6CD0) {
         total = 0;
-        member = D_801971F2[support[2]].members;
+        member = D_801971F2[support->squads[0]].members;
         end = member + 5;
         do {
             int index = *member;

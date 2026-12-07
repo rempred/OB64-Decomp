@@ -2,7 +2,7 @@
 #include "common/syncprintf.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 
 
 typedef struct {
@@ -17,7 +17,6 @@ extern const char D_80214D30[];
 extern u8 D_8018F481;
 extern u8 D_801E8564[];
 extern s8 D_801F1039[];
-extern u8 g_army_squad_order[];
 
 void func_00159A90(SortRec *list, s16 n);
 
@@ -57,7 +56,7 @@ u8 func_001587DC(DisplayUnit **units, s32 unit_count, SortRec *entries)
 
         group_id = UNIT_GROUP(unit);
         for (slot_index = 0; slot_index < 5; slot_index++) {
-            u8 member_index = g_squad_records[group_id].field_02[slot_index];
+            u8 member_index = g_squad_records[group_id].members[slot_index];
 
             if (member_index >= 100U) {
                 continue;
@@ -73,7 +72,7 @@ u8 func_001587DC(DisplayUnit **units, s32 unit_count, SortRec *entries)
                     if (entries[FIRST_POOL_COUNT].c == 0) {
                         func_00023940(D_80214D30, unit_index);
                     }
-                    source_id = g_squad_records[group_id].field_00 | 0x80;
+                    source_id = g_squad_records[group_id].number | 0x80;
                     written_slot = FIRST_POOL_COUNT++;
                     ENTRY_BYTE(entries[(s8)written_slot], 3) = 0;
                 } else {
@@ -84,7 +83,7 @@ u8 func_001587DC(DisplayUnit **units, s32 unit_count, SortRec *entries)
                     if (entries[FIRST_POOL_COUNT].c == 0) {
                         func_00023940(D_80214D30, unit_index);
                     }
-                    source_id = g_squad_records[group_id].field_00 | 0x80;
+                    source_id = g_squad_records[group_id].number | 0x80;
                     written_slot = FIRST_POOL_COUNT++;
                     ENTRY_BYTE(entries[(s8)written_slot], 3) = 2;
                 }
@@ -100,7 +99,7 @@ u8 func_001587DC(DisplayUnit **units, s32 unit_count, SortRec *entries)
                 if (entries[SECOND_POOL_END].c == 0) {
                     func_00023940(D_80214D30, unit_index);
                 }
-                source_id = g_squad_records[group_id].field_00 & 0x7F;
+                source_id = g_squad_records[group_id].number & 0x7F;
                 written_slot = SECOND_POOL_END++;
                 ENTRY_BYTE(entries[(s8)written_slot], 3) = 0;
             }

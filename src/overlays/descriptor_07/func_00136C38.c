@@ -1,5 +1,5 @@
 #include "common/types.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 #include "game/character_record.h"
 
 #include "game/chapter_card.h"
@@ -14,8 +14,8 @@ typedef struct SquadScreenState {
     void *texture_base;
     void *icon_texture_base;
     void *alternate_texture_base;
-    Func001957D0SourceRecord *first_squad;
-    Func001957D0SourceRecord *second_squad;
+    SquadRecord *first_squad;
+    SquadRecord *second_squad;
     u8 first_formation_flags[15];
     u8 second_formation_flags[15];
     u8 first_vertical_offsets[24];
@@ -166,7 +166,7 @@ void func_00136C38(s32 first_squad_index, s32 second_squad_index)
 {
     FormationPositionOrder position_order;
     SquadScreenState *screen;
-    Func001957D0SourceRecord *squad;
+    SquadRecord *squad;
     u32 squad_variant;
     const FormationOrigin *formation_origin;
     s32 *comparison_slot;
@@ -183,7 +183,7 @@ void func_00136C38(s32 first_squad_index, s32 second_squad_index)
     s32 value_column_x;
     s32 leading_row;
     s32 leader_marker_row;
-    Func001957D0SourceRecord *second_squad;
+    SquadRecord *second_squad;
     s32 base_layer_index;
     s32 base_row;
     s32 base_selected_slot;
@@ -331,7 +331,7 @@ draw_side:
         gTitleCardDisplayListCursor = (CombatDrawCommand *)(side_setup + 1);
         formation_pool_offset = squad == screen->second_squad ? 9 : 0;
         if (squad != 0) {
-            squad_variant = squad->field_01 >> 7;
+            squad_variant = squad->flags >> 7;
         } else {
             squad_variant = 0;
         }
@@ -748,11 +748,11 @@ record_position_order:
             palette_load_opcode = 0xF0000000;
             for (; slot_index < 5 &&
                  (sorted_member_slot = D_801F3998[slot_index]) != 0xFF; ++slot_index) {
-                member_id = squad->field_02[sorted_member_slot];
+                member_id = squad->members[sorted_member_slot];
                 if (member_id == 0) {
                     continue;
                 }
-                position = squad->field_07[sorted_member_slot];
+                position = squad->positions[sorted_member_slot];
                 position_column_group = position / 3;
                 {
                     formation_x = formation_origin->x + 0x2C;
@@ -1129,9 +1129,9 @@ block_181:
                         break;
                     }
                     {
-                        value_member_id = squad->field_02[value_member_slot];
+                        value_member_id = squad->members[value_member_slot];
                         if (value_member_id != 0) {
-                            position = squad->field_07[value_member_slot];
+                            position = squad->positions[value_member_slot];
                             if (value_member_id >= 0x64U) {
                                 if (display_pool_variant != 0) {
                                     display_value = D_8019532C[value_member_id];
@@ -1178,7 +1178,7 @@ block_192:
                     }
                 }
             }
-            if (squad->field_02[0] != 0) {
+            if (squad->members[0] != 0) {
                 s32 leader_layer;
                 s32 leader_projection_work;
                 s32 leader_column_group;
@@ -1187,7 +1187,7 @@ block_192:
                 s32 leader_column_y;
                 s32 leader_column_x;
                 s32 leader_marker_left;
-                position = squad->field_07[0];
+                position = squad->positions[0];
                 leader_column_group = position / 3;
                 leader_layer = position / 9;
                 leader_origin_x = ((FormationOrigin *)formation_origin)->x;

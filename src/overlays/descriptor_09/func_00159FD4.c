@@ -3,7 +3,7 @@
 #include "game/selection_display_rows.h"
 #include "game/texture_load_calls.h"
 #include "game/character_record.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 #include "game/combat_draw_commands.h"
 #include "game/display_list_cursor.h"
 
@@ -761,7 +761,7 @@ select_marker:
         row_draw_x = panel_left_anchor + 0x95;
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         {
-        u8 *record_member_base = g_squad_records[0].field_02;
+        u8 *record_member_base = g_squad_records[0].members;
         display_row_index = 0;
         draw_y = saved_panel_y + 0xE;
         while (display_row_index < (s32)display_row_count) {

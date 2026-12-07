@@ -1,3 +1,4 @@
+#include "game/battle_clash.h"
 #include "game/battle_predicates.h"
 #include "game/battle_record_flag.h"
 #include "game/character_record.h"
@@ -5,18 +6,6 @@
 typedef struct BattleActorStatSnapshot {
     u32 words[10];
 } BattleActorStatSnapshot;
-
-typedef struct BattleSoldierPool {
-    u16 header_00;
-    u16 max_hp;
-    u16 hp[120];
-    u8 status_flags[120];
-} BattleSoldierPool;
-
-extern BattleSoldierPool g_player_soldier_pool;
-extern BattleSoldierPool g_scenario_soldier_pool;
-extern u8 g_battle_side0_source;
-extern u8 g_battle_side1_source;
 
 extern void func_0021D7CC(void *record);
 
@@ -40,9 +29,9 @@ void battle_actor_write_back_record(void *record)
     }
 
     if (battle_actor_is_side_zero(actor) != 0) {
-        squad_source_index = g_battle_side0_source;
+        squad_source_index = g_battle_side0_source.squad_index;
     } else {
-        squad_source_index = g_battle_side1_source;
+        squad_source_index = g_battle_side1_source.squad_index;
     }
     if (squad_source_index < 30) {
         soldier_pool = &g_player_soldier_pool;

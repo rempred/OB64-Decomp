@@ -4,7 +4,7 @@
 #include "game/panel_constructor.h"
 #include "game/class_sprite.h"
 #include "game/character_record.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 
 extern s32 D_801F3658, D_801F3618, D_801ED5B0;
 extern s32 D_801F0B94, D_801F0B98;
@@ -112,7 +112,7 @@ void func_00188CDC(void)
                 Panel **current_slot, **target_slot;
                 Panel *current, *target, *previous_current, *next, *previous;
 
-                position_or_scan_index = g_squad_records[D_8021B573].field_07[target_index];
+                position_or_scan_index = g_squad_records[D_8021B573].positions[target_index];
                 current_slot = &panel_table[D_8021B570];
                 current = *current_slot;
                 target_slot = &panel_table[target_index];
@@ -222,7 +222,7 @@ void func_00188CDC(void)
             sprite_pixels = &sprite_pixel_table[slot];
             sprite_resource = &sprite_resource_table[slot];
 
-            D_8021B484[slot] = g_squad_records[D_8021B573].field_02[slot];
+            D_8021B484[slot] = g_squad_records[D_8021B573].members[slot];
             if (D_8021B484[slot] != 0) {
                 Panel *member_panel;
                 u8 class_id, variant;
@@ -344,7 +344,7 @@ next_slot:
         D_8021B56C = 0;
         D_8021B570 = 0;
         D_801F3618 = squad_word;
-        start_position = g_squad_records[squad_word].field_07[0];
+        start_position = g_squad_records[squad_word].positions[0];
         member_count = D_8021B571;
         D_8021B56D = 0;
         D_8021B56E = 0xF;

@@ -5,7 +5,7 @@
 #include "game/sprite_sequence.h"
 #include "game/sound_channel.h"
 #include "game/cold_boot_loader_options.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 
 extern int __builtin_abs(int);
 
@@ -54,10 +54,9 @@ s8 func_0007dc08(u8, u8);
 void *func_0007dca0(void);
 void func_0007dea8(s16, s16);
 void func_0007e148(void);
-void func_00083970(s32 useSourcePositions, const Func001957D0SourceRecord *record);
+void func_00083970(s32 useSourcePositions, const SquadRecord *record);
 
 extern u16 D_801A70B0[][14];
-extern Func001957D0SourceRecord g_squad_records[];
 extern u16 D_801A69BC[], D_801A69A2[], D_801A7AF4[][12];
 typedef struct {
     u16 value;
@@ -1168,7 +1167,7 @@ s32 func_00079e7c(void)
         readSelectedSquad:
             squadIndex = D_80197AF8->squads[D_80197AF8->field31A].squad;
             selectedRegion = (D_80196A9A[0] & 63) - 1;
-            memberIndex = g_squad_records[squadIndex].field_02[0];
+            memberIndex = g_squad_records[squadIndex].members[0];
             squadMember = &g_player_character_records[memberIndex];
             if (squadMember->record.hp != 0) {
                 goto acceptSquad;

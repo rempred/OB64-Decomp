@@ -1,26 +1,8 @@
 #include "game/unit_record_lookup.h"
 #include "common/types.h"
+#include "game/army_records.h"
+#include "game/map_unit.h"
 
-typedef struct {
-    u32 flags;
-    u8 pad_04[4];
-    float x;
-    float y;
-    float z;
-    float field_14;
-    float angle;
-} StageUnit;
-
-typedef struct {
-    u8 pad_00[2];
-    u8 squads[5];
-    u8 pad_07;
-    u8 formation;
-    u8 pad_09[2];
-} LegionRecord;
-
-extern LegionRecord g_legion_records[];
-extern StageUnit *g_map_unit_ptrs[];
 extern double D_801EE898;
 extern double D_801EE8A0;
 extern double D_801EE8A8;
@@ -29,24 +11,23 @@ extern int func_0012E950(int);
 extern int func_0012E9F4(void *);
 extern float func_00020bf0(float), sinf(float), hypotf(float, float);
 
-static inline float unit_distance_xz(StageUnit *first, StageUnit *second)
+static inline float unit_distance_xz(MapUnit *first, MapUnit *second)
 {
-    return hypotf(first->x - second->x, first->z - second->z);
+    return hypotf(first->pos[0] - second->pos[0], first->pos[2] - second->pos[2]);
 }
 
-int stage_check_active_legion_support(void *record, float *separation)
+int stage_check_active_legion_support(MapUnit *unit, float *separation)
 {
-    StageUnit *unit = record;
     float angle;
     float x;
     float z;
     float offset_z;
-    StageUnit *members[5];
+    MapUnit *members[5];
     int slot;
     int i;
     LegionRecord *legion;
 
-    if (!(unit->flags & 0x40)) {
+    if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         return 0;
     }
     legion = &g_legion_records[func_0012E968(unit)];
@@ -63,7 +44,7 @@ int stage_check_active_legion_support(void *record, float *separation)
     if (members[0]->flags & 0xC000) {
         return 0;
     }
-    if (unit->flags & 0x1000) {
+    if (unit->flags & MAP_UNIT_FLAG_NO_DORMANT) {
         return 0;
     }
     if (!legion->formation) {
@@ -93,11 +74,11 @@ int stage_check_active_legion_support(void *record, float *separation)
 
             angle -= 0.25f - unit->angle;
             angle = (angle + angle) * D_801EE898;
-            x = unit->x + func_00020bf0(angle) * 0.8f;
+            x = unit->pos[0] + func_00020bf0(angle) * 0.8f;
             offset_z = -(sinf(angle) * 0.8f);
-            z = unit->z;
+            z = unit->pos[2];
             z += offset_z;
-            *separation = hypotf(members[0]->x - x, members[0]->z - z) / 0.8f;
+            *separation = hypotf(members[0]->pos[0] - x, members[0]->pos[2] - z) / 0.8f;
         } else {
             int pattern = legion->formation;
 
@@ -113,15 +94,15 @@ int stage_check_active_legion_support(void *record, float *separation)
 
             angle -= 0.25f - unit->angle;
             angle = (angle + angle) * D_801EE8A0;
-            x = unit->x + func_00020bf0(angle) * 0.8f;
+            x = unit->pos[0] + func_00020bf0(angle) * 0.8f;
             offset_z = -(sinf(angle) * 0.8f);
-            z = unit->z;
+            z = unit->pos[2];
             z += offset_z;
-            *separation = hypotf(members[0]->x - x, members[0]->z - z) / 0.8f;
+            *separation = hypotf(members[0]->pos[0] - x, members[0]->pos[2] - z) / 0.8f;
         }
         break;
     case 3:
-        if (members[1]->flags & 0x1000) {
+        if (members[1]->flags & MAP_UNIT_FLAG_NO_DORMANT) {
             return 0;
         }
         if (unit_distance_xz(members[0], members[1]) > 1.04f) {
@@ -145,15 +126,15 @@ int stage_check_active_legion_support(void *record, float *separation)
 
             angle -= 0.25f - unit->angle;
             angle = (angle + angle) * D_801EE8A8;
-            x = unit->x + func_00020bf0(angle) * 0.8f;
+            x = unit->pos[0] + func_00020bf0(angle) * 0.8f;
             offset_z = -(sinf(angle) * 0.8f);
-            z = unit->z;
+            z = unit->pos[2];
             z += offset_z;
-            *separation = hypotf(members[1]->x - x, members[1]->z - z) / 0.8f;
+            *separation = hypotf(members[1]->pos[0] - x, members[1]->pos[2] - z) / 0.8f;
         }
         break;
     case 4:
-        if (members[2]->flags & 0x1000) {
+        if (members[2]->flags & MAP_UNIT_FLAG_NO_DORMANT) {
             return 0;
         }
         if (unit_distance_xz(members[0], members[2]) > 1.04f) {
@@ -177,11 +158,11 @@ int stage_check_active_legion_support(void *record, float *separation)
 
             angle -= 0.25f - unit->angle;
             angle = (angle + angle) * D_801EE8B0;
-            x = unit->x + func_00020bf0(angle) * 0.8f;
+            x = unit->pos[0] + func_00020bf0(angle) * 0.8f;
             offset_z = -(sinf(angle) * 0.8f);
-            z = unit->z;
+            z = unit->pos[2];
             z += offset_z;
-            *separation = hypotf(members[2]->x - x, members[2]->z - z) / 0.8f;
+            *separation = hypotf(members[2]->pos[0] - x, members[2]->pos[2] - z) / 0.8f;
         }
         break;
     }

@@ -1,9 +1,9 @@
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
+#include "common/types.h"
+#include "game/map_unit.h"
+#include "game/unit_record_lookup.h"
+
 extern u8 D_801969BA[];
-s32 func_0012E968(void *u);
+
 typedef struct {
     u8 unk00[0x11];
     u8 cls;
@@ -25,6 +25,7 @@ typedef struct {
     u8 fatigue;
     u8 status;
 } Character;
+
 typedef struct {
     u8 unk0;
     u8 flags;
@@ -35,25 +36,30 @@ typedef struct {
     u8 strategy;
     u8 legion;
 } Squad132;
+
 typedef struct {
     Character c;
     u8 unk34[4];
 } Player132;
+
 extern Squad132 g_squad_records[];
 extern Player132 D_80193BC0_copy[];
 extern Character D_80195560_copy[];
+
 s32 stage_unit_fatigue_below_90(u8 *u) {
+    MapUnit *unit = (MapUnit *)u;
     u8 max = 0;
     s32 i;
     s32 k;
     s32 id;
     u8 *l;
-    if (!((*(u32 *)((u8 *)(u) + (0))) & 0x40)) {
+
+    if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         for (i = 0; i < 5; i++) {
-            id = g_squad_records[u[4]].members[i];
+            id = g_squad_records[unit->squad_index].members[i];
             if (id != 0) {
                 if (id < 100) {
-                    if (u[4] < 30) {
+                    if (unit->squad_index < 30) {
                         if (D_80193BC0_copy[id].c.hp != 0 && max < D_80193BC0_copy[id].c.fatigue) {
                             max = D_80193BC0_copy[id].c.fatigue;
                         }
@@ -66,14 +72,14 @@ s32 stage_unit_fatigue_below_90(u8 *u) {
             }
         }
     } else {
-        l = &D_801969BA[func_0012E968(u) * 11];
+        l = &D_801969BA[func_0012E968(unit) * 11];
         for (k = 0; k < 5; k++) {
             if (l[k] != 0xFF) {
                 for (i = 0; i < 5; i++) {
                     id = g_squad_records[l[k]].members[i];
                     if (id != 0) {
                         if (id < 100) {
-                            if (u[4] < 30) {
+                            if (unit->squad_index < 30) {
                                 if (D_80193BC0_copy[id].c.hp != 0 && max < D_80193BC0_copy[id].c.fatigue) {
                                     max = D_80193BC0_copy[id].c.fatigue;
                                 }

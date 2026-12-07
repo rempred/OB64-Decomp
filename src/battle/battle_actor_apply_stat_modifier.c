@@ -1,3 +1,4 @@
+#include "game/battle_clash.h"
 #include "game/battle_predicates.h"
 #include "game/battle_record_flag.h"
 #include "game/character_record.h"
@@ -9,8 +10,6 @@ enum {
     LUCK_MAX = 100
 };
 
-extern u8 g_battle_side0_source;
-extern u8 g_battle_side1_source;
 /* The leading double in the shared pool is 0.1. */
 extern const double float_00229ef8;
 
@@ -43,9 +42,9 @@ void battle_actor_apply_stat_modifier(BattleRosterRecord *actor, float adjustmen
     s32 source_index;
 
     if (battle_actor_is_side_zero(actor)) {
-        source_index = g_battle_side0_source;
+        source_index = g_battle_side0_source.squad_index;
     } else {
-        source_index = g_battle_side1_source;
+        source_index = g_battle_side1_source.squad_index;
     }
 
     if (source_index < PLAYER_SQUAD_LIMIT) {

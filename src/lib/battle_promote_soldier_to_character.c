@@ -1,8 +1,8 @@
+#include "game/army_records.h"
 #include "game/battle_predicates.h"
 #include "game/battle_record_flag.h"
 #include "game/character_record.h"
 #include "game/record_name_selection.h"
-#include "game/scenario_source_record.h"
 
 typedef struct BattleChildSprite {
     u8 pad_00[4];
@@ -135,7 +135,7 @@ void battle_promote_soldier_to_character(void)
     int gender;
     int record_offset;
     int name_index;
-    Func001957D0SourceRecord *squad;
+    SquadRecord *squad;
     unsigned index;
 
     destination = find_empty_player_character_slot();
@@ -195,11 +195,11 @@ void battle_promote_soldier_to_character(void)
 
         squad = &g_squad_records[g_battle_side0_source];
         for (squad_slot = 0; squad_slot < SQUAD_MEMBER_COUNT; squad_slot++) {
-            if (squad->field_02[squad_slot] == soldier->member_index) {
+            if (squad->members[squad_slot] == soldier->member_index) {
                 break;
             }
         }
-        squad->field_02[squad_slot] = replacement->member_index;
+        squad->members[squad_slot] = replacement->member_index;
         ((u16 *)g_player_soldier_hp_table)[soldier->member_index] = 0;
         PLAYER_SOLDIER_STATE_DIRECT[soldier->member_index] = 0;
         g_player_soldier_hp_table[SOLDIER_RESERVE_OFFSET] +=

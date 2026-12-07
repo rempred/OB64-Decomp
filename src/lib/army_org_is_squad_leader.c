@@ -1,30 +1,31 @@
-#include "common/types.h"
-
-extern u8 *g_army_org_workspace;
+#include "game/army_org.h"
 
 static inline u8 find_squad(u8 character)
 {
-    int index, slot;
-    for (index = 0; index < 30; index++) {
-        u8 *row = g_army_org_workspace + (0x117C + index * 54);
-        if (row[3] != 0xFF) {
-            for (slot = 0; slot < 9; slot++) {
-                if ((row + slot)[4] == character) {
+    int index;
+    int slot;
+
+    for (index = 0; index < ARMY_ORG_PLAYER_SQUAD_LIMIT; index++) {
+        ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[index];
+        if (squad->leader != ARMY_ORG_EMPTY_SLOT) {
+            for (slot = 0; slot < ARMY_ORG_SQUAD_FORMATION_SLOTS; slot++) {
+                if (squad->members[slot] == character) {
                     return index;
                 }
             }
         }
     }
-    return 0xFF;
+    return ARMY_ORG_EMPTY_SLOT;
 }
 
 s32 army_org_is_squad_leader(u8 character)
 {
     int result = 0;
-    if ((g_army_org_workspace + character * 2)[0x1872] & 8) {
-        u8 squad = find_squad(character);
-        u8 *row = g_army_org_workspace + (0x117C + squad * 54);
-        if ((row + row[3])[4] == character) {
+
+    if ((ARMY_ORG_WORKSPACE->members + character)->flags & ARMY_ORG_FLAG_ASSIGNED) {
+        u8 squad_index = find_squad(character);
+        ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[squad_index];
+        if (squad->members[squad->leader] == character) {
             result = 1;
         }
     }

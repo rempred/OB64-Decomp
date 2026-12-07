@@ -1,12 +1,11 @@
-#include "game/scenario_source_record.h"
-extern u8 g_army_squad_order[];
+#include "game/army_records.h"
 
 void func_00042050(u8 selected)
 {
     s32 largest = 0;
     s32 index;
     for (index = 0; index < 30; index++) {
-        if ((g_squad_records[index].field_01 & 1) && index != selected) {
+        if ((g_squad_records[index].flags & 1) && index != selected) {
             s32 value = g_army_squad_order[index];
             if (value < 30) {
                 if (largest < value)

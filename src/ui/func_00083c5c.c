@@ -78,7 +78,7 @@ int func_00043e18(int primary_class_id, int secondary_class_id);
 void func_00083c5c(s32 x, s32 y)
 {
     FormationDisplayState *display;
-    const Func001957D0SourceRecord *source_record;
+    const SquadRecord *source_record;
     s32 index;
     /* The halfword count preserves the compiler scheduling of the cell setup. */
     s16 palette_colors;
@@ -172,10 +172,10 @@ cell_palette:
     alternate = 0;
     COMBAT_DRAW_PAIR(0xD7000000u, 0x80008000u)
     for (index = 0; index < 5; index++) {
-        u32 member_id = source_record->field_02[index];
+        u32 member_id = source_record->members[index];
         u8 tile_index;
         if (member_id != 0) {
-            s32 position = 8 - source_record->field_07[index];
+            s32 position = 8 - source_record->positions[index];
             s32 column_quotient = position / 3;
             s32 column = position - column_quotient * 3;
             s32 member_x = x + 8;

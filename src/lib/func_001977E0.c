@@ -4,7 +4,7 @@
 
 #include "game/panel_constructor.h"
 #include "game/indexed_record_lookup.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 #include "game/stage_map_commands.h"
 
 typedef double f64;
@@ -599,7 +599,7 @@ u8 func_001977E0(void)
                 func_0019B63C((u16)D_80219F00.selected_id, remaining);
                     for (index = 0; index < 10 && (u8)remaining != 0;
                          index++) {
-                        u8 *slot = &g_squad_records[D_801F3658].field_0D[index];
+                        u8 *slot = &g_squad_records[D_801F3658].items[index];
                         if (*slot == 0) {
                             *slot = D_80219F08;
                             remaining--;

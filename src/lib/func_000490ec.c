@@ -1,11 +1,11 @@
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 
 extern void func_00023780(void *destination, int size);
 
 void func_000490ec(void)
 {
     u8 *descriptor;
-    Func001957D0SourceRecord *record;
+    SquadRecord *record;
     u8 unit_index;
     u8 member_index;
     u8 pad_index;
@@ -14,7 +14,7 @@ void func_000490ec(void)
     func_00023780(descriptor, 11);
     for (unit_index = 0; unit_index < 30; unit_index++) {
         for (member_index = 0; member_index < 5; member_index++) {
-            if (g_squad_records[0].field_02[member_index] == 1) {
+            if (g_squad_records[0].members[member_index] == 1) {
                 break;
             }
         }

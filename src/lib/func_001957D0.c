@@ -1,9 +1,8 @@
 #include "common/syncprintf.h"
 #include "game/character_record.h"
 #include "game/character_template.h"
-#include "game/scenario_source_record.h"
+#include "game/army_records.h"
 
-extern u8 g_army_squad_order[];
 extern u16 g_func_001957D0_special_slots[];
 extern u16 g_func_001957D0_normal_slots[];
 extern u16 g_func_001957D0_special_slot_seed;
@@ -13,7 +12,7 @@ extern u8 g_func_001957D0_normal_slot_state[];
 extern const char g_func_001957D0_record_error[];
 extern const char g_func_001957D0_slot_error[];
 extern void func_00023780(void *destination, int size);
-extern u8 func_001957D0_finalize(Func001957D0SourceRecord *record);
+extern u8 func_001957D0_finalize(SquadRecord *record);
 /* Build the scenario source's member list from its packed character template. */
 void func_001957D0(const CharacterTemplate *incoming_source, int source_index)
 {
@@ -39,7 +38,7 @@ void func_001957D0(const CharacterTemplate *incoming_source, int source_index)
     u32 field_10_special_slots;
     u8 third_class_id;
     u16 *slot_cursor;
-    Func001957D0SourceRecord *source_record;
+    SquadRecord *source_record;
     /* The packed-field read form retains KMC register allocation in the slot loops. */
     u32 source_work;
     source_byte = (u8)source_index;
@@ -61,15 +60,15 @@ void func_001957D0(const CharacterTemplate *incoming_source, int source_index)
         } else {
             source_index++;
         }
-        source_record->field_00 = source_index;
+        source_record->number = source_index;
     }
     source = incoming_source;
     if (force_scenario_roster != 0) {
-        source_record->field_01 = 0x81;
+        source_record->flags = 0x81;
     } else {
-        source_record->field_01 = 1;
+        source_record->flags = 1;
     }
-    func_00023780(source_record->field_02, 5);
+    func_00023780(source_record->members, 5);
     uses_scenario_roster = masked_source_index >= 30;
     uses_scenario_roster |= force_scenario_roster;
     /* Class byte +0x12 marks free rows in either character pool. */
@@ -438,5 +437,5 @@ field_10_record_scan_done:
     } else {
         source_record->field_18 = func_001957D0_finalize(source_record);
     }
-    func_00023780(source_record->field_0D, 10);
+    func_00023780(source_record->items, 10);
 }
