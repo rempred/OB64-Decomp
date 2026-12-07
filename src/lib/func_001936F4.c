@@ -143,7 +143,7 @@ void func_001936F4(Panel *panel, s32 page)
                 record = D_801F365B;
                 slot = (D_8021B2E8 >= D_8021B309 ? D_8021B2E8 : D_8021B2E4) - D_8021B309;
             }
-            if (!g_func_001957D0_source_records[record].field_0D[slot]) continue;
+            if (!g_squad_records[record].field_0D[slot]) continue;
             for (trail = 2; trail >= 0; --trail) {
                 frame = D_8021B300[side] - trail;
                 if (frame < 0 || ((frame >= 32 - trail) & (trail != 0))) continue;
@@ -154,7 +154,7 @@ void func_001936F4(Panel *panel, s32 page)
                 COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
                 func_0015239C((u32)D_801F3614);
                 COMBAT_DRAW_PAIR(0xFD500000, (u32)(D_801F3614
-                    + (g_func_001957D0_source_records[record].field_0D[slot] * 256 + 256)));
+                    + (g_squad_records[record].field_0D[slot] * 256 + 256)));
                 COMBAT_DRAW_PAIR(0xF5500000, 0x07000000);
                 COMBAT_DRAW_PAIR(0xE6000000, 0);
                 COMBAT_DRAW_PAIR(0xF3000000, 0x0707F400);

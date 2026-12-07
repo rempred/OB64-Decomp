@@ -4,8 +4,8 @@ typedef signed int s32;
 typedef unsigned int u32;
 extern s32 D_801F0DE0;
 extern s32 D_801F0DE8;
-extern struct RuntimeUnit *D_801F0CB0[];
-extern s32 D_801F367C;
+extern struct RuntimeUnit *g_map_unit_ptrs[];
+extern s32 g_map_unit_active_count;
 extern u8 D_801F365D;
 void D_801D25E4(struct RuntimeUnit *unit);
 void func_001208C0(void) {
@@ -13,8 +13,8 @@ void func_001208C0(void) {
     s32 any;
     i = 0;
     any = 0;
-    for (; i < D_801F367C; i++) {
-        struct RuntimeUnit *u = D_801F0CB0[i];
+    for (; i < g_map_unit_active_count; i++) {
+        struct RuntimeUnit *u = g_map_unit_ptrs[i];
         if (*(u32 *)u & 0x1000) {
             D_801D25E4(u);
             *(u32 *)u |= 0x40000;

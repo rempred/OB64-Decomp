@@ -9,7 +9,7 @@ typedef struct RuntimeUnit {
     u32 flags78;
     s32 partner;
 } RuntimeUnit;
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern u8 D_8021E1E8, D_801F365D;
 extern s32 D_801F3658, D_801F0DE0, D_801F0DE8;
 extern u8 D_801969BA[][11], D_801969B9[][11];
@@ -29,7 +29,7 @@ static __inline__ void unlink_unit(RuntimeUnit *unit, s32 single)
         unit->flags &= ~0x20;
     }
     if (unit->flags78 & 0x10) {
-        D_801F0CB0[unit->partner]->flags78 &= ~0x10;
+        g_map_unit_ptrs[unit->partner]->flags78 &= ~0x10;
     }
     unit->partner = -1;
     unit->flags78 &= ~0x10;
@@ -51,7 +51,7 @@ s32 func_001B0B0C(s32 group)
     s32 i;
     s32 finished = 0;
     if (group < 0) return 0;
-    leader = D_801F0CB0[group];
+    leader = g_map_unit_ptrs[group];
     switch (D_8021E1E8) {
     case 0:
         D_8021E1E8++;
@@ -64,7 +64,7 @@ s32 func_001B0B0C(s32 group)
             for (i = 0; i < 5; i++) {
                 members = D_801969BA[member_row];
                 if (members[i] != 0xFF) {
-                    unit = D_801F0CB0[members[i]];
+                    unit = g_map_unit_ptrs[members[i]];
                     unlink_unit(unit, 0);
                 }
             }
@@ -83,7 +83,7 @@ s32 func_001B0B0C(s32 group)
             members = D_801969BA[row];
             for (i = 0; i < 5; i++) {
                 if (members[i] != 0xFF) {
-                    unit = D_801F0CB0[members[i]];
+                    unit = g_map_unit_ptrs[members[i]];
                     if (func_00147DA0((s32)unit)) finish_unit(unit);
                     else all_ready = 0;
                 }
@@ -106,7 +106,7 @@ s32 func_001B0B0C(s32 group)
             } else {
                 u8 *members = D_801969BA[func_0012E968(unit)];
                 for (i = 0; i < 5; i++) {
-                    if (members[i] != 0xFF) D_801F0CB0[members[i]]->flags &= ~0x20;
+                    if (members[i] != 0xFF) g_map_unit_ptrs[members[i]]->flags &= ~0x20;
                 }
             }
         }

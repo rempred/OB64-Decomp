@@ -26,18 +26,18 @@ typedef struct {
     Character c;
     u8 pad[4];
 } PlayerChar;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 extern PlayerChar D_80193BC0_copy[];
 unsigned char D_8016DEC4(int, int);
 u16 func_000c3f50(u16 k) {
     s32 i;
     s32 n;
-    u8 *g = D_80196AF8 + (0x117C + k * 0x36);
+    u8 *g = g_army_org_workspace + (0x117C + k * 0x36);
     for (i = 0, n = 0; i < 9; i++) {
         u8 m = (g + i)[4];
         if (m != 0xFF) {
             Character *c = &D_80193BC0_copy[m].c;
-            u8 *f = D_80196AF8 + (0x1872 + m * 2);
+            u8 *f = g_army_org_workspace + (0x1872 + m * 2);
             u8 cls = c->cls;
             u8 base = c->baseCls;
             if (m >= 100 || D_8016DEC4(cls, base) == 0) {

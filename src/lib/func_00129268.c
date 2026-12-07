@@ -23,10 +23,10 @@ typedef struct {
     u8 source_index;
 } RuntimeUnit;
 
-extern s32 D_801F367C;
-extern RuntimeUnit *D_801F0CB0[];
-extern DeploymentRow11 D_801969B8[];
-extern SourceRecord25 g_func_001957D0_source_records[];
+extern s32 g_map_unit_active_count;
+extern RuntimeUnit *g_map_unit_ptrs[];
+extern DeploymentRow11 g_legion_records[];
+extern SourceRecord25 g_squad_records[];
 extern u8 D_801971F1[][25];
 extern int func_00129068(u8 *record);
 extern s32 func_00040f88(u8, u8, u8, u8, u8);
@@ -35,8 +35,8 @@ void func_00129268(void)
 {
     s32 row_index;
 
-    for (row_index = 0; row_index < D_801F367C; row_index++) {
-        RuntimeUnit *unit = D_801F0CB0[row_index];
+    for (row_index = 0; row_index < g_map_unit_active_count; row_index++) {
+        RuntimeUnit *unit = g_map_unit_ptrs[row_index];
         if (unit->flags.bits.b4) {
             if (!unit->flags.bits.b0) {
                 unit->flags.bits.b6 = 0;
@@ -48,7 +48,7 @@ void func_00129268(void)
 
     row_index = 0;
     do {
-        DeploymentRow11 *row = &D_801969B8[row_index];
+        DeploymentRow11 *row = &g_legion_records[row_index];
         /* One real counter is reused by the mutually exclusive unit scans.
          * Sharing its scope preserves the pinned compiler's register allocation. */
         s32 unit_index;
@@ -62,7 +62,7 @@ void func_00129268(void)
                 if (member_id == 0xFF) {
                     values[slot] = 0;
                 } else {
-                    values[slot] = func_00129068(g_func_001957D0_source_records[member_id].bytes);
+                    values[slot] = func_00129068(g_squad_records[member_id].bytes);
                 }
             }
             row->bytes[9] = func_00040f88(values[0], values[1], values[2],
@@ -75,8 +75,8 @@ void func_00129268(void)
                     if (member_id == 0xFF) {
                         continue;
                     }
-                    for (unit_index = 0; unit_index < D_801F367C; unit_index++) {
-                        RuntimeUnit *unit = D_801F0CB0[unit_index];
+                    for (unit_index = 0; unit_index < g_map_unit_active_count; unit_index++) {
+                        RuntimeUnit *unit = g_map_unit_ptrs[unit_index];
                         u32 flags = unit->flags.word;
                         if (!(flags & 8) || unit->source_index != member_id) {
                             continue;
@@ -103,8 +103,8 @@ void func_00129268(void)
                     if (member_id == 0xFF) {
                         continue;
                     }
-                    for (unit_index = 0; unit_index < D_801F367C; unit_index++) {
-                        RuntimeUnit *unit = D_801F0CB0[unit_index];
+                    for (unit_index = 0; unit_index < g_map_unit_active_count; unit_index++) {
+                        RuntimeUnit *unit = g_map_unit_ptrs[unit_index];
                         u32 flags = unit->flags.word;
                         if ((flags & 8) || unit->source_index != member_id) {
                             continue;

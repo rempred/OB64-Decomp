@@ -15,7 +15,7 @@ extern u8 ba0c_icache_start[], ba0c_icache_end[];
 extern u8 ba0c_dcache_start[], ba0c_dcache_end[];
 extern u8 ba0c_dma_destination[], ba0c_bss_start[], ba0c_bss_end[];
 extern u8 D_0018F100[], D_00195410[];
-extern ScenarioB040Record *D_801F0CB0[];
+extern ScenarioB040Record *g_map_unit_ptrs[];
 extern u8 D_801969BA[][11];
 extern s32 D_801F3658, D_801F0DE0;
 extern u8 D_801F365D;
@@ -41,11 +41,11 @@ void func_0010BA0C(void)
     }
     selected = D_801F3658;
     D_801F0DE0 = 0x25;
-    record = *(ScenarioB040Record **)((u8 *)D_801F0CB0 + selected * sizeof(*D_801F0CB0));
+    record = *(ScenarioB040Record **)((u8 *)g_map_unit_ptrs + selected * sizeof(*g_map_unit_ptrs));
     if (!(*(u32 *)record & 0x40)) {
         value = record->field_74;
     } else {
-        value = D_801F0CB0[D_801969BA[func_801DA228(record)][0]]->field_74;
+        value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->field_74;
     }
     func_8021AF8C(value);
     D_801F365D |= 1;

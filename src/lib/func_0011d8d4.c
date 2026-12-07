@@ -5,7 +5,7 @@ typedef float f32;
 typedef struct Q7Unit Q7Unit;
 #define FIELD(p, type, offset) (*(type *)((u8 *)(p) + (offset)))
 extern s32 D_801F3658;
-extern Q7Unit *D_801F0CB0[];
+extern Q7Unit *g_map_unit_ptrs[];
 extern u8 D_80214A63;
 extern u8 D_801F365D;
 extern s32 D_801F0DE8, D_801F0DE0, D_801F1074;
@@ -19,7 +19,7 @@ static __inline__ u32 clear_flag(u32 value, u32 flag)
 
 void func_0011D8D4(s32 arg0)
 {
-    Q7Unit *unit = D_801F0CB0[D_801F3658];
+    Q7Unit *unit = g_map_unit_ptrs[D_801F3658];
     u32 previous;
     u32 flags;
     f32 x, y, z;

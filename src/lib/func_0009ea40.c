@@ -4,7 +4,7 @@ typedef signed short s16;
 typedef unsigned short u16;
 typedef signed int s32;
 typedef unsigned int u32;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 typedef struct {
     u8 pad0[4];
     u8 *img;
@@ -119,18 +119,18 @@ void func_0009ea40(s32 unused, WinG87 *w, u8 k) {
         { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xE200001C); _g->second = (0x504240); };
     }
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xFC119623); _g->second = (0xFF2FFFFF); };
-    sl = &((Main87 *)D_80196AF8)->slot[((Main87 *)D_80196AF8)->slotSel];
+    sl = &((Main87 *)g_army_org_workspace)->slot[((Main87 *)g_army_org_workspace)->slotSel];
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xE7000000); _g->second = (0); };
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xED000000); _g->second = (0x4FC3BC); };
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xE7000000); _g->second = (0); };
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xE3001001); _g->second = (0x8000); };
-    func_00087b30(((Res87 *)D_80196AF8)->pal + 0x5A0, ((Res87 *)D_80196AF8)->img + 0x4778, 0x20, 0x1B, 2);
+    func_00087b30(((Res87 *)g_army_org_workspace)->pal + 0x5A0, ((Res87 *)g_army_org_workspace)->img + 0x4778, 0x20, 0x1B, 2);
     func_00087200((void *)x, y, 0x77);
     func_00087200((void *)(x + 0x56), y, 0x78);
-    func_00087b30(((Res87 *)D_80196AF8)->pal + 0x5A0, ((Res87 *)D_80196AF8)->img + 0x4928, 0x10, 0x1B, 0xC);
+    func_00087b30(((Res87 *)g_army_org_workspace)->pal + 0x5A0, ((Res87 *)g_army_org_workspace)->img + 0x4928, 0x10, 0x1B, 0xC);
     func_00087200((void *)(x + 0x1A), y, 0x79);
-    func_00087b30(((Main87 *)D_80196AF8)->p3C, ((Main87 *)D_80196AF8)->p54 + sl->e[((Main87 *)D_80196AF8)->cur78].f * 0x1A0, 0x40, 0xD, 2);
+    func_00087b30(((Main87 *)g_army_org_workspace)->p3C, ((Main87 *)g_army_org_workspace)->p54 + sl->e[((Main87 *)g_army_org_workspace)->cur78].f * 0x1A0, 0x40, 0xD, 2);
     func_00087200((void *)(x + 0x18), y + 6, 0x58);
-    func_00087dec(((Main87 *)D_80196AF8)->p30, ((Main87 *)D_80196AF8)->p50 + (sl->e[((Main87 *)D_80196AF8)->cur78].f << 8), 0x10, 0x10);
+    func_00087dec(((Main87 *)g_army_org_workspace)->p30, ((Main87 *)g_army_org_workspace)->p50 + (sl->e[((Main87 *)g_army_org_workspace)->cur78].f << 8), 0x10, 0x10);
     func_00087200((void *)(x + 5), y + 5, 0x1B);
 }

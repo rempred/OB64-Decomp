@@ -1,6 +1,6 @@
 #include "common/types.h"
 
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 typedef struct {
     u8 prefix[0x10D4];
     u8 legions[10][14];
@@ -8,7 +8,7 @@ typedef struct {
     u8 squads[33][54];
 } Organization;
 
-#define ORGANIZATION ((Organization *)D_80196AF8)
+#define ORGANIZATION ((Organization *)g_army_org_workspace)
 void func_000c43d8(u8 squad);
 s32 func_000bd26c(s32 legion);
 s32 func_000bd318(s32 legion);
@@ -26,7 +26,7 @@ void func_000da964(u16 legion)
         if (squad != 0xFF) {
             ORGANIZATION->squads[squad][2] = legion;
             if (!(ORGANIZATION->squads[squad][1] & 8)) {
-                (*(s32 *)(D_80196AF8 + 0x2C0))--;
+                (*(s32 *)(g_army_org_workspace + 0x2C0))--;
             }
             ORGANIZATION->squads[squad][1] |= 8;
             func_000c43d8(squad);

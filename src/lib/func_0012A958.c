@@ -11,11 +11,11 @@ typedef struct RuntimeUnit RuntimeUnit;
 
 #define FIELD(object, type, offset) (*(type *)((u8 *)(object) + (offset)))
 
-extern u8 D_801971F0[][25];
-extern u8 D_801969B8[][11];
-extern u8 D_80193AC0[];
-extern u16 D_8019532C[], D_80190EBC[];
-extern RuntimeUnit *D_801F0CB0[];
+extern u8 g_squad_records[][25];
+extern u8 g_legion_records[][11];
+extern u8 g_item_inventory[];
+extern u16 D_8019532C[], g_player_soldier_hp_table[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern u32 func_0014F300(s32 source_word);
 extern s32 func_0012E9F4(void *unit);
 extern int func_00129068(u8 *record);
@@ -33,7 +33,7 @@ void func_0012A958(RuntimeUnit *unit)
 
     if ((FIELD(unit, u32, 0) & 0x00020000) != 0)
         FIELD(unit, u32, 0) &= ~0x00020000U;
-    source_record = D_801971F0[FIELD(unit, u8, 4)];
+    source_record = g_squad_records[FIELD(unit, u8, 4)];
     source_record[1] &= ~4;
     for (slot = 0; slot < 5; ++slot) {
         u8 *entry = source_record + slot;
@@ -45,7 +45,7 @@ void func_0012A958(RuntimeUnit *unit)
             if (FIELD(unit, u8, 4) >= 30)
                 D_8019532C[value] = 0;
             else
-                D_80190EBC[value] = 0;
+                g_player_soldier_hp_table[value] = 0;
         } else {
             if (FIELD(unit, u8, 4) >= 30) {
                 u8 *class_row = (u8 *)0x80190000 + value * 52;
@@ -67,7 +67,7 @@ void func_0012A958(RuntimeUnit *unit)
                 /* Keep the copied byte value before the pointer setup, then
                  * the offset before the end: this preserves the retail schedule. */
                 value = item;
-                inventory = D_80193AC0 + 2;
+                inventory = g_item_inventory + 2;
                 offset = 0;
                 end = inventory + 160;
                 do {
@@ -89,16 +89,16 @@ void func_0012A958(RuntimeUnit *unit)
     if ((FIELD(unit, u32, 0) & 0x40) != 0) {
         s32 row_index = func_0012E968(unit);
         s32 selector = func_0012E9F4(unit);
-        u8 *row = D_801969B8[row_index];
+        u8 *row = g_legion_records[row_index];
         if ((FIELD(unit, u32, 0) & 0x80) != 0) {
             row[1] &= ~5;
-            D_801971F0[FIELD(unit, u8, 4)][1] &= ~2;
+            g_squad_records[FIELD(unit, u8, 4)][1] &= ~2;
             for (slot = 0; slot < 5; ++slot) {
                 s32 source = *(u8 *)((u32)row + slot + 2);
                 RuntimeUnit *other;
                 if (source == 0xFF)
                     continue;
-                other = D_801F0CB0[source];
+                other = g_map_unit_ptrs[source];
                 FIELD(other, u32, 0) &= ~0x80U;
                 FIELD(other, u32, 0) &= ~0x40U;
                 FIELD(other, u32, 0) &= ~0x4000U;
@@ -144,10 +144,10 @@ void func_0012A958(RuntimeUnit *unit)
                 if (source == 0xFF)
                     values[slot] = 0;
                 else
-                    values[slot] = func_00129068(D_801971F0[source]);
+                    values[slot] = func_00129068(g_squad_records[source]);
             }
             row[9] = func_00040f88(values[0], values[1], values[2], values[3], values[4]);
-            row[10] = 11 - func_0012E8EC(D_801F0CB0[row[2]]);
+            row[10] = 11 - func_0012E8EC(g_map_unit_ptrs[row[2]]);
         }
     } else {
         FIELD(unit, u8, 0x91) = 0;

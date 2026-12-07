@@ -24,7 +24,7 @@ extern u8 b040_icache_start[], b040_icache_end[];
 extern u8 b040_dcache_start[], b040_dcache_end[];
 extern u8 b040_dma_destination[], b040_bss_start[], b040_bss_end[];
 extern u8 D_00165FC0[], D_00171EA0[];
-extern ScenarioB040Record *D_801F0CB0[];
+extern ScenarioB040Record *g_map_unit_ptrs[];
 extern s32 D_801F3658, D_801F0DE0;
 extern u8 D_801F365D, D_80210219;
 
@@ -46,7 +46,7 @@ void func_0010B040(void)
     if (b040_bss_start != b040_bss_end) {
         func_80093380(b040_bss_start, b040_bss_end - b040_bss_start);
     }
-    record = D_801F0CB0[D_801F3658];
+    record = g_map_unit_ptrs[D_801F3658];
     D_801F0DE0 = 0x2B;
     /* Keep separate nibble writes: the pinned compiler folds the byte store
      * but retains two unused homes, reproducing the retail frame. */

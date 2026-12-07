@@ -16,10 +16,10 @@ typedef struct {
     s8 value;
 } WorkingRecord;
 
-extern u8 *D_801CE8C0;
-extern u8 D_801976DC;
-extern u8 D_801976E8;
-extern SourceRecord g_func_001957D0_source_records[];
+extern u8 *g_battle_command_stream;
+extern u8 g_battle_side0_source;
+extern u8 g_battle_side1_source;
+extern SourceRecord g_squad_records[];
 
 void *battle_roster_lookup_actor(unsigned int index);
 s32 battle_actor_is_side_zero(void *actor);
@@ -36,13 +36,13 @@ void func_00201108(void)
     WorkingRecord *second_record_end;
     s32 actor_index;
 
-    *(SourceRecord *)(D_801CE8C0 + 0x82F) =
-        g_func_001957D0_source_records[D_801976DC];
-    *(SourceRecord *)(D_801CE8C0 + 0x848) =
-        g_func_001957D0_source_records[D_801976E8];
+    *(SourceRecord *)(g_battle_command_stream + 0x82F) =
+        g_squad_records[g_battle_side0_source];
+    *(SourceRecord *)(g_battle_command_stream + 0x848) =
+        g_squad_records[g_battle_side1_source];
 
-    record = D_801CE8C0 + 0x82F;
-    first_record_end = D_801CE8C0 + 0x834;
+    record = g_battle_command_stream + 0x82F;
+    first_record_end = g_battle_command_stream + 0x834;
     first_limit = 8;
     do {
         actor_index = 0;
@@ -70,8 +70,8 @@ void func_00201108(void)
         record = (volatile WorkingRecord *)((s8 *)record + 1);
     } while ((u32)record < (u32)first_record_end);
 
-    record = D_801CE8C0 + 0x848;
-    second_record_end = D_801CE8C0 + 0x84D;
+    record = g_battle_command_stream + 0x848;
+    second_record_end = g_battle_command_stream + 0x84D;
     do {
         actor_index = 0;
         if (record->id != 0) {

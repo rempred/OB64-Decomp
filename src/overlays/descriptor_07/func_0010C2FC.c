@@ -3,15 +3,15 @@
 #include "game/unit_cleanup.h"
 #include "game/unit_record_lookup.h"
 
-extern u8 *D_801F0CB0[];
+extern u8 *g_map_unit_ptrs[];
 extern s32 D_801F3658, D_801F0DE0;
 extern u8 D_800E7AC3, D_801F3680, D_801F3674, D_801F0FE0, D_801F0FE1, D_801F0FDF;
 extern s16 D_801F36D0;
 extern u16 D_801F1042[];
 extern s8 D_801F1039[];
 extern u8 D_801F1052[];
-extern u8 D_801969B8[][11];
-extern s32 func_00132F40(u8 *), func_00132D30(u8 *);
+extern u8 g_legion_records[][11];
+extern s32 func_00132F40(u8 *), stage_unit_has_fatigue_at_least_10(u8 *);
 extern s32 func_0012E950(s32);
 extern void func_0015DF10(u32);
 
@@ -25,7 +25,7 @@ static __inline__ void show_message(s32 id)
 }
 void func_0010C2FC(void)
 {
-    u8 *unit = D_801F0CB0[D_801F3658];
+    u8 *unit = g_map_unit_ptrs[D_801F3658];
     u8 *selector, *map, *members;
     s32 tile;
     s32 i;
@@ -44,17 +44,17 @@ void func_0010C2FC(void)
         show_message(48);
         return;
     }
-    if (!func_00132D30(unit))
+    if (!stage_unit_has_fatigue_at_least_10(unit))
         goto unavailable;
     if (*(u32 *)unit & 0x40) {
-        members = D_801969B8[func_0012E968(unit)];
+        members = g_legion_records[func_0012E968(unit)];
         for (i = 0; i < 5; ++i) {
             s32 member = ((u8 *)((u32)members + (u32)i))[2];
             if (member != 255) {
                 s32 index = func_0012E950(member);
                 if (i == 0)
-                    func_001072B8(D_801F0CB0[index]);
-                *(u32 *)D_801F0CB0[index] |= 0x20000;
+                    func_001072B8(g_map_unit_ptrs[index]);
+                *(u32 *)g_map_unit_ptrs[index] |= 0x20000;
             }
         }
     } else {

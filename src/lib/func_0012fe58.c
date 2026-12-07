@@ -3,11 +3,11 @@
 #include "common/types.h"
 typedef struct Q7Unit Q7Unit;
 #define FIELD(p, type, offset) (*(type *)((u32)(p) + (offset)))
-extern u16 D_80196A2C;
-extern u8 D_80193BC0[], D_80195560[];
-extern u8 D_801971F0[], D_801971F2[], D_801969B8[];
+extern u16 g_stage_clock_hour;
+extern u8 g_player_character_records[], g_scenario_character_records[];
+extern u8 g_squad_records[], D_801971F2[], g_legion_records[];
 extern u8 D_80193BD8[], D_80195578[];
-extern Q7Unit *D_801F0CB0[];
+extern Q7Unit *g_map_unit_ptrs[];
 extern int func_00129068(u8 *);
 extern u8 func_001291B4(u8 *);
 extern void func_801F6C48(Q7Unit *);
@@ -30,7 +30,7 @@ static __inline__ s32 flag_present(Q7Unit *unit)
 {
     u32 source_index = FIELD(unit, u8, 4);
     /* Keep this query independent through the existing base-plus-two view. */
-    s32 value = D_801971F0[source_index * 25 + 2];
+    s32 value = g_squad_records[source_index * 25 + 2];
     s32 result = 0;
     if ((value == 0) | (value >= 100))
         return 0;
@@ -66,7 +66,7 @@ void func_0012FE58(s32 mode)
             new_values[0] = 0x5F;
             old_values[1] = 0x2C;
             new_values[1] = 0x2B;
-        } else if ((u32)(D_80196A2C - 6) < 12) {
+        } else if ((u32)(g_stage_clock_hour - 6) < 12) {
             old_values[0] = 0x60;
             new_values[0] = 0x5F;
             old_values[1] = 0x2B;
@@ -87,7 +87,7 @@ void func_0012FE58(s32 mode)
     entry = 1;
     word_work = (u32)-1;
     for (; entry < 100; ++entry) {
-        character_bytes = D_80193BC0 + entry * 56;
+        character_bytes = g_player_character_records + entry * 56;
         for (side = 0; side < 2; ++side) {
             if (!character_bytes[0x11])
                 continue;
@@ -97,7 +97,7 @@ void func_0012FE58(s32 mode)
             if (side == 0)
                 character_bytes[0x11] = new_values[0];
             index = 0;
-            cursor = D_801971F0;
+            cursor = g_squad_records;
             for (; index < 30; ++index, cursor += 25) {
                 source = cursor;
                 slot = 0;
@@ -112,12 +112,12 @@ void func_0012FE58(s32 mode)
             }
             if (index == 30)
                 continue;
-            unit = D_801F0CB0[index];
+            unit = g_map_unit_ptrs[index];
             source[0x18] = func_00129068(source);
             if (mode < 3)
                 FIELD(unit, u32, 0x70) = source[0x18];
             group_index = 0;
-            { u8 *group_cursor = D_801969B8;
+            { u8 *group_cursor = g_legion_records;
             for (; group_index < 10; ++group_index, group_cursor += 11) {
                 group = group_cursor;
                 slot = 0;
@@ -170,7 +170,7 @@ reset_primary:
                     for (; member_index < 5; ++member_index) {
                         u32 source_index = FIELD(group, u8, member_index + 2);
                         if (source_index != sentinel) {
-                            Q7Unit *member = D_801F0CB0[source_index];
+                            Q7Unit *member = g_map_unit_ptrs[source_index];
                             func_0010746C(member);
                             FIELD(member, u32, 0x24) = 0;
                             FIELD(member, u8, 0x92) = 0;
@@ -218,7 +218,7 @@ after_primary:;
         return;
     /* Apply the corresponding class updates to the 0x34-byte table. */
     for (entry = 1; entry < 100; ++entry) {
-        word_work = (u32)(D_80195560 + entry * 52);
+        word_work = (u32)(g_scenario_character_records + entry * 52);
         for (side = 0; side < 2; ++side) {
             if (!FIELD(word_work, u8, 0x11))
                 continue;
@@ -230,7 +230,7 @@ after_primary:;
             index = 30;
             /* Indexed source form retains the observed base-plus-750 setup. */
             for (; index < 50; ++index) {
-                source = D_801971F0 + index * 25;
+                source = g_squad_records + index * 25;
                 slot = 0;
                 if (source[1]) {
                     for (; slot < 5; ++slot) {
@@ -243,11 +243,11 @@ after_primary:;
             }
             if (index == 50)
                 continue;
-            unit = D_801F0CB0[index];
+            unit = g_map_unit_ptrs[index];
             source[0x18] = func_00129068(source);
             FIELD(unit, u32, 0x70) = source[0x18];
             group_index = 0;
-            { u8 *group_cursor = D_801969B8;
+            { u8 *group_cursor = g_legion_records;
             for (; group_index < 10; ++group_index, group_cursor += 11) {
                 group = group_cursor;
                 slot = 0;

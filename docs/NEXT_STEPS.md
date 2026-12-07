@@ -2,8 +2,12 @@
 
 ## Current queue
 
-Updated December 5, 2026.
+Updated December 7, 2026.
 
+- **Semantic Naming & Idiomatic Cleanup Pass (`tools/verify.js --profile --fresh` PASS in `423.5 s`, independent tooling reviewer `APPROVE`, exact US Rev 0 ROM):**
+  - Added audited standalone `ownerSymbol` support in `tools/lib/active_targets.js` and supporting modules (`logical_functions.js`, `text_contract.js`, `matching/compiler.js`, `matching/diagnostic_context.js`, `matching/target_model.js`, `tools/progress.js`, `tools/ci_non_rom_checks.js`, `tests/active_targets.js`) so matched `func_XXXXXXXX` functions can be cleanly renamed while keeping frozen accepted assembly manifests intact.
+  - Re-matched `character_init_stats_to_level` (`func_0004501C`) into zero-fakematch idiomatic `PURE_C` using 5 real inlined sibling class getters, and cleaned `character_assign_name` (`func_00041c20`) and `character_build_from_class` (`func_0023A3A0`) to use `CharacterRecord`/`CharacterRecord56` and named helpers.
+  - Renamed **137 evidence-backed standalone functions** across character/class/equipment/attack/item/roster/flag/resource helpers, battle damage/targeting/post-battle/persuasion, army/legion organization, stage deployment, and cutscene sound/motion, plus **36 global data symbols** (`g_class_records`, `g_player_character_records`, `g_scenario_character_records`, `g_equipment_table`, `g_attack_table`, `g_battle_action_table`, `g_squad_records`, `g_legion_records`, `g_army_org_workspace`, `g_battle_scene_context`, `g_cutscene_scene_manager`, `g_map_unit_ptrs`, `g_chaos_frame`, `g_event_flags`, etc.) and `lib_strcpy`/`lib_strcmp` resident library bindings.
 - **High-value priority queue (#1–#9) — 84/84 COMPLETE (100% of `config/matching-priorities.json` accepted `PURE_C`) + 227/227 Editor `decomp-interest` targets COMPLETE:**
   - **#7 Legion & Army Organization (`legion-army-organization`, 15/15 `PURE_C`):** Wave 1A (`func_000bbbf0`, `func_000bc0bc`, `func_000c15f0`, `func_000c1d68` [+8 B `tail-admit`], `func_000b8300`, `func_000da514`, `func_000da964`, `func_000b75c8`, `func_000bb8e8`, `func_000be898`, `func_000be964`, `func_000beb18`) + Wave 1B (`func_000bfeec`, `func_000c01dc` [40 B prefix on `.ob64.r1931`], `func_000c2f68`).
   - **#8 Stage-Map Active Legion Gate & Clash Handoff (`legion-stage-deployment`, 5/5 `PURE_C`):** Wave 1B (`func_00118644`, `func_0012AEBC`, `func_0012A1A0`, `func_001186CC`, `func_0012E12C` [`.ob64.r2586`, `sourceObjectPrefix: 20`]).

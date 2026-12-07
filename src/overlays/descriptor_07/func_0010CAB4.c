@@ -7,7 +7,7 @@ typedef struct {
     float direction;
 } Unit;
 
-extern Unit *D_801F0CB0[];
+extern Unit *g_map_unit_ptrs[];
 extern s32 D_801F3658, D_801F1074, D_801F0DE0;
 extern s8 D_801F1039[], D_801F365C;
 extern u8 D_801969BA[][11], D_801969C1[][11];
@@ -24,13 +24,13 @@ extern void func_80093380(void *, s32);
 
 void func_0010CAB4(void)
 {
-    Unit *unit = D_801F0CB0[D_801F3658];
+    Unit *unit = g_map_unit_ptrs[D_801F3658];
     s32 i;
     unit->flags &= ~0x400000;
     if (unit->flags & 0x40) {
         D_801F1074 = D_801F3658;
         D_801F3658 = func_0012E950(D_801969BA[func_0012E968(unit)][0]);
-        unit = D_801F0CB0[D_801F3658];
+        unit = g_map_unit_ptrs[D_801F3658];
         if (D_801969C1[func_0012E968(unit)][0] == 7) {
             D_801F0DE0 = 9;
             D_801F3680 = 10;

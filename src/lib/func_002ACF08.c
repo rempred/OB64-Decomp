@@ -4,7 +4,7 @@ typedef unsigned char u8;
 typedef signed int s32;
 typedef unsigned int u32;
 
-extern u8 D_801976E8;
+extern u8 g_battle_side1_source;
 
 extern void *battle_roster_lookup_actor(unsigned int index);
 extern s32 battle_actor_is_side_one(void *actor);
@@ -59,5 +59,5 @@ void func_002ACF08(s32 commandWord)
         actor_index += 1;
     } while (actor_index < 20);
     func_002ACA3C(30);
-    D_801976E8 = 30;
+    g_battle_side1_source = 30;
 }

@@ -6,7 +6,7 @@ extern u8 D_80214EB8;
 extern s32 D_801F0E04;
 extern s32 D_801F0DE0;
 extern s32 D_801F3658;
-extern u32 *D_801F0CB0[];
+extern u32 *g_map_unit_ptrs[];
 extern u8 D_801F365D;
 s32 func_0012E968(void *);
 extern u8 D_80214EB9;
@@ -20,7 +20,7 @@ void func_00120308(void) {
         D_801F3658 = D_801F0E00;
         D_801F365D &= 0xFE;
     } else if (!(c & 0x80)) {
-        u32 *u = D_801F0CB0[D_801F0E00];
+        u32 *u = g_map_unit_ptrs[D_801F0E00];
         s32 *p;
         s32 k;
         D_801969C0[func_0012E968(u) * 11] = D_80214EB8 + 1;

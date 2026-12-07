@@ -80,11 +80,11 @@ extern u8 overlay_c_dma_rom_start[];
 extern u8 overlay_c_dma_rom_end[];
 extern u8 overlay_c_dma_text_start[];
 extern void *scenario_state_slot;
-extern void *D_801F0CB0[];
+extern void *g_map_unit_ptrs[];
 extern u8 D_800EB0DC[];
 extern u8 D_8018F481;
 extern void *volatile D_8018F58C;
-extern u8 D_80190F80[];
+extern u8 g_player_soldier_pool[];
 extern u32 D_80196A6C;
 extern f32 D_801F0D80;
 extern u8 D_801F0DE0[];
@@ -156,10 +156,10 @@ block_2:
     if (func_0005c110(0) == 0) {
         goto block_30;
     }
-    if (((*(s32 *)D_801F0CB0[30]) & 0x11) != 0x10) {
+    if (((*(s32 *)g_map_unit_ptrs[30]) & 0x11) != 0x10) {
         goto block_30;
     }
-    s0_value = (u32)&D_801F0CB0[30];
+    s0_value = (u32)&g_map_unit_ptrs[30];
     temp_a0_43 = *(void **)s0_value;
     (*(s8 *)((s8 *)(temp_a0_43) + (0xBA))) = 1;
     func_00121DA8(temp_a0_43);
@@ -184,7 +184,7 @@ block_8:
         u8 *member = (u8 *)*(s32 *)0x801952C4 + var_s1_236;
         s32 member_id = *member;
         if (member_id >= 0) {
-            func_001072B8(D_801F0CB0[member_id]);
+            func_001072B8(g_map_unit_ptrs[member_id]);
             func_00127154(0x1E, member_id, 0);
         }
     }
@@ -538,7 +538,7 @@ block_119:
     if (*(u8 *)0x8018F481 == 0x36) {
         goto block_124;
     }
-    reward_pair = D_80190F80;
+    reward_pair = g_player_soldier_pool;
     temp_a1_716 = reward_pair[0];
     temp_a0_718 = *(u8 *)0x8021C748;
     /* Keep the byte view in this comparison and the integer view below.
@@ -548,15 +548,15 @@ block_119:
     }
     {
         s32 b1;
-        b1 = D_80190F80[1];
+        b1 = g_player_soldier_pool[1];
         b1 += (s32)var_a3_248 - temp_a1_716;
         reward_pair[0] = 0xC8;
-        D_80190F80[1] = b1;
+        g_player_soldier_pool[1] = b1;
     }
     goto block_124;
 block_122:
     reward_pair[0] = temp_a1_716 + temp_a0_718;
-    D_80190F80[1] += temp_a0_718;
+    g_player_soldier_pool[1] += temp_a0_718;
 /* Fresh scalar roles retain the flags-read/word-read order found in retail. */
 block_124: {
     u8 flags;

@@ -5,9 +5,9 @@ typedef unsigned int u32;
 typedef signed int s32;
 typedef float f32;
 
-extern u8 D_801969B8[], D_801971F0[], D_8018F481[], D_80197AE6[];
-extern u16 D_801951CC[][18], D_801951F0;
-extern u32 *D_801F0CB0[];
+extern u8 g_legion_records[], g_squad_records[], D_8018F481[], D_80197AE6[];
+extern u16 g_stage_site_records[][18], D_801951F0;
+extern u32 *g_map_unit_ptrs[];
 extern s32 func_801DD244(void);
 extern void func_80093380(void *, s32);
 extern void func_8016FE78(s32, s32);
@@ -38,7 +38,7 @@ void func_001307D4(void)
         u32 clearMask0;
         u32 clearMask1;
         recordIndex = 0;
-        cursor0 = D_801969B8 + 1;
+        cursor0 = g_legion_records + 1;
         do {
             if (!(*cursor0 & 0x80)) {
                 *cursor0 &= 0xFE;
@@ -46,9 +46,9 @@ void func_001307D4(void)
             recordIndex++;
             cursor0 += 0xB;
         } while (recordIndex < 10);
-        func_80093380(D_801969B8, 0x6E);
+        func_80093380(g_legion_records, 0x6E);
         recordIndex = 0;
-        cursor1 = D_801971F0 + 1;
+        cursor1 = g_squad_records + 1;
         do {
             if ((*cursor1 & 1) && (*cursor1 & 2)) {
                 *cursor1 &= 0xFD;
@@ -60,7 +60,7 @@ void func_001307D4(void)
         /* Explicit masks preserve their setup before the table address. */
         clearMask0 = ~0x40U;
         clearMask1 = ~0x80U;
-        units = D_801F0CB0;
+        units = g_map_unit_ptrs;
         do {
             u32 flags;
             /* Share the later call argument's real pointer lifetime. */
@@ -118,7 +118,7 @@ void func_001307D4(void)
             }
             func_0012EA80_row(selector, position0);
             if (selector != -1) {
-                D_801951CC[selector][0] = (D_801951CC[selector][0] & 0xFFFB) | 2;
+                g_stage_site_records[selector][0] = (g_stage_site_records[selector][0] & 0xFFFB) | 2;
             }
         } else {
             func_0012EA80_row(-1, position0);
@@ -127,9 +127,9 @@ void func_001307D4(void)
         func_0012EA80_row(-1, position0);
     }
 
-    firstUnit = D_801F0CB0[0];
+    firstUnit = g_map_unit_ptrs[0];
     recordIndex = 0;
-    cursor = D_801969B8;
+    cursor = g_legion_records;
     do {
         record = cursor;
         if (record[1] == 0) {
@@ -151,7 +151,7 @@ void func_001307D4(void)
             if (index == 0xFF) {
                 continue;
             }
-            selectedUnit = D_801F0CB0[index];
+            selectedUnit = g_map_unit_ptrs[index];
             func_801CC480(selectedUnit,
                 position0[0], position0[1], position0[2], i == 0);
         }
@@ -167,7 +167,7 @@ void func_001307D4(void)
     }
     if (isStage1) {
         if (special) {
-            unit = D_801F0CB0[1];
+            unit = g_map_unit_ptrs[1];
             func_0012EA80_row(1, position1);
             func_801CC480(unit, position1[0], position1[1], position1[2], 1);
             D_801951F0 = (D_801951F0 & 0xFFFB) | 2;
@@ -181,7 +181,7 @@ void func_001307D4(void)
     }
     if (isStage2) {
         if (stage2 == 0x40) {
-            unit = D_801F0CB0[7];
+            unit = g_map_unit_ptrs[7];
             func_0012EA80_row(1, position2);
             func_801CC480(unit, position2[0], position2[1], position2[2], 1);
             D_801951F0 = (D_801951F0 & 0xFFFB) | 2;

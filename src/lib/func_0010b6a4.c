@@ -16,7 +16,7 @@ extern u8 b6a4_icache_start[], b6a4_icache_end[];
 extern u8 b6a4_dcache_start[], b6a4_dcache_end[];
 extern u8 b6a4_dma_destination[], b6a4_bss_start[], b6a4_bss_end[];
 extern u8 D_00188B60[], D_0018F100[];
-extern ScenarioB040Record *D_801F0CB0[];
+extern ScenarioB040Record *g_map_unit_ptrs[];
 extern u8 D_801969BA[][11];
 extern s32 D_801F3658, D_801F0DE0;
 extern u8 D_801F365D;
@@ -47,14 +47,14 @@ void func_0010B6A4(void)
     }
     selected = D_801F3658;
     D_801F0DE0 = 0x27;
-    record = *(ScenarioB040Record **)((u8 *)D_801F0CB0 + selected * sizeof(*D_801F0CB0));
+    record = *(ScenarioB040Record **)((u8 *)g_map_unit_ptrs + selected * sizeof(*g_map_unit_ptrs));
     if (!(*(u32 *)record & 0x40)) {
         value = record->field_74;
     } else {
-        value = D_801F0CB0[D_801969BA[func_801DA228(record)][0]]->field_74;
+        value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->field_74;
     }
     for (i = 0, count = 0; i < 30; i++) {
-        other = D_801F0CB0[i];
+        other = g_map_unit_ptrs[i];
         if (record->field_04 != i) {
             flags = *(u32 *)other;
             if (flags & 1) {
@@ -68,7 +68,7 @@ void func_0010B6A4(void)
     }
     list = func_80070F30((count + 1) * sizeof(*list));
     for (i = 0, count = 0; i < 30; i++) {
-        other = D_801F0CB0[i];
+        other = g_map_unit_ptrs[i];
         if (record->field_04 != i) {
             flags = *(u32 *)other;
             if (flags & 1) {

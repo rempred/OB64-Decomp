@@ -13,8 +13,8 @@ typedef struct {
     u8 remaining[4];
 } LegionRecord;
 
-extern UnitRecord D_801971F0[];
-extern LegionRecord D_801969B8[];
+extern UnitRecord g_squad_records[];
+extern LegionRecord g_legion_records[];
 
 void func_00048510(u8 character_index)
 {
@@ -22,15 +22,15 @@ void func_00048510(u8 character_index)
     s16 selected_unit = 0;
     for (unit_index = 0; unit_index < 30; ++unit_index) {
         for (slot = 0; slot < 5; ++slot) {
-            if (D_801971F0[unit_index].members[slot] == character_index) {
-                D_801971F0[unit_index].flags &= ~4;
+            if (g_squad_records[unit_index].members[slot] == character_index) {
+                g_squad_records[unit_index].flags &= ~4;
                 if (slot != 0) {
-                    D_801971F0[unit_index].members[slot] = 0;
-                    D_801971F0[unit_index].positions[slot] = 0;
+                    g_squad_records[unit_index].members[slot] = 0;
+                    g_squad_records[unit_index].positions[slot] = 0;
                     return;
                 }
-                D_801971F0[unit_index].flags &= ~1;
-                if (D_801971F0[unit_index].flags & 2) {
+                g_squad_records[unit_index].flags &= ~1;
+                if (g_squad_records[unit_index].flags & 2) {
                     selected_unit = unit_index;
                     break;
                 }
@@ -40,16 +40,16 @@ void func_00048510(u8 character_index)
     }
     for (unit_index = 0; unit_index < 6; ++unit_index) {
         for (slot = 0; slot < 5; ++slot) {
-            if (D_801969B8[unit_index].units[slot] == selected_unit) {
-                D_801969B8[unit_index].flags &= ~4;
+            if (g_legion_records[unit_index].units[slot] == selected_unit) {
+                g_legion_records[unit_index].flags &= ~4;
                 if (slot == 0) {
-                    D_801969B8[unit_index].flags &= ~1;
+                    g_legion_records[unit_index].flags &= ~1;
                     return;
                 }
                 for (; slot < 4; ++slot) {
-                    D_801969B8[unit_index].units[slot] = D_801969B8[unit_index].units[slot + 1];
+                    g_legion_records[unit_index].units[slot] = g_legion_records[unit_index].units[slot + 1];
                 }
-                D_801969B8[unit_index].units[slot] = 0xFF;
+                g_legion_records[unit_index].units[slot] = 0xFF;
                 break;
             }
         }

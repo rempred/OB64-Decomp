@@ -2,7 +2,7 @@
 
 #include "game/battle_roster_record.h"
 
-extern unsigned char D_80195560[];
+extern unsigned char g_scenario_character_records[];
 extern void func_80093380(void *, u32);
 
 static __inline__ int kind1(BattleRosterRecord *actor)
@@ -15,7 +15,7 @@ static __inline__ int kind1(BattleRosterRecord *actor)
 void battle_roster_init_actor_from_scenario_member(BattleRosterRecord *actor, int member_index)
 {
     /* The resident table and its 0x34-byte stride keep these halfword fields aligned. */
-    unsigned char *scenario_character_bytes = D_80195560 + (u32)member_index * 0x34u;
+    unsigned char *scenario_character_bytes = g_scenario_character_records + (u32)member_index * 0x34u;
     u32 secondary_class_id;
     func_80093380(actor, 0xF8);
     actor->primary_class_id.word = scenario_character_bytes[0x11];

@@ -7,7 +7,7 @@ extern s32 D_801F0DE0, D_801F0DE8;
 extern volatile s32 D_801F0E00;
 extern s32 D_801F3658;
 extern void *D_8018F58C;
-extern float *D_801F0CB0[];
+extern float *g_map_unit_ptrs[];
 extern s32 func_0012E950(s32);
 
 void func_00120408(void)
@@ -33,7 +33,7 @@ void func_00120408(void)
         select_unit:
             index = func_0012E950(index);
             D_801F0E00 = index;
-            unit = D_801F0CB0[index];
+            unit = g_map_unit_ptrs[index];
             D_801F3658 = index;
             func_0010D484(unit[2], unit[3], unit[4], D_8018F58C, 0x17);
             break;

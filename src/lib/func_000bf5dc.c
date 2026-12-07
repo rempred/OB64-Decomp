@@ -2,7 +2,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
 typedef unsigned int u32;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 extern s32 D_80196A6C;
 extern u8 D_801EF2CC[];
 extern u8 D_80196A76[];
@@ -26,16 +26,16 @@ void func_000bf5dc(void) {
     while ((e = *p++) != 0xFFFF) {
         if ((e & 0x8000) && (D_80196A76[i / 8] & D_801EF370[i % 8])) {
             u8 id = i;
-            ((Shop87 *)D_80196AF8)->list[n] = id;
+            ((Shop87 *)g_army_org_workspace)->list[n] = id;
             if ((u32)D_80196A6C < (u32)func_000bf940(id) || (u8)func_000bf88c(id) != 0) {
-                ((Shop87 *)D_80196AF8)->list[n] |= 0x80;
+                ((Shop87 *)g_army_org_workspace)->list[n] |= 0x80;
             }
             n++;
         }
         i++;
     }
-    ((Shop87 *)D_80196AF8)->list[n] = 0;
-    (*(u16 *)((u8 *)(D_80196AF8) + (0x1BFC))) = n - 0x10;
+    ((Shop87 *)g_army_org_workspace)->list[n] = 0;
+    (*(u16 *)((u8 *)(g_army_org_workspace) + (0x1BFC))) = n - 0x10;
 }
 s32 func_000bf88c(u8 x);
 s32 func_000bf940(u8 x);

@@ -28,10 +28,10 @@ typedef struct {
     AnimSlot slots[10];
     u16 count;
 } AnimState;
-extern AnimState *D_80196AF8;
+extern AnimState *g_army_org_workspace;
 void func_000b92ac(s16 i);
 void func_000b92ac(s16 i) {
-    AnimSlot *e = &D_80196AF8->slots[i];
+    AnimSlot *e = &g_army_org_workspace->slots[i];
     if (e->cur[0] == e->start[0] && e->cur[1] == e->start[1] && e->cur[2] == e->start[2] && e->cur[3] == e->start[3]) {
         s32 d0;
         s32 d1;

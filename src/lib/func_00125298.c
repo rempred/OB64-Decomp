@@ -5,7 +5,7 @@ typedef float f32;
 typedef struct RuntimeUnit RuntimeUnit;
 typedef struct MovementAux MovementAux;
 #define FIELD(object, type, offset) (*(type *)((u8 *)(object) + (offset)))
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 /* Two adjacent signed dimension words; no grid capacity is inferred. */
 extern s32 D_801F0DA8[2];
 extern f32 D_801F3A38;
@@ -37,7 +37,7 @@ s32 func_00125298(RuntimeUnit *unit)
         if (index == -1)
             return 1;
         if (index != FIELD(unit, s32, 0x80)) {
-            other = D_801F0CB0[index];
+            other = g_map_unit_ptrs[index];
             if ((FIELD(other, u32, 0x00) & 0x31) == 0x31) {
                 if (func_0002CB80(FIELD(unit, f32, 0x08) - FIELD(other, f32, 0x08),
                            FIELD(unit, f32, 0x10) - FIELD(other, f32, 0x10)) <= D_801F3A38 * 3.0f) {

@@ -1,9 +1,9 @@
 typedef unsigned char u8;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 extern u8 D_80193BD1[][0x38];
 u8 func_000bea90(u8 l);
 u8 func_000bea90(u8 l) {
-    u8 *b = D_80196AF8;
+    u8 *b = g_army_org_workspace;
     u8 *g = b + l * 0x36;
     u8 id = (g + g[0x117F])[0x1180];
     u8 r = 0;

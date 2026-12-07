@@ -24,7 +24,7 @@ typedef struct {
     u8 b12;
     u8 rest[0x25];
 } Unit18F;
-extern Squad18F g_func_001957D0_source_records[];
+extern Squad18F g_squad_records[];
 extern Unit18F D_80193BC0_copy[];
 extern s32 D_801F3658;
 extern s32 D_801ED5B0;
@@ -41,9 +41,9 @@ void func_0018F27C(void) {
     bzero(D_8021B290, 9);
     bzero(D_8021B299, 9);
     for (i = 0; i < 5; i++) {
-        m = g_func_001957D0_source_records[D_801F3658].members[i];
+        m = g_squad_records[D_801F3658].members[i];
         if (m != 0) {
-            p = g_func_001957D0_source_records[D_801F3658].pos[i];
+            p = g_squad_records[D_801F3658].pos[i];
             D_8021B290[p] = m;
             if (m >= 100) {
                 D_8021B299[p] = 1;
@@ -52,7 +52,7 @@ void func_0018F27C(void) {
             }
         }
     }
-    D_801ED5B0 = g_func_001957D0_source_records[D_801F3658].pos[0];
+    D_801ED5B0 = g_squad_records[D_801F3658].pos[0];
     D_8021B2A8 = -1;
     D_8021B2AC = -1;
     D_8021B2B4 = -1;

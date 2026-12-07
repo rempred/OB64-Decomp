@@ -30,9 +30,9 @@ typedef struct {
     u8 unk1124[0x5C];
     u8 rows[1][0x36];
 } Menu87;
-extern Menu87 *D_80196AF8;
+extern Menu87 *g_army_org_workspace;
 void func_000ae384(void) {
-    Menu87 *m = D_80196AF8;
+    Menu87 *m = g_army_org_workspace;
     m->sp--;
     m->cur.v[0] = m->stack[m->sp].v[0];
     m->cur.v[1] = m->stack[m->sp].v[1];

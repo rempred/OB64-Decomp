@@ -59,7 +59,7 @@ typedef struct {
     u8 fatigue;
     u8 status;
 } Character;
-extern ClassData g_func_0019554C_class_records[];
+extern ClassData g_class_records[];
 typedef struct {
     u8 unk0;
     u8 flags;
@@ -99,7 +99,7 @@ typedef struct {
     u8 unkAC[0xE];
     u8 unkBA;
 } MapUnit;
-extern SquadRec g_func_001957D0_source_records[];
+extern SquadRec g_squad_records[];
 extern PlayerChar D_80193BC0_copy[];
 extern Character D_80195560_copy[];
 s32 func_001314D0(void *u, u16 id) {
@@ -114,7 +114,7 @@ s32 func_001314D0(void *u, u16 id) {
     }
     sq = ((u8 *)u)[4];
     player = sq < 30;
-    m = g_func_001957D0_source_records[sq].members;
+    m = g_squad_records[sq].members;
     end = m + 5;
     do {
         s32 k = *m;
@@ -131,10 +131,10 @@ s32 func_001314D0(void *u, u16 id) {
         if (c->items[0] == id || c->items[1] == id || c->items[2] == id || c->items[3] == id) {
             goto found;
         }
-        if (g_func_0019554C_class_records[c->cls].baseClass != 0) {
-            cls = &g_func_0019554C_class_records[c->baseCls];
+        if (g_class_records[c->cls].baseClass != 0) {
+            cls = &g_class_records[c->baseCls];
         } else {
-            cls = &g_func_0019554C_class_records[c->cls];
+            cls = &g_class_records[c->cls];
         }
         if (cls->defaultItems[0] == id || cls->defaultItems[1] == id || cls->defaultItems[2] == id ||
             cls->defaultItems[3] == id) {

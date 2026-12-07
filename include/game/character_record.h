@@ -87,17 +87,15 @@ typedef char CharacterRecord_size[(sizeof(CharacterRecord) == 0x34) ? 1 : -1];
 typedef char CharacterRecord56_size[(sizeof(CharacterRecord56) == 0x38) ? 1 : -1];
 typedef char CharacterClassRecord_size[(sizeof(CharacterClassRecord) == 0x48) ? 1 : -1];
 
-extern CharacterRecord D_80195560[];
-extern CharacterRecord56 D_80193BC0[];
-extern CharacterRecord g_func_0019554C_records_52[];
-extern CharacterRecord56 g_func_0019554C_records_56[];
-extern CharacterClassRecord g_func_0019554C_class_records[];
+extern CharacterRecord g_scenario_character_records[];
+extern CharacterRecord56 g_player_character_records[];
+extern CharacterClassRecord g_class_records[];
 
-void func_0004501C(CharacterRecord *character, int target_level);
+void character_init_stats_to_level(CharacterRecord *character, int target_level);
 void func_8016F11C(CharacterRecord *character, int target_level);
 void character_apply_level_up(CharacterRecord *character);
 void func_00195410(u16 equipment_id, CharacterRecord *character);
-void func_0023A3A0(CharacterRecord *character, u32 class_id, s32 target_level,
-                   u32 first_equipment_override, u32 second_equipment_override);
+void character_build_from_class(CharacterRecord *character, u32 class_id, s32 target_level,
+                                u32 first_equipment_override, u32 second_equipment_override);
 
 #endif

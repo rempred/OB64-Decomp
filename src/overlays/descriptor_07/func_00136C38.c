@@ -60,14 +60,14 @@ extern u8 D_801F3A48;
 extern s32 D_8021B508;
 extern u8 D_8021B4F0[], D_8021B330[];
 extern u8 D_80191010[], D_80195480[];
-extern u16 D_80190EBC[], D_8019532C[], D_801953F2;
+extern u16 g_player_soldier_hp_table[], D_8019532C[], D_801953F2;
 /* Same flag layout as the accepted character display table. */
 typedef struct DisplayUnit {
     u32 flags;
     u8 field_04[0x6C];
     s32 field_70;
 } DisplayUnit;
-extern DisplayUnit *D_801F0CB0[];
+extern DisplayUnit *g_map_unit_ptrs[];
 extern void *D_801F0BCC;
 extern void func_00023780(void *destination, u32 bytes);
 #include "game/member_sprite_count.h"
@@ -833,15 +833,15 @@ record_position_order:
                     {
                         s32 member_palette_bit;
                         if (*squad_index >= 0x1E) {
-                            primary_class_id = D_80195560[member_id].primary_class_id;
-                            secondary_class_id = D_80195560[member_id].secondary_class_id;
-                            current_hp = D_80195560[member_id].hp;
-                            member_palette_bit = D_80195560[member_id].status_flags & 4;
+                            primary_class_id = g_scenario_character_records[member_id].primary_class_id;
+                            secondary_class_id = g_scenario_character_records[member_id].secondary_class_id;
+                            current_hp = g_scenario_character_records[member_id].hp;
+                            member_palette_bit = g_scenario_character_records[member_id].status_flags & 4;
                         } else {
-                            primary_class_id = D_80193BC0[member_id].record.primary_class_id;
-                            secondary_class_id = D_80193BC0[member_id].record.secondary_class_id;
-                            current_hp = D_80193BC0[member_id].record.hp;
-                            member_palette_bit = D_80193BC0[member_id].record.status_flags & 4;
+                            primary_class_id = g_player_character_records[member_id].record.primary_class_id;
+                            secondary_class_id = g_player_character_records[member_id].record.secondary_class_id;
+                            current_hp = g_player_character_records[member_id].record.hp;
+                            member_palette_bit = g_player_character_records[member_id].record.status_flags & 4;
                         }
                         do {
                             status_flags = member_palette_bit & 0xFF;
@@ -870,7 +870,7 @@ record_position_order:
                             primary_class_id = 0x72;
                             sprite_class = func_00043e18(0x72, 0x72);
                         }
-                        primary_class_id = g_func_0019554C_class_records[primary_class_id & 0xFF].related_class_id
+                        primary_class_id = g_class_records[primary_class_id & 0xFF].related_class_id
                             == secondary_class_id ? primary_class_id : secondary_class_id;
                         if (current_hp == 0) {
                             unit_atlas_address = (const u8 *)D_801ED5B8;
@@ -1050,7 +1050,7 @@ block_152:
                 display_squad_index = *squad_index;
                 display_pool_flag = 0;
                 if (display_squad_index >= 0x1E) {
-                    squad_flags = D_801F0CB0[display_squad_index]->flags;
+                    squad_flags = g_map_unit_ptrs[display_squad_index]->flags;
                     if (squad_flags & 0x01000008) {
                         if (squad_flags & 8) {
                             display_pool_flag = 1;
@@ -1120,7 +1120,7 @@ block_181:
                     value_overlay_commands[13].second = value_tile_size;
                     value_origin_x = value_origin->x + 0x2C;
                     formation_y = value_origin->y + 0xC;
-                    small_pool_values = D_80190EBC;
+                    small_pool_values = g_player_soldier_hp_table;
                     }
                     for (; slot_index < 5; ++slot_index) {
                     value_member_slot = D_801F3998[slot_index];
@@ -1146,11 +1146,11 @@ block_181:
                                 goto block_192;
                             }
                             if (display_pool_variant != 0) {
-                                display_value = D_80195560[value_member_id].hp;
-                                display_limit = D_80195560[value_member_id].max_hp;
+                                display_value = g_scenario_character_records[value_member_id].hp;
+                                display_limit = g_scenario_character_records[value_member_id].max_hp;
                             } else {
-                                display_value = D_80193BC0[value_member_id].record.hp;
-                                display_limit = D_80193BC0[value_member_id].record.max_hp;
+                                display_value = g_player_character_records[value_member_id].record.hp;
+                                display_limit = g_player_character_records[value_member_id].record.max_hp;
                             }
 block_192:
                             {
@@ -1241,7 +1241,7 @@ block_192:
                 leader_column_x = leader_marker_column * 0x13 - 0x2C;
                 leader_marker_x = (leader_origin_x - leader_column_x) + (leader_marker_row * 0xA) + leader_marker_layer_offset;
                 leader_marker_left = leader_marker_x + 0xC;
-                if (D_801F0CB0[*squad_index]->flags & 0x80) {
+                if (g_map_unit_ptrs[*squad_index]->flags & 0x80) {
                     func_001356A0(leader_marker_left, marker_top,
                                   leader_marker_x + 0x16, leader_marker_y - 0xD, 8, 0);
                 } else {

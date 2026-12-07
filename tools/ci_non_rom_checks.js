@@ -79,10 +79,20 @@ function checkConfigJsonAndSorting() {
   assert.ok(targetsDoc && Array.isArray(targetsDoc.targets) && targetsDoc.targets.length > 0,
     'config/matching-c-targets.json: missing targets array');
   const seenSymbols = new Set();
+  const seenOwnerSymbols = new Set();
   for (const entry of targetsDoc.targets) {
     assert.ok(typeof entry.symbol === 'string' && entry.symbol.length > 0, 'matching-c-targets: empty symbol');
-    assert.ok(!seenSymbols.has(entry.symbol), `matching-c-targets: duplicate symbol ${entry.symbol}`);
-    seenSymbols.add(entry.symbol);
+    const symKey = entry.symbol.toLowerCase();
+    assert.ok(!seenSymbols.has(symKey) && !seenOwnerSymbols.has(symKey), `matching-c-targets: duplicate symbol ${entry.symbol}`);
+    seenSymbols.add(symKey);
+    if (Object.prototype.hasOwnProperty.call(entry, 'ownerSymbol')) {
+      assert.ok(!entry.compilationGroup, `matching-c-targets: ownerSymbol unsupported on compilationGroup ${entry.symbol}`);
+      assert.ok(typeof entry.ownerSymbol === 'string' && entry.ownerSymbol.length > 0, `matching-c-targets: invalid ownerSymbol for ${entry.symbol}`);
+      const ownerKey = entry.ownerSymbol.toLowerCase();
+      assert.ok(ownerKey !== symKey, `matching-c-targets: redundant ownerSymbol for ${entry.symbol}`);
+      assert.ok(!seenSymbols.has(ownerKey) && !seenOwnerSymbols.has(ownerKey), `matching-c-targets: duplicate or colliding ownerSymbol ${entry.ownerSymbol}`);
+      seenOwnerSymbols.add(ownerKey);
+    }
 
     if (entry.compilationGroup) {
       assert.ok(seenGroups.has(entry.compilationGroup),
@@ -95,7 +105,7 @@ function checkConfigJsonAndSorting() {
 
   for (const group of groupsDoc.groups) {
     for (const member of group.members) {
-      assert.ok(seenSymbols.has(member.symbol),
+      assert.ok(seenSymbols.has(member.symbol.toLowerCase()),
         `matching-c-compilation-groups: member ${member.symbol} (${group.id}) missing from matching-c-targets.json`);
     }
   }

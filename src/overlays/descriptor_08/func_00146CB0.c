@@ -8,7 +8,7 @@ typedef struct {
     u8 unk04[0x6C];
     s32 unk70;
 } MapUnit;
-extern MapUnit *D_801F0CB0[];
+extern MapUnit *g_map_unit_ptrs[];
 void func_00145D9C(s32 v);
 s32 func_00145280(s32 cls);
 extern u8 *D_801FCD2C[];
@@ -58,7 +58,7 @@ void func_00146CB0(void *unit, void *src) {
         if ((*(u8 *)((u8 *)((((*(u8 *)((u8 *)(unit) + (6))) * 2) + table)) + (1))) & 0x40) {
             (*(u8 *)((u8 *)(sub) + (0x11))) = (u8) ((*(u8 *)((u8 *)(sub) + (0x11))) | 2);
         }
-        if ((D_801F3658 != -1) && ((*(s32 *)((u8 *)(src) + (0))) == ((s32 *)D_801F0CB0)[D_801F3658])) {
+        if ((D_801F3658 != -1) && ((*(s32 *)((u8 *)(src) + (0))) == ((s32 *)g_map_unit_ptrs)[D_801F3658])) {
             (*(u8 *)((u8 *)(sub) + (0x11))) = (u8) ((*(u8 *)((u8 *)(sub) + (0x11))) | 4);
         }
         func_00145D9C((s32) sub);

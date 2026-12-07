@@ -1,13 +1,13 @@
 #include "game/scenario_18f100_slots.h"
 extern s32 D_801F3658;
-extern u32 *D_801F0CB0[];
+extern u32 *g_map_unit_ptrs[];
 extern s32 D_801F0DE0;
 extern u8 D_801F0FDF;
 extern u8 D_801F0FE0;
 extern u8 D_801F0FE1;
 extern u8 D_801969BA[];
-extern u16 D_801951CC[];
-extern u8 g_func_001957D0_source_records[];
+extern u16 g_stage_site_records[];
+extern u8 g_squad_records[];
 extern u8 D_801971F1[];
 s32 D_801DADF0(u32 *u);
 s32 D_801DA228(u32 *u);
@@ -23,7 +23,7 @@ void func_00194FA8(void) {
     if (func_00191E50() != 0) {
         return;
     }
-    u = D_801F0CB0[D_801F3658];
+    u = g_map_unit_ptrs[D_801F3658];
     D_801F0DE0 = 4;
     D_801F0FE1 = D_801DADF0(u);
     D_801F0FDF = 5;
@@ -31,11 +31,11 @@ void func_00194FA8(void) {
     if (!(*u & 0x40)) {
         loc = u[0x74 / 4];
     } else {
-        loc = D_801F0CB0[D_801969BA[D_801DA228(u) * 11]][0x74 / 4];
+        loc = g_map_unit_ptrs[D_801969BA[D_801DA228(u) * 11]][0x74 / 4];
     }
     bit = 0x200;
     {
-        u16 f = D_801951CC[loc * 18];
+        u16 f = g_stage_site_records[loc * 18];
         if (f & 0x100) {
             n++;
         } else {
@@ -48,7 +48,7 @@ void func_00194FA8(void) {
     D_801F0FE0 = n;
     {
         s32 o;
-        for (i = 0, sq = g_func_001957D0_source_records, o = 0; i < 30; i++, o += 25) {
+        for (i = 0, sq = g_squad_records, o = 0; i < 30; i++, o += 25) {
             if (D_801971F1[o] & 1) {
                 D_801DCC48(sq);
             }

@@ -3,7 +3,7 @@
 #include "game/character_display_records.h"
 #include "game/combat_draw_commands.h"
 
-extern u8 D_8021E120, D_8021E121, D_8021E122, D_8021AB98, D_801976E8;
+extern u8 D_8021E120, D_8021E121, D_8021E122, D_8021AB98, g_battle_side1_source;
 extern u8 D_80213648[], D_802179B0[], D_80217BB0[], D_8021A3B0[], D_802178B0[], D_8021A730[];
 extern u8 *D_80214F54[];
 extern u16 *D_80214E88[];
@@ -172,7 +172,7 @@ void func_0017FF4C(void)
             texture_column = (D_8021E121 < 2) << 5;
         } else {
             texture_column = (D_8021E122 < 2) << 5;
-            if (D_80195560[D_801971F2[D_801976E8].members[0]].primary_class_id == 0x87) {
+            if (g_scenario_character_records[D_801971F2[g_battle_side1_source].members[0]].primary_class_id == 0x87) {
                 large_portrait = 1;
             }
         }

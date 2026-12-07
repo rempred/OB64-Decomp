@@ -5,9 +5,9 @@ typedef signed int s32;
 typedef float f32;
 typedef struct RuntimeUnit RuntimeUnit;
 
-extern u8 D_801971F0[][25];
+extern u8 g_squad_records[][25];
 extern u16 D_8019532C[];
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern u32 func_0014F300(s32 source_word);
 extern void func_00131388(void *record);
 extern void func_00131050(void);
@@ -38,7 +38,7 @@ s32 func_00124018(s32 source_word, s32 selector, s32 member)
 
     if (eligible != 0) {
         count = (u16)func_0014F300((u8)source_word);
-        record = D_801971F0[source_word];
+        record = g_squad_records[source_word];
         for (index = 0; index < count; ++index) {
             u8 *entry = record + index;
             s32 value = entry[13];
@@ -100,7 +100,7 @@ s32 func_00124018(s32 source_word, s32 selector, s32 member)
         if (index == count) {
             eligible = 0;
         } else {
-            if ((*(u32 *)D_801F0CB0[source_word] & 0x20) != 0) {
+            if ((*(u32 *)g_map_unit_ptrs[source_word] & 0x20) != 0) {
                 func_00131050();
                 func_00147FB8(1, source_word);
                 func_0015DF10(19);

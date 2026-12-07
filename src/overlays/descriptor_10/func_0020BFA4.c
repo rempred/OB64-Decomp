@@ -18,13 +18,13 @@ typedef struct {
     u8 unk5C[0x14];
     s32 actsMax;
 } BattleUnit;
-extern struct { u8 b[12]; } D_801976DC[];
+extern struct { u8 b[12]; } g_battle_side0_source[];
 u8 func_0020BFA4(BattleUnit *u) {
     u8 *p;
     if (u == ((void *)0)) {
         return 0;
     }
-    p = battle_actor_is_side_zero(u) ? D_801976DC[0].b : D_801976DC[1].b;
+    p = battle_actor_is_side_zero(u) ? g_battle_side0_source[0].b : g_battle_side0_source[1].b;
     return p[1] & 2;
 }
 extern inline int battle_actor_is_side_zero(void *record) {

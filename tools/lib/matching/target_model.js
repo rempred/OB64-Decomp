@@ -272,11 +272,11 @@ function assertExecutablePrefixSelection(authority, target) {
   const splitHint = authority.model.rows.some(value => value.slices.length > 1
     && (value.index === target?.rowIndex || target?.romStart >= value.romStart && target?.romStart < value.romEndExclusive));
   const namedSplit = authority.model.rows.some(value => value.slices.length > 1 && value.part
-    && [value.part.name.toLowerCase(), `func_${hex(value.romStart).slice(2)}`.toLowerCase()].includes(String(target?.symbol || '').toLowerCase()));
+    && [value.part.name.toLowerCase(), `func_${hex(value.romStart).slice(2)}`.toLowerCase()].includes(String(target?.ownerSymbol || target?.symbol || '').toLowerCase()));
   if (!claimsPrefix && !splitHint && !namedSplit) return;
   if ((claimsPrefix || splitHint) && authenticatedSplitLogicalBody(authority, target)) return;
   let row;
-  try { row = resolveAcceptedRow(authority.model, String(target?.symbol || '')); }
+  try { row = resolveAcceptedRow(authority.model, String(target?.ownerSymbol || target?.symbol || '')); }
   catch (error) { if (claimsPrefix || splitHint) throw new Error('executable-prefix structural symbol does not resolve: ' + error.message); return; }
   if (row.slices.length === 1 && !claimsPrefix && !splitHint) return;
   // All split-row requests, including stripped descriptors, are checked here.

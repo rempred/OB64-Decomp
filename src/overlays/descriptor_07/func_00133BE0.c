@@ -37,11 +37,11 @@ typedef struct {
     Character c;
     u8 unk34[4];
 } Player132;
-extern Squad132 g_func_001957D0_source_records[];
+extern Squad132 g_squad_records[];
 extern Player132 D_80193BC0_copy[];
 extern Character D_80195560_copy[];
 u8 func_00133BE0(u8 *u);
-extern u16 D_80190EBC[];
+extern u16 g_player_soldier_hp_table[];
 extern u8 D_80191010[];
 extern u16 D_8019532C[];
 extern u8 D_80195480[];
@@ -53,7 +53,7 @@ u8 func_00133BE0(u8 *u) {
     u16 *cap;
     u8 *f;
     for (k = 0; k < 5; k++) {
-        c = g_func_001957D0_source_records[u[4]].members[k];
+        c = g_squad_records[u[4]].members[k];
         if (c == 0) {
             continue;
         }
@@ -65,8 +65,8 @@ u8 func_00133BE0(u8 *u) {
                 if (D_80191010[c] & 4) {
                     continue;
                 }
-                p = &D_80190EBC[c];
-                cap = &D_80190EBC[99];
+                p = &g_player_soldier_hp_table[c];
+                cap = &g_player_soldier_hp_table[99];
             } else {
                 if (D_80195480[c] & 4) {
                     continue;

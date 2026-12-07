@@ -319,7 +319,7 @@ function coverage(registry, start, end, baserom) {
 // This evidence describes reviewed code, not proven callers or original linkage.
 // Composed physical owners remain unsupported for this new category until their
 // full function/zero-size continuation-symbol path has independent coverage.
-function assertReviewedLocalBodies(registry, symbol, rows, functions) {
+function assertReviewedLocalBodies(registry, symbol, rows, functions, entrySymbol = symbol) {
   if (!Array.isArray(functions) || !functions.some(fn => fn?.entryEvidence === 'reviewed-local-body')) return;
   const authenticated = authenticatedRegistries.get(registry);
   if (!authenticated || authenticated.bodies !== JSON.stringify(registry.bodies)) fail('reviewed local body requires unchanged ROM-authenticated registry');
@@ -335,7 +335,7 @@ function assertReviewedLocalBodies(registry, symbol, rows, functions) {
         || fn.offsetNumber !== cursor - row.romStart
         || fn.offset !== '0x' + fn.offsetNumber.toString(16).toUpperCase().padStart(8, '0')
         || body.romStart !== cursor || body.romEndExclusive !== cursor + fn.bytes
-        || (index === 0 ? fn.symbol !== symbol || fn.binding !== 'GLOBAL' || fn.entryEvidence !== 'owner'
+        || (index === 0 ? fn.symbol !== entrySymbol || fn.binding !== 'GLOBAL' || fn.entryEvidence !== 'owner'
           : fn.symbol !== body.symbol || fn.binding !== 'LOCAL'
             || !['reviewed-local-body', 'internal-call-only', 'fixed-address-call'].includes(fn.entryEvidence))
         || fn.entryEvidence === 'reviewed-local-body' && !['supplemental-reviewed-body', 'independent-entry-supported'].includes(body.evidence.status)) {
@@ -351,12 +351,12 @@ function assertReviewedLocalBodies(registry, symbol, rows, functions) {
   if (cursor !== row.romEndExclusive) fail('reviewed local body census omits owner coverage');
 }
 
-function assertActivationCompatible(registry, symbol, rows, compilerTextFunctions = null, assemblySource = null) {
+function assertActivationCompatible(registry, symbol, rows, compilerTextFunctions = null, assemblySource = null, entrySymbol = symbol) {
   if (rows.length === 1 && rows[0].retainedPadding) {
     assertRetainedPaddingProducer(registry, rows[0], symbol, compilerTextFunctions);
     return;
   }
-  assertReviewedLocalBodies(registry, symbol, rows, compilerTextFunctions);
+  assertReviewedLocalBodies(registry, symbol, rows, compilerTextFunctions, entrySymbol);
   const start = rows[0].romStart, end = rows[rows.length - 1].romEndExclusive;
   if (registry.bodies.some(body => body.romStart < start && body.romEndExclusive > start)) fail(`producer starts inside a logical body: ${symbol}`);
   if (registry.bodies.some(body => body.romStart < end && body.romEndExclusive > end)) {

@@ -15,7 +15,7 @@ typedef struct {
     u8 pad84[0x39], terrain[3];
 } MapUnit;
 
-extern MapUnit *D_801F0CB0[];
+extern MapUnit *g_map_unit_ptrs[];
 extern int D_801F0DE0, D_801F0DE8, D_801F3658, D_801F36C4[];
 extern u8 D_801F365D, D_801F3600, D_801F105E, D_801969BA[][11];
 extern u8 D_80213780[], D_80213781, D_80213782;
@@ -35,7 +35,7 @@ extern MapSelection D_801F0E00;
 #define MAP_SELECTED_SLOT_ADDRESS ((s32 *)0x801F0E00u)
 
 #define UNIT_ID(arg) D_801969BA[(arg) & 0x7F][0]
-#define SELECT_UNIT(id) D_801F0CB0[func_0012E950(id)]
+#define SELECT_UNIT(id) g_map_unit_ptrs[func_0012E950(id)]
 #define PROJECT(scale) { \
     row = z; \
     column = x; \
@@ -72,7 +72,7 @@ void func_0011DB44(s32 *pending)
     switch (D_80213781) {
     case 0:
         slot = func_0012E950(D_80213782);
-        unit = D_801F0CB0[slot];
+        unit = g_map_unit_ptrs[slot];
         D_801F0E00.slot = slot;
         x = unit->x;
         y = unit->y;
@@ -87,7 +87,7 @@ void func_0011DB44(s32 *pending)
         break;
     case 2:
         slot = func_0012E950(UNIT_ID(D_80213782));
-        unit = D_801F0CB0[slot];
+        unit = g_map_unit_ptrs[slot];
         D_801F0E00.slot = slot;
         x = unit->x;
         y = unit->y;
@@ -95,11 +95,11 @@ void func_0011DB44(s32 *pending)
         break;
     default:
         D_801F365D &= ~1;
-        if (D_801F0CB0[D_801F3658]->count == 3)
+        if (g_map_unit_ptrs[D_801F3658]->count == 3)
             D_801F0DE8 = 3;
         return;
     }
-    unit = D_801F0CB0[D_801F3658];
+    unit = g_map_unit_ptrs[D_801F3658];
     if (func_00108818(x, z, D_801F3658) >= 0 && unit->count < 3 &&
         (unit->flags & 0x204) != 4) {
         PROJECT(64.0f);
@@ -121,7 +121,7 @@ void func_0011DB44(s32 *pending)
         if (terrain >= 0) {
             int use_location_flag = 0;
             MapUnit *selected_unit;
-            other = D_801F0CB0[terrain];
+            other = g_map_unit_ptrs[terrain];
             if (!(other->flags & 8)) {
                 int use_location = 0;
                 selected_unit = other;

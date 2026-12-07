@@ -10,8 +10,8 @@ extern u8 D_800E7AC5;
 extern u8 D_8018F481, D_801F1038;
 extern u8 D_801951B0[];
 extern u8 D_801E7E15[], D_80196A38[], D_801EE7D0[];
-extern s32 D_801F1070, D_801F367C;
-extern u8 *D_801F0CB0[];
+extern s32 D_801F1070, g_map_unit_active_count;
+extern u8 *g_map_unit_ptrs[];
 extern char *strncpy(char *, const char *, u32);
 extern void *resource_alloc(u32);
 extern void *resource_free(void *);
@@ -139,7 +139,7 @@ record_loop:
     } else {
         index = 0;
         if (D_801F1070 > 0) {
-            unit_table = D_801F0CB0;
+            unit_table = g_map_unit_ptrs;
             buffer_start = members;
             buffer_last = (u8 *)((u32)members - 1);
             offset = 0;
@@ -147,7 +147,7 @@ site_loop:
             {
                 unit_index = 0;
                 count = 0;
-                if (D_801F367C > 0) {
+                if (g_map_unit_active_count > 0) {
                     units = unit_table;
                     scan = buffer_start;
                     do {
@@ -160,7 +160,7 @@ site_loop:
                         }
                         unit_index++;
                         units++;
-                    } while (unit_index < D_801F367C);
+                    } while (unit_index < g_map_unit_active_count);
                 }
                 old = FIELD((void *)(0x80190000U + offset), u8 *volatile, 0x51C8);
                 if (old) {

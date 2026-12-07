@@ -6,12 +6,12 @@ typedef struct { u8 pad[24]; u16 hp; u8 tail[26]; } Record52;
 typedef struct { u8 pad[24]; u16 hp; u8 tail[30]; } Record56;
 typedef struct { u8 bytes[192]; } Record192;
 
-extern Record25 g_func_001957D0_source_records[];
-extern Record52 g_func_0019554C_records_52[];
-extern Record56 g_func_0019554C_records_56[];
+extern Record25 g_squad_records[];
+extern Record52 g_scenario_character_records[];
+extern Record56 g_player_character_records[];
 extern Record192 D_801F1080[];
 extern u16 D_8019532C[];
-extern u16 D_80190EBC[];
+extern u16 g_player_soldier_hp_table[];
 extern void func_80093380(void *, int);
 extern int func_00129068(u8 *);
 
@@ -31,7 +31,7 @@ void func_0012967C(int squad_source_index)
     int member_hp;
     u8 *member_entry;
 
-    source_record = g_func_001957D0_source_records[squad_source_index].bytes;
+    source_record = g_squad_records[squad_source_index].bytes;
     source_record[1] &= 0xFB;
     object = D_801F1080[squad_source_index].bytes;
     func_80093380(object, 192);
@@ -47,16 +47,16 @@ void func_0012967C(int squad_source_index)
                     if (uses_scenario_roster)
                         member_hp = D_8019532C[member_index];
                     else
-                        member_hp = D_80190EBC[member_index];
+                        member_hp = g_player_soldier_hp_table[member_index];
                     if (member_hp != 0)
                         has_member_with_hp = 1;
                     else
                         member_entry[2] = 0;
                 } else {
                     if (uses_scenario_roster)
-                        member_hp = g_func_0019554C_records_52[member_index].hp;
+                        member_hp = g_scenario_character_records[member_index].hp;
                     else
-                        member_hp = g_func_0019554C_records_56[member_index].hp;
+                        member_hp = g_player_character_records[member_index].hp;
                     if (member_hp != 0)
                         has_member_with_hp = 1;
                 }

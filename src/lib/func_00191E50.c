@@ -46,7 +46,7 @@ u8 func_00191E50(void)
             record = D_801F365B;
             selected = D_8021B2E4 - D_8021B309;
         }
-        item = g_func_001957D0_source_records[record].field_0D[selected];
+        item = g_squad_records[record].field_0D[selected];
         if (item) {
             func_00054e24(item | 0x33000, 0x200, 0x98, 0x70, 0xA8, 0x80, 0x18, 0x64, 0x128, 0x8C);
             func_0015DF10(0x10);

@@ -5,9 +5,9 @@ typedef unsigned int u32;
 typedef signed int s32;
 
 typedef struct { u8 bytes[11]; } DeploymentRow11;
-extern DeploymentRow11 D_801969B8[];
-extern RuntimeUnitSource *D_801F0CB0[];
-extern u16 D_801951CC[][18];
+extern DeploymentRow11 g_legion_records[];
+extern RuntimeUnitSource *g_map_unit_ptrs[];
+extern u16 g_stage_site_records[][18];
 extern u8 D_801971F2[][25];
 extern u16 D_80193BD8[][28];
 extern u16 D_80195578[][26];
@@ -19,7 +19,7 @@ static inline s32 row_index_for_unit(RuntimeUnitSource *unit)
     u32 source_index = unit->source_index;
     s32 row_index;
     for (row_index = 0; row_index < 10; row_index++) {
-        DeploymentRow11 *row = &D_801969B8[row_index];
+        DeploymentRow11 *row = &g_legion_records[row_index];
         u32 flags = row->bytes[1];
         s32 slot;
         if (!(flags & 1)) {
@@ -76,11 +76,11 @@ s32 func_0012F530(void *unitView)
     RuntimeUnitSource *unit = unitView;
     s32 result;
     if (unit->flags & 0x40) {
-        DeploymentRow11 *row = &D_801969B8[row_index_for_unit(unit)];
+        DeploymentRow11 *row = &g_legion_records[row_index_for_unit(unit)];
         s32 slot;
         for (slot = 0; slot < 5; slot++) {
             u32 source_index = row->bytes[slot + 2];
-            if (source_index != 0xFF && (D_801F0CB0[source_index]->flags & 0x00020000)) {
+            if (source_index != 0xFF && (g_map_unit_ptrs[source_index]->flags & 0x00020000)) {
                 break;
             }
         }
@@ -90,8 +90,8 @@ s32 func_0012F530(void *unitView)
             for (slot = 0; slot < 5; slot++) {
                 u32 source_index = row->bytes[slot + 2];
                 if (source_index != 0xFF) {
-                    s32 field74 = D_801F0CB0[source_index]->field74;
-                    if (field74 != -1 && (D_801951CC[field74][0] & 0x10)) {
+                    s32 field74 = g_map_unit_ptrs[source_index]->field74;
+                    if (field74 != -1 && (g_stage_site_records[field74][0] & 0x10)) {
                         break;
                     }
                 }
@@ -121,7 +121,7 @@ s32 func_0012F530(void *unitView)
         } else {
             /* A value-producing expression keeps the retail shared return. */
             result = unit->field74 == -1 ? 1 :
-                !(D_801951CC[unit->field74][0] & 0x10) ? 1 :
+                !(g_stage_site_records[unit->field74][0] & 0x10) ? 1 :
                 D_801971F2[unit->source_index][0] == 1 ? 1 : 5;
         }
     }

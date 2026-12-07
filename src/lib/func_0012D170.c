@@ -10,11 +10,11 @@ typedef float f32;
 typedef struct RuntimeUnit RuntimeUnit;
 typedef struct MovementAux MovementAux;
 #define FIELD(object, type, offset) (*(type *)((u8 *)(object) + (offset)))
-extern u8 D_800E7AB9, D_800E7A90[], D_801F0D98[];
+extern u8 D_800E7AB9, g_scenario_resource_containers[], D_801F0D98[];
 extern s32 D_801F0DA8, D_801F0DAC;
 extern u8 *D_801F0DB0;
 extern u16 *D_801F0DB4, D_801F36D8[];
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern void *resource_alloc(u32 bytes);
 extern void *resource_free(void *object);
 extern void func_00126D24(RuntimeUnit *unit);
@@ -95,9 +95,9 @@ void func_0012D170(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
             u32 row = selector;
             u32 bank;
             row <<= 6;
-            bank = D_800E7A90[0x33];
+            bank = g_scenario_resource_containers[0x33];
             D_801F0DB4 = (u16 *)((u32)D_801F36D8 + row);
-            D_801F0DB0 = *(u8 **)(D_800E7A90 + bank * 4);
+            D_801F0DB0 = *(u8 **)(g_scenario_resource_containers + bank * 4);
         }
         if (aux != 0) {
             if (FIELD(aux, void *, 0x1C) == 0 ||
@@ -176,7 +176,7 @@ dispatch:
                 FIELD(unit, u8, 0xB9) = 2;
                 func_001072B8(unit);
                 position = FIELD(unit, s32, 0x24) - 1;
-                slot = &D_801F0CB0[FIELD(unit, s32, 0x80)];
+                slot = &g_map_unit_ptrs[FIELD(unit, s32, 0x80)];
                 point = (u8 *)unit + position * 12;
                 FIELD(point, f32, 0x28) = FIELD(*slot, f32, 0x08);
                 FIELD(point, f32, 0x2C) = FIELD(*slot, f32, 0x0C);

@@ -28,7 +28,7 @@ typedef struct { f32 x, y, z; } ScenarioPoint;
 typedef struct { u16 field00, field02; } ScenarioInput;
 
 extern u32 D_8021E194;
-extern ScenarioUnit *D_801F0CB0[];
+extern ScenarioUnit *g_map_unit_ptrs[];
 extern ScenarioCamera *D_8018F58C;
 extern ScenarioInput *D_801F0CA0;
 extern u16 *D_800C4BDC, *D_800C4C4C;
@@ -43,7 +43,7 @@ extern void *D_8021E36C;
 extern s16 D_8021E360;
 extern s32 D_801F3618, D_801ED5B0, D_801F0B94, D_801F0B98, D_801F3658, D_80214F4C;
 extern u8 D_80214F50, D_8018F481, D_8019EE40, D_80214F68, D_80214ED9[1], D_80214ECB[1];
-extern u16 D_80214EC0, D_80190EBC[];
+extern u16 D_80214EC0, g_player_soldier_hp_table[];
 extern f64 D_8021E1F0, D_8021E1F8, D_8021E200;
 extern void D_802187A0(Panel *panel, s32 slot);
 extern void func_8021741C(void), func_80217458(void);
@@ -90,7 +90,7 @@ u32 func_001A9290(s32 mode, s32 group, u16 *item, u8 *target)
                 D_8021E3AB[i] = 0;
                 /* This menu tests the low byte of the 0x1FF miss result. */
                 inventory = func_8016B738((u16)i);
-                if (inventory != 0xFF && D_80193AC0[inventory].field03 != 0) {
+                if (inventory != 0xFF && g_item_inventory[inventory].field03 != 0) {
                     D_8021E3A0.field06++;
                     D_8021E3C0[D_8021E3A0.field06] = i;
                 }
@@ -138,8 +138,8 @@ u32 func_001A9290(s32 mode, s32 group, u16 *item, u8 *target)
                 *item = D_8021E3C0[D_8021E3A0.field00];
             else
                 *item = D_801971F2[D_8021E3B4].items[D_8021E3A0.field00];
-            D_8021E3C4 = D_80193BC0[D_801971F2[D_8021E3B4].members[0]].hp;
-            D_8021E3C8 = D_80193BC0[D_801971F2[D_8021E3B4].members[0]].status_flags;
+            D_8021E3C4 = g_player_character_records[D_801971F2[D_8021E3B4].members[0]].hp;
+            D_8021E3C8 = g_player_character_records[D_801971F2[D_8021E3B4].members[0]].status_flags;
             if (*item != 0) {
                 if (*item >= 24) {
                     D_8021E194 = 0x400;
@@ -154,7 +154,7 @@ u32 func_001A9290(s32 mode, s32 group, u16 *item, u8 *target)
                         i = 30;
                         found = 0;
                         for (; i < 50; i++) {
-                            unit = D_801F0CB0[i];
+                            unit = g_map_unit_ptrs[i];
                             if (unit->field00 & 8) continue;
                     if ((unit->field00 & 0x01000031) == 0x01000031) {
                                 found++;
@@ -170,7 +170,7 @@ u32 func_001A9290(s32 mode, s32 group, u16 *item, u8 *target)
                         i = 1;
                         count = 0;
                         for (; i < 100; i++)
-                            if (D_80193BC0[i].primary_class_id != 0) count++;
+                            if (g_player_character_records[i].primary_class_id != 0) count++;
                         if (count >= 94) {
                             D_8021E194 = 0x400;
                             D_8021E368 = 0x52;
@@ -182,7 +182,7 @@ u32 func_001A9290(s32 mode, s32 group, u16 *item, u8 *target)
                 } else if (D_8021E3C3 != 0 || *item == 8) {
                     if (*item == 8) {
                         s32 location;
-                        unit = D_801F0CB0[group];
+                        unit = g_map_unit_ptrs[group];
                         location = func_801DA228(unit);
                         if (group == 0 || ((unit->field00 & 0x40) && LOCATION_BYTE(location) == 0)) {
                             D_8021E194 = 0x400;
@@ -248,7 +248,7 @@ refresh_item:
                 i = 30;
                 D_8021E3AA.field06 = -1;
                 for (; i < 50; i++) {
-                    unit = D_801F0CB0[i];
+                    unit = g_map_unit_ptrs[i];
                     if (unit->field00 & 8) continue;
                     if ((unit->field00 & 0x01000031) == 0x01000031) {
                         D_8021E3AA.field06++;
@@ -351,7 +351,7 @@ refresh_item:
                     }
                     dz = D_8018F58C->field1C - D_8018F58C->field28;
                     dx = D_8018F58C->field18 - D_8018F58C->field24;
-                    unit = D_801F0CB0[D_8021E198[D_8021E3AA.field00]];
+                    unit = g_map_unit_ptrs[D_8021E198[D_8021E3AA.field00]];
                     distance = __builtin_sqrtf(dz * dz + dx * dx);
                     reference = __builtin_sqrtf(108.32835f);
                     origin_x = unit->field08;
@@ -404,10 +404,10 @@ refresh_item:
             D_8021E3B8 = position;
             selected = D_801971F2[D_8021E3B4].members[D_8021E3AA.field00];
             if (selected < 100) {
-                D_8021E3C4 = D_80193BC0[selected].hp;
-                D_8021E3C8 = D_80193BC0[selected].status_flags;
+                D_8021E3C4 = g_player_character_records[selected].hp;
+                D_8021E3C8 = g_player_character_records[selected].status_flags;
             } else {
-                D_8021E3C4 = D_80190EBC[selected];
+                D_8021E3C4 = g_player_soldier_hp_table[selected];
                 D_8021E3C8 = POOL_FLAG(selected);
             }
         }
@@ -471,10 +471,10 @@ resize_item:
         if (D_8021E3C3 != 0) selected = D_8021E3C0[D_8021E3A0.field00];
         else selected = D_801971F2[D_8021E3B4].items[D_8021E3A0.field00];
         if (*item == 8) {
-            unit = D_801F0CB0[group];
+            unit = g_map_unit_ptrs[group];
             if (unit->field00 & 0x40)
-                D_8021E36C = &D_80193BC0[D_801971F2[LOCATION_BYTE(func_801DA228(unit))].members[0]];
-            else D_8021E36C = &D_80193BC0[D_801971F2[D_8021E3B4].members[0]];
+                D_8021E36C = &g_player_character_records[D_801971F2[LOCATION_BYTE(func_801DA228(unit))].members[0]];
+            else D_8021E36C = &g_player_character_records[D_801971F2[D_8021E3B4].members[0]];
         } else D_8021E36C = func_8016F4E0((u8)selected);
         D_8021E194 = 0x100;
         break;
@@ -484,7 +484,7 @@ resize_item:
             u8 result;
             if (*item == 8) {
                 message = 30;
-                unit = D_801F0CB0[group];
+                unit = g_map_unit_ptrs[group];
                 if (unit->field00 & 0x40) message = 125;
             } else message = 101;
             result = func_801E027C(message, D_8021E36C, 0, 0, 0, 2, 100);
@@ -505,15 +505,15 @@ resize_item:
                                     member = D_801971F2[D_8021E3B4].members[i];
                                     if (member != 0) {
                                         if (member < 100) {
-                                            current = D_80193BC0[member].hp;
-                                            cap = D_80193BC0[member].max_hp;
-                                            blocked = D_80193BC0[member].status_flags & 4;
+                                            current = g_player_character_records[member].hp;
+                                            cap = g_player_character_records[member].max_hp;
+                                            blocked = g_player_character_records[member].status_flags & 4;
                                         } else {
                                             u32 segments, total;
                                             u16 third;
-                                            current = D_80190EBC[member];
+                                            current = g_player_soldier_hp_table[member];
                                             segments = func_00040FF4(0, member) & 0xFF;
-                                            total = D_80190EBC[99];
+                                            total = g_player_soldier_hp_table[99];
                                             third = total / 3;
                                             cap = third * segments;
                                             if (segments == 3) cap += total % 3;
@@ -532,12 +532,12 @@ resize_item:
                             } else {
                                 s32 gain;
                                 if (member < 100) {
-                                    current = D_80193BC0[member].hp;
-                                    cap = D_80193BC0[member].max_hp;
+                                    current = g_player_character_records[member].hp;
+                                    cap = g_player_character_records[member].max_hp;
                                 } else {
                                     u32 segments, total;
                                     u16 third;
-                                    current = D_80190EBC[member];
+                                    current = g_player_soldier_hp_table[member];
                                     segments = func_00040FF4(0, member) & 0xFF;
                                     total = D_80190F82.entries[0];
                                     third = total / 3;
@@ -556,10 +556,10 @@ resize_item:
                                 member = D_801971F2[D_8021E3B4].members[i];
                                 if (member != 0) {
                                     if (member < 100) {
-                                        current = D_80193BC0[member].hp;
-                                        blocked = D_80193BC0[member].status_flags & 4;
+                                        current = g_player_character_records[member].hp;
+                                        blocked = g_player_character_records[member].status_flags & 4;
                                     } else {
-                                        current = D_80190EBC[member];
+                                        current = g_player_soldier_hp_table[member];
                                         blocked = POOL_FLAG(member) & 4;
                                     }
                                     if ((current == 0) | (blocked != 0)) {
@@ -579,9 +579,9 @@ resize_item:
                         u8 inventory = func_8016B738(*item);
                         if (D_8021E3C3 == 0) {
                             D_801971F2[D_8021E3B4].items[D_8021E3A0.field00] = 0;
-                            D_80193AC0[inventory].field02--;
+                            g_item_inventory[inventory].field02--;
                         }
-                        D_80193AC0[inventory].field03--;
+                        g_item_inventory[inventory].field03--;
                     }
                 } else {
                     D_8021E369 = 0;
@@ -669,9 +669,9 @@ advance_frame:
                 inventory = func_8016B738(*item);
                 if (D_8021E3C3 == 0) {
                     D_801971F2[D_8021E3B4].items[D_8021E3A0.field00] = 0;
-                    D_80193AC0[inventory].field02--;
+                    g_item_inventory[inventory].field02--;
                 }
-                D_80193AC0[inventory].field03--;
+                g_item_inventory[inventory].field03--;
                 func_800712C4(D_8021E388[2]->content);
                 func_802174CC(D_8021E388[2], 0);
                 if (func_00045440(*item) == 2) {
@@ -685,20 +685,20 @@ advance_frame:
                             u16 current;
                             s32 blocked;
                             if (member < 100) {
-                                current = D_80193BC0[member].hp;
-                                blocked = D_80193BC0[member].status_flags & 4;
+                                current = g_player_character_records[member].hp;
+                                blocked = g_player_character_records[member].status_flags & 4;
                             } else {
-                                current = D_80190EBC[member];
+                                current = g_player_soldier_hp_table[member];
                                 blocked = POOL_FLAG(member) & 4;
                             }
                             if (((member != 0) & (current != 0)) && blocked == 0) {
                                 if (member < 100) func_00041098(1, D_8021E364, *item, member);
                                 else {
-                                    u16 previous = D_80190EBC[member];
+                                    u16 previous = g_player_soldier_hp_table[member];
                                     u8 segments = func_00040FF4(0, member) & 0xFF;
-                                    u16 third = D_80190EBC[99] / 3;
+                                    u16 third = g_player_soldier_hp_table[99] / 3;
                                     s32 cap = third * segments;
-                                    if (segments == 3) cap += (u16)(D_80190EBC[99] % 3);
+                                    if (segments == 3) cap += (u16)(g_player_soldier_hp_table[99] % 3);
                                     func_00041098(1, cap - previous, *item, member);
                                 }
                             }
@@ -707,7 +707,7 @@ advance_frame:
                 } else {
                     func_00041098(1, D_8021E364, *item, *target);
                     if ((u32)(*item - 6) < 2 && *target == D_801971F2[D_8021E3B4].members[0]) {
-                        unit = D_801F0CB0[D_801F3658];
+                        unit = g_map_unit_ptrs[D_801F3658];
                         func_801B2D2C(unit);
                         unit->field84 = -1;
                         unit->field80 = -1;

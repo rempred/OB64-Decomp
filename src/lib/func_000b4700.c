@@ -31,17 +31,17 @@ typedef struct {
     u8 unk1124[0x5C];
     u8 rows[1][0x36];
 } Menu87;
-extern Menu87 *D_80196AF8;
+extern Menu87 *g_army_org_workspace;
 void func_000b4700(s16 *x, s16 *y, s16 *w, s16 *h) {
-    s32 mode = *(u16 *)((u8 *)D_80196AF8 + 0x182);
+    s32 mode = *(u16 *)((u8 *)g_army_org_workspace + 0x182);
     u8 sub;
     if (mode == 3) {
-        sub = *((u8 *)D_80196AF8 + 0x14D);
+        sub = *((u8 *)g_army_org_workspace + 0x14D);
         if (sub == 1) {
             mode = 2;
         }
     } else if (mode == 4) {
-        sub = *((u8 *)D_80196AF8 + 0x14D);
+        sub = *((u8 *)g_army_org_workspace + 0x14D);
         if (sub == 2) {
             mode = 3;
         } else if (sub == 1) {

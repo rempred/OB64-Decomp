@@ -31,9 +31,9 @@ typedef struct {
     u8 unk1124[0x5C];
     u8 rows[1][0x36];
 } Menu87;
-extern Menu87 *D_80196AF8;
+extern Menu87 *g_army_org_workspace;
 void func_000b362c(f32 *x, f32 *y, s32 n) {
-    s32 col = (*(s32 *)((u8 *)D_80196AF8 + 0x2C0) - 1) / 3 - n / 3 + 1;
+    s32 col = (*(s32 *)((u8 *)g_army_org_workspace + 0x2C0) - 1) / 3 - n / 3 + 1;
     s32 row = 2 - n % 3;
     f32 c = col;
     f32 r = row;

@@ -4,7 +4,7 @@ typedef signed int s32;
 typedef unsigned int u32;
 typedef float f32;
 extern s32 D_801F0DE0;
-extern u32 *D_801F0CB0[];
+extern u32 *g_map_unit_ptrs[];
 extern u8 D_801F365D;
 void D_801B2B78(void *unit);
 extern struct {
@@ -16,7 +16,7 @@ extern struct {
 extern struct {
     u8 pad[0x33];
     u8 b33;
-} D_800E7A90;
+} g_scenario_resource_containers;
 extern u8 D_8018F481_check1;
 extern s32 D_801EACC8;
 typedef struct {
@@ -27,9 +27,9 @@ extern Slot11B D_801F3706[];
 void func_00120558(void) {
     s32 moved = 0;
     s32 i;
-    u8 *map = (u8 *)((s32 *)&D_800E7A90)[D_800E7A90.b33];
+    u8 *map = (u8 *)((s32 *)&g_scenario_resource_containers)[g_scenario_resource_containers.b33];
     for (i = 0; i < 50; i++) {
-        u8 *o = (u8 *)D_801F0CB0[i];
+        u8 *o = (u8 *)g_map_unit_ptrs[i];
         u32 f;
         s32 c;
         D_801B2B78((u32 *)o);

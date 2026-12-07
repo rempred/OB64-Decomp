@@ -8,7 +8,7 @@ struct Q7Unit;
 extern s32 D_801F0DE0;
 extern s32 D_801F0DE8;
 extern s32 D_801F3658;
-extern struct Q7Unit *D_801F0CB0[];
+extern struct Q7Unit *g_map_unit_ptrs[];
 extern u8 D_801F365D;
 extern s32 D_801F0E00;
 extern s8 D_801F3680;
@@ -22,10 +22,10 @@ void func_00120798(void) {
         switch (D_801F3680) {
         case 5:
             D_8020CDA0(0x17C);
-            *(u32 *)D_801F0CB0[D_801F3658] &= ~0x20;
+            *(u32 *)g_map_unit_ptrs[D_801F3658] &= ~0x20;
             break;
         case 14: {
-            struct Q7Unit *unit = D_801F0CB0[D_801F0E00];
+            struct Q7Unit *unit = g_map_unit_ptrs[D_801F0E00];
             u32 *u = (u32 *)unit;
             func_0013A3D8(unit, D_801F0E07);
             D_801B2B78(u);

@@ -238,7 +238,8 @@ function resolveWorkbenchActiveTarget(entries, target) {
     if (values.slice(1).some(value => !same(identity(value), first))) fail(label + ' is ambiguous');
     return values[0];
   };
-  const exact = entries.filter(entry => typeof entry.symbol === 'string' && entry.symbol.toLowerCase() === key);
+  const exact = entries.filter(entry => (typeof entry.symbol === 'string' && entry.symbol.toLowerCase() === key)
+    || (typeof entry.ownerSymbol === 'string' && entry.ownerSymbol.toLowerCase() === key));
   const exactEntry = unique(exact, 'workbench active entry');
   if (exactEntry && !exactEntry.compilationGroup) return exactEntry;
   const candidates = [];

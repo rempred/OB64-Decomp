@@ -7,7 +7,7 @@ extern s32 D_801F0E04;
 extern s32 D_801F0DE0;
 extern s32 D_801F0DE8;
 extern s32 D_801F3658;
-extern u32 *D_801F0CB0[];
+extern u32 *g_map_unit_ptrs[];
 extern u8 D_801F365D;
 extern u8 D_801F0FE0;
 s32 func_0012E968(void *);
@@ -47,7 +47,7 @@ void func_00120080(void) {
         }
         return;
     }
-    u = D_801F0CB0[D_80213782];
+    u = g_map_unit_ptrs[D_80213782];
     if (*u & 0x40) {
         s32 a = func_0010D1E8();
         s32 b = func_0012E8EC(u);

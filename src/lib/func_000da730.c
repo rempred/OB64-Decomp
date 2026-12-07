@@ -1,8 +1,8 @@
 typedef unsigned char u8;
 typedef signed int s32;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 void func_000da730(void) {
-    u8 *s = D_80196AF8;
+    u8 *s = g_army_org_workspace;
     s32 none;
     s32 i;
     s[0x1169] = 0;

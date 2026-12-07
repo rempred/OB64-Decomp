@@ -1,7 +1,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
-extern u8 *D_801F0CB0[];
+extern u8 *g_map_unit_ptrs[];
 typedef struct {
     u8 unk00[0x11];
     u8 cls;
@@ -31,7 +31,7 @@ extern Player132 D_80193BC0_copy[];
 extern Character D_80195560_copy[];
 extern s32 D_801EB2E0;
 extern u8 D_801F0C3C[];
-extern s32 D_801F367C;
+extern s32 g_map_unit_active_count;
 void func_00133490(u8 *u, s32 r);
 s32 func_00133700(u8 *u);
 s32 func_00133944(void *u);
@@ -73,8 +73,8 @@ void func_00133234(void) {
     if (D_801EB2E0 >= 200) {
         D_801EB2E0 = 0;
     }
-    for (i = 0; i < D_801F367C; i++) {
-        u = D_801F0CB0[i];
+    for (i = 0; i < g_map_unit_active_count; i++) {
+        u = g_map_unit_ptrs[i];
         if ((*(s32 *)((u8 *)(u) + (0))) & 0x10) {
             if (!((*(s32 *)((u8 *)(u) + (0))) & 0x1000)) {
                 r = func_00133944(u);

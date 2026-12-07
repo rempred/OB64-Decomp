@@ -28,8 +28,8 @@ typedef struct {
     MenuMember members[256];
 } Organization;
 
-extern u8 *D_80196AF8;
-#define MENU ((Organization *)D_80196AF8)
+extern u8 *g_army_org_workspace;
+#define MENU ((Organization *)g_army_org_workspace)
 
 typedef struct {
     u8 number, flags, members[5], positions[5], field_0C;
@@ -42,12 +42,12 @@ typedef struct {
     u8 values[6], flags[6], last;
 } MenuList;
 
-extern SquadRec D_801971F0[];
-extern LegionDesc D_801969B8[];
-extern u8 D_801977D8[];
+extern SquadRec g_squad_records[];
+extern LegionDesc g_legion_records[];
+extern u8 g_army_squad_order[];
 extern MenuList D_80193A51[], D_801939E9[];
 extern u8 D_80196AD7[][6], D_80196AA7[][3];
-extern u8 D_80193AB0[];
+extern u8 g_army_legion_order[];
 u8 func_000bac44(u8 squad);
 void bzero(void *dest, s32 size);
 
@@ -57,17 +57,17 @@ static inline void rebuild_order(void)
     int count, index;
     u8 empty = 0xFF;
     u8 *base = order;
-    source = D_801977D8;
+    source = g_army_squad_order;
     dest = base;
     do {
         *dest++ = *source;
         *source++ = empty;
-    } while ((s32)source < (s32)(D_801977D8 + 30));
+    } while ((s32)source < (s32)(g_army_squad_order + 30));
     count = 0;
     for (index = 0; index < 30; index++) {
         int squad = base[index];
-        if (squad < 30U && D_801977D8[squad] == 0xFF) {
-            D_801977D8[squad] = count++;
+        if (squad < 30U && g_army_squad_order[squad] == 0xFF) {
+            g_army_squad_order[squad] = count++;
         }
     }
 }
@@ -77,7 +77,7 @@ void func_000c1d68(void)
     u8 order[30];
     int index, slot, count, position, packed_offset;
     for (index = 0; index < 100; index++) {
-        CharacterRecord56 *character = &D_80193BC0[index];
+        CharacterRecord56 *character = &g_player_character_records[index];
         character->record.status_flags &= ~2;
     }
     {
@@ -97,21 +97,21 @@ void func_000c1d68(void)
         source = squad->source;
         if (source == 0xFF) {
             for (slot = 0; slot < 50; slot++) {
-                if (!(D_801971F0[slot].flags & 1))
+                if (!(g_squad_records[slot].flags & 1))
                     break;
             }
             source = slot;
-            bzero(&D_801971F0[source], sizeof(SquadRec));
+            bzero(&g_squad_records[source], sizeof(SquadRec));
         }
         order[func_000bac44(index)] = source;
         if (squad->legion != 0xFF) {
             for (slot = 0; slot < 5; slot++) {
-                u8 *member = (D_80196AF8 + (squad->legion * 14)) + slot;
+                u8 *member = (g_army_org_workspace + (squad->legion * 14)) + slot;
                 if (member[0x10D6] == index)
                     member[0x10D6] = source;
             }
         }
-        saved = &D_801971F0[source];
+        saved = &g_squad_records[source];
         for (slot = 0; slot < 5; slot++) {
             saved->members[slot] = 0;
             saved->positions[slot] = 0;
@@ -122,7 +122,7 @@ void func_000c1d68(void)
             position = count;
             if (member != 0xFF) {
                 if (slot == squad->leader) {
-                    CharacterRecord56 *character = &D_80193BC0[member];
+                    CharacterRecord56 *character = &g_player_character_records[member];
                     position = 0;
                     character->record.status_flags |= 2;
                 }
@@ -158,7 +158,7 @@ void func_000c1d68(void)
         source = legion->source;
         if (source == 0xFF) {
             for (slot = 0; slot < 10; slot++) {
-                if (!(D_801969B8[slot].flags & 1)) {
+                if (!(g_legion_records[slot].flags & 1)) {
                     count = 0;
                     {
                         int reserved;
@@ -173,14 +173,14 @@ void func_000c1d68(void)
                 }
             }
             source = slot;
-            D_80193AB0[index] = source;
-            bzero(&D_801969B8[source], sizeof(LegionDesc));
+            g_army_legion_order[index] = source;
+            bzero(&g_legion_records[source], sizeof(LegionDesc));
         }
-        saved = &D_801969B8[source];
+        saved = &g_legion_records[source];
         for (slot = 0; slot < 5; slot++) {
             saved->squads[slot] = legion->squads[slot];
             if (!slot)
-                D_801971F0[legion->squads[0]].flags |= 2;
+                g_squad_records[legion->squads[0]].flags |= 2;
         }
         flags = saved->flags;
         saved->number = legion->number;
@@ -193,7 +193,7 @@ void func_000c1d68(void)
             saved->flags = flags | 5;
     }
     for (index = 0; index < 30; index++)
-        D_801977D8[index] = order[index];
+        g_army_squad_order[index] = order[index];
     rebuild_order();
 
     /* Pack the three byte lists, followed by the eight nibble lists. */

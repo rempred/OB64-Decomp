@@ -7,7 +7,7 @@ typedef unsigned short u16;
 typedef signed int s32;
 typedef unsigned int u32;
 extern s32 D_801F3658;
-extern u32 *D_801F0CB0[];
+extern u32 *g_map_unit_ptrs[];
 extern s32 D_80219658;
 extern u8 D_80219649;
 extern s32 D_801ED5B0;
@@ -29,7 +29,7 @@ void func_001A8CCC(void) {
     if (D_80219658 == -100) {
         if (++D_80219590 >= 11) {
             func_001A7C2C();
-            D_801F0FE1 = D_801DADF0(D_801F0CB0[(D_801F0DE0 = 4, D_801F3658)]);
+            D_801F0FE1 = D_801DADF0(g_map_unit_ptrs[(D_801F0DE0 = 4, D_801F3658)]);
             D_801F0FDF = 2;
             D_801F0FE0 = 3;
         }

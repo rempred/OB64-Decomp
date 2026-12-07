@@ -9,8 +9,8 @@ typedef struct RuntimeUnit RuntimeUnit;
 #define RECORD_FIELD(record, type, offset) (*(type *)((u8 *)(record) + (offset)))
 /* Selector byte at +0x33 and four-byte pointer entries share this bank.
  * Their observed addressing assigns no entry capacity. */
-extern u8 D_800E7A90[];
-extern RuntimeUnit *D_801F0CB0[];
+extern u8 g_scenario_resource_containers[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern u16 D_801F36D8[];
 
 s32 func_00127D30(RuntimeUnit *unit)
@@ -18,9 +18,9 @@ s32 func_00127D30(RuntimeUnit *unit)
     /* Keep the actual bank address calculation before the single list-base
        load. KMC schedules these genuine single-set inputs differently from
        the loop's walking pointer. */
-    u32 selector = D_800E7A90[0x33];
+    u32 selector = g_scenario_resource_containers[0x33];
     s32 field24 = UNIT_FIELD(s32, 0x24);
-    u8 **entry = (u8 **)(D_800E7A90 + selector * 4);
+    u8 **entry = (u8 **)(g_scenario_resource_containers + selector * 4);
     s32 *list = UNIT_FIELD(s32 *, 0xA8);
     u8 *lookup = *entry;
     u32 byte20 = UNIT_FIELD(u8, 0x20);
@@ -46,7 +46,7 @@ s32 func_00127D30(RuntimeUnit *unit)
     /* The returned list position also indexes its actual candidate. A separate
        explicit walking pointer adds a move at the common loop entry in KMC. */
     for (index = list[position]; index != -1; index = list[position]) {
-        RuntimeUnit *target = D_801F0CB0[index];
+        RuntimeUnit *target = g_map_unit_ptrs[index];
 
         if ((UNIT_FIELD(u32, 0x00) & 0x204) == 4 && UNIT_FIELD(s32, 0x80) == index) {
             if (UNIT_FIELD(u8, 0x20) == UNIT_FIELD(s32, 0x24)) {

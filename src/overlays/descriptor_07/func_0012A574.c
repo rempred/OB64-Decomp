@@ -6,13 +6,13 @@ typedef struct {
     u8 flags;
     u8 rest[0x17];
 } SquadRec;
-extern SquadRec g_func_001957D0_source_records[];
+extern SquadRec g_squad_records[];
 s32 func_00129068(u8 *sq);
 int D_8016B088(unsigned char, unsigned char, unsigned char, unsigned char, unsigned char);
 s32 func_00129068(u8 *sq);
-extern u32 *D_801F0CB0[];
+extern u32 *g_map_unit_ptrs[];
 void D_801B2D2C(u32 *o);
-extern u8 D_801969B8[][11];
+extern u8 g_legion_records[][11];
 s32 func_0012E968(void *u);
 s32 func_0012E9F4(void *unit);
 s32 func_0012E8EC(void *u);
@@ -27,13 +27,13 @@ void func_0012A574(u32 *u) {
     }
     lg = func_0012E968(u);
     pos = func_0012E9F4(u);
-    l = D_801969B8[lg];
+    l = g_legion_records[lg];
     if (*u & 0x80) {
         l[1] &= ~5;
-        g_func_001957D0_source_records[((u8 *)u)[4]].flags &= ~2;
+        g_squad_records[((u8 *)u)[4]].flags &= ~2;
         for (i = 0; i < 5; i++) {
             if ((l + i)[2] != 0xFF) {
-                u32 *m = D_801F0CB0[(l + i)[2]];
+                u32 *m = g_map_unit_ptrs[(l + i)[2]];
                 D_801B2D2C(m);
                 *m &= ~0x80;
                 *m &= ~0x40;
@@ -71,10 +71,10 @@ void func_0012A574(u32 *u) {
             if ((l + i)[2] == 0xFF) {
                 cls[i] = 0;
             } else {
-                cls[i] = func_00129068((u8 *)&g_func_001957D0_source_records[(l + i)[2]]);
+                cls[i] = func_00129068((u8 *)&g_squad_records[(l + i)[2]]);
             }
         }
         l[9] = (unsigned char)D_8016B088((unsigned char)(cls[0]),(unsigned char)(cls[1]),(unsigned char)(cls[2]),(unsigned char)(cls[3]),(unsigned char)(cls[4]));
     }
-    l[10] = 11 - func_0012E8EC(D_801F0CB0[l[2]]);
+    l[10] = 11 - func_0012E8EC(g_map_unit_ptrs[l[2]]);
 }

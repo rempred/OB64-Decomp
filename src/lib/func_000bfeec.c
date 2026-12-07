@@ -1,12 +1,12 @@
 #include "game/character_record.h"
 
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 extern u8 D_80193BD1[][56];
-extern u8 func_00043dc4(s32, s32);
+extern u8 class_get_leadership(s32, s32);
 
 static inline u8 *squad_row(u8 index)
 {
-    return D_80196AF8 + (0x117C + index * 54);
+    return g_army_org_workspace + (0x117C + index * 54);
 }
 
 static inline int special_class(u8 member)
@@ -27,7 +27,7 @@ static inline int special_class(u8 member)
 
 static inline u8 leader_available(u8 *row)
 {
-    CharacterRecord *character = &D_80193BC0[(row + row[3])[4]].record;
+    CharacterRecord *character = &g_player_character_records[(row + row[3])[4]].record;
     u8 available = 1;
     if (!character->primary_class_id || (character->status_flags & 4) || !character->hp)
         available = 0;
@@ -37,13 +37,13 @@ static inline u8 leader_available(u8 *row)
 static inline int leader_class(u8 squad)
 {
     u8 *selected = squad_row(squad);
-    CharacterRecord *leader = &D_80193BC0[(selected + selected[3])[4]].record;
-    return func_00043dc4(leader->primary_class_id, leader->secondary_class_id) == 2;
+    CharacterRecord *leader = &g_player_character_records[(selected + selected[3])[4]].record;
+    return class_get_leadership(leader->primary_class_id, leader->secondary_class_id) == 2;
 }
 
 static inline int special_squad(u8 squad)
 {
-    u8 *base = D_80196AF8;
+    u8 *base = g_army_org_workspace;
     u8 *row = base + squad * 54;
     u8 member = (row + row[0x117F])[0x1180];
     if (special_class(member)) return 1;

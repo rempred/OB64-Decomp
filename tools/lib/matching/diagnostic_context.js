@@ -403,7 +403,7 @@ function load(options) {
   const overlaps=r=>r.romStart<row.romEndExclusive&&r.romEndExclusive>row.romStart;
   if(multi.targets.some(t=>t.ownerRows.includes(row.index)))fail('complete multi-owner producer required');
   if(groupConfig.groups.some(g=>g.members.some(m=>m.ownerRowIndex===row.index)))fail('complete-group-candidate-required');
-  const activeEntries=minimal.targets.filter(t=>t.symbol.toLowerCase()===part.name.toLowerCase());
+  const activeEntries=minimal.targets.filter(t=>(t.ownerSymbol||t.symbol).toLowerCase()===part.name.toLowerCase());
   if(activeEntries.length>1)fail('duplicate active target');
   const activeEntry=activeEntries[0];
   // Do not erase unsupported coupled membership by selecting one member.
@@ -414,7 +414,7 @@ function load(options) {
   const slice=row.slices[0];
   if(!slice.executable || slice.placementKind==='rom-only')fail('unqualified runtime placement');
   const reviewed=active.validateLinkageConfig(linkage,config.profile);
-  const contract=activeEntry?active.selectRelocationContract(activeEntry.symbol,reviewed.targets.get(activeEntry.symbol.toLowerCase())||null,legacy.targets.find(t=>t.symbol.toLowerCase()===activeEntry.symbol.toLowerCase())||null):null;
+  const contract=activeEntry?active.selectRelocationContract(activeEntry.symbol,reviewed.targets.get(activeEntry.symbol.toLowerCase())||null,legacy.targets.find(t=>t.symbol.toLowerCase()===(activeEntry.ownerSymbol||activeEntry.symbol).toLowerCase())||null):null;
   if(contract?.atomicText)fail('atomic-owner-candidate-required');
   if(contract?.auxiliaryProjection || contract?.auxiliarySections?.length || contract?.retainedLiteralReferences)fail('unsupported diagnostic producer representation');
   const model=inputSet.bind({config,rows,slices:rows.flatMap(r=>r.slices),inputFiles:modelInputs,assemblyManifest:manifest},inputs);
@@ -448,14 +448,14 @@ function load(options) {
     const replacement=unique(build.targetReplacements,activeEntry.symbol,'replacement');
     const owner={symbol:target.symbol,row,rowIndex:row.index,primaryId:row.primaryId,chunkIndex:part.chunkIndex,sectionName:slice.sectionName,logicalOffset:0,bytes:row.bytes,originalAssembly:part.file,originalAssemblySha256:part.sha256,
       romStartNumber:row.romStart,romEndNumber:row.romEndExclusive,vramStartNumber:slice.vramStart,vramEndNumber:slice.vramEndExclusive,expectedTextSha256:hash(assembled)};
-    const producer={...target,source:activeEntry.source,sourceSha256:replacement.sourceSha256,model,rows:[row],chunkIndex:part.chunkIndex,romStart:hex(row.romStart),romEndExclusive:hex(row.romEndExclusive),
+    const producer={...target,symbol:activeEntry.symbol,...(activeEntry.ownerSymbol?{ownerSymbol:activeEntry.ownerSymbol}:{}),source:activeEntry.source,sourceSha256:replacement.sourceSha256,model,rows:[row],chunkIndex:part.chunkIndex,romStart:hex(row.romStart),romEndExclusive:hex(row.romEndExclusive),
       romStartNumber:row.romStart,romEndNumber:row.romEndExclusive,vramStart:hex(slice.vramStart),vramEndExclusive:hex(slice.vramEndExclusive),vramStartNumber:slice.vramStart,vramEndNumber:slice.vramEndExclusive,
       textOwners:[owner],multiOwner:false,multiOwnerContract:null,expectedTextSha256:hash(assembled),expectedRelocations:contract.expectedRelocations,relocationContractSource:contract.source,
       nativeTextTail:contract.nativeTextTail||null,compilerTextFunctionsExplicit:Boolean(contract.nativeTextTail)||contract.compilerTextFunctions.length>0,auxiliarySections:[]};
     producer.compilerTextFunctions=active.resolveCompilerTextFunctions(producer,contract.compilerTextFunctions);
     if(bodyRecords.length && producer.compilerTextFunctions.length!==bodyRecords.length)fail('complete producer function census');
     const companionRecords=text.buildTargetRecords(build,producer,count,verification);
-    const freshRecord=unique(fresh.targets,target.symbol,'fresh'), verifiedRecord=companionRecords.verified;
+    const freshRecord=unique(fresh.targets,activeEntry.symbol,'fresh'), verifiedRecord=companionRecords.verified;
     if(freshRecord.source!==producer.source || freshRecord.sourceSha256!==producer.sourceSha256 || freshRecord.sourceClass!==replacement.sourceClass || freshRecord.sourcePolicyDigest!==replacement.sourcePolicyDigest
         || !same(freshRecord.compilationInput,replacement.compilationInput) || !same(text.proofDescriptor(freshRecord),text.proofDescriptor(replacement))
         || verifiedRecord.rowIndex!==row.index || verifiedRecord.sectionName!==slice.sectionName || verifiedRecord.romStart!==row.romStart || verifiedRecord.bytes!==row.bytes || verifiedRecord.vramStart!==slice.vramStart

@@ -4,7 +4,7 @@
 typedef struct RuntimeUnit RuntimeUnit;
 #define UNIT_FIELD(unit, type, offset) (*(type *)((u8 *)(unit) + (offset)))
 
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern float D_801F0D98, D_801F0D9C, D_801F0DA0, D_801F0DA4;
 extern s32 D_801F0CA8, D_801F0E00;
 extern void *D_8018F58C;
@@ -21,8 +21,8 @@ void func_001A4270(void)
     radius = radius * 75.0f / 256.0f;
     for (index = 0; index < 30; index++) {
         RuntimeUnit *target;
-        unit = D_801F0CB0[index];
-        target = D_801F0CB0[30];
+        unit = g_map_unit_ptrs[index];
+        target = g_map_unit_ptrs[30];
         if ((UNIT_FIELD(unit, u32, 0) & 0x1011) == 0x11) {
             float dx = UNIT_FIELD(unit, float, 8) - UNIT_FIELD(target, float, 8);
             float dz = UNIT_FIELD(unit, float, 16) - UNIT_FIELD(target, float, 16);
@@ -40,7 +40,7 @@ void func_001A4270(void)
         }
     }
     if (--D_801F0CA8 == 0) {
-        unit = D_801F0CB0[D_801F0E00];
+        unit = g_map_unit_ptrs[D_801F0E00];
         func_0010D484(UNIT_FIELD(unit, float, 8), UNIT_FIELD(unit, float, 12),
                       UNIT_FIELD(unit, float, 16), D_8018F58C, 0x31);
     }

@@ -6,8 +6,8 @@ typedef signed int s32;
 typedef float f32;
 typedef struct RuntimeUnit RuntimeUnit;
 #define FIELD(object, type, offset) (*(type *)((u8 *)(object) + (offset)))
-extern u8 D_801969B8[];
-extern RuntimeUnit *D_801F0CB0[];
+extern u8 g_legion_records[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern s32 func_0012E9F4(void *unit);
 extern s32 func_0012E950(s32 index);
 
@@ -23,8 +23,8 @@ f32 func_00126770(RuntimeUnit *first, RuntimeUnit *unit)
     f32 base, leaderHeading, difference, result, normalizationFloor;
     s32 row = func_0012E968(first);
     s32 member = func_0012E9F4(first);
-    u8 *group = D_801969B8 + row * 11;
-    RuntimeUnit *leader = D_801F0CB0[func_0012E950(group[2])];
+    u8 *group = g_legion_records + row * 11;
+    RuntimeUnit *leader = g_map_unit_ptrs[func_0012E950(group[2])];
     if (FIELD(leader, u32, 0) & 0xC000)
         return FIELD(unit, f32, 0xAC);
     switch (group[8]) {

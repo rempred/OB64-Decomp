@@ -30,11 +30,11 @@ typedef struct {
     u8 unk1124[0x5C];
     u8 rows[1][0x36];
 } Menu87;
-extern Menu87 *D_80196AF8;
+extern Menu87 *g_army_org_workspace;
 s32 func_000b3448(u16 row) {
     s32 i = 0;
     s32 n = 0;
-    Menu87 *m = D_80196AF8;
+    Menu87 *m = g_army_org_workspace;
     u8 *r;
     r = (u8 *)m + row * sizeof(m->rows[0]);
 loop:

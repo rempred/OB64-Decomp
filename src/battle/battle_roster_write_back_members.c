@@ -5,12 +5,12 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
 
-extern u8 D_80190F80[];
-extern u8 D_80193BC0[];
-extern u8 D_801953F0[];
-extern u8 D_80195560[];
-extern u8 D_801976DC;
-extern u8 D_801976E8;
+extern u8 g_player_soldier_pool[];
+extern u8 g_player_character_records[];
+extern u8 g_scenario_soldier_pool[];
+extern u8 g_scenario_character_records[];
+extern u8 g_battle_side0_source;
+extern u8 g_battle_side1_source;
 
 void *battle_roster_lookup_actor(unsigned int actor_index);
 s32 func_801D0880(void);
@@ -38,17 +38,17 @@ void battle_roster_write_back_members(void)
 
         if (actor != 0 && battle_actor_has_flag_12(actor) == 0) {
             if (battle_actor_is_side_zero(actor) != 0) {
-                squad_source_index = D_801976DC;
+                squad_source_index = g_battle_side0_source;
             } else {
-                squad_source_index = D_801976E8;
+                squad_source_index = g_battle_side1_source;
             }
 
             if (squad_source_index < 30) {
-                special_member_pool = D_80190F80;
-                character_bytes = D_80193BC0 + actor->member_index * 0x38;
+                special_member_pool = g_player_soldier_pool;
+                character_bytes = g_player_character_records + actor->member_index * 0x38;
             } else {
-                special_member_pool = D_801953F0;
-                character_bytes = D_80195560 + actor->member_index * 0x34;
+                special_member_pool = g_scenario_soldier_pool;
+                character_bytes = g_scenario_character_records + actor->member_index * 0x34;
             }
 
             member_index = actor->member_index;

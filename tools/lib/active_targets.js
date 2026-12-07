@@ -694,9 +694,34 @@ function validateLinkageConfig(linkage, expectedProfile) {
   return { config: decodedConfig, linkSymbols, targets };
 }
 
+function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups = []) {
+  const groupReference = authoredEntry?.compilationGroup;
+  const group = groupReference && compilationGroups.find(candidate => candidate.id === groupReference);
+  if (groupReference && (!group || !exactKeys(authoredEntry, ['symbol', 'compilationGroup']))) fail('invalid compilation group producer reference');
+  const entry = group ? { symbol: authoredEntry.symbol, source: group.source } : authoredEntry;
+  const hasOwnerSymbol = Boolean(entry && Object.prototype.hasOwnProperty.call(entry, 'ownerSymbol'));
+  if (!entry || typeof entry.symbol !== 'string' || typeof entry.source !== 'string'
+      || Object.keys(entry).some((key) => !['symbol', 'source', 'ownerSymbol'].includes(key))) {
+    fail(`active target entry ${targetIndex} is not minimal symbol/source metadata`);
+  }
+  if (hasOwnerSymbol) {
+    if (typeof entry.ownerSymbol !== 'string' || !SAFE_LINK_SYMBOL.test(entry.ownerSymbol)
+        || entry.ownerSymbol.toLowerCase() === entry.symbol.toLowerCase()) {
+      fail(`active target ownerSymbol is invalid or redundant: ${entry.symbol}`);
+    }
+    if (!SAFE_LINK_SYMBOL.test(entry.symbol)) {
+      fail(`renamed active target symbol is invalid: ${entry.symbol}`);
+    }
+  }
+  return { group: group || null, entry, hasOwnerSymbol, ownerKey: hasOwnerSymbol ? entry.ownerSymbol : entry.symbol };
+}
+
 function validateNoActiveLinkSymbolShadows(targets, linkSymbols, assemblySource = null) {
   const groups = require('./compilation_groups'), defined = new Map();
   for (const target of targets) {
+    if (target.ownerSymbol && Object.prototype.hasOwnProperty.call(linkSymbols, target.ownerSymbol)) {
+      fail('shared absolute link symbol shadows renamed active target owner: ' + target.ownerSymbol);
+    }
     const functions = (groups.functionOwners(target.compilationGroup)||groups.literalRun(target.compilationGroup)) ? target.compilerTextFunctions : [{ symbol: target.symbol, binding: 'GLOBAL', offsetNumber: 0 }];
     for (const fn of functions.filter(fn => fn.binding === 'GLOBAL')) {
       if (defined.has(fn.symbol)) fail('duplicate active GLOBAL function definition: ' + fn.symbol);
@@ -715,7 +740,7 @@ function validateNoActiveLinkSymbolShadows(targets, linkSymbols, assemblySource 
 function selectRelocationContract(symbol, canonicalTarget, legacyTarget, allowMissing = false) {
   const legacyRelocations = legacyTarget ? normalizeRelocationRecords(
     (legacyTarget.expectedRelocations || []).filter((record) => record.section !== '.rel.pdr'),
-    symbol,
+    legacyTarget.symbol || symbol,
     `legacy relocation contract ${symbol}`,
   ) : null;
   if (canonicalTarget) {
@@ -2019,14 +2044,8 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   const compatibility = [];
   const usedCanonicalContracts = new Set();
   const targets = minimal.targets.map((authoredEntry, targetIndex) => {
-    const groupReference = authoredEntry?.compilationGroup;
-    const group = groupReference && compilationGroups.find(candidate => candidate.id === groupReference);
-    if (groupReference && (!group || !exactKeys(authoredEntry, ['symbol', 'compilationGroup']))) fail('invalid compilation group producer reference');
-    const entry = group ? { symbol: authoredEntry.symbol, source: group.source } : authoredEntry;
-    if (!entry || typeof entry.symbol !== 'string' || typeof entry.source !== 'string' || Object.keys(entry).some((key) => !['symbol', 'source'].includes(key))) {
-      fail(`active target entry ${targetIndex} is not minimal symbol/source metadata`);
-    }
-    const legacyMatches = legacy.targets.filter((target) => target.symbol.toLowerCase() === entry.symbol.toLowerCase());
+    const { group, entry, hasOwnerSymbol, ownerKey } = validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups);
+    const legacyMatches = legacy.targets.filter((target) => target.symbol.toLowerCase() === ownerKey.toLowerCase());
     if (legacyMatches.length > 1) fail(`legacy compatibility target is ambiguous: ${entry.symbol}`);
     const legacyTarget = legacyMatches[0] || null;
     const canonicalTarget = reviewedLinkage.targets.get(entry.symbol.toLowerCase()) || null;
@@ -2039,7 +2058,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       legacyTarget,
       allowMissing.has(entry.symbol.toLowerCase()),
     );
-    const acceptedOwners = resolveAcceptedRows(model, entry.symbol, multiOwnerContracts, rowSymbolSourceCache, logicalRegistry);
+    const acceptedOwners = resolveAcceptedRows(model, ownerKey, multiOwnerContracts, rowSymbolSourceCache, logicalRegistry);
     const rows = acceptedOwners.rows;
     const row = rows[0];
     const owners = acceptedOwners.owners;
@@ -2053,6 +2072,13 @@ function loadActiveTargetModelInternal(options, deferFinish) {
             || ownerSlice.vramStart !== owner.vramStartNumber || ownerSlice.vramEndExclusive !== owner.vramEndNumber;
         })) {
       fail(`active target is not an accepted executable assembly owner census: ${entry.symbol}`);
+    }
+    if (hasOwnerSymbol && entry.ownerSymbol !== row.part.name) {
+      fail(`active target ownerSymbol must exactly match accepted owner part name: ${entry.symbol}`);
+    }
+    if (hasOwnerSymbol && (row.retainedPadding || acceptedOwners.contract || relocationContract.nativeTextTail
+        || relocationContract.atomicText || relocationContract.auxiliaryProjection)) {
+      fail(`ownerSymbol rename is unsupported for coupled producer mode: ${entry.symbol}`);
     }
     if (row.retainedPadding && (group || acceptedOwners.contract || relocationContract.nativeTextTail || relocationContract.atomicText
         || relocationContract.auxiliaryProjection)) fail('retained padding incompatible producer mode');
@@ -2087,6 +2113,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     const target = {
       ...(group ? { compilationGroupId: group.id } : {}),
       symbol: entry.symbol,
+      ...(hasOwnerSymbol ? { ownerSymbol: entry.ownerSymbol } : {}),
       source: entry.source,
       targetIndex,
       primaryId: row.primaryId,
@@ -2130,7 +2157,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       target,
       relocationContract.compilerTextFunctions,
     );
-    logicalSupport.assertActivationCompatible(logicalRegistry, entry.symbol, rows, target.compilerTextFunctions, assemblySource);
+    logicalSupport.assertActivationCompatible(logicalRegistry, ownerKey, rows, target.compilerTextFunctions, assemblySource, entry.symbol);
     if (target.atomicText) require('./atomic_owner_union').bind(target, logicalRegistry);
     if (target.compilerTextFunctions.some(fn => fn.entryEvidence === 'reviewed-local-body')) {
       target.reviewedLocalBodyRegistryIdentity = { ...logicalRegistry.identity };
@@ -2203,10 +2230,17 @@ function loadActiveTargetModelInternal(options, deferFinish) {
 
   const rows = new Set();
   const symbols = new Set();
+  const ownerSymbols = new Set();
   const textSections = new Set();
   for (const target of targets) {
-    if (symbols.has(target.symbol.toLowerCase())) fail('active target list contains duplicate symbols');
-    symbols.add(target.symbol.toLowerCase());
+    const symKey = target.symbol.toLowerCase();
+    if (symbols.has(symKey) || ownerSymbols.has(symKey)) fail('active target list contains duplicate symbols');
+    symbols.add(symKey);
+    if (target.ownerSymbol) {
+      const ownerSymKey = target.ownerSymbol.toLowerCase();
+      if (symbols.has(ownerSymKey) || ownerSymbols.has(ownerSymKey)) fail('active target list contains duplicate or colliding ownerSymbol');
+      ownerSymbols.add(ownerSymKey);
+    }
     for (const owner of target.textOwners) {
       if (rows.has(owner.rowIndex) || textSections.has(owner.sectionName)) {
         fail('active target list contains duplicate or ambiguous text owners');
@@ -2316,6 +2350,7 @@ module.exports = {
   validateLinkageConfig,
   validateAuxiliaryOwnerGroups,
   validateRetainedAuxiliaryComposition,
+  validateActiveTargetEntry,
   validateMultiOwnerConfig,
   validateNoActiveLinkSymbolShadows,
   validateToolchainPin,

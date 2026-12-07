@@ -12,10 +12,10 @@ typedef struct {
 } FormationEntry;
 #define FIELD(object, type, offset) (*(type *)((u8 *)(object) + (offset)))
 
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern s32 D_801EB118[][5];
 extern FormationEntry D_801EACE0[][5], D_801EAEFC[][5];
-extern u8 D_801F0D9C[], D_801F0EBF[], D_801F0ECF[], D_800E7AB9[], D_800E7A90[];
+extern u8 D_801F0D9C[], D_801F0EBF[], D_801F0ECF[], D_800E7AB9[], g_scenario_resource_containers[];
 extern f64 D_801EE858, D_801EE860;
 extern s32 func_0012E950(s32 value);
 extern void func_00126D24(RuntimeUnit *unit);
@@ -137,7 +137,7 @@ void func_0012BC64(f32 *initialPoint, u8 *group, s32 *state, s32 initialized)
     s32 *firstIndices, *secondIndices;
     union { FormationEntry *formation; RuntimeUnit **units; } entryOrUnits;
 
-    initialFlags = FIELD(D_801F0CB0[func_0012E950(group[2])], s32, 0);
+    initialFlags = FIELD(g_map_unit_ptrs[func_0012E950(group[2])], s32, 0);
     initialFlags &= 0x4000;
     special = initialFlags != 0;
     if (special == 0)
@@ -180,9 +180,9 @@ void func_0012BC64(f32 *initialPoint, u8 *group, s32 *state, s32 initialized)
         } else {
             indices[fillIndex] = func_0012E950(members[fillIndex]);
             if (initialized == 0) {
-                FIELD(D_801F0CB0[indices[fillIndex]], f32, 0x08) = initialPoint[0];
-                FIELD(D_801F0CB0[indices[fillIndex]], f32, 0x0C) = initialPoint[1];
-                FIELD(D_801F0CB0[indices[fillIndex]], f32, 0x10) = initialPoint[2];
+                FIELD(g_map_unit_ptrs[indices[fillIndex]], f32, 0x08) = initialPoint[0];
+                FIELD(g_map_unit_ptrs[indices[fillIndex]], f32, 0x0C) = initialPoint[1];
+                FIELD(g_map_unit_ptrs[indices[fillIndex]], f32, 0x10) = initialPoint[2];
             }
         }
     }
@@ -201,7 +201,7 @@ void func_0012BC64(f32 *initialPoint, u8 *group, s32 *state, s32 initialized)
         if (members[position] == 0xFF)
             goto next_member;
         entryOrUnits.formation = &D_801EACE0[firstMode][position];
-        unit = D_801F0CB0[firstIndices[position]];
+        unit = g_map_unit_ptrs[firstIndices[position]];
         if (position == 0) {
             /* Keep the actual coordinate loads in one multi-set local so
              * KMC does not delay the first load with its single-set boost. */
@@ -218,7 +218,7 @@ void func_0012BC64(f32 *initialPoint, u8 *group, s32 *state, s32 initialized)
                 step = func_0011AE34(record) * 0.8f;
             goto update_member;
         }
-        other = D_801F0CB0[firstIndices[entryOrUnits.formation->field00]];
+        other = g_map_unit_ptrs[firstIndices[entryOrUnits.formation->field00]];
         if (FIELD(other, u32, 0) & 0x40000)
             FIELD(unit, u32, 0) |= 0x40000;
         else
@@ -275,7 +275,7 @@ void func_0012BC64(f32 *initialPoint, u8 *group, s32 *state, s32 initialized)
                         formationX, formationZ, formationWeight, D_800E7AB9);
 apply_point:
         {
-            s32 result = func_0012B440(D_801F0CB0[indices[0]], other, group[9],
+            s32 result = func_0012B440(g_map_unit_ptrs[indices[0]], other, group[9],
                                       &FIELD(unit, f32, 0x08), point, bypass);
             if (result > 0) {
                 if (result == 1)
@@ -331,7 +331,7 @@ next_member:
     occupied = 0;
     pass = 0;
     secondIndices = indices;
-    tailUnits = D_801F0CB0;
+    tailUnits = g_map_unit_ptrs;
     tailScale = 0.8f;
     factor = D_801EE860;
     progress = 64.0f;
@@ -353,7 +353,7 @@ next_member:
                                 formationX, formationZ, formationWeight, heightSelector);
                 {
                     s32 index = tail_point_index(point[0], point[2], tailBounds, progress);
-                    u8 *tailMap = D_800E7A90;
+                    u8 *tailMap = g_scenario_resource_containers;
                     u32 bank = heightSelector[0x0A];
                     u8 *map = *(u8 **)(tailMap + bank * 4);
                     if (map[index] != 0)

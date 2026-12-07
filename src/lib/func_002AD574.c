@@ -8,11 +8,11 @@ typedef struct BodyFilterRow {
 } BodyFilterRow;
 
 extern u8 D_8022A7F0;
-extern u8 D_801976DC;
-extern u8 D_801976E8;
+extern u8 g_battle_side0_source;
+extern u8 g_battle_side1_source;
 extern u16 D_80193BD8[];
 extern u8 D_80193BF3[];
-extern u16 D_80190EBC[];
+extern u16 g_player_soldier_hp_table[];
 extern u8 D_80191010[];
 extern u16 D_80195578[];
 extern u8 D_80195593[];
@@ -38,9 +38,9 @@ u8 func_002AD574(void *actor)
         return 0;
     }
     if (battle_actor_is_side_zero(actor) != 0) {
-        uses_army_roster = D_801976DC < 30;
+        uses_army_roster = g_battle_side0_source < 30;
     } else {
-        uses_army_roster = D_801976E8 < 30;
+        uses_army_roster = g_battle_side1_source < 30;
     }
     if (uses_army_roster) {
         member_index = actor_view->member_index;
@@ -51,7 +51,7 @@ u8 func_002AD574(void *actor)
             }
             blocked = D_80193BF3[member_byte_offset] & 4;
         } else {
-            if (D_80190EBC[member_index] == 0) {
+            if (g_player_soldier_hp_table[member_index] == 0) {
                 excluded = 1;
             }
             blocked = D_80191010[member_index] & 4;

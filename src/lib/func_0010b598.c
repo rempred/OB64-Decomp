@@ -16,7 +16,7 @@ extern u8 b598_icache_start[], b598_icache_end[];
 extern u8 b598_dcache_start[], b598_dcache_end[];
 extern u8 b598_dma_destination[], b598_bss_start[], b598_bss_end[];
 extern u8 D_0019C760[], D_001A2C20[];
-extern ScenarioB040Record *D_801F0CB0[];
+extern ScenarioB040Record *g_map_unit_ptrs[];
 extern u8 D_801969BA[][11];
 extern s32 D_801F3658, D_801F0DE0;
 
@@ -38,12 +38,12 @@ void func_0010B598(void)
     if (b598_bss_start != b598_bss_end) {
         func_80093380(b598_bss_start, b598_bss_end - b598_bss_start);
     }
-    record = D_801F0CB0[D_801F3658];
+    record = g_map_unit_ptrs[D_801F3658];
     D_801F0DE0 = 0x28;
     if (!(*(u32 *)record & 0x40)) {
         value = record->field_74;
     } else {
-        value = D_801F0CB0[D_801969BA[func_801DA228(record)][0]]->field_74;
+        value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->field_74;
     }
     func_8021B1B0(value);
 }

@@ -19,9 +19,9 @@ typedef struct {
     MemberState states[256];
 } FormationMenu;
 
-extern u8 *D_80196AF8;
-#define FORMATION_MENU ((FormationMenu *)D_80196AF8)
-extern u16 D_80190EBC[];
+extern u8 *g_army_org_workspace;
+#define FORMATION_MENU ((FormationMenu *)g_army_org_workspace)
+extern u16 g_player_soldier_hp_table[];
 extern u8 D_80191010[], D_80190F81;
 u16 func_000b86f8(u8 member);
 u8 func_000b86c4(void);
@@ -39,8 +39,8 @@ s32 func_000bd154(s32 squad);
 s32 func_000bd26c(s32 row);
 s32 func_000bd318(s32 row);
 
-#define RESERVE_COUNT (((u8 *)D_80190EBC)[0xC5])
-#define ASSIGNMENT(index) (D_80196AF8 + 0x10D4 + (index) * 14)
+#define RESERVE_COUNT (((u8 *)g_player_soldier_hp_table)[0xC5])
+#define ASSIGNMENT(index) (g_army_org_workspace + 0x10D4 + (index) * 14)
 #define MEMBER(squad, slot) (FORMATION_MENU->squads[squad].members[slot])
 #define FLAGS(member) (FORMATION_MENU->states[member].flags)
 
@@ -58,8 +58,8 @@ static inline void remove_member(u16 member)
     if (member != 0xFF) {
         if (member >= 100) {
             u16 count = func_000b86f8(member);
-            D_80190EBC[member] = 0;
-            ((u8 *)D_80190EBC + 0x154)[member] = 0;
+            g_player_soldier_hp_table[member] = 0;
+            ((u8 *)g_player_soldier_hp_table + 0x154)[member] = 0;
             D_80190F81 += count;
             FLAGS(member) = 0;
         }
@@ -130,9 +130,9 @@ remove_from_squad:
             soldiers = *reserve_count < 3 ? *reserve_count : 3;
             RESERVE_COUNT = *reserve_count - soldiers;
             if (soldiers == 3) {
-                D_80190EBC[member] = D_80190F82.pool.maximum;
+                g_player_soldier_hp_table[member] = D_80190F82.pool.maximum;
             } else {
-                D_80190EBC[member] = soldiers * (D_80190F82.pool.maximum / 3U);
+                g_player_soldier_hp_table[member] = soldiers * (D_80190F82.pool.maximum / 3U);
             }
             D_80191010[member] = 0;
         } else {

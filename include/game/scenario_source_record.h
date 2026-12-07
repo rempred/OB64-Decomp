@@ -14,6 +14,6 @@ typedef struct Func001957D0SourceRecord {
     u8 field_18;
 } Func001957D0SourceRecord;
 
-extern Func001957D0SourceRecord g_func_001957D0_source_records[];
+extern Func001957D0SourceRecord g_squad_records[];
 
 #endif

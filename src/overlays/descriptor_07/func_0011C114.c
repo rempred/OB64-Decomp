@@ -15,7 +15,7 @@ extern s32 D_801F0DF8[];
 extern s32 D_801F0DE0, D_801F0DE8;
 extern s32 D_801F3658, D_801F0BA8, D_801F0E04, D_801F0E00;
 
-extern Q7Unit *D_801F0CB0[];
+extern Q7Unit *g_map_unit_ptrs[];
 extern u8 D_801F365D, D_801F3680, D_801F3674;
 extern u8 D_800E9C16;
 extern u16 D_801F36D0;
@@ -51,7 +51,7 @@ typedef struct { f32 value; } CoordinateWord;
 
 void func_0011C114(void)
 {
-    Q7Unit *unit = D_801F0CB0[D_801F3658];
+    Q7Unit *unit = g_map_unit_ptrs[D_801F3658];
     Q7Unit *other;
     s32 selected, dialog_offset;
     void *camera;
@@ -119,7 +119,7 @@ void func_0011C114(void)
     default:
         return;
     }
-    other = D_801F0CB0[D_80213782];
+    other = g_map_unit_ptrs[D_80213782];
     point[0] = FIELD(other, f32, 8);
     point[1] = FIELD(other, f32, 12);
     point[2] = FIELD(other, f32, 16);

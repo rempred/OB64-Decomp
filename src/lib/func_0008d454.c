@@ -8,7 +8,7 @@ typedef struct {
     u32 w0;
     u32 w1;
 } Gfx;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 typedef struct {
     u8 pad0[4];
     struct Ent87 {
@@ -99,7 +99,7 @@ void func_0008d454(s32 x, s32 y, u8 a) {
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xE3000C00); _g->second = (0); };
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xDE000000); _g->second = ((u32)D_06004830); };
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xD7000002); _g->second = (0x80008000); };
-    { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xFD500000); _g->second = ((u32)(((Main87 *)D_80196AF8)->p2C + f * 256)); };
+    { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xFD500000); _g->second = ((u32)(((Main87 *)g_army_org_workspace)->p2C + f * 256)); };
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xF5500000); _g->second = (0x7000000); };
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xE6000000); _g->second = (0); };
     { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xF3000000); _g->second = (0x707F400); };

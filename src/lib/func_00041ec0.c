@@ -9,7 +9,7 @@ u8 func_00041ec0(void)
 
     bzero(used, sizeof(used));
     for (index = 0; index < 30; index++) {
-        row = &g_func_001957D0_source_records[index];
+        row = &g_squad_records[index];
         if (row->field_01 & 1)
             used[row->field_00 - 1] = 1;
     }

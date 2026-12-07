@@ -6,9 +6,9 @@ extern int func_00129068(u8 *group);
 extern u8 func_001291B4(u8 *record);
 extern int D_8021B508, D_801F3658;
 extern u8 D_8021B4D6, D_8021B45C, D_8021B4A8[], D_8021B4C0[];
-extern u8 D_801971F0[][25], D_801969B8[][11];
+extern u8 g_squad_records[][25], g_legion_records[][11];
 typedef struct { u32 flags; u8 pad[0x6C]; s32 movement; } ScenarioUnit;
-extern u32 *D_801F0CB0[];
+extern u32 *g_map_unit_ptrs[];
 
 void func_001A1B38(void)
 {
@@ -74,11 +74,11 @@ void func_001A1B38(void)
     for (side = 0; side < 2; side++) {
         if (groups[side] >= 0) {
             ScenarioUnit *unit;
-            D_801971F0[groups[side]][24] = func_00129068(D_801971F0[groups[side]]);
-            unit = (ScenarioUnit *)D_801F0CB0[groups[side]];
-            unit->movement = D_801971F0[groups[side]][24];
+            g_squad_records[groups[side]][24] = func_00129068(g_squad_records[groups[side]]);
+            unit = (ScenarioUnit *)g_map_unit_ptrs[groups[side]];
+            unit->movement = g_squad_records[groups[side]][24];
             if (unit->flags & 0x40) {
-                u8 *record = D_801969B8[func_0012E968(unit)];
+                u8 *record = g_legion_records[func_0012E968(unit)];
                 record[9] = func_001291B4(record);
             }
         }

@@ -26,7 +26,7 @@ typedef struct {
     Character c;
     u8 pad[4];
 } PlayerChar;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 extern PlayerChar D_80193BC0_copy[];
 unsigned char D_8016DEC4(int, int);
 u16 func_000c4250(void) {
@@ -36,7 +36,7 @@ u16 func_000c4250(void) {
         Character *c = &D_80193BC0_copy[i].c;
         u8 cls = c->cls;
         u8 base = c->baseCls;
-        u8 *f = D_80196AF8 + (0x1872 + i * 2);
+        u8 *f = g_army_org_workspace + (0x1872 + i * 2);
         if (i == 0) {
             *f |= 0x80;
         } else {

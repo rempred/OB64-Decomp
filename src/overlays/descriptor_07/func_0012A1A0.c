@@ -18,14 +18,14 @@ typedef struct {
 extern u8 D_801969BA[], D_801969BC[], D_801969BD[];
 extern s32 D_801951A8;
 extern StageUnit D_801910F0[];
-extern u16 D_80190EBC[];
+extern u16 g_player_soldier_hp_table[];
 extern void *resource_free(void *);
 extern void func_80093380(void *, u32);
-extern Legion D_801969B8[];
-#define LEGIONS D_801969B8
-extern Squad D_801971F0[];
-#define SQUADS D_801971F0
-#define CHARACTERS D_80193BC0
+extern Legion g_legion_records[];
+#define LEGIONS g_legion_records
+extern Squad g_squad_records[];
+#define SQUADS g_squad_records
+#define CHARACTERS g_player_character_records
 
 void func_0012A1A0(void)
 {
@@ -111,7 +111,7 @@ void func_0012A1A0(void)
         if (((Legion *)((u8 *)LEGIONS + row_offset))->squads[0] != empty) {
             u8 *cursor, *end, *followers_cursor, *member_end;
             int capacity = 0, followers;
-            u16 *counts = D_80190EBC;
+            u16 *counts = g_player_soldier_hp_table;
             commander = SQUADS[((Legion *)((u8 *)LEGIONS + row_offset))->squads[0]].members;
             member_end = commander + 5;
             do {

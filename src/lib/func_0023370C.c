@@ -36,7 +36,7 @@ typedef struct {
     Character c;
     u8 unk34[4];
 } PlayerChar;
-extern SquadRec g_func_001957D0_source_records[];
+extern SquadRec g_squad_records[];
 extern PlayerChar D_80193BC0_copy[];
 extern Character D_80195560_copy[];
 u8 *D_801E14C0(s32 side);
@@ -50,5 +50,5 @@ s32 func_0023370C(void) {
     if (first_source == ((void *)0) && second_source != ((void *)0)) {
         return 1;
     }
-    return D_80193BC0_copy[g_func_001957D0_source_records[first_source[2]].members[0]].c.intl < D_80195560_copy[g_func_001957D0_source_records[second_source[2]].members[0]].intl;
+    return D_80193BC0_copy[g_squad_records[first_source[2]].members[0]].c.intl < D_80195560_copy[g_squad_records[second_source[2]].members[0]].intl;
 }

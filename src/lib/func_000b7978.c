@@ -1,7 +1,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 void func_000b3210(s32 sq);
 extern inline void ClearMemberFlag4(u16 sq) {
     s32 i;
@@ -9,10 +9,10 @@ extern inline void ClearMemberFlag4(u16 sq) {
         s32 o;
         u8 m;
         o = sq * 0x36;
-        m = (D_80196AF8 + o + i)[0x1180];
+        m = (g_army_org_workspace + o + i)[0x1180];
         if (m != 0xFF) {
             o = m * 2;
-            (D_80196AF8 + o)[0x1872] &= ~4;
+            (g_army_org_workspace + o)[0x1872] &= ~4;
         }
     }
 }
@@ -23,9 +23,9 @@ void func_000b7978(u16 sa, u16 a, u16 sb, u16 b) {
     u8 *row;
     u8 t;
     if (a >= 9) {
-        pa = D_80196AF8 + (a + 0x1A21);
+        pa = g_army_org_workspace + (a + 0x1A21);
     } else {
-        row = D_80196AF8 + (sa * 0x36 + 0x117C);
+        row = g_army_org_workspace + (sa * 0x36 + 0x117C);
         pa = row + (a + 4);
         if (row[3] == a) {
             row[3] = b;
@@ -33,9 +33,9 @@ void func_000b7978(u16 sa, u16 a, u16 sb, u16 b) {
         }
     }
     if (b >= 9) {
-        pb = D_80196AF8 + (b + 0x1A21);
+        pb = g_army_org_workspace + (b + 0x1A21);
     } else {
-        row = D_80196AF8 + (sb * 0x36 + 0x117C);
+        row = g_army_org_workspace + (sb * 0x36 + 0x117C);
         pb = row + (b + 4);
         if (!moved && row[3] == b) {
             row[3] = a;

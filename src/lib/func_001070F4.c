@@ -5,7 +5,7 @@ typedef signed int s32;
 typedef struct RuntimeUnit RuntimeUnit;
 
 #define FIELD(object, type, recordIndex) (*(type *)((u8 *)(object) + (recordIndex)))
-extern u8 D_800E7A90[];
+extern u8 g_scenario_resource_containers[];
 extern u16 D_801F36D8[];
 
 /* Preserve the original flat-index guards and neighbor priority. They do not
@@ -13,7 +13,7 @@ extern u16 D_801F36D8[];
 void func_001070F4(RuntimeUnit *unit)
 {
     s32 recordIndex;
-    u8 *map = *(u8 **)(D_800E7A90 + D_800E7A90[0x33] * 4);
+    u8 *map = *(u8 **)(g_scenario_resource_containers + g_scenario_resource_containers[0x33] * 4);
     u16 *row = (u16 *)((u32)D_801F36D8 + (FIELD(unit, s32, 0x70) << 6));
 
     recordIndex = 3;

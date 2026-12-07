@@ -37,7 +37,7 @@ typedef struct {
     Character c;
     u8 unk34[4];
 } Player132;
-extern Squad132 g_func_001957D0_source_records[];
+extern Squad132 g_squad_records[];
 extern Player132 D_80193BC0_copy[];
 extern Character D_80195560_copy[];
 u8 func_00133A8C(u8 *u);
@@ -46,7 +46,7 @@ u8 func_00133A8C(u8 *u) {
     u8 max = 0;
     s32 i;
     for (i = 0; i < 5; i++) {
-        s32 id = g_func_001957D0_source_records[u[4]].members[i];
+        s32 id = g_squad_records[u[4]].members[i];
         if (id != 0) {
             if (id < 100) {
                 u8 *f;

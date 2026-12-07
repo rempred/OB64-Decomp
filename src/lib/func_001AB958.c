@@ -11,13 +11,13 @@ extern u32 D_8021E194;
 extern s32 D_80214F4C;
 extern u8 D_8021E3BC, D_8021E3BD, D_8021E3C3, D_8018F481;
 extern u8 D_8021E3C0[], D_801969BA[][11];
-extern u32 *D_801F0CB0[];
+extern u32 *g_map_unit_ptrs[];
 extern u8 D_80213648[], D_80210AA8[], D_80210A20[], D_80210258[], D_80211530[];
 extern u8 D_80211558[], D_80211578[], D_802115A0[], D_80211BC8[], D_80212318[], D_80211DD0[];
 extern u8 *D_8021E3CC, *D_8021E3D0;
 extern void func_001551C0(s32), func_00050604(void), func_00050614(void);
 extern void func_0015239C(u32), func_001ADB8C(void *, s32, s32), func_000577a0(s32, s32);
-extern s32 func_00041638(s32);
+extern s32 inventory_find_item_index(s32);
 #define PAIR COMBAT_DRAW_PAIR
 #define STAGE_PAIR(id, a, b) ((((id) & 255) == (a)) | (((id) & 255) == (b)))
 #define SYNC() PAIR(0xE7000000, 0)
@@ -82,7 +82,7 @@ void func_001AB958(Panel *panel, s32 page)
                     func_001520E0(D_80210AA8, D_80210A20, 16, 16, 2);
                     func_00151F40(x + 4, row_y + 21, 19);
                     PAIR(sync_opcode, 0);
-                    unit = D_801F0CB0[content->key];
+                    unit = g_map_unit_ptrs[content->key];
                     record = func_0012E968(unit);
                     if (!D_8021E3C3) entry = D_801971F2[content->key].items[row];
                     else entry = D_8021E3C0[row];
@@ -165,7 +165,7 @@ void func_001AB958(Panel *panel, s32 page)
                         func_00152448((u32)D_80211530);
                     }
                     item = D_8021E3C3 ? D_8021E3C0[row] : D_801971F2[content->key].items[row];
-                    func_0004ef34(func_000453e0(item), x + 20, row_y + 21);
+                    func_0004ef34(item_get_name(item), x + 20, row_y + 21);
                     func_00050614();
                     if (item) {
                         PAIR(0xE3001001, 0x8000);
@@ -191,7 +191,7 @@ void func_001AB958(Panel *panel, s32 page)
             if ((s16)D_8021E3A0.field08 == row) x += 4;
             if (row <= D_8021E3A0.field06) {
                 func_00152448((u32)(D_8021E3A0.field00 == row || (s16)D_8021E3A0.field08 == row ? D_80211578 : D_80211558));
-                func_0015F260(x + 128, y + i * 16 + 23, D_80193AC0[(u16)func_00041638(D_8021E3C0[row])].field03, 2);
+                func_0015F260(x + 128, y + i * 16 + 23, g_item_inventory[(u16)inventory_find_item_index(D_8021E3C0[row])].field03, 2);
             }
         }
     }

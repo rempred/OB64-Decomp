@@ -27,7 +27,7 @@ typedef struct {
     u8 pad[4];
 } PlayerChar;
 extern PlayerChar D_80193BC0_copy[];
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 typedef struct {
     u8 b[0xE];
 } Group87;
@@ -47,18 +47,18 @@ void func_000ba984(u8 k) {
     u8 r;
     switch (k) {
         case 0:
-            for (i = 1, r = 1; i < (*(s32 *)((u8 *)(D_80196AF8) + (0x5D8))); i++, r++) {
-                D_80193BC0_copy[(D_80196AF8 + i)[0x1A2E]].pad[0] = r;
+            for (i = 1, r = 1; i < (*(s32 *)((u8 *)(g_army_org_workspace) + (0x5D8))); i++, r++) {
+                D_80193BC0_copy[(g_army_org_workspace + i)[0x1A2E]].pad[0] = r;
             }
             break;
         case 1:
-            for (i = 0, r = 1; i < (*(s32 *)((u8 *)(D_80196AF8) + (0x2C4))); i++, r++) {
-                ((Save87Squads *)D_80196AF8)->sq[(D_80196AF8 + i)[0x1A92]].b[0] = r;
+            for (i = 0, r = 1; i < (*(s32 *)((u8 *)(g_army_org_workspace) + (0x2C4))); i++, r++) {
+                ((Save87Squads *)g_army_org_workspace)->sq[(g_army_org_workspace + i)[0x1A92]].b[0] = r;
             }
             break;
         case 2:
-            for (i = 0, r = 1; i < (*(s32 *)((u8 *)(D_80196AF8) + (0x5DC))); i++, r++) {
-                ((Save87Groups *)D_80196AF8)->g[(D_80196AF8 + i)[0x1AB0]].b[0] = r;
+            for (i = 0, r = 1; i < (*(s32 *)((u8 *)(g_army_org_workspace) + (0x5DC))); i++, r++) {
+                ((Save87Groups *)g_army_org_workspace)->g[(g_army_org_workspace + i)[0x1AB0]].b[0] = r;
             }
             break;
     }

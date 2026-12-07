@@ -5,14 +5,14 @@ typedef signed int s32;
 typedef struct { u32 flags; u8 source_index; } RuntimeUnit;
 typedef struct { u8 bytes[11]; } DeploymentRow11;
 
-extern DeploymentRow11 D_801969B8[];
+extern DeploymentRow11 g_legion_records[];
 
 s32 func_0012E9F4(void *unit)
 {
     u32 source_index = ((u8 *)unit)[4];
     s32 row_index;
     for (row_index = 0; row_index < 10; row_index++) {
-        DeploymentRow11 *row = &D_801969B8[row_index];
+        DeploymentRow11 *row = &g_legion_records[row_index];
         u32 flags = row->bytes[1];
         s32 slot;
         if (!(flags & 1)) {

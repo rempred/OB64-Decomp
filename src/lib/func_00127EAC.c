@@ -7,7 +7,7 @@ typedef struct RuntimeUnit RuntimeUnit;
 
 #define UNIT_FIELD(type, offset) (*(type *)((u8 *)unit + (offset)))
 #define RECORD_FIELD(record, type, offset) (*(type *)((u8 *)(record) + (offset)))
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern s32 func_00127D30(RuntimeUnit *unit);
 extern void func_001070F4(RuntimeUnit *unit);
 
@@ -24,7 +24,7 @@ void func_00127EAC(RuntimeUnit *unit)
 
             UNIT_FIELD(s32, 0x84) = UNIT_FIELD(s32 *, 0xA8)[position];
             func_001072B8(unit);
-            target = D_801F0CB0[UNIT_FIELD(s32, 0x84)];
+            target = g_map_unit_ptrs[UNIT_FIELD(s32, 0x84)];
             UNIT_FIELD(f32, 0x4C) = RECORD_FIELD(target, f32, 0x08);
             UNIT_FIELD(f32, 0x54) = RECORD_FIELD(target, f32, 0x10);
             UNIT_FIELD(f32, 0x50) = RECORD_FIELD(target, f32, 0x0C);

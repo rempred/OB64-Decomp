@@ -2,7 +2,7 @@ typedef signed char s8;
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 extern u8 D_801EF474[];
 extern s8 D_801EF480[];
 unsigned char D_8016DE1C(int, int);
@@ -10,8 +10,8 @@ extern u8 D_80193BC0_copy[][0x38];
 u8 func_000c2650(u8 m) {
     s32 n = 0;
     s32 k;
-    u8 pos = D_80196AF8[0x19B];
-    u8 *q = D_80196AF8 + ((*(u16 *)((u8 *)(D_80196AF8) + (0x18C))) * 0x36 + 0x117C);
+    u8 pos = g_army_org_workspace[0x19B];
+    u8 *q = g_army_org_workspace + ((*(u16 *)((u8 *)(g_army_org_workspace) + (0x18C))) * 0x36 + 0x117C);
     for (k = 0; k < 8; k++) {
         if ((D_801EF474[pos] >> k) & 1) {
             u8 c = (q + (pos + D_801EF480[k]))[4];

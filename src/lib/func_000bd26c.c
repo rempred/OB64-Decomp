@@ -10,7 +10,7 @@ typedef struct Data {
 } Data;
 
 extern int func_0016B088(u8, u8, u8, u8, u8);
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 
 int func_000bd26c(int arg0)
 {
@@ -30,7 +30,7 @@ int func_000bd26c(int arg0)
     do {
         item = (entry + index)[2];
         if (item != sentinel) {
-            lookup = D_80196AF8;
+            lookup = g_army_org_workspace;
             lookup += item * 54;
             *output = lookup[0x1199];
         } else {

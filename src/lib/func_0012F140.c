@@ -20,10 +20,10 @@ typedef struct DeploymentUnit {
 } RuntimeUnit;
 typedef struct { u8 bytes[11]; } DeploymentRow11;
 
-extern DeploymentRow11 D_801969B8[];
+extern DeploymentRow11 g_legion_records[];
 extern u8 D_801969BA[][11];
 extern u8 D_801971F1[][25];
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern u8 func_001291B4(u8 *row);
 
 static inline s32 row_index_for_unit(RuntimeUnit *unit)
@@ -31,7 +31,7 @@ static inline s32 row_index_for_unit(RuntimeUnit *unit)
     u32 source_index = unit->source_index;
     s32 row_index;
     for (row_index = 0; row_index < 10; row_index++) {
-        DeploymentRow11 *row = &D_801969B8[row_index];
+        DeploymentRow11 *row = &g_legion_records[row_index];
         u32 flags = row->bytes[1];
         s32 slot;
         if (!(flags & 1)) {
@@ -58,7 +58,7 @@ static inline s32 slot_index_for_unit(RuntimeUnit *unit)
     u32 source_index = unit->source_index;
     s32 row_index;
     for (row_index = 0; row_index < 10; row_index++) {
-        DeploymentRow11 *row = &D_801969B8[row_index];
+        DeploymentRow11 *row = &g_legion_records[row_index];
         u32 flags = row->bytes[1];
         s32 slot;
         if (!(flags & 1)) {
@@ -87,14 +87,14 @@ void func_0012F140(RuntimeUnit *unit)
         DeploymentRow11 *row;
         s32 slot;
         slot_index_for_unit(unit);
-        row = &D_801969B8[row_index];
+        row = &g_legion_records[row_index];
         if (unit->flags & 0x80) {
             row->bytes[1] &= ~1;
             D_801971F1[unit->source_index][0] &= ~2;
             for (slot = 0; slot < 5; slot++) {
                 u32 source_index = row->bytes[slot + 2];
                 if (source_index != 0xFF) {
-                    RuntimeUnit *member = D_801F0CB0[source_index];
+                    RuntimeUnit *member = g_map_unit_ptrs[source_index];
                     func_0010746C(member);
                     member->field92 = 0;
                     member->field91 = 0;
@@ -147,7 +147,7 @@ void func_0012F140(RuntimeUnit *unit)
         }
         row->bytes[9] = func_001291B4(row->bytes);
         {
-            s32 new_row_index = func_0012E968(D_801F0CB0[row->bytes[2]]);
+            s32 new_row_index = func_0012E968(g_map_unit_ptrs[row->bytes[2]]);
             s32 count = 0;
             const u8 *cursor = D_801969BA[new_row_index];
             const u8 *end = cursor + 5;

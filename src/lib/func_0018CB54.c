@@ -5,7 +5,7 @@
 
 extern s16 D_8021B5E6, D_8021B5EC;
 extern s32 D_8021B5A8, D_8021B5B4;
-extern u8 D_801969B8[][11], D_801969BA[][11];
+extern u8 g_legion_records[][11], D_801969BA[][11];
 extern u8 D_8021B5C8[], D_8021B598[];
 extern u8 func_001291B4(u8 *record);
 
@@ -39,9 +39,9 @@ void func_0018CB54(void)
     if (selection != D_8021B5EC) {
         member = D_801969BA[D_8021B5B4][slot];
         if (member != 0xFF) {
-            unit = D_801F0CB0[member];
+            unit = g_map_unit_ptrs[member];
             reset_unit(unit, 0);
-            unit = D_801F0CB0[D_8021B5C8[selection]];
+            unit = g_map_unit_ptrs[D_8021B5C8[selection]];
             reset_unit(unit, 1);
             member = D_801969BA[D_8021B5B4][slot];
             D_801969BA[D_8021B5B4][slot] = D_8021B5C8[selection];
@@ -49,7 +49,7 @@ void func_0018CB54(void)
             D_8021B5C8[selection] = member;
             D_8021B598[slot] = replacement;
         } else {
-            unit = D_801F0CB0[D_8021B5C8[selection]];
+            unit = g_map_unit_ptrs[D_8021B5C8[selection]];
             reset_unit(unit, 1);
             D_801969BA[D_8021B5B4][slot] = D_8021B5C8[selection];
             D_8021B598[slot] = D_801969BA[D_8021B5B4][slot];
@@ -62,7 +62,7 @@ void func_0018CB54(void)
         u8 *group = (u8 *)D_801969BA + group_offset;
         u8 chosen = group[slot];
 
-        unit = D_801F0CB0[chosen];
+        unit = g_map_unit_ptrs[chosen];
         reset_unit(unit, 0);
         index = 0;
         while (D_8021B5C8[index] != 0xFF) index++;
@@ -70,6 +70,6 @@ void func_0018CB54(void)
         D_801969BA[D_8021B5B4][slot] = 0xFF;
         D_8021B598[slot] = D_801969BA[D_8021B5B4][slot];
     }
-    D_801969B8[D_8021B5B4][9] = func_001291B4(D_801969B8[D_8021B5B4]);
-    D_801969B8[D_8021B5B4][10] = 11 - func_0012E8EC(D_801F0CB0[D_801969BA[D_8021B5B4][0]]);
+    g_legion_records[D_8021B5B4][9] = func_001291B4(g_legion_records[D_8021B5B4]);
+    g_legion_records[D_8021B5B4][10] = 11 - func_0012E8EC(g_map_unit_ptrs[D_801969BA[D_8021B5B4][0]]);
 }

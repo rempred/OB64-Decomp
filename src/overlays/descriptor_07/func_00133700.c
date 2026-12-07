@@ -3,7 +3,7 @@ typedef unsigned short u16;
 typedef signed int s32;
 typedef unsigned int u32;
 extern u8 D_801969BA[];
-extern u8 *D_801F0CB0[];
+extern u8 *g_map_unit_ptrs[];
 s32 func_0012E968(void *u);
 s32 func_00133700(u8 *u);
 s32 func_00131480(void *u, s32 a);
@@ -39,7 +39,7 @@ s32 func_00133700(u8 *u) {
         }
     }
     if (((*(u32 *)((u8 *)(u) + (0))) & 0x40040) == 0x40) {
-        l = D_801F0CB0[D_801969BA[func_0012E968(u) * 11]];
+        l = g_map_unit_ptrs[D_801969BA[func_0012E968(u) * 11]];
         if (!((*(u32 *)((u8 *)(l) + (0))) & 0x40000) && (*(s32 *)((u8 *)(l) + (0x74))) != -1) {
             loc = D_801951B0[(*(s32 *)((u8 *)(l) + (0x74)))];
             if ((*(u32 *)((u8 *)(u) + (0))) & 8) {

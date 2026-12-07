@@ -2,11 +2,11 @@ typedef signed char s8;
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 extern u8 D_801EF474[];
 extern s8 D_801EF480[];
 u8 func_000c23dc(u8 m) {
-    u8 *st = D_80196AF8;
+    u8 *st = g_army_org_workspace;
     s32 n = 0;
     u8 pos = st[0x19B];
     u16 sq = (*(u16 *)((u8 *)(st) + (0x18C)));

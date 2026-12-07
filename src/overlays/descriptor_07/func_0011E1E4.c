@@ -13,10 +13,10 @@ typedef struct { u32 words[0x2e0 / 4]; } MapState;
 typedef struct { u32 words[0x58 / 4]; } CameraState;
 typedef struct { void *allocation; u8 pad04[0x20]; } MapRecord;
 
-extern MapUnit *D_801F0CB0[];
+extern MapUnit *g_map_unit_ptrs[];
 extern u8 D_801969B9[][11];
 extern void *D_801F0BB0[];
-extern s32 D_801F367C, D_801F1070, D_801951A8, D_80186FF0;
+extern s32 g_map_unit_active_count, D_801F1070, D_801951A8, D_80186FF0;
 extern MapRecord D_801951C8[];
 extern UnitBank D_801910F0, D_801F1080;
 extern MapState D_801936E8, D_801F0D90;
@@ -32,8 +32,8 @@ void func_0011E1E4(void)
 {
     s32 i;
     func_00019e10();
-    for (i = 0; i < D_801F367C; i++) {
-        MapUnit *unit = D_801F0CB0[i];
+    for (i = 0; i < g_map_unit_active_count; i++) {
+        MapUnit *unit = g_map_unit_ptrs[i];
         if (!(unit->flags & 0x10)) {
             unit->flags &= ~1;
             func_001072B8(unit);
@@ -72,11 +72,11 @@ void func_0011E1E4(void)
     memset_00023780(&D_80193B60, sizeof(D_80193B60));
     D_801910F0 = D_801F1080;
     D_801936E8 = D_801F0D90;
-    D_801951A8 = D_801F367C;
+    D_801951A8 = g_map_unit_active_count;
     D_80193B60 = *D_8018F58C;
     memset_00023780(&D_801F1080, sizeof(D_801F1080));
     memset_00023780(&D_801F0D90, sizeof(D_801F0D90));
-    memset_00023780(&D_801F367C, sizeof(D_801F367C));
+    memset_00023780(&g_map_unit_active_count, sizeof(g_map_unit_active_count));
     memset_00023780(D_8018F58C, sizeof(*D_8018F58C));
     D_80186FF0 = 1;
     func_0005c090(0x24, 0);

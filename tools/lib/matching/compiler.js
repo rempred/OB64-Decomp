@@ -523,8 +523,10 @@ function acceptedExpectedRelocationEvidence(session, target) {
     return { available: false, records: null, reason: 'accepted phase8 target census is unavailable' };
   }
   const symbolMatches = acceptedTargets.filter((candidate) => (
-    typeof candidate.symbol === 'string'
-      && candidate.symbol.toLowerCase() === target.symbol.toLowerCase()
+    (typeof candidate.symbol === 'string'
+      && candidate.symbol.toLowerCase() === target.symbol.toLowerCase())
+    || (typeof candidate.ownerSymbol === 'string'
+      && candidate.ownerSymbol.toLowerCase() === target.symbol.toLowerCase())
   ));
   const identityMatches = symbolMatches.filter((candidate) => (
     candidate.bytes === target.bytes

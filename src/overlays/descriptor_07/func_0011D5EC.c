@@ -3,7 +3,7 @@
 
 typedef struct RuntimeUnit RuntimeUnit;
 #define FIELD(type, off) (*(type *)((u8 *)unit + (off)))
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern s32 D_801F3658, D_801F1074, D_801F36CC, D_801F36C8, D_801F36C4, D_801F0DE8, D_801F0DE0;
 extern float D_801F0D9C[];
 extern u8 D_80214A61, D_80214A62, D_80214A63, D_801F365D, D_80210219;
@@ -43,7 +43,7 @@ static __inline__ void clear_route_flags(RuntimeUnit *unit)
 
 void func_0011D5EC(s32 restore)
 {
-    RuntimeUnit *unit = D_801F0CB0[D_801F3658];
+    RuntimeUnit *unit = g_map_unit_ptrs[D_801F3658];
     s32 i;
     u32 flags;
     /* Additional stack space in the retail frame. */

@@ -11,7 +11,7 @@ typedef struct {
     u8 state, pad21[0x71], selection, pad93[5], field98, pad99[3];
     float field9C;
 } SelectedUnit;
-extern SelectedUnit *D_801F0CB0[];
+extern SelectedUnit *g_map_unit_ptrs[];
 
 typedef struct {
     s32 state;
@@ -32,7 +32,7 @@ void func_0016E790(s32 *state)
     u32 unit_flags;
     u8 saved_selection;
     if (D_80214A60.mode == 1) {
-        unit = D_801F0CB0[D_801F3658];
+        unit = g_map_unit_ptrs[D_801F3658];
         unit->heading = D_801F365C / 8.0f;
         selection_flags = D_801F365D;
         D_801F0DE0.state = 0;

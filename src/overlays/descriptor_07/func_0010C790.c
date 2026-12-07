@@ -10,7 +10,7 @@ typedef struct {
     s32 field70;
 } MapUnit;
 typedef struct { u8 pad00[8]; float x, y; } ScreenPoint;
-extern MapUnit *D_801F0CB0[];
+extern MapUnit *g_map_unit_ptrs[];
 extern ScreenPoint *D_801AB850;
 extern s32 D_801F3658, D_801F1074, D_801F0DE0;
 extern s8 D_801F1039[];
@@ -32,7 +32,7 @@ extern void func_0002de50(u32, u8 *, u32), memset_00023780(void *, s32);
 void func_0010C790(void)
 {
     float projected[6];
-    MapUnit *unit = D_801F0CB0[D_801F3658];
+    MapUnit *unit = g_map_unit_ptrs[D_801F3658];
     s32 i;
 
     unit->flags &= ~0x400000;
@@ -49,7 +49,7 @@ void func_0010C790(void)
         }
         D_801F1074 = D_801F3658;
         D_801F3658 = func_0012E950(D_801969BA[func_0012E968(unit)][0]);
-        unit = D_801F0CB0[D_801F3658];
+        unit = g_map_unit_ptrs[D_801F3658];
         func_000f6b10(D_8018F58C, unit->point, &projected[0], &projected[1]);
         {
             ScreenPoint *screen = D_801AB850;
@@ -86,7 +86,7 @@ void func_0010C790(void)
     D_801F0DE0 = 1;
     D_801F365D &= ~1;
     func_00105C20(unit);
-    func_00109A48((void *)D_801F0CB0[D_801F3658]);
+    func_00109A48((void *)g_map_unit_ptrs[D_801F3658]);
     unit->field20 = 0;
     unit->flags &= ~4;
     unit->flags &= ~0x200;

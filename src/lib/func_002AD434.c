@@ -32,10 +32,10 @@ typedef struct BodyResident {
     BodyUnit units[20];
 } BodyResident;
 
-extern u8 D_801976E8;
+extern u8 g_battle_side1_source;
 extern u8 D_801971F2[][25];
-extern BodyScene *D_8022A974;
-extern BodyResident *D_801CE8BC;
+extern BodyScene *g_cutscene_scene_manager;
+extern BodyResident *g_battle_scene_context;
 
 void func_002AD434(s32 destination, s32 memberPosition)
 {
@@ -52,7 +52,7 @@ void func_002AD434(s32 destination, s32 memberPosition)
     BodyActor *displaced;
 
     /* KMC schedules this byte load into the two-word entry preamble. */
-    roster = D_801976E8;
+    roster = g_battle_side1_source;
     i = 0;
     destinationSlot = (u8)destination;
     rosterOffset = roster * 25;
@@ -61,7 +61,7 @@ void func_002AD434(s32 destination, s32 memberPosition)
     wantedMember = members[memberPosition];
 
     for (; i < 20; i++) {
-        unit = &D_801CE8BC->units[i];
+        unit = &g_battle_scene_context->units[i];
         if (battle_actor_is_side_one(unit) == 0) {
             continue;
         }
@@ -72,7 +72,7 @@ void func_002AD434(s32 destination, s32 memberPosition)
             continue;
         }
 
-        scene = D_8022A974;
+        scene = g_cutscene_scene_manager;
         for (j = 0; j < 0x1C; j++) {
             moving = scene->actors[j];
             if (moving == 0) {

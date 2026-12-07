@@ -27,13 +27,13 @@ typedef struct {
     u8 pad[4];
 } PlayerChar;
 extern PlayerChar D_80193BC0_copy[];
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 u16 func_000bcb90(void) {
     s32 i;
     s32 n;
     PlayerChar *pc;
     for (i = 0, n = 0, pc = D_80193BC0_copy; i < 0xDC; pc++, i++) {
-        u8 *p = D_80196AF8 + 0x1872 + i * 2;
+        u8 *p = g_army_org_workspace + 0x1872 + i * 2;
         if (i == 0 || i >= 100) {
             *p |= 0x80;
         } else {

@@ -29,7 +29,7 @@ typedef struct {
 extern PlayerChar D_80193BC0_copy[];
 extern Character D_80195560_copy[];
 extern void **D_801ED5C0;
-extern u8 g_func_001957D0_source_records[];
+extern u8 g_squad_records[];
 unsigned char D_8016DE1C(int, int);
 void func_00135EE4(s32 k, s32 side) {
     u8 *w = (u8 *)D_801ED5C0;
@@ -37,7 +37,7 @@ void func_00135EE4(s32 k, s32 side) {
     u8 *g;
     s32 i;
     if (k < 50) {
-        sq = &g_func_001957D0_source_records[k * 25];
+        sq = &g_squad_records[k * 25];
     } else {
         sq = ((void *)0);
     }

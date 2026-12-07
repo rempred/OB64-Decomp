@@ -7,7 +7,7 @@ typedef unsigned int u32;
 typedef signed int s32;
 typedef struct RuntimeUnit RuntimeUnit;
 #define FIELD(object, type, offset) (*(type *)((u8 *)(object) + (offset)))
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern s8 D_801F1039[];
 extern u16 D_801F1042[];
 extern u8 D_801F1052[];
@@ -26,7 +26,7 @@ void func_00118D0C(RuntimeUnit *unit)
     }
 
     for (index = first; index < limit; index++) {
-        RuntimeUnit *other = D_801F0CB0[index];
+        RuntimeUnit *other = g_map_unit_ptrs[index];
         if (first != 0) {
             if (FIELD(other, u32, 0x00) & 8)
                 continue;

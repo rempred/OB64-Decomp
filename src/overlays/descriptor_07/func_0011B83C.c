@@ -8,7 +8,7 @@ typedef struct {
     float point[3];
 } MapUnitPoint;
 
-extern MapUnitPoint *D_801F0CB0[];
+extern MapUnitPoint *g_map_unit_ptrs[];
 extern s32 D_801F0DF8, D_801F0DE0, D_801F0DE8, D_801F0DF0, D_801F0DEC;
 extern s32 D_801F3658, D_801F3A30, *D_801F0BB0;
 extern s32 D_801F0BA8[];
@@ -50,7 +50,7 @@ void func_0011B83C(void)
                 break;
             case 0:
                 D_801F3658 = D_80213782;
-                unit = D_801F0CB0[D_801F3658];
+                unit = g_map_unit_ptrs[D_801F3658];
                 func_0010D484(unit->point[0], unit->point[1], unit->point[2], D_8018F58C, 2);
                 D_801F3A30 = D_801F3658;
                 break;
@@ -86,7 +86,7 @@ void func_0011B83C(void)
             D_801F0DE0 = 4;
             /* Keep the state store ahead of the indexed lookup in KMC. */
             do {} while (0);
-            D_801F0FE1 = func_0012F530(D_801F0CB0[index]);
+            D_801F0FE1 = func_0012F530(g_map_unit_ptrs[index]);
         }
         D_801F0FE0 = 0;
         D_801F0FDF = 0;

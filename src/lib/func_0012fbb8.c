@@ -6,7 +6,7 @@ typedef signed int s32;
 typedef unsigned int u32;
 
 extern u32 func_00022e60(void);
-extern u8 g_func_001957D0_source_records[];
+extern u8 g_squad_records[];
 
 s32 func_0012FBB8(s32 arg0, s32 arg1) {
     s32 average_value;
@@ -46,7 +46,7 @@ accepted:
     alignment = 0;
     included_count = 0;
     is_player_unit = 1;
-    slot = g_func_001957D0_source_records + 2 + (arg0 * 0x19);
+    slot = g_squad_records + 2 + (arg0 * 0x19);
     slots_end = (s32)(slot + 5);
 loop:
     member = *slot;

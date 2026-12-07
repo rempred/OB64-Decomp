@@ -2,13 +2,13 @@
 #include "game/class_field_lookups.h"
 
 extern s32 rand(void);
-extern u32 func_000457e4(s32);
-extern s32 func_00045820(s32);
-extern s32 func_00045840(s32);
-extern u32 func_0004585c(s32);
-extern s32 func_00045878(s32);
-extern s32 func_00045898(s32);
-extern s32 func_000458b8(s32);
+extern u32 equipment_get_hp_growth_bonus(s32);
+extern s32 equipment_get_intelligence_growth_bonus(s32);
+extern s32 equipment_get_agility_growth_bonus(s32);
+extern u32 equipment_get_dexterity_growth_bonus(s32);
+extern s32 equipment_get_vitality_growth_bonus(s32);
+extern s32 equipment_get_mentality_growth_bonus(s32);
+extern s32 equipment_get_luck_growth_bonus(s32);
 
 /* Apply one level of class and equipment growth to a character below level 99. */
 void character_apply_level_up(CharacterRecord *character)
@@ -68,7 +68,7 @@ void character_apply_level_up(CharacterRecord *character)
         *((u8 *)character + 0x13) = current_level + 1;
         growth_class_byte = growth_class_id;
         growth_class_index = growth_class_byte & 0xFF;
-        growth_class = &g_func_0019554C_class_records[growth_class_index];
+        growth_class = &g_class_records[growth_class_index];
 
         /* Soldiers get a fixed +1. Other classes roll twice for each of the seven gains. */
         growth_roll = growth_class_index == 1
@@ -203,21 +203,21 @@ void character_apply_level_up(CharacterRecord *character)
 
             equipped_item_value = equipped_item_id & 0xFFFF;
             if (equipped_item_value == 0) {
-                equipped_item_id = g_func_0018B494_equipment_selectors[equipment_slot & 0xFF](
+                equipped_item_id = g_class_default_equipment_getters[equipment_slot & 0xFF](
                     character->primary_class_id, character->secondary_class_id);
             }
             growth_item_id = equipped_item_id & 0xFFFF;
             if (growth_item_id == 0) {
                 goto equipment_advance;
             }
-            max_hp_gain += (s8)func_000457e4(growth_item_id);
-            strength_gain += (s8)func_000457e4(growth_item_id);
-            intelligence_gain += (s8)func_00045820(growth_item_id);
-            agility_gain += (s8)func_00045840(growth_item_id);
-            dexterity_gain += (s8)func_0004585c(growth_item_id);
-            vitality_gain += (s8)func_00045878(growth_item_id);
-            mentality_gain += (s8)func_00045898(growth_item_id);
-            luck_delta += (s8)func_000458b8(growth_item_id);
+            max_hp_gain += (s8)equipment_get_hp_growth_bonus(growth_item_id);
+            strength_gain += (s8)equipment_get_hp_growth_bonus(growth_item_id);
+            intelligence_gain += (s8)equipment_get_intelligence_growth_bonus(growth_item_id);
+            agility_gain += (s8)equipment_get_agility_growth_bonus(growth_item_id);
+            dexterity_gain += (s8)equipment_get_dexterity_growth_bonus(growth_item_id);
+            vitality_gain += (s8)equipment_get_vitality_growth_bonus(growth_item_id);
+            mentality_gain += (s8)equipment_get_mentality_growth_bonus(growth_item_id);
+            luck_delta += (s8)equipment_get_luck_growth_bonus(growth_item_id);
 
 equipment_advance:
             slot_index += 1;

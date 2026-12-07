@@ -9,8 +9,8 @@ typedef struct {
     s32 unk70;
 } MapUnit;
 extern u8 *D_801FDA3C;
-extern s32 D_801F367C;
-extern MapUnit *D_801F0CB0[];
+extern s32 g_map_unit_active_count;
+extern MapUnit *g_map_unit_ptrs[];
 typedef struct {
     s32 id;
     u16 flags;
@@ -20,10 +20,10 @@ typedef struct {
 extern u16 D_801FDA32;
 extern MapEntry **D_801FDA34;
 extern inline s32 func_001461D4(MapUnit *u) {
-    s32 n = D_801F367C;
+    s32 n = g_map_unit_active_count;
     s32 i;
     for (i = 0; i < n; i++) {
-        if (D_801F0CB0[i] == u) {
+        if (g_map_unit_ptrs[i] == u) {
             return i;
         }
     }

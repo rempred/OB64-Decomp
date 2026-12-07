@@ -27,10 +27,10 @@ typedef struct {
     u8 pad[4];
 } PlayerChar;
 extern PlayerChar D_80193BC0_copy[];
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 unsigned char D_8016DEC4(int, int);
 s32 func_000be820(u8 l) {
-    u8 *g = &D_80196AF8[0x117C + l * 0x36];
+    u8 *g = &g_army_org_workspace[0x117C + l * 0x36];
     u8 m = (g + g[3])[4];
     Character *c = &D_80193BC0_copy[m].c;
     return D_8016DEC4(c->cls, c->baseCls) == 2;

@@ -11,7 +11,7 @@ typedef struct {
     u8 flags;
     u8 rest[23];
 } Sq151;
-extern Sq151 g_func_001957D0_source_records[];
+extern Sq151 g_squad_records[];
 typedef struct {
     u8 unk0[0x15];
     u8 count;
@@ -30,7 +30,7 @@ typedef struct {
     u8 id;
     u8 unk2[10];
 } Ref151;
-extern u8 *D_801F0CB0[];
+extern u8 *g_map_unit_ptrs[];
 typedef struct {
     u8 unk0[0x5D9];
     u8 idx[1];
@@ -55,10 +55,10 @@ u8 func_001591FC(Group151 *g, s32 n, GroupOut151 *out, Ref151 *r, s32 m) {
         start = k;
         for (j = 0; j < out[i].count; j++) {
             id = g[i].members[j];
-            if (*(u32 *)D_801F0CB0[id] & 8) {
-                c = g_func_001957D0_source_records[id].id | 0x80;
+            if (*(u32 *)g_map_unit_ptrs[id] & 8) {
+                c = g_squad_records[id].id | 0x80;
             } else {
-                c = g_func_001957D0_source_records[id].id & 0x7F;
+                c = g_squad_records[id].id & 0x7F;
             }
             for (x = 0; x < m; x++) {
                 if (r[x].id == c) {

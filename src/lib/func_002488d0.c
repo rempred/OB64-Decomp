@@ -4,7 +4,7 @@ typedef struct LinkGroupRecord {
     u8 bytes[0x19];
 } LinkGroupRecord;
 
-extern LinkGroupRecord D_801971F0[];
+extern LinkGroupRecord g_squad_records[];
 extern u8 D_80193BF3[][0x38];
 extern void memset_00023780(void *destination, s32 size);
 extern u8 func_8016BFC0(void);
@@ -18,7 +18,7 @@ s32 func_002488D0(u8 *staged, u32 selector)
 
     if ((u8)selector == 0xFF) {
         for (i = 0; (u8)i < 30; i++) {
-            if ((D_801971F0[(u8)i].bytes[1] & 1) == 0) {
+            if ((g_squad_records[(u8)i].bytes[1] & 1) == 0) {
                 selector = i;
                 break;
             }
@@ -27,7 +27,7 @@ s32 func_002488D0(u8 *staged, u32 selector)
             return 1;
         }
     }
-    record = &D_801971F0[(u8)selector];
+    record = &g_squad_records[(u8)selector];
     memset_00023780(record, 0x19);
     record->bytes[0] = func_8016BFC0();
     record->bytes[1] = 1;

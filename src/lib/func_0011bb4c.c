@@ -12,7 +12,7 @@ typedef struct Q7Unit Q7Unit;
 extern s32 D_801F0DF8, D_801F0DE0, D_801F0DE8;
 extern s32 D_801F3658, D_801F0BA8, D_801F0E04, D_801F0E00;
 extern s32 *volatile D_801F0BB0;
-extern Q7Unit *D_801F0CB0[];
+extern Q7Unit *g_map_unit_ptrs[];
 extern u8 D_801F365D, D_801F105E, D_801F3680, D_801F3674;
 extern u8 D_800E9C16;
 extern u16 D_801F36D0;
@@ -48,7 +48,7 @@ void func_0011BB4C(void)
         D_801F0DE0 = 8;
         return;
     }
-    unit = D_801F0CB0[D_801F3658];
+    unit = g_map_unit_ptrs[D_801F3658];
     if (D_801F105E == 0 && (first_index = D_801F0BA8) != -1) {
         f32 scaled0, scaled1;
         u8 byte_state;
@@ -82,7 +82,7 @@ void func_0011BB4C(void)
 
     /* Cache the initial view; the append path later rereads the pointer object. */
     initial_pointer = D_801F0BB0;
-    other = D_801F0CB0[*initial_pointer];
+    other = g_map_unit_ptrs[*initial_pointer];
     point[0] = FIELD(other, f32, 8);
     point[1] = FIELD(other, f32, 0x0C);
     point[2] = FIELD(other, f32, 0x10);

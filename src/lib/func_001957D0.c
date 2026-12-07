@@ -3,7 +3,7 @@
 #include "game/character_template.h"
 #include "game/scenario_source_record.h"
 
-extern u8 g_func_001957D0_active_source_ids[];
+extern u8 g_army_squad_order[];
 extern u16 g_func_001957D0_special_slots[];
 extern u16 g_func_001957D0_normal_slots[];
 extern u16 g_func_001957D0_special_slot_seed;
@@ -53,8 +53,8 @@ void func_001957D0(const CharacterTemplate *incoming_source, int source_index)
     source_index &= 0x7F;
     masked_source_index = (s8)source_index;
     source_record_index = (u8)masked_source_index;
-    source_record = &g_func_001957D0_source_records[source_record_index];
-    g_func_001957D0_active_source_ids[source_record_index] = masked_source_index;
+    source_record = &g_squad_records[source_record_index];
+    g_army_squad_order[source_record_index] = masked_source_index;
     {
         if (masked_source_index) {
             source_index++;
@@ -79,7 +79,7 @@ void func_001957D0(const CharacterTemplate *incoming_source, int source_index)
         record_offset = 52;
 main_records_52:
         main_character_index = scan_index;
-        if (((u8 *)g_func_0019554C_records_52)[record_offset + 0x12] == 0) {
+        if (((u8 *)g_scenario_character_records)[record_offset + 0x12] == 0) {
             goto main_record_done;
         }
         scan_index++;
@@ -94,7 +94,7 @@ main_records_52:
         record_offset = 56;
 main_records_56:
         main_character_index = scan_index;
-        if (((u8 *)g_func_0019554C_records_56)[record_offset + 0x12] == 0) {
+        if (((u8 *)g_player_character_records)[record_offset + 0x12] == 0) {
             goto main_record_done;
         }
         scan_index++;
@@ -227,7 +227,7 @@ field_07_record_outer:
                 record_offset = 52;
 field_07_records_52:
                 second_character_index = scan_index;
-                if (((u8 *)g_func_0019554C_records_52)[record_offset + 0x12] == 0) {
+                if (((u8 *)g_scenario_character_records)[record_offset + 0x12] == 0) {
                     goto field_07_record_scan_done;
                 }
                 scan_index++;
@@ -241,7 +241,7 @@ field_07_records_52:
                 record_offset = 56;
 field_07_records_56:
                 second_character_index = scan_index;
-                if (((u8 *)g_func_0019554C_records_56)[record_offset + 0x12] == 0) {
+                if (((u8 *)g_player_character_records)[record_offset + 0x12] == 0) {
                     goto field_07_record_scan_done;
                 }
                 scan_index++;
@@ -374,7 +374,7 @@ field_10_record_outer:
             if (record_uses_scenario_roster != 0) {
                 record_offset = 52;
 field_10_records_52:
-                if (((u8 *)g_func_0019554C_records_52)[record_offset + 0x12] == 0) {
+                if (((u8 *)g_scenario_character_records)[record_offset + 0x12] == 0) {
                     record_index = scan_index;
                     goto field_10_record_scan_done;
                 }
@@ -388,7 +388,7 @@ field_10_records_52:
             } else {
                 record_offset = 56;
 field_10_records_56:
-                if (((u8 *)g_func_0019554C_records_56)[record_offset + 0x12] == 0) {
+                if (((u8 *)g_player_character_records)[record_offset + 0x12] == 0) {
                     goto field_10_record_found_56;
                 }
                 record_index = scan_index++;

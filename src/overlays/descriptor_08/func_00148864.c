@@ -18,7 +18,7 @@ extern void func_00146CB0(void *animation, void *marker);
 extern void func_00145D9C(s32 callback);
 extern void func_00145D3C(void);
 extern u8 D_800E9C14;
-extern MarkerGroup D_801969B8[];
+extern MarkerGroup g_legion_records[];
 
 void func_00148864(s32 count, Ovl08Marker **visible)
 {
@@ -40,9 +40,9 @@ void func_00148864(s32 count, Ovl08Marker **visible)
             }
         }
         if (D_801F3658 != -1) {
-            Ovl08SceneUnit *selected = (Ovl08SceneUnit *)D_801F0CB0[D_801F3658];
+            Ovl08SceneUnit *selected = (Ovl08SceneUnit *)g_map_unit_ptrs[D_801F3658];
             if (selected->target != -1 && (selected->flags & 0x204) == 4) {
-                DisplayUnit *unit = D_801F0CB0[selected->target];
+                DisplayUnit *unit = g_map_unit_ptrs[selected->target];
                 for (i = 0; i < count; i++) {
                     if (visible[i]->unit == unit) {
                         marker = visible[i];
@@ -55,7 +55,7 @@ void func_00148864(s32 count, Ovl08Marker **visible)
                     visible[i] = marker;
             }
             if (D_801F3658 != -1) {
-                DisplayUnit *unit = D_801F0CB0[D_801F3658];
+                DisplayUnit *unit = g_map_unit_ptrs[D_801F3658];
                 for (i = 0; i < count; i++) {
                     if (visible[i]->unit == unit) {
                         marker = visible[i];
@@ -125,7 +125,7 @@ void func_00148864(s32 count, Ovl08Marker **visible)
         memset_00023780(batch, i);
         unit = 0;
         for (i = 0; i < 10; i++) {
-            MarkerGroup *group = D_801969B8 + i;
+            MarkerGroup *group = g_legion_records + i;
             u8 flash = 0;
             if (!(group->flags & 1))
                 continue;
@@ -135,7 +135,7 @@ void func_00148864(s32 count, Ovl08Marker **visible)
                 GroupSprite *sprite;
                 if (index == 255)
                     continue;
-                unit = D_801F0CB0[index];
+                unit = g_map_unit_ptrs[index];
                 if (j == 0 && (unit->flags & 0x4000))
                     flash = 1;
                 found = 0;

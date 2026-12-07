@@ -19,6 +19,7 @@ const {
   resolveAuxiliarySectionContracts,
   resolveCompilerTextFunctions,
   selectRelocationContract,
+  validateActiveTargetEntry,
   validateAuxiliaryOwnerGroups,
   validateLinkageConfig,
   validateMultiOwnerConfig,
@@ -1101,7 +1102,34 @@ function main() {
       [{ symbol: 'fixture_target' }],
       { fixture_target: '0x80000000' },
     )),
+    expectRejection('renamed active target ownerSymbol absolute-symbol shadow', () => validateNoActiveLinkSymbolShadows(
+      [{ symbol: 'renamed_target', ownerSymbol: 'func_0004501C' }],
+      { func_0004501C: '0x8016F11C' },
+    )),
   ];
+  // ownerSymbol rename metadata validation + fail-closed controls
+  const validRenamedEntry = validateActiveTargetEntry(
+    { symbol: 'character_init_stats_to_level', ownerSymbol: 'func_0004501C', source: 'src/lib/character_init_stats_to_level.c' },
+    0,
+    [],
+  );
+  assert.strictEqual(validRenamedEntry.hasOwnerSymbol, true);
+  assert.strictEqual(validRenamedEntry.ownerKey, 'func_0004501C');
+  assert.throws(() => validateActiveTargetEntry(
+    { symbol: 'func_0004501C', ownerSymbol: 'func_0004501c', source: 'src/lib/func_0004501C.c' }, 0, [],
+  ), /invalid or redundant/);
+  assert.throws(() => validateActiveTargetEntry(
+    { symbol: 'bad_owner', ownerSymbol: 'bad sym', source: 'src/lib/bad_owner.c' }, 0, [],
+  ), /invalid or redundant/);
+  assert.throws(() => validateActiveTargetEntry(
+    { symbol: 'bad_owner', ownerSymbol: 123, source: 'src/lib/bad_owner.c' }, 0, [],
+  ), /invalid or redundant/);
+  assert.throws(() => validateActiveTargetEntry(
+    { symbol: 'bad sym', ownerSymbol: 'func_0004501C', source: 'src/lib/bad_owner.c' }, 0, [],
+  ), /renamed active target symbol is invalid/);
+  assert.throws(() => validateActiveTargetEntry(
+    { symbol: 'grp_sym', ownerSymbol: 'func_0004501C', compilationGroup: 'g1' }, 0, [{ id: 'g1', source: 'src/lib/g1.c' }],
+  ), /invalid compilation group producer reference/);
   const missingContract = selectRelocationContract('fixture_target', null, null, true);
   if (missingContract.source !== 'missing-diff-only' || missingContract.expectedRelocations.length !== 0) {
     throw new Error('diff-only missing relocation contract state drift');

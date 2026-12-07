@@ -31,10 +31,10 @@ typedef struct {
     u8 unk1124[0x5C];
     u8 rows[1][0x36];
 } Menu87;
-extern Menu87 *D_80196AF8;
+extern Menu87 *g_army_org_workspace;
 extern s16 D_801EF1BC[];
 void func_000b4650(s32 x, s32 y, s32 i) {
-    Bob87 *b = &D_80196AF8->bob[i];
+    Bob87 *b = &g_army_org_workspace->bob[i];
     s32 k = b->n++;
     s32 v = D_801EF1BC[k];
     if (v == 99) {

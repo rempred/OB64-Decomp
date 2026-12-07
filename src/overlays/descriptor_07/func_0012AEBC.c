@@ -8,8 +8,8 @@ typedef struct { u8 reference; u8 pad[3]; f32 forward, sideways; } Offset;
 extern f32 func_00020bf0(f32), sinf(f32), hypotf(f32, f32);
 extern int func_0012E950(int);
 extern Offset D_801EACE0[][5];
-extern Unit *D_801F0CB0[];
-extern u8 D_801969B8[][11];
+extern Unit *g_map_unit_ptrs[];
+extern u8 g_legion_records[][11];
 extern f64 D_801EE830;
 
 static inline f32 member_angle(Unit *unit, f64 factor)
@@ -29,7 +29,7 @@ f32 func_0012AEBC(Unit *unit)
     f32 x, z, weight;
     if (!(unit->flags & 0x40)) return 0.0f;
     if (unit->flags & 0x80) return 0.0f;
-    group = D_801969B8[func_0012E968(unit)];
+    group = g_legion_records[func_0012E968(unit)];
     member_row = members;
     switch (group[8]) {
     case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8:
@@ -58,11 +58,11 @@ f32 func_0012AEBC(Unit *unit)
         if (members[slot] == 255) indices[slot] = -1;
         else {
             indices[slot] = func_0012E950(members[slot]);
-            if (unit == D_801F0CB0[indices[slot]]) position = slot;
+            if (unit == g_map_unit_ptrs[indices[slot]]) position = slot;
         }
     }
     entry = &D_801EACE0[group[8]][position];
-    reference = D_801F0CB0[indices[entry->reference]];
+    reference = g_map_unit_ptrs[indices[entry->reference]];
     factor = D_801EE830;
     weight = entry->forward * 0.8f;
     z = 0.0f;

@@ -50,7 +50,7 @@ typedef struct BattleUnit {
 s32 D_801C8E30(BattleUnit *u);
 s32 D_801C8E9C(BattleUnit *u);
 BattleUnit *D_801C8FE8(s32 i);
-extern u8 D_801976DC[];
+extern u8 g_battle_side0_source[];
 s32 D_801C8B68(BattleUnit *u);
 s32 D_801C8AEC(void);
 s32 D_801C8AFC(void);
@@ -69,7 +69,7 @@ void func_002333B4(void) {
     s32 d;
     if (D_801C8AEC() == 0 && D_801C8AFC() == 0) {
         n = 0;
-        if ((u8)*D_801976DC < 30) {
+        if ((u8)*g_battle_side0_source < 30) {
             sum = 0;
             for (i = 0; i < 20; i++) {
                 u = D_801C8FE8(i);

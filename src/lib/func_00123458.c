@@ -15,13 +15,13 @@ extern u8 D_801F0E1C[][10];
 extern u8 D_801F0E1D[][10];
 extern u8 D_801F0E1E[][10];
 extern u8 D_801F0E1F[][10];
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern u8 D_801971F2[][25];
 extern u16 D_80195578[][26];
 extern u16 D_80195576[][26];
 extern u8 D_80195593[][52];
 extern u8 D_80195592[][52];
-extern u16 D_80196A2C;
+extern u16 g_stage_clock_hour;
 extern u16 D_801F0EBA;
 extern f32 D_801F0D98;
 extern f32 D_801F0D9C;
@@ -108,7 +108,7 @@ next_member:
         f32 scaled_10, scaled_08;
         u32 lower_10, upper_08;
         f32 span_08;
-        other = D_801F0CB0[D_801F0E1F[row][0]];
+        other = g_map_unit_ptrs[D_801F0E1F[row][0]];
         span_08 = D_801F0DA0 - D_801F0D98;
         scaled_10 = ((OTHER_FIELD(f32, 0x10) - D_801F0D9C) * 256.0f) /
                     (D_801F0DA4 - D_801F0D9C);
@@ -139,7 +139,7 @@ next_member:
     } else if (kind == 22) {
         u32 flags;
         flags = UNIT_FIELD(u32, 0x00);
-        if (!(flags & 0x00040000) && D_80196A2C == D_801F0E1F[row][0]) {
+        if (!(flags & 0x00040000) && g_stage_clock_hour == D_801F0E1F[row][0]) {
             UNIT_FIELD(u32, 0x00) = flags | 0x00040000;
             return 1;
         }

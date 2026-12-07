@@ -8,7 +8,7 @@ typedef struct RuntimeUnit {
     s32 *field_A8;
 } RuntimeUnit;
 
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 
 s32 func_0012FB64(RuntimeUnit *unit, s32 index)
 {
@@ -27,6 +27,6 @@ s32 func_0012FB64(RuntimeUnit *unit, s32 index)
             if (value == sentinel) return 0;
             if (value == index) break;
         }
-        return (D_801F0CB0[index]->flags & 0x31) == 0x31;
+        return (g_map_unit_ptrs[index]->flags & 0x31) == 0x31;
     }
 }

@@ -12,7 +12,7 @@
 #define TEXTURE_ORIGIN(p) ((p) < 0 ? -(((p) * 6 < 0) ? (p) * 6 : 0) : 0)
 
 extern u8 *D_801F36C0, *D_801F0B90, *D_801F0BCC;
-extern u8 D_801969B8[][11], D_80210217[][5];
+extern u8 g_legion_records[][11], D_80210217[][5];
 extern s8 D_8018F480;
 void func_000523b4(s32 alpha);
 void func_0004ef34(void *text, s32 x, s32 y);

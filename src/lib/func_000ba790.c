@@ -1,7 +1,7 @@
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef signed int s32;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 typedef struct ListMenu {
     u16 page;
     u16 unk02;
@@ -19,7 +19,7 @@ void func_000ba790(ListMenu *m) {
         m->page = 2;
     }
     if (m->page == 4) {
-        s32 n = (*(s32 *)((u8 *)(D_80196AF8) + (0x5DC)));
+        s32 n = (*(s32 *)((u8 *)(g_army_org_workspace) + (0x5DC)));
         if (n == 0) {
             m->page = 3;
             m->cur = 0;
@@ -29,7 +29,7 @@ void func_000ba790(ListMenu *m) {
         }
     }
     if (m->page == 3) {
-        u8 *b = D_80196AF8;
+        u8 *b = g_army_org_workspace;
         s32 n = (*(s32 *)((u8 *)(b) + (0x2C0)));
         if (n == 0) {
             if (m->mode == 2 && (*(s32 *)((u8 *)(b) + (0x5DC))) != 0) {
@@ -47,10 +47,10 @@ void func_000ba790(ListMenu *m) {
         }
     }
     if (m->page == 2) {
-        u8 *b = D_80196AF8;
+        u8 *b = g_army_org_workspace;
         if (m->cur > (*(s32 *)((u8 *)(b) + (0x5D4)))) {
             m->cur = (*(s32 *)((u8 *)(b) + (0x5D4)));
         }
     }
-    m->hA = m->h4 = (*(u16 *)((u8 *)(D_80196AF8) + (0x182))) = m->page;
+    m->hA = m->h4 = (*(u16 *)((u8 *)(g_army_org_workspace) + (0x182))) = m->page;
 }

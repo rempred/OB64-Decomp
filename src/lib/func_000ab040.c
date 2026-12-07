@@ -1,9 +1,9 @@
 typedef unsigned char u8;
 typedef signed int s32;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 s32 func_000ab040(s32 k) {
     s32 o = k * 54 + 0x117C;
-    u8 *p = D_80196AF8 + o;
+    u8 *p = g_army_org_workspace + o;
     s32 r;
     if ((p[0xE] & p[0xF] & p[0x10]) == 0xF) {
         if ((p[0x11] & p[0x12] & p[0x13]) == 0xF) {

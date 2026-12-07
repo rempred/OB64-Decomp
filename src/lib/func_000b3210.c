@@ -30,16 +30,16 @@ typedef struct {
     u8 unk1124[0x5C];
     u8 rows[1][0x36];
 } Menu87;
-extern Menu87 *D_80196AF8;
+extern Menu87 *g_army_org_workspace;
 void func_000b3210(s32 sq) {
-    u8 *p = (u8 *)D_80196AF8 + (sq * 0x36 + 0x117C);
+    u8 *p = (u8 *)g_army_org_workspace + (sq * 0x36 + 0x117C);
     u8 *q;
     s32 i;
     for (i = 0; i < 15; i++) {
         (p + i)[0xE] = (i < 9) ? 0xF : 0;
     }
     for (i = 0; i < 9; i++) {
-        if (p[i + 4] != 0xFF && (*(u8 *)((u8 *)((u8 *)D_80196AF8 + (p[i + 4] << 1)) + (0x1873))) == 3) {
+        if (p[i + 4] != 0xFF && (*(u8 *)((u8 *)((u8 *)g_army_org_workspace + (p[i + 4] << 1)) + (0x1873))) == 3) {
             p[i + 0xE] = 0xF;
             if (i < 6) {
                 p[i + 0x17] |= 3;

@@ -32,12 +32,12 @@ typedef struct {
     u8 unk1124[0x5C];
     u8 rows[1][0x36];
 } Menu87;
-extern Menu87 *D_80196AF8;
+extern Menu87 *g_army_org_workspace;
 extern s16 D_801EE38C[][2];
 extern s16 D_801EE38C[][2];
 void func_000b42a0(f32 *x, f32 *y, s32 n) {
-    s16 *ofs = D_801EE38C[*(u16 *)((u8 *)D_80196AF8 + 0x19A)];
-    s32 ci = (*(s32 *)((u8 *)D_80196AF8 + 0x2C0) - 1) / 3 - n / 3;
+    s16 *ofs = D_801EE38C[*(u16 *)((u8 *)g_army_org_workspace + 0x19A)];
+    s32 ci = (*(s32 *)((u8 *)g_army_org_workspace + 0x2C0) - 1) / 3 - n / 3;
     s32 ri = 2 - n % 3;
     f32 c = ci;
     f32 r = ri;

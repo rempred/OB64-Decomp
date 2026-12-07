@@ -71,17 +71,18 @@ function computeProgress() {
 
   const matchedRows = new Set();
   for (const t of targets) {
-    const mo = multiBySym.get(t.symbol);
+    const ownerKey = t.ownerSymbol || t.symbol;
+    const mo = multiBySym.get(ownerKey);
     if (mo) {
       for (const idx of mo) matchedRows.add(idx);
       continue;
     }
-    const byName = rowByName.get(t.symbol.toLowerCase());
+    const byName = rowByName.get(ownerKey.toLowerCase());
     if (byName !== undefined) {
       matchedRows.add(byName);
       continue;
     }
-    const fm = t.symbol.match(/^func_([0-9a-fA-F]{8})$/);
+    const fm = ownerKey.match(/^func_([0-9a-fA-F]{8})$/);
     if (fm && rowByRom.has(parseInt(fm[1], 16))) {
       matchedRows.add(rowByRom.get(parseInt(fm[1], 16)));
       continue;

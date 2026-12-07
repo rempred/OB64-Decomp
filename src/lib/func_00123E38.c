@@ -4,8 +4,8 @@ typedef unsigned int u32;
 typedef signed int s32;
 typedef struct RuntimeUnit RuntimeUnit;
 
-extern u8 D_801971F0[][25];
-extern RuntimeUnit *D_801F0CB0[];
+extern u8 g_squad_records[][25];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern u32 func_0014F300(s32 source_word);
 extern void func_00131388(void *record);
 extern void func_00131050(void);
@@ -36,7 +36,7 @@ s32 func_00123E38(s32 source_word, s32 member)
 
     if (eligible != 0) {
         count = (u16)func_0014F300((u8)source_word);
-        record = D_801971F0[source_word];
+        record = g_squad_records[source_word];
         for (index = 0; index < count; ++index) {
             u8 *entry = record + index;
             if (entry[13] == 6) {
@@ -53,7 +53,7 @@ s32 func_00123E38(s32 source_word, s32 member)
                     clear_entry[13] = 0;
                 }
                 func_00131388(record);
-                if ((*(u32 *)D_801F0CB0[source_word] & 0x20) != 0) {
+                if ((*(u32 *)g_map_unit_ptrs[source_word] & 0x20) != 0) {
                     func_00131050();
                     func_00147FB8(6, source_word);
                     func_0015DF10(19);

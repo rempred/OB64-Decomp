@@ -16,8 +16,8 @@ extern s32 D_801F0E04;
 extern void *D_8018F58C;
 extern s32 D_801F0DE0, D_801F0DFC, D_801F3610;
 extern u8 D_801F365D, D_801976BA, D_801968BD;
-extern u8 *D_801F0CB0[];
-extern u8 D_800E7A90[];
+extern u8 *g_map_unit_ptrs[];
+extern u8 g_scenario_resource_containers[];
 extern u8 D_801ED740[], D_801ED760[], D_801ED77E[], D_801F0AA0[];
 extern s32 func_0016C454(void);
 extern s32 func_0005c110(s32);
@@ -88,7 +88,7 @@ void func_0013C060(void)
         } while (0);
         early_parameter = D_8018F58C;
         do {
-            early_unit = D_801F0CB0[early_index];
+            early_unit = g_map_unit_ptrs[early_index];
             early_value += 0x100;
         } while (0);
         do {
@@ -132,7 +132,7 @@ void func_0013C060(void)
         } while (0);
     } while (initial_index >= 0);
     /* These invariant bases rematerialize in T0; selector stays in S8. */
-    lookup_table = D_800E7A90;
+    lookup_table = g_scenario_resource_containers;
     value_table = D_801ED77E;
     remaining = 30;
     candidate_base = candidates;
@@ -152,7 +152,7 @@ void func_0013C060(void)
         if ((u32)selected >= 30) {
             func_00023940((const char *)D_801F0AA0);
         }
-        unit = D_801F0CB0[selected];
+        unit = g_map_unit_ptrs[selected];
         if ((FIELD(unit, u32, 0) & 0x60011) == 0x40011 &&
             FIELD(unit, s32, 0x78) == 0 && !func_801D935C(unit) &&
             func_801D92D0(unit)) {

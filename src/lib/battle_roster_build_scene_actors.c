@@ -6,21 +6,21 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-extern void *D_801CE8BC;
-extern u8 D_801976E8;
-extern u8 D_801971F0[];
-extern u8 D_80193BC0[];
-extern u8 D_80190F80[];
-extern u8 D_80195560[];
-extern u8 D_801953F0[];
+extern void *g_battle_scene_context;
+extern u8 g_battle_side1_source;
+extern u8 g_squad_records[];
+extern u8 g_player_character_records[];
+extern u8 g_player_soldier_pool[];
+extern u8 g_scenario_character_records[];
+extern u8 g_scenario_soldier_pool[];
 extern int func_0020D9C4(void *);
 extern void func_00023780(void *, u32);
 extern void func_001F0F6C(void *);
 extern void func_001F102C(void *);
 extern void func_001F114C(void *);
-extern u8 func_00043dc4(int, int);
-extern int func_00044238(int, int, int);
-extern int func_00045934(int, int, int, int);
+extern u8 class_get_leadership(int, int);
+extern int class_get_row_attack_count(int, int, int);
+extern int equipment_find_weapon(int, int, int, int);
 extern int func_002015C8(int, int, int, int);
 extern void func_00207658(int *, int *, int *, int *, int *, u32);
 extern void func_002073CC(int, int);
@@ -71,7 +71,7 @@ extern void func_00210930(void);
 /* Each search observes presence, side, and enable in their original order. */
 static __inline__ void *find_peer(int inverseSide)
 {
-    u8 *base = D_801CE8BC;
+    u8 *base = g_battle_scene_context;
     u8 *scan = base;
     u32 search = 0;
     int searchOffset = 0;
@@ -101,7 +101,7 @@ static __inline__ void *find_peer(int inverseSide)
         if (peer->secondary_class_id.word != 0x21) break; \
         if (peer->battle_flags & 1) break; \
         if ((peer->battle_flags >> 1) & 1) break; \
-        actor->action_limit = (u8)func_00044238(actor->primary_class_id.bytes.low, actor->secondary_class_id.bytes.low, \
+        actor->action_limit = (u8)class_get_row_attack_count(actor->primary_class_id.bytes.low, actor->secondary_class_id.bytes.low, \
                                           func_0020D434(actor->formation_row) & 255) + 1; \
     } while (0); \
 }
@@ -120,7 +120,7 @@ static __inline__ void *scene_actor(u32 index, int offset)
 {
     u8 *scene;
     if (index >= 20) return 0;
-    scene = D_801CE8BC;
+    scene = g_battle_scene_context;
     if (!((BattleRosterRecord *)(scene + offset + 0x1C4))->primary_class_id.word) return 0;
     return scene + (offset + 0x1C4);
 }
@@ -131,7 +131,7 @@ static __inline__ void *scene_actor_ordinal(u32 visit, int offset)
     u8 *scene;
     visit--;
     if (visit >= 20) return 0;
-    scene = D_801CE8BC;
+    scene = g_battle_scene_context;
     if (!((BattleRosterRecord *)(scene + offset + 0x1C4))->primary_class_id.word) return 0;
     return scene + (offset + 0x1C4);
 }
@@ -169,11 +169,11 @@ void battle_roster_build_scene_actors(int selector)
     u8 token;
     u32 actor_or_resource_index;
 
-    WORD(D_801CE8BC,0x5124) = (int)func_0020D9C4;
-    WORD(D_801CE8BC,0x5128) = -0x11D0;
-    WORD(D_801CE8BC,0x512C) = -0x11D0;
-    WORD(D_801CE8BC,0x5130) = -0x11D0;
-    func_001F0F6C((u8 *)D_801CE8BC + 0x5124);
+    WORD(g_battle_scene_context,0x5124) = (int)func_0020D9C4;
+    WORD(g_battle_scene_context,0x5128) = -0x11D0;
+    WORD(g_battle_scene_context,0x512C) = -0x11D0;
+    WORD(g_battle_scene_context,0x5130) = -0x11D0;
+    func_001F0F6C((u8 *)g_battle_scene_context + 0x5124);
     actor_count = 0;
     latch = 0;
 
@@ -182,17 +182,17 @@ void battle_roster_build_scene_actors(int selector)
         slot = 0;
         while (slot < 5) {
             u8 squad_source_index = *(u8 *)0x801976E8; u8 member_index, member_index_arg;
-            squad_source = D_801971F0 + squad_source_index * 0x19;
+            squad_source = g_squad_records + squad_source_index * 0x19;
             member_index = (slot + squad_source)[2];
             if (member_index) {
                 float position;
-                actor = (BattleRosterRecord *)((u8 *)D_801CE8BC + (actor_count * 0xF8 + 0x1C4));
+                actor = (BattleRosterRecord *)((u8 *)g_battle_scene_context + (actor_count * 0xF8 + 0x1C4));
                 if (squad_source_index < 30) {
-                    member_record = D_80193BC0 + member_index * 0x38;
-                    special_member_pool = D_80190F80;
+                    member_record = g_player_character_records + member_index * 0x38;
+                    special_member_pool = g_player_soldier_pool;
                 } else {
-                    member_record = D_80195560 + member_index * 0x34;
-                    special_member_pool = D_801953F0;
+                    member_record = g_scenario_character_records + member_index * 0x34;
+                    special_member_pool = g_scenario_soldier_pool;
                 }
                 position = *(float *)0x801976EC;
                 token = remap_token(position, (slot + squad_source)[7], (double *)0x801D05E0);
@@ -201,11 +201,11 @@ void battle_roster_build_scene_actors(int selector)
                 if (member_index_or_count < 100) {
                     if ((HALF(member_record,0x18) != 0) | (selector != 0)) {
                         if (*(u8 *)0x801976E8 < 30) {
-                            COPY_ROW(actor, D_80193BC0 + member_index_or_count * 0x38, member_index_or_count);
+                            COPY_ROW(actor, g_player_character_records + member_index_or_count * 0x38, member_index_or_count);
                         } else {
                             battle_roster_init_actor_from_scenario_member(actor, member_index_arg);
                         }
-                        if (!BYTE(D_801CE8BC,0x6084) && (actor->battle_flags & 2)) {
+                        if (!BYTE(g_battle_scene_context,0x6084) && (actor->battle_flags & 2)) {
                             func_00023780(actor, 0xF8);
                             goto next_slot_0;
                         }
@@ -220,7 +220,7 @@ void battle_roster_build_scene_actors(int selector)
                         if (actor->primary_class_id.word == 0x87) {
                             SUBMIT_POINTERS(actor);
                             actor_count++;
-                            actor = (BattleRosterRecord *)((u8 *)D_801CE8BC + (actor_count * 0xF8 + 0x1C4));
+                            actor = (BattleRosterRecord *)((u8 *)g_battle_scene_context + (actor_count * 0xF8 + 0x1C4));
                             battle_roster_init_actor_from_scenario_member(actor, (slot + squad_source)[2]);
                             actor->formation_column = token_column(token);
                             actor->formation_row = token_row(token);
@@ -228,16 +228,16 @@ void battle_roster_build_scene_actors(int selector)
                             actor->action_limit = 0;
                             actor->actions_used = 0;
                         }
-                        { int enabled; if (!actor) enabled = 0; else enabled = (actor->battle_flags >> 9) & 1; if (enabled && (func_00043dc4(actor->primary_class_id.bytes.low, actor->secondary_class_id.bytes.low) & 255) == 2) latch = 1; }
+                        { int enabled; if (!actor) enabled = 0; else enabled = (actor->battle_flags >> 9) & 1; if (enabled && (class_get_leadership(actor->primary_class_id.bytes.low, actor->secondary_class_id.bytes.low) & 255) == 2) latch = 1; }
                     }
                 } else {
                     if (auxiliary_value(member_index_or_count, special_member_pool)) {
                         if (*(u8 *)0x801976E8 < 30) {
-                            COPY_ROW(actor, D_80193BC0, 0);
+                            COPY_ROW(actor, g_player_character_records, 0);
                         } else {
                             battle_roster_init_actor_from_scenario_member(actor, 0);
                         }
-                        if (!BYTE(D_801CE8BC,0x6084) && (actor->battle_flags & 2)) {
+                        if (!BYTE(g_battle_scene_context,0x6084) && (actor->battle_flags & 2)) {
                             func_00023780(actor, 0xF8);
                             goto next_slot_0;
                         }
@@ -266,20 +266,20 @@ next_slot_0:
         slot = 0;
         while (slot < 5) {
             u8 squad_source_index = *(u8 *)0x801976DC; u8 member_index, member_index_arg;
-            squad_source = D_801971F0 + squad_source_index * 0x19;
+            squad_source = g_squad_records + squad_source_index * 0x19;
             member_index = (slot + squad_source)[2];
             if (member_index) {
                 float position;
                 if (*(u16 *)0x80197B60 & 0x8000) {
                     if (slot != 0) goto next_slot_1;
                 }
-                actor = (BattleRosterRecord *)((u8 *)D_801CE8BC + (roster_index * 0xF8 + 0x1C4));
+                actor = (BattleRosterRecord *)((u8 *)g_battle_scene_context + (roster_index * 0xF8 + 0x1C4));
                 if (squad_source_index < 30) {
-                    member_record = D_80193BC0 + member_index * 0x38;
-                    special_member_pool = D_80190F80;
+                    member_record = g_player_character_records + member_index * 0x38;
+                    special_member_pool = g_player_soldier_pool;
                 } else {
-                    member_record = D_80195560 + member_index * 0x34;
-                    special_member_pool = D_801953F0;
+                    member_record = g_scenario_character_records + member_index * 0x34;
+                    special_member_pool = g_scenario_soldier_pool;
                 }
                 position = *(float *)0x801976E0;
                 token = remap_token(position, (slot + squad_source)[7], (double *)0x801D0610);
@@ -288,11 +288,11 @@ next_slot_0:
                 if (member_index_or_count < 100) {
                     if ((HALF(member_record,0x18) != 0) | (selector != 0)) {
                         if (*(u8 *)0x801976DC < 30) {
-                            COPY_ROW(actor, D_80193BC0 + member_index_or_count * 0x38, member_index_or_count);
+                            COPY_ROW(actor, g_player_character_records + member_index_or_count * 0x38, member_index_or_count);
                         } else {
                             battle_roster_init_actor_from_scenario_member(actor, member_index_arg);
                         }
-                        if (!BYTE(D_801CE8BC,0x6084) && (actor->battle_flags & 2)) {
+                        if (!BYTE(g_battle_scene_context,0x6084) && (actor->battle_flags & 2)) {
                             func_00023780(actor, 0xF8);
                             goto next_slot_1;
                         }
@@ -303,16 +303,16 @@ next_slot_0:
                         func_0020CBDC(actor, 0);
                         FIND_PEER(actor, 1);
                         
-                        { int enabled; if (!actor) enabled = 0; else enabled = (actor->battle_flags >> 9) & 1; if (enabled && (func_00043dc4(actor->primary_class_id.bytes.low, actor->secondary_class_id.bytes.low) & 255) == 2) latch = 1; }
+                        { int enabled; if (!actor) enabled = 0; else enabled = (actor->battle_flags >> 9) & 1; if (enabled && (class_get_leadership(actor->primary_class_id.bytes.low, actor->secondary_class_id.bytes.low) & 255) == 2) latch = 1; }
                     }
                 } else {
                     if (auxiliary_value(member_index_or_count, special_member_pool)) {
                         if (*(u8 *)0x801976DC < 30) {
-                            COPY_ROW(actor, D_80193BC0, 0);
+                            COPY_ROW(actor, g_player_character_records, 0);
                         } else {
                             battle_roster_init_actor_from_scenario_member(actor, 0);
                         }
-                        if (!BYTE(D_801CE8BC,0x6084) && (actor->battle_flags & 2)) {
+                        if (!BYTE(g_battle_scene_context,0x6084) && (actor->battle_flags & 2)) {
                             func_00023780(actor, 0xF8);
                             goto next_slot_1;
                         }
@@ -346,7 +346,7 @@ next_slot_1:
         if (actor) {
             u32 key, shift; int context;
             int variant, flag10, flag8;
-            variant = func_00045934(actor->equipment_slot_0, actor->equipment_slot_1, actor->equipment_slot_2, actor->equipment_slot_3) & 0xFFFF;
+            variant = equipment_find_weapon(actor->equipment_slot_0, actor->equipment_slot_1, actor->equipment_slot_2, actor->equipment_slot_3) & 0xFFFF;
             flag8 = (actor->battle_flags >> 8) & 1;
             flag10 = (actor->battle_flags >> 10) & 1;
             for (index = 0; index < member_index_or_count; index++) {
@@ -403,7 +403,7 @@ next_actor:
             if (policyActor && !((policyActor->battle_flags >> 1) & 1) &&
                 !func_0021062C(policyActor->primary_class_id.word, policyActor->secondary_class_id.word, 4)) {
                 int side = battle_actor_is_side_zero(policyActor);
-                u8 *status = &D_801976E8;
+                u8 *status = &g_battle_side1_source;
                 if (side) status -= 0xC;
                 if (status[1] & 2) {
                     policyActor->battle_flags |= 4;

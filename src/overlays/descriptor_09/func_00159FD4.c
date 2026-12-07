@@ -43,7 +43,7 @@ typedef struct DisplayUnit {
     s32 field_70;
 } DisplayUnit;
 
-extern DisplayUnit *D_801F0CB0[];
+extern DisplayUnit *g_map_unit_ptrs[];
 
 static __inline__ u32 footer_nonnegative_quarters(u32 quarters)
 {
@@ -98,7 +98,7 @@ extern void *D_801F0B58[];
 extern u8 D_80214E74, D_801F0BAB;
 extern u16 D_801F0BAA;
 extern s32 D_80214E70;
-extern u16 D_801951CC[][18];
+extern u16 g_stage_site_records[][18];
 extern u8 D_80213648[];
 extern u8 D_80213858[];
 extern u8 D_802137D0[];
@@ -659,7 +659,7 @@ select_marker:
                     COMBAT_DRAW_PAIR(label_pipe_sync, 0);
                     COMBAT_DRAW_PAIR(label_other_mode, (u32)member_index_origin);
                 }
-                temp_a0_6 = D_801951CC[D_801F0BAB][0];
+                temp_a0_6 = g_stage_site_records[D_801F0BAB][0];
                 var_v1 = 0;
                 if (temp_a0_6 & 0x100) {
                     var_v1 = 1;
@@ -708,7 +708,7 @@ select_marker:
                             COMBAT_DRAW_PAIR(label_pipe_sync, 0);
                             COMBAT_DRAW_PAIR(label_other_mode, (u32)member_index_origin);
                         }
-                        temp_v1_16 = D_801951CC[(u8)highlight_index][0];
+                        temp_v1_16 = g_stage_site_records[(u8)highlight_index][0];
                         if (temp_v1_16 & 0x100) {
                             var_s0_3 = 1;
                         } else if (temp_v1_16 & 0x200) {
@@ -761,7 +761,7 @@ select_marker:
         row_draw_x = panel_left_anchor + 0x95;
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         {
-        u8 *record_member_base = g_func_001957D0_source_records[0].field_02;
+        u8 *record_member_base = g_squad_records[0].field_02;
         display_row_index = 0;
         draw_y = saved_panel_y + 0xE;
         while (display_row_index < (s32)display_row_count) {
@@ -786,7 +786,7 @@ select_marker:
 
                             squad_index = func_00158380((s8)D_80213778->mode, display_row_index, D_80213778->pages,
                                 &D_80213778->list.bytes[0x0], &D_80213778->list.bytes[0x258], &D_80213778->list.bytes[0x2F8]);
-                            fatigue_unit = D_801F0CB0[squad_index];
+                            fatigue_unit = g_map_unit_ptrs[squad_index];
                             group_slot = ((fatigue_unit->flags & 0x80) == 0) * 4;
                             digit_selected = 0;
                             if (group_slot < 5) {
@@ -830,11 +830,11 @@ select_marker:
                                             if ((member_index == 0) | (member_index >= 100)) {
                                                 continue;
                                             }
-                                            if (D_80193BC0[member_index].record.hp == 0 ||
-                                                (D_80193BC0[member_index].record.status_flags & 4)) {
+                                            if (g_player_character_records[member_index].record.hp == 0 ||
+                                                (g_player_character_records[member_index].record.status_flags & 4)) {
                                                 continue;
                                             }
-                                            fatigue = D_80193BC0[member_index].record.fatigue;
+                                            fatigue = g_player_character_records[member_index].record.fatigue;
                                             if ((u32)digit_selected < fatigue) {
                                                 digit_selected = fatigue;
                                             }
@@ -843,11 +843,11 @@ select_marker:
                                             if ((member_index == 0) | (member_index >= 100)) {
                                                 continue;
                                             }
-                                            if (D_80195560[member_index].hp == 0 ||
-                                                (D_80195560[member_index].status_flags & 4)) {
+                                            if (g_scenario_character_records[member_index].hp == 0 ||
+                                                (g_scenario_character_records[member_index].status_flags & 4)) {
                                                 continue;
                                             }
-                                            fatigue = D_80195560[member_index].fatigue;
+                                            fatigue = g_scenario_character_records[member_index].fatigue;
                                             if ((u32)digit_selected < fatigue) {
                                                 digit_selected = fatigue;
                                             }

@@ -142,7 +142,7 @@ construction_entry:
     }
 
     sourceIndex = index;
-    destination = g_func_001957D0_source_records[sourceIndex].field_0D;
+    destination = g_squad_records[sourceIndex].field_0D;
     func_80093380(destination, 10);
     if (preset0 || preset1 || preset2) {
         kind = 1;

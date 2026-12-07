@@ -7,7 +7,7 @@ typedef unsigned int u32;
 void D_8017C4B4(int);
 int func_000238B0(char *, const char *, ...);
 void D_80179034(void *, int, int);
-extern u8 g_func_001957D0_source_records[][25];
+extern u8 g_squad_records[][25];
 extern u8 D_80195560_copy[][0x34];
 typedef struct {
     u8 unk0;
@@ -36,7 +36,7 @@ void func_001AE13C(struct Panel *panel, s32 k) {
         D_8017C4B4(e[0xC]);
         bzero(buf, 0x20);
         if (D_8021E383 != 0) {
-            u8 *m = ((Squad1A9 *)g_func_001957D0_source_records)[D_8021E384].members;
+            u8 *m = ((Squad1A9 *)g_squad_records)[D_8021E384].members;
             func_000238B0(buf, D_801ED430, &D_80195560_copy[m[D_8021E385]]);
             D_80179034(buf, x + 4, y + 2);
             D_80179034(D_801ED434, x + 4, y + 0x12);

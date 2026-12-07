@@ -20,12 +20,12 @@ typedef struct DeploymentUnit {
 } RuntimeUnit;
 typedef struct { u8 bytes[11]; } DeploymentRow11;
 
-extern DeploymentRow11 D_801969B8[];
+extern DeploymentRow11 g_legion_records[];
 extern u8 D_801969BB[][11];
 extern u8 D_801969BE[][11];
 extern u8 D_801969C2[][11];
 extern u8 D_801971F2[][25];
-extern RuntimeUnit *D_801F0CB0[];
+extern RuntimeUnit *g_map_unit_ptrs[];
 extern u8 func_001291B4(u8 *row);
 
 static inline s32 row_index_for_unit(RuntimeUnit *unit)
@@ -33,7 +33,7 @@ static inline s32 row_index_for_unit(RuntimeUnit *unit)
     u32 source_index = unit->source_index;
     s32 row_index;
     for (row_index = 0; row_index < 10; row_index++) {
-        DeploymentRow11 *row = &D_801969B8[row_index];
+        DeploymentRow11 *row = &g_legion_records[row_index];
         u32 flags = row->bytes[1];
         s32 slot;
         if (!(flags & 1)) {
@@ -60,7 +60,7 @@ static inline s32 count_row_slots(RuntimeUnit *unit)
     s32 row_index = func_0012E968(unit);
     /* Start the counter after the query, before forming the scan pointers. */
     s32 count = 0;
-    u8 *slot = D_801969B8[row_index].bytes + 2;
+    u8 *slot = g_legion_records[row_index].bytes + 2;
     u8 *end = slot + 5;
     do {
         count += *slot != 0xFF;
@@ -92,7 +92,7 @@ void func_0012F8C0(RuntimeUnit *unit)
     remaining = present - high_members;
     if (remaining > 0) {
         u32 sentinel = 0xFF;
-        RuntimeUnit **owners = D_801F0CB0;
+        RuntimeUnit **owners = g_map_unit_ptrs;
         u8 *cursor = D_801969BE[row_index];
         /* Keep this explicit back edge: a do/while lets KMC hoist four
            mask constants across the callback and grow the saved-register frame. */
@@ -118,7 +118,7 @@ clear_next_slot:
         }
         if (remaining > 0) goto clear_next_slot;
     }
-    D_801969B8[row_index].bytes[9] = func_001291B4(D_801969B8[row_index].bytes);
+    g_legion_records[row_index].bytes[9] = func_001291B4(g_legion_records[row_index].bytes);
     D_801969C2[row_index][0] =
-        11 - count_row_slots(D_801F0CB0[D_801969B8[row_index].bytes[2]]);
+        11 - count_row_slots(g_map_unit_ptrs[g_legion_records[row_index].bytes[2]]);
 }

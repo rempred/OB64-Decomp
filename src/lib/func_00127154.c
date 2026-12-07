@@ -5,7 +5,7 @@ typedef float f32;
 typedef double f64;
 typedef struct Q7Unit Q7Unit;
 #define FIELD(p, type, offset) (*(type *)((u8 *)(p) + (offset)))
-extern Q7Unit *D_801F0CB0[];
+extern Q7Unit *g_map_unit_ptrs[];
 extern f64 D_801EE780, D_801EE788, D_801EE790, D_801EE798, D_801EE7A0;
 extern f64 D_801EE7A8, D_801EE7B0, D_801EE7B8, D_801EE7C0, D_801EE7C8;
 extern f32 D_801F3A38;
@@ -28,8 +28,8 @@ static __inline__ f32 wrap_once(f64 wide)
 
 void func_00127154(s32 first_index, s32 second_index, s32 mode)
 {
-    Q7Unit *unit = D_801F0CB0[second_index];
-    Q7Unit *other = D_801F0CB0[first_index];
+    Q7Unit *unit = g_map_unit_ptrs[second_index];
+    Q7Unit *other = g_map_unit_ptrs[first_index];
     /* The real result/division/result phases share this working float.
      * Separate scalars change the native register choices. */
     f32 first, second, base, value;

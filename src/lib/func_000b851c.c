@@ -1,10 +1,10 @@
 typedef unsigned char u8;
 typedef signed short s16;
 typedef signed int s32;
-extern u8 *D_80196AF8;
+extern u8 *g_army_org_workspace;
 void func_000b3210(s32 sq);
 void func_000b851c(u8 sq) {
-    u8 *q = D_80196AF8 + (sq * 0x36 + 0x117C);
+    u8 *q = g_army_org_workspace + (sq * 0x36 + 0x117C);
     s32 k;
     q[1] = 0;
     q[2] = 0xFF;

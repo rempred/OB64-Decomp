@@ -9,9 +9,9 @@ typedef struct {
     u8 unk0[4];
     u8 squad;
 } MapUnit12;
-extern SquadRec g_func_001957D0_source_records[];
+extern SquadRec g_squad_records[];
 void func_00129918(void *unit) {
     MapUnit12 *u = unit;
-    SquadRec *s = &g_func_001957D0_source_records[u->squad];
+    SquadRec *s = &g_squad_records[u->squad];
     s->flags &= ~4;
 }
