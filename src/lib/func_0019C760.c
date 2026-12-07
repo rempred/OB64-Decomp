@@ -1,3 +1,4 @@
+#include "game/army_records.h"
 #include "game/dialog134.h"
 #include "game/cold_boot_loader_panels.h"
 #include "game/scenario_item_views.h"
@@ -21,7 +22,7 @@ extern u8 D_8021B39F, D_8021B440, D_8021B441, D_8021B45C;
 extern u8 D_8021B45D[][5], D_8021B4A8[], D_8021B4C0[], D_8021B4D6, D_8021B4D7, D_8021B4D8, D_8021B4F0[];
 extern s32 D_8021B468[][8], D_8021B508, D_8021B50C, D_801F3658, D_801F3660, D_801F3618;
 extern s32 D_801ED5B0, D_801ED5B4, D_801F0D7C, D_801F0B9C, D_801F0B94, D_801F0B98[], D_801F0B78, D_801F0B7C[];
-extern u8 D_80210219, *D_8021B4DC, g_squad_records[][25];
+extern u8 D_80210219, *D_8021B4DC;
 extern void *D_8021B444;
 extern Panel *D_8021B448[], *D_8021B44C, *D_8021B454;
 extern s16 D_8021B4E0[], D_8021B4E2, D_8021B4E4, D_8021B4E6;
@@ -351,8 +352,8 @@ u8 func_0019C760(void *entries)
             resource_free(D_8021B4DC);
             D_8021B39F = 0;
             resource_free(D_8021B444);
-            func_00131388(g_squad_records[D_801F3658]);
-            func_00131388(g_squad_records[D_8021B45C]);
+            func_00131388(&g_squad_records[D_801F3658]);
+            func_00131388(&g_squad_records[D_8021B45C]);
         }
         D_8021B440++;
         break;

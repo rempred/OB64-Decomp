@@ -1,10 +1,10 @@
+#include "game/army_org.h"
 #include "game/character_record.h"
 #include "game/character_equipment.h"
 
-extern u8 *g_army_org_workspace, D_801EF3B8[], D_80191010[], D_80190F81, D_80193BD1[][56];
+extern u8 D_801EF3B8[], D_80191010[], D_80190F81, D_80193BD1[][56];
 extern u8 D_80187C59[][72];
 extern u8 class_get_leadership(int, int), func_000431a8(int, int);
-extern s32 army_org_is_squad_leader(u8);
 extern s32 func_000bedb8(s32, s32);
 
 static inline u8 available(CharacterRecord *c)
@@ -31,10 +31,10 @@ static inline u8 find_squad(u8 member)
 {
     int i, slot;
     for (i = 0; i < 30; i++) {
-        u8 *row = g_army_org_workspace + (0x117C + i * 54);
-        if (row[3] != 255) {
+        ArmyOrgSquad *row = &ARMY_ORG_WORKSPACE->squads[i];
+        if (row->leader != 255) {
             for (slot = 0; slot < 9; slot++) {
-                if ((row + slot)[4] == member) return i;
+                if (row->members[slot] == member) return i;
             }
         }
     }
@@ -45,27 +45,22 @@ static inline u8 find_legion(u8 squad)
 {
     int i, slot;
     for (i = 0; i < 10; i++) {
-        u8 *row = g_army_org_workspace + (0x10D4 + i * 14);
-        if (row[8]) {
+        ArmyOrgLegion *row = &ARMY_ORG_WORKSPACE->legions[i];
+        if (row->count) {
             for (slot = 0; slot < 5; slot++) {
-                if ((row + slot)[2] == squad) return i;
+                if (row->squads[slot] == squad) return i;
             }
         }
     }
     return 255;
 }
-typedef struct {
-    u8 prefix[0x117C];
-    u8 squads[30][54];
-} Army;
+
 static inline u8 commander_squad(u8 squad)
 {
     u8 result = 0;
-    if (squad < 128 && (((Army *)g_army_org_workspace)->squads[squad][1] & 8)) {
+    if (squad < 128 && (ARMY_ORG_WORKSPACE->squads[squad].flags & 8)) {
         u8 legion = find_legion(squad);
-        u8 *base = g_army_org_workspace;
-        u8 *row = base + legion * 14;
-        if (row[0x10D6] == squad) result = 1;
+        if (ARMY_ORG_WORKSPACE->legions[legion].squads[0] == squad) result = 1;
     }
     return result;
 }
@@ -106,7 +101,7 @@ s32 func_000c01dc(u8 member, u16 checks, u8 mode)
 {
     u8 character = member < 100 ? member : 0;
     s32 result = -1;
-    u8 *state = g_army_org_workspace + (0x1872 + member * 2);
+    u8 *state = &ARMY_ORG_WORKSPACE->members[member].flags;
     CharacterRecord *c = &g_player_character_records[character].record;
     if (checks & 128) {
         if (member == 255) result = 8;

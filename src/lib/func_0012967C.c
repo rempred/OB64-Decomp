@@ -1,12 +1,9 @@
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef struct { u8 bytes[25]; } Record25;
+#include "game/army_records.h"
+
 typedef struct { u8 pad[24]; u16 hp; u8 tail[26]; } Record52;
 typedef struct { u8 pad[24]; u16 hp; u8 tail[30]; } Record56;
 typedef struct { u8 bytes[192]; } Record192;
 
-extern Record25 g_squad_records[];
 extern Record52 g_scenario_character_records[];
 extern Record56 g_player_character_records[];
 extern Record192 D_801F1080[];
@@ -20,7 +17,7 @@ extern int func_00129068(u8 *);
 /* Seed a runtime unit from its source record and check its members' HP. */
 void func_0012967C(int squad_source_index)
 {
-    u8 *source_record;
+    SquadRecord *source_record;
     u8 *object;
     u32 flags = 0;
     int has_member_with_hp;
@@ -29,18 +26,17 @@ void func_0012967C(int squad_source_index)
     int member_slot;
     int member_index;
     int member_hp;
-    u8 *member_entry;
 
-    source_record = g_squad_records[squad_source_index].bytes;
-    source_record[1] &= 0xFB;
+    source_record = &g_squad_records[squad_source_index];
+    source_record->flags &= 0xFB;
     object = D_801F1080[squad_source_index].bytes;
     func_80093380(object, 192);
     has_member_with_hp = 0;
     first_member_unavailable = 0;
     uses_scenario_roster = squad_source_index >= 30;
-    if (source_record[1] & 1) {
+    if (source_record->flags & 1) {
         for (member_slot = 0; member_slot < 5; member_slot++) {
-            member_entry = source_record + member_slot;
+            u8 *member_entry = (u8 *)source_record + member_slot;
             member_index = member_entry[2];
             if (member_index != 0) {
                 if (member_index >= 100) {
@@ -70,7 +66,7 @@ void func_0012967C(int squad_source_index)
     if (!first_member_unavailable)
         flags |= 0x100;
     flags |= 0x40020;
-    if (!(source_record[1] & 0x80))
+    if (!(source_record->flags & 0x80))
         flags |= 8;
     else
         flags &= ~0x20;
@@ -103,7 +99,7 @@ void func_0012967C(int squad_source_index)
     WORD(object, 0x64) = 0;
     WORD(object, 0x68) = 0;
     WORD(object, 0x6c) = 0;
-    WORD(object, 0x70) = func_00129068(source_record);
+    WORD(object, 0x70) = func_00129068((u8 *)source_record);
     WORD(object, 0x74) = -1;
     WORD(object, 0x78) = 0;
     WORD(object, 0x7C) = -1;

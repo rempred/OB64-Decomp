@@ -1,4 +1,5 @@
 #include "game/battle_callbacks.h"
+#include "game/battle_clash.h"
 #include "game/battle_scene_steps.h"
 #include "game/battle_effect_updates.h"
 #include "game/battle_roster_replacement.h"
@@ -113,7 +114,6 @@ extern u8 D_8021FEE0[];
 extern u8 D_800EB290[];
 extern u16 D_801CEF14, D_801CEF16;
 extern u16 D_80196A70;
-extern u8 g_battle_side0_source, g_battle_side1_source;
 extern u8 D_801971F2[];
 extern u8 D_801CEAAC, D_801CEAAD, D_801CEAAE, D_801CEAA9;
 
@@ -708,11 +708,11 @@ after_record_dispatch:
             record->secondary_class_id.word = 0;
             if (side != 0) {
                 *(volatile int *)&record->primary_class_id.word = 0;
-                count = g_battle_side0_source;
+                count = g_battle_side0_source.squad_index;
                 key = record->member_index;
             } else {
                 *(volatile int *)&record->primary_class_id.word = 0;
-                count = g_battle_side1_source;
+                count = g_battle_side1_source.squad_index;
                 key = record->member_index;
             }
             {
@@ -935,10 +935,10 @@ after_record_dispatch:
             if (record->extra18 != 0) record->extra18->owner = record;
             if (record->extra1C != 0) record->extra1C->owner = record;
             if (battle_actor_is_side_zero(record) != 0) {
-                if (g_battle_side0_source < 30) persistent_member_bytes = (u8 *)g_player_character_records + record->member_index * 56;
+                if (g_battle_side0_source.squad_index < 30) persistent_member_bytes = (u8 *)g_player_character_records + record->member_index * 56;
                 else persistent_member_bytes = (u8 *)g_scenario_character_records + record->member_index * 52;
             } else {
-                if (g_battle_side1_source < 30) persistent_member_bytes = (u8 *)g_player_character_records + record->member_index * 56;
+                if (g_battle_side1_source.squad_index < 30) persistent_member_bytes = (u8 *)g_player_character_records + record->member_index * 56;
                 else persistent_member_bytes = (u8 *)g_scenario_character_records + record->member_index * 52;
             }
             {

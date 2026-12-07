@@ -1,14 +1,7 @@
 #include "common/types.h"
+#include "game/map_unit.h"
 #include "game/stage_map_selection.h"
 #include "game/runtime_unit_source.h"
-
-typedef struct {
-    u32 flags;
-    u8 padding[4];
-    float point[3];
-} MapUnitPoint;
-
-extern MapUnitPoint *g_map_unit_ptrs[];
 extern s32 D_801F0DF8, D_801F0DE0, D_801F0DE8, D_801F0DF0, D_801F0DEC;
 extern s32 D_801F3658, D_801F3A30, *D_801F0BB0;
 extern s32 D_801F0BA8[];
@@ -31,7 +24,7 @@ extern u8 overlay_188b60_bss_start[], overlay_188b60_bss_end[];
 void func_0011B83C(void)
 {
     float point[3];
-    MapUnitPoint *unit;
+    MapUnit *unit;
 
     if (D_801F0DF8 >= 2) {
         if (D_80213780) {
@@ -51,7 +44,7 @@ void func_0011B83C(void)
             case 0:
                 D_801F3658 = D_80213782;
                 unit = g_map_unit_ptrs[D_801F3658];
-                func_0010D484(unit->point[0], unit->point[1], unit->point[2], D_8018F58C, 2);
+                func_0010D484(unit->pos[0], unit->pos[1], unit->pos[2], D_8018F58C, 2);
                 D_801F3A30 = D_801F3658;
                 break;
             case 2:

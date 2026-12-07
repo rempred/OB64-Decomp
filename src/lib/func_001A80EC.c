@@ -1,9 +1,9 @@
 #include "game/scenario_loader_1a4c10.h"
 #include "game/scenario_item_views.h"
+#include "game/map_unit.h"
 
 extern u8 D_80219621[9];
 extern s32 D_801F3658, D_801ED5B0;
-extern void *g_map_unit_ptrs[];
 void memset_00023780(void *buffer, s32 bytes);
 void func_00147E94(s32 id);
 

@@ -1,8 +1,8 @@
+#include "game/army_org.h"
 #include "game/scenario_item_views.h"
 
 extern u16 g_player_soldier_hp_table[];
 extern u8 D_80191010[];
-extern u8 *g_army_org_workspace;
 extern u8 func_00045440(s32 item_id);
 
 /* Update target availability for the requested Army consumable. */
@@ -14,7 +14,7 @@ u16 func_000c4650(u16 item_id)
     if (func_00045440(item_id) == 1) {
         for (index = 0; index < 220; index++) {
             ScenarioCharacter *character = &g_player_character_records[index];
-            u8 *flags = g_army_org_workspace + 0x1872 + index * 2;
+            u8 *flags = &ARMY_ORG_WORKSPACE->members[index].flags;
             switch (item_id) {
             case 1:
             case 2:
@@ -117,14 +117,12 @@ disabled:
         }
     } else {
         for (index = 0; index < 30; index++) {
-            u8 *squad = g_army_org_workspace + 0x117C + index * 0x36;
-            if (squad[3] != 0xFF) {
-                if (squad[1] & 0x10) squad[1] |= 0x80;
-                else squad[1] &= 0x7F;
+            ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[index];
+            if (squad->leader != 0xFF) {
+                if (squad->flags & 0x10) squad->flags |= 0x80;
+                else squad->flags &= 0x7F;
             }
         }
     }
     return available;
 }
-
-

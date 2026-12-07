@@ -1,53 +1,13 @@
+#include "game/army_org.h"
+#include "game/army_records.h"
 #include "game/character_record.h"
 
-typedef struct {
-    u8 number, flags, legion, leader;
-    u8 members[9], source;
-    u8 reserved_0E[15];
-    u8 field_1D, field_1E, field_1F, item_count, reserved_21;
-    u16 items[10];
-} MenuSquad;
-
-typedef struct {
-    u8 number, flags, squads[5], field_07, count, capacity;
-    u8 field_0A, field_0B, field_0C, source;
-} MenuLegion;
-
-typedef struct {
-    u8 flags, kind;
-} MenuMember;
-
-typedef struct {
-    u8 reserved_000[0x2C0];
-    s32 independent_squads, squad_count;
-    u8 reserved_2C8[0x5D4 - 0x2C8];
-    s32 free_members, member_count, legion_count;
-    u8 reserved_5E0[0x10D4 - 0x5E0];
-    MenuLegion legions[12];
-    MenuSquad squads[33];
-    MenuMember members[256];
-} Organization;
-
-extern u8 *g_army_org_workspace;
-#define MENU ((Organization *)g_army_org_workspace)
-
-typedef struct {
-    u8 number, flags, members[5], positions[5], field_0C;
-    u8 items[10], field_17, field_18;
-} SquadRec;
-typedef struct {
-    u8 number, flags, squads[5], field_07, field_08, field_09, field_0A;
-} LegionDesc;
 typedef struct {
     u8 values[6], flags[6], last;
 } MenuList;
 
-extern SquadRec g_squad_records[];
-extern LegionDesc g_legion_records[];
-extern u8 g_army_squad_order[];
 extern MenuList D_80193A51[], D_801939E9[];
 extern u8 D_80196AD7[][6], D_80196AA7[][3];
-extern u8 g_army_legion_order[];
 u8 func_000bac44(u8 squad);
 void bzero(void *dest, s32 size);
 
@@ -88,8 +48,8 @@ void func_000c1d68(void)
         } while (--index >= 0);
     }
     for (index = 0; index < 30; index++) {
-        MenuSquad *squad = &MENU->squads[index];
-        SquadRec *saved;
+        ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[index];
+        SquadRecord *saved;
         int source;
         u8 flags;
         if (squad->leader == 0xFF)
@@ -101,14 +61,13 @@ void func_000c1d68(void)
                     break;
             }
             source = slot;
-            bzero(&g_squad_records[source], sizeof(SquadRec));
+            bzero(&g_squad_records[source], sizeof(SquadRecord));
         }
         order[func_000bac44(index)] = source;
         if (squad->legion != 0xFF) {
             for (slot = 0; slot < 5; slot++) {
-                u8 *member = (g_army_org_workspace + (squad->legion * 14)) + slot;
-                if (member[0x10D6] == index)
-                    member[0x10D6] = source;
+                if (ARMY_ORG_WORKSPACE->legions[squad->legion].squads[slot] == index)
+                    ARMY_ORG_WORKSPACE->legions[squad->legion].squads[slot] = source;
             }
         }
         saved = &g_squad_records[source];
@@ -149,8 +108,8 @@ void func_000c1d68(void)
             saved->flags = flags | 5;
     }
     for (index = 0; index < 10; index++) {
-        MenuLegion *legion = &MENU->legions[index];
-        LegionDesc *saved;
+        ArmyOrgLegion *legion = &ARMY_ORG_WORKSPACE->legions[index];
+        LegionRecord *saved;
         int source;
         u8 flags;
         if (!legion->count)
@@ -163,7 +122,7 @@ void func_000c1d68(void)
                     {
                         int reserved;
                         for (reserved = 0; reserved < 6; reserved++) {
-                            MenuLegion *other = &MENU->legions[reserved];
+                            ArmyOrgLegion *other = &ARMY_ORG_WORKSPACE->legions[reserved];
                             if (other->count && other->source == slot)
                                 count++;
                         }
@@ -174,7 +133,7 @@ void func_000c1d68(void)
             }
             source = slot;
             g_army_legion_order[index] = source;
-            bzero(&g_legion_records[source], sizeof(LegionDesc));
+            bzero(&g_legion_records[source], sizeof(LegionRecord));
         }
         saved = &g_legion_records[source];
         for (slot = 0; slot < 5; slot++) {
@@ -184,10 +143,10 @@ void func_000c1d68(void)
         }
         flags = saved->flags;
         saved->number = legion->number;
-        saved->field_09 = legion->field_0A;
+        saved->move_type = legion->field_0A;
         saved->field_0A = legion->field_0B;
         saved->field_07 = legion->field_0C;
-        saved->field_08 = legion->field_07;
+        saved->formation = legion->field_07;
         saved->flags = flags | 1;
         if (legion->flags & 0x10)
             saved->flags = flags | 5;

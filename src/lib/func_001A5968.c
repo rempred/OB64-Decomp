@@ -1,5 +1,5 @@
 #include "game/scenario_loader_1a4c10.h"
-#include "game/character_display_records.h"
+#include "game/map_unit.h"
 
 extern u8 D_801936A7;
 

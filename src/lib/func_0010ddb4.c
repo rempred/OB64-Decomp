@@ -1,3 +1,4 @@
+#include "game/army_records.h"
 #include "game/stage_map_commands.h"
 #include "game/stage_map_dialog_calls.h"
 #include "game/stage_map_site.h"
@@ -7,12 +8,6 @@
 #include "game/sound_channel.h"
 #include "game/unit_cleanup.h"
 
-typedef signed char s8;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
 typedef signed long long s64;
 typedef unsigned long long u64;
 typedef float f32;
@@ -109,7 +104,6 @@ extern f32 D_801F0DA0;
 extern f32 D_801F0DA4;
 extern u8 D_801969B9[];
 extern u8 D_801969BA[];
-extern u8 g_legion_records[];
 extern u8 D_80196A38[];
 extern u8 D_8018F520[];
 extern u8 D_8018F481;

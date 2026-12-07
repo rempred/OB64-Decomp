@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/army_records.h"
 #include "game/stage_map_requests.h"
 #include "game/stage_map_camera.h"
 #include "game/stage_map_site.h"
@@ -24,12 +25,10 @@ typedef struct Q7Unit {
 } MapUnit;
 
 typedef struct { u8 pad00[0x1C]; u16 flags; u8 pad1E[6]; } MapSite;
-typedef struct { u8 pad00[2], members[5], pad07[4]; } MemberRow;
 typedef struct { s32 active, unit_index, target; } MapRequest;
 
 extern MapUnit *g_map_unit_ptrs[];
 extern MapSite D_801951B0[];
-extern MemberRow g_legion_records[];
 typedef struct { s32 state; s32 pad04[6]; MapRequest request; } MapState;
 extern MapState D_801F0DE0;
 extern s32 D_801F3658, g_map_unit_active_count;
@@ -129,7 +128,7 @@ void func_001172B0(void)
                     } else {
                         D_801F36D0 = 0x1F;
                     }
-                    D_8018F500.primary = func_0012E7E8(g_map_unit_ptrs[g_legion_records[func_0012E968(unit)].members[0]]);
+                    D_8018F500.primary = func_0012E7E8(g_map_unit_ptrs[g_legion_records[func_0012E968(unit)].squads[0]]);
                     D_801F3674 = 2;
                     D_801F3680 = -1;
                 }
@@ -303,13 +302,13 @@ void func_001172B0(void)
                     unit->flags |= 0x20000;
                     D_8018F500.primary = func_0012E7E8(unit);
                 } else {
-                    MemberRow *row = &g_legion_records[func_0012E968(unit)];
+                    LegionRecord *row = &g_legion_records[func_0012E968(unit)];
                     s32 slot;
                     for (slot = 0; slot < 5; slot++) {
-                        if (row->members[slot] != 0xFF)
-                            g_map_unit_ptrs[row->members[slot]]->flags |= 0x20000;
+                        if (row->squads[slot] != 0xFF)
+                            g_map_unit_ptrs[row->squads[slot]]->flags |= 0x20000;
                     }
-                    D_8018F500.primary = func_0012E7E8(g_map_unit_ptrs[row->members[0]]);
+                    D_8018F500.primary = func_0012E7E8(g_map_unit_ptrs[row->squads[0]]);
                 }
                 if (MAP_MODE == 1) {
                     D_801F0DE0.state = 9;

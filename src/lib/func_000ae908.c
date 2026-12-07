@@ -1,35 +1,7 @@
+#include "game/army_org.h"
 #include "game/ovl01_sprite.h"
+
 void *func_000016C4(void *ptr);
-typedef struct {
-    u16 v[3];
-} Cursor3;
-typedef struct {
-    s32 n;
-    s32 unk4;
-    s32 x;
-    s32 y;
-} Bob87;
-typedef struct {
-    u8 unk0000[0x92];
-    u8 b92;
-    u8 b93;
-    u8 b94;
-    u8 b95;
-    u8 b96;
-    u8 unk0097;
-    u8 b98;
-    u8 unk0099[0xD];
-    u16 sp;
-    Cursor3 stack[20];
-    Cursor3 cur;
-    u8 unk0126[6];
-    u16 h12C;
-    u8 unk012E[0xF76];
-    Bob87 bob[8];
-    u8 unk1124[0x5C];
-    u8 rows[1][0x36];
-} Menu87;
-extern Menu87 *g_army_org_workspace;
 void func_00019e10(void);
 extern u8 D_801939D8;
 extern u8 D_801939D0;
@@ -37,10 +9,11 @@ extern u8 D_801936E0;
 void D_80197DB8(void);
 void func_000c1d68(void);
 void D_80221CB8(void);
+
 void func_000ae908(void) {
     func_00019e10();
     D_801939D8 = 0;
-    *(s16 *)&g_army_org_workspace->cur.v[0] = -1;
+    *(s16 *)(g_army_org_workspace + 0x120) = -1;
     func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x58))));
     func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x4C))));
     func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x48))));

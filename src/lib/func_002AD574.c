@@ -1,6 +1,4 @@
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef signed int s32;
+#include "game/battle_clash.h"
 
 typedef struct BodyFilterRow {
     u8 pad00[0xF6];
@@ -8,8 +6,6 @@ typedef struct BodyFilterRow {
 } BodyFilterRow;
 
 extern u8 D_8022A7F0;
-extern u8 g_battle_side0_source;
-extern u8 g_battle_side1_source;
 extern u16 D_80193BD8[];
 extern u8 D_80193BF3[];
 extern u16 g_player_soldier_hp_table[];
@@ -38,9 +34,9 @@ u8 func_002AD574(void *actor)
         return 0;
     }
     if (battle_actor_is_side_zero(actor) != 0) {
-        uses_army_roster = g_battle_side0_source < 30;
+        uses_army_roster = g_battle_side0_source.squad_index < 30;
     } else {
-        uses_army_roster = g_battle_side1_source < 30;
+        uses_army_roster = g_battle_side1_source.squad_index < 30;
     }
     if (uses_army_roster) {
         member_index = actor_view->member_index;

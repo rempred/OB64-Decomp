@@ -1,20 +1,15 @@
+#include "game/battle_clash.h"
 #include "game/ovl_17_records.h"
 #include "game/character_record.h"
 #include "game/record_name_selection.h"
 
 typedef struct { u8 id, count; } StockPreset;
 typedef struct { u16 id; u8 reserved, count; } Stock;
-typedef struct {
-    u8 count, available;
-    u16 hp, hp_list[120];
-    u8 flags[120];
-} Reserve;
 
 extern s8 D_80196A58[], D_8019C510[];
 extern s32 D_80196A6C;
 extern u8 D_80196AE9, g_character_roster_order[];
 extern s8 D_8019C6C4[][2];
-extern Reserve g_player_soldier_pool;
 extern u8 D_8019C520[];
 extern StockPreset D_8019C618[];
 extern Stock g_item_inventory[];
@@ -93,11 +88,11 @@ void func_0006dcc4(void)
     {
         s32 reserve;
         hp = g_player_character_records[0].record.max_hp;
-        g_player_soldier_pool.count = g_player_soldier_pool.available = 30;
-        g_player_soldier_pool.hp = hp;
+        g_player_soldier_pool.total_count = g_player_soldier_pool.reserve_count = 30;
+        g_player_soldier_pool.max_hp = hp;
         for (reserve = 0; reserve < 120; reserve++) {
-            g_player_soldier_pool.hp_list[reserve] = hp;
-            g_player_soldier_pool.flags[reserve] = 0;
+            g_player_soldier_pool.hp[reserve] = hp;
+            g_player_soldier_pool.status_flags[reserve] = 0;
         }
     }
     func_0006d634(D_8019C520, 62);

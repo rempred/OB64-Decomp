@@ -1,8 +1,6 @@
 #include "common/types.h"
-#include "game/runtime_unit_source.h"
+#include "game/map_unit.h"
 
-extern s32 g_map_unit_active_count;
-extern RuntimeUnitSource *g_map_unit_ptrs[];
 struct RuntimeUnit;
 void func_801F69FC(struct RuntimeUnit *unit);
 s32 func_801DD244(void);
@@ -25,8 +23,8 @@ s32 func_0010D1E8(void)
     u8 frame_padding[16];
 
     for (index = 0; index < g_map_unit_active_count; index++) {
-        RuntimeUnitSource *unit = g_map_unit_ptrs[index];
-        if ((unit->flags & 1) && unit->source_index < 30) {
+        MapUnit *unit = g_map_unit_ptrs[index];
+        if ((unit->flags & 1) && unit->squad_index < 30) {
             if ((unit->flags & 0x30) == 0x30) {
                 count++;
             }

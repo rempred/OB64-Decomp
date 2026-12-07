@@ -1,4 +1,4 @@
-#include "common/types.h"
+#include "game/army_org.h"
 
 typedef struct {
     u8 reserved_000[0x130];
@@ -16,7 +16,6 @@ typedef struct {
 
 enum { PROMOTION_CLASSES_OFFSET = 0x1C0E };
 
-extern u8 *g_army_org_workspace;
 #define PROMOTION_MENU ((PromotionMenu *)g_army_org_workspace)
 extern u16 D_801EF2CC[];
 extern u8 D_80196A76[], D_801EF370[];

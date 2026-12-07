@@ -1,3 +1,4 @@
+#include "game/battle_clash.h"
 #include "game/class_field_lookups.h"
 typedef struct {
     u8 unk00[0x11];
@@ -25,7 +26,6 @@ typedef struct {
     u8 pad[4];
 } PlayerChar;
 extern PlayerChar D_80193BC0_copy[];
-extern u8 g_battle_side1_source;
 s32 D_801C8E30(u8 *u);
 extern u8 D_801936A7;
 s32 D_801C8AEC(void);
@@ -67,7 +67,7 @@ s32 func_00214560(void) {
     for (i = 1, n = 0; i < 100; i++) {
         n += D_80193BC0_copy[i].c.cls != 0;
     }
-    if (n >= 94 || (D_801936A7 == 0x27 && g_battle_side1_source == 0x1F)) {
+    if (n >= 94 || (D_801936A7 == 0x27 && g_battle_side1_source.squad_index == 0x1F)) {
         return 0;
     }
     g = D_80193BC0_copy[u[0xF6]].c.gender;

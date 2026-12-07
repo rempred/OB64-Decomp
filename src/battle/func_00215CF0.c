@@ -1,3 +1,4 @@
+#include "game/battle_clash.h"
 #include "game/battle_scene_steps.h"
 #include "common/bcopy.h"
 
@@ -36,7 +37,6 @@ extern u16 D_800E8700;
 extern u8 D_800E9C12;
 extern u8 D_800EB1F0[];
 extern u8 D_801936E0;
-extern u8 g_battle_side0_source;
 extern u8 *g_battle_scene_context;
 extern u8 *g_battle_command_stream;
 extern s32 D_801CE8C4;
@@ -114,7 +114,7 @@ void func_00215CF0(void) {
     if (temp_v1_15 != 0) {
         goto block_10;
     }
-        if ((D_800E8100 & 0x8010) && (g_battle_side0_source < 0x1EU)) {
+        if ((D_800E8100 & 0x8010) && (g_battle_side0_source.squad_index < 0x1EU)) {
             (*(u8 *)((s8 *)(temp_a1_14) + (0x606E))) = 1U;
             (*(u8 *)((s8 *)(g_battle_scene_context) + (0x608B))) = 0U;
             goto block_10;
@@ -337,7 +337,7 @@ state_4:
         }
         if (temp_a0_477 < 4U) {
             (*(u32 *)((s8 *)(temp_a2_8) + (0x1C0))) = temp_a0_477;
-            temp_v1_493 = g_battle_side0_source * 0x19;
+            temp_v1_493 = g_battle_side0_source.squad_index * 0x19;
             if (D_80197207[temp_v1_493] != temp_a0_477) {
                 D_80197207[temp_v1_493] = (s8) temp_a0_477;
                 temp_v1_503 = g_battle_scene_context;

@@ -1,17 +1,12 @@
 #include "game/scenario_loader_1a4c10.h"
 #include "game/panel_rect_call.h"
+#include "game/map_unit.h"
 struct Panel;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
 extern s32 D_8021966C;
 extern s32 D_8021964C;
 extern u8 D_8021965D;
 extern u8 D_801969BA[];
 extern s32 D_801F3658;
-extern u32 *g_map_unit_ptrs[];
 extern u8 D_80219648;
 extern u8 D_80219668;
 extern s32 D_801F3618;
@@ -22,7 +17,7 @@ extern u8 D_801F0FE1;
 extern u16 *D_800C4BDC;
 extern u16 *D_800C4C4C;
 extern u16 *D_801F0CA0;
-s32 D_801DADF0(u32 *u);
+s32 D_801DADF0(void *u);
 struct Panel *D_8017F36C(unsigned short id);
 void D_8020CDA0(s32 se);
 void func_001A7854(void) {

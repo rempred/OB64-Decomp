@@ -1,15 +1,14 @@
-typedef unsigned char u8;
-typedef signed int s32;
-extern u8 *g_army_org_workspace;
+#include "game/army_org.h"
+
 void func_000b745c(void) {
-    u8 *b = g_army_org_workspace + 0x1160;
+    ArmyOrgLegion *b = &ARMY_ORG_WORKSPACE->legions[10];
     s32 i;
     u8 s;
     for (i = 0; i < 5; i++) {
-        s = (b + i)[2];
+        s = b->squads[i];
         if (s != 0xFF) {
-            u8 *q = g_army_org_workspace + (s * 0x36 + 0x117C);
-            q[1] &= 0xFD;
+            ArmyOrgSquad *q = &ARMY_ORG_WORKSPACE->squads[s];
+            q->flags &= 0xFD;
         }
     }
 }

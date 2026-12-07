@@ -1,3 +1,4 @@
+#include "game/army_records.h"
 #include "game/scenario_1b_scene.h"
 #include "game/scenario_1b_resources.h"
 #include "game/character_record.h"
@@ -9,7 +10,6 @@
 #include "game/character_display_records.h"
 #include "game/character_equipment_preview.h"
 
-extern u8 g_squad_records[][25], g_legion_records[][11];
 extern u16 *D_800C4BDC, *D_801F0CA0;
 extern u8 D_8021C74D, D_8021C7FB, D_8021C7FC, D_8021C988, D_8021C9B1;
 extern u8 D_8021C9B2, D_8021C9B3, D_8021C9B4, *D_8021C9B8;
@@ -176,7 +176,7 @@ void func_001B6538(void)
                 u8 *begin, *cursor, *limit;
                 member = 0;
                 found = 0;
-                begin = &g_squad_records[0][2];
+                begin = g_squad_records[0].members;
                 do {
                     cursor = begin;
                     limit = begin + 5;
@@ -188,19 +188,19 @@ void func_001B6538(void)
                         cursor++;
                     } while ((s32)cursor < (s32)limit);
                     member++;
-                    begin += 25;
+                    begin += sizeof(SquadRecord);
                 } while (member < 30);
             }
         unit_search_done:
             if (found) {
-                u8 formation = func_00129068(g_squad_records[member]);
+                u8 formation = func_00129068((u8 *)&g_squad_records[member]);
                 DisplayUnit *state;
-                g_squad_records[member][24] = formation;
+                g_squad_records[member].field_18 = formation;
                 state = g_map_unit_ptrs[member];
                 state->field_70 = formation;
                 if (state->flags & 0x40) {
-                    u8 *row = g_legion_records[func_0012E968(state)];
-                    row[9] = func_001291B4(row);
+                    LegionRecord *row = &g_legion_records[func_0012E968(state)];
+                    row->move_type = func_001291B4((u8 *)row);
                 }
             }
             if (++D_8021C7FB == D_8021C9B2)

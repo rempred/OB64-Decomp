@@ -1,4 +1,5 @@
 #include "game/ovl09_draw.h"
+#include "game/map_unit.h"
 #include "game/cutscene_panels.h"
 #include "game/selection_display_rows.h"
 #include "game/texture_load_calls.h"
@@ -37,13 +38,6 @@ typedef struct {
 } SelectionDrawWork;
 
 extern s32 D_801F0DE0;
-typedef struct DisplayUnit {
-    u32 flags;
-    u8 field_04[0x6C];
-    s32 field_70;
-} DisplayUnit;
-
-extern DisplayUnit *g_map_unit_ptrs[];
 
 static __inline__ u32 footer_nonnegative_quarters(u32 quarters)
 {
@@ -312,7 +306,7 @@ void func_00159FD4(Panel *panel, s32 slot) {
     s32 row_draw_x;
     u32 label_pipe_sync;
     u32 label_other_mode;
-    DisplayUnit *fatigue_unit;
+    MapUnit *fatigue_unit;
     s32 panel_left_anchor;
     s32 first_full_style;
     s32 site_marker_style;

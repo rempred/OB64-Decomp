@@ -1,10 +1,10 @@
-typedef unsigned char u8;
-typedef signed int s32;
-extern u8 *g_army_org_workspace;
+#include "game/army_org.h"
+
 extern u8 g_character_roster_order[];
+
 u8 func_000babf0(u8 id) {
     s32 i;
-    for (i = 0; i < (*(s32 *)((u8 *)(g_army_org_workspace) + (0x5D8))); i++) {
+    for (i = 0; i < ARMY_ORG_WORKSPACE->member_count; i++) {
         if (g_character_roster_order[i] == id) {
             return i;
         }

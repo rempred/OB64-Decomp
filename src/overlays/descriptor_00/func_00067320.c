@@ -1,3 +1,4 @@
+#include "game/battle_clash.h"
 #include "game/ovl00_image.h"
 #include "game/boot_archive_record.h"
 
@@ -9,7 +10,7 @@ u32 func_8007A7E0(const u8 *source);
 u32 boot_lzss_decompress(u8 *destination, const u8 *source);
 extern ResourceArchiveTemplate D_8019A4DC;
 void *resource_alloc_tree_scan(u32 size);
-extern u8 g_battle_clash_descriptor, D_801976D9, D_801976DA;
+extern u8 D_801976D9, D_801976DA;
 extern s8 D_80196AED;
 extern void *D_80197774;
 
@@ -25,7 +26,7 @@ void func_00067320(s32 selection)
     } else {
         D_80196AED = selection;
     }
-    if (g_battle_clash_descriptor & 8) {
+    if (g_battle_clash_descriptor.flags & 8) {
         D_801976DA = 0x18;
         D_801976D9 = 1;
         D_80196AED = 0x31;

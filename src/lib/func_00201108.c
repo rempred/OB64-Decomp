@@ -1,13 +1,6 @@
+#include "game/army_records.h"
+#include "game/battle_clash.h"
 #include "game/battle_roster_types.h"
-
-typedef unsigned char u8;
-typedef signed char s8;
-typedef signed int s32;
-typedef unsigned int u32;
-
-typedef struct {
-    u8 bytes[0x19];
-} SourceRecord;
 
 typedef struct {
     u8 unk_00[2];
@@ -17,9 +10,6 @@ typedef struct {
 } WorkingRecord;
 
 extern u8 *g_battle_command_stream;
-extern u8 g_battle_side0_source;
-extern u8 g_battle_side1_source;
-extern SourceRecord g_squad_records[];
 
 void *battle_roster_lookup_actor(unsigned int index);
 s32 battle_actor_is_side_zero(void *actor);
@@ -36,13 +26,13 @@ void func_00201108(void)
     WorkingRecord *second_record_end;
     s32 actor_index;
 
-    *(SourceRecord *)(g_battle_command_stream + 0x82F) =
-        g_squad_records[g_battle_side0_source];
-    *(SourceRecord *)(g_battle_command_stream + 0x848) =
-        g_squad_records[g_battle_side1_source];
+    *(SquadRecord *)(g_battle_command_stream + 0x82F) =
+        g_squad_records[g_battle_side0_source.squad_index];
+    *(SquadRecord *)(g_battle_command_stream + 0x848) =
+        g_squad_records[g_battle_side1_source.squad_index];
 
-    record = g_battle_command_stream + 0x82F;
-    first_record_end = g_battle_command_stream + 0x834;
+    record = (volatile WorkingRecord *)(g_battle_command_stream + 0x82F);
+    first_record_end = (WorkingRecord *)(g_battle_command_stream + 0x834);
     first_limit = 8;
     do {
         actor_index = 0;
@@ -70,8 +60,8 @@ void func_00201108(void)
         record = (volatile WorkingRecord *)((s8 *)record + 1);
     } while ((u32)record < (u32)first_record_end);
 
-    record = g_battle_command_stream + 0x848;
-    second_record_end = g_battle_command_stream + 0x84D;
+    record = (volatile WorkingRecord *)(g_battle_command_stream + 0x848);
+    second_record_end = (WorkingRecord *)(g_battle_command_stream + 0x84D);
     do {
         actor_index = 0;
         if (record->id != 0) {

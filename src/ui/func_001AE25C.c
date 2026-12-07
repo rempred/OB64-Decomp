@@ -1,19 +1,10 @@
 #include "common/bcopy.h"
+#include "game/army_records.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
 #include "game/combat_draw_commands.h"
 #include "game/panel_constructor.h"
 #include "game/unit_record_lookup.h"
-
-typedef struct DisplayUnitRecord {
-    u8 field_00[2];
-    u8 unit_index;
-    u8 field_03[6];
-    u8 movement_type;
-    u8 field_0A;
-} DisplayUnitRecord;
-
-extern DisplayUnitRecord g_legion_records[];
 
 extern u16 D_8019532C[];
 extern u8 D_80195480[];
@@ -277,9 +268,9 @@ void func_001AE25C(void)
                     unit->field_70 = D_801971F2[unit_group_index].movement_type;
                 }
                 if (unit->flags & 0x40) {
-                    DisplayUnitRecord *record = &g_legion_records[func_0012E968(unit)];
-                    record->movement_type = func_001291B4((u8 *)record);
-                    record->field_0A = 11 - func_0012E8EC(g_map_unit_ptrs[record->unit_index]);
+                    LegionRecord *record = &g_legion_records[func_0012E968(unit)];
+                    record->move_type = func_001291B4((u8 *)record);
+                    record->field_0A = 11 - func_0012E8EC(g_map_unit_ptrs[record->squads[0]]);
                 }
                 class_id = g_scenario_character_records[member_id].primary_class_id;
                 func_00131B50(g_class_records[class_id].default_equipment_slot_0);

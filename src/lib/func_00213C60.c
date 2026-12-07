@@ -1,9 +1,10 @@
+#include "game/battle_clash.h"
 #include "game/character_record.h"
 #include "game/sound_channel_table.h"
 
 extern SoundChannel g_bgm_sound_channel;
 int func_00213B50(void);
-extern u8 g_battle_side0_source[], D_801E5AC0[], D_801E5AD8[], D_801969BA[];
+extern u8 D_801E5AC0[], D_801E5AD8[], D_801969BA[];
 #define STAGE (*(u8 *)0x801936A7)
 #define SQUAD_LEADER(i) (((u8 *)0x801971F2)[(i) * 25])
 #define CLASS(i) (((CharacterRecord *)0x80195560)[i].primary_class_id)
@@ -11,7 +12,7 @@ extern u8 g_battle_side0_source[], D_801E5AC0[], D_801E5AD8[], D_801969BA[];
 
 void func_00213C60(void)
 {
-    int class_id = CLASS(SQUAD_LEADER(g_battle_side0_source[12]));
+    int class_id = CLASS(SQUAD_LEADER((&g_battle_side0_source)[1].squad_index));
     int special = func_00213B50();
     int i;
     if (class_id == 0x87) {
@@ -33,13 +34,13 @@ void func_00213C60(void)
         PLAY(28);
     } else {
         int legion_flags = 0x80;
-        u8 *group = g_battle_side0_source;
+        BattleSideSource *group = &g_battle_side0_source;
         u8 *squads = D_801969BA;
         int offset = 0;
         for (i = 0; i < 10; squads += 11, i++, offset += 11) {
             u8 *slot;
             if ((((u8 *)0x801969B9)[offset] & 0x81) == legion_flags) {
-                int group_index = *group;
+                int group_index = group->squad_index;
                 slot = squads;
                 do {
                     if (*slot == group_index) {

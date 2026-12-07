@@ -1,10 +1,10 @@
+#include "game/army_org.h"
 #include "game/character_record.h"
-extern u8 *g_army_org_workspace, D_801EF474[];
+
+extern u8 D_801EF474[];
 extern s8 D_801EF480[];
 extern u8 class_get_unit_size(int, int), func_000c1578(u16, u16);
-extern s32 army_org_is_squad_leader(u8), army_org_is_legion_commander_squad(u8);
 extern int func_000bea34(u8), func_000ba918(int);
-extern u8 army_org_count_squad_soldier_slots(u16), army_org_get_squad_slot_cost(u16);
 #define MENU_BYTE(offset) g_army_org_workspace[offset]
 #define MENU_HALF(offset) (*(u16 *)(g_army_org_workspace + (offset)))
 
@@ -32,10 +32,10 @@ static inline u8 neighbor_occupied(u8 moving, u16 squad, u8 slot)
     int direction;
     u8 found = 0;
     if (slot < 9) {
-        u8 *row = g_army_org_workspace + (0x117C + squad * 54);
+        ArmyOrgSquad *row = &ARMY_ORG_WORKSPACE->squads[squad];
         for (direction = 0; direction < 8; direction++) {
             if ((D_801EF474[slot] >> direction) & 1) {
-                u8 id = (row + (slot + D_801EF480[direction]))[4];
+                u8 id = row->members[slot + D_801EF480[direction]];
                 if ((id != 255) & (id != moving)) {
                     found++;
                     break;
@@ -50,7 +50,7 @@ static inline u8 has_large_neighbor(u8 moving_id)
 {
     u8 found = 0;
     int direction;
-    u8 *row;
+    ArmyOrgSquad *row;
     u32 slot, moving;
     u32 squad;
     /* The scopes retain KMC's original allocation for the neighbor scan. */
@@ -58,10 +58,10 @@ static inline u8 has_large_neighbor(u8 moving_id)
     squad = MENU_HALF(0x18C);
     direction = 0;
     moving = moving_id;
-    do { row = g_army_org_workspace + (0x117C + squad * 54); } while (0);
+    do { row = &ARMY_ORG_WORKSPACE->squads[squad]; } while (0);
     for (; direction < 8; direction++) {
         if ((D_801EF474[slot] >> direction) & 1) {
-            u8 id = (row + (slot + D_801EF480[direction]))[4];
+            u8 id = row->members[slot + D_801EF480[direction]];
             if ((id != 255) & (id != moving)) {
                 CharacterRecord *character = &g_player_character_records[id < 100 ? id : 0].record;
                 if (class_get_unit_size(character->primary_class_id, character->secondary_class_id) == 2) {
@@ -78,7 +78,7 @@ u8 func_000c2f68(void)
 {
     int result = 0;
     u8 source_squad, destination_squad, moving, displaced, moving_size, displaced_size;
-    u8 *legion_row;
+    ArmyOrgLegion *legion_row;
     u32 first_count, second_count;
     if ((u32)(MENU_HALF(0x19A) - 9) < 4 && (u32)(MENU_HALF(0x19C) - 9) < 4) return 0;
     {
@@ -106,15 +106,15 @@ u8 func_000c2f68(void)
     if (MENU_HALF(0x19C) < 9 && (u8)army_org_is_legion_commander_squad(source_squad) && moving >= 100 &&
         (displaced < 100 || displaced == 255) && (MENU_HALF(0x19A) >= 9 || MENU_HALF(0x18C) != MENU_HALF(0x190))) {
         u8 legion = func_000ba918(source_squad);
-        legion_row = g_army_org_workspace + (0x10D4 + legion * 14);
-        if (army_org_count_squad_soldier_slots(MENU_HALF(0x190)) + 1 == legion_row[8]) result = 7;
+        legion_row = &ARMY_ORG_WORKSPACE->legions[legion];
+        if (army_org_count_squad_soldier_slots(MENU_HALF(0x190)) + 1 == legion_row->count) result = 7;
     }
     if (result) return result;
     if (MENU_HALF(0x19A) < 9 && (u8)army_org_is_legion_commander_squad(destination_squad) && (displaced >= 100 && displaced != 255) &&
         moving < 100 && (MENU_HALF(0x19C) >= 9 || MENU_HALF(0x18C) != MENU_HALF(0x190))) {
         u8 legion = func_000ba918(destination_squad);
-        legion_row = g_army_org_workspace + (0x10D4 + legion * 14);
-        if (army_org_count_squad_soldier_slots(MENU_HALF(0x18C)) + 1 == legion_row[8]) result = 8;
+        legion_row = &ARMY_ORG_WORKSPACE->legions[legion];
+        if (army_org_count_squad_soldier_slots(MENU_HALF(0x18C)) + 1 == legion_row->count) result = 8;
     }
     if (result) return result;
     first_count = second_count = 0;

@@ -1,3 +1,4 @@
+#include "game/army_records.h"
 #include "game/story_event.h"
 
 typedef s32 (*EventReadFn)(s32, s32);
@@ -30,7 +31,6 @@ extern volatile u16 D_80197B04;
 extern u16 D_8018F1A0;
 extern s32 D_80197B14;
 extern u8 D_801936AA;
-extern u8 g_legion_records[];
 extern u8 D_80196AE9;
 extern u8 D_80197B20[];
 extern u32 D_80196A6C;

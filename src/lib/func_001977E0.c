@@ -6,6 +6,7 @@
 #include "game/indexed_record_lookup.h"
 #include "game/army_records.h"
 #include "game/stage_map_commands.h"
+#include "game/map_unit.h"
 
 typedef double f64;
 
@@ -102,7 +103,6 @@ extern u8 D_8019EE40;
 extern s32 D_801F3658;
 extern u8 D_801F365B;
 extern u16 *D_801F0CA0;
-extern void *g_map_unit_ptrs[];
 extern u16 *D_800C4BDC;
 extern u16 *D_800C4C4C;
 extern u8 D_80219C28[];

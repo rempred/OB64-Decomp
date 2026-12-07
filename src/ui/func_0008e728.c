@@ -1,3 +1,4 @@
+#include "game/army_org.h"
 #include "game/display_list_cursor.h"
 #include "game/character_record.h"
 
@@ -9,7 +10,6 @@ typedef struct StatPanelResources {
     u8 show_adjustment_delta;
 } StatPanelResources;
 
-extern u8 *g_army_org_workspace;
 /* The RSP consumes this display-list address in segment 6. */
 extern const CombatDrawCommand D_060047A0[];
 

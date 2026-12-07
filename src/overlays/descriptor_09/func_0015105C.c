@@ -1,8 +1,8 @@
 #include "game/ovl09_draw.h"
 #include "game/scenario_loader_draw.h"
+#include "game/map_unit.h"
 
 extern s32 D_80214E90;
-extern void *g_map_unit_ptrs[];
 extern u8 D_801971F2[][25], g_scenario_character_records[][52], g_player_character_records[][56];
 extern void *D_8021315C[];
 #include "game/unit_record_lookup.h"

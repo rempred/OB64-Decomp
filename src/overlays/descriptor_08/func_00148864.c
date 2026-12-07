@@ -1,9 +1,7 @@
 #include "game/ovl08_marker_scene.h"
 #include "game/ovl08_sprite.h"
+#include "game/army_records.h"
 
-typedef struct {
-    u8 id, flags, members[5], pad_07[2], field_09, pad_0a;
-} MarkerGroup;
 typedef struct {
     void (*draw)(void *);
     void *transform;
@@ -18,7 +16,6 @@ extern void func_00146CB0(void *animation, void *marker);
 extern void func_00145D9C(s32 callback);
 extern void func_00145D3C(void);
 extern u8 D_800E9C14;
-extern MarkerGroup g_legion_records[];
 
 void func_00148864(s32 count, Ovl08Marker **visible)
 {
@@ -125,12 +122,12 @@ void func_00148864(s32 count, Ovl08Marker **visible)
         memset_00023780(batch, i);
         unit = 0;
         for (i = 0; i < 10; i++) {
-            MarkerGroup *group = g_legion_records + i;
+            LegionRecord *group = g_legion_records + i;
             u8 flash = 0;
             if (!(group->flags & 1))
                 continue;
             for (j = 0; j < 5; j++) {
-                u32 index = group->members[j];
+                u32 index = group->squads[j];
                 s32 k, found;
                 GroupSprite *sprite;
                 if (index == 255)
@@ -151,8 +148,8 @@ void func_00148864(s32 count, Ovl08Marker **visible)
                 if (*((u8 *)marker + 0xC8))
                     continue;
                 sprite = (GroupSprite *)marker->callback;
-                sprite->group = group->id;
-                sprite->variant = group->field_09;
+                sprite->group = group->number;
+                sprite->variant = group->move_type;
                 sprite->side = !(unit->flags & 8);
                 if (marker->flags & 0x2000)
                     sprite->alpha = marker->field_0c;

@@ -2,6 +2,7 @@
 #include "game/scenario_loader_draw.h"
 #include "game/scenario_item_views.h"
 #include "game/rect_0015f964.h"
+#include "game/map_unit.h"
 
 extern void *D_801ED41C, *D_801ED420;
 extern u8 D_8021E3C3, D_8021E198[], D_8021E3BD, D_80211530[], D_8021E248[];
@@ -9,7 +10,6 @@ extern s16 D_8021E3B0;
 extern u8 g_scenario_character_records[][52];
 extern u32 D_8021E194;
 extern s32 D_80214F4C, D_801F0DE0, D_801F3658, D_8021E3B8, D_8021E3B4;
-extern u32 *g_map_unit_ptrs[];
 extern void func_001551C0(s32 alpha), func_00050604(void), func_00050614(void);
 extern void func_000577a0(s32 x, s32 y), func_0015F694(s32 x, s32 y);
 extern void func_0004cb6c(s32 x0, s32 y0, s32 x1, s32 y1, s32 s, s32 t, s32 tile);
@@ -22,7 +22,7 @@ void func_001ACB98(Panel *panel, s32 page)
     s32 x, y, i, row, step;
     u8 visible;
     s32 row_y, arrow_y, right;
-    u32 *unit;
+    MapUnit *unit;
     if (!PANEL_ALPHA(panel, page)) return;
     x = panel->field2C;
     y = panel->field30;
@@ -104,7 +104,7 @@ void func_001ACB98(Panel *panel, s32 page)
                 COMBAT_DRAW_PAIR(0xF5100C00, 0x00080200);
                 top = y + 8;
                 COMBAT_DRAW_PAIR(0xF2000000, 0x0005C020);
-                flag = *unit & 0x80;
+                flag = unit->flags & MAP_UNIT_FLAG_LEGION_ANCHOR;
                 right = x + 12;
                 if (flag) right = x + 14;
                 bottom = y + 16;

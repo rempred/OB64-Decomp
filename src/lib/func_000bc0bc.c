@@ -1,8 +1,7 @@
-#include "common/types.h"
+#include "game/army_org.h"
 
 extern u16 D_801EF2CC[];
 extern u8 D_80196A76[], D_801EF370[];
-extern u8 *g_army_org_workspace;
 void bzero(void *dest, s32 size);
 
 static inline int first_set_bit(u16 bits)

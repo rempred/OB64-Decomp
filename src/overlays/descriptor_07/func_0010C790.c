@@ -1,16 +1,9 @@
 #include "common/types.h"
+#include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
 #include "game/stage_map_selection.h"
 
-typedef struct {
-    u32 flags;
-    u8 source_index, pad05[3];
-    float point[3];
-    u8 pad14[12], field20, pad21[0x4f];
-    s32 field70;
-} MapUnit;
 typedef struct { u8 pad00[8]; float x, y; } ScreenPoint;
-extern MapUnit *g_map_unit_ptrs[];
 extern ScreenPoint *D_801AB850;
 extern s32 D_801F3658, D_801F1074, D_801F0DE0;
 extern s8 D_801F1039[];
@@ -50,7 +43,7 @@ void func_0010C790(void)
         D_801F1074 = D_801F3658;
         D_801F3658 = func_0012E950(D_801969BA[func_0012E968(unit)][0]);
         unit = g_map_unit_ptrs[D_801F3658];
-        func_000f6b10(D_8018F58C, unit->point, &projected[0], &projected[1]);
+        func_000f6b10(D_8018F58C, unit->pos, &projected[0], &projected[1]);
         {
             ScreenPoint *screen = D_801AB850;
             float x = projected[0];
@@ -58,7 +51,7 @@ void func_0010C790(void)
             screen->x = x;
             screen->y = y;
         }
-    } else if (unit->field70 == 7) {
+    } else if (unit->unit_kind == 7) {
         D_801F0DE0 = 9;
         D_801F3680 = 10;
         D_801F36D0 = 24;
@@ -67,7 +60,7 @@ void func_0010C790(void)
         return;
     }
     for (i = 0; i < 8; ++i)
-        if (D_801F1039[i] == unit->source_index) break;
+        if (D_801F1039[i] == unit->squad_index) break;
     if (i != 8) {
         D_801F0DE0 = 9;
         D_801F36D0 = 45;
@@ -87,7 +80,7 @@ void func_0010C790(void)
     D_801F365D &= ~1;
     func_00105C20(unit);
     func_00109A48((void *)g_map_unit_ptrs[D_801F3658]);
-    unit->field20 = 0;
+    unit->field_20 = 0;
     unit->flags &= ~4;
     unit->flags &= ~0x200;
     D_801F39A4 = 0.05f;

@@ -1,17 +1,11 @@
 #include "common/types.h"
+#include "game/army_records.h"
 #include "game/battle_clash.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
 #include "game/character_record.h"
 #include "game/class_field_lookups.h"
 #include "game/equipment_data.h"
-
-typedef struct BattleSquadRecord {
-    u8 header[2];
-    u8 member_indices[5];
-    u8 formation_tokens[5];
-    u8 field_0C[0x0D];
-} BattleSquadRecord;
 
 typedef struct BattleSceneNode {
     int (*callback)(void *);
@@ -39,7 +33,6 @@ typedef struct BattleSceneContext {
 #define SIDE0_REMAP_BANDS ((const double *)0x801D0610U)
 
 extern BattleSceneContext *g_battle_scene_context;
-extern BattleSquadRecord g_squad_records[];
 
 extern int func_0020D9C4(void *);
 extern void func_00023780(void *destination, u32 size);
@@ -278,7 +271,7 @@ void battle_roster_build_scene_actors(int selector)
     int slot;
     int index;
     BattleRosterRecord *actor;
-    BattleSquadRecord *squad;
+    SquadRecord *squad;
     CharacterRecord *member_record;
     BattleSoldierPool *soldier_pool;
     /* The member index, resource count and final roster counter reuse one word.
@@ -302,7 +295,7 @@ void battle_roster_build_scene_actors(int selector)
             u8 member_index_arg;
 
             squad = &g_squad_records[squad_index];
-            member_index = squad->member_indices[slot];
+            member_index = squad->members[slot];
             if (member_index) {
                 float position;
 
@@ -316,8 +309,8 @@ void battle_roster_build_scene_actors(int selector)
                 }
 
                 position = BATTLE_CLASH_DESCRIPTOR->side1.angle;
-                token = remap_formation_token(position, squad->formation_tokens[slot], SIDE1_REMAP_BANDS);
-                member_index_arg = squad->member_indices[slot];
+                token = remap_formation_token(position, squad->positions[slot], SIDE1_REMAP_BANDS);
+                member_index_arg = squad->members[slot];
                 member_index_or_count = member_index_arg;
                 if (member_index_or_count < 100) {
                     if ((member_record->hp != 0) | (selector != 0)) {
@@ -334,7 +327,7 @@ void battle_roster_build_scene_actors(int selector)
                         if (actor->primary_class_id.word == 0x87 ||
                             actor->primary_class_id.word == 0x88 ||
                             actor->primary_class_id.word == 0xA1) {
-                            token = squad->formation_tokens[slot];
+                            token = squad->positions[slot];
                         }
                         actor->battle_flags |= 0x500;
                         actor->formation_column = token_column(token);
@@ -347,7 +340,7 @@ void battle_roster_build_scene_actors(int selector)
                             }
                             actor_count++;
                             actor = &g_battle_scene_context->roster[actor_count];
-                            battle_roster_init_actor_from_scenario_member(actor, squad->member_indices[slot]);
+                            battle_roster_init_actor_from_scenario_member(actor, squad->members[slot]);
                             actor->formation_column = token_column(token);
                             actor->formation_row = token_row(token);
                             func_0020CBDC(actor, 1);
@@ -374,7 +367,7 @@ void battle_roster_build_scene_actors(int selector)
                         actor->battle_flags |= 0x500;
                         actor->formation_column = token_column(token);
                         actor->formation_row = token_row(token);
-                        actor->member_index = squad->member_indices[slot];
+                        actor->member_index = squad->members[slot];
                         actor->hp = soldier_pool->hp[actor->member_index - 100];
                         actor->max_hp = soldier_pool->max_hp;
                         if (soldier_pool->status_flags[actor->member_index - 100] & 4) {
@@ -402,7 +395,7 @@ void battle_roster_build_scene_actors(int selector)
             u8 member_index_arg;
 
             squad = &g_squad_records[squad_index];
-            member_index = squad->member_indices[slot];
+            member_index = squad->members[slot];
             if (member_index) {
                 float position;
 
@@ -421,8 +414,8 @@ void battle_roster_build_scene_actors(int selector)
                 }
 
                 position = BATTLE_CLASH_DESCRIPTOR->side0.angle;
-                token = remap_formation_token(position, squad->formation_tokens[slot], SIDE0_REMAP_BANDS);
-                member_index_arg = squad->member_indices[slot];
+                token = remap_formation_token(position, squad->positions[slot], SIDE0_REMAP_BANDS);
+                member_index_arg = squad->members[slot];
                 member_index_or_count = member_index_arg;
                 if (member_index_or_count < 100) {
                     if ((member_record->hp != 0) | (selector != 0)) {
@@ -461,7 +454,7 @@ void battle_roster_build_scene_actors(int selector)
                         actor->battle_flags &= ~0x500;
                         actor->formation_column = 2 - token_column(token);
                         actor->formation_row = 8 - token_row(token);
-                        actor->member_index = squad->member_indices[slot];
+                        actor->member_index = squad->members[slot];
                         actor->hp = soldier_pool->hp[actor->member_index - 100];
                         actor->max_hp = soldier_pool->max_hp;
                         if (soldier_pool->status_flags[actor->member_index - 100] & 4) {

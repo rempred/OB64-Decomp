@@ -1,6 +1,7 @@
+#include "game/battle_clash.h"
 #include "game/ovl00_image.h"
 
-extern u8 D_801936A7, g_battle_side1_source, D_8018F481;
+extern u8 D_801936A7, D_8018F481;
 extern s8 D_8019A278[];
 extern u8 D_8019A210[][4];
 extern u16 g_stage_site_records[][18];
@@ -9,7 +10,7 @@ s32 rand(void);
 s32 func_000670dc(u32 selector)
 {
     u8 area = D_801936A7;
-    u8 mode = g_battle_side1_source;
+    u8 mode = g_battle_side1_source.squad_index;
     s32 result = -1;
     u16 flags;
 

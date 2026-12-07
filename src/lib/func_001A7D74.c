@@ -1,10 +1,10 @@
 #include "game/scenario_loader_1a4c10.h"
 #include "game/scenario_item_views.h"
 #include "game/dialog134.h"
+#include "game/map_unit.h"
 
 extern s32 D_801ED5B0, D_801F3658, D_80219658, D_801F3618;
 extern u8 D_80219621[9], D_80219620, D_80219649, D_80210219;
-extern u32 *g_map_unit_ptrs[];
 extern Panel *D_80219650;
 void func_001A8318(void);
 s32 func_00147F1C(s32 id);
@@ -18,7 +18,7 @@ void func_001A7D74(void)
     /* Preserve the four unused words in the retail stack frame. */
     s32 frame_space[4];
     u8 member, primary, secondary;
-    u32 *unit;
+    MapUnit *unit;
     func_001A8318();
     if (func_00147F1C((s32)g_map_unit_ptrs[D_801F3658])) {
         D_80219658 = 0;
@@ -50,7 +50,7 @@ void func_001A7D74(void)
                 D_80219620 = 0x4A;
                 D_80219649 = 1;
                 func_0015DF10(9);
-            } else if (*unit & 0x80) {
+            } else if (unit->flags & MAP_UNIT_FLAG_LEGION_ANCHOR) {
                 if ((u8)func_001A8C70(primary, secondary) && g_player_character_records[member].hp &&
                     !(g_player_character_records[member].status_flags & 4)) {
                     func_001A80EC();

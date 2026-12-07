@@ -1,12 +1,7 @@
+#include "game/army_records.h"
+#include "game/map_unit.h"
 #include "game/runtime_unit_source.h"
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed int s32;
 
-typedef struct { u8 bytes[11]; } DeploymentRow11;
-extern DeploymentRow11 g_legion_records[];
-extern RuntimeUnitSource *g_map_unit_ptrs[];
 extern u16 g_stage_site_records[][18];
 extern u8 D_801971F2[][25];
 extern u16 D_80193BD8[][28];
@@ -19,8 +14,8 @@ static inline s32 row_index_for_unit(RuntimeUnitSource *unit)
     u32 source_index = unit->source_index;
     s32 row_index;
     for (row_index = 0; row_index < 10; row_index++) {
-        DeploymentRow11 *row = &g_legion_records[row_index];
-        u32 flags = row->bytes[1];
+        LegionRecord *row = &g_legion_records[row_index];
+        u32 flags = row->flags;
         s32 slot;
         if (!(flags & 1)) {
             continue;
@@ -33,7 +28,7 @@ static inline s32 row_index_for_unit(RuntimeUnitSource *unit)
             continue;
         }
         for (slot = 0; slot < 5; slot++) {
-            if (row->bytes[slot + 2] == source_index) {
+            if (row->squads[slot] == source_index) {
                 return row_index;
             }
         }
@@ -76,10 +71,10 @@ s32 func_0012F530(void *unitView)
     RuntimeUnitSource *unit = unitView;
     s32 result;
     if (unit->flags & 0x40) {
-        DeploymentRow11 *row = &g_legion_records[row_index_for_unit(unit)];
+        LegionRecord *row = &g_legion_records[row_index_for_unit(unit)];
         s32 slot;
         for (slot = 0; slot < 5; slot++) {
-            u32 source_index = row->bytes[slot + 2];
+            u32 source_index = row->squads[slot];
             if (source_index != 0xFF && (g_map_unit_ptrs[source_index]->flags & 0x00020000)) {
                 break;
             }
@@ -88,9 +83,9 @@ s32 func_0012F530(void *unitView)
             result = 4;
         } else {
             for (slot = 0; slot < 5; slot++) {
-                u32 source_index = row->bytes[slot + 2];
+                u32 source_index = row->squads[slot];
                 if (source_index != 0xFF) {
-                    s32 field74 = g_map_unit_ptrs[source_index]->field74;
+                    s32 field74 = g_map_unit_ptrs[source_index]->location;
                     if (field74 != -1 && (g_stage_site_records[field74][0] & 0x10)) {
                         break;
                     }
@@ -98,7 +93,7 @@ s32 func_0012F530(void *unitView)
             }
             if (slot < 5) {
                 for (slot = 0; slot < 5; slot++) {
-                    if (row->bytes[slot + 2] != 0xFF && D_801971F2[unit->source_index][0] == 1) {
+                    if (row->squads[slot] != 0xFF && D_801971F2[unit->source_index][0] == 1) {
                         break;
                     }
                 }

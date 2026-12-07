@@ -1,11 +1,11 @@
 #include "game/scenario_loader_1a4c10.h"
 #include "game/dialog134.h"
+#include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
 #include "game/boot_command_stream.h"
 
 extern u8 D_8021965C, D_80219648, D_8021965D, D_80219668, D_80219610, D_80219670[5], D_80210219;
 extern s32 D_8021964C, D_80219664, D_80219644, D_80219660, D_80219630, D_8021966C, D_801F3618, D_801F3658;
-extern u32 *g_map_unit_ptrs[];
 extern void *D_801ED5C0;
 extern Panel *D_80219678[2], *D_8021967C;
 void func_001A61FC(void);

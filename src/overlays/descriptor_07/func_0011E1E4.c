@@ -1,22 +1,16 @@
 #include "common/types.h"
+#include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
 #include "game/unit_cleanup.h"
 #include "game/stage_map_selection.h"
-
-typedef struct {
-    u32 flags;
-    u8 pad04[0xa4];
-    void *members;
-} MapUnit;
 typedef struct { u32 words[0x2580 / 4]; } UnitBank;
 typedef struct { u32 words[0x2e0 / 4]; } MapState;
 typedef struct { u32 words[0x58 / 4]; } CameraState;
 typedef struct { void *allocation; u8 pad04[0x20]; } MapRecord;
 
-extern MapUnit *g_map_unit_ptrs[];
 extern u8 D_801969B9[][11];
 extern void *D_801F0BB0[];
-extern s32 g_map_unit_active_count, D_801F1070, D_801951A8, D_80186FF0;
+extern s32 D_801F1070, D_801951A8, D_80186FF0;
 extern MapRecord D_801951C8[];
 extern UnitBank D_801910F0, D_801F1080;
 extern MapState D_801936E8, D_801F0D90;
@@ -48,9 +42,9 @@ void func_0011E1E4(void)
         } else {
             func_001072B8(unit);
         }
-        if (unit->members) {
-            resource_free(unit->members);
-            unit->members = 0;
+        if (unit->runtime_a0[2]) {
+            resource_free((void *)unit->runtime_a0[2]);
+            unit->runtime_a0[2] = 0;
         }
         if (unit->flags & 0x04000000)
             unit->flags &= ~0x04000000;

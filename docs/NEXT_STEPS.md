@@ -4,7 +4,9 @@
 
 Updated December 7, 2026.
 
-- **Shared Domain Headers Wave 3A (`tools/verify.js --profile --fresh` PASS in `565.3 s`, exact US Rev 0 ROM, `0` C-interface findings):**
+- **Shared Domain Headers Wave 3B (`tools/verify.js --profile --fresh` PASS in `413.0 s`, exact US Rev 0 ROM, `-16` baseline limitations -> `750`):**
+  - Broad sweep across 4 disjoint lanes migrating **384 / 409** (`93.9%`) remaining standalone consumers onto the 4 shared domain headers (`91` `map_unit.h`, `79` `army_records.h`, `63` `battle_clash.h`, `151` `army_org.h`, plus cross-header adoption inside multi-domain files such as `func_000c1d68.c`), with `0` relocation changes and `0` C-interface findings (25 skipped where frozen compilation-group/legacy canonical headers or KMC `BLKmode`/volatile schedules require separate handling).
+- **Shared Domain Headers Wave 3A (`9b477998`, `tools/verify.js --profile --fresh` PASS in `565.3 s`, exact US Rev 0 ROM, `0` C-interface findings):**
   - Added 4 canonical shared headers with compile-time size/offset checks: [map_unit.h](../include/game/map_unit.h) (`MapUnit` `0xC0` B + `MAP_UNIT_FLAG_*`), [army_records.h](../include/game/army_records.h) (`SquadRecord` `0x19` B, `LegionRecord` `0x0B` B), [battle_clash.h](../include/game/battle_clash.h) (`BattleClashDescriptor` `0x1C` B, `BattleSideSource` `0x0C` B, `BattleSoldierPool` `0x16C` B), and [army_org.h](../include/game/army_org.h) (`ArmyOrgWorkspace` `0x1DF0` B).
   - Retired `include/game/scenario_source_record.h` (`Func001957D0SourceRecord`), updated `scenario_formation_display.h` and `scenario_loader_draw.h`, and migrated 46 C files (including direct `MapUnit *` signatures on `stage_check_active_legion_support` and `eset_resolve_section2_gate`).
 - **Idiomatic C Cleanup Wave 2 (`c33ed14f`, `tools/verify.js --profile --fresh` PASS in `416.1 s`, exact US Rev 0 ROM, `-2` baseline limitations -> `766`):**

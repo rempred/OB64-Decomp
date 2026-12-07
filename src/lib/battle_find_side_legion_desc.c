@@ -1,17 +1,16 @@
 #include "game/army_records.h"
-
-extern u8 g_battle_side0_source[];
+#include "game/battle_clash.h"
 
 u8 *battle_find_side_legion_desc(s32 side)
 {
-    u8 *descriptor = g_battle_side0_source + 12;
+    BattleSideSource *descriptor = &g_battle_side0_source + 1;
     s32 legion_index;
     u8 *first_squad;
     LegionRecord *legion;
     u8 *base;
     s32 offset;
     if (!side)
-        descriptor -= 12;
+        descriptor--;
 
     legion_index = 0;
     base = g_legion_records[0].squads;
@@ -20,7 +19,7 @@ u8 *battle_find_side_legion_desc(s32 side)
     offset = 0;
     for (; legion_index < 10; legion_index++) {
         if (((u8 *)0x801969B9)[offset] & 1) {
-            int group_index = descriptor[0];
+            int group_index = descriptor->squad_index;
             LegionRecord *result = legion;
             u8 *slot = first_squad;
             do {

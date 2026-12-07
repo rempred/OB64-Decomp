@@ -1,21 +1,20 @@
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef signed int s32;
-extern u8 *g_army_org_workspace;
+#include "game/army_org.h"
+
 extern u16 g_player_soldier_hp_table[];
 extern u8 D_80191010[];
 u16 func_000b86f8(u8 i);
+
 void func_000b74c4(void) {
-    u8 *slots = g_army_org_workspace + 0x17D0;
+    ArmyOrgSquad *slots = &ARMY_ORG_WORKSPACE->squads[30];
     s32 i;
     u8 u;
     u8 *p;
     for (i = 0; i < 9; i++) {
-        u = (slots + i)[4];
+        u = slots->members[i];
         if (u == 0xFF) {
             continue;
         }
-        p = g_army_org_workspace + (u * 2 + 0x1872);
+        p = g_army_org_workspace + (u * sizeof(ArmyOrgMember) + ARMY_ORG_OFFSETOF(ArmyOrgWorkspace, members));
         if (u < 100) {
             if (*p & 2) {
                 *p &= ~2;

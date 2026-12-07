@@ -1,11 +1,11 @@
+#include "game/battle_clash.h"
 #include "game/ovl14_names.h"
-extern u8 g_battle_side0_source;
 extern u8 D_801971F2[][0x19];
 extern s8 D_8022AC40[];
 
 s8 *func_00283C8C(void)
 {
-    int memberIndex = D_801971F2[g_battle_side0_source][0];
+    int memberIndex = D_801971F2[g_battle_side0_source.squad_index][0];
     u8 classId = g_player_character_records[memberIndex][0x11];
     int index;
 

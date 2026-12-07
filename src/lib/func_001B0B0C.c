@@ -1,15 +1,10 @@
 #include "game/scenario_1a9290.h"
 #include "common/types.h"
+#include "game/map_unit.h"
 #include "game/unit_cleanup.h"
 #include "game/unit_record_lookup.h"
 
-typedef struct RuntimeUnit {
-    u32 flags;
-    u8 pad04[0x74];
-    u32 flags78;
-    s32 partner;
-} RuntimeUnit;
-extern RuntimeUnit *g_map_unit_ptrs[];
+typedef struct RuntimeUnit RuntimeUnit;
 extern u8 D_8021E1E8, D_801F365D;
 extern s32 D_801F3658, D_801F0DE0, D_801F0DE8;
 extern u8 D_801969BA[][11], D_801969B9[][11];
@@ -19,7 +14,7 @@ extern void func_00147BDC(void *);
 extern s32 func_00147DA0(s32 id);
 extern void func_0015DF10(u32 id);
 
-static __inline__ void unlink_unit(RuntimeUnit *unit, s32 single)
+static __inline__ void unlink_unit(MapUnit *unit, s32 single)
 {
     func_0010746C(unit);
     if (unit->flags & 0x20000) {
@@ -28,17 +23,17 @@ static __inline__ void unlink_unit(RuntimeUnit *unit, s32 single)
     } else if (single) {
         unit->flags &= ~0x20;
     }
-    if (unit->flags78 & 0x10) {
-        g_map_unit_ptrs[unit->partner]->flags78 &= ~0x10;
+    if (unit->word_78 & 0x10) {
+        g_map_unit_ptrs[unit->words_7c[0]]->word_78 &= ~0x10;
     }
-    unit->partner = -1;
-    unit->flags78 &= ~0x10;
+    unit->words_7c[0] = -1;
+    unit->word_78 &= ~0x10;
     unit->flags &= ~0x02000000;
 }
 
-static __inline__ void finish_unit(RuntimeUnit *unit)
+static __inline__ void finish_unit(MapUnit *unit)
 {
-    func_00118D0C(unit);
+    func_00118D0C((RuntimeUnit *)unit);
     unit->flags = (unit->flags & ~1) | 0x20;
     func_00129918(unit);
     func_00147BDC(unit);
@@ -46,7 +41,7 @@ static __inline__ void finish_unit(RuntimeUnit *unit)
 
 s32 func_001B0B0C(s32 group)
 {
-    RuntimeUnit *unit, *leader;
+    MapUnit *unit, *leader;
     s32 row, all_ready;
     s32 i;
     s32 finished = 0;

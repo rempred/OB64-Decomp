@@ -1,15 +1,9 @@
-typedef unsigned char u8;
-typedef signed char s8;
-typedef unsigned short u16;
-typedef signed short s16;
-typedef unsigned int u32;
-typedef int s32;
+#include "game/map_unit.h"
 
 extern u8 D_8018F481;
 extern u8 D_801951B0[];
 extern u16 g_stage_site_records[][18];
 extern u8 D_801E7E13[], D_801E7E14[];
-extern void *g_map_unit_ptrs[];
 extern s32 func_0005c110(s32);
 extern s32 event_flag_test(s16);
 extern void func_801B2B78(void *);
@@ -50,7 +44,7 @@ void func_0013109C(s32 site)
     s32 site_id;
     s32 selection;
     s32 index;
-    void **units;
+    MapUnit **units;
     u16 flags;
 
     scenario = D_8018F481;
@@ -124,7 +118,7 @@ void func_0013109C(s32 site)
     index = 0;
     units = g_map_unit_ptrs;
     do {
-        void *unit = *units++;
+        MapUnit *unit = *units++;
 
         index++;
         func_801B2B78(unit);

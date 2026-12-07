@@ -1,3 +1,4 @@
+#include "game/army_records.h"
 #include "game/scenario_188b60.h"
 #include "game/stage_map_command_data.h"
 #include "game/unit_cleanup.h"
@@ -5,7 +6,7 @@
 
 extern s16 D_8021B5E6, D_8021B5EC;
 extern s32 D_8021B5A8, D_8021B5B4;
-extern u8 g_legion_records[][11], D_801969BA[][11];
+extern u8 D_801969BA[][11];
 extern u8 D_8021B5C8[], D_8021B598[];
 extern u8 func_001291B4(u8 *record);
 
@@ -70,6 +71,6 @@ void func_0018CB54(void)
         D_801969BA[D_8021B5B4][slot] = 0xFF;
         D_8021B598[slot] = D_801969BA[D_8021B5B4][slot];
     }
-    g_legion_records[D_8021B5B4][9] = func_001291B4(g_legion_records[D_8021B5B4]);
-    g_legion_records[D_8021B5B4][10] = 11 - func_0012E8EC(g_map_unit_ptrs[D_801969BA[D_8021B5B4][0]]);
+    g_legion_records[D_8021B5B4].move_type = func_001291B4((u8 *)&g_legion_records[D_8021B5B4]);
+    g_legion_records[D_8021B5B4].field_0A = 11 - func_0012E8EC(g_map_unit_ptrs[D_801969BA[D_8021B5B4][0]]);
 }

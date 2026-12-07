@@ -1,14 +1,9 @@
+#include "game/army_org.h"
 #include "game/combat_draw_commands.h"
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
 typedef struct {
     u32 w0;
     u32 w1;
 } Gfx;
-extern u8 *g_army_org_workspace;
 extern Gfx D_06004AB8[];
 void func_0008b768(s32 x, s32 y) {
     u16 f = (*(u16 *)((u8 *)(g_army_org_workspace) + (0x12C)));

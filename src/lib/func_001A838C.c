@@ -1,3 +1,4 @@
+#include "game/map_unit.h"
 #include "game/ovl09_draw.h"
 #include "game/scenario_loader_1a4c10.h"
 #include "game/scenario_loader_draw.h"
@@ -8,7 +9,6 @@
 extern u8 D_80213648[];
 extern CharacterRecord56 g_player_character_records[];
 extern s32 D_801F3658, D_801ED5B0;
-extern u32 *g_map_unit_ptrs[];
 extern u8 D_80219621[9], D_802195E0[];
 extern u16 g_player_soldier_hp_table[], D_80190F82;
 u8 class_get_leadership(s32 primary, s32 secondary);
@@ -26,7 +26,7 @@ void func_001A838C(Panel *panel, s32 page)
     s32 primary, secondary;
     u8 formation, slots[5];
     CharacterRecord56 *character;
-    u32 *unit;
+    MapUnit *unit;
     if (!PANEL_ALPHA(panel, page))
         return;
     x = panel->field2C;
@@ -84,7 +84,7 @@ void func_001A838C(Panel *panel, s32 page)
     }
     func_001518FC(class_get_movement_type(primary, secondary) - 1, x + 237, y + 20);
     func_00155114(x + 168, y + 4);
-    if (*unit & 0x40) {
+    if (unit->flags & 0x40) {
         s32 pos;
         formation = func_0012E968(unit);
         COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);

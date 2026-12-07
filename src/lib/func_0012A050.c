@@ -1,17 +1,10 @@
+#include "game/army_records.h"
+#include "game/map_unit.h"
 #include "game/unit_cleanup.h"
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
-typedef struct RuntimeUnit RuntimeUnit;
-
-extern RuntimeUnit *g_map_unit_ptrs[];
-extern s32 g_map_unit_active_count;
 extern u8 g_scenario_character_records[];
 extern u16 D_801953F4[120];
 extern u8 D_801974DE[];
-extern u8 g_legion_records[];
 extern u8 D_801969B9[];
 extern void *resource_free(void *resource);
 extern void memset_00023780(void *destination, s32 bytes);
@@ -23,10 +16,10 @@ void func_0012A050(void)
     u8 *status_flags;
     s32 offset;
     u32 address;
-    u8 *last_record;
+    LegionRecord *last_record;
 
     for (index = 0; index < g_map_unit_active_count; index++) {
-        RuntimeUnit *unit = g_map_unit_ptrs[index];
+        MapUnit *unit = g_map_unit_ptrs[index];
         void *fieldA8;
 
         func_0010746C(unit);
@@ -72,6 +65,6 @@ void func_0012A050(void)
         if (D_801969B9[offset] & 0x80) {
             memset_00023780(last_record, 11);
         }
-        last_record += 11;
+        last_record++;
     }
 }

@@ -1,3 +1,5 @@
+#include "game/army_records.h"
+#include "game/battle_clash.h"
 #include "game/ovl03_terrain_height.h"
 #include "game/stage_map_site.h"
 #include "game/unit_record_lookup.h"
@@ -23,12 +25,10 @@ extern unsigned char D_80187C64[];
 extern unsigned char D_80187CA1[];
 extern unsigned char D_8018A9F2[];
 extern unsigned char D_8018F481[];
-extern unsigned char g_player_soldier_pool[];
 extern unsigned char D_80190F81[];
 extern unsigned char D_80190F82[];
 extern unsigned char D_8019367C[];
 extern unsigned char D_801936AC[];
-extern unsigned char g_army_legion_order[];
 extern unsigned char g_item_inventory[];
 extern unsigned char D_80193BD1[];
 extern unsigned char D_80193BD2[];
@@ -38,7 +38,6 @@ extern unsigned char D_80193BEC[];
 extern unsigned char D_80193BEE[];
 extern unsigned char D_80193BF0[];
 extern unsigned char D_80193C09[];
-extern unsigned char g_scenario_soldier_pool[];
 extern unsigned char D_801953F2[];
 extern unsigned char D_80195571[];
 extern unsigned char D_80195572[];
@@ -49,7 +48,6 @@ extern unsigned char D_8019558E[];
 extern unsigned char D_80195590[];
 extern unsigned char D_80195592[];
 extern unsigned char D_80195593[];
-extern unsigned char g_legion_records[];
 extern unsigned char D_801969B9[];
 extern unsigned char D_801969BA[];
 extern unsigned char D_801969BB[];
@@ -65,7 +63,6 @@ extern unsigned char D_80196A2E[];
 extern unsigned char D_80196A2F[];
 extern unsigned char D_80196AA4[];
 extern unsigned char g_equipment_inventory[];
-extern unsigned char g_squad_records[];
 extern unsigned char D_801971F1[];
 extern unsigned char D_801971F2[];
 extern unsigned char D_801971FC[];
@@ -73,7 +70,6 @@ extern unsigned char D_801971FD[];
 extern unsigned char D_80197207[];
 extern unsigned char D_801974DE[];
 extern unsigned char g_character_roster_order[];
-extern unsigned char g_army_squad_order[];
 extern unsigned char D_801E7E16[];
 extern unsigned char g_map_unit_ptrs[];
 extern unsigned char D_801F0D24[];
@@ -422,7 +418,7 @@ void func_001960A8(void) {
         }
     }
     if (func_00130794() != 0) {
-        memset_00023780(((u32)g_player_soldier_pool), 0x16C);
+        memset_00023780(((u32)&g_player_soldier_pool), 0x16C);
         memset_00023780(((u32)g_player_character_records), 0x15E0);
         memset_00023780(((u32)g_squad_records), 0x2EE);
         memset_00023780(((u32)g_legion_records), 0x6E);
@@ -431,7 +427,7 @@ void func_001960A8(void) {
         memset_00023780(((u32)g_army_legion_order), 0xA);
         memset_00023780(((u32)g_item_inventory), 0xA0);
         memset_00023780(((u32)g_equipment_inventory), 0x458);
-        memset_00023780(((u32)g_scenario_soldier_pool), 0x16C);
+        memset_00023780(((u32)&g_scenario_soldier_pool), 0x16C);
         memset_00023780(((u32)g_scenario_character_records), 0x1450);
         memset_00023780(((u32)g_squad_records + 0x2EE), 0x1F4);
         memset_00023780(((u32)D_801F1080), 0x1680);
@@ -724,9 +720,9 @@ loop_105:
                         *(u8 *)(temp_a0_1019 + var_a2_952 + var_s6_610) = (*(u8 *)((s8 *)(cursor0) + (0)));
                         var_s6_610 += 1;
                         if (temp_a1_964 & 0xFF) {
-                            (*(s8 *)(g_legion_records + (temp_a0_1019))) = var_s8_613;
+                            (*(s8 *)((u8 *)g_legion_records + (temp_a0_1019))) = var_s8_613;
                         } else {
-                            (*(s8 *)(g_legion_records + (temp_a0_1019))) = var_s7_947;
+                            (*(s8 *)((u8 *)g_legion_records + (temp_a0_1019))) = var_s7_947;
                         }
                         temp_v1_1061 = (*(s32 **)((s8 *)(((*(u8 *)((s8 *)(cursor0) + (0))) * 4)) + (((u32)bounds))));
                         *temp_v1_1061 |= 0x40;
@@ -761,7 +757,7 @@ block_118:
         index = 0;
         var_s4_619 = (s32)g_map_unit_ptrs;
         activeValue = 0xB;
-        group_row = g_legion_records;
+        group_row = (u8 *)g_legion_records;
         var_s0_1138 = 0;
         do {
             if ((*(u8 *)(D_801969B9 + var_s0_1138)) & 1) {

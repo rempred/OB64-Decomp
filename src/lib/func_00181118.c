@@ -1,9 +1,9 @@
+#include "game/battle_clash.h"
 #include "game/scenario_17f9c0.h"
 #include "game/ovl08_resource_slots.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
 
-extern u8 g_battle_side0_source, g_battle_side1_source;
 extern float D_801976E0, D_801976EC;
 extern u8 D_80187C59[][0x48];
 extern u8 D_8021AB9C[], D_8021ABA0[];
@@ -30,8 +30,8 @@ void func_00181118(void)
         s16 direction_index;
         if (side == 0) {
             u8 member;
-            unit = g_map_unit_ptrs[g_battle_side0_source];
-            member = D_801971F2[g_battle_side0_source].members[0];
+            unit = g_map_unit_ptrs[g_battle_side0_source.squad_index];
+            member = D_801971F2[g_battle_side0_source.squad_index].members[0];
             primary = g_player_character_records[member].record.primary_class_id;
             fallback = g_player_character_records[member].record.secondary_class_id;
             mode = unit->field_70 == 1 && !(unit->flags & 0x40);
@@ -48,8 +48,8 @@ void func_00181118(void)
             offset = (u8)direction_index == 0 || (u8)direction_index == 1 ? 4 : 10;
         } else {
             u8 member;
-            unit = g_map_unit_ptrs[g_battle_side1_source];
-            member = D_801971F2[g_battle_side1_source].members[0];
+            unit = g_map_unit_ptrs[g_battle_side1_source.squad_index];
+            member = D_801971F2[g_battle_side1_source.squad_index].members[0];
             primary = g_scenario_character_records[member].primary_class_id;
             fallback = g_scenario_character_records[member].secondary_class_id;
             mode = unit->field_70 == 1 && !(unit->flags & 0x40);

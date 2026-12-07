@@ -1,4 +1,4 @@
-#include "common/types.h"
+#include "game/army_org.h"
 #include "game/combat_draw_commands.h"
 
 typedef struct {
@@ -14,7 +14,6 @@ typedef struct {
     s16 alpha[0];
 } Window;
 
-extern u8 *g_army_org_workspace;
 extern s32 D_80196A6C[];
 extern u8 D_060047A0[];
 void func_00087200(void *x, s32 y, s32 index);

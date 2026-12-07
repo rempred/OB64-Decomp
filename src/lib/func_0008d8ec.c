@@ -1,9 +1,6 @@
+#include "game/army_org.h"
 #include "game/combat_draw_commands.h"
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
-extern u8 *g_army_org_workspace;
+
 typedef struct {
     u8 pad0[4];
     u8 *img;
@@ -15,6 +12,7 @@ typedef struct {
 extern Mark87 D_801EF900;
 void func_00087200(void *a, s32 y, s32 k);
 void func_00087b30(void *pal, void *img, u16 w, u16 h, u16 mode);
+
 void func_0008d8ec(s32 x, s32 y, u16 k, s32 sel) {
     Mark87 tbl = D_801EF900;
     s32 row;

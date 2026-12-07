@@ -1,10 +1,11 @@
+#include "game/battle_clash.h"
 #include "game/cold_boot_loader_79730.h"
 #include "game/character_record.h"
 #include "game/sound_channel_table.h"
 #include "game/story_event_entry.h"
 
 extern SoundChannel g_bgm_sound_channel[];
-extern u8 g_battle_clash_descriptor[], D_801936A7;
+extern u8 D_801936A7;
 extern u8 D_80196A9A, D_80196AA5, D_80196AEA, D_80196AEB;
 extern u16 D_80196A9C[4];
 void memset_00023780(void *destination, s32 size);
@@ -40,7 +41,7 @@ void func_00079730(void)
     if (g_bgm_sound_channel[0].saved[0] != 7) {
         func_800EA6B0(g_bgm_sound_channel, 6, 10);
     }
-    memset_00023780(g_battle_clash_descriptor, 0x1C);
+    memset_00023780(&g_battle_clash_descriptor, 0x1C);
     D_80197AF8 = resource_alloc(0x470);
     memset_00023780(D_80197AF8, 0x470);
     FIELD(s16, 0x1CA) = FIELD(s16, 0x1C4) = D_80197AF8->radiusScale = FIELD(s16, 0x1C8) = 0;

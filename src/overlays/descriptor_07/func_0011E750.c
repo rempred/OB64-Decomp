@@ -1,4 +1,5 @@
 #include "game/stage_map_command_data.h"
+#include "game/army_records.h"
 #include "game/stage_map_commands.h"
 #include "game/dialog134.h"
 #include "game/stage_map_selection.h"
@@ -21,10 +22,6 @@ typedef struct {
 #define FLAGS(u) ((u)->flags)
 #define LINKS(u) ((u)->flags78)
 extern u8 D_801969BA[][11];
-typedef struct {
-    u8 prefix[2], entries[5], padding[4];
-} RosterRow;
-extern RosterRow g_legion_records[];
 extern void *D_8018F500, *D_8018F504, *D_8018F508;
 extern void *D_8018F58C;
 extern s32 D_801F0DE0[], D_801F0DFC, D_801F0E00, D_801F1074, D_801F3658;
@@ -260,7 +257,7 @@ s32 func_0011E750(void)
                         s32 group = func_0012E968(unit);
                         s32 slot_index;
                         for (slot_index = 0; slot_index < 5; slot_index++) {
-                            s32 member_index = g_legion_records[group].entries[slot_index];
+                            s32 member_index = g_legion_records[group].squads[slot_index];
                             if (member_index != 255) {
                                 Q7Unit **slot = &g_map_unit_ptrs[member_index];
                                 if (LINKS(*slot) & 16) {

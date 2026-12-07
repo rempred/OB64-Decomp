@@ -1,8 +1,8 @@
 #include "game/scenario_19c760.h"
 #include "game/scenario_item_views.h"
+#include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
 
-extern u32 *g_map_unit_ptrs[];
 extern u8 D_801969BA[][11];
 
 int func_001A11F8(int unit_index, int other_index)

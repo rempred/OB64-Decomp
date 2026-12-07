@@ -1,3 +1,4 @@
+#include "game/battle_clash.h"
 #include "game/ovl03_terrain_height.h"
 #include "game/sound_channel_table.h"
 #include "game/stage_map_events.h"
@@ -9,12 +10,6 @@
 
 /* Private complete-body PURE_C control. Both switch matrices follow retail
  * table entries; the exact hybrid remains the reference/fallback. */
-typedef signed char s8;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
 typedef signed long long s64;
 typedef unsigned long long u64;
 typedef float f32;
@@ -84,7 +79,6 @@ extern void *g_map_unit_ptrs[];
 extern u8 D_800EB0DC[];
 extern u8 D_8018F481;
 extern void *volatile D_8018F58C;
-extern u8 g_player_soldier_pool[];
 extern u32 D_80196A6C;
 extern f32 D_801F0D80;
 extern u8 D_801F0DE0[];
@@ -122,7 +116,7 @@ s32 func_001390F0(void) {
     u32 temp_v0_695;
     u32 var_s1_236;
     u32 *money;
-    register u8 *reward_pair;
+    register BattleSoldierPool *reward_pair;
     register u8 *var_t0_245;
     register s32 temp_a0_718;
     s32 temp_a1_716;
@@ -330,7 +324,7 @@ dispatch_event_group:
     default: goto block_128;
     }
 dispatch_index_0:
-    *(void **)0x801F0E00 = 4;
+    *(s32 *)0x801F0E00 = 4;
     goto block_61;
 dispatch_index_1:
     dispatch_word = 5;
@@ -339,22 +333,22 @@ dispatch_index_2:
     dispatch_word = 7;
     goto block_55;
 dispatch_index_3:
-    *(void **)0x801F0E00 = 6;
+    *(s32 *)0x801F0E00 = 6;
     goto block_61;
 dispatch_index_4:
     dispatch_word = 8;
 block_53:
-    *(void **)0x801F0E00 = dispatch_word;
+    *(s32 *)0x801F0E00 = dispatch_word;
     *(f32 *)0x801F0D80 = var_f20_negative;
     goto block_128;
 dispatch_index_5:
     dispatch_word = 0xA;
 block_55:
-    *(void **)0x801F0E00 = dispatch_word;
+    *(s32 *)0x801F0E00 = dispatch_word;
     *(f32 *)0x801F0D80 = var_f22_positive;
     goto block_128;
 dispatch_index_6:
-    *(void **)0x801F0E00 = 9;
+    *(s32 *)0x801F0E00 = 9;
     goto block_61;
     }
 dispatch_event_33: {
@@ -429,7 +423,7 @@ block_75:
     }
     memset_00023780(overlay_b_bss_start, overlay_b_bss_end - overlay_b_bss_start);
 block_79:
-    *(void **)0x801F0DE0 = 0x1C;
+    *(s32 *)0x801F0DE0 = 0x1C;
     *(s32 *)0x801F0DE8 = -1;
     D_801F365D = (u8)(D_801F365D | 1);
     goto block_87;
@@ -538,8 +532,8 @@ block_119:
     if (*(u8 *)0x8018F481 == 0x36) {
         goto block_124;
     }
-    reward_pair = g_player_soldier_pool;
-    temp_a1_716 = reward_pair[0];
+    reward_pair = &g_player_soldier_pool;
+    temp_a1_716 = reward_pair->total_count;
     temp_a0_718 = *(u8 *)0x8021C748;
     /* Keep the byte view in this comparison and the integer view below.
      * Earlier commoning otherwise reuses the comparison subtraction. */
@@ -548,15 +542,15 @@ block_119:
     }
     {
         s32 b1;
-        b1 = g_player_soldier_pool[1];
+        b1 = g_player_soldier_pool.reserve_count;
         b1 += (s32)var_a3_248 - temp_a1_716;
-        reward_pair[0] = 0xC8;
-        g_player_soldier_pool[1] = b1;
+        reward_pair->total_count = 0xC8;
+        g_player_soldier_pool.reserve_count = b1;
     }
     goto block_124;
 block_122:
-    reward_pair[0] = temp_a1_716 + temp_a0_718;
-    g_player_soldier_pool[1] += temp_a0_718;
+    reward_pair->total_count = temp_a1_716 + temp_a0_718;
+    g_player_soldier_pool.reserve_count += temp_a0_718;
 /* Fresh scalar roles retain the flags-read/word-read order found in retail. */
 block_124: {
     u8 flags;

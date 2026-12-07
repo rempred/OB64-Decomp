@@ -1,17 +1,8 @@
 #include "game/ovl_17_records.h"
 #include "game/character_record.h"
 #include "game/class_field_lookups.h"
+#include "game/army_records.h"
 
-typedef struct {
-    u8 number;
-    u8 active;
-    u8 members[5];
-    u8 positions[5];
-    u8 reserved[12];
-    u8 movement;
-} UnitPlacement;
-
-extern UnitPlacement g_squad_records[];
 extern u8 D_80190F81;
 
 s32 func_00040f88(u8 first, u8 second, u8 third, u8 fourth, u8 fifth);
@@ -24,7 +15,7 @@ void func_0006d7d8(MemberPlacement (*placements)[5], s32 count)
 
     for (unit_index = 0; unit_index < count; unit_index++) {
         g_squad_records[unit_index].number = unit_index + 1;
-        g_squad_records[unit_index].active = 1;
+        g_squad_records[unit_index].flags = 1;
         for (slot = 0; slot < 5; slot++) {
             u8 member = placements[unit_index][slot].member;
             if (member == 0) {
@@ -43,7 +34,7 @@ void func_0006d7d8(MemberPlacement (*placements)[5], s32 count)
                 movement[slot] = class_get_movement_type(character->primary_class_id, character->secondary_class_id);
             }
         }
-        g_squad_records[unit_index].movement =
+        g_squad_records[unit_index].field_18 =
             func_00040f88(movement[0], movement[1], movement[2], movement[3], movement[4]);
     }
 }

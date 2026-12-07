@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/army_records.h"
 #include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
 
@@ -27,22 +28,10 @@ typedef struct {
 } Character;
 
 typedef struct {
-    u8 unk0;
-    u8 flags;
-    u8 members[5];
-    u8 pos[5];
-    u8 harmony;
-    u8 items[10];
-    u8 strategy;
-    u8 legion;
-} Squad132;
-
-typedef struct {
     Character c;
     u8 unk34[4];
 } Player132;
 
-extern Squad132 g_squad_records[];
 extern Player132 D_80193BC0_copy[];
 extern Character D_80195560_copy[];
 

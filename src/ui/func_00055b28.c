@@ -1,3 +1,4 @@
+#include "game/army_org.h"
 #include "game/character_record.h"
 #include "game/class_field_lookups.h"
 #include "game/indexed_record_lookup.h"
@@ -12,7 +13,6 @@ extern u8 D_801939D4, D_801939D5, D_801939D6, D_801939D8, D_801939E8;
 extern s32 D_8019391C[], D_801939DC, D_801939E4;
 extern u16 D_801939DE;
 extern u8 D_80193A90[];
-extern u8 *g_army_org_workspace;
 
 extern u8 class_get_front_row_attack_id(int primary_class_id, int secondary_class_id);
 extern u8 D_8016DEC4(int primary_class_id, int secondary_class_id);
@@ -148,20 +148,20 @@ s32 func_00055b28(u8 *source, u8 *destination, const u8 *supplied_text)
                 break;
             case 0x3037: {
                 u8 *menu = g_army_org_workspace;
-                u8 *menu_row = menu + D_801939D5 * 0x36;
-                output = func_000559f8(output, 0x01DE5EDC, menu_row[0x1199] - 1);
+                ArmyOrgWorkspace *menu_row = (ArmyOrgWorkspace *)(menu + D_801939D5 * (s32)sizeof(ArmyOrgSquad));
+                output = func_000559f8(output, 0x01DE5EDC, menu_row->squads[0].field_1D - 1);
                 break;
             }
             case 0x3038: {
                 u8 *menu = g_army_org_workspace;
-                u8 *menu_row = menu + D_801939D6 * 0xE;
-                output = func_000559f8(output, 0x01DE5EDC, menu_row[0x10DB] + 6);
+                ArmyOrgWorkspace *menu_row = (ArmyOrgWorkspace *)(menu + D_801939D6 * (s32)sizeof(ArmyOrgLegion));
+                output = func_000559f8(output, 0x01DE5EDC, menu_row->legions[0].field_07 + 6);
                 break;
             }
             case 0x3039: {
                 u8 *menu = g_army_org_workspace;
-                u8 *menu_row = menu + D_801939D6 * 0xE;
-                output = func_000559f8(output, 0x01DE5EDC, menu_row[0x10DE] - 1);
+                ArmyOrgWorkspace *menu_row = (ArmyOrgWorkspace *)(menu + D_801939D6 * (s32)sizeof(ArmyOrgLegion));
+                output = func_000559f8(output, 0x01DE5EDC, menu_row->legions[0].field_0A - 1);
                 break;
             }
             case 0x3130: {

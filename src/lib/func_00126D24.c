@@ -1,10 +1,7 @@
+#include "game/map_unit.h"
 #include "game/ovl03_terrain_height.h"
 #include "game/unit_cleanup.h"
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed int s32;
 typedef float f32;
 typedef struct RuntimeUnit RuntimeUnit;
 #define FIELD(object, type, offset) (*(type *)((u8 *)(object) + (offset)))
@@ -13,7 +10,6 @@ extern u16 D_801F36D8[], D_801F3758[];
 /* The second dimension records the observed byte-row stride only. */
 extern u8 D_801EB520[][32];
 extern f32 D_801F0D98, D_801F0D9C, D_801F0DA0, D_801F0DA4;
-extern RuntimeUnit *g_map_unit_ptrs[];
 extern f32 func_800907F0(f32 value);
 extern f32 func_80092DB0(f32 value);
 extern s32 func_801DBE74(RuntimeUnit *unit);
@@ -122,13 +118,13 @@ remaining_ready:
     if ((FIELD(unit, u32, 0x00) & 0x206) == 6) {
         if (FIELD(unit, s32, 0x24) == FIELD(unit, u8, 0x20)) {
             s32 position = FIELD(unit, s32, 0x24) - 1;
-            RuntimeUnit *other = g_map_unit_ptrs[FIELD(unit, s32, 0x80)];
+            MapUnit *other = g_map_unit_ptrs[FIELD(unit, s32, 0x80)];
             RuntimeUnit *point = (RuntimeUnit *)((u8 *)unit + position * 12);
             f32 gridZ, gridX;
             f32 lowerZ, lowerX;
-            FIELD(point, f32, 0x28) = FIELD(other, f32, 0x08);
-            FIELD(point, f32, 0x30) = FIELD(other, f32, 0x10);
-            FIELD(point, f32, 0x2C) = FIELD(other, f32, 0x0C);
+            FIELD(point, f32, 0x28) = other->pos[0];
+            FIELD(point, f32, 0x30) = other->pos[2];
+            FIELD(point, f32, 0x2C) = other->pos[1];
             lowerZ = D_801F0D9C;
             gridZ = (FIELD(point, f32, 0x30) - lowerZ) * 64.0f / (D_801F0DA4 - lowerZ);
             lowerX = D_801F0D98;

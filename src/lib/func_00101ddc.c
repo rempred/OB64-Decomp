@@ -8,6 +8,8 @@
 #include "game/unit_cleanup.h"
 
 #include "common/types.h"
+#include "game/army_records.h"
+#include "game/battle_clash.h"
 typedef float f32;
 typedef struct Q7Unit Q7Unit;
 #define FIELD(p, type, offset) (*(type *)((u32)(p) + (offset)))
@@ -34,11 +36,11 @@ extern void func_00101CE0(void);
 extern u8 D_8018F481, D_800E9C16, D_80193670;
 extern s32 D_80186FF0, D_800EB0DC;
 extern Q7Unit *D_801AB850, *g_map_unit_ptrs[], *D_801F0D28, *D_801F0D2C;
-extern u8 D_801E7E17[][12], g_squad_records[][25], D_801971F1[][25];
+extern u8 D_801E7E17[][12], D_801971F1[][25];
 extern u8 D_800E7AC3, D_80196A34, D_80197AE7[], D_801939CC;
 extern s32 g_scenario_resource_containers[];
 extern u16 D_8019367C[], D_801EDB18[][4], D_801EDB1A[][4];
-extern u8 D_801E7D60, g_battle_clash_descriptor, g_battle_side0_source, g_battle_side1_source;
+extern u8 D_801E7D60;
 extern s32 D_801F0D84, D_80214F64;
 extern f32 D_801F3A38, D_801F0D94;
 extern u8 D_801F0D90;
@@ -100,7 +102,7 @@ void func_00101DDC(void)
     func_00048294();
     for (index = 0; index < 50; ++index) {
         if (D_801971F1[index][0] & 1)
-            func_00131388(g_squad_records[index]);
+            func_00131388(&g_squad_records[index]);
     }
     D_801F365D = 0;
     if (D_80186FF0 == -1) {
@@ -226,7 +228,7 @@ void func_00101DDC(void)
     state = D_80186FF0;
     if (state == 1) {
         if (func_00119454()) {
-            unit = g_map_unit_ptrs[g_battle_side0_source];
+            unit = g_map_unit_ptrs[g_battle_side0_source.squad_index];
             if (D_800E9C16 == 2) {
                 D_801F0DE0 = 45;
                 D_801F0DE8 = 0;
@@ -264,12 +266,12 @@ void func_00101DDC(void)
             }
             goto after_state;
         }
-        source_index = g_battle_side1_source;
-        other_index = g_battle_side0_source;
+        source_index = g_battle_side1_source.squad_index;
+        other_index = g_battle_side0_source.squad_index;
         unit = g_map_unit_ptrs[source_index];
         code = D_8019367C[source_index];
         other = g_map_unit_ptrs[other_index];
-        if (g_battle_clash_descriptor & 0x40) {
+        if (g_battle_clash_descriptor.flags & 0x40) {
             u16 *row = D_801EDB18[0];
             u16 value;
             index = 0;
@@ -393,7 +395,7 @@ reset_state:
         *state_word = 0;
         D_801F0DE8 = 0;
         if (func_80186210(0x1D)) {
-            s32 selection = g_battle_side0_source;
+            s32 selection = g_battle_side0_source.squad_index;
             s32 result;
             u32 post_index;
             Q7Unit *call_unit;
@@ -419,7 +421,7 @@ reset_state:
         D_801F0DE0 = 0;
         D_801F0DE8 = 0;
     } else if (state == 5) {
-        s32 selection = g_battle_side0_source;
+        s32 selection = g_battle_side0_source.squad_index;
         Q7Unit *call_unit;
         do {
             D_801F0DE0 = 4;

@@ -5,16 +5,18 @@
 #include "game/unit_cleanup.h"
 
 #include "common/types.h"
+#include "game/army_records.h"
+#include "game/battle_clash.h"
 typedef float f32;
 typedef struct RuntimeUnit Q7Unit;
 #define FIELD(p, type, offset) (*(type *)((u32)(p) + (offset)))
-extern u8 D_801939CC, g_battle_clash_descriptor, g_battle_side1_source, D_8018F481;
+extern u8 D_801939CC, D_8018F481;
 extern u8 D_801F365D, D_801974DF, D_80193672, D_80193673;
 extern u16 D_801F1060[];
 extern volatile s32 D_801F0E00, D_801F0E04;
 extern Q7Unit *g_map_unit_ptrs[], *D_801F0D28, *D_801F0D2C;
-extern u8 g_squad_records[][25], D_801971F2[][25], D_80197208[][25];
-extern u8 g_legion_records[][11], D_801969BA[][11], D_801969C1[][11], D_801969C2[][11];
+extern u8 D_801971F2[][25], D_80197208[][25];
+extern u8 D_801969BA[][11], D_801969C1[][11], D_801969C2[][11];
 extern u16 D_80195578[][26], D_80193BD8[][28], D_80193BD6[][28], D_8019532C[];
 extern s8 D_801F1039[];
 extern u16 D_801F1042[], g_stage_site_records[][18];
@@ -64,13 +66,13 @@ static __inline__ void clear_field_20000(Q7Unit *unit)
 
 static __inline__ void refresh_metadata(Q7Unit *unit)
 {
-    u8 value = func_00129068(g_squad_records[FIELD(unit, u8, 4)]);
+    u8 value = func_00129068((u8 *)&g_squad_records[FIELD(unit, u8, 4)]);
     D_80197208[FIELD(unit, u8, 4)][0] = value;
     value = D_80197208[FIELD(unit, u8, 4)][0];
     FIELD(unit, u32, 0x70) = value;
     if (FIELD(unit, u32, 0) & 0x40) {
         s32 row = func_0012E968(unit);
-        D_801969C1[row][0] = func_001291B4(g_legion_records[row]);
+        D_801969C1[row][0] = func_001291B4((u8 *)&g_legion_records[row]);
         D_801969C2[row][0] = 11 - func_0012E8EC(unit);
     }
 }
@@ -100,15 +102,15 @@ s32 func_00119454(void)
         ++timers;
     }
     {
-        u8 *mode_flags = &g_battle_clash_descriptor;
+        BattleClashDescriptor *mode_flags = &g_battle_clash_descriptor;
     /* These once-only phases retain the measured mode allocation weight without runtime loops. */
     do {
-        if (*mode_flags & 0x40)
+        if (mode_flags->flags & 0x40)
             separate_mode = 1;
     } while (0);
-    if (*mode_flags & 0x20) {
+    if (mode_flags->flags & 0x20) {
         func_80186190(0x24, 1);
-        *mode_flags &= 0xDF;
+        mode_flags->flags &= 0xDF;
     } else {
         func_80186190(0x24, 0);
         D_801F365D &= 0xFD;
@@ -127,7 +129,7 @@ s32 func_00119454(void)
         primary_result = 1;
     if ((u8)primary_result) {
         s32 index_matches = second_index == 0x1F;
-        s32 source_matches = g_battle_side1_source == 0x1E;
+        s32 source_matches = g_battle_side1_source.squad_index == 0x1E;
         source_matches &= index_matches;
         if (source_matches) {
             second_unit = D_801F0D28;

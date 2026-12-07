@@ -1,14 +1,13 @@
-#include "common/types.h"
+#include "game/battle_clash.h"
 #include "game/battle_roster_types.h"
 
-extern u8 g_battle_side0_source[];
 u8 *battle_find_side_legion_desc(s32 side);
 static __inline__ u8 *battle_get_active_side_legion_desc(s32 side) {
-    u8 *descriptor = g_battle_side0_source + 12;
+    BattleSideSource *descriptor = &g_battle_side0_source + 1;
     if (!side) {
-        descriptor -= 12;
+        descriptor--;
     }
-    if (descriptor[1] & 1) {
+    if (descriptor->flags & 1) {
         return battle_find_side_legion_desc(side);
     }
     return ((void *)0);

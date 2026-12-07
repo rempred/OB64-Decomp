@@ -4,21 +4,10 @@ struct Panel;
 #include "game/panel_constructor.h"
 #include "game/indexed_record_lookup.h"
 #include "game/scenario_item_views.h"
+#include "game/map_unit.h"
 typedef float f32;
 typedef double f64;
 
-typedef struct {
-    u32 field00, field04;
-    f32 field08, field0C, field10;
-    u32 field14;
-    u8 pad18[0x34];
-    f32 field4C, field50, field54;
-    u8 pad58[0xC];
-    u32 field64;
-    u8 pad68[0x18];
-    s32 field80, field84;
-    u8 pad88[9], field91, field92, pad93[0x25], fieldB8;
-} ScenarioUnit;
 typedef struct {
     f32 field00;
     u8 pad04[0x14];
@@ -28,7 +17,6 @@ typedef struct { f32 x, y, z; } ScenarioPoint;
 typedef struct { u16 field00, field02; } ScenarioInput;
 
 extern u32 D_8021E194;
-extern ScenarioUnit *g_map_unit_ptrs[];
 extern ScenarioCamera *D_8018F58C;
 extern ScenarioInput *D_801F0CA0;
 extern u16 *D_800C4BDC, *D_800C4C4C;
@@ -55,11 +43,11 @@ extern void func_8021997C(Panel *, s16, s16, s16, s32);
 extern s32 func_8016B738(s32);
 extern u8 func_00045440(s32);
 extern s32 func_801FE190(u8);
-extern s32 func_801DA228(ScenarioUnit *), func_8009C7CC(void);
+extern s32 func_801DA228(void *), func_8009C7CC(void);
 extern u8 func_801E027C(s32, void *, s32, s32, s32, s32, s32);
 extern s32 func_801E00F0(u8, s32, s32, s32, s32, s32);
 extern f32 sqrtf(f32), func_80092DB0(f32), func_800907F0(f32);
-extern void func_801B2D2C(ScenarioUnit *);
+extern void func_801B2D2C(void *);
 
 #define POOL_FLAG(n) (*(u8 *)(0x80191010U + (n)))
 #define LOCATION_BYTE(n) (*(u8 *)(0x801969BAU + (n) * 11))
@@ -70,7 +58,7 @@ u32 func_001A9290(s32 mode, s32 group, u16 *item, u8 *target)
     u32 state = D_8021E194;
     s32 i;
     u16 selected;
-    ScenarioUnit *unit;
+    MapUnit *unit;
     switch (state) {
     case 0:
         func_8021741C();
@@ -155,8 +143,8 @@ u32 func_001A9290(s32 mode, s32 group, u16 *item, u8 *target)
                         found = 0;
                         for (; i < 50; i++) {
                             unit = g_map_unit_ptrs[i];
-                            if (unit->field00 & 8) continue;
-                    if ((unit->field00 & 0x01000031) == 0x01000031) {
+                            if (unit->flags & 8) continue;
+                    if ((unit->flags & 0x01000031) == 0x01000031) {
                                 found++;
                                 break;
                             }
@@ -184,9 +172,9 @@ u32 func_001A9290(s32 mode, s32 group, u16 *item, u8 *target)
                         s32 location;
                         unit = g_map_unit_ptrs[group];
                         location = func_801DA228(unit);
-                        if (group == 0 || ((unit->field00 & 0x40) && LOCATION_BYTE(location) == 0)) {
+                        if (group == 0 || ((unit->flags & 0x40) && LOCATION_BYTE(location) == 0)) {
                             D_8021E194 = 0x400;
-                            if (unit->field00 & 0x40) D_8021E368 = 0x7F;
+                            if (unit->flags & 0x40) D_8021E368 = 0x7F;
                             else D_8021E368 = 0x7A;
                             func_8020CDA0(9);
                             goto refresh_item;
@@ -249,8 +237,8 @@ refresh_item:
                 D_8021E3AA.field06 = -1;
                 for (; i < 50; i++) {
                     unit = g_map_unit_ptrs[i];
-                    if (unit->field00 & 8) continue;
-                    if ((unit->field00 & 0x01000031) == 0x01000031) {
+                    if (unit->flags & 8) continue;
+                    if ((unit->flags & 0x01000031) == 0x01000031) {
                         D_8021E3AA.field06++;
                         D_8021E198[D_8021E3AA.field06] = i;
                     }
@@ -354,15 +342,15 @@ refresh_item:
                     unit = g_map_unit_ptrs[D_8021E198[D_8021E3AA.field00]];
                     distance = __builtin_sqrtf(dz * dz + dx * dx);
                     reference = __builtin_sqrtf(108.32835f);
-                    origin_x = unit->field08;
+                    origin_x = unit->pos[0];
                     scaled_distance = distance * func_80092DB0((f32)((f64)(D_8018F58C->field00 / 2.0f) * D_8021E1F0));
                     scaled_distance /= func_800907F0((f32)((f64)(D_8018F58C->field00 / 2.0f) * D_8021E1F8));
                     reference *= func_80092DB0(0.61075f);
                     reference /= func_800907F0(0.6125f);
                     scaled_distance /= reference;
                     point.x = origin_x - (f64)scaled_distance * D_8021E200;
-                    point.y = unit->field0C;
-                    point.z = unit->field10;
+                    point.y = unit->pos[1];
+                    point.z = unit->pos[2];
                     D_801F3658 = D_8021E198[D_8021E3AA.field00];
                     func_801B8D44(point.x, point.y, point.z, D_8018F58C, 32);
                     D_8021E194 = 0x2000;
@@ -472,7 +460,7 @@ resize_item:
         else selected = D_801971F2[D_8021E3B4].items[D_8021E3A0.field00];
         if (*item == 8) {
             unit = g_map_unit_ptrs[group];
-            if (unit->field00 & 0x40)
+            if (unit->flags & 0x40)
                 D_8021E36C = &g_player_character_records[D_801971F2[LOCATION_BYTE(func_801DA228(unit))].members[0]];
             else D_8021E36C = &g_player_character_records[D_801971F2[D_8021E3B4].members[0]];
         } else D_8021E36C = func_8016F4E0((u8)selected);
@@ -485,7 +473,7 @@ resize_item:
             if (*item == 8) {
                 message = 30;
                 unit = g_map_unit_ptrs[group];
-                if (unit->field00 & 0x40) message = 125;
+                if (unit->flags & 0x40) message = 125;
             } else message = 101;
             result = func_801E027C(message, D_8021E36C, 0, 0, 0, 2, 100);
             if (result == 1) {
@@ -709,17 +697,17 @@ advance_frame:
                     if ((u32)(*item - 6) < 2 && *target == D_801971F2[D_8021E3B4].members[0]) {
                         unit = g_map_unit_ptrs[D_801F3658];
                         func_801B2D2C(unit);
-                        unit->field84 = -1;
-                        unit->field80 = -1;
-                        unit->field92 = 0;
-                        unit->field91 = 0;
-                        unit->fieldB8 = 0;
-                        unit->field00 &= 0xFF7FFFFF;
-                        unit->field4C = unit->field08;
-                        unit->field50 = unit->field0C;
-                        unit->field54 = unit->field10;
-                        unit->field64 = unit->field14;
-                        unit->field00 &= 0xFDFFFFFF;
+                        unit->words_7c[2] = -1;
+                        unit->words_7c[1] = -1;
+                        unit->bytes_90[2] = 0;
+                        unit->bytes_90[1] = 0;
+                        unit->bytes_b8[0] = 0;
+                        unit->flags &= 0xFF7FFFFF;
+                        unit->dest_pos[0] = unit->pos[0];
+                        unit->dest_pos[1] = unit->pos[1];
+                        unit->dest_pos[2] = unit->pos[2];
+                        unit->home_tile = unit->map_cell;
+                        unit->flags &= 0xFDFFFFFF;
                     }
                 }
                 if (D_8021E388[3] != 0) {

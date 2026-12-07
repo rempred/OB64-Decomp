@@ -1,6 +1,6 @@
 #include "game/scenario_188b60.h"
 #include "game/character_display_members.h"
-#include "game/character_display_records.h"
+#include "game/map_unit.h"
 #include "game/panel_constructor.h"
 #include "game/class_sprite.h"
 #include "game/character_record.h"

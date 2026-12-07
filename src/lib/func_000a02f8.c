@@ -1,9 +1,5 @@
+#include "game/army_org.h"
 #include "game/combat_draw_commands.h"
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
 typedef struct {
     signed char *name;
     u8 size;
@@ -40,7 +36,6 @@ typedef struct {
     u8 squadSlots;
 } ClassData;
 extern ClassData g_class_records[];
-extern u8 *g_army_org_workspace;
 typedef struct {
     u8 pad0[4];
     u8 *img;

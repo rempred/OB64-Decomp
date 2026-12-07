@@ -1,21 +1,7 @@
 #include "game/stage_map_draw.h"
 #include "game/stage_map_selection.h"
 #include "common/types.h"
-
-typedef struct {
-    u32 flags;
-    u8 pad04[4];
-    float x, y, z;
-    u8 pad14[12], count, pad21[7];
-    float points[3][3];
-    u8 pad4c[0x28];
-    int location;
-    u8 pad78[8];
-    int target;
-    u8 pad84[0x39], terrain[3];
-} MapUnit;
-
-extern MapUnit *g_map_unit_ptrs[];
+#include "game/map_unit.h"
 extern int D_801F0DE0, D_801F0DE8, D_801F3658, D_801F36C4[];
 extern u8 D_801F365D, D_801F3600, D_801F105E, D_801969BA[][11];
 extern u8 D_80213780[], D_80213781, D_80213782;
@@ -47,7 +33,7 @@ extern MapSelection D_801F0E00;
     column /= D_801F0D98.max_x - D_801F0D98.min_x; \
 }
 #define CELL_INDEX(bits) (((u32)(s32)row << (bits)) + (s32)column)
-#define POSITION_CAMERA(unit) func_0010D484((unit)->x, (unit)->y, (unit)->z, D_8018F58C, 25)
+#define POSITION_CAMERA(unit) func_0010D484((unit)->pos[0], (unit)->pos[1], (unit)->pos[2], D_8018F58C, 25)
 
 void func_0011DB44(s32 *pending)
 {
@@ -74,9 +60,9 @@ void func_0011DB44(s32 *pending)
         slot = func_0012E950(D_80213782);
         unit = g_map_unit_ptrs[slot];
         D_801F0E00.slot = slot;
-        x = unit->x;
-        y = unit->y;
-        z = unit->z;
+        x = unit->pos[0];
+        y = unit->pos[1];
+        z = unit->pos[2];
         break;
     case 1:
         func_0012EA80(D_80213782, position);
@@ -89,18 +75,18 @@ void func_0011DB44(s32 *pending)
         slot = func_0012E950(UNIT_ID(D_80213782));
         unit = g_map_unit_ptrs[slot];
         D_801F0E00.slot = slot;
-        x = unit->x;
-        y = unit->y;
-        z = unit->z;
+        x = unit->pos[0];
+        y = unit->pos[1];
+        z = unit->pos[2];
         break;
     default:
         D_801F365D &= ~1;
-        if (g_map_unit_ptrs[D_801F3658]->count == 3)
+        if (g_map_unit_ptrs[D_801F3658]->field_20 == 3)
             D_801F0DE8 = 3;
         return;
     }
     unit = g_map_unit_ptrs[D_801F3658];
-    if (func_00108818(x, z, D_801F3658) >= 0 && unit->count < 3 &&
+    if (func_00108818(x, z, D_801F3658) >= 0 && unit->field_20 < 3 &&
         (unit->flags & 0x204) != 4) {
         PROJECT(64.0f);
         indices = D_800E7AC2;
@@ -110,12 +96,12 @@ void func_0011DB44(s32 *pending)
         layers = (u8 **)indices;
         primary = layers[first];
         alternate = layers[second];
-        D_801F36C4[unit->count] = CELL_INDEX(6);
-        point_offset = unit->count * 12;
+        D_801F36C4[unit->field_20] = CELL_INDEX(6);
+        point_offset = unit->field_20 * 12;
         *(float *)((u32)unit + point_offset + 0x28) = x;
-        point_offset = unit->count * 12;
+        point_offset = unit->field_20 * 12;
         *(float *)((u32)unit + point_offset + 0x2C) = y;
-        point_offset = unit->count * 12;
+        point_offset = unit->field_20 * 12;
         *(float *)((u32)unit + point_offset + 0x30) = z;
         terrain = *MAP_SELECTED_SLOT_ADDRESS;
         if (terrain >= 0) {
@@ -128,12 +114,12 @@ void func_0011DB44(s32 *pending)
                 if (D_801F105E == 1) {
                     unit->flags = (unit->flags | 4) & ~0x200;
                     terrain += 0x40;
-                    unit->target = D_801F0E00.slot;
+                    unit->words_7c[1] = D_801F0E00.slot;
                 } else {
                     float column, row;
                     PROJECT(256.0f);
                     cell = primary + CELL_INDEX(8);
-                    terrain = func_801DD280(*cell) ? alternate[D_801F36C4[unit->count]] : *cell;
+                    terrain = func_801DD280(*cell) ? alternate[D_801F36C4[unit->field_20]] : *cell;
                     if (selected_unit->location != -1) {
                         terrain = 15;
                         if (!D_801F105E) {
@@ -144,21 +130,21 @@ void func_0011DB44(s32 *pending)
                     if (use_location)
                         unit->flags = (unit->flags & ~4) | 0x200;
                 }
-                unit->terrain[unit->count] = terrain;
+                unit->bytes_bb[2 + (unit->field_20)] = terrain;
             } else {
                 float column, row;
                 selected_unit = other;
                 PROJECT(256.0f);
                 unit_cell = primary + CELL_INDEX(8);
-                unit->terrain[unit->count] = func_801DD280(*unit_cell)
-                    ? alternate[D_801F36C4[unit->count]] : *unit_cell;
+                unit->bytes_bb[2 + (unit->field_20)] = func_801DD280(*unit_cell)
+                    ? alternate[D_801F36C4[unit->field_20]] : *unit_cell;
                 if (selected_unit->location != -1) {
                     terrain = 15;
                     if (!D_801F105E) {
                         terrain = selected_unit->location - 0x80;
                         use_location_flag = 1;
                     }
-                    unit->terrain[unit->count] = terrain;
+                    unit->bytes_bb[2 + (unit->field_20)] = terrain;
                 }
                 unit->flags &= ~4;
                 unit->flags &= ~0x200;
@@ -169,10 +155,10 @@ void func_0011DB44(s32 *pending)
             terrain = 15;
             if (!D_801F105E)
                 terrain = request[2] - 0x80;
-            unit->terrain[unit->count] = terrain;
+            unit->bytes_bb[2 + (unit->field_20)] = terrain;
             unit->flags = (unit->flags & ~4) | 0x200;
         }
-        unit->count++;
+        unit->field_20++;
         D_801F0DE0 = 1;
         D_801F0DE8 = 1;
         D_801F3600 = 1;

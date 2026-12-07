@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/map_unit.h"
 #include "game/army_records.h"
 #include "game/character_record.h"
 
@@ -62,12 +63,6 @@ extern u8 D_8021B4F0[], D_8021B330[];
 extern u8 D_80191010[], D_80195480[];
 extern u16 g_player_soldier_hp_table[], D_8019532C[], D_801953F2;
 /* Same flag layout as the accepted character display table. */
-typedef struct DisplayUnit {
-    u32 flags;
-    u8 field_04[0x6C];
-    s32 field_70;
-} DisplayUnit;
-extern DisplayUnit *g_map_unit_ptrs[];
 extern void *D_801F0BCC;
 extern void func_00023780(void *destination, u32 bytes);
 #include "game/member_sprite_count.h"

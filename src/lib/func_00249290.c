@@ -1,15 +1,9 @@
+#include "game/battle_clash.h"
 #include "game/loader_2447a0_entries.h"
 #include "game/character_record.h"
 #include "game/class_field_lookups.h"
 #include "game/record_name_selection.h"
 #include "game/class_entry.h"
-
-typedef struct SpecialLinkState {
-    u8 field_00;
-    u8 field_01;
-    u16 field_02;
-    u16 selected[0x78];
-} SpecialLinkState;
 
 typedef struct LinkValueEntry {
     u16 value;
@@ -17,7 +11,6 @@ typedef struct LinkValueEntry {
     u8 count;
 } LinkValueEntry;
 
-extern SpecialLinkState g_player_soldier_pool;
 extern ClassEntry D_80187C40[];
 extern u8 D_801936AC;
 extern LinkValueEntry g_equipment_inventory[];
@@ -78,19 +71,19 @@ u32 func_00249290(u16 class_id, u16 *equipment_overrides, s8 level_offset, u8 ap
     if (class_id == 1) {
         u8 remaining;
         for (index = 0; (u8)index < 0x78; index++) {
-            if (g_player_soldier_pool.selected[(u8)index] == 0) {
-                g_player_soldier_pool.selected[(u8)index] = g_player_soldier_pool.field_02;
+            if (g_player_soldier_pool.hp[(u8)index] == 0) {
+                g_player_soldier_pool.hp[(u8)index] = g_player_soldier_pool.max_hp;
                 break;
             }
         }
-        remaining = 200 - g_player_soldier_pool.field_00;
+        remaining = 200 - g_player_soldier_pool.total_count;
         if ((u8)remaining >= 3) {
-            g_player_soldier_pool.field_00 += 3;
+            g_player_soldier_pool.total_count += 3;
         } else {
-            u32 previous = g_player_soldier_pool.field_01;
-            g_player_soldier_pool.field_00 = 200;
+            u32 previous = g_player_soldier_pool.reserve_count;
+            g_player_soldier_pool.total_count = 200;
             previous += 0xFD;
-            g_player_soldier_pool.field_01 = remaining + previous;
+            g_player_soldier_pool.reserve_count = remaining + previous;
         }
         return (u8)(index + 0x64);
     }

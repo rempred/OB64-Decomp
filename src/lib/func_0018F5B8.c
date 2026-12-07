@@ -1,6 +1,6 @@
+#include "game/army_records.h"
+
 struct Panel;
-typedef unsigned char u8;
-typedef signed int s32;
 extern u8 D_8021B299[];
 extern s32 D_801F0B9C;
 extern void *D_8021B174;
@@ -12,14 +12,6 @@ extern s32 D_8021B2AC;
 extern s32 D_8021B2A4;
 void D_8017C384(struct Panel *);
 extern s32 D_8021B2B4;
-typedef struct {
-    u8 unk0;
-    u8 flags;
-    u8 members[5];
-    u8 pos[5];
-    u8 rest[0xD];
-} Squad18F;
-extern Squad18F g_squad_records[];
 extern s32 D_801F3658;
 extern s32 D_801ED5B0;
 extern u8 D_8021B290[];
@@ -83,9 +75,9 @@ void func_0018F5B8(void) {
                             break;
                         }
                     }
-                    t = g_squad_records[D_801F3658].pos[i];
-                    g_squad_records[D_801F3658].pos[i] = g_squad_records[D_801F3658].pos[j];
-                    g_squad_records[D_801F3658].pos[j] = t;
+                    t = g_squad_records[D_801F3658].positions[i];
+                    g_squad_records[D_801F3658].positions[i] = g_squad_records[D_801F3658].positions[j];
+                    g_squad_records[D_801F3658].positions[j] = t;
                     D_8021B290[D_801F0B9C] = g_squad_records[D_801F3658].members[j];
                     D_8021B290[D_801ED5B0] = g_squad_records[D_801F3658].members[i];
                     t = D_8021B299[D_801F0B9C];
@@ -97,7 +89,7 @@ void func_0018F5B8(void) {
                             break;
                         }
                     }
-                    g_squad_records[D_801F3658].pos[i] = D_801ED5B0;
+                    g_squad_records[D_801F3658].positions[i] = D_801ED5B0;
                     D_8021B290[D_801ED5B0] = D_8021B290[D_801F0B9C];
                     D_8021B290[D_801F0B9C] = 0;
                     D_8021B299[D_801ED5B0] = D_8021B299[D_801F0B9C];

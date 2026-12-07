@@ -1,14 +1,4 @@
-typedef signed char s8;
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
-typedef struct {
-    u32 flags;
-    u8 unk04[0x6C];
-    s32 unk70;
-} MapUnit;
-extern MapUnit *g_map_unit_ptrs[];
+#include "game/map_unit.h"
 void func_00145D9C(s32 v);
 s32 func_00145280(s32 cls);
 extern u8 *D_801FCD2C[];

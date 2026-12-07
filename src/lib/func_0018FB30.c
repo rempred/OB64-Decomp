@@ -1,11 +1,11 @@
 #include "game/scenario_loader_draw.h"
 #include "game/scenario_18f100_panels.h"
 #include "game/scenario_item_views.h"
+#include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
 
 extern Panel *D_8021B170;
 extern s32 D_801F3658, D_801F0B9C, D_801ED5B0, D_8021B2B0, D_8021B2B4;
-extern void *g_map_unit_ptrs[];
 extern u8 D_8021B290[], D_8021B330[], D_8021B178[], D_8021B180[];
 extern u8 D_802113D8[], D_802110B0[], D_801EB1D0[];
 extern u8 D_80193BD1[][56];
@@ -161,7 +161,7 @@ void func_0018FB30(Panel *panel, s32 page)
     s32 formation_slot;
     u8 unit_bonus, action_id;
     s32 pool_x;
-    void *unit;
+    MapUnit *unit;
     if (!PANEL_ALPHA(panel, page)) return;
     x = panel->field2C;
     y = panel->field30;

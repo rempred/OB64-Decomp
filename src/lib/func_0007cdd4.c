@@ -1,8 +1,9 @@
 #include "game/cold_boot_loader_79730.h"
 #include "game/character_record.h"
+#include "game/army_records.h"
 
-extern u8 D_80196A9A, D_80196AA6, g_army_squad_order[];
-extern u8 g_squad_records[], D_801A7AE2[];
+extern u8 D_80196A9A, D_80196AA6;
+extern u8 D_801A7AE2[];
 extern u16 D_801A7AF4[][12];
 s32 event_flag_test(s16 flag);
 
@@ -19,7 +20,7 @@ void func_0007cdd4(void)
     for (; order < 30; order++) {
         int selected = -1;
         u8 id;
-        u8 *squad;
+        SquadRecord *squad;
         s32 variant, factor;
         for (i = 0; i < 30; i++) {
             if (g_army_squad_order[i] == order) { selected = i; break; }
@@ -27,11 +28,11 @@ void func_0007cdd4(void)
         if (selected < 0) continue;
         id = selected;
         if (id >= 30) continue;
-        squad = ((u8 (*)[25])g_squad_records)[id];
-        if ((squad[1] & 0x81) != 1) continue;
+        squad = &g_squad_records[id];
+        if ((squad->flags & 0x81) != 1) continue;
         D_80197AF8->squads[D_80197AF8->squadCount].squad = id;
         {
-            CharacterRecord *leader = (CharacterRecord *)((u32)(squad[2] * sizeof(*characters)) + (u32)characters);
+            CharacterRecord *leader = (CharacterRecord *)((u32)(squad->members[0] * sizeof(*characters)) + (u32)characters);
             variant = D_80196AA6;
             if (variant == 4 && (u32)(leader->primary_class_id - 0x51) < 3 &&
                 D_801A7AF4[table][0] && !event_flag_test(D_801A7AF4[table][0] - 0x1D8)) {
@@ -40,7 +41,7 @@ void func_0007cdd4(void)
         }
         level = 0;
         for (i = 0; i < 5; i++) {
-            u8 member = ((u8 *)((u32)squad + (u32)i))[2];
+            u8 member = squad->members[i];
             CharacterRecord *character;
             s32 memberLevel;
             if (!member) continue;

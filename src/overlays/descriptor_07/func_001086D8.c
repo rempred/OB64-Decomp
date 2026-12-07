@@ -1,8 +1,6 @@
-typedef unsigned char u8;
-typedef signed int s32;
-typedef unsigned int u32;
+#include "game/map_unit.h"
+
 typedef float f32;
-extern u32 *g_map_unit_ptrs[];
 extern u8 *D_8018F58C;
 extern f32 D_801F0DC8;
 extern f32 D_801F0DD0;
@@ -20,14 +18,14 @@ extern struct {
 f32 func_0002CB80(f32 x, f32 y);
 void D_801A9DB0(void *camera, f32 *point, f32 *sx, f32 *sy);
 s32 func_001086D8(f32 *px, f32 *py, s32 k, s32 near) {
-    u32 *u = g_map_unit_ptrs[k];
+    MapUnit *u = g_map_unit_ptrs[k];
     f32 sx;
     f32 sy;
     f32 d;
     s32 r = -1;
     func_0002CB80(*(f32 *)(D_8018F58C + 0x14) - D_801F0DC8, *(f32 *)(D_8018F58C + 0x1C) - D_801F0DD0);
-    func_0002CB80(*(f32 *)(D_8018F58C + 0x14) - *(f32 *)((u8 *)u + 8), *(f32 *)(D_8018F58C + 0x1C) - *(f32 *)((u8 *)u + 0x10));
-    D_801A9DB0(((void **)&g_scenario_resource_containers)[g_scenario_resource_containers.b30 - 10], (f32 *)((u8 *)u + 8), &sx, &sy);
+    func_0002CB80(*(f32 *)(D_8018F58C + 0x14) - u->pos[0], *(f32 *)(D_8018F58C + 0x1C) - u->pos[2]);
+    D_801A9DB0(((void **)&g_scenario_resource_containers)[g_scenario_resource_containers.b30 - 10], u->pos, &sx, &sy);
     d = func_0002CB80(sx - *px, sy - *py);
     if (d <= 25.0f) {
         if (near != 0) {

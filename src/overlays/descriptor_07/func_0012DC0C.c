@@ -1,8 +1,7 @@
 #include "common/bcopy.h"
 #include "game/unit_record_lookup.h"
-#include "game/runtime_unit_source.h"
+#include "game/map_unit.h"
 
-extern RuntimeUnitSource *g_map_unit_ptrs[];
 extern unsigned char D_801969BA[][11], g_army_squad_order[];
 void *resource_alloc(unsigned);
 void *resource_free(void *);
@@ -14,7 +13,7 @@ int *func_0012DC0C(int *list, int include_members)
     int *ordered;
     int unit_index, group;
     int count, best, selected = 0;
-    RuntimeUnitSource *unit;
+    MapUnit *unit;
 
     if (list[0] == -1)
         return list;
@@ -68,7 +67,7 @@ restart:
             unit = g_map_unit_ptrs[unit_index];
             if ((unit->flags & 0xC0) == 0x40) {
                 for (other_index = 0; list[other_index] != -1; other_index++) {
-                    RuntimeUnitSource *other;
+                    MapUnit *other;
                     if (list[other_index] == -2)
                         continue;
                     other = g_map_unit_ptrs[list[other_index]];

@@ -1,3 +1,5 @@
+#include "game/army_records.h"
+#include "game/battle_clash.h"
 #include "game/boot_archive_record.h"
 
 #include "game/character_record.h"
@@ -6,11 +8,8 @@ extern ResourceArchiveTemplate D_801D16B0;
 extern u8 D_80193670, D_80193671, D_80193672;
 extern u8 D_801936A8;
 extern u16 D_80197B60;
-extern u8 g_battle_side1_source, g_battle_side0_source, g_battle_clash_descriptor;
-extern u8 g_squad_records[];
 extern u8 D_80193BD3[][0x38];
 extern u8 D_80195593[];
-extern u8 g_scenario_soldier_pool[];
 extern u16 D_80195576;
 extern u16 D_801953F2;
 extern u16 D_801953F4[];
@@ -49,11 +48,11 @@ extern void func_000466f4(void);
     first_equipment_override = shifted_a + low_a; \
     if (kind_value == 1) {                                                      \
         u32 free_index = 0;                                                 \
-        while (free_index < 0x78 && (g_scenario_soldier_pool[0xF4 + free_index] & 1)) {         \
+        while (free_index < 0x78 && (g_scenario_soldier_pool.status_flags[free_index] & 1)) {         \
             free_index++;                                                   \
         }                                                                   \
-        *(u16 *)(g_scenario_soldier_pool + 4 + free_index * 2) = D_801953F2;                               \
-        g_scenario_soldier_pool[0xF4 + free_index] = 1;                                        \
+        g_scenario_soldier_pool.hp[free_index] = D_801953F2;                               \
+        g_scenario_soldier_pool.status_flags[free_index] = 1;                                        \
         (result) = (s32)free_index + 0x64;                                  \
     } else {                                                                \
         CharacterRecord *character = &g_scenario_character_records[1];                                   \
@@ -92,8 +91,8 @@ void func_0023A5EC(void)
     u8 *group;
     u8 *scan_row;
     u8 selector = D_80193672;
-    u8 *state;
-    u8 *output = g_squad_records + 0x2EE;
+    BattleSideSource *state;
+    u8 *output = (u8 *)&g_squad_records[30];
     /* Share these actual byte values across constructor sites. GCC 2.7.2
      * otherwise swaps the adjustment and low-byte temporaries. Keep each
      * site's kind, shifts and sums single-set to preserve the schedule. */
@@ -106,7 +105,7 @@ void func_0023A5EC(void)
         record_index = D_80197B60 & 0x7FFF;
     }
     state = &g_battle_side1_source;
-    if ((*state) == 0x1E) {
+    if (state->squad_index == 0x1E) {
         return;
     }
 
@@ -124,9 +123,9 @@ void func_0023A5EC(void)
     resource_free(second.buffer);
     group = record;
 
-    (*state) = 0x1E;
+    state->squad_index = 0x1E;
     highest_member_level = 0;
-    scan_row = &g_squad_records[g_battle_side0_source * 0x19];
+    scan_row = (u8 *)&g_squad_records[g_battle_side0_source.squad_index];
     for (i = 0; i < 5; i++) {
         u8 value = *(scan_row + i + 2);
         if (value != 0 && value < 0x64) {
@@ -142,9 +141,9 @@ void func_0023A5EC(void)
 
     i = 0;
     memset_00023780(g_scenario_character_records, 0x141C);
-    memset_00023780(g_scenario_soldier_pool, 0x16C);
-    g_scenario_soldier_pool[0] = 0x78;
-    g_scenario_soldier_pool[1] = 0x78;
+    memset_00023780(&g_scenario_soldier_pool, 0x16C);
+    g_scenario_soldier_pool.total_count = 0x78;
+    g_scenario_soldier_pool.reserve_count = 0x78;
     character_build_from_class(&g_scenario_character_records[0], 1, base_level, 0, 0);
     D_801953F2 = D_80195576;
     memset_00023780(output, 0x19);
@@ -170,7 +169,7 @@ void func_0023A5EC(void)
         EMIT_OPTION(group, group[0], 8, base_level, i);
     }
 
-    if (g_battle_clash_descriptor & 8) {
+    if (g_battle_clash_descriptor.flags & 8) {
         D_801936A8 = 0x44;
         func_00048294();
         func_0004813C(8);

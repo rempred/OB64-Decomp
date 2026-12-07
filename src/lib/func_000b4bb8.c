@@ -1,11 +1,7 @@
+#include "game/army_org.h"
+
 struct ListMenu;
-typedef unsigned char u8;
-typedef signed char s8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
 typedef float f32;
-extern u8 *g_army_org_workspace;
 u8 *D_801CC410(s32 id);
 extern void func_000ae30c(u16, u16, u16);
 extern u8 D_801939D8;
@@ -28,6 +24,7 @@ typedef struct {
     f32 x;
     f32 y;
 } PairF;
+
 void func_000b4bb8(void) {
     WinIdList ids;
     s32 i;
@@ -84,7 +81,7 @@ void func_000b4bb8(void) {
     func_000bc828(0x80, 0);
     func_000bc86c(0x80, 0);
     g_army_org_workspace[0x9A] = 0;
-    g_army_org_workspace[0x1872] = 0;
+    ARMY_ORG_WORKSPACE->members[0].flags = 0;
     g_army_org_workspace[0x14D] = 0;
     g_army_org_workspace[0x609] = 0;
     (*(s16 *)((u8 *)(g_army_org_workspace) + (0x130))) = 1;
@@ -102,4 +99,3 @@ void func_000b4bb8(void) {
     func_000ae384();
     func_000ae30c(0xA, 0, 0);
 }
-void func_000b876c(s16 a, s16 b, s8 f);

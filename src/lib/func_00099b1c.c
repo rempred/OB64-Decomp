@@ -1,7 +1,6 @@
-#include "common/types.h"
+#include "game/army_org.h"
 #include "game/combat_draw_commands.h"
 
-extern u8 *g_army_org_workspace;
 extern u32 D_80196A6C;
 extern u8 D_060047A0[], D_06000120[], D_060000C0[];
 extern s32 func_000bf9c8(s32 character, s32 class_id);

@@ -1,7 +1,5 @@
+#include "game/army_org.h"
 #include "game/combat_draw_commands.h"
-typedef unsigned char u8;
-typedef unsigned int u32;
-extern u8 *g_army_org_workspace;
 typedef struct {
     u32 c[4][4];
 } Pal87;

@@ -1,6 +1,7 @@
 #include "common/types.h"
 #include "common/syncprintf.h"
 #include "common/matrix_float.h"
+#include "game/army_records.h"
 #include "game/character_display_records.h"
 #include "game/combat_draw_commands.h"
 #include "game/stage_map_ring.h"
@@ -21,7 +22,7 @@ typedef struct MatrixBuffers {
 extern void *D_801F0CAC;
 extern int D_801F3658;
 extern float D_801F39A4, D_801F3A38, D_801EAC58, D_801EB2F0[];
-extern u8 g_legion_records[][11], D_801EB928[], D_801EC130[];
+extern u8 D_801EB928[], D_801EC130[];
 extern CombatDrawCommand D_801EABF0[], D_801EAC40[];
 extern u16 D_800C4BCA, D_800E79E0, D_800C4BE4;
 extern MatrixBuffers *D_800E9BE0;
@@ -151,7 +152,7 @@ void func_00113C8C(void)
     if (!(selected->flags & 0x40)) {
         DRAW_RING(selected, D_801EE350, D_801EE358, D_801EE360, D_801EE368, D_801EE370);
     } else {
-        u8 *group = g_legion_records[func_0012E968(selected)];
+        LegionRecord *group = &g_legion_records[func_0012E968(selected)];
         for (slot = 0; slot < 5; ++slot) {
             /* KMC retains the row pointer as the left address operand. */
             u8 member_index = *(u8 *)((u32)group + slot + 2);

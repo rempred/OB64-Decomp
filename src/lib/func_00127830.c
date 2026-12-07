@@ -1,17 +1,12 @@
 #include "common/syncprintf.h"
 #include "game/boot_command_stream.h"
-
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef int s32;
+#include "game/map_unit.h"
 #define FIELD(p, type, off) (*(type *)((u8 *)(p) + (off)))
 extern u8 D_800E7AC5;
 extern u8 D_8018F481, D_801F1038;
 extern u8 D_801951B0[];
 extern u8 D_801E7E15[], D_80196A38[], D_801EE7D0[];
-extern s32 D_801F1070, g_map_unit_active_count;
-extern u8 *g_map_unit_ptrs[];
+extern s32 D_801F1070;
 extern char *strncpy(char *, const char *, u32);
 extern void *resource_alloc(u32);
 extern void *resource_free(void *);
@@ -34,7 +29,7 @@ void func_00127830(s32 refresh)
     u8 *tail;
     u16 *flags;
     u8 *scan, *copy;
-    u8 **units, **unit_table;
+    MapUnit **units, **unit_table;
     u8 *buffer_start, *buffer_last;
     s32 record_id;
     u32 record_offset;
@@ -151,7 +146,7 @@ site_loop:
                     units = unit_table;
                     scan = buffer_start;
                     do {
-                        if (FIELD(*units, s32, 0x74) == index) {
+                        if ((*units)->location == index) {
                             /* Preserve the retail counter/cursor allocation. */
                             do {
                                 *scan++ = unit_index;

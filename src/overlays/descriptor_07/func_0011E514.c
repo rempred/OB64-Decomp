@@ -2,9 +2,10 @@
 #include "game/unit_record_lookup.h"
 #include "game/stage_map_dialog_calls.h"
 #include "game/dialog134.h"
+#include "game/map_unit.h"
 
 extern s32 D_801F0E00, D_801F0E04, D_801F0CA4, D_801F0DE0, D_80186FF0;
-extern void *g_map_unit_ptrs[], *D_8018F500, *D_8018F504, *D_8018F508;
+extern void *D_8018F500, *D_8018F504, *D_8018F508;
 extern u8 D_800E9C16, D_801F0E10, D_801F365D;
 extern char D_801EE460[];
 extern s16 D_801F36D0;
@@ -14,7 +15,8 @@ extern void func_80214F80(void);
 
 s32 func_0011E514(void)
 {
-    void *unit, *first, *second, *third;
+    MapUnit *unit;
+    void *first, *second, *third;
     u8 *state = &D_801F0E10;
     s32 result;
     stage_prepare_battle_clash(D_801F0E00, D_801F0E04);

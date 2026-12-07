@@ -1,9 +1,7 @@
+#include "game/army_records.h"
 #include "game/character_record.h"
 #include "game/member_sprite_count.h"
 
-typedef struct { u8 number, flags, pad[9]; } Legion;
-typedef struct { u8 number, flags, pad[23]; } Squad;
-extern u8 g_legion_records[], g_squad_records[];
 extern u16 g_player_soldier_hp_table[];
 extern u8 D_80191010[];
 void inventory_recount_equipped(void);
@@ -28,10 +26,10 @@ void func_0007e2e4(void)
     CharacterRecord *base;
     s32 slot;
     u16 *hp;
-    Legion *legion;
-    Squad *squad;
-    for (i = 0, legion = (Legion *)g_legion_records; i < 10; i++, legion++) ((volatile Legion *)legion)->flags &= 1;
-    for (i = 0, squad = (Squad *)g_squad_records; i < 30; i++, squad++) ((volatile Squad *)squad)->flags &= 3;
+    LegionRecord *legion;
+    SquadRecord *squad;
+    for (i = 0, legion = g_legion_records; i < 10; i++, legion++) ((volatile LegionRecord *)legion)->flags &= 1;
+    for (i = 0, squad = g_squad_records; i < 30; i++, squad++) ((volatile SquadRecord *)squad)->flags &= 3;
     total = 0;
     i = 1;
     count = 0;

@@ -1,3 +1,4 @@
+#include "game/battle_clash.h"
 #include "game/ovl09_draw.h"
 #include "game/scenario_1a9290.h"
 #include "game/stage_map_selection.h"
@@ -11,12 +12,6 @@
 
 #include "game/sound_channel.h"
 
-typedef signed char s8;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
 typedef signed long long s64;
 typedef unsigned long long u64;
 typedef float f32;
@@ -148,7 +143,6 @@ extern u8 D_80219550;
 extern s32 D_801F0DE0;
 extern s8 D_801F3680;
 extern u16 D_801F36D0;
-extern u8 g_battle_side0_source;
 extern u8 D_801F1038;
 extern s32 g_map_unit_active_count;
 extern s32 D_801F0DE8;
@@ -238,7 +232,7 @@ extern u8 s102_b_icache_start[], s102_b_icache_end[], s102_b_dcache_start[], s10
 extern u8 s102_c_icache_start[], s102_c_icache_end[], s102_c_dcache_start[], s102_c_dcache_end[], s102_c_rom_start[], s102_c_rom_end[], s102_c_dma_destination[], s102_c_bss_start[], s102_c_bss_end[];
 
 s32 func_00102FA0(void) {
-    u8 *selected_slot;
+    BattleSideSource *selected_slot;
     u8 *record_index;
     f32 *vector_view;
     u8 *refresh_state;
@@ -359,7 +353,7 @@ s32 func_00102FA0(void) {
         D_801F3680 = -1;
         func_801DC910();
         selected_slot = &g_battle_side0_source;
-        func_8019FAD8(0, (D_801F36D0 + func_801DCF90(g_map_unit_ptrs[(*selected_slot)])) & 0xFFFF, 0xA0, 0x78, 0xA0, 0x32, (s32) D_80193BD1[D_801971F2[(*(u8 *)((s8 *)(g_map_unit_ptrs[(*selected_slot)]) + (4)))][0]][0], 0, 0);
+        func_8019FAD8(0, (D_801F36D0 + func_801DCF90(g_map_unit_ptrs[selected_slot->squad_index])) & 0xFFFF, 0xA0, 0x78, 0xA0, 0x32, (s32) D_80193BD1[D_801971F2[(*(u8 *)((s8 *)(g_map_unit_ptrs[selected_slot->squad_index]) + (4)))][0]][0], 0, 0);
     }
     if (D_801F1038 != 0) {
         func_80186190(0x11, 0);

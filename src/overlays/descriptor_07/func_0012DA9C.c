@@ -1,8 +1,6 @@
 #include "game/unit_record_lookup.h"
+#include "game/army_records.h"
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef signed int s32;
 typedef struct {
     u8 unk00[0x11];
     u8 cls;
@@ -25,20 +23,9 @@ typedef struct {
     u8 status;
 } Character;
 typedef struct {
-    u8 unk0;
-    u8 flags;
-    u8 members[5];
-    u8 pos[5];
-    u8 harmony;
-    u8 items[10];
-    u8 strategy;
-    u8 legion;
-} SquadRec;
-typedef struct {
     Character c;
     u8 unk34[4];
 } PlayerChar;
-extern SquadRec g_squad_records[];
 extern PlayerChar D_80193BC0_copy[];
 extern Character D_80195560_copy[];
 /* Check status bit 2 on the source's first persistent character. */

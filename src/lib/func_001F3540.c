@@ -1,7 +1,7 @@
+#include "game/battle_clash.h"
 #include "game/cutscene_panels.h"
 
 extern void *g_battle_scene_context;
-extern u8 g_player_soldier_pool[];
 extern u16 D_80193BD8[];
 extern u8 D_80193BF3[];
 
@@ -32,7 +32,7 @@ void func_001F3540(void)
     if (g_battle_scene_context != 0) {
         if ((func_0020BF7C() != 0) || (func_0020BF8C() != 0)) {
             snapshot = *(u8 **)((u8 *)g_battle_scene_context + 0x607C);
-            func_80080998(g_player_soldier_pool, snapshot, 0x16C);
+            func_80080998(&g_player_soldier_pool, snapshot, 0x16C);
 
             index = 0;
             halfword_cursor = (u16 *)snapshot;

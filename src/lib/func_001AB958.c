@@ -4,6 +4,7 @@
 #include "game/scenario_item_views.h"
 #include "game/indexed_record_lookup.h"
 #include "game/rect_0015f964.h"
+#include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
 
 extern s16 D_8021E3A6;
@@ -11,7 +12,6 @@ extern u32 D_8021E194;
 extern s32 D_80214F4C;
 extern u8 D_8021E3BC, D_8021E3BD, D_8021E3C3, D_8018F481;
 extern u8 D_8021E3C0[], D_801969BA[][11];
-extern u32 *g_map_unit_ptrs[];
 extern u8 D_80213648[], D_80210AA8[], D_80210A20[], D_80210258[], D_80211530[];
 extern u8 D_80211558[], D_80211578[], D_802115A0[], D_80211BC8[], D_80212318[], D_80211DD0[];
 extern u8 *D_8021E3CC, *D_8021E3D0;
@@ -72,7 +72,7 @@ void func_001AB958(Panel *panel, s32 page)
                 x = panel->field2C;
                 if ((s16)D_8021E3A0.field08 == row) x += 4;
                 if (row <= D_8021E3A0.field06) {
-                    u32 *unit;
+                    MapUnit *unit;
                     s32 record;
                     u16 item;
                     u8 entry;
@@ -86,7 +86,7 @@ void func_001AB958(Panel *panel, s32 page)
                     record = func_0012E968(unit);
                     if (!D_8021E3C3) entry = D_801971F2[content->key].items[row];
                     else entry = D_8021E3C0[row];
-                    if (((u8)entry == 8 && (!content->key || ((*unit & 0x40) && !D_801969BA[record][0]))) ||
+                    if (((u8)entry == 8 && (!content->key || ((unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) && !D_801969BA[record][0]))) ||
                         (u8)entry >= 24 ||
                         ((u8)entry == 22 && ((stage = D_8018F481, stage_id = (u8)stage),
                             (STAGE_PAIR(stage_id, 39, 47) || STAGE_PAIR(stage_id, 48, 51) ||

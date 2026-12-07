@@ -1,7 +1,5 @@
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef signed int s32;
-extern u8 *g_army_org_workspace;
+#include "game/army_org.h"
+
 void func_000c9708(s32 n, u8 *src) {
     s32 i;
     for (i = 0; i < n; i++) {

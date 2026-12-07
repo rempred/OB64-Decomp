@@ -1,13 +1,9 @@
+#include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed int s32;
 typedef float f32;
 typedef struct RuntimeUnit RuntimeUnit;
 
 #define UNIT_FIELD(type, offset) (*(type *)((u8 *)unit + (offset)))
-#define OTHER_FIELD(type, offset) (*(type *)((u8 *)other + (offset)))
 
 extern u8 D_801F0E1A[][10];
 extern u8 D_801F0E1B[][10];
@@ -15,7 +11,6 @@ extern u8 D_801F0E1C[][10];
 extern u8 D_801F0E1D[][10];
 extern u8 D_801F0E1E[][10];
 extern u8 D_801F0E1F[][10];
-extern RuntimeUnit *g_map_unit_ptrs[];
 extern u8 D_801971F2[][25];
 extern u16 D_80195578[][26];
 extern u16 D_80195576[][26];
@@ -34,7 +29,7 @@ s32 func_00123458(s32 row, RuntimeUnit *unit)
     s32 kind;
     /* Both coordinate producers feed the same integer cast/comparison tail. */
     s32 cell_10, cell_08;
-    RuntimeUnit *other;
+    MapUnit *other;
 
     row--;
     kind = D_801F0E1A[row][0];
@@ -110,9 +105,9 @@ next_member:
         f32 span_08;
         other = g_map_unit_ptrs[D_801F0E1F[row][0]];
         span_08 = D_801F0DA0 - D_801F0D98;
-        scaled_10 = ((OTHER_FIELD(f32, 0x10) - D_801F0D9C) * 256.0f) /
+        scaled_10 = ((other->pos[2] - D_801F0D9C) * 256.0f) /
                     (D_801F0DA4 - D_801F0D9C);
-        scaled_08 = ((OTHER_FIELD(f32, 0x08) - D_801F0D98) * 256.0f) / span_08;
+        scaled_08 = ((other->pos[0] - D_801F0D98) * 256.0f) / span_08;
         lower_10 = D_801F0E1C[row][0];
         upper_08 = D_801F0E1D[row][0];
         {

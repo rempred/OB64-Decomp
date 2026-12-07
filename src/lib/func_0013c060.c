@@ -1,9 +1,6 @@
 #include "game/stage_map_camera.h"
 #include "common/syncprintf.h"
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef int s32;
+#include "game/map_unit.h"
 typedef float f32;
 #define FIELD(p, type, offset) (*(type *)((u8 *)(p) + (offset)))
 
@@ -16,7 +13,6 @@ extern s32 D_801F0E04;
 extern void *D_8018F58C;
 extern s32 D_801F0DE0, D_801F0DFC, D_801F3610;
 extern u8 D_801F365D, D_801976BA, D_801968BD;
-extern u8 *g_map_unit_ptrs[];
 extern u8 g_scenario_resource_containers[];
 extern u8 D_801ED740[], D_801ED760[], D_801ED77E[], D_801F0AA0[];
 extern s32 func_0016C454(void);
@@ -60,7 +56,7 @@ void func_0013C060(void)
     s32 enabled;
     u32 threshold;
     u32 interval;
-    u8 *unit;
+    MapUnit *unit;
     u8 *lookup;
     u8 *lookup_table;
     u8 *value_table;
@@ -74,7 +70,7 @@ void func_0013C060(void)
         return;
     }
     if (func_0016C454() && D_8018F481 == 0x3F && D_802305CD) {
-        u8 *early_unit;
+        MapUnit *early_unit;
         s32 early_value, early_index;
         void *early_parameter;
         register s32 early_code;
@@ -153,11 +149,11 @@ void func_0013C060(void)
             func_00023940((const char *)D_801F0AA0);
         }
         unit = g_map_unit_ptrs[selected];
-        if ((FIELD(unit, u32, 0) & 0x60011) == 0x40011 &&
-            FIELD(unit, s32, 0x78) == 0 && !func_801D935C(unit) &&
+        if ((unit->flags & 0x60011) == 0x40011 &&
+            unit->word_78 == 0 && !func_801D935C(unit) &&
             func_801D92D0(unit)) {
             lookup = *(u8 **)(lookup_table + *selector * 4);
-            weight = D_801ED740[lookup[FIELD(unit, s32, 0x14)]];
+            weight = D_801ED740[lookup[unit->map_cell]];
             if (func_001314D0(unit, 0xF2)) {
                 weight *= 2;
             }
@@ -173,7 +169,7 @@ void func_0013C060(void)
                 do {
                     row = D_801E7E18[D_8018F481 * 12] - 3;
                     random = (s32)func_00022e60();
-                    offset = FIELD(unit, s32, 0x14);
+                    offset = unit->map_cell;
                     offset = lookup[offset];
                     kind = D_801ED760[offset];
                     offset = (u32)random >> 31;

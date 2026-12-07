@@ -1,13 +1,6 @@
 #include "common/types.h"
+#include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
-
-typedef struct {
-    u32 flags;
-    u8 index, padding[0x17];
-    float direction;
-} Unit;
-
-extern Unit *g_map_unit_ptrs[];
 extern s32 D_801F3658, D_801F1074, D_801F0DE0;
 extern s8 D_801F1039[], D_801F365C;
 extern u8 D_801969BA[][11], D_801969C1[][11];
@@ -24,7 +17,7 @@ extern void func_80093380(void *, s32);
 
 void func_0010CAB4(void)
 {
-    Unit *unit = g_map_unit_ptrs[D_801F3658];
+    MapUnit *unit = g_map_unit_ptrs[D_801F3658];
     s32 i;
     unit->flags &= ~0x400000;
     if (unit->flags & 0x40) {
@@ -41,7 +34,7 @@ void func_0010CAB4(void)
         }
     }
     for (i = 0; i < 8; i++)
-        if (D_801F1039[i] == unit->index)
+        if (D_801F1039[i] == unit->squad_index)
             break;
     if (i != 8) {
         D_801F0DE0 = 9;
@@ -62,5 +55,5 @@ void func_0010CAB4(void)
     do {
         D_801F0DE0 = 5;
     } while (0);
-    D_801F365C = (s8)(s32)(unit->direction * 8.0f + 0.5f) % 8;
+    D_801F365C = (s8)(s32)(unit->target_angle * 8.0f + 0.5f) % 8;
 }

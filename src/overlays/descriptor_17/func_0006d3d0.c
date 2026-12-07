@@ -1,3 +1,5 @@
+#include "game/army_records.h"
+#include "game/battle_clash.h"
 #include "game/ovl_17_records.h"
 #include "game/character_record.h"
 
@@ -7,8 +9,7 @@ extern const ByteRows D_8019C880;
 extern const PackedRows D_8019C894;
 extern u8 D_801939D0, D_801939D1;
 extern u8 D_80196A58[], D_80196AA7[], g_item_inventory[];
-extern u8 g_squad_records[], g_legion_records[], g_player_soldier_pool[], g_equipment_inventory[];
-extern u8 g_army_legion_order[], g_army_squad_order[], g_character_roster_order[];
+extern u8 g_equipment_inventory[], g_character_roster_order[];
 void bzero(void *destination, unsigned int size);
 
 void func_0006d3d0(void)
@@ -41,7 +42,7 @@ void func_0006d3d0(void)
     bzero(g_player_character_records, 0x15e0);
     bzero(g_squad_records, 0x4e2);
     bzero(g_legion_records, 0x6e);
-    bzero(g_player_soldier_pool, 0x16c);
+    bzero(&g_player_soldier_pool, 0x16c);
     bzero(g_equipment_inventory, 0x458);
     bzero(g_item_inventory, 0xa0);
     bzero(g_army_legion_order, 10);

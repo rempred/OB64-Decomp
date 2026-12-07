@@ -1,6 +1,5 @@
-typedef unsigned char u8;
-typedef signed int s32;
-extern u8 *g_army_org_workspace;
+#include "game/army_org.h"
+
 void D_801D8A60(s32 a);
 void func_000b6a90(s32 dir) {
     if (g_army_org_workspace[0x1DFF] >= 2) {

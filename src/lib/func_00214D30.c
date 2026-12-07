@@ -1,8 +1,9 @@
+#include "game/army_records.h"
+#include "game/battle_clash.h"
 #include "game/character_record.h"
 #include "game/battle_roster_record.h"
 #include "game/battle_record_flag.h"
 
-extern u8 g_battle_side0_source, g_battle_side1_source, g_squad_records[][25];
 extern float D_801976E0, D_801976EC;
 extern u8 *g_battle_scene_context, *g_battle_command_stream;
 void *battle_roster_lookup_actor(unsigned index);
@@ -36,8 +37,8 @@ void func_00214D30(void)
     int slot, index;
     CharacterRecord *character = 0;
     for (slot = 0; slot < 5; slot++) {
-        unsigned group = g_battle_side0_source;
-        u8 *squad = g_squad_records[group];
+        unsigned group = g_battle_side0_source.squad_index;
+        u8 *squad = (u8 *)&g_squad_records[group];
         u8 *member = squad + slot;
         int position;
         if (!member[2])
@@ -67,8 +68,8 @@ void func_00214D30(void)
     }
 
     for (slot = 0; slot < 5; slot++) {
-        unsigned group = g_battle_side1_source;
-        u8 *squad = g_squad_records[group];
+        unsigned group = g_battle_side1_source.squad_index;
+        u8 *squad = (u8 *)&g_squad_records[group];
         u8 *member = squad + slot;
         int position;
         if (!member[2])

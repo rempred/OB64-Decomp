@@ -1,6 +1,5 @@
-#include "common/types.h"
+#include "game/army_org.h"
 
-extern u8 *g_army_org_workspace;
 extern u16 D_800E8100, D_800E8700;
 void func_000bc684(void);
 void func_000bf5dc(void);

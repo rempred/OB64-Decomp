@@ -6,6 +6,7 @@
 #include "game/sound_channel.h"
 #include "game/cold_boot_loader_options.h"
 #include "game/army_records.h"
+#include "game/battle_clash.h"
 
 extern int __builtin_abs(int);
 
@@ -84,9 +85,6 @@ extern u8 D_80193671[];
 extern s32 D_801939DC[];
 extern u32 D_80196A6C[];
 extern s8 D_80196AA5;
-extern u8 g_battle_clash_descriptor[];
-extern u8 g_battle_side0_source;
-extern s8 g_battle_side1_source;
 extern const SpriteCommand D_8019A544[];
 extern const SpriteCommand D_8019A554[];
 
@@ -1198,7 +1196,7 @@ s32 func_00079e7c(void)
                           0x1D8)) != 0) {
                 goto rememberSquadPrice;
             }
-            g_battle_clash_descriptor[0] |= 0x80;
+            g_battle_clash_descriptor.flags |= 0x80;
         rememberSquadPrice:
             D_801939DC[0] = D_80197AF8->squads[D_80197AF8->field31A].value;
             D_80197AF8->radiusScale = 0;
@@ -1271,9 +1269,9 @@ s32 func_00079e7c(void)
             s32 squadOffset, value, member;
             itemSlot = D_80196AA6;
             offeredSquad = D_80197AF8->squads[offerIndex].squad;
-            g_battle_clash_descriptor[0] = 8;
-            g_battle_side1_source = 0;
-            g_battle_side0_source = offeredSquad;
+            g_battle_clash_descriptor.flags = 8;
+            g_battle_side1_source.squad_index = 0;
+            g_battle_side0_source.squad_index = offeredSquad;
             squadOffset = (u8)offeredSquad * 25;
             offerRegion = (D_80196A9A[0] & 63) - 1;
             value = D_801A7AE0[offerRegion][itemSlot].value;
@@ -1301,7 +1299,7 @@ s32 func_00079e7c(void)
             }
             itemSlot = 5;
             itemIndex = offeredItem - 1;
-            g_battle_clash_descriptor[0] |= 0x80;
+            g_battle_clash_descriptor.flags |= 0x80;
         applyOffer:
             D_80193670 = (u8)(itemIndex >> 8);
             D_80196A6C[0] -= D_80197AF8->squads[D_80197AF8->field31A].value;

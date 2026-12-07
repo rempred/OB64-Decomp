@@ -1,13 +1,8 @@
 #include "common/bcopy.h"
+#include "game/battle_clash.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
 
-typedef signed char s8;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
 typedef signed long long s64;
 typedef unsigned long long u64;
 typedef float f32;
@@ -27,7 +22,6 @@ void *func_80070F30(u32 requested);
 void *func_800712C4(void *pointer);
 
 extern u16 D_800E8100;
-extern u8 g_battle_side0_source;
 extern u8 *g_battle_scene_context;
 extern u8 *g_battle_command_stream;
 extern u8 D_801CEAAB;
@@ -165,7 +159,7 @@ block_23:
         if (D_800E8100 & 0x8010) {
             var_a0_222 = temp_v1_211 + (*(u8 *)((s8 *)(temp_v1_211) + (0x6072)));
             temp_v0_223 = (*(u8 *)((s8 *)(var_a0_222) + (0x606E)));
-            if (((temp_v0_223 != 2) & (temp_v0_223 != 9)) && (g_battle_side0_source < 0x1EU)) {
+            if (((temp_v0_223 != 2) & (temp_v0_223 != 9)) && (g_battle_side0_source.squad_index < 0x1EU)) {
                 (*(u8 *)((s8 *)(var_a0_222) + (0x606E))) = 1U;
                 g_battle_scene_context[0x608B] = 0;
                 goto block_31;

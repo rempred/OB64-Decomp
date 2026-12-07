@@ -1,10 +1,5 @@
+#include "game/army_org.h"
 #include "game/combat_draw_commands.h"
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
-extern u8 *g_army_org_workspace;
 void D_80179034(void *, int, int);
 extern u8 D_801EE868[];
 void func_00087dec(void *pal, void *img, u16 w, u16 h);

@@ -1,9 +1,10 @@
 #include "game/scenario_loader_1a4c10.h"
 #include "common/types.h"
+#include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
 #include "game/boot_command_stream.h"
 
-extern void *g_map_unit_ptrs[], *D_80219678[2], *D_8021967C, *D_80219680, *D_80219614;
+extern void *D_80219678[2], *D_8021967C, *D_80219680, *D_80219614;
 extern s32 D_801F3658, D_8021964C, D_80219684, D_80219630, D_80219664, D_80219660, D_80219644;
 extern s32 D_8021966C, D_801F0B94, D_801ED5B0, D_801F0B98, D_801F3618;
 extern u8 D_801969BA[][11], D_80219670[5], D_8021965D, D_8021965C, D_80219648, D_80219668, D_80219618,

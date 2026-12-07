@@ -1,7 +1,6 @@
-typedef unsigned char u8;
-typedef signed int s32;
+#include "game/army_org.h"
+
 typedef float f32;
-extern u8 *g_army_org_workspace;
 void guMtxL2F(f32 mf[4][4], void *m);
 void func_000a723c(void *m, s32 *x, s32 *y) {
     f32 mf[4][4];

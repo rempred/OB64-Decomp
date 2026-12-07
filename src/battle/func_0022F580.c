@@ -1,3 +1,5 @@
+#include "game/army_records.h"
+#include "game/battle_clash.h"
 #include "game/loader_scene.h"
 #include "common/bcopy.h"
 #include "game/battle_roster_record.h"
@@ -11,11 +13,6 @@
 #include "game/combat_evaluator.h"
 #include "game/battle_position_lookup.h"
 
-
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef signed short s16;
-typedef unsigned int u32;
 
 typedef struct ResolutionObject {
     u8 *first_primary_child;
@@ -63,7 +60,6 @@ typedef struct StateBlock { int words[4]; } StateBlock;
 
 typedef struct ResolutionRecord { u8 bytes[5]; } ResolutionRecord;
 typedef struct InputRecord { u8 bytes[16]; } InputRecord;
-typedef struct InitialRecord { u8 bytes[25]; } InitialRecord;
 
 /* This overlay retains the observed adjacent work/list storage. The evaluator
    clears six words but its terminated output has no established universal bound.
@@ -108,9 +104,6 @@ typedef struct ResolutionScratch {
 
 extern ResolutionContext *g_battle_command_stream;
 extern InputRecord g_battle_action_table[];
-extern const InitialRecord g_squad_records[];
-extern u8 g_battle_side0_source;
-extern u8 g_battle_side1_source;
 extern const ResolutionPointers D_801F6C74;
 extern void func_00023780(void *, u32);
 extern unsigned int func_00022e60(void);
@@ -149,7 +142,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
     ResolutionObject *object;
     ResolutionObject *resolved_actor;
     ResolutionDescriptor *repeatedDescriptor;
-    const InitialRecord *initial;
+    const SquadRecord *initial;
     ResolutionRecord *recordPointer;
     int rawResultWord;
     int objectTime;
@@ -214,15 +207,15 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
     suppress = 0;
     maximum = 0;
     if (battle_actor_is_side_zero((ResolutionObject *)input->actors[0]) != 0)
-        initial = &g_squad_records[g_battle_side0_source];
+        initial = &g_squad_records[g_battle_side0_source.squad_index];
     else
-        initial = &g_squad_records[g_battle_side1_source];
+        initial = &g_squad_records[g_battle_side1_source.squad_index];
     identifier = (int)func_00022e60();
     /* The real quotient and later guard share one work word. This keeps
      * KMC's guard promotion in the retail register without an extra move. */
     quotientWork = identifier / 100;
     identifier -= quotientWork * 100;
-    if (initial->bytes[12] < identifier)
+    if (initial->field_0C < identifier)
         return 0;
 
     survivors = 0;

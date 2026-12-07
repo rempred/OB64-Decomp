@@ -1,8 +1,5 @@
+#include "game/army_org.h"
 #include "game/combat_draw_commands.h"
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-extern u8 *g_army_org_workspace;
 void func_00087b30(void *pal, void *img, u16 w, u16 h, u16 mode);
 void func_00088174(void) {
     CombatDrawCommand *g = D_800E9BA0;

@@ -1,6 +1,6 @@
 #include "game/ovl09_draw.h"
 #include "game/display_list_cursor.h"
-#include "game/character_display_records.h"
+#include "game/map_unit.h"
 #include "game/character_display_members.h"
 #include "game/character_record.h"
 #include "game/army_records.h"

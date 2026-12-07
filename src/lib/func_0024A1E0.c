@@ -1,3 +1,4 @@
+#include "game/army_records.h"
 #include "game/loader_2447a0_entries.h"
 #include "game/character_record.h"
 
@@ -7,7 +8,6 @@ typedef struct {
 } Loader244Request;
 
 extern Loader244Request D_8018F320;
-extern u8 g_squad_records[][25];
 extern u16 D_800C4C26, D_8018F1A2;
 extern void memcpy_aligned(void *destination, const void *source, s32 size);
 extern s32 func_00249A14(s32 index, s32 option, u8 apply);
@@ -23,7 +23,7 @@ static inline s32 count_squads(void)
     s32 index, count;
     count = 0;
     for (index = 0; index < 30; index++) {
-        count += (g_squad_records[index][1] & 0x81) == 1;
+        count += (g_squad_records[index].flags & 0x81) == 1;
     }
     return count;
 }

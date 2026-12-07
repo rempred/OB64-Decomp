@@ -1,8 +1,8 @@
+#include "game/army_org.h"
 #include "game/ovl00_image.h"
 #include "game/scenario_item_views.h"
 #include "game/menu_cursor_stack.h"
 
-extern u8 *g_army_org_workspace;
 extern u16 D_800E8100;
 extern u8 D_801939D4, D_801939D5;
 extern u8 D_8019A384[], D_8019A3DC[], D_8019A41C[];
@@ -35,6 +35,7 @@ extern void func_000bc7e4(s32,s32),func_000bc828(s32,s32);
 #define SH(p,o) (*(s16 *)((p)+(o)))
 #define W(p,o) (*(s32 *)((p)+(o)))
 #define PTR(p,o) (*(void **)((p)+(o)))
+
 void func_000c9850(void)
 {
     u8 *state = g_army_org_workspace;
@@ -72,12 +73,12 @@ void func_000c9850(void)
         selection[0]=B((u32)base3 + (u32)B(base3,0x9D),0x1DF6);
         selection[1]=B((u32)base3 + (u32)B(base3,0x9D),0x1DEE);
         value=func_000bc464((u16)(B((u32)base3 + (u32)B(base3,0x9D),0x1E00)-1));
-        B(g_army_org_workspace,0x1DED)=value;
+        ARMY_ORG_WORKSPACE->field_1DED=value;
         base4=g_army_org_workspace;
-        func_000b4b08(g_item_inventory[H(base4,0x1BEE + selection[0]*2)].field00|0x140000);
+        func_000b4b08(g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)base4)->list_entries[selection[0]]].field00|0x140000);
         B(g_army_org_workspace,0x9C)=1;
         base5=g_army_org_workspace;
-        selection[3]=B(base5,0x1DED)-1;
+        selection[3]=((ArmyOrgWorkspace *)base5)->field_1DED-1;
         B(base5,0x1E2C)=1;
         B(g_army_org_workspace,0x9A)=1;
         { u8 *next = g_army_org_workspace; H(next,0x122)++; break; }
@@ -90,11 +91,11 @@ void func_000c9850(void)
         s32 entry;
         selection_state=g_army_org_workspace;
         selection=(s16 *)(selection_state+0x1BDA);
-        old_entry=B(selection_state,0x1BEF + selection[0]*2);
+        old_entry=((ArmyOrgWorkspace *)(selection_state + selection[0]*2))->list_entries[0].value;
         action=func_000c8d28(selection);
         switch (action) {
         case 1: {
-            entry=H(g_army_org_workspace,0x1BEE + SH(selection_state,0x1BDA)*2);
+            entry=*(u16 *)&ARMY_ORG_WORKSPACE->list_entries[SH(selection_state,0x1BDA)];
             if(!(func_00045460(g_item_inventory[entry].field00)&1)) func_000b4a70(0x40018);
             else if(g_item_inventory[entry].field03==g_item_inventory[entry].field02) func_000b4a70(0x40017);
             else {
@@ -151,7 +152,7 @@ void func_000c9850(void)
         default: func_000c8f04(selection); break;
         }
         base=g_army_org_workspace;
-        entry=H(base,0x1BEE + selection[0]*2);
+        entry=*(u16 *)&((ArmyOrgWorkspace *)base)->list_entries[selection[0]];
         if(entry!=old_entry) func_000b4b08(g_item_inventory[entry].field00|0x140000);
         break;
     }
@@ -178,7 +179,7 @@ void func_000c9850(void)
             if(B(confirm_base,0x14D)==1) {
                 s32 confirmed_character=SH(confirm_base,0x18A);
                 if(confirmed_character==255) { func_000c54c0(7); break; }
-                { u8 *character_flags=confirm_base+0x1872; buttons=character_flags[confirmed_character*2]; }
+                buttons=((ArmyOrgWorkspace *)confirm_base)->members[confirmed_character].flags;
                 if(buttons&0x10) { func_000b4a70(0x4001F); break; }
                 if(buttons&0x80) { func_000b4a70(0x4001E); break; }
                 func_000c54c0(6);
@@ -190,7 +191,7 @@ void func_000c9850(void)
             } else {
                 entry=H(confirm_base,0x18C);
                 if(entry&0x80) { func_000c54c0(7); break; }
-                { u8 *group_flags=confirm_base+0x117D; if(group_flags[entry*0x36]&0x10) { func_000b4a70(0x4001F); break; } }
+                if(((ArmyOrgWorkspace *)confirm_base)->squads[entry].flags&0x10) { func_000b4a70(0x4001F); break; }
                 func_000c54c0(6);
                 B(g_army_org_workspace,0x9C)=1;
                 { u8 *next = g_army_org_workspace; H(next,0x122)+=2; }
@@ -227,10 +228,10 @@ void func_000c9850(void)
             B(g_army_org_workspace,0x10A9)=0;
             phase1=g_army_org_workspace;
             H(phase1,0x10C4)=0;
-            g_item_inventory[H(phase1,0x1BEE + selection[0]*2)].field03--;
+            g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)phase1)->list_entries[selection[0]]].field03--;
             func_000bc7e4(128,2);
             phase2=g_army_org_workspace;
-            item=g_item_inventory[H(phase2,0x1BEE + selection[0]*2)].field00;
+            item=g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)phase2)->list_entries[selection[0]]].field00;
             result=func_00041098(0,0,item,B(phase2,0x18B));
             phase3=g_army_org_workspace;
             W(phase3,0x24FC)=result;
@@ -243,7 +244,7 @@ void func_000c9850(void)
             PTR(phase3,0x1E40)=other;
             B(state,0x1E4F)=128;
             phase4=g_army_org_workspace;
-            B(phase4,0x1E4C)=g_item_inventory[H(phase4,0x1BEE + selection[0]*2)].field00;
+            B(phase4,0x1E4C)=g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)phase4)->list_entries[selection[0]]].field00;
             if(item<6) func_000c54c0(19); else if(item>=8) func_000c54c0(21); else func_000c54c0(20);
             phase5=g_army_org_workspace;
             B(phase5,0xA0)|=128;
@@ -267,7 +268,7 @@ void func_000c9850(void)
         u8 *initial, *members, *effect, *flags, *duration;
         func_000c54c0(19);
         initial=g_army_org_workspace;
-        entry=H(initial,0x1BEE + selection[0]*2);
+        entry=*(u16 *)&((ArmyOrgWorkspace *)initial)->list_entries[selection[0]];
 
         item=g_item_inventory[entry].field00;
 
@@ -277,8 +278,8 @@ void func_000c9850(void)
         output=0;
         for(value=0;value<9;value++) {
             members=g_army_org_workspace;
-            { u8 *group_members=members+H(members,0x18C)*0x36;
-            if(B((u32)group_members+(u32)value,0x1180)!=255) {
+            { u8 *group_members=members+H(members,0x18C)*(s32)sizeof(ArmyOrgSquad);
+            if(((ArmyOrgWorkspace *)((u32)group_members+(u32)value))->squads[0].members[0]!=255) {
                 if(item==20 && output==0) {
                     s32 random=rand();
                     u8 *result_base=g_army_org_workspace;
@@ -319,7 +320,7 @@ void func_000c9850(void)
         
         timer=H(g_army_org_workspace,0x12E);
         if(timer==1) {
-            item=g_item_inventory[H(g_army_org_workspace,0x1BEE + selection[0]*2)].field00;
+            item=g_item_inventory[*(u16 *)&ARMY_ORG_WORKSPACE->list_entries[selection[0]]].field00;
             if(func_00045440(item)==timer) {
                 s32 value;
                 if(W(g_army_org_workspace,0x24FC)<0) value=W(g_army_org_workspace,0x24FC);
@@ -330,9 +331,9 @@ void func_000c9850(void)
                 
                 squad=g_army_org_workspace; value=W(squad,0x24FC);
                 if(value!=0) {
-                    squad+=H(squad,0x18C)*0x36;
-                    if(B(squad,0x119B)+value>100) B(squad,0x119B)=100;
-                    else B(squad,0x119B)+=value;
+                    squad+=H(squad,0x18C)*(s32)sizeof(ArmyOrgSquad);
+                    if(((ArmyOrgWorkspace *)squad)->squads[0].field_1F+value>100) ((ArmyOrgWorkspace *)squad)->squads[0].field_1F=100;
+                    else ((ArmyOrgWorkspace *)squad)->squads[0].field_1F+=value;
                     W(g_army_org_workspace,0x24FC)=0;
                 }
             } else {
@@ -342,15 +343,15 @@ void func_000c9850(void)
                 for(slot_index=0;slot_index<9;slot_index++) {
                     
                     u8 *member_state=g_army_org_workspace;
-                    u8 *member_group=member_state+H(member_state,0x18C)*0x36;
-                    if(B((u32)member_group+(u32)slot_index,0x1180)!=255) {
+                    u8 *member_group=member_state+H(member_state,0x18C)*(s32)sizeof(ArmyOrgSquad);
+                    if(((ArmyOrgWorkspace *)((u32)member_group+(u32)slot_index))->squads[0].members[0]!=255) {
                         s32 value;
                         if(W(g_army_org_workspace,0x24FC + output*4)<0) { value=W(g_army_org_workspace,0x24FC + output*4); goto apply_group_value; }
                         value=W(g_army_org_workspace,0x24FC + output*4);
                         { s32 positive=0; if(value>0) positive=value; value=positive; }
 apply_group_value:
                         
-                        { u8 *apply_state=g_army_org_workspace; apply_state+=H(apply_state,0x18C)*0x36; func_00041098(1,value,group_item,B((u32)apply_state+(u32)slot_index,0x1180)); }
+                        { u8 *apply_state=g_army_org_workspace; apply_state+=H(apply_state,0x18C)*(s32)sizeof(ArmyOrgSquad); func_00041098(1,value,group_item,((ArmyOrgWorkspace *)((u32)apply_state+(u32)slot_index))->squads[0].members[0]); }
                         output+=2;
                     }
                 }
@@ -387,13 +388,13 @@ apply_group_value:
         func_000b6ba8();
         B(g_army_org_workspace,0x99)=0;
         phase1=g_army_org_workspace;
-        record=&g_item_inventory[H(phase1,0x1BEE + selection[0]*2)];
+        record=&g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)phase1)->list_entries[selection[0]]];
         if(record->field03==0) {
             record->field00=0;
             { u8 *slots=phase1+0x1E00; value=func_000bc464((u16)(slots[B(phase1,0x9D)]-1)); }
-            B(g_army_org_workspace,0x1DED)=value;
+            ARMY_ORG_WORKSPACE->field_1DED=value;
             phase2=g_army_org_workspace;
-            remaining=B(phase2,0x1DED);
+            remaining=((ArmyOrgWorkspace *)phase2)->field_1DED;
 
             if(remaining==0) {
                 B((u32)phase2 + (u32)B(phase2,0x9D),0x1E00)=0;
@@ -405,9 +406,9 @@ apply_group_value:
                 selection[0]=B((u32)phase4 + (u32)B(phase4,0x9D),0x1DF6);
                 selection[1]=B((u32)phase4 + (u32)B(phase4,0x9D),0x1DEE);
                 value=func_000bc464((u16)(B((u32)phase4 + (u32)B(phase4,0x9D),0x1E00)-1));
-                B(g_army_org_workspace,0x1DED)=value;
+                ARMY_ORG_WORKSPACE->field_1DED=value;
                 phase5=g_army_org_workspace;
-                selection[3]=B(phase5,0x1DED)-1;
+                selection[3]=((ArmyOrgWorkspace *)phase5)->field_1DED-1;
                 B(phase5,0x1DFF)--;
                 H(g_army_org_workspace,0x122)=99;
             } else {
@@ -428,7 +429,7 @@ apply_group_value:
         } else H(phase1,0x122)=1;
         phase6=g_army_org_workspace;
         if(SH(phase6,0x122)==1) {
-            func_000b4b08(g_item_inventory[H(phase6,0x1BEE + selection[0]*2)].field00|0x140000);
+            func_000b4b08(g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)phase6)->list_entries[selection[0]]].field00|0x140000);
             func_000b9234(17);
         }
         phase7=g_army_org_workspace;

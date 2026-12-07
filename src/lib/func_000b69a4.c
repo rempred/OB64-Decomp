@@ -1,6 +1,6 @@
+#include "game/army_org.h"
 #include "game/menu_cursor_stack.h"
 
-extern u8 *g_army_org_workspace;
 u8 D_801D8B58(void);
 u8 D_801D8AE0(void);
 extern void (*D_801EF1E0[])(void);

@@ -1,4 +1,5 @@
 #include "game/army_records.h"
+#include "game/battle_clash.h"
 #include "game/battle_predicates.h"
 #include "game/battle_record_flag.h"
 #include "game/character_record.h"
@@ -44,8 +45,6 @@ enum {
 
 extern BattleSceneContext *g_battle_scene_context;
 extern BattleCommandStream *g_battle_command_stream;
-extern u8 g_battle_side0_source;
-extern u8 g_battle_side1_source;
 extern SoundChannel g_bgm_sound_channel;
 
 int func_00213B50(void);
@@ -162,17 +161,17 @@ void battle_set_result_phase(int state)
             g_battle_scene_context->result_code = BATTLE_RESULT_WIN;
         } else if (enemy_count != 0 && !own_count) {
             g_battle_scene_context->result_code = BATTLE_RESULT_LOSS;
-        } else if (g_squad_records[g_battle_side0_source].field_18 !=
-                       g_squad_records[g_battle_side1_source].field_18 &&
-                   g_squad_records[g_battle_side0_source].field_18 == SQUAD_STATE_SPECIAL_WIN) {
+        } else if (g_squad_records[g_battle_side0_source.squad_index].field_18 !=
+                       g_squad_records[g_battle_side1_source.squad_index].field_18 &&
+                   g_squad_records[g_battle_side0_source.squad_index].field_18 == SQUAD_STATE_SPECIAL_WIN) {
             g_battle_scene_context->result_code = BATTLE_RESULT_WIN;
-        } else if (g_squad_records[g_battle_side0_source].field_18 !=
-                       g_squad_records[g_battle_side1_source].field_18 &&
-                   g_squad_records[g_battle_side1_source].field_18 == SQUAD_STATE_SPECIAL_WIN) {
+        } else if (g_squad_records[g_battle_side0_source.squad_index].field_18 !=
+                       g_squad_records[g_battle_side1_source.squad_index].field_18 &&
+                   g_squad_records[g_battle_side1_source.squad_index].field_18 == SQUAD_STATE_SPECIAL_WIN) {
             g_battle_scene_context->result_code = BATTLE_RESULT_LOSS;
-        } else if (g_squad_records[g_battle_side0_source].field_18 ==
-                       g_squad_records[g_battle_side1_source].field_18 &&
-                   g_squad_records[g_battle_side0_source].field_18 == SQUAD_STATE_SPECIAL_WIN) {
+        } else if (g_squad_records[g_battle_side0_source.squad_index].field_18 ==
+                       g_squad_records[g_battle_side1_source.squad_index].field_18 &&
+                   g_squad_records[g_battle_side0_source.squad_index].field_18 == SQUAD_STATE_SPECIAL_WIN) {
             g_battle_scene_context->result_code = BATTLE_RESULT_DRAW;
         } else if (g_battle_scene_context->side0_score < g_battle_scene_context->side1_score) {
             g_battle_scene_context->result_code = BATTLE_RESULT_WIN;
@@ -201,17 +200,17 @@ void battle_set_result_phase(int state)
 
             legion = (LegionRecord *)battle_find_side_legion_desc(0);
             commander = battle_roster_find_first_side_zero_with_flag_9();
-            if (g_battle_side0_source < PLAYER_SQUAD_LIMIT) {
-                int unity = g_squad_records[g_battle_side0_source].field_0C + 5;
+            if (g_battle_side0_source.squad_index < PLAYER_SQUAD_LIMIT) {
+                int unity = g_squad_records[g_battle_side0_source.squad_index].field_0C + 5;
                 if (unity >= 100) {
                     unity = MAX_SQUAD_UNITY;
                 }
-                g_squad_records[g_battle_side0_source].field_0C = unity;
+                g_squad_records[g_battle_side0_source.squad_index].field_0C = unity;
             }
             if (!battle_actor_is_absent_or_has_flag_0(commander) &&
                 !battle_actor_has_flag_1(commander) &&
                 !func_0020BF7C() && !func_0020BF8C() && !func_0020BF6C() &&
-                (!legion || legion->squads[0] != g_battle_side0_source)) {
+                (!legion || legion->squads[0] != g_battle_side0_source.squad_index)) {
                 soldiers = 0;
                 for (index = 0; index < BATTLE_ROSTER_CAPACITY; index++) {
                     actor = battle_roster_lookup_actor(index);

@@ -1,4 +1,5 @@
 #include "game/army_records.h"
+#include "game/battle_clash.h"
 #include "game/battle_predicates.h"
 #include "game/battle_record_flag.h"
 #include "game/character_record.h"
@@ -45,7 +46,6 @@ enum {
 #define PLAYER_CHARACTER_TABLE_DIRECT ((CharacterRecord56 *)0x80193BC0U)
 #define PLAYER_SOLDIER_STATE_DIRECT ((u8 *)0x80191010U)
 
-extern u8 g_battle_side0_source;
 extern u8 g_player_soldier_hp_table[];
 extern u8 *g_battle_scene_context;
 
@@ -193,7 +193,7 @@ void battle_promote_soldier_to_character(void)
         *battle_scene_actor_slot(&((BattleSceneContext *)g_battle_scene_context)->promoted_soldier) = soldier;
         *battle_scene_actor_slot(&((BattleSceneContext *)g_battle_scene_context)->promoted_replacement) = replacement;
 
-        squad = &g_squad_records[g_battle_side0_source];
+        squad = &g_squad_records[g_battle_side0_source.squad_index];
         for (squad_slot = 0; squad_slot < SQUAD_MEMBER_COUNT; squad_slot++) {
             if (squad->members[squad_slot] == soldier->member_index) {
                 break;
