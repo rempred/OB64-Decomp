@@ -1,34 +1,41 @@
-typedef signed char s8;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
-typedef float f32;
-typedef struct BattleObj {
-    u8 unk00[0x18];
-    s32 unk18;
-    u8 unk1C[0x28];
-    s32 unk44;
-} BattleObj;
+#include "common/types.h"
 #include "game/battle_roster_types.h"
-typedef BattleRosterRecord BattleUnit;
-s32 battle_compute_dexterity_attack_power(BattleUnit *a, BattleUnit *b);
-unsigned char D_8016D2FC(int, int);
-s8 D_8016F6AC(u16 id);
-s8 D_8016F7EC(u16 id);
-f32 battle_compute_physical_attack_modifier(BattleUnit *a, BattleUnit *b);
-extern inline s8 ItemBonus6AC(u16 id) { return id != 0 ? D_8016F6AC(id) : 0; }
-extern inline s16 BattleUnitItemSum6AC(BattleUnit *u) { s16 s; if (u == ((void *)0)) { return 0; } s = ItemBonus6AC(u->equipment_slot_0); if (u->equipment_slot_1 != 0) { s += D_8016F6AC(u->equipment_slot_1); } if (u->equipment_slot_2 != 0) { s += D_8016F6AC(u->equipment_slot_2); } return u->equipment_slot_3 != 0 ? s + D_8016F6AC(u->equipment_slot_3) : s; }
-extern inline s8 ItemBonus7EC(u16 id) { return id != 0 ? D_8016F7EC(id) : 0; }
-extern inline s16 BattleUnitItemSum7EC(BattleUnit *u) { s16 s; if (u == ((void *)0)) { return 0; } s = ItemBonus7EC(u->equipment_slot_0); if (u->equipment_slot_1 != 0) { s += D_8016F7EC(u->equipment_slot_1); } if (u->equipment_slot_2 != 0) { s += D_8016F7EC(u->equipment_slot_2); } return u->equipment_slot_3 != 0 ? s + D_8016F7EC(u->equipment_slot_3) : s; }
-f32 battle_compute_physical_attack_modifier(BattleUnit *a, BattleUnit *b);
-s32 battle_compute_dexterity_attack_power(BattleUnit *a, BattleUnit *b) {
-    u8 base = D_8016D2FC((unsigned char)(a->primary_class_id.word),(unsigned char)(a->secondary_class_id.word));
-    f32 p;
-    p = (f32)(base + BattleUnitItemSum7EC(a)) / 6.0f;
-    p *= (f32)(a->dexterity + 50) / 50.0f;
-    p *= (f32)(a->vitality + BattleUnitItemSum6AC(a) + 100) / 100.0f;
-    p *= (battle_compute_physical_attack_modifier(a, b) + 100.0f) / 100.0f;
-    return p;
+
+extern u8 D_8016D2FC(int primary_class_id, int secondary_class_id);
+extern s8 equipment_get_vitality_bonus(u16 item_id);
+extern s8 equipment_get_dexterity_bonus(u16 item_id);
+extern float battle_compute_physical_attack_modifier(BattleRosterRecord *actor, BattleRosterRecord *target);
+
+static inline s8 item_bonus(u16 item_id, s8 (*get_bonus)(u16))
+{
+    return item_id != 0 ? get_bonus(item_id) : 0;
+}
+
+static inline s16 sum_equipment_bonus(BattleRosterRecord *actor, s8 (*get_bonus)(u16))
+{
+    s16 sum;
+
+    if (actor == (void *)0) {
+        return 0;
+    }
+    sum = item_bonus(actor->equipment_slot_0, get_bonus);
+    if (actor->equipment_slot_1 != 0) {
+        sum += get_bonus(actor->equipment_slot_1);
+    }
+    if (actor->equipment_slot_2 != 0) {
+        sum += get_bonus(actor->equipment_slot_2);
+    }
+    return actor->equipment_slot_3 != 0 ? sum + get_bonus(actor->equipment_slot_3) : sum;
+}
+
+int battle_compute_dexterity_attack_power(BattleRosterRecord *actor, BattleRosterRecord *target)
+{
+    u8 base = D_8016D2FC((u8)actor->primary_class_id.word, (u8)actor->secondary_class_id.word);
+    float power;
+
+    power = (float)(base + sum_equipment_bonus(actor, equipment_get_dexterity_bonus)) / 6.0f;
+    power *= (float)(actor->dexterity + 50) / 50.0f;
+    power *= (float)(actor->vitality + sum_equipment_bonus(actor, equipment_get_vitality_bonus) + 100) / 100.0f;
+    power *= (battle_compute_physical_attack_modifier(actor, target) + 100.0f) / 100.0f;
+    return power;
 }

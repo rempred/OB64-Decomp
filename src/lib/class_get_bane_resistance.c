@@ -1,25 +1,17 @@
-typedef unsigned char u8;
-
-typedef struct ClassEntry {
-    u8 unk_00[0x27];
-    u8 bane_resistance_27;
-    u8 unk_28[0x19];
-    u8 related_class_41;
-    u8 unk_42[0x06];
-} ClassEntry;
+#include "game/character_record.h"
 
 u8 class_get_bane_resistance(int primary_class_id, int secondary_class_id)
 {
-    ClassEntry *classes;
+    CharacterClassRecord *classes;
     int primary_class;
     int alternate_class;
 
-    classes = (ClassEntry *)0x80187C18;
+    classes = (CharacterClassRecord *)0x80187C14;
     primary_class = primary_class_id & 0xFF;
     alternate_class = secondary_class_id & 0xFF;
-    if (classes[primary_class].related_class_41 == alternate_class) {
-        return classes[primary_class].bane_resistance_27;
+    if (classes[primary_class].related_class_id == alternate_class) {
+        return classes[primary_class].bane_resistance;
     }
 
-    return classes[alternate_class].bane_resistance_27;
+    return classes[alternate_class].bane_resistance;
 }

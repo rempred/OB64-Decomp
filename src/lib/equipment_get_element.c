@@ -1,9 +1,15 @@
-int equipment_get_element(int arg0) {
-    unsigned char var_a0_11;
+#include "game/character_record.h"
+#include "game/equipment_data.h"
 
-    var_a0_11 = (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) << 5) + 0x80190000)) + (-0x3BEF)));
-    if ((var_a0_11 & 0xFF) == 0x10) {
-        var_a0_11 = *(unsigned char *)0x80193C12;
+#define PLAYER_CHARACTER_RECORDS ((CharacterRecord56 *)0x80193BC0U)
+
+s32 equipment_get_element(s32 equipment_id)
+{
+    u8 element;
+
+    element = EQUIPMENT_TABLE[(u16)equipment_id].element;
+    if (element == 0x10) {
+        element = PLAYER_CHARACTER_RECORDS[1].record.element;
     }
-    return var_a0_11;
+    return element;
 }

@@ -1,3 +1,6 @@
-signed char equipment_get_fire_resistance_bonus(int arg0) {
-    return (*(signed char *)((signed char *)((((arg0 & 0xFFFF) << 5) + 0x80190000)) + (-0x3BE1)));
+#include "game/equipment_data.h"
+
+s8 equipment_get_fire_resistance_bonus(s32 equipment_id)
+{
+    return EQUIPMENT_TABLE[(u16)equipment_id].fire_resist;
 }

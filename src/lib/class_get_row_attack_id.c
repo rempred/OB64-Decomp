@@ -1,58 +1,38 @@
 typedef unsigned char u8;
 
-typedef struct ClassEntry {
+typedef struct ClassRowAttackTable {
     u8 unk_00[0x0B];
-    u8 field_0B;
-    u8 unk_0C;
-    u8 field_0D;
-    u8 unk_0E;
-    u8 field_0F;
-    u8 unk_10[9];
-    u8 related_class_19;
+    u8 front_row_attack_id;
+    u8 front_row_attack_count;
+    u8 middle_row_attack_id;
+    u8 middle_row_attack_count;
+    u8 back_row_attack_id;
+    u8 back_row_attack_count;
+    u8 unk_11[8];
+    u8 related_class_id;
     u8 unk_1A[0x2E];
-} ClassEntry;
+} ClassRowAttackTable;
 
-int class_get_row_attack_id(int arg0, int arg1, int arg2)
+int class_get_row_attack_id(int primary_class_id, int secondary_class_id, int row_index)
 {
-    ClassEntry *classes;
-    int selected_class;
-    int alternate_class;
-    int value;
-    int result;
+    ClassRowAttackTable *classes = (ClassRowAttackTable *)0x80187C40;
+    int selected_class = primary_class_id;
+    int alternate_class = secondary_class_id & 0xFF;
+    int attack_id;
 
-    classes = (ClassEntry *)0x80187C40;
-    selected_class = arg0;
-    alternate_class = arg1 & 0xFF;
-    if (classes[selected_class & 0xFF].related_class_19 != alternate_class) {
-        selected_class = arg1;
+    if (classes[selected_class & 0xFF].related_class_id != alternate_class) {
+        selected_class = secondary_class_id;
     }
 
-    arg2 &= 0xFF;
-    if (arg2 == 0) {
-        value = classes[selected_class & 0xFF].field_0B;
-        if (value != 0xFF) {
-            result = value;
-            /* KMC folds this arm into the return and removes a retail jump
-             * without this canceling pair. The pair emits no arithmetic. */
-            result++;
-            result--;
-        } else {
-            result = classes[alternate_class].field_0B;
-        }
-    } else if (arg2 == 1) {
-        value = classes[selected_class & 0xFF].field_0D;
-        if (value != 0xFF) {
-            result = value;
-        } else {
-            result = classes[alternate_class].field_0D;
-        }
+    row_index &= 0xFF;
+    if (row_index == 0) {
+        attack_id = classes[selected_class & 0xFF].front_row_attack_id;
+        return (attack_id == 0xFF) ? classes[alternate_class].front_row_attack_id : attack_id;
+    } else if (row_index == 1) {
+        attack_id = classes[selected_class & 0xFF].middle_row_attack_id;
+        return (attack_id == 0xFF) ? classes[alternate_class].middle_row_attack_id : attack_id;
     } else {
-        value = classes[selected_class & 0xFF].field_0F;
-        if (value != 0xFF) {
-            result = value;
-        } else {
-            result = classes[alternate_class].field_0F;
-        }
+        attack_id = classes[selected_class & 0xFF].back_row_attack_id;
+        return (attack_id == 0xFF) ? classes[alternate_class].back_row_attack_id : attack_id;
     }
-    return result;
 }

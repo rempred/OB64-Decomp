@@ -49,7 +49,7 @@ u16 func_00152930(u8 record_pool, s32 member_index)
 
     value = class_coefficient / 20.0f * (mentality + 25.0f) / 25.0f
         * (intelligence + 100.0f) / 100.0f;
-    class_adjustment = g_class_records[record->secondary_class_id].field_25[0]
+    class_adjustment = g_class_records[record->secondary_class_id].physical_resistance
         + equipment_adjustment;
     return value * (class_adjustment + 50.0f) / 75.0f;
 }

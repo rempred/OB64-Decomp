@@ -1,4 +1,7 @@
+#include "game/equipment_data.h"
+
 /* Extract the equipped item's max HP and strength growth bonus. */
-unsigned int equipment_get_hp_growth_bonus(int equipment_id) {
-    return (unsigned char) (*(unsigned char *)((signed char *)((((equipment_id & 0xFFFF) << 5) + 0x80190000)) + (-0x3BDC))) >> 6;
+u32 equipment_get_hp_growth_bonus(s32 equipment_id)
+{
+    return EQUIPMENT_TABLE[(u16)equipment_id].growth[0] >> 6;
 }

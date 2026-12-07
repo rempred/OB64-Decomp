@@ -42,9 +42,11 @@ typedef struct CharacterRecord56 {
 
 /* Class defaults and growth data, indexed by a character's class ID. */
 typedef struct CharacterClassRecord {
-    u8 field_00[0x05];
+    const u8 *name_ptr;
+    u8 unit_size;
     u8 body_code;
-    u8 field_06[2];
+    u8 leadership;
+    u8 field_07;
     u16 base_max_hp;
     u8 max_hp_growth;
     u8 field_0B;
@@ -67,20 +69,34 @@ typedef struct CharacterClassRecord {
     u8 dexterity_growth;
     u8 base_luck;
     u8 base_alignment;
-    /* Covers the resistance bytes and movement type at +0x2C. */
-    u8 field_25[9];
+    u8 physical_resistance;
+    u8 air_resistance;
+    u8 fire_resistance;
+    u8 earth_resistance;
+    u8 water_resistance;
+    u8 virtue_resistance;
+    u8 bane_resistance;
+    u8 movement_type;
+    u8 field_2D;
     u16 default_equipment_slot_0;
     u16 default_equipment_slot_1;
     u16 default_equipment_slot_2;
     u16 default_equipment_slot_3;
-    u8 field_36[0x0B];
+    u8 field_36;
+    u8 front_row_attack_id;
+    u8 front_row_attack_count;
+    u8 middle_row_attack_id;
+    u8 middle_row_attack_count;
+    u8 rear_row_attack_id;
+    u8 rear_row_attack_count;
+    u8 field_3D[4];
     u8 first_history_class_id;
     u8 first_history_level_cutoff;
     u8 second_history_class_id;
     u8 second_history_level_cutoff;
     u8 related_class_id;
     u8 element;
-    u8 field_47;
+    u8 item_capacity;
 } CharacterClassRecord;
 
 typedef char CharacterRecord_size[(sizeof(CharacterRecord) == 0x34) ? 1 : -1];

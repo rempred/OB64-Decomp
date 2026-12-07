@@ -48,7 +48,7 @@ u16 func_000be27c(u8 table_mode, u8 character_index)
 
     preview_value = class_coefficient / 20.0f
         * (vitality + 25.0f) / 25.0f * (strength + 100.0f) / 100.0f;
-    class_adjustment = g_class_records[character->secondary_class_id].field_25[0]
+    class_adjustment = g_class_records[character->secondary_class_id].physical_resistance
         + equipment_adjustment;
     return preview_value * (class_adjustment + 50.0f) / 75.0f;
 }

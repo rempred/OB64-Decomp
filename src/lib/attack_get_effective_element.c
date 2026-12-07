@@ -1,34 +1,28 @@
-typedef signed char s8;
-typedef unsigned char u8;
-typedef unsigned short u16;
+#include "game/equipment_data.h"
 
-int equipment_get_element(int value);
-int equipment_find_weapon(int item0, int item1, int item2, int item3);
-int equipment_find_spellbook(u16 item0, u16 item1, u16 item2, u16 item3);
-
-u8 attack_get_effective_element(int arg0, int arg1, int arg2, int arg3, u16 arg4)
+u8 attack_get_effective_element(s32 attack_id, s32 slot0, s32 slot1, s32 slot2, u16 slot3)
 {
-    int offset;
-    int selected;
-    u8 value;
+    AttackRecord *attack;
+    u16 equipment_id;
+    u8 element;
 
-    offset = (arg0 & 0xFF) * 0x10;
-    value = *(u8 *)((s8 *)(offset + 0x80190000) - 0x557F);
-    if ((value != 0xFF) & (value != 0x0F)) {
-        return value;
+    attack = &ATTACK_TABLE[(u8)attack_id];
+    element = attack->element;
+    if ((element != 0xFF) & (element != 0x0F)) {
+        return element;
     }
 
-    if (*(u8 *)((s8 *)(offset + 0x80190000) - 0x5580) == 3) {
-        selected = equipment_find_spellbook(arg1 & 0xFFFF, arg2 & 0xFFFF,
-                                arg3 & 0xFFFF, arg4) & 0xFFFF;
+    if (attack->category == 3) {
+        equipment_id = equipment_find_spellbook((u16)slot0, (u16)slot1,
+                                                (u16)slot2, slot3);
     } else {
-        selected = equipment_find_weapon(arg1 & 0xFFFF, arg2 & 0xFFFF,
-                                arg3 & 0xFFFF, arg4) & 0xFFFF;
+        equipment_id = equipment_find_weapon((u16)slot0, (u16)slot1,
+                                             (u16)slot2, slot3);
     }
 
-    if (selected == 0) {
+    if (equipment_id == 0) {
         return 0;
     }
 
-    return equipment_get_element(selected) & 0xFF;
+    return equipment_get_element(equipment_id);
 }

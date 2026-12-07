@@ -1,23 +1,25 @@
+#include "common/types.h"
 #include "game/class_comparison.h"
 
-typedef unsigned char u8;
-u8 class_ids_are_equivalent(u8 a, u8 b) {
-    if (a == b) {
+/* Compare two class IDs, including the retail groups of equivalent IDs. */
+u8 class_ids_are_equivalent(u8 primary_class_id, u8 secondary_class_id)
+{
+    if (primary_class_id == secondary_class_id) {
         return 1;
     }
-    if ((u8)(b - 0x51) < 3 && (u8)(a - 0x51) < 3) {
+    if ((u8)(secondary_class_id - 0x51) < 3 && (u8)(primary_class_id - 0x51) < 3) {
         return 1;
     }
-    if ((u8)(b - 0x54) < 2 && (u8)(a - 0x54) < 2) {
+    if ((u8)(secondary_class_id - 0x54) < 2 && (u8)(primary_class_id - 0x54) < 2) {
         return 1;
     }
-    if ((u8)(b - 0x56) < 2 && (u8)(a - 0x56) < 2) {
+    if ((u8)(secondary_class_id - 0x56) < 2 && (u8)(primary_class_id - 0x56) < 2) {
         return 1;
     }
-    if ((u8)(b - 0x5F) < 2 && (u8)(a - 0x5F) < 2) {
+    if ((u8)(secondary_class_id - 0x5F) < 2 && (u8)(primary_class_id - 0x5F) < 2) {
         return 1;
     }
-    if ((u8)(b - 0x63) < 2 && (u8)(a - 0x63) < 2) {
+    if ((u8)(secondary_class_id - 0x63) < 2 && (u8)(primary_class_id - 0x63) < 2) {
         return 1;
     }
     return 0;

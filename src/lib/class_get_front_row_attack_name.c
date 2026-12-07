@@ -1,27 +1,22 @@
-typedef unsigned char u8;
+#include "game/character_record.h"
 
-typedef struct ClassEntry {
-    u8 unknown_00[0x0B];
-    u8 field_0B;
-    u8 unknown_0C[0x0D];
-    u8 related_class_19;
-    u8 unknown_1A[0x2E];
-} ClassEntry;
+extern char *attack_get_name(int attack_id);
 
-char *attack_get_name(int class_id);
-
-char *class_get_front_row_attack_name(int primary_class, int alternate_class)
+char *class_get_front_row_attack_name(int primary_class_id, int secondary_class_id)
 {
-    ClassEntry *classes = (ClassEntry *)0x80187C40;
-    u8 value;
+    CharacterClassRecord *classes;
+    int primary_class;
+    int alternate_class;
+    u8 attack_id;
 
-    primary_class &= 0xFF;
-    alternate_class &= 0xFF;
-    if (classes[primary_class].related_class_19 == alternate_class) {
-        value = classes[primary_class].field_0B;
+    classes = (CharacterClassRecord *)0x80187C14;
+    primary_class = primary_class_id & 0xFF;
+    alternate_class = secondary_class_id & 0xFF;
+    if (classes[primary_class].related_class_id == alternate_class) {
+        attack_id = classes[primary_class].front_row_attack_id;
     } else {
-        value = classes[alternate_class].field_0B;
+        attack_id = classes[alternate_class].front_row_attack_id;
     }
 
-    return attack_get_name(value);
+    return attack_get_name(attack_id);
 }

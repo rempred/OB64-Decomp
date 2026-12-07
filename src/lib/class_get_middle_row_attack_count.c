@@ -1,25 +1,17 @@
-typedef unsigned char u8;
-
-typedef struct ClassEntry {
-    u8 unk_00[0x36];
-    u8 middle_row_attack_count_36;
-    u8 unk_37[0x0A];
-    u8 related_class_41;
-    u8 unk_42[0x06];
-} ClassEntry;
+#include "game/character_record.h"
 
 u8 class_get_middle_row_attack_count(int primary_class_id, int secondary_class_id)
 {
-    ClassEntry *classes;
+    CharacterClassRecord *classes;
     int primary_class;
     int alternate_class;
 
-    classes = (ClassEntry *)0x80187C18;
+    classes = (CharacterClassRecord *)0x80187C14;
     primary_class = primary_class_id & 0xFF;
     alternate_class = secondary_class_id & 0xFF;
-    if (classes[primary_class].related_class_41 == alternate_class) {
-        return classes[primary_class].middle_row_attack_count_36;
+    if (classes[primary_class].related_class_id == alternate_class) {
+        return classes[primary_class].middle_row_attack_count;
     }
 
-    return classes[alternate_class].middle_row_attack_count_36;
+    return classes[alternate_class].middle_row_attack_count;
 }

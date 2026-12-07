@@ -1,3 +1,6 @@
-unsigned char equipment_get_category(int arg0) {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) << 5) + 0x80190000)) + (-0x3BF0)));
+#include "game/equipment_data.h"
+
+u8 equipment_get_category(s32 equipment_id)
+{
+    return EQUIPMENT_TABLE[(u16)equipment_id].category;
 }

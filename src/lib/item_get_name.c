@@ -1,14 +1,7 @@
-#include "common/types.h"
+#include "game/equipment_data.h"
 #include "game/indexed_record_lookup.h"
 
-typedef struct {
-    s8 *text;
-    u8 remaining[8];
-} IndexedTextRecord;
-
-s8 *item_get_name(s32 selector)
+s8 *item_get_name(s32 item_id)
 {
-    const IndexedTextRecord *records = (const IndexedTextRecord *)0x8018E6CCU;
-
-    return records[(u16)selector].text;
+    return ITEM_TABLE[(u16)item_id].name;
 }

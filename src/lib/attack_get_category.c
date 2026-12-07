@@ -1,3 +1,6 @@
-int attack_get_category(int arg0) {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFF) * 0x10) + 0x80190000)) + (-0x5580)));
+#include "game/equipment_data.h"
+
+s32 attack_get_category(s32 attack_id)
+{
+    return ATTACK_TABLE[(u8)attack_id].category;
 }

@@ -1,25 +1,17 @@
-typedef unsigned char u8;
-
-typedef struct ClassEntry {
-    u8 unk_00[0x19];
-    u8 related_class_19;
-    u8 unk_1A;
-    u8 field_1B;
-    u8 unk_1C[0x2C];
-} ClassEntry;
+#include "game/character_record.h"
 
 u8 class_get_item_capacity(int primary_class_id, int secondary_class_id)
 {
-    ClassEntry *classes;
+    CharacterClassRecord *classes;
     int primary_class;
     int alternate_class;
 
-    classes = (ClassEntry *)0x80187C40;
+    classes = (CharacterClassRecord *)0x80187C14;
     primary_class = primary_class_id & 0xFF;
     alternate_class = secondary_class_id & 0xFF;
-    if (classes[primary_class].related_class_19 == alternate_class) {
-        return classes[primary_class].field_1B;
+    if (classes[primary_class].related_class_id == alternate_class) {
+        return classes[primary_class].item_capacity;
     }
 
-    return classes[alternate_class].field_1B;
+    return classes[alternate_class].item_capacity;
 }

@@ -1,4 +1,7 @@
+#include "game/equipment_data.h"
+
 /* Extract the equipped item's luck growth bonus. */
-int equipment_get_luck_growth_bonus(int equipment_id) {
-    return (*(unsigned char *)((signed char *)((((equipment_id & 0xFFFF) << 5) + 0x80190000)) + (-0x3BDB))) & 3;
+s32 equipment_get_luck_growth_bonus(s32 equipment_id)
+{
+    return EQUIPMENT_TABLE[(u16)equipment_id].growth[1] & 3;
 }

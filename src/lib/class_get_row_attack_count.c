@@ -1,58 +1,44 @@
 #include "game/class_field_lookups.h"
 
-typedef struct ClassEntry {
-    u8 unk_00[0x0C];
-    u8 field_0C;
-    u8 unk_0D;
-    u8 field_0E;
-    u8 unk_0F;
-    u8 field_10;
+typedef struct ClassRowAttackTable {
+    u8 unk_00[0x0B];
+    u8 front_row_attack_id;
+    u8 front_row_attack_count;
+    u8 middle_row_attack_id;
+    u8 middle_row_attack_count;
+    u8 back_row_attack_id;
+    u8 back_row_attack_count;
     u8 unk_11[8];
-    u8 related_class_19;
+    u8 related_class_id;
     u8 unk_1A[0x2E];
-} ClassEntry;
+} ClassRowAttackTable;
 
-s32 class_get_row_attack_count(s32 arg0, s32 arg1, s32 arg2)
+static inline int lookup_row_attack_count(
+    ClassRowAttackTable *classes, int selected_class, int alternate_class, int row_index)
 {
-    ClassEntry *classes;
-    int selected_class;
-    int alternate_class;
-    int value;
-    int result;
+    int attack_count;
 
-    classes = (ClassEntry *)0x80187C40;
-    selected_class = arg0;
-    alternate_class = arg1 & 0xFF;
-    if (classes[selected_class & 0xFF].related_class_19 != alternate_class) {
-        selected_class = arg1;
-    }
-
-    arg2 &= 0xFF;
-    if (arg2 == 0) {
-        value = classes[selected_class & 0xFF].field_0C;
-        if (value != 0xFF) {
-            result = value;
-            /* KMC folds this arm into the return and removes a retail jump
-             * without this canceling pair. The pair emits no arithmetic. */
-            result++;
-            result--;
-        } else {
-            result = classes[alternate_class].field_0C;
-        }
-    } else if (arg2 == 1) {
-        value = classes[selected_class & 0xFF].field_0E;
-        if (value != 0xFF) {
-            result = value;
-        } else {
-            result = classes[alternate_class].field_0E;
-        }
+    if (row_index == 0) {
+        attack_count = classes[selected_class & 0xFF].front_row_attack_count;
+        return (attack_count == 0xFF) ? classes[alternate_class].front_row_attack_count : attack_count;
+    } else if (row_index == 1) {
+        attack_count = classes[selected_class & 0xFF].middle_row_attack_count;
+        return (attack_count == 0xFF) ? classes[alternate_class].middle_row_attack_count : attack_count;
     } else {
-        value = classes[selected_class & 0xFF].field_10;
-        if (value != 0xFF) {
-            result = value;
-        } else {
-            result = classes[alternate_class].field_10;
-        }
+        attack_count = classes[selected_class & 0xFF].back_row_attack_count;
+        return (attack_count == 0xFF) ? classes[alternate_class].back_row_attack_count : attack_count;
     }
-    return result;
+}
+
+s32 class_get_row_attack_count(s32 primary_class_id, s32 secondary_class_id, s32 row_index)
+{
+    ClassRowAttackTable *classes = (ClassRowAttackTable *)0x80187C40;
+    int selected_class = primary_class_id;
+    int alternate_class = secondary_class_id & 0xFF;
+
+    if (classes[selected_class & 0xFF].related_class_id != alternate_class) {
+        selected_class = secondary_class_id;
+    }
+
+    return lookup_row_attack_count(classes, selected_class, alternate_class, row_index & 0xFF);
 }

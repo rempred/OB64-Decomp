@@ -3,7 +3,7 @@
 #include "game/record_name_selection.h"
 #include "game/class_entry.h"
 
-/* Points to &g_class_records[0].field_25[7] (+0x2C view used by the retail compiler). */
+/* Points to &g_class_records[0].movement_type (+0x2C view used by the retail compiler). */
 extern ClassEntry D_80187C40[];
 extern u8 *lib_strcpy(u8 *destination, const u8 *source);
 extern u8 equipment_get_category(s32 equipment_id);

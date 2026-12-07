@@ -1,3 +1,6 @@
-unsigned short equipment_get_price(int arg0) {
-    return (*(unsigned short *)((signed char *)((((arg0 & 0xFFFF) << 5) + 0x80190000)) + (-0x3BEC)));
+#include "game/equipment_data.h"
+
+u16 equipment_get_price(s32 equipment_id)
+{
+    return EQUIPMENT_TABLE[(u16)equipment_id].price;
 }
