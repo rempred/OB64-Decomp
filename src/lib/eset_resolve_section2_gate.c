@@ -1,13 +1,14 @@
 #include "common/syncprintf.h"
+#include "common/types.h"
 #include "game/unit_record_lookup.h"
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef signed int s32;
 typedef struct RuntimeUnit RuntimeUnit;
 
-#define UNIT_FIELD(type, offset) (*(type *)((u8 *)unit + (offset)))
+typedef struct {
+    u32 flags;
+    u8 pad_04[0xB6];
+    u8 gate_code;
+} EsetUnitView;
 
 extern u8 D_801F0FDE;
 extern u8 D_801F0EBF[][18];
@@ -24,9 +25,34 @@ extern s32 func_00123458(s32 row, RuntimeUnit *unit);
 extern void func_0005c090(s32 index, s32 value);
 extern s32 func_0005c110(s32 index);
 
+static inline s32 return_qualified_fallback(u8 mode_two, s32 ready, s32 fallback)
+{
+    if (!mode_two || (ready & mode_two)) {
+        return fallback;
+    }
+    return 0;
+}
+
+static inline s32 eval_and_return_fallback(s32 condition, RuntimeUnit *unit, u8 mode_two, s32 ready, s32 fallback)
+{
+    if (!func_00123458(condition, unit)) {
+        return 0;
+    }
+    return return_qualified_fallback(mode_two, ready, fallback);
+}
+
+static inline void advance_gate_cycle(s32 clear_flag, s32 set_flag)
+{
+    func_0005c090(25, 0);
+    func_0005c090(clear_flag, 0);
+    func_0005c090(set_flag, 1);
+    func_0005c090(27, 0);
+}
+
 s32 eset_resolve_section2_gate(RuntimeUnit *unit)
 {
-    s32 code = UNIT_FIELD(u8, 0xBA);
+    EsetUnitView *unit_view = (EsetUnitView *)unit;
+    s32 code = unit_view->gate_code;
     u8 mode_two;
     s32 ready;
     s32 index;
@@ -40,22 +66,19 @@ s32 eset_resolve_section2_gate(RuntimeUnit *unit)
     s32 kind;
     s32 accumulated;
     s32 condition;
-    s32 final_condition;
-    s32 middle_condition;
-    s32 final_mode;
-    /* Each terminal phase binds its actual call inputs directly. Chaining the
-       pointers through another capture changes allocation; KMC shares these
-       real call tails late, after their argument lifetimes have been established. */
-    RuntimeUnit *first_unit;
-    RuntimeUnit *middle_unit;
-    RuntimeUnit *final_unit;
 
-    if (code < 4) return 0;
-    if (code >= 20) {
-        if (D_801F0FDE < 15) return code - 19;
+    if (code < 4) {
         return 0;
     }
-    if (!(UNIT_FIELD(u32, 0x00) & 0x11)) return 0;
+    if (code >= 20) {
+        if (D_801F0FDE < 15) {
+            return code - 19;
+        }
+        return 0;
+    }
+    if (!(unit_view->flags & 0x11)) {
+        return 0;
+    }
     index = code - 4;
     /* The byte carries the descriptor mode before becoming the mode-two flag. */
     mode_two = D_801F0EBF[index][0];
@@ -63,7 +86,7 @@ s32 eset_resolve_section2_gate(RuntimeUnit *unit)
     ready = 0;
     if (mode_two) {
         if (D_801F0FDE < 15) {
-            if (UNIT_FIELD(u32, 0x00) & 0x40) {
+            if (unit_view->flags & 0x40) {
                 s32 available = 15 - D_801F0FDE;
                 ready = available >= func_0012E8EC(unit);
             } else {
@@ -72,16 +95,28 @@ s32 eset_resolve_section2_gate(RuntimeUnit *unit)
         }
     }
     fallback = D_801F0ECF[code - 4][0];
-    if (fallback == 0) return 0;
+    if (fallback == 0) {
+        return 0;
+    }
     record_value.descriptor = D_801F0E80[code];
     kind = D_801F0E1A[record_value.descriptor[0] - 1][0];
 
     if (kind == 14) {
-        if (!func_00123458(record_value.descriptor[0], unit)) return 0;
-        if (D_801951F0 & 2) return record_value.descriptor[4];
-        if (D_80195214 & 2) return record_value.descriptor[5];
-        if (D_80195238 & 2) goto return_row_six;
-        if (D_801952A4 & 2) return record_value.descriptor[7];
+        if (!func_00123458(record_value.descriptor[0], unit)) {
+            return 0;
+        }
+        if (D_801951F0 & 2) {
+            return record_value.descriptor[4];
+        }
+        if (D_80195214 & 2) {
+            return record_value.descriptor[5];
+        }
+        if (D_80195238 & 2) {
+            goto return_row_six;
+        }
+        if (D_801952A4 & 2) {
+            return record_value.descriptor[7];
+        }
     } else if (kind == 20 && D_8018F481 == 0x36) {
         if (!func_0005c110(20)) {
             if (!mode_two || (ready & mode_two)) {
@@ -106,39 +141,25 @@ s32 eset_resolve_section2_gate(RuntimeUnit *unit)
             }
         } else {
             record_value.result = 0;
-            if (!func_0005c110(25)) return 0;
-            if (mode_two && !(ready & mode_two)) return 0;
-            if (code == 4 && func_0005c110(21) && func_0005c110(27)) {
-                func_0005c090(25, 0);
-                func_0005c090(21, 0);
-                func_0005c090(22, 1);
-                func_0005c090(27, 0);
-                goto assign_code_result;
-            } else if (code == 8 && func_0005c110(22) && func_0005c110(27)) {
-                func_0005c090(25, 0);
-                func_0005c090(22, 0);
-                func_0005c090(23, 1);
-                func_0005c090(27, 0);
-                goto assign_code_result;
-            } else if (code == 6 && func_0005c110(23) && func_0005c110(27)) {
-                func_0005c090(25, 0);
-                func_0005c090(23, 0);
-                func_0005c090(24, 1);
-                func_0005c090(27, 0);
-                goto assign_code_result;
-            } else if (code == 10 && func_0005c110(24)) {
-                if (func_0005c110(27)) {
-                    func_0005c090(25, 0);
-                    func_0005c090(24, 0);
-                    func_0005c090(21, 1);
-                    func_0005c090(27, 0);
-                    goto assign_code_result;
-                }
+            if (!func_0005c110(25)) {
+                return 0;
             }
-            goto return_code_result;
-assign_code_result:
-            record_value.result = fallback;
-return_code_result:
+            if (mode_two && !(ready & mode_two)) {
+                return 0;
+            }
+            if (code == 4 && func_0005c110(21) && func_0005c110(27)) {
+                advance_gate_cycle(21, 22);
+                record_value.result = fallback;
+            } else if (code == 8 && func_0005c110(22) && func_0005c110(27)) {
+                advance_gate_cycle(22, 23);
+                record_value.result = fallback;
+            } else if (code == 6 && func_0005c110(23) && func_0005c110(27)) {
+                advance_gate_cycle(23, 24);
+                record_value.result = fallback;
+            } else if (code == 10 && func_0005c110(24) && func_0005c110(27)) {
+                advance_gate_cycle(24, 21);
+                record_value.result = fallback;
+            }
             return record_value.result;
         }
     }
@@ -146,47 +167,34 @@ return_code_result:
     if (record_value.descriptor[1] == 0) {
         condition = record_value.descriptor[0];
         if (condition != 0) {
-            first_unit = unit;
-evaluate_first:
-            final_condition = condition;
-            if (!func_00123458(final_condition, first_unit)) return 0;
-            goto return_fallback;
-evaluate_later:
-            final_condition = middle_condition;
-            if (!func_00123458(final_condition, middle_unit)) return 0;
-            goto return_fallback;
-evaluate_last:
-            if (!func_00123458(final_condition, final_unit)) return 0;
-return_fallback:
-            final_mode = mode_two;
-            {
-return_later_fallback:
-                if (!final_mode || (ready & final_mode)) return fallback;
-                return 0;
-            }
+            return eval_and_return_fallback(condition, unit, mode_two, ready, fallback);
         }
         return fallback & -(D_801F0FDE < 15);
     }
+
     accumulated = func_00123458(record_value.descriptor[0], unit);
     if (record_value.descriptor[3] == 0) {
         condition = record_value.descriptor[2];
         if (condition != 0) {
             if (record_value.descriptor[1] == 1) {
                 if (!accumulated) {
-                    first_unit = unit;
-                    goto evaluate_first;
+                    return eval_and_return_fallback(condition, unit, mode_two, ready, fallback);
                 }
-                if (mode_two && !(ready & mode_two)) return 0;
+                if (mode_two && !(ready & mode_two)) {
+                    return 0;
+                }
 return_row_six:
                 return record_value.descriptor[6];
             } else if (record_value.descriptor[1] == 2) {
-                if (!accumulated) goto return_zero;
-                first_unit = unit;
-                goto evaluate_first;
+                if (accumulated && func_00123458(condition, unit)) {
+                    return return_qualified_fallback(mode_two, ready, fallback);
+                }
+                return 0;
             } else if (record_value.descriptor[1] == 3) {
-                if (accumulated) goto return_fallback;
-                first_unit = unit;
-                goto evaluate_first;
+                if (accumulated || func_00123458(condition, unit)) {
+                    return return_qualified_fallback(mode_two, ready, fallback);
+                }
+                return 0;
             }
         } else {
             func_00023940(D_801EE638);
@@ -199,24 +207,22 @@ return_row_six:
             accumulated |= func_00123458(record_value.descriptor[2], unit);
         }
         if (record_value.descriptor[5] == 0) {
-            middle_condition = record_value.descriptor[4];
-            if (middle_condition != 0) {
+            condition = record_value.descriptor[4];
+            if (condition != 0) {
                 u8 operation = record_value.descriptor[3];
+
                 if (operation == 2) {
-                    if (!accumulated) goto return_zero;
-                    middle_unit = unit;
-                    goto evaluate_later;
-                } else if (operation == 3) {
-                    /* Promote before the truth branch; the evaluated path
-                       supplies the qualification mode again after its call. */
-                    final_mode = mode_two;
-                    if (accumulated) {
-                        goto return_later_fallback;
+                    if (accumulated && func_00123458(condition, unit)) {
+                        return return_qualified_fallback(mode_two, ready, fallback);
                     }
-                    middle_unit = unit;
-                    goto evaluate_later;
+                    return 0;
+                } else if (operation == 3) {
+                    if (accumulated || func_00123458(condition, unit)) {
+                        return return_qualified_fallback(mode_two, ready, fallback);
+                    }
+                    return 0;
                 }
-                goto return_zero;
+                return 0;
             } else {
                 func_00023940(D_801EE638);
                 for (;;) {}
@@ -227,25 +233,27 @@ return_row_six:
             } else if (record_value.descriptor[3] == 3) {
                 accumulated |= func_00123458(record_value.descriptor[4], unit);
             }
-            final_condition = record_value.descriptor[6];
-            if (final_condition != 0) {
+            condition = record_value.descriptor[6];
+            if (condition != 0) {
                 u8 operation = record_value.descriptor[5];
+
                 if (operation == 2) {
-                    if (!accumulated) goto return_zero;
-                    final_unit = unit;
-                    goto evaluate_last;
+                    if (accumulated && func_00123458(condition, unit)) {
+                        return return_qualified_fallback(mode_two, ready, fallback);
+                    }
+                    return 0;
                 } else if (operation == 3) {
-                    if (accumulated) goto return_fallback;
-                    final_unit = unit;
-                    goto evaluate_last;
+                    if (accumulated || func_00123458(condition, unit)) {
+                        return return_qualified_fallback(mode_two, ready, fallback);
+                    }
+                    return 0;
                 }
-                goto return_zero;
+                return 0;
             } else {
                 func_00023940(D_801EE638);
                 for (;;) {}
             }
         }
     }
-return_zero:
     return 0;
 }

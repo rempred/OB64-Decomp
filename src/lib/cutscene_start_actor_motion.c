@@ -1,40 +1,47 @@
 #include "common/types.h"
 
-typedef float f32;
-typedef double f64;
-
 typedef struct {
     u8 reserved_000[0x11C];
-    f32 x, height, z;
-    u8 reserved_128[0x1D], flags;
+    float x;
+    float height;
+    float z;
+    u8 reserved_128[0x1D];
+    u8 flags;
 } MotionActor;
 
 typedef struct {
-    f32 delta_x, field_04, delta_z;
+    float delta_x;
+    float field_04;
+    float delta_z;
     s16 steps;
     s8 flags;
     u8 reserved_0F;
 } ActorMotion;
 
-extern u8 *g_cutscene_scene_manager;
+typedef struct {
+    u8 reserved_000[0x18];
+    MotionActor *actors[56];
+    ActorMotion *motions[56];
+} CutsceneSceneManager;
+
+extern CutsceneSceneManager *g_cutscene_scene_manager;
 extern u8 D_8018FC19;
-extern const f64 D_80239318;
-extern const f64 D_80239320;
-extern const f64 D_80239328;
+extern const double D_80239318;
+extern const double D_80239320;
+extern const double D_80239328;
 
-void *func_00070F30(u32 bytes);
-f32 func_001BC35C(s16 x, s16 y);
+extern void *resource_alloc(u32 requested);
+extern float func_001BC35C(s16 x, s16 y);
 
-void cutscene_start_actor_motion(s32 slot, f32 start_x, f32 start_z, f32 target_x,
-                   f32 target_z, s32 duration, s32 scaled_duration)
+void cutscene_start_actor_motion(s32 slot, float start_x, float start_z, float target_x,
+                                 float target_z, s32 duration, s32 scaled_duration)
 {
-    f32 distance_squared;
-    f32 current_x;
-    f32 current_z;
-    f32 distance;
-    f32 duration_float;
+    float distance_squared;
+    float current_x;
+    float current_z;
+    float distance;
+    float duration_float;
     s32 step_count;
-    s32 slot_offset;
     s32 scene_state;
     s32 x_is_default;
     s32 z_is_default;
@@ -42,7 +49,7 @@ void cutscene_start_actor_motion(s32 slot, f32 start_x, f32 start_z, f32 target_
     ActorMotion *motion;
     s16 reached;
 
-    actor = *(MotionActor **)(g_cutscene_scene_manager + slot * 4 + 0x18);
+    actor = g_cutscene_scene_manager->actors[slot];
     if (actor == 0) {
         return;
     }
@@ -75,25 +82,25 @@ void cutscene_start_actor_motion(s32 slot, f32 start_x, f32 start_z, f32 target_
     }
 
     {
-        f64 current_double;
-        f64 target_double;
-        f64 tolerance;
+        double current_double;
+        double target_double;
+        double tolerance;
 
         reached = 0;
-        current_double = (f64)current_x;
-        target_double = (f64)target_x;
+        current_double = (double)current_x;
+        target_double = (double)target_x;
         tolerance = D_80239318;
         if (current_double < target_double + tolerance &&
             target_double - tolerance < current_double) {
-            /* Keep the coordinate store ahead of the reached flag in KMC. */
+            /* KMC schedules the tolerance load ahead of the store without a loop barrier. */
             do {
                 actor->x = target_x;
             } while (0);
             reached = 1;
             tolerance = D_80239320;
         }
-        target_double = (f64)target_z;
-        current_double = (f64)current_z;
+        target_double = (double)target_z;
+        current_double = (double)current_z;
         if (current_double < target_double + tolerance &&
             target_double - tolerance < current_double) {
             actor->z = target_z;
@@ -101,14 +108,13 @@ void cutscene_start_actor_motion(s32 slot, f32 start_x, f32 start_z, f32 target_
         }
     }
 
-    slot_offset = slot * 4;
     if ((s16)reached == 3) {
         return;
     }
-    motion = *(ActorMotion **)(slot_offset + (u32)g_cutscene_scene_manager + 0xF8);
+    motion = g_cutscene_scene_manager->motions[slot];
     if (motion == 0) {
-        motion = func_00070F30(0x10);
-        *(ActorMotion **)(slot_offset + (u32)g_cutscene_scene_manager + 0xF8) = motion;
+        motion = resource_alloc(sizeof(ActorMotion));
+        g_cutscene_scene_manager->motions[slot] = motion;
     }
 
     if (scaled_duration != 0) {
@@ -117,12 +123,12 @@ void cutscene_start_actor_motion(s32 slot, f32 start_x, f32 start_z, f32 target_
         if (distance_squared != 0.0f) {
             distance = __builtin_sqrtf(distance_squared);
 
-            distance_squared = (f32)((D_80239328 / (f64)scaled_duration)
-                                   * (f64)distance);
+            distance_squared = (float)((D_80239328 / (double)scaled_duration)
+                                     * (double)distance);
             step_count = (s32)distance_squared;
             motion->steps = (s16)step_count;
-            motion->delta_x = (target_x - current_x) / (f32)(s16)step_count;
-            motion->delta_z = (target_z - current_z) / (f32)(s16)step_count;
+            motion->delta_x = (target_x - current_x) / (float)(s16)step_count;
+            motion->delta_z = (target_z - current_z) / (float)(s16)step_count;
         } else {
             motion->delta_x = 0.0f;
             motion->delta_z = 0.0f;
@@ -130,7 +136,7 @@ void cutscene_start_actor_motion(s32 slot, f32 start_x, f32 start_z, f32 target_
             return;
         }
     } else {
-        duration_float = (f32)duration;
+        duration_float = (float)duration;
         motion->steps = (s16)duration;
         motion->delta_x = (target_x - current_x) / duration_float;
         motion->delta_z = (target_z - current_z) / duration_float;
