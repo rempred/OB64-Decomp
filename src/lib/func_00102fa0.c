@@ -178,7 +178,7 @@ extern s32 D_801F0E00;
 extern s32 D_801F0E04;
 extern u8 D_80214A68;
 extern s32 D_801E7DF4;
-extern u8 D_8021C74D;
+extern u8 g_scenario_end_active;
 extern u16 D_801F36A2;
 extern u8 D_801E7D60;
 extern u16 * D_800C4BDC;
@@ -677,7 +677,7 @@ s3_unit_loop:
         break;
     case 0x1B:
         func_802156D4();
-        if (D_8021C74D == 0) {
+        if (g_scenario_end_active == 0) {
             s32 request_word = D_801AB850->field_00;
             D_801E7D62 = 0x300;
             transition_flags = func_801AB0FC(request_word, 0xF);

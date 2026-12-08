@@ -135,7 +135,7 @@ u8 stage_legion_get_movement_type(u8 *);
 void map_unit_init_from_squad(s32);
 s32 func_00130794(void);
 extern void func_00130E60(u16, u8);
-void func_00131B50(u16);
+void inventory_add_and_equip_equipment(u16);
 void func_00195D9C(u8, u8, u8, u8);
 void func_801CC480(void *, f32, f32, f32, s32);
 void memset_00023780(void *, s32);
@@ -769,14 +769,14 @@ block_133:
                         if ((member_char_id != 0) & (member_char_id < 0x64U)) {
                             char_record_offset = member_char_id * 0x38;
                             class_equip_offset = (*(u8 *)(D_80193BD1 + (char_record_offset))) * 0x48;
-                            func_00131B50((*(u16 *)(D_80187C42 + (class_equip_offset))));
-                            func_00131B50((*(u16 *)(D_80187C44 + (class_equip_offset))));
-                            func_00131B50((*(u16 *)(D_80187C46 + (class_equip_offset))));
-                            func_00131B50((*(u16 *)(D_80187C48 + (class_equip_offset))));
-                            func_00131B50((*(u16 *)(D_80193BEA + (char_record_offset))));
-                            func_00131B50((*(u16 *)(D_80193BEC + (char_record_offset))));
-                            func_00131B50((*(u16 *)(D_80193BEE + (char_record_offset))));
-                            func_00131B50((*(u16 *)(D_80193BF0 + (char_record_offset))));
+                            inventory_add_and_equip_equipment((*(u16 *)(D_80187C42 + (class_equip_offset))));
+                            inventory_add_and_equip_equipment((*(u16 *)(D_80187C44 + (class_equip_offset))));
+                            inventory_add_and_equip_equipment((*(u16 *)(D_80187C46 + (class_equip_offset))));
+                            inventory_add_and_equip_equipment((*(u16 *)(D_80187C48 + (class_equip_offset))));
+                            inventory_add_and_equip_equipment((*(u16 *)(D_80193BEA + (char_record_offset))));
+                            inventory_add_and_equip_equipment((*(u16 *)(D_80193BEC + (char_record_offset))));
+                            inventory_add_and_equip_equipment((*(u16 *)(D_80193BEE + (char_record_offset))));
+                            inventory_add_and_equip_equipment((*(u16 *)(D_80193BF0 + (char_record_offset))));
                         }
                         squad_member_ptr += 1;
                     } while ((s32)squad_member_ptr < (s32)group_slot_or_end);
@@ -819,10 +819,10 @@ block_133:
                             (*(s8 *)((s8 *)(new_character) + (0x36))) = 0;
                             (*(s8 *)((s8 *)(new_character) + (0x35))) = 0;
                             spawn_copy_index += 1;
-                            func_00131B50((*(u16 *)((u8 *)0x80187C42 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
-                            func_00131B50((*(u16 *)((u8 *)0x80187C44 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
-                            func_00131B50((*(u16 *)((u8 *)0x80187C46 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
-                            func_00131B50((*(u16 *)((u8 *)0x80187C48 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
+                            inventory_add_and_equip_equipment((*(u16 *)((u8 *)0x80187C42 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
+                            inventory_add_and_equip_equipment((*(u16 *)((u8 *)0x80187C44 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
+                            inventory_add_and_equip_equipment((*(u16 *)((u8 *)0x80187C46 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
+                            inventory_add_and_equip_equipment((*(u16 *)((u8 *)0x80187C48 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
                         } while (spawn_copy_index < (s32) entry_cursor_or_index);
                     }
                     bonus_char_offset += 2;

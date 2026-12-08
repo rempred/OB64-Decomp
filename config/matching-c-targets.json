@@ -11075,8 +11075,9 @@
       "ownerSymbol": "func_001314D0"
     },
     {
-      "symbol": "func_00131B50",
-      "source": "src/overlays/descriptor_07/func_00131B50.c"
+      "symbol": "inventory_add_and_equip_equipment",
+      "source": "src/overlays/descriptor_07/inventory_add_and_equip_equipment.c",
+      "ownerSymbol": "func_00131B50"
     },
     {
       "symbol": "func_00132B80",
@@ -13515,12 +13516,14 @@
       "source": "src/lib/func_001B5EC4.c"
     },
     {
-      "symbol": "func_001B5FE0",
-      "source": "src/lib/func_001B5FE0.c"
+      "symbol": "scenario_end_has_spare_angel_knight_equipment",
+      "source": "src/lib/scenario_end_has_spare_angel_knight_equipment.c",
+      "ownerSymbol": "func_001B5FE0"
     },
     {
-      "symbol": "func_001B75DC",
-      "source": "src/lib/func_001B75DC.c"
+      "symbol": "scenario_end_revive_undead_units",
+      "source": "src/lib/scenario_end_revive_undead_units.c",
+      "ownerSymbol": "func_001B75DC"
     },
     {
       "symbol": "func_001D4F44",
@@ -17113,8 +17116,9 @@
       "source": "src/lib/func_001B29CC.c"
     },
     {
-      "symbol": "func_001B2DCC",
-      "source": "src/lib/func_001B2DCC.c"
+      "symbol": "scenario_end_update_sequence",
+      "source": "src/lib/scenario_end_update_sequence.c",
+      "ownerSymbol": "func_001B2DCC"
     },
     {
       "symbol": "func_001B3ED8",
@@ -17133,16 +17137,19 @@
       "source": "src/lib/func_001B4F74.c"
     },
     {
-      "symbol": "func_001B60AC",
-      "source": "src/lib/func_001B60AC.c"
+      "symbol": "scenario_end_draw_transformation_panel",
+      "source": "src/lib/scenario_end_draw_transformation_panel.c",
+      "ownerSymbol": "func_001B60AC"
     },
     {
-      "symbol": "func_001B6538",
-      "source": "src/lib/func_001B6538.c"
+      "symbol": "scenario_end_update_fallen_transformations",
+      "source": "src/lib/scenario_end_update_fallen_transformations.c",
+      "ownerSymbol": "func_001B6538"
     },
     {
-      "symbol": "func_001B7414",
-      "source": "src/lib/func_001B7414.c"
+      "symbol": "scenario_end_prepare_fallen_transformations",
+      "source": "src/lib/scenario_end_prepare_fallen_transformations.c",
+      "ownerSymbol": "func_001B7414"
     },
     {
       "symbol": "func_001B81D8",

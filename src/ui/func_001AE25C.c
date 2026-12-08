@@ -28,7 +28,7 @@ void func_00052284(Panel *panel);
 void func_00128E80(void);
 int stage_squad_get_movement_type(u8 *source_record);
 u8 stage_legion_get_movement_type(u8 *record);
-void func_00131B50(u16 item_id);
+void inventory_add_and_equip_equipment(u16 item_id);
 u32 func_0014F300(s32 source_word);
 u8 func_8016C048(void);
 
@@ -273,14 +273,14 @@ void func_001AE25C(void)
                     record->field_0A = 11 - func_0012E8EC(g_map_unit_ptrs[record->squads[0]]);
                 }
                 class_id = g_scenario_character_records[member_id].primary_class_id;
-                func_00131B50(g_class_records[class_id].default_equipment_slot_0);
-                func_00131B50(g_class_records[class_id].default_equipment_slot_1);
-                func_00131B50(g_class_records[class_id].default_equipment_slot_2);
-                func_00131B50(g_class_records[class_id].default_equipment_slot_3);
-                func_00131B50(g_scenario_character_records[member_id].equipment_slot_0);
-                func_00131B50(g_scenario_character_records[member_id].equipment_slot_1);
-                func_00131B50(g_scenario_character_records[member_id].equipment_slot_2);
-                func_00131B50(g_scenario_character_records[member_id].equipment_slot_3);
+                inventory_add_and_equip_equipment(g_class_records[class_id].default_equipment_slot_0);
+                inventory_add_and_equip_equipment(g_class_records[class_id].default_equipment_slot_1);
+                inventory_add_and_equip_equipment(g_class_records[class_id].default_equipment_slot_2);
+                inventory_add_and_equip_equipment(g_class_records[class_id].default_equipment_slot_3);
+                inventory_add_and_equip_equipment(g_scenario_character_records[member_id].equipment_slot_0);
+                inventory_add_and_equip_equipment(g_scenario_character_records[member_id].equipment_slot_1);
+                inventory_add_and_equip_equipment(g_scenario_character_records[member_id].equipment_slot_2);
+                inventory_add_and_equip_equipment(g_scenario_character_records[member_id].equipment_slot_3);
                 destination_status = func_8016C048();
                 record = &g_scenario_character_records[member_id];
                 destination = &g_player_character_records[D_8021E386];

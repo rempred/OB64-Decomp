@@ -3,12 +3,12 @@
 #include "game/sound_channel_services.h"
 
 extern Panel *D_8021CA00[2];
-extern u8 D_8018F481, D_8021C74C, D_8021C74D, D_8021C7F8;
+extern u8 D_8018F481, D_8021C74C, D_8021C7F8;
 extern struct {
     u8 count;
 } D_8021C748;
 #define TARGET_COUNT D_8021C748.count
-extern u8 D_8021C9B0, D_8021C9B1, D_8021C9B2, D_8021C9D0, D_8021C9D1, D_8021C9D2, D_8021C9D3;
+extern u8 D_8021C9B0, D_8021C9D0, D_8021C9D1, D_8021C9D2, D_8021C9D3;
 extern u8 D_8021C9DC, D_8021C9DD, D_8021C9DE;
 extern s32 D_8021C9D4, D_8021C9D8, D_8021C960, D_8021C744, D_8021C7D0[][2];
 extern float *D_8018F58C;
@@ -18,7 +18,7 @@ extern const double D_8021C888, D_8021C890, D_8021C898, D_8021C8A0, D_8021C8A8, 
     D_8021C8C0, D_8021C8C8, D_8021C8D0, D_8021C8D8, D_8021C8E0, D_8021C8E8, D_8021C8F0, D_8021C8F8,
     D_8021C900, D_8021C908, D_8021C910;
 extern SoundChannel D_800EB1F0, D_800EB240, D_800EB290;
-void func_001B5D48(void), func_001B5EC4(void), func_001B75DC(void);
+void func_001B5D48(void), func_001B5EC4(void);
 void func_00052284(Panel *);
 void **func_001B902C(void);
 void func_001B9120(u8 **);
@@ -26,18 +26,20 @@ void func_0015DF10(u32);
 s32 rand(void);
 void *resource_free(void *);
 
-void func_001B2DCC(void)
+/* Orchestrates the scenario-end victory banner, rewards display, undead unit
+ * revival, and post-battle Angel Knight / Zombie transformation sequence. */
+void scenario_end_update_sequence(void)
 {
     s32 i, phase;
     ParticleNode *node;
-    if (D_8021C74C && !D_8021C74D) {
+    if (D_8021C74C && !g_scenario_end_active) {
         if (D_8018F481 == 0x36) {
             D_8021C9D4 = 64;
             D_8021CB28 = 0;
             D_8021CA00[0] = 0;
             D_8021CA00[1] = 0;
             D_8021C9B0 = 1;
-            D_8021C9B1 = 0;
+            g_scenario_end_transform_phase = SCENARIO_END_TRANSFORM_PHASE_IDLE;
             D_8021C9D0 = 0;
             D_8021C9D2 = 0;
             D_8021C9D1 = 0;
@@ -57,7 +59,7 @@ void func_001B2DCC(void)
             D_8021C9B0 = 1;
             D_8021C9D0 = 1;
             D_8021C9D4 = 0;
-            D_8021C9B1 = 0;
+            g_scenario_end_transform_phase = SCENARIO_END_TRANSFORM_PHASE_IDLE;
             D_8021C9D2 = 0;
             D_8021C9D1 = 0;
             D_8021C9D8 = 0;
@@ -66,11 +68,11 @@ void func_001B2DCC(void)
             D_8021C9DD = 0;
         }
         func_001B5D48();
-        D_8021C74D = 1;
+        g_scenario_end_active = 1;
         D_8021C960 = 900;
         return;
     }
-    if (!D_8021C74D)
+    if (!g_scenario_end_active)
         return;
     if ((*D_800C4BDC & D_801F0CA0[0]) || (*D_800C4BDC & D_801F0CA0[1])) {
         if (D_8021C9D4 >= 237 && !D_8021C9D1 && D_8021C9DD == TARGET_COUNT)
@@ -280,19 +282,19 @@ void func_001B2DCC(void)
         func_001B5EC4();
         D_8021C9B0 = 2;
         if (D_8018F481 != 0x36) {
-            D_8021C9B2 = func_001B7414();
-            if (D_8021C9B2)
-                D_8021C9B1 = 1;
-            if (!D_8021C9B1)
-                D_8021C74D = 0;
+            g_scenario_end_transform_eligible_count = scenario_end_prepare_fallen_transformations();
+            if (g_scenario_end_transform_eligible_count)
+                g_scenario_end_transform_phase = SCENARIO_END_TRANSFORM_PHASE_SCAN;
+            if (!g_scenario_end_transform_phase)
+                g_scenario_end_active = 0;
         } else {
-            D_8021C74D = 0;
-            D_8021C9B1 = 0;
+            g_scenario_end_active = 0;
+            g_scenario_end_transform_phase = SCENARIO_END_TRANSFORM_PHASE_IDLE;
         }
     }
-    func_001B75DC();
-    if (D_8021C9B1)
-        func_001B6538();
+    scenario_end_revive_undead_units();
+    if (g_scenario_end_transform_phase)
+        scenario_end_update_fallen_transformations();
     if (D_8021C9D0) {
         if (*D_8018F58C < D_8021C900) {
             D_8018F58C[7] -= D_8021C908;
