@@ -189,15 +189,11 @@ void func_000c1d68(void)
             u8 *dest;
             slot = (s32)row;
             end = (s32)row + 6;
-            dest = (u8 *)(packed_offset + (u32)bytes);
+            dest = (u8 *)(packed_offset++ + (u32)bytes);
         pack_pair: {
             MenuList *entry = (MenuList *)slot;
             u32 low_value;
             int packed_pair, value;
-            /* The single-pass block keeps the output-index advance before the pair loads in KMC. */
-            do {
-                packed_offset++;
-            } while (0);
             value = entry->values[1] << 4;
             packed_pair = entry->flags[0];
             low_value = entry->values[0];
@@ -213,7 +209,7 @@ void func_000c1d68(void)
             slot += 2;
         }
             if (slot < end) {
-                dest = (u8 *)(packed_offset + (u32)bytes);
+                dest = (u8 *)(packed_offset++ + (u32)bytes);
                 goto pack_pair;
             }
             row += sizeof(MenuList);

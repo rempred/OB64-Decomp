@@ -14,7 +14,6 @@ extern void func_001524F4(s32 x0, s32 y0, s32 x1, s32 y1);
 extern void func_0004ef34(void *text, s32 x, s32 y);
 
 #define EMIT_PAIR(a, b) { D_800E9BA0->first = (a); D_800E9BA0->second = (b); D_800E9BA0++; }
-/* The single-pass blocks below preserve the KMC schedule around cursor publication. */
 #define FIXED_COORD(v) (((u32)(v) * 4) & 0xFFF)
 #define RECTANGLE(x, y, right, s) { \
     COMBAT_DRAW_PAIR(0xE4000000 | (FIXED_COORD(right) << 12) | FIXED_COORD((y) + 1), \
@@ -27,7 +26,6 @@ void func_0017FAD4(Panel *panel, s32 index)
 {
     s32 x, y;
     s32 unit_slot;
-    s32 member;
     Panel *layer = (Panel *)((u32)(index * 2) + (u32)panel);
     if (layer->field18 != 0) {
         x = panel->field2C;
@@ -37,6 +35,7 @@ void func_0017FAD4(Panel *panel, s32 index)
         func_001524F4(panel->field2C, panel->field30 - 8, panel->field34, panel->field38);
         {
             CombatDrawCommand *sync = D_800E9BA0;
+            /* KMC barrier: prevents D_80214EA4 load hoisting ahead of sync store. */
             do {
                 sync->first = 0xE7000000;
             } while (0);
@@ -56,9 +55,7 @@ void func_0017FAD4(Panel *panel, s32 index)
                 packet[3].first = 0xF1000000;
                 packet[3].second = 0x04000400;
                 packet[4].first = 0xE7000000;
-                do {
-                    packet[4].second = 0;
-                } while (0);
+                packet[4].second = 0;
                 unit_slot = g_battle_side0_source.squad_index;
                 gTitleCardDisplayListCursor = packet + 1;
                 gTitleCardDisplayListCursor = packet + 2;
@@ -66,10 +63,7 @@ void func_0017FAD4(Panel *panel, s32 index)
                 gTitleCardDisplayListCursor = packet + 4;
                 gTitleCardDisplayListCursor = packet + 5;
             }
-            do {
-                member = D_801971F2[unit_slot].members[0];
-            } while (0);
-            func_0004ef34(g_player_character_records[member].record.name, x + 10, y + 1);
+            func_0004ef34(g_player_character_records[D_801971F2[unit_slot].members[0]].record.name, x + 10, y + 1);
         } else {
             COMBAT_DRAW_PAIR(0xE7000000, 0);
             COMBAT_DRAW_PAIR(0xE3001001, 0);

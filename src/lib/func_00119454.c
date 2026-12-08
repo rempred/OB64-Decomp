@@ -103,7 +103,7 @@ s32 func_00119454(void)
     }
     {
         BattleClashDescriptor *mode_flags = &g_battle_clash_descriptor;
-    /* These once-only phases retain the measured mode allocation weight without runtime loops. */
+    /* KMC barrier: preserves register allocation weight for separate_mode. */
     do {
         if (mode_flags->flags & 0x40)
             separate_mode = 1;
@@ -386,11 +386,10 @@ after_actions:
         } else if (primary_result) {
             Q7Unit **owner_base = g_map_unit_ptrs;
             Q7Unit **owner;
-            /* Keep the scaled index in the address phase; a direct array address reverses the temporary allocation. */
-            do {
+            {
                 u32 owner_offset = first_index * 4;
                 owner = (Q7Unit **)(owner_offset + (u32)owner_base);
-            } while (0);
+            }
             if (func_0012DA10(*owner)) {
                 if (!func_0012DA9C(*owner) && (first_state & 8)) {
                     Q7Unit *unit = *owner;
@@ -480,6 +479,7 @@ after_primary_adjustment:
                FIELD(second_unit, u8, 4) == 30) {
         D_801F365D &= 0xFD;
     }
+    /* KMC barrier: preserves register allocation weight for separate_mode. */
     do {
     if (!func_80186210(0x26)) {
         s32 mode_matches = separate_mode == 0;

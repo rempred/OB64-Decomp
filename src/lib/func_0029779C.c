@@ -30,6 +30,7 @@ void func_0029779C(struct Panel *panel, s32 k) {
             u8 *text = panel->content->rows[w[0x5F1] + i];
             s32 dy = i * 17 + 8;
             if (i < 3) {
+                /* KMC barrier: preserves x vs w register allocation. */
                 do {
                     D_801793AC(text, x + 0x36, y + dy);
                 } while (0);

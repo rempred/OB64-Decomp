@@ -128,7 +128,7 @@ void func_001A4C10(void)
                 option_index = D_80219634.field00 + skipped;
                 row = &D_80219420[option_index];
                 previous = row->saved;
-                /* KMC retains the row index in a separate register for the message key. */
+                /* KMC barrier: preserves register allocation and key scheduling for func_001A58BC. */
                 do {
                     row_index = option_index++;
                 } while (0);

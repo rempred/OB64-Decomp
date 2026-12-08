@@ -53,11 +53,12 @@ static inline u8 has_large_neighbor(u8 moving_id)
     ArmyOrgSquad *row;
     u32 slot, moving;
     u32 squad;
-    /* The scopes retain KMC's original allocation for the neighbor scan. */
+    /* KMC barrier: preserves register allocation for slot in the neighbor scan. */
     do { slot = (u8)MENU_HALF(0x19A); } while (0);
     squad = MENU_HALF(0x18C);
     direction = 0;
     moving = moving_id;
+    /* KMC barrier: preserves register allocation for row in the neighbor scan. */
     do { row = &ARMY_ORG_WORKSPACE->squads[squad]; } while (0);
     for (; direction < 8; direction++) {
         if ((D_801EF474[slot] >> direction) & 1) {
@@ -71,6 +72,7 @@ static inline u8 has_large_neighbor(u8 moving_id)
             }
         }
     }
+    /* KMC barrier: preserves nested loop-depth register weighting for found. */
     do { do { return found; } while (0); } while (0);
 }
 

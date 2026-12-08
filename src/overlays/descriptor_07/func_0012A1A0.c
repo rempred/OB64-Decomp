@@ -57,7 +57,7 @@ void func_0012A1A0(void)
         {
             u8 *legion_base;
             u8 *squad_slot_two = D_801969BC;
-            int legion_offset = ({ int value; do { value = row_offset; } while (0); value; });
+            int legion_offset = row_offset;
             u8 *members = squads;
             u8 *next1 = (u8 *)((u32)offset_plus_one + (u32)squad_slot_one);
             u8 *next2 = (u8 *)((u32)offset_plus_one + (u32)squad_slot_two);

@@ -76,20 +76,15 @@ void func_0013C060(void)
         register s32 early_code;
 
         D_801F0E00 = D_802305CC;
-        /* Single-pass scopes preserve retail load, argument-constant and
-         * global-store scheduling without adding native instructions. */
         early_index = D_801F0E00;
+        /* KMC barrier: preserves early_value load and store scheduling. */
         do {
             early_value = D_802305C0;
         } while (0);
         early_parameter = D_8018F58C;
-        do {
-            early_unit = g_map_unit_ptrs[early_index];
-            early_value += 0x100;
-        } while (0);
-        do {
-            early_code = 0x2E;
-        } while (0);
+        early_unit = g_map_unit_ptrs[early_index];
+        early_value += 0x100;
+        early_code = 0x2E;
         D_801F0E04 = early_value;
         func_0010D484(FIELD(early_unit, f32, 8), FIELD(early_unit, f32, 12),
                       FIELD(early_unit, f32, 16), early_parameter, early_code);
@@ -110,21 +105,14 @@ void func_0013C060(void)
     if (func_00022e60() % interval > threshold) {
         return;
     }
-    /* The scope placement also retains the reverse pointer's retail
-     * allocation priority relative to its integer counter. */
-    do {
-        initial_index = 29;
-    } while (0);
+    initial_index = 29;
     initial = candidates + 29;
     do {
         *initial = initial_index;
         initial_index--;
+        /* KMC barrier: preserves reverse pointer register allocation priority. */
         do {
-            do {
-                do {
-                    initial = (u8 *)((u32)initial - 1);
-                } while (0);
-            } while (0);
+            initial = (u8 *)((u32)initial - 1);
         } while (0);
     } while (initial_index >= 0);
     /* These invariant bases rematerialize in T0; selector stays in S8. */
@@ -132,15 +120,16 @@ void func_0013C060(void)
     value_table = D_801ED77E;
     remaining = 30;
     candidate_base = candidates;
+    /* KMC barrier: keeps selector pinned in $s8 across candidate_loop. */
     do {
-        do {
-            selector = &D_800E7AC3;
-        } while (0);
+        selector = &D_800E7AC3;
     } while (0);
     candidate_next = candidates + 1;
+    /* KMC barrier: preserves candidate_loop register allocation and backedge codegen. */
     do {
         last = 29;
     candidate_loop:
+        /* KMC barrier: preserves register allocation for index and remaining. */
         do {
             index = (s32)func_00022e60() % remaining;
         } while (0);
@@ -163,9 +152,7 @@ void func_0013C060(void)
                 u8 *values;
                 s32 offset, biased;
 
-                /* Reusing offset for signed parity and row indexing keeps
-                 * KMC from scheduling the row early. A separate biased value
-                 * retains the dividend-first parity ADD. */
+                /* KMC barrier: prevents early row scheduling and preserves parity ADD order. */
                 do {
                     row = D_801E7E18[D_8018F481 * 12] - 3;
                     random = (s32)func_00022e60();

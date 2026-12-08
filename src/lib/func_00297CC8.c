@@ -219,7 +219,7 @@ void func_00297CC8(s32 slot, s32 preset)
             func_00047ee0(0x43, 4);
             mode = 6;
         }
-        /* The one-iteration scope retains the retail call delay slot. */
+        /* KMC barrier: preserves call delay slot scheduling. */
         do {
             record->field08 = func_00294940(mode, &frame.selection, record);
         } while (0);
@@ -324,7 +324,7 @@ void func_00297CC8(s32 slot, s32 preset)
                 s32 position = func_002954B0(id);
                 u8 visible = content->field5F4;
                 s32 selected;
-                /* Keep the return register separate from the comparison copy. */
+                /* KMC barrier: keeps return register separate from comparison copy. */
                 do {
                     selected = position;
                 } while (0);
@@ -388,14 +388,12 @@ void func_00297CC8(s32 slot, s32 preset)
         break;
     }
     panel->flags |= 8;
-    /* The nested one-iteration scopes preserve the retail saved-register assignment. */
+    /* KMC barrier: preserves saved-register assignment. */
     do {
-        do {
-            record->panel = panel;
-            content = panel->content;
-            if (content != 0) {
-                record->key = content->key;
-            }
-        } while (0);
+        record->panel = panel;
+        content = panel->content;
+        if (content != 0) {
+            record->key = content->key;
+        }
     } while (0);
 }

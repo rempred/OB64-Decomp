@@ -99,14 +99,14 @@ static __inline__ void initialize_body(SceneBody *record, s32 state,
                                       DrawActor descriptor, s32 fill_size, s32 *scene_word,
                                       s32 kind)
 {
-    /* Once-only scopes retain KMC flow notes used in register allocation.
-     * Their nesting keeps the constants and output cursors in retail homes. */
+    /* KMC barrier: 4-deep loop weight preserves constant and cursor register allocation. */
     do { do { do {
         do {
             if (primary_class_id != -1) record->source = primary_class_id;
         } while (0);
     } while (0); } while (0); } while (0);
     record->animation = state;
+    /* KMC barrier: 2-deep loop weight preserves body initialization register allocation. */
     do {
         do {
             if (secondary_class_id != -1) record->variant = secondary_class_id;
@@ -172,7 +172,7 @@ s32 func_002AB810(s32 *slots, BattleRosterRecord *actor, s32 actor_index, s32 fl
                 record->slot.value = slot & 0xFF;
                 state = 0x3C;
             } else {
-                do { special_body_kind = 4; } while (0);
+                special_body_kind = 4;
                 if (kind == special_body_kind) {
                     /* Preserve the word bits through the alternate union view.
                      * KMC otherwise merges this arm with the earlier state-60 arm.
@@ -191,6 +191,7 @@ s32 func_002AB810(s32 *slots, BattleRosterRecord *actor, s32 actor_index, s32 fl
             record->facing = 0;
             record->x = ((BodySource *)actor->primary_children[i])->x;
             record->z = ((BodySource *)actor->primary_children[i])->z;
+            /* KMC barrier: preserves constant reload ahead of kind comparison. */
             do { special_body_kind = 4; } while (0);
             if (kind != special_body_kind) {
                 record->y = (s16)func_001FF7EC(record->x, record->z);

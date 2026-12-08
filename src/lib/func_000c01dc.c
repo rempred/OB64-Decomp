@@ -199,6 +199,7 @@ s32 func_000c01dc(u8 member, u16 checks, u8 mode)
             break;
         case 9: {
             u16 choice;
+            /* KMC barrier: preserves register allocation and zero-extension elision for secondary. */
             do { secondary = effective_secondary(primary, secondary); } while (0);
 
             choice = *(u16 *)(g_army_org_workspace + 0x5E8);

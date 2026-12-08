@@ -8733,7 +8733,7 @@
             "offset": 0,
             "bytes": 400,
             "outputSection": ".ob64.r2544",
-            "label": ".L212",
+            "label": ".L208",
             "alignmentDirectives": [
               3,
               2
@@ -8744,7 +8744,7 @@
             "offset": 400,
             "bytes": 168,
             "outputSection": ".ob64.r2546",
-            "label": ".L233",
+            "label": ".L229",
             "alignmentDirectives": [
               3,
               2

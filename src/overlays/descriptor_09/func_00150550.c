@@ -108,6 +108,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
             initial_sync->first = 0xE7000000;
             initial_sync->second = 0;
             fade_value = fade_base[12];
+            /* KMC barrier: preserves cursor store scheduling before fade call. */
             do {
                 gTitleCardDisplayListCursor = initial_sync + 1;
             } while (0);
@@ -408,10 +409,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
                 } else if (marker_value <= 3U) {
                     marker_tile = 0;
                 } else if (marker_value < 6U) {
-                    /* The single-iteration scope preserves the tile register allocation. */
-                    do {
-                        marker_tile = 1;
-                    } while (0);
+                    marker_tile = 1;
                 } else {
                     marker_tile = 2;
                 }
@@ -430,18 +428,17 @@ void func_00150550(Panel *panel, s32 panel_slot) {
                     rectangle = pipe_sync + 1;
                     prepared_origin = pipe_sync + 2;
                     D_800E9BA0 = rectangle;
+                    /* KMC barrier: preserves lower-right coordinate store scheduling. */
                     do {
                         lower_right_y = RECT_COORD(marker_y + 8) | 0xE4000000u;
                         rectangle->first = lower_right_x | lower_right_y;
                     } while (0);
 
-                    do {
-                        marker_wrapped_left_x = (s16)((u32)marker_x << 2);
-                        upper_left_x = (((u32)marker_x << 2) & (u32)((s32)~marker_wrapped_left_x >> 31) & 0xFFC) << 12;
-                        upper_left = upper_left_x | RECT_COORD(marker_y);
-                        after_origin = pipe_sync + 3;
-                    } while (0);
-                    /* Keep the cursor publications and packet writes in the same compiler scheduling scope. */
+                    marker_wrapped_left_x = (s16)((u32)marker_x << 2);
+                    upper_left_x = (((u32)marker_x << 2) & (u32)((s32)~marker_wrapped_left_x >> 31) & 0xFFC) << 12;
+                    upper_left = upper_left_x | RECT_COORD(marker_y);
+                    after_origin = pipe_sync + 3;
+                    /* KMC barrier: preserves cursor updates and packet write scheduling. */
                     do {
                         D_800E9BA0 = prepared_origin;
                         gTitleCardDisplayListCursor = after_origin;

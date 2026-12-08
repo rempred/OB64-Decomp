@@ -85,7 +85,7 @@ u8 func_00159474(SortRec *previous_entries, s32 primary_pool_count,
                     {
                         u32 group_source;
 
-                        /* KMC schedules the byte read and kind store before the ID mask. */
+                        /* KMC barrier: preserves byte load and kind store scheduling. */
                         do {
                             group_source = ((const u8 *)g_squad_records)[group_offset];
                             entry->record_kind = 0;

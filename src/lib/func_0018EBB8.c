@@ -37,6 +37,7 @@ void func_0018EBB8(void)
             u8 *count = &D_801F0FE0;
             (*count)++;
         }
+        /* KMC barrier: preserves saved-register allocation between flags and index. */
         do {
             flags = 0;
         } while (0);
@@ -48,6 +49,7 @@ void func_0018EBB8(void)
                 flags = found;
                 if ((unit->flags & 0x80) &&
                     (!(other->flags & 0x40) || func_0012E968(other) == func_0012E968(unit))) {
+                    /* KMC barrier: preserves saved-register allocation between flags and index. */
                     do {
                         flags = found | 4;
                     } while (0);

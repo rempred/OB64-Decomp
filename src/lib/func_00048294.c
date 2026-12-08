@@ -17,7 +17,7 @@ extern u8 D_801936A8;
 extern u8 D_80197B00;
 extern u8 D_80197B02;
 extern s16 D_80197B06;
-extern volatile s32 D_80197B18;
+extern s32 D_80197B18;
 extern volatile s32 D_80197B1C;
 extern u16 D_80197B60;
 
@@ -79,9 +79,6 @@ void func_00048294(void)
         resource_free((u8 *)directory);
     }
 
-    /* Keep the first program store ahead of the next decoder call. */
-    do {
-        D_80197B18 = (s32)resource_load_decompressed(primary_key);
-    } while (0);
+    D_80197B18 = (s32)resource_load_decompressed(primary_key);
     D_80197B1C = (s32)resource_load_decompressed(secondary_key);
 }

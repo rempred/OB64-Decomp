@@ -40,6 +40,7 @@ void func_0018C2E0(s32 *list)
     for (index = 0; index < 5; index++) {
         D_8021B598[index] = D_801969BA[D_8021B5B4][index];
     }
+    /* KMC barrier: prevents D_8021B5B4 load and call args hoisting ahead of store. */
     do {
         D_8021B59E = 0;
     } while (0);

@@ -8,34 +8,30 @@ typedef signed long long s64;
 typedef unsigned long long u64;
 typedef float f32;
 typedef double f64;
-typedef s32 M2C_UNK;
-typedef s8 M2C_UNK8;
-typedef s16 M2C_UNK16;
-typedef s32 M2C_UNK32;
-typedef s64 M2C_UNK64;
-s32 class_get_row_attack_id(s32, s32, M2C_UNK);
+
+s32 class_get_row_attack_id(s32, s32, s32);
 int equipment_get_element(s32);
 s32 equipment_find_weapon(s32, s32, s32, s32);
 s32 equipment_find_spellbook(u16, u16, u16, u16);
 
 u8 func_0004440c(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u16 arg5, u16 arg6, u16 arg7, u16 arg8) {
-    u8 temp_a0_204;
-    s32 temp_a0_236;
-    s32 temp_a0_56;
-    s32 temp_a1_110;
-    s32 temp_a1_137;
-    s32 temp_a1_83;
-    s32 temp_s2_181;
-    s32 temp_s3_179;
-    s32 temp_s4_177;
-    s32 temp_s5_175;
-    s32 temp_v1_106;
-    s32 temp_v1_133;
-    s32 temp_v1_235;
-    s32 temp_v1_52;
-    s32 temp_v1_79;
-    s32 var_s1_184;
-    s32 var_v1_195;
+    u8 attack_byte;
+    s32 item_id_u16;
+    s32 sec_class_0;
+    s32 sec_class_2;
+    s32 sec_class_3;
+    s32 sec_class_1;
+    s32 equip3;
+    s32 equip2;
+    s32 equip1;
+    s32 equip0;
+    s32 prim_off_2;
+    s32 prim_off_3;
+    s32 attack_id;
+    s32 prim_off_0;
+    s32 prim_off_1;
+    s32 matched_item;
+    s32 attack_delta;
     s32 loaded_0;
     s32 loaded_1;
     s32 loaded_2;
@@ -44,24 +40,13 @@ u8 func_0004440c(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u16 arg5, u16 
     s32 saved_arg2;
     u32 category;
     u32 final_category;
-    int var_t0_13;
-    int var_t1_14;
-    s32 case_value;
     u8 local_result;
+    u8 element;
 
     local_result = 0;
-    saved_arg1 = arg1;
     saved_arg2 = arg2;
-    arg2 = arg4;
-    arg4 = arg2;
-    var_t0_13 = arg6;
-    var_t0_13++;
-    var_t0_13--;
-    var_t1_14 = arg7;
-    var_t1_14++;
-    var_t1_14--;
-    arg8++;
-    arg8--;
+    saved_arg1 = arg1;
+    element = arg4;
     if (arg0 != 0) {
         *arg0 = arg3;
     }
@@ -69,111 +54,95 @@ u8 func_0004440c(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u16 arg5, u16 
     category = arg1;
     if ((category >= 2U) && (((category == 2) | (category == 5)) == 0)) {
         if (!(arg5 & 0xFFFF)) {
-            temp_v1_52 = (saved_arg1 & 0xFF) * 0x48;
-            temp_a0_56 = saved_arg2 & 0xFF;
-            if ((*(u8 *)((s8 *)((temp_v1_52 + 0x80180000)) + (0x7C59))) == temp_a0_56) {
-                do {
-                    loaded_0 = (*(u16 *)((s8 *)((temp_v1_52 + 0x80180000)) + (0x7C42)));
-                } while (0);
+            prim_off_0 = (saved_arg1 & 0xFF) * 0x48;
+            sec_class_0 = saved_arg2 & 0xFF;
+            if ((*(u8 *)((s8 *)((prim_off_0 + 0x80180000)) + (0x7C59))) == sec_class_0) {
+                loaded_0 = (*(u16 *)((s8 *)((prim_off_0 + 0x80180000)) + (0x7C42)));
             } else {
-                do {
-                    loaded_0 = (*(u16 *)((s8 *)(((temp_a0_56 * 0x48) + 0x80180000)) + (0x7C42)));
-                } while (0);
+                loaded_0 = (*(u16 *)((s8 *)(((sec_class_0 * 0x48) + 0x80180000)) + (0x7C42)));
             }
             arg5 = loaded_0;
         }
-        if ((var_t0_13 & 0xFFFF) == 0) {
-            temp_v1_79 = (saved_arg1 & 0xFF) * 0x48;
-            temp_a1_83 = saved_arg2 & 0xFF;
-            if ((*(u8 *)((s8 *)((temp_v1_79 + 0x80180000)) + (0x7C59))) == temp_a1_83) {
-                do {
-                    loaded_1 = (*(u16 *)((s8 *)((temp_v1_79 + 0x80180000)) + (0x7C44)));
-                } while (0);
+        if ((arg6 & 0xFFFF) == 0) {
+            prim_off_1 = (saved_arg1 & 0xFF) * 0x48;
+            sec_class_1 = saved_arg2 & 0xFF;
+            if ((*(u8 *)((s8 *)((prim_off_1 + 0x80180000)) + (0x7C59))) == sec_class_1) {
+                loaded_1 = (*(u16 *)((s8 *)((prim_off_1 + 0x80180000)) + (0x7C44)));
             } else {
-                do {
-                    loaded_1 = (*(u16 *)((s8 *)(((temp_a1_83 * 0x48) + 0x80180000)) + (0x7C44)));
-                } while (0);
+                loaded_1 = (*(u16 *)((s8 *)(((sec_class_1 * 0x48) + 0x80180000)) + (0x7C44)));
             }
-            var_t0_13 = loaded_1;
+            arg6 = loaded_1;
         }
-        if ((var_t1_14 & 0xFFFF) == 0) {
-            temp_v1_106 = (saved_arg1 & 0xFF) * 0x48;
-            temp_a1_110 = saved_arg2 & 0xFF;
-            if ((*(u8 *)((s8 *)((temp_v1_106 + 0x80180000)) + (0x7C59))) == temp_a1_110) {
-                do {
-                    loaded_2 = (*(u16 *)((s8 *)((temp_v1_106 + 0x80180000)) + (0x7C46)));
-                } while (0);
+        if ((arg7 & 0xFFFF) == 0) {
+            prim_off_2 = (saved_arg1 & 0xFF) * 0x48;
+            sec_class_2 = saved_arg2 & 0xFF;
+            if ((*(u8 *)((s8 *)((prim_off_2 + 0x80180000)) + (0x7C59))) == sec_class_2) {
+                loaded_2 = (*(u16 *)((s8 *)((prim_off_2 + 0x80180000)) + (0x7C46)));
             } else {
-                do {
-                    loaded_2 = (*(u16 *)((s8 *)(((temp_a1_110 * 0x48) + 0x80180000)) + (0x7C46)));
-                } while (0);
+                loaded_2 = (*(u16 *)((s8 *)(((sec_class_2 * 0x48) + 0x80180000)) + (0x7C46)));
             }
-            var_t1_14 = loaded_2;
+            arg7 = loaded_2;
         }
         if ((arg8 & 0xFFFF) == 0) {
-            temp_v1_133 = (saved_arg1 & 0xFF) * 0x48;
-            temp_a1_137 = saved_arg2 & 0xFF;
-            if ((*(u8 *)((s8 *)((temp_v1_133 + 0x80180000)) + (0x7C59))) == temp_a1_137) {
-                do {
-                    loaded_3 = (*(u16 *)((s8 *)((temp_v1_133 + 0x80180000)) + (0x7C48)));
-                } while (0);
+            prim_off_3 = (saved_arg1 & 0xFF) * 0x48;
+            sec_class_3 = saved_arg2 & 0xFF;
+            if ((*(u8 *)((s8 *)((prim_off_3 + 0x80180000)) + (0x7C59))) == sec_class_3) {
+                loaded_3 = (*(u16 *)((s8 *)((prim_off_3 + 0x80180000)) + (0x7C48)));
             } else {
-                do {
-                    loaded_3 = (*(u16 *)((s8 *)(((temp_a1_137 * 0x48) + 0x80180000)) + (0x7C48)));
-                } while (0);
+                loaded_3 = (*(u16 *)((s8 *)(((sec_class_3 * 0x48) + 0x80180000)) + (0x7C48)));
             }
             arg8 = loaded_3;
         }
         if ((arg5 & 0xFFFF) == 0xF3) {
-            arg5 += arg4;
+            arg5 += element;
         }
-        if ((var_t0_13 & 0xFFFF) == 0xF3) {
-            var_t0_13 += arg4;
+        if ((arg6 & 0xFFFF) == 0xF3) {
+            arg6 += element;
         }
-        if ((var_t1_14 & 0xFFFF) == 0xF3) {
-            var_t1_14 += arg4;
+        if ((arg7 & 0xFFFF) == 0xF3) {
+            arg7 += element;
         }
         if ((arg8 & 0xFFFF) == 0xF3) {
-            arg8 += arg4;
+            arg8 += element;
         }
-        temp_s5_175 = arg5 & 0xFFFF;
-        temp_s4_177 = var_t0_13 & 0xFFFF;
-        temp_s3_179 = var_t1_14 & 0xFFFF;
-        temp_s2_181 = arg8 & 0xFFFF;
-        var_s1_184 = equipment_find_spellbook(temp_s5_175, temp_s4_177, temp_s3_179, temp_s2_181);
-        if ((var_s1_184 & 0xFFFF) || (var_s1_184 = equipment_find_weapon(temp_s5_175, temp_s4_177, temp_s3_179, temp_s2_181), var_v1_195 = arg3 - 0x2D, ((var_s1_184 & 0xFFFF) != 0))) {
-            local_result = equipment_get_element(var_s1_184 & 0xFFFF);
-            var_v1_195 = arg3 - 0x2D;
+        equip0 = arg5 & 0xFFFF;
+        equip1 = arg6 & 0xFFFF;
+        equip2 = arg7 & 0xFFFF;
+        equip3 = arg8 & 0xFFFF;
+        matched_item = equipment_find_spellbook(equip0, equip1, equip2, equip3);
+        if ((matched_item & 0xFFFF) || (matched_item = equipment_find_weapon(equip0, equip1, equip2, equip3), attack_delta = arg3 - 0x2D, ((matched_item & 0xFFFF) != 0))) {
+            local_result = equipment_get_element(matched_item & 0xFFFF);
+            attack_delta = arg3 - 0x2D;
         }
-        if ((((((u8) var_v1_195 < 2U) | ((temp_a0_204 = (u8) arg3), (temp_a0_204 == 0x2F))) != 0) || (temp_a0_204 == 0x30)) && (((var_s1_184 & 0xFFFF) == 0) || (((local_result == 0) | ((u8) local_result >= 8U)) != 0))) {
+        if ((((((u8) attack_delta < 2U) | ((attack_byte = (u8) arg3), (attack_byte == 0x2F))) != 0) || (attack_byte == 0x30)) && (((matched_item & 0xFFFF) == 0) || (((local_result == 0) | ((u8) local_result >= 8U)) != 0))) {
             arg3 = class_get_row_attack_id(saved_arg1 & 0xFF, saved_arg2 & 0xFF, 0);
             if (arg0 != 0) {
                 *arg0 = arg3;
             }
             goto compute_category;
         }
-        temp_v1_235 = arg3 & 0xFF;
+        attack_id = arg3 & 0xFF;
         if (local_result == 7) {
-            temp_a0_236 = var_s1_184 & 0xFFFF;
-            if (temp_a0_236 == 0xF9) {
+            item_id_u16 = matched_item & 0xFFFF;
+            if (item_id_u16 == 0xF9) {
                 if (arg0 != 0) {
                     *arg0 = 0x63;
                 }
                 goto block_108;
             }
-            if (temp_a0_236 == 0xFA) {
+            if (item_id_u16 == 0xFA) {
                 if (arg0 != 0) {
                     *arg0 = 0x64;
                 }
                 goto block_108;
             }
-            if (temp_a0_236 == 0xFB) {
+            if (item_id_u16 == 0xFB) {
                 if (arg0 != 0) {
                     *arg0 = 0x65;
                 }
                 goto block_108;
             }
-            if (temp_a0_236 == 0xFC) {
+            if (item_id_u16 == 0xFC) {
                 if (arg0 != 0) {
                     *arg0 = 0x66;
                 }
@@ -181,46 +150,26 @@ u8 func_0004440c(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u16 arg5, u16 
             }
             return 3U;
         } else {
-            switch (temp_v1_235) {
+            switch (attack_id) {
             case 0x2D:
-                case_value = 3;
-                if (arg0 == 0) {
-                    return case_value;
+                if (arg0 != 0) {
+                    *arg0 = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B94)));
                 }
-                do {
-                    case_value = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B94)));
-                } while (0);
-                *arg0 = case_value;
                 return 3U;
             case 0x2F:
-                case_value = 3;
-                if (arg0 == 0) {
-                    return case_value;
+                if (arg0 != 0) {
+                    *arg0 = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B84)));
                 }
-                do {
-                    case_value = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B84)));
-                } while (0);
-                *arg0 = case_value;
                 return 3U;
             case 0x2E:
-                case_value = 3;
-                if (arg0 == 0) {
-                    return case_value;
+                if (arg0 != 0) {
+                    *arg0 = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B8C)));
                 }
-                do {
-                    case_value = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B8C)));
-                } while (0);
-                *arg0 = case_value;
                 return 3U;
             case 0x30:
-                case_value = 3;
-                if (arg0 == 0) {
-                    return case_value;
+                if (arg0 != 0) {
+                    *arg0 = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B7C)));
                 }
-                do {
-                    case_value = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B7C)));
-                } while (0);
-                *arg0 = case_value;
                 return 3U;
             case 0x33:
                 if (arg0 != 0) {
@@ -250,16 +199,9 @@ u8 func_0004440c(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u16 arg5, u16 
 block_108:
             return 3U;
 case_91:
-            do {
-                case_value = 4;
-                if (arg0 == 0) {
-                    return case_value;
-                }
-                do {
-                    case_value = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B74)));
-                } while (0);
-                *arg0 = case_value;
-            } while (0);
+            if (arg0 != 0) {
+                *arg0 = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B74)));
+            }
             return 4U;
         }
     } else {
@@ -268,7 +210,6 @@ case_91:
 
 compute_category:
     final_category = arg3 & 0xFF;
-block_114:
     final_category = (*(u8 *)((s8 *)(((final_category * 0x10) + 0x80190000)) + (-0x5580)));
     return final_category;
 }

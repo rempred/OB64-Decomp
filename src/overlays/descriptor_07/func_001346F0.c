@@ -22,7 +22,7 @@ void func_001346F0(void *image)
     cmd[1].first = render;
     cmd[1].second = 0;
     cmd[2].first = texture;
-    /* A separate operand setup preserves KMC scheduling of the command words. */
+    /* KMC barrier: preserves display-list command scheduling. */
     do {
         filter_word = &cmd[2].second;
     } while (0);

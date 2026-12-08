@@ -21,8 +21,7 @@ void func_0012EA80(s32 site, float *out)
     } else {
         index = site;
     }
-    /* Keep the descriptor base acquisition after the optional site search. */
-    do { context = &D_800E7AC5; } while (0);
+    context = &D_800E7AC5;
     displacement = -((u32)*context << 2);
     context = (u8 *)((u32)context - displacement);
     coordinates = *(float **)((u32)context - 0x35) + 7;

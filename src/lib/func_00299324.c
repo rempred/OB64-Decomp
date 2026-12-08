@@ -18,6 +18,7 @@ s32 func_00299324(struct Panel *o) {
         return -1;
     }
     if (D_800E8100 & 0x8000) {
+        /* KMC barrier: preserves r vs s register allocation. */
         do {
             r = 0;
         } while (0);

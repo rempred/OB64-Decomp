@@ -88,8 +88,7 @@ void func_002A0EF0(void)
         int offset;
         Scene *scene = g_cutscene_scene_manager;
         Proximity *pair;
-        /* KMC keeps the byte offset and both actor pointers in saved registers
-         * when the slot lookup and actor lookup have separate once-only scopes. */
+        /* KMC barrier: preserves register allocation for slot, combatMode, and offset. */
         do {
             offset = (int)slot * sizeof(scene->actors[0]);
             pair = *(Proximity **)((u8 *)scene->pairs + offset);
@@ -97,6 +96,7 @@ void func_002A0EF0(void)
         if (pair) {
             SceneActor *actor, *other;
             int otherSlot;
+            /* KMC barrier: preserves register allocation for pair and actor pointers. */
             do {
                 otherSlot = pair->otherSlot;
                 actor = *(SceneActor **)((u8 *)scene->actors + offset);

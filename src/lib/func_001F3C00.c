@@ -379,6 +379,7 @@ next_row:
                     }), 0x07000000);
                     D_800E9BA0 = loadSync + 1;
                     loadSync->first = 0xE6000000;
+                    /* KMC barrier: preserves rowField scheduling inside tile load packet. */
                     PAIR(({ u32 firstWord = 0xF4000000 | ({ do { rowField = row * 4 & 0xFFF; } while (0); rowField; }); loadSync->second = 0; firstWord; }), load_width_field(COMPANION_WIDTH(companion), 2) | tile7_end((endField = (row + strip - 1) * 4 & 0xFFF)));
                     companionCommand = D_800E9BA0;
                     D_800E9BA0 = companionCommand + 1;
@@ -404,6 +405,7 @@ next_row:
                     PAIR(FIELD((WIDTH(companion) + 7) >> 3, 9, 9) | (tileOffset = (tileBytes / 8 & 511) | 0xF5880000), 0x07000000);
                     defaultSync = D_800E9BA0++;
                     defaultSync->first = 0xE6000000;
+                    /* KMC barrier: preserves rowField scheduling inside tile load packet. */
                     PAIR(({ u32 firstWord = 0xF4000000 | ({ do { rowField = row * 4 & 0xFFF; } while (0); rowField; }); defaultSync->second = 0; firstWord; }), load_width_field(COMPANION_WIDTH(companion), 4) | tile7_end((endField = (row + strip - 1) * 4 & 0xFFF)));
                     companionCommand = D_800E9BA0;
                     D_800E9BA0 = companionCommand + 1;
@@ -415,17 +417,14 @@ next_row:
                     companionTile <<= 9;
                     tileOffset = (tileBytes / 8 & 511) | 0xF5880000;
                     companionSizeCommand = D_800E9BA0;
-                    /* This once-only merge scope raises the real tile value
-                     * above strip in KMC allocation priority. Together with the
-                     * width scopes it preserves the retail strip register and
-                     * initial min sequence; no extra operation is emitted. */
+                    /* KMC barrier: preserves companionTile and strip register allocation priority. */
                     do { companionTile |= tileOffset; } while (0);
                 }
                 companionCommand[1].first = companionTile;
-                /* Keep the zero store before the next command-cursor update. */
+                /* KMC barrier: keeps zero store ahead of command-cursor update. */
                 do { companionCommand[1].second = 0; } while (0);
                 D_800E9BA0 = companionSizeCommand + 1;
-                /* KMC loop notes retain the retail first-word scheduling. */
+                /* KMC barrier: preserves companionSizeCommand first-word scheduling. */
                 do {
                     companionSizeWord = 0xF2000000u;
                     companionSizeWord |= rowField;
@@ -442,7 +441,7 @@ next_row:
                 PAIR(0xF5100000 | line_field(WIDTH(header) * 2), 0x01000000);
                 sizeCommand = D_800E9BA0;
                 D_800E9BA0 = sizeCommand + 1;
-                /* Preserve the same packet boundary for the primary size word. */
+                /* KMC barrier: preserves primary size-word packet scheduling. */
                 do { sizeCommand->first = (rowField |= 0xF2000000); } while (0);
                 sizeWidth = FIELD((WIDTH(header) - 1) * 4, 12, 12);
                 sizeEnd = primaryEnd | 0x01000000;

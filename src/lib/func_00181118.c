@@ -40,6 +40,7 @@ void func_00181118(void)
                 s16 direction;
                 u8 first = func_00181454(D_801976E0);
                 u8 second = func_00181454(D_801976EC);
+                /* KMC barrier: preserves saved-register allocation for image_size and direction. */
                 do { direction = D_8021AB9C[first]; } while (0);
                 direction_index = (s8)(direction - 1);
                 D_8021E121 = (u8)(direction_index + 1);
@@ -56,6 +57,7 @@ void func_00181118(void)
             palette_variant = 1;
             offset = D_8021E122 == 1 || D_8021E122 == 2 ? 4 : 10;
             if (primary == 0x87) {
+                /* KMC barrier: preserves saved-register allocation for image_size. */
                 do { image_size = 0x780; } while (0);
                 palette_variant = 0;
                 offset = 1;

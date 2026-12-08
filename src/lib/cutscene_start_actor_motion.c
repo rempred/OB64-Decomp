@@ -92,7 +92,7 @@ void cutscene_start_actor_motion(s32 slot, float start_x, float start_z, float t
         tolerance = D_80239318;
         if (current_double < target_double + tolerance &&
             target_double - tolerance < current_double) {
-            /* KMC schedules the tolerance load ahead of the store without a loop barrier. */
+            /* KMC barrier: prevents tolerance load hoisting ahead of actor->x store. */
             do {
                 actor->x = target_x;
             } while (0);

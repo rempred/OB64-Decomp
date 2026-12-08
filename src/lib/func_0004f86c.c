@@ -135,10 +135,7 @@ s32 func_0004f86c(u8 *text, s32 *loadedPalette)
             if (right < 0) {
                 goto doneGlyph;
             }
-            /* Keep the original signed-bound branch scheduling. */
-            do {
-                bottomOrTextureStep = (D_80190F66 + height) * 4;
-            } while (0);
+            bottomOrTextureStep = (D_80190F66 + height) * 4;
             if (bottomOrTextureStep < 0) {
                 goto doneGlyph;
             }
@@ -202,7 +199,7 @@ s32 func_0004f86c(u8 *text, s32 *loadedPalette)
                 bottomOrTextureStep = 0x02000200;
 
                 lowerX |= lowerY;
-                /* Keep the packed corner live across KMC's scheduling boundary. */
+                /* KMC barrier: preserves packed corner scheduling and register allocation. */
                 do {
                     lowerRight = lowerX;
                 } while (0);

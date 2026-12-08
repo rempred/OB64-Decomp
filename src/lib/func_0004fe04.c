@@ -62,7 +62,7 @@ void func_0004fe04(u8 *text)
         s32 small;
         s32 width;
         s32 height;
-        s32 right, bottom;
+        s32 right, bottomOrTextureStep;
 
         control = func_00050F98(&text);
         if (control == 0) {
@@ -222,10 +222,8 @@ void func_0004fe04(u8 *text)
             if (right < 0) {
                 goto doneGlyph;
             }
-            do {
-                bottom = (D_80190F5E + height) * 4;
-            } while (0);
-            if (bottom < 0) {
+            bottomOrTextureStep = (D_80190F5E + height) * 4;
+            if (bottomOrTextureStep < 0) {
                 goto doneGlyph;
             }
             if (D_80190F5C * 4 >= 1280 || D_80190F5E * 4 >= 960) {
@@ -248,7 +246,7 @@ void func_0004fe04(u8 *text)
                     clipRight = 1280;
                 }
                 rightField = RECT_X(clipRight);
-                clipBottom = bottom;
+                clipBottom = bottomOrTextureStep;
                 if (clipBottom > 960) {
                     clipBottom = 960;
                 }
@@ -275,7 +273,6 @@ void func_0004fe04(u8 *text)
             s32 top;
             u32 lowerRight;
             u32 upperLeft;
-            u32 textureStep;
             CombatDrawCommand *draw = D_800E9BA0;
 
             left = D_80190F5C;
@@ -285,10 +282,11 @@ void func_0004fe04(u8 *text)
             {
                 u32 lowerX = RECT_X((left + width) * 8);
                 u32 lowerY = RECT_Y((top + height) * 8) | 0xE4000000;
-                textureStep = 0x02000200;
+                /* The two scale paths share this temporary for KMC allocation. */
+                bottomOrTextureStep = 0x02000200;
 
                 lowerX |= lowerY;
-                /* Keep the packed corner live across KMC's scheduling boundary. */
+                /* KMC barrier: preserves packed corner scheduling and register allocation. */
                 do {
                     lowerRight = lowerX;
                 } while (0);
@@ -303,7 +301,7 @@ void func_0004fe04(u8 *text)
             draw[2].second = 0;
             D_800E9BA0 = draw + 4;
             draw[3].first = 0xF1000000;
-            draw[3].second = textureStep;
+            draw[3].second = bottomOrTextureStep;
             D_800E9BA0 = draw + 5;
             draw[4].first = 0xE7000000;
             draw[4].second = 0;

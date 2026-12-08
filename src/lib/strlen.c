@@ -1,11 +1,10 @@
-int strlen(signed char *arg0) {
-    signed char *var_v1_9;
+int strlen(signed char *text) {
+    signed char *cursor = text;
 
-    var_v1_9 = arg0;
-    if (*arg0 != 0) {
+    if (*text != 0) {
         do {
-            var_v1_9 += 1;
-        } while (*var_v1_9 != 0);
+            cursor++;
+        } while (*cursor != 0);
     }
-    return var_v1_9 - arg0;
+    return cursor - text;
 }

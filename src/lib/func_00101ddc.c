@@ -277,8 +277,7 @@ void func_00101DDC(void)
             index = 0;
             if (*row == 0)
                 goto table_end;
-            /* The once-only scope preserves the pinned compiler's loop weighting
-             * while the explicit backedge preserves the observed read/compare sequence. */
+            /* KMC barrier: preserves loop weighting and read/compare backedge codegen. */
             do {
                 /* The original has a separate first comparison read. */
                 value = *(volatile u16 *)row;
@@ -399,7 +398,7 @@ reset_state:
             s32 result;
             u32 post_index;
             Q7Unit *call_unit;
-            /* Keep each publication phase ahead of its following indexed load. */
+            /* KMC barrier: keeps state-word publication ahead of indexed unit load. */
             do {
                 *state_word = 4;
                 D_801F0DE8 = 0;
@@ -409,11 +408,9 @@ reset_state:
             D_801F365D |= 1;
             result = func_0012F530(call_unit);
             post_index = D_801F3658;
-            do {
-                D_801F0FE1 = result;
-                D_801F0FDF = 5;
-                D_801F0FE0 = 0;
-            } while (0);
+            D_801F0FE1 = result;
+            D_801F0FDF = 5;
+            D_801F0FE0 = 0;
             post_index *= 4;
             FIELD(FIELD(g_map_unit_ptrs, Q7Unit *, post_index), u32, 0) &= ~0x10000000U;
         }
@@ -423,6 +420,7 @@ reset_state:
     } else if (state == 5) {
         s32 selection = g_battle_side0_source.squad_index;
         Q7Unit *call_unit;
+        /* KMC barrier: keeps state-word publication ahead of indexed unit load. */
         do {
             D_801F0DE0 = 4;
             D_801F0DE8 = 0;

@@ -456,9 +456,7 @@ wait_command:
                 } else {
                     travel = (u32)child->owner->world_x - x;
                 }
-                /* This single-pass C loop retains KMC's loop notes around
-                 * the quotient. They keep the following loads after the divide
-                 * and preserve the retail allocation without extra operations. */
+                /* KMC barrier: preserves quotient scheduling and following load allocation. */
                 do {
                     z = (int)((u32)deltaZ * travel) / deltaX;
                 } while (0);

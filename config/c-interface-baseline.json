@@ -21,21 +21,6 @@
       "authoredSha256": "E2E6D1DD87CA51F426C1F7F23ECC0EBA6B197DBA9D65BA5A9C86FE5400C84A08"
     },
     {
-      "source": "src/battle/func_002159D0.c",
-      "sha256": "9B03C07BFCFDAEC0521954F772515006B6EA6425C0561EA05C1BF9198BD1C423",
-      "authoredSha256": "6A1F059E00DBC13278899F2FB4389A098151B2E17D23B09E80789EB2CF041784"
-    },
-    {
-      "source": "src/battle/func_00217BA8.c",
-      "sha256": "89B9EB197D7F9617ABE012439673D3042B9309CD5B0017FC0EFCEFA0B60C1D46",
-      "authoredSha256": "D4392322C139ACB86994F93F4F77F3DB238AE42CE61E0A257B319541DD4C4300"
-    },
-    {
-      "source": "src/battle/func_0021840C.c",
-      "sha256": "0EA9F2E8DF43B44B93879505FB319281A684C8935E42DC53F4F3BD9D7D1CC543",
-      "authoredSha256": "62B5454C98E19926369A3636D3AF6B4E2FB55B4137AD03593A6E530CD039DD73"
-    },
-    {
       "source": "src/battle/func_0021B438.c",
       "sha256": "E052A0804F58810BA7B6FF23B476943D8F4DE616F0806F0AAE8651B391A64091",
       "authoredSha256": "4BB7478C730FBC11EC1FF1A8DBE4EA28385EBDCBE0C339BF7F5767D8D8221E0F"
@@ -66,16 +51,6 @@
       "authoredSha256": "842B7AB06A7558803EEFE39AE70F837AE856AB574E0F7B5D292FB923812ABFEB"
     },
     {
-      "source": "src/battle/func_0022B1F4.c",
-      "sha256": "8EA395434431D82D2A90FD585BC499A54E17C17078BCFC3C1A5F4E28BC12CCD5",
-      "authoredSha256": "D64FFB0F2D9D22720DD8C734AD2F96A2D986E5087858354B448BDB5766E13263"
-    },
-    {
-      "source": "src/battle/func_0022D14C.c",
-      "sha256": "33796B17B4890D20A5A9B1D1B40466BA3C430949D1D8F25865488F4E419C92E5",
-      "authoredSha256": "B7DF1AD0D2729F612F007DC819F731E3EAB340AD9260C5C32771EC570E98B616"
-    },
-    {
       "source": "src/boot/boot_command_stream_dispatch.c",
       "sha256": "25C0096679767FA978D7888D84E8626332A6BA75A9FCE6473A93604A380A8146",
       "authoredSha256": "A4D383CA531DEC8122BE2898E052361A019EA57F7214D2AFC3DEC5A9AA435F5A"
@@ -103,7 +78,7 @@
     {
       "source": "src/lib/cutscene_start_actor_motion.c",
       "sha256": "0A8F8F3AF543A92A65855937D77F5AF91C1BACCB570EC9B1D374D6E0792407ED",
-      "authoredSha256": "762BE3C1827514796CB110B668BCC64497300D5B4A9C994FEFC71F894CEFA3B8"
+      "authoredSha256": "BDF608B03CC7BB372413694010005D59D9E5DF94E95508B8F25084AACBE90C81"
     },
     {
       "source": "src/lib/func_00011bf0.c",
@@ -124,11 +99,6 @@
       "source": "src/lib/func_00013f24.c",
       "sha256": "D511118017AE5C37C961312E94080540B954BA85FBFACEA70934C690D2275F82",
       "authoredSha256": "B823B51E80FBED7A5572E02C922D822AC3E051BA11058A33F2B5A9D9E48CA1D1"
-    },
-    {
-      "source": "src/lib/func_00018dd4.c",
-      "sha256": "470275A609DC4DE8310E384D6C43D9F1D29EDEB90DE40ABCF1EFAADDFDB6B611",
-      "authoredSha256": "677409923DB54233456F6E39231B4439B24C9D21025713DD4F159763285FC839"
     },
     {
       "source": "src/lib/func_000424bc.c",
@@ -302,18 +272,13 @@
     },
     {
       "source": "src/lib/func_00127830.c",
-      "sha256": "16B1273FE53B6241278DDC8C96344C08A53C9E10A50FC6D52B43502FAB7251AC",
-      "authoredSha256": "4EA5DA22A5A21E7F97CDB2E6DD4934B85FAEF4D75564C4FB37ACA02BA985BAF2"
+      "sha256": "B0A7CCB66AF340CAF0EE788852B7A8096DC0F6B513726ED6485208097913F9A5",
+      "authoredSha256": "6EDF80889F8F7A5AD8CF39A32660E9D9F9099B6E45F9DCD5916F0B2B5C9C6221"
     },
     {
       "source": "src/lib/func_0012EC6C.c",
       "sha256": "A4F84C750FB065CE178D5D2D9AFBCBB79F24E092FD9FB13A2D9190E142BD975E",
       "authoredSha256": "E8A3B4C568D05B308270BA27F84D7B2F485444B4C0E5CAB208F9AE8D3A6B7FBE"
-    },
-    {
-      "source": "src/lib/func_00147FB8.c",
-      "sha256": "736180ED41343799CEDA95D06EDD27C3F41D1464B6FBB9AC3495F70F374E0B18",
-      "authoredSha256": "39B92C1079C1BE9FE87DFDD4248F25F5C0C2A74B29EF3DEE25AAE318C46BC51E"
     },
     {
       "source": "src/lib/func_00167B80.c",
@@ -746,11 +711,6 @@
       "authoredSha256": "C9A49267A51420354559365896E6DDA0CA10A18631C1A891DF9509D7E1740D7F"
     },
     {
-      "source": "src/lib/func_002827EC.c",
-      "sha256": "76A3F9844918112AF5EA685C3A68596A5259F7CF963E90FBBF3E2D648BD3C14B",
-      "authoredSha256": "A75E84E7FBB10EAF305FE05811C244F024D928547C5EBCE190E4618D80298F6A"
-    },
-    {
       "source": "src/lib/func_00284288.c",
       "sha256": "7C3CC6FCC7B2FDEFB9870A0E10A4377B228F4CA22394F3C6D0799DD4F46FA2DA",
       "authoredSha256": "33D204E2CE5BE0BBB03B1A9C70390BDA1F6780B565092F73CF1DA78708C29429"
@@ -813,7 +773,7 @@
     {
       "source": "src/lib/func_002A0EF0.c",
       "sha256": "123BCBC511B6F2869B1DB5BA0E4B83DABB4699FC5104A6048592B5C0A57DCC80",
-      "authoredSha256": "914E308E31320B4E28228EC262C8CCF93933FD26BDA7C6EC907BDFFF2F35B68F"
+      "authoredSha256": "6999A57E0971583B8A8ACB2951254D4C149AF51EBD46EC58A89F2B115697AF6B"
     },
     {
       "source": "src/lib/func_002A1484.c",
@@ -1128,7 +1088,7 @@
     {
       "source": "src/overlays/descriptor_07/func_00113694.c",
       "sha256": "3F97024E93A847057A6CDC0AAAF98561CEBC933A482625C25EF05DA9DCC60FD8",
-      "authoredSha256": "F5939E7649D622102E62E7D1DD555F52B79E5FF2ED24B2AEFC15896B2A9C58C3"
+      "authoredSha256": "90651E760BD1FEB7896AA370D9A0AAECAEA51E748878A71BC8793499EB06C18F"
     },
     {
       "source": "src/overlays/descriptor_07/func_00113C8C.c",
@@ -1138,7 +1098,7 @@
     {
       "source": "src/overlays/descriptor_07/func_0011C114.c",
       "sha256": "284BAC2AAE8CFC05923E55F713999B9113E98FCDB9D5252D64D14375E77294B8",
-      "authoredSha256": "93740E2A9D01D0E35F4EAFD2CED7A1EA0C2AC3D360AEE57F14D1512C4D623F44"
+      "authoredSha256": "F1BDD768A39850C3F7FD9CD92CAE1E52998D38F12AE001D7012B9AA6A5265260"
     },
     {
       "source": "src/overlays/descriptor_07/func_00120E10.c",
@@ -1722,7 +1682,7 @@
       "producer": {
         "source": "src/overlays/descriptor_07/func_0011C114.c",
         "sha256": "284BAC2AAE8CFC05923E55F713999B9113E98FCDB9D5252D64D14375E77294B8",
-        "authoredSha256": "93740E2A9D01D0E35F4EAFD2CED7A1EA0C2AC3D360AEE57F14D1512C4D623F44"
+        "authoredSha256": "F1BDD768A39850C3F7FD9CD92CAE1E52998D38F12AE001D7012B9AA6A5265260"
       },
       "reason": "function-attribute",
       "name": "hypotf",
@@ -1834,58 +1794,6 @@
       "owner": "func_002B25DC",
       "anchor": "208BE805CB21D0C74F3F1D229689E35EACA1DA3AAB8ABFB10E1ED511343D29A3",
       "occurrence": 1
-    },
-    {
-      "id": "05787C82597B8C6F9B7445C4145F40B981FABFB2647F0344DDCE531B2717F98F",
-      "producer": {
-        "source": "src/battle/func_002159D0.c",
-        "sha256": "9B03C07BFCFDAEC0521954F772515006B6EA6425C0561EA05C1BF9198BD1C423",
-        "authoredSha256": "6A1F059E00DBC13278899F2FB4389A098151B2E17D23B09E80789EB2CF041784"
-      },
-      "reason": "unspecified-or-unsupported-prototype",
-      "name": "func_0020F80C",
-      "definition": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "fixed"
-      },
-      "declaration": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "unspecified"
-      }
-    },
-    {
-      "id": "05C3C297143430A25EB83CDB3837C9AC8CE846438FFFBC20A8C870D2B598D20C",
-      "producer": {
-        "source": "src/battle/func_0021840C.c",
-        "sha256": "0EA9F2E8DF43B44B93879505FB319281A684C8935E42DC53F4F3BD9D7D1CC543",
-        "authoredSha256": "62B5454C98E19926369A3636D3AF6B4E2FB55B4137AD03593A6E530CD039DD73"
-      },
-      "reason": "unspecified-or-unsupported-prototype",
-      "name": "func_0020BF8C",
-      "definition": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "fixed"
-      },
-      "declaration": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "unspecified"
-      }
     },
     {
       "id": "05CC4B6D8F6A3A641F8FDF138FC41C6168C7FD2473259BE72876060FFB41B329",
@@ -2214,7 +2122,7 @@
       "producer": {
         "source": "src/lib/func_002A0EF0.c",
         "sha256": "123BCBC511B6F2869B1DB5BA0E4B83DABB4699FC5104A6048592B5C0A57DCC80",
-        "authoredSha256": "914E308E31320B4E28228EC262C8CCF93933FD26BDA7C6EC907BDFFF2F35B68F"
+        "authoredSha256": "6999A57E0971583B8A8ACB2951254D4C149AF51EBD46EC58A89F2B115697AF6B"
       },
       "reason": "implicit-function-declaration",
       "offset": 4002,
@@ -4086,32 +3994,6 @@
       "name": "Rec2AFree"
     },
     {
-      "id": "3F1C9E1B8F9E210F2C68C95A9A3C2CED697A6D6A78469DC7DECC1484DDFB7161",
-      "producer": {
-        "source": "src/battle/func_0021840C.c",
-        "sha256": "0EA9F2E8DF43B44B93879505FB319281A684C8935E42DC53F4F3BD9D7D1CC543",
-        "authoredSha256": "62B5454C98E19926369A3636D3AF6B4E2FB55B4137AD03593A6E530CD039DD73"
-      },
-      "reason": "unspecified-or-unsupported-prototype",
-      "name": "func_0020BFE4",
-      "definition": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "fixed"
-      },
-      "declaration": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "unspecified"
-      }
-    },
-    {
       "id": "3F510D55A12101E5300341CA4A7F67D24296380F7B890D6B20CACF5038B1ED76",
       "producer": {
         "source": "src/lib/func_00223D9C.c",
@@ -4295,8 +4177,8 @@
       "id": "461898D456CC8481C85A623A52C2B20AD57EAE6FC642EB85DF5AD40D10ED15E3",
       "producer": {
         "source": "src/lib/func_00127830.c",
-        "sha256": "16B1273FE53B6241278DDC8C96344C08A53C9E10A50FC6D52B43502FAB7251AC",
-        "authoredSha256": "4EA5DA22A5A21E7F97CDB2E6DD4934B85FAEF4D75564C4FB37ACA02BA985BAF2"
+        "sha256": "B0A7CCB66AF340CAF0EE788852B7A8096DC0F6B513726ED6485208097913F9A5",
+        "authoredSha256": "6EDF80889F8F7A5AD8CF39A32660E9D9F9099B6E45F9DCD5916F0B2B5C9C6221"
       },
       "reason": "function-attribute",
       "name": "strncpy",
@@ -4328,7 +4210,7 @@
       "producer": {
         "source": "src/overlays/descriptor_07/func_00113694.c",
         "sha256": "3F97024E93A847057A6CDC0AAAF98561CEBC933A482625C25EF05DA9DCC60FD8",
-        "authoredSha256": "F5939E7649D622102E62E7D1DD555F52B79E5FF2ED24B2AEFC15896B2A9C58C3"
+        "authoredSha256": "90651E760BD1FEB7896AA370D9A0AAECAEA51E748878A71BC8793499EB06C18F"
       },
       "reason": "function-attribute",
       "name": "sinf",
@@ -5616,32 +5498,6 @@
       "attributeBytes": "CCCC68C7928E63FEB966DB96210F5F3B085F371800B6341B27001F8374076F2B"
     },
     {
-      "id": "662137F27D8681F52A817D27B3CF194C0463FB3EF5F3974174993DDD0BC11344",
-      "producer": {
-        "source": "src/battle/func_0022D14C.c",
-        "sha256": "33796B17B4890D20A5A9B1D1B40466BA3C430949D1D8F25865488F4E419C92E5",
-        "authoredSha256": "B7DF1AD0D2729F612F007DC819F731E3EAB340AD9260C5C32771EC570E98B616"
-      },
-      "reason": "unspecified-or-unsupported-prototype",
-      "name": "func_0020BFE4",
-      "definition": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "fixed"
-      },
-      "declaration": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "unspecified"
-      }
-    },
-    {
       "id": "665BD0E72333B2F12F3F80DE0A4ACB83B6995E7FE9C96CABB80F6DC5A50335EA",
       "producer": {
         "source": "src/lib/func_00011bf0.c",
@@ -5694,7 +5550,7 @@
       "producer": {
         "source": "src/lib/func_002A0EF0.c",
         "sha256": "123BCBC511B6F2869B1DB5BA0E4B83DABB4699FC5104A6048592B5C0A57DCC80",
-        "authoredSha256": "914E308E31320B4E28228EC262C8CCF93933FD26BDA7C6EC907BDFFF2F35B68F"
+        "authoredSha256": "6999A57E0971583B8A8ACB2951254D4C149AF51EBD46EC58A89F2B115697AF6B"
       },
       "reason": "implicit-function-declaration",
       "offset": 1288,
@@ -5789,7 +5645,7 @@
       "producer": {
         "source": "src/lib/cutscene_start_actor_motion.c",
         "sha256": "0A8F8F3AF543A92A65855937D77F5AF91C1BACCB570EC9B1D374D6E0792407ED",
-        "authoredSha256": "762BE3C1827514796CB110B668BCC64497300D5B4A9C994FEFC71F894CEFA3B8"
+        "authoredSha256": "BDF608B03CC7BB372413694010005D59D9E5DF94E95508B8F25084AACBE90C81"
       },
       "reason": "implicit-function-declaration",
       "offset": 3428,
@@ -6496,7 +6352,7 @@
       "producer": {
         "source": "src/lib/func_002A0EF0.c",
         "sha256": "123BCBC511B6F2869B1DB5BA0E4B83DABB4699FC5104A6048592B5C0A57DCC80",
-        "authoredSha256": "914E308E31320B4E28228EC262C8CCF93933FD26BDA7C6EC907BDFFF2F35B68F"
+        "authoredSha256": "6999A57E0971583B8A8ACB2951254D4C149AF51EBD46EC58A89F2B115697AF6B"
       },
       "reason": "implicit-function-declaration",
       "offset": 3801,
@@ -6956,32 +6812,6 @@
       "name": "FontCell23"
     },
     {
-      "id": "89112DF0D1F302E9B9E250F9BE24FF27CD5EFCA9014A77F2E4244BC2D1495000",
-      "producer": {
-        "source": "src/battle/func_002159D0.c",
-        "sha256": "9B03C07BFCFDAEC0521954F772515006B6EA6425C0561EA05C1BF9198BD1C423",
-        "authoredSha256": "6A1F059E00DBC13278899F2FB4389A098151B2E17D23B09E80789EB2CF041784"
-      },
-      "reason": "unspecified-or-unsupported-prototype",
-      "name": "func_0020BF7C",
-      "definition": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "fixed"
-      },
-      "declaration": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "unspecified"
-      }
-    },
-    {
       "id": "8964373DC201C74D86244641932CBFF74FFFD4A6990B7AE88384D3CC9E0A47B4",
       "producer": {
         "source": "src/overlays/descriptor_10/func_001F1F20.c",
@@ -7095,32 +6925,6 @@
       "name": "sinf",
       "attribute": "BuiltinAttr",
       "attributeBytes": "E3B98A4DA31A127D4BDE6E43033F66BA274CAB0EB7EB1C70EC41402BF6273DD8"
-    },
-    {
-      "id": "8D0BD61F25FBB7832EC7B8E71317FB635C415C73555E7556B73C58F3E6C15138",
-      "producer": {
-        "source": "src/battle/func_002159D0.c",
-        "sha256": "9B03C07BFCFDAEC0521954F772515006B6EA6425C0561EA05C1BF9198BD1C423",
-        "authoredSha256": "6A1F059E00DBC13278899F2FB4389A098151B2E17D23B09E80789EB2CF041784"
-      },
-      "reason": "unspecified-or-unsupported-prototype",
-      "name": "func_0020BF8C",
-      "definition": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "fixed"
-      },
-      "declaration": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "unspecified"
-      }
     },
     {
       "id": "8D0C68337DECA7162BF376BD2B983EB04D06FDC28E4FFD365FDE771242B697A2",
@@ -7913,7 +7717,7 @@
       "producer": {
         "source": "src/overlays/descriptor_07/func_0011C114.c",
         "sha256": "284BAC2AAE8CFC05923E55F713999B9113E98FCDB9D5252D64D14375E77294B8",
-        "authoredSha256": "93740E2A9D01D0E35F4EAFD2CED7A1EA0C2AC3D360AEE57F14D1512C4D623F44"
+        "authoredSha256": "F1BDD768A39850C3F7FD9CD92CAE1E52998D38F12AE001D7012B9AA6A5265260"
       },
       "reason": "function-attribute",
       "name": "hypotf",
@@ -7994,8 +7798,8 @@
       "id": "A4DCF5DD07F586718287B48C6C786CB5BDA4588C87E764A7A71880D139E0F0F5",
       "producer": {
         "source": "src/lib/func_00127830.c",
-        "sha256": "16B1273FE53B6241278DDC8C96344C08A53C9E10A50FC6D52B43502FAB7251AC",
-        "authoredSha256": "4EA5DA22A5A21E7F97CDB2E6DD4934B85FAEF4D75564C4FB37ACA02BA985BAF2"
+        "sha256": "B0A7CCB66AF340CAF0EE788852B7A8096DC0F6B513726ED6485208097913F9A5",
+        "authoredSha256": "6EDF80889F8F7A5AD8CF39A32660E9D9F9099B6E45F9DCD5916F0B2B5C9C6221"
       },
       "reason": "function-attribute",
       "name": "strncpy",
@@ -8150,7 +7954,7 @@
       "producer": {
         "source": "src/overlays/descriptor_07/func_00113694.c",
         "sha256": "3F97024E93A847057A6CDC0AAAF98561CEBC933A482625C25EF05DA9DCC60FD8",
-        "authoredSha256": "F5939E7649D622102E62E7D1DD555F52B79E5FF2ED24B2AEFC15896B2A9C58C3"
+        "authoredSha256": "90651E760BD1FEB7896AA370D9A0AAECAEA51E748878A71BC8793499EB06C18F"
       },
       "reason": "function-attribute",
       "name": "sinf",
@@ -8244,32 +8048,6 @@
       "name": "bzero",
       "attribute": "NoThrowAttr",
       "attributeBytes": "5619CAEDF12C358EC501C296744FB5DE6E3E1E7F65F22CE01BBAF8A525A76502"
-    },
-    {
-      "id": "AEF2AA80A59DFFE04927A02FC49795A4AFB8E9DC707D547E9D57BD5CF7FE8145",
-      "producer": {
-        "source": "src/battle/func_00217BA8.c",
-        "sha256": "89B9EB197D7F9617ABE012439673D3042B9309CD5B0017FC0EFCEFA0B60C1D46",
-        "authoredSha256": "D4392322C139ACB86994F93F4F77F3DB238AE42CE61E0A257B319541DD4C4300"
-      },
-      "reason": "unspecified-or-unsupported-prototype",
-      "name": "func_0020BFE4",
-      "definition": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "fixed"
-      },
-      "declaration": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "unspecified"
-      }
     },
     {
       "id": "AEF41B570BCE556FF820252ECC4DA314AE43705F638D41112203A4B47D837DB6",
@@ -8425,32 +8203,6 @@
       "name": "battle_actor_has_flag_9"
     },
     {
-      "id": "B1055CF4A03AD6C974D4784BB93EBE07D9320176DB784E2BE39121B58A5EB08C",
-      "producer": {
-        "source": "src/battle/func_0022B1F4.c",
-        "sha256": "8EA395434431D82D2A90FD585BC499A54E17C17078BCFC3C1A5F4E28BC12CCD5",
-        "authoredSha256": "D64FFB0F2D9D22720DD8C734AD2F96A2D986E5087858354B448BDB5766E13263"
-      },
-      "reason": "unspecified-or-unsupported-prototype",
-      "name": "func_0020BFE4",
-      "definition": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "fixed"
-      },
-      "declaration": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "unspecified"
-      }
-    },
-    {
       "id": "B158A6EF32A89400769E85A152ED866A44D703823A3ECD5BE5655AD924F60B59",
       "producer": {
         "source": "src/overlays/descriptor_07/stage_check_active_legion_support.c",
@@ -8515,7 +8267,7 @@
       "producer": {
         "source": "src/lib/func_002A0EF0.c",
         "sha256": "123BCBC511B6F2869B1DB5BA0E4B83DABB4699FC5104A6048592B5C0A57DCC80",
-        "authoredSha256": "914E308E31320B4E28228EC262C8CCF93933FD26BDA7C6EC907BDFFF2F35B68F"
+        "authoredSha256": "6999A57E0971583B8A8ACB2951254D4C149AF51EBD46EC58A89F2B115697AF6B"
       },
       "reason": "implicit-function-declaration",
       "offset": 3748,
@@ -9052,20 +8804,6 @@
       "name": "memset",
       "attribute": "NoThrowAttr",
       "attributeBytes": "0B96F786B0EABCCFA39F2EF28FF326EAAEB6FD952729DC90A39D4955FA9858C0"
-    },
-    {
-      "id": "C1238CA1D2389CE20FEE330F0B7663F74EF1B538E7B02FA5260C9D94734C3DBE",
-      "producer": {
-        "source": "src/lib/func_00018dd4.c",
-        "sha256": "470275A609DC4DE8310E384D6C43D9F1D29EDEB90DE40ABCF1EFAADDFDB6B611",
-        "authoredSha256": "677409923DB54233456F6E39231B4439B24C9D21025713DD4F159763285FC839"
-      },
-      "reason": "frontend-conversion-diagnostics",
-      "diagnosticShape": [
-        {
-          "message": "incompatible pointer to integer conversion assigning to 'int' from 'int *'; dereference with * [-Wint-conversion]"
-        }
-      ]
     },
     {
       "id": "C140B29145855F46F2C607850FDEA6E6C3ECC00B0E70300B8FF1D709A78E28DD",
@@ -9895,20 +9633,6 @@
       "name": "sin",
       "attribute": "NoThrowAttr",
       "attributeBytes": "CCCC68C7928E63FEB966DB96210F5F3B085F371800B6341B27001F8374076F2B"
-    },
-    {
-      "id": "D59EEAE37DC31528B90D6AA4D37E592FBBF66D91B6BC86B55BC8C7D76AECBB96",
-      "producer": {
-        "source": "src/lib/func_00147FB8.c",
-        "sha256": "736180ED41343799CEDA95D06EDD27C3F41D1464B6FBB9AC3495F70F374E0B18",
-        "authoredSha256": "39B92C1079C1BE9FE87DFDD4248F25F5C0C2A74B29EF3DEE25AAE318C46BC51E"
-      },
-      "reason": "frontend-conversion-diagnostics",
-      "diagnosticShape": [
-        {
-          "message": "incompatible integer to pointer conversion assigning to 'unsigned char *' from 'int' [-Wint-conversion]"
-        }
-      ]
     },
     {
       "id": "D663972B65F761F4B5801EACA770EE8A13DF40DA816959E5D541C7E881EC4A92",
@@ -10802,220 +10526,11 @@
       "attributeBytes": "40BD2120213EFE32F2B8D2BE1981BA2EB523563628A24CB9D97B37B6261F026E"
     },
     {
-      "id": "EC660C71C01A4B22743316255A6F4A2A266489A609C9477A2E0F7992B91864D5",
-      "producer": {
-        "source": "src/lib/func_002827EC.c",
-        "sha256": "76A3F9844918112AF5EA685C3A68596A5259F7CF963E90FBBF3E2D648BD3C14B",
-        "authoredSha256": "A75E84E7FBB10EAF305FE05811C244F024D928547C5EBCE190E4618D80298F6A"
-      },
-      "reason": "frontend-conversion-diagnostics",
-      "diagnosticShape": [
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "074D999D2EC219C681459A18E5CCAD96D0C57F0ED8927BBD17F8224C561CE680",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "40650B0C0DDE3955D0501AC99DDEC8DBDC86BA7182DEAE86D485E11F3E931C5A",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "080151955E701E0368F4326F8B3963BEA4D67035C4488BDA9DA7488AF3AAC617",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "F0E1EF85D84762CE813803E00A2B997845E07A6C62E4447107B02344326CCE83",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "05D58E1277C7CBB3ABBB42223D11783BDA09714AF67BC34E34AB144AE3005003",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "DB5FDBA7D798D2A9A18757484FD9DEFA085259D79DA4A95A83893D7F5F78E0CE",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "5C3760415F984843BC773E7C95B96DA1E6E0DE9141F68E15C428A91EB9115F92",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "B55F8FD39F8305DD2E00625E6131AF5BC33AB5E9DD2213A713506A8F2DDFDC6A",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "1873F0F5925371AE45250E0ED490488913A684825276892B2D49C9D8846074E1",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "074D999D2EC219C681459A18E5CCAD96D0C57F0ED8927BBD17F8224C561CE680",
-          "occurrence": 2
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "40650B0C0DDE3955D0501AC99DDEC8DBDC86BA7182DEAE86D485E11F3E931C5A",
-          "occurrence": 2
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "080151955E701E0368F4326F8B3963BEA4D67035C4488BDA9DA7488AF3AAC617",
-          "occurrence": 2
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "4604788F5ABF42F1C633A19AE22058934A6D4F5C147C9A7C99B7DC897FA9E8CC",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "FA076A4BB0BDA8815F611216CAD78E53465CA31A71C267F8D372D5C8B81337B5",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "BAFD4292910D77E917C426DC353EF80B1D3298D41EBCEEE513533C072930DA92",
-          "occurrence": 1
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "074D999D2EC219C681459A18E5CCAD96D0C57F0ED8927BBD17F8224C561CE680",
-          "occurrence": 3
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "40650B0C0DDE3955D0501AC99DDEC8DBDC86BA7182DEAE86D485E11F3E931C5A",
-          "occurrence": 3
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "080151955E701E0368F4326F8B3963BEA4D67035C4488BDA9DA7488AF3AAC617",
-          "occurrence": 3
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "F0E1EF85D84762CE813803E00A2B997845E07A6C62E4447107B02344326CCE83",
-          "occurrence": 2
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "05D58E1277C7CBB3ABBB42223D11783BDA09714AF67BC34E34AB144AE3005003",
-          "occurrence": 2
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "DB5FDBA7D798D2A9A18757484FD9DEFA085259D79DA4A95A83893D7F5F78E0CE",
-          "occurrence": 2
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "074D999D2EC219C681459A18E5CCAD96D0C57F0ED8927BBD17F8224C561CE680",
-          "occurrence": 4
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "40650B0C0DDE3955D0501AC99DDEC8DBDC86BA7182DEAE86D485E11F3E931C5A",
-          "occurrence": 4
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "080151955E701E0368F4326F8B3963BEA4D67035C4488BDA9DA7488AF3AAC617",
-          "occurrence": 4
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "4604788F5ABF42F1C633A19AE22058934A6D4F5C147C9A7C99B7DC897FA9E8CC",
-          "occurrence": 2
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "FA076A4BB0BDA8815F611216CAD78E53465CA31A71C267F8D372D5C8B81337B5",
-          "occurrence": 2
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "BAFD4292910D77E917C426DC353EF80B1D3298D41EBCEEE513533C072930DA92",
-          "occurrence": 2
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "074D999D2EC219C681459A18E5CCAD96D0C57F0ED8927BBD17F8224C561CE680",
-          "occurrence": 5
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "40650B0C0DDE3955D0501AC99DDEC8DBDC86BA7182DEAE86D485E11F3E931C5A",
-          "occurrence": 5
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "080151955E701E0368F4326F8B3963BEA4D67035C4488BDA9DA7488AF3AAC617",
-          "occurrence": 5
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "F0E1EF85D84762CE813803E00A2B997845E07A6C62E4447107B02344326CCE83",
-          "occurrence": 3
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "05D58E1277C7CBB3ABBB42223D11783BDA09714AF67BC34E34AB144AE3005003",
-          "occurrence": 3
-        },
-        {
-          "message": "incompatible pointer to integer conversion passing 'u8[]' (aka 'unsigned char[]') to parameter of type 'M2C_UNK' (aka 'int') [-Wint-conversion]",
-          "owner": "func_002827EC",
-          "anchor": "DB5FDBA7D798D2A9A18757484FD9DEFA085259D79DA4A95A83893D7F5F78E0CE",
-          "occurrence": 3
-        }
-      ]
-    },
-    {
       "id": "EC77C0FDFB6559E3DCA08A47F9EC8CE6AD0766AF41CEE99CF6C1F4A58AD4C30C",
       "producer": {
         "source": "src/lib/func_002A0EF0.c",
         "sha256": "123BCBC511B6F2869B1DB5BA0E4B83DABB4699FC5104A6048592B5C0A57DCC80",
-        "authoredSha256": "914E308E31320B4E28228EC262C8CCF93933FD26BDA7C6EC907BDFFF2F35B68F"
+        "authoredSha256": "6999A57E0971583B8A8ACB2951254D4C149AF51EBD46EC58A89F2B115697AF6B"
       },
       "reason": "implicit-function-declaration",
       "offset": 1233,
@@ -11206,37 +10721,11 @@
       "attributeBytes": "9BE28BBE03FA7C43E9A5BBE249A45B9E4F42D88D0A058BAEC698AA131653087C"
     },
     {
-      "id": "F211CB56547D0C08598369F3AE34B15D68CF4D2BDA246FFC6D9018264387B829",
-      "producer": {
-        "source": "src/battle/func_0021840C.c",
-        "sha256": "0EA9F2E8DF43B44B93879505FB319281A684C8935E42DC53F4F3BD9D7D1CC543",
-        "authoredSha256": "62B5454C98E19926369A3636D3AF6B4E2FB55B4137AD03593A6E530CD039DD73"
-      },
-      "reason": "unspecified-or-unsupported-prototype",
-      "name": "func_0020BF7C",
-      "definition": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "fixed"
-      },
-      "declaration": {
-        "params": [],
-        "returnType": {
-          "spelling": "int",
-          "known": true
-        },
-        "mode": "unspecified"
-      }
-    },
-    {
       "id": "F24044A7CE4753552C4764D796DD52B127B89462E9A4BBC1CC4BB2D3B2D2177C",
       "producer": {
         "source": "src/overlays/descriptor_07/func_00113694.c",
         "sha256": "3F97024E93A847057A6CDC0AAAF98561CEBC933A482625C25EF05DA9DCC60FD8",
-        "authoredSha256": "F5939E7649D622102E62E7D1DD555F52B79E5FF2ED24B2AEFC15896B2A9C58C3"
+        "authoredSha256": "90651E760BD1FEB7896AA370D9A0AAECAEA51E748878A71BC8793499EB06C18F"
       },
       "reason": "function-attribute",
       "name": "sinf",
@@ -11365,7 +10854,7 @@
       "producer": {
         "source": "src/overlays/descriptor_07/func_0011C114.c",
         "sha256": "284BAC2AAE8CFC05923E55F713999B9113E98FCDB9D5252D64D14375E77294B8",
-        "authoredSha256": "93740E2A9D01D0E35F4EAFD2CED7A1EA0C2AC3D360AEE57F14D1512C4D623F44"
+        "authoredSha256": "F1BDD768A39850C3F7FD9CD92CAE1E52998D38F12AE001D7012B9AA6A5265260"
       },
       "reason": "function-attribute",
       "name": "hypotf",
