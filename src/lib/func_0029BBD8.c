@@ -1,8 +1,7 @@
 #include "game/loader_scene.h"
-#include "common/types.h"
+#include "game/cutscene_scene.h"
 #include "game/combat_draw_commands.h"
 typedef struct { u8 from[3], to[3]; s16 draw, duration, elapsed; } ColorChange;
-extern u8 *g_cutscene_scene_manager;
 void func_0029BBD8(u8 *actor)
 {
     s16 color[3];
@@ -10,10 +9,10 @@ void func_0029BBD8(u8 *actor)
     ColorChange *found, *change;
     s32 slot = *(s32 *)(actor + 0xE4);
     CombatDrawCommand *command = D_800E9BA0;
-    u8 *scene = g_cutscene_scene_manager;
+    CutsceneSceneManager *scene = g_cutscene_scene_manager;
     command->first = 0xE7000000;
     command->second = 0;
-    found = ((ColorChange **)(scene + 0x248))[slot];
+    found = (ColorChange *)scene->field_0248[slot];
     D_800E9BA0 = command + 1;
     if (found) {
         change = found;

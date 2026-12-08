@@ -1,5 +1,6 @@
 #include "game/battle_scene.h"
 #include "game/class_field_lookups.h"
+#include "game/cutscene_scene.h"
 typedef float f32;
 
 enum {
@@ -39,12 +40,6 @@ typedef struct Actor {
     u8 sourceIndex;
 } Actor;
 
-typedef struct Scene {
-    u8 pad_00[0x18];
-    Actor *actors[SCENE_SLOT_COUNT];
-} Scene;
-
-extern Scene *g_cutscene_scene_manager;
 extern s32 D_801CE8FC;
 extern int func_0029EAFC(struct SceneActor *, u8, u8);
 extern s32 func_0020C120(void *unit);
@@ -88,7 +83,7 @@ static __inline__ u8 find_unused_index(void)
 
     for (row = 0; row < SCENE_SLOT_COUNT; row++) {
         for (scan = 0; scan < SCENE_SLOT_COUNT; scan++) {
-            other = g_cutscene_scene_manager->actors[scan];
+            other = (Actor *)g_cutscene_scene_manager->actors[scan];
             if (other != 0 && other->unitIndex == row) {
                 break;
             }
@@ -126,7 +121,7 @@ s32 func_002A9364(s32 slot, s32 requestedClass, s32 requestedVariant,
     if (slot == -1) {
         goto done;
     }
-    actor = g_cutscene_scene_manager->actors[slot];
+    actor = (Actor *)g_cutscene_scene_manager->actors[slot];
     if (actor == 0) {
         return slot;
     }
@@ -204,7 +199,7 @@ s32 func_002A9364(s32 slot, s32 requestedClass, s32 requestedVariant,
     if (kind == 1) {
         i = 0;
         do {
-            other = g_cutscene_scene_manager->actors[i];
+            other = (Actor *)g_cutscene_scene_manager->actors[i];
             kind = classify_body(other, actor, 1);
             if (kind == 2) {
                 /* Each linked slot resolves its own inherited inputs. */

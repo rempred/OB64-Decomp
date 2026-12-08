@@ -1,7 +1,7 @@
 #include "game/chapter_card.h"
+#include "game/cutscene_scene.h"
 
 extern u16 D_8018F1A0;
-extern void *g_cutscene_scene_manager;
 extern void *resource_free(void *buffer);
 extern void func_002879F8(void);
 extern void func_00289504(void);

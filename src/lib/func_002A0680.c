@@ -1,12 +1,6 @@
 #include "game/resource_dispatcher.h"
-#include "common/types.h"
+#include "game/cutscene_scene.h"
 
-typedef struct {
-    u8 pad_0000[0x1CB1];
-    u8 alternate_scheduler;
-} Func002A0680Scene;
-
-extern Func002A0680Scene *g_cutscene_scene_manager;
 extern u8 D_8018FC19;
 extern s8 D_801CFC70;
 
@@ -35,7 +29,7 @@ void func_0004ed30(void);
 void func_002A0680(void)
 {
     int mode;
-    if (g_cutscene_scene_manager->alternate_scheduler != 0) {
+    if (g_cutscene_scene_manager->field_1CB1 != 0) {
         func_00283664();
         func_00284288();
         return;

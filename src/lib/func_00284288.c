@@ -11,6 +11,7 @@
 */
 #include "game/cutscene_audio_envelope.h"
 #include "game/cutscene_dialogue_handlers.h"
+#include "game/cutscene_scene.h"
 
 typedef float f32;
 void func_00019e10(void);
@@ -142,7 +143,6 @@ extern s32 * D_8022A958;
 extern s32 * D_8022A95C;
 extern s8 D_8022A960;
 extern void * D_8022A970;
-extern void * g_cutscene_scene_manager;
 extern s32 D_8022A990;
 extern s16 D_8022A994;
 extern s8 D_8022A998;
@@ -883,7 +883,7 @@ s32 func_00284288(void) {
             break;
         case 0x7C:
             cursor += 1;
-            *(s8 *)((u8 *)g_cutscene_scene_manager + 0x1CB0) = (s8) *(s32 *)((u8 *)command_address + 4);
+            g_cutscene_scene_manager->layer_1CB0 = (s8) *(s32 *)((u8 *)command_address + 4);
             break;
         case 0x7D:
             func_002839A8();
@@ -897,7 +897,7 @@ s32 func_00284288(void) {
             scan_mode = 0;
             break;
         case 0x80:
-            { void *record = *(void **)((u8 *)g_cutscene_scene_manager + 0x1A48);
+            { void *record = g_cutscene_scene_manager->grid;
                 u8 value = *(u8 *)(cursor * 4 + (s32)stream + 7);
                 cursor++;
                 *(s16 *)((u8 *)record + 4) = value;
@@ -1037,7 +1037,7 @@ s32 func_00284288(void) {
         case 0xAA:
             code_choices[0] = 0x1009;
             code_choices[1] = 0x1005;
-            value_aa = *(s32 *)((u8 *)g_cutscene_scene_manager + 0);
+            value_aa = (s32)g_cutscene_scene_manager->field_0000;
             if (value_aa != 0) {
                 func_0026285C((void *)value_aa, code_choices[*(s32 *)((s8 *)(command_address) + (4))]);
             }
@@ -1307,7 +1307,7 @@ s32 func_00284288(void) {
                 (f32) *(s32 *)((u8 *)args_80000009 + 0xC) / 1000.0f,
                 (f32) *(s32 *)((u8 *)args_80000009 + 0x10) / 1000.0f);
             D_801CFC70 = 2;
-            *(void **)((u8 *)g_cutscene_scene_manager + 0) = value_80000009;
+            g_cutscene_scene_manager->field_0000 = (u32)value_80000009;
             break;
         case 0x8000000A:
             if (D_801CFC70 != -1) {

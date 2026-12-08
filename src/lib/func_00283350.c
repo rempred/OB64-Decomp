@@ -1,5 +1,6 @@
 #include "game/sound_mix_calls.h"
 #include "game/cutscene_audio_envelope.h"
+#include "game/cutscene_scene.h"
 #include "game/effect_presentation_p04.h"
 
 typedef struct CutsceneAudioContext {
@@ -13,7 +14,6 @@ typedef struct CutscenePendingAudio {
 } CutscenePendingAudio;
 
 extern CutsceneAudioContext *table_00286878[];
-extern void *g_cutscene_scene_manager;
 extern void *resource_free(void *memory);
 extern s32 func_00011f08(s32 handle);
 

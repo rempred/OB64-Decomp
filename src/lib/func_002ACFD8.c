@@ -1,5 +1,6 @@
 #include "game/battle_record_flag.h"
 #include "game/battle_scene.h"
+#include "game/cutscene_scene.h"
 #include "game/loader_scene.h"
 
 typedef float f32;
@@ -12,14 +13,6 @@ typedef struct BodySource {
 
 typedef struct BodyActor BodyActor;
 
-typedef struct BodyScene {
-    u8 pad0000[0x18];
-    BodyActor *actors[28];
-    u8 pad0088[0x1C20];
-    u8 *states;
-} BodyScene;
-
-extern BodyScene *g_cutscene_scene_manager;
 extern void *resource_alloc(u32 bytes);
 extern s32 func_0020C120(void *unit);
 extern s32 func_002A9364(s32 slot, s32 sourceArt, s32 ownerContext, s32 animation,
@@ -51,7 +44,7 @@ void func_002ACFD8(s32 mode)
     filter = mode % 3;
 
     for (i = 0; i < 0x1C; i++) {
-        actor = g_cutscene_scene_manager->actors[i];
+        actor = (BodyActor *)g_cutscene_scene_manager->actors[i];
         if (actor == 0) {
             continue;
         }

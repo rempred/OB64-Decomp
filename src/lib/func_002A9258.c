@@ -1,11 +1,9 @@
-typedef unsigned char u8;
-typedef signed short s16;
-typedef signed int s32;
+#include "game/cutscene_scene.h"
+
 typedef float f32;
-extern u8 *g_cutscene_scene_manager;
 void func_002A9258(void) {
     s32 pad;
-    u8 *o = (*(u8 * *)((u8 *)(g_cutscene_scene_manager) + (0x19F0)));
+    u8 *o = (u8 *)g_cutscene_scene_manager->transform;
     if (o != ((void *)0) && (*(s16 *)((u8 *)(o) + (0x48))) != 0) {
         (*(s16 *)((u8 *)(o) + (0x48)))--;
         (*(f32 *)((u8 *)(o) + (0x30))) += (*(f32 *)((u8 *)(o) + (0xC)));

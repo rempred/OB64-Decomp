@@ -1,5 +1,6 @@
 #include "game/battle_record_flag.h"
 #include "game/battle_scene.h"
+#include "game/cutscene_scene.h"
 
 typedef struct BodyActor {
     u8 pad000[0xE4];
@@ -10,12 +11,6 @@ typedef struct BodyActor {
     u8 unitIndex;
 } BodyActor;
 
-typedef struct BodyScene {
-    u8 pad00[0x18];
-    BodyActor *actors[28];
-} BodyScene;
-
-extern BodyScene *g_cutscene_scene_manager;
 extern s32 func_0020C120(void *unit);
 
 void func_002AB574(void)
@@ -25,7 +20,7 @@ void func_002AB574(void)
     BattleRosterRecord *unit;
 
     for (i = 0; i < 0x1C; i++) {
-        actor = g_cutscene_scene_manager->actors[i];
+        actor = (BodyActor *)g_cutscene_scene_manager->actors[i];
         if (actor == 0) {
             continue;
         }
@@ -39,7 +34,7 @@ void func_002AB574(void)
 
         /* Keep temporaries local to each swap for KMC register allocation. */
         if (battle_actor_is_side_one(unit) != 0) {
-            BodyScene *scene;
+            CutsceneSceneManager *scene;
             s32 slot;
             BodyActor *moving;
             BodyActor *displaced;
@@ -49,8 +44,8 @@ void func_002AB574(void)
             }
             scene = g_cutscene_scene_manager;
             slot = (u8)i;
-            moving = scene->actors[slot];
-            displaced = scene->actors[1];
+            moving = (BodyActor *)scene->actors[slot];
+            displaced = (BodyActor *)scene->actors[1];
             scene->actors[1] = moving;
             scene->actors[slot] = displaced;
             if (displaced != 0) {
@@ -60,7 +55,7 @@ void func_002AB574(void)
                 moving->slot = 1;
             }
         } else {
-            BodyScene *scene;
+            CutsceneSceneManager *scene;
             s32 slot;
             BodyActor *moving;
             BodyActor *displaced;
@@ -70,8 +65,8 @@ void func_002AB574(void)
             }
             scene = g_cutscene_scene_manager;
             slot = (u8)i;
-            moving = scene->actors[slot];
-            displaced = scene->actors[0];
+            moving = (BodyActor *)scene->actors[slot];
+            displaced = (BodyActor *)scene->actors[0];
             scene->actors[0] = moving;
             scene->actors[slot] = displaced;
             if (displaced != 0) {

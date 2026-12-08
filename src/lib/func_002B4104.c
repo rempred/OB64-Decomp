@@ -1,3 +1,4 @@
+#include "game/cutscene_scene.h"
 #include "game/resource_dispatcher.h"
 #include "common/types.h"
 
@@ -7,11 +8,10 @@ typedef struct {
 } DispatchPosition;
 
 extern u8 *D_8022A970;
-extern u8 *g_cutscene_scene_manager;
 extern u8 *D_800C47F0;
 extern u16 D_800E79B0;
 
-#define POSITION (*(DispatchPosition **)(g_cutscene_scene_manager + 0x1C58))
+#define POSITION ((DispatchPosition *)g_cutscene_scene_manager->field_1C58)
 
 void func_002B4104(void)
 {

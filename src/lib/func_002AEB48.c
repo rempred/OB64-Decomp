@@ -23,8 +23,7 @@ typedef struct {
 } ProjectionTransform;
 
 typedef struct {
-    QueryScene actor_list;
-    u8 fields88[0x1C54 - sizeof(QueryScene)];
+    u8 pad0000[0x1C54];
     ProjectionTransform *transforms[20];
 } ProjectionScene;
 

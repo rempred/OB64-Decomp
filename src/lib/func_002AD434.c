@@ -1,6 +1,7 @@
 #include "game/battle_clash.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_scene.h"
+#include "game/cutscene_scene.h"
 
 typedef struct BodyActor {
     u8 pad000[0xE4];
@@ -11,13 +12,7 @@ typedef struct BodyActor {
     u8 unitIndex;
 } BodyActor;
 
-typedef struct BodyScene {
-    u8 pad00[0x18];
-    BodyActor *actors[28];
-} BodyScene;
-
 extern u8 D_801971F2[][25];
-extern BodyScene *g_cutscene_scene_manager;
 
 void func_002AD434(s32 destination, s32 memberPosition)
 {
@@ -29,7 +24,7 @@ void func_002AD434(s32 destination, s32 memberPosition)
     s32 wantedMember;
     BattleRosterRecord *unit;
     u8 j;
-    BodyScene *scene;
+    CutsceneSceneManager *scene;
     BodyActor *moving;
     BodyActor *displaced;
 
@@ -56,14 +51,14 @@ void func_002AD434(s32 destination, s32 memberPosition)
 
         scene = g_cutscene_scene_manager;
         for (j = 0; j < 0x1C; j++) {
-            moving = scene->actors[j];
+            moving = (BodyActor *)scene->actors[j];
             if (moving == 0) {
                 continue;
             }
             if (moving->unitIndex != i) {
                 continue;
             }
-            displaced = scene->actors[destinationSlot];
+            displaced = (BodyActor *)scene->actors[destinationSlot];
             scene->actors[j] = displaced;
             scene->actors[destinationSlot] = moving;
             moving->slot = destinationSlot;

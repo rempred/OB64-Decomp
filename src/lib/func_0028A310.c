@@ -1,7 +1,7 @@
 #include "game/chapter_card.h"
+#include "game/cutscene_scene.h"
 
 extern u16 D_8018F1A0;
-extern void *g_cutscene_scene_manager;
 extern s32 D_8022A990;
 extern s16 D_8022A994;
 

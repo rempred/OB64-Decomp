@@ -59,7 +59,7 @@ void func_00297CC8(s32 slot, s32 preset)
 
     func_00283748(slot);
     record = resource_alloc(sizeof(*record));
-    g_cutscene_scene_manager->slots[slot] = record;
+    g_cutscene_scene_manager->panel_slots[slot] = record;
     func_80093380(record, sizeof(*record));
 
     switch (preset) {

@@ -1,11 +1,7 @@
 #include "game/battle_record_flag.h"
-
 #include "game/battle_roster_record.h"
+#include "game/cutscene_scene.h"
 
-typedef signed char s8;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef signed int s32;
 typedef float f32;
 
 /* Bit-preserving compiler view, not a floating-point interpretation of a slot. */
@@ -57,12 +53,6 @@ typedef struct SceneBody {
     u8 pad_14A[0x06];
 } SceneBody;
 
-typedef struct SceneManager {
-    u8 pad_00[0x18];
-    SceneBody *records[0x1C];
-} SceneManager;
-
-extern SceneManager *g_cutscene_scene_manager;
 extern s32 D_801CE8FC;
 extern int func_0029EAFC(struct SceneActor *, u8, u8);
 extern s32 func_0020C120(void *actor);
@@ -158,7 +148,7 @@ s32 func_002AB810(s32 *slots, BattleRosterRecord *actor, s32 actor_index, s32 fl
     do {
         if (actor->primary_children[i] != 0) {
             for (slot = 0; slot < 0x1C; slot++) {
-                if (g_cutscene_scene_manager->records[slot] == 0) {
+                if (g_cutscene_scene_manager->actors[slot] == 0) {
                     break;
                 }
             }
@@ -166,7 +156,7 @@ s32 func_002AB810(s32 *slots, BattleRosterRecord *actor, s32 actor_index, s32 fl
             if (i == 0) {
                 first_body_slot = slot;
             }
-            record = g_cutscene_scene_manager->records[slot] = resource_alloc(0x150);
+            record = g_cutscene_scene_manager->actors[slot] = resource_alloc(0x150);
             func_00023780(record, 0x150);
             if (i == 1 && kind == 2) {
                 record->slot.value = slot & 0xFF;

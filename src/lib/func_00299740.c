@@ -36,7 +36,7 @@ void func_00299740(void)
     }
     slot = 0;
     do {
-        PanelSlot *found = g_cutscene_scene_manager->slots[slot];
+        PanelSlot *found = g_cutscene_scene_manager->panel_slots[slot];
         if (found != 0 && (content = panel->content) != 0) {
             record = found;
             if (content->key != record->key) {
@@ -50,7 +50,7 @@ void func_00299740(void)
                 break;
             case 6: {
                 PanelParameters *params;
-                record->status = func_00298B70(panel, g_cutscene_scene_manager->slots[slot]);
+                record->status = func_00298B70(panel, g_cutscene_scene_manager->panel_slots[slot]);
                 content = panel->content;
                 params = D_8023DE34;
                 params->field1A = content->field5FC;
@@ -59,7 +59,7 @@ void func_00299740(void)
             }
             case 11: {
                 PanelParameters *params;
-                record->status = func_00298B70(panel, g_cutscene_scene_manager->slots[slot]);
+                record->status = func_00298B70(panel, g_cutscene_scene_manager->panel_slots[slot]);
                 content = panel->content;
                 D_8023DE34->field67 = ((u8 *)record->field10)[content->field5FC];
                 params = D_8023DE34;
@@ -105,7 +105,7 @@ void func_00299740(void)
             }
             case 16: {
                 PanelParameters *params;
-                record->status = func_00298B70(panel, g_cutscene_scene_manager->slots[slot]);
+                record->status = func_00298B70(panel, g_cutscene_scene_manager->panel_slots[slot]);
                 content = panel->content;
                 params = D_8023DE34;
                 params->field1C = content->field5FC;

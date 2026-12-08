@@ -1,18 +1,13 @@
 #include "game/battle_roster_types.h"
 #include "game/battle_scene.h"
+#include "game/cutscene_scene.h"
 #include "game/ovl14_names.h"
 
-typedef struct {
-    u8 reserved_00[0x18];
-    u8 *actors[0x38];
-} SceneActors;
-
-extern SceneActors *g_cutscene_scene_manager;
 extern s8 D_8022AC00[];
 
 s8 *func_00283B6C(int slot)
 {
-    u8 *actor = g_cutscene_scene_manager->actors[slot];
+    u8 *actor = (u8 *)g_cutscene_scene_manager->actors[slot];
     BattleRosterRecord *record;
     int index;
 

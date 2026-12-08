@@ -2,9 +2,8 @@
 #include "game/resource_dispatcher.h"
 #include "game/resource_dispatcher_types.h"
 #include "game/combat_draw_commands.h"
+#include "game/cutscene_scene.h"
 
-extern unsigned char *g_cutscene_scene_manager;
-#define TRANSFORM (*(DispatchTransform **)(g_cutscene_scene_manager + 0x19F0))
 extern DispatchMatrix *D_801969B0;
 extern CamF63 D_8022A720;
 extern const double D_8023EBE0, D_8023EBE8;
@@ -18,7 +17,7 @@ void func_002A8F24(void)
 {
     DispatchMatrix scale, translation;
     unsigned short normalize;
-    DispatchTransform *transform = TRANSFORM;
+    DispatchTransform *transform = (DispatchTransform *)g_cutscene_scene_manager->transform;
 
     func_000228d0(D_801969B0, &normalize, D_8022A720.fov, 1.33333f, 1.0f, 4000.0f, 1.0f);
     func_000210c0(D_801969B0 + 1, D_8022A720.eye[0], D_8022A720.eye[1], D_8022A720.eye[2],

@@ -1,4 +1,4 @@
-extern char *g_cutscene_scene_manager;
+#include "game/cutscene_scene.h"
 
 void *func_000016C4(void *ptr);
 
@@ -16,11 +16,9 @@ void func_002A05EC(int slot)
     index = slot;
 
     for (; index < end; index++) {
-        int offset = index * 4;
-
-        if (*(void **)(offset + (unsigned int)g_cutscene_scene_manager + 0x18) != 0) {
-            func_000016C4(*(void **)(offset + (unsigned int)g_cutscene_scene_manager + 0x18));
-            *(void **)(offset + (unsigned int)g_cutscene_scene_manager + 0x18) = 0;
+        if (g_cutscene_scene_manager->actors[index] != 0) {
+            func_000016C4(g_cutscene_scene_manager->actors[index]);
+            g_cutscene_scene_manager->actors[index] = 0;
         }
     }
 }

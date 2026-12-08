@@ -53,7 +53,7 @@ void func_002A6150(s32 slot_index, s32 preset)
     PanelSlot *slot;
     Panel *panel = 0;
     if (preset == 3) {
-        slot = g_cutscene_scene_manager->slots[slot_index];
+        slot = g_cutscene_scene_manager->panel_slots[slot_index];
         if (slot) {
             Panel *node;
             u8 found = 0;
@@ -67,7 +67,7 @@ void func_002A6150(s32 slot_index, s32 preset)
     func_00283748(slot_index);
     {
         PanelSlot *allocated = resource_alloc(sizeof(*slot));
-        g_cutscene_scene_manager->slots[slot_index] = allocated;
+        g_cutscene_scene_manager->panel_slots[slot_index] = allocated;
         slot = allocated;
     }
     bzero(slot, sizeof(*slot));

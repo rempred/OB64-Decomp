@@ -1,3 +1,4 @@
+#include "game/cutscene_scene.h"
 #include "game/loader_scene.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
@@ -12,14 +13,7 @@ typedef struct BodySource {
     s16 x, y, z;
 } BodySource;
 typedef struct BodyActor BodyActor;
-typedef struct BodyScene {
-    u8 pad0000[0x18];
-    BodyActor *actors[28];
-    u8 pad0088[0x1C20];
-    u8 *states;
-} BodyScene;
 
-extern BodyScene *g_cutscene_scene_manager;
 extern s32 D_801CEAB0;
 extern s8 D_8022AC80;
 extern u8 D_8022A980;
@@ -43,7 +37,7 @@ static __inline__ s16 find_free_slot(s32 unitIndex)
     s32 k;
     BodyActor *scan;
     for (k = 0; k < 28; k++) {
-        scan = g_cutscene_scene_manager->actors[k];
+        scan = (BodyActor *)g_cutscene_scene_manager->actors[k];
         if (scan == 0) {
             lastFree = k;
         } else if (scan->unitIndex == unitIndex) {
@@ -100,7 +94,7 @@ void func_002AAC60(s32 commandWord)
     D_8022A980 = 0x80;
 
     for (i = 0; i < 0x1C; i++) {
-        actor = g_cutscene_scene_manager->actors[i];
+        actor = (BodyActor *)g_cutscene_scene_manager->actors[i];
         if (actor == 0) continue;
         if (actor->unitIndex == 0xFF) continue;
         state = 9;
@@ -151,7 +145,7 @@ void func_002AAC60(s32 commandWord)
         if (unit->primary_class_id.word == 0x87) seenLeader = 1;
         for (isLeader = 0; work[isLeader + 4] != -1; isLeader++) {
             i = work[isLeader + 4];
-            actor = g_cutscene_scene_manager->actors[i];
+            actor = (BodyActor *)g_cutscene_scene_manager->actors[i];
             states[i] = 2;
             cutscene_start_actor_motion(i, startX, startY, actor->x, actor->z, 0,
                           (s32)(555.0f * func_00201670(unit->primary_class_id.word, unit->secondary_class_id.word)));

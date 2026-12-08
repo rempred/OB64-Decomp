@@ -1,7 +1,7 @@
 #include "game/battle_scene.h"
+#include "game/cutscene_scene.h"
 #include "game/resource_dispatcher.h"
 typedef float f32;
-extern u8 *g_cutscene_scene_manager;
 s32 D_801C8C90(u8 *u);
 typedef struct {
     f32 fovy;
@@ -76,13 +76,13 @@ void func_002AA3B0(void) {
     func_00022e90(rot, D_801CE8EC, D_801CE8F0, D_801CE8F4);
     func_00028F60(scale, D_801D06FC, D_801D06FC, D_801D06FC);
     for (i = 0; i < 28; i++) {
-        o = (*(u8 * *)((u8 *)(g_cutscene_scene_manager + (i) * 4) + (0x18)));
+        o = (u8 *)g_cutscene_scene_manager->actors[i];
         if (o == ((void *)0)) {
             continue;
         }
         if (MountState2A8(o) == 2) {
             for (j = 0; j < 28; j++) {
-                b = (*(u8 * *)((u8 *)(g_cutscene_scene_manager + (j) * 4) + (0x18)));
+                b = (u8 *)g_cutscene_scene_manager->actors[j];
                 if (func_002A8E44(b, o) == 1) {
                     break;
                 }

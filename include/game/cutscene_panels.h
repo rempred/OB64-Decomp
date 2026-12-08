@@ -3,6 +3,7 @@
 
 #include "common/types.h"
 #include "game/combat_draw.h"
+#include "game/cutscene_scene.h"
 
 typedef struct PanelParameters {
     u16 *field00;
@@ -104,11 +105,6 @@ typedef struct PanelSlot {
     u8 pad16[2];
 } PanelSlot;
 
-typedef struct PanelScene {
-    u8 pad0000[0x19B8];
-    PanelSlot *slots[14];
-} PanelScene;
-
 typedef struct PanelSubject {
     u8 pad00[0x2C];
     s16 field2C;
@@ -123,7 +119,6 @@ typedef struct PanelPositionState {
 } PanelPositionState;
 
 extern PanelParameters *D_8023DE34;
-extern PanelScene *g_cutscene_scene_manager;
 extern PanelList *D_8018FDC0;
 extern PanelPositionState *D_8023DE30;
 

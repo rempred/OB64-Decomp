@@ -1,4 +1,5 @@
 #include "game/battle_scene.h"
+#include "game/cutscene_scene.h"
 
 typedef float f32;
 
@@ -15,14 +16,6 @@ typedef struct BodyActor {
     u8 sourceIndex;
 } BodyActor;
 
-typedef struct BodyScene {
-    u8 pad0000[0x18];
-    BodyActor *actors[28];
-    u8 pad0088[0x1C20];
-    u8 *states;
-} BodyScene;
-
-extern BodyScene *g_cutscene_scene_manager;
 extern void *resource_free(void *pointer);
 extern s32 func_0020C120(void *unit);
 extern s32 func_002A98C4(s32 slot);
@@ -58,7 +51,7 @@ void func_002AD224(void)
         if (*state == 4) {
             continue;
         }
-        actor = g_cutscene_scene_manager->actors[slot];
+        actor = (BodyActor *)g_cutscene_scene_manager->actors[slot];
         anyActive = 1;
         animation = 0;
         unit = &g_battle_scene_context->roster[actor->unitIndex];

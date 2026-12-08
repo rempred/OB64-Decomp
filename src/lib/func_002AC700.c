@@ -1,22 +1,17 @@
 #include "game/battle_record_flag.h"
 #include "game/battle_scene.h"
+#include "game/cutscene_scene.h"
 
 typedef struct QueryActor {
     u8 pad000[0x147];
     u8 battle_roster_index;
 } QueryActor;
 
-typedef struct QueryScene {
-    u8 pad00[0x18];
-    QueryActor *actors[28];
-} QueryScene;
-
 typedef struct StoryOverride {
     u8 profile;
     u8 artKey;
 } StoryOverride;
 
-extern QueryScene *g_cutscene_scene_manager;
 extern u8 D_80193BD4[];
 extern u8 D_80195574[];
 extern StoryOverride table_002868F0[];
@@ -24,7 +19,7 @@ extern StoryOverride table_002868F0[];
 /* Combine the persistent gender with the actor's alignment band for the profile query. */
 s32 func_002AC700(s32 slot)
 {
-    QueryActor *scene_body = g_cutscene_scene_manager->actors[slot];
+    QueryActor *scene_body = (QueryActor *)g_cutscene_scene_manager->actors[slot];
     BattleRosterRecord *actor_record;
     s32 profile;
     s32 gender;

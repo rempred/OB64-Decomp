@@ -1,11 +1,11 @@
 #include "game/battle_scene.h"
+#include "game/cutscene_scene.h"
 
-extern u8 *g_cutscene_scene_manager;
 void func_002AC948(s32 slot_word, s32 cell) {
     u8 slot = slot_word;
     s32 i;
     s32 k;
-    u8 *d;
+    CutsceneSceneManager *d;
     u8 *a;
     u8 *b;
     BattleRosterRecord *u;
@@ -20,11 +20,11 @@ void func_002AC948(s32 slot_word, s32 cell) {
     if (i < 20) {
         d = g_cutscene_scene_manager;
         for (k = 0; k < 28; k++) {
-            if ((*(u8 * *)((u8 *)(d + k * 4) + (0x18))) != ((void *)0) && (*(u8 * *)((u8 *)(d + k * 4) + (0x18)))[0x147] == i) {
-                b = (*(u8 * *)((u8 *)(d + (u8)k * 4) + (0x18)));
-                a = (*(u8 * *)((u8 *)(d + slot * 4) + (0x18)));
-                (*(u8 * *)((u8 *)(d + (u8)k * 4) + (0x18))) = a;
-                (*(u8 * *)((u8 *)(d + slot * 4) + (0x18))) = b;
+            if (d->actors[k] != ((void *)0) && ((u8 *)d->actors[k])[0x147] == i) {
+                b = (u8 *)d->actors[(u8)k];
+                a = (u8 *)d->actors[slot];
+                d->actors[(u8)k] = a;
+                d->actors[slot] = b;
                 if (b != ((void *)0)) {
                     (*(s32 *)((u8 *)(b) + (0xE4))) = slot;
                 }

@@ -1,24 +1,24 @@
 #include "game/battle_scene.h"
+#include "game/cutscene_scene.h"
 #include "game/loader_scene.h"
 #include "game/resource_dispatcher.h"
 #include "game/resource_dispatcher_types.h"
 #include "game/combat_draw_commands.h"
 
-extern u8 *g_cutscene_scene_manager;
 extern DispatchMatrix *D_801969B0;
 extern float D_801D06FC;
 extern u8 D_8022AB18[];
 extern void guScale(void *, float, float, float);
 extern void memcpy_aligned(void *, const void *, int);
 extern void func_002ADF9C(u8 *actor);
-#define ACTOR(index) (((DispatchActor **)(g_cutscene_scene_manager + 0x18))[index])
+#define ACTOR(index) ((DispatchActor *)g_cutscene_scene_manager->actors[index])
 extern void guTranslate(void *, float, float, float);
 extern void func_00028740(void *, void *, void *);
 
 static inline void emit_transform(void)
 {
     DispatchMatrix scale, translation;
-    DispatchTransform *transform = *(DispatchTransform **)(g_cutscene_scene_manager + 0x19F0);
+    DispatchTransform *transform = (DispatchTransform *)g_cutscene_scene_manager->transform;
     guScale(&scale, transform->scale_x, transform->scale_y, 1.0f);
     guTranslate(&translation, transform->offset_x, transform->offset_y, -100.0f);
     func_00028740(&scale, &translation, &scale);
@@ -49,7 +49,7 @@ void func_002AA62C(void)
     DispatchActor *actor;
     DrawObject *object;
 
-    if (!g_cutscene_scene_manager[0x1CB1]) {
+    if (!g_cutscene_scene_manager->field_1CB1) {
         if (D_801CFC70 >= 0) {
             func_8007337C();
             func_0025FCB4();
@@ -61,7 +61,7 @@ void func_002AA62C(void)
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_8022AA90);
     count = func_0029D634();
     for (index = 0; index < count; index++) {
-        entry = &((DrawEntry *)(g_cutscene_scene_manager + 0x328))[index];
+        entry = &((DrawEntry *)&g_cutscene_scene_manager->field_0248[0x38])[index];
         if (entry->kind == 1) {
             actor = ACTOR(entry->index);
             if (actor != 0 && actor->flags < 2) {
@@ -78,7 +78,7 @@ void func_002AA62C(void)
     }
     emit_scale();
     for (index = 0; index < count; index++) {
-        entry = &((DrawEntry *)(g_cutscene_scene_manager + 0x328))[index];
+        entry = &((DrawEntry *)&g_cutscene_scene_manager->field_0248[0x38])[index];
         if (entry->kind == 0) {
             object = ((DrawObject **)g_battle_scene_context->field_52C0)[entry->index];
             object->draw(object);

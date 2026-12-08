@@ -17,17 +17,17 @@ void func_002B4C14(void)
         if (mask & 8) enabled.value[2] = 0;
         if (mask & 64) enabled.value[3] = 0;
         {
-            DispatchEdgeScene *initial_scene;
+            CutsceneSceneManager *initial_scene;
             index = 0;
             initial_scene = g_cutscene_scene_manager;
             mask = 29;
             for (; index < 4; index++) {
-                DispatchEdgePosition *record = initial_scene->records[mask - index];
+                DispatchEdgePosition *record = (DispatchEdgePosition *)initial_scene->edge_records[mask - index];
                 if (record) previous = record;
             }
         }
         {
-            DispatchEdgeScene *scene;
+            CutsceneSceneManager *scene;
             u8 *state;
             s32 *flag;
             index = 0;
@@ -37,15 +37,15 @@ void func_002B4C14(void)
             flag = enabled.value;
         next_slot:
             if (*flag == 0) {
-                if (scene->records[slot] == 0) {
-                    scene->records[slot] = *(DispatchEdgePosition **)(state + 0xA8);
+                if (scene->edge_records[slot] == 0) {
+                    scene->edge_records[slot] = *(DispatchEdgePosition **)(state + 0xA8);
                     if (previous) {
-                        scene->records[slot]->x = previous->x;
-                        scene->records[slot]->y = previous->y;
+                        ((DispatchEdgePosition *)scene->edge_records[slot])->x = previous->x;
+                        ((DispatchEdgePosition *)scene->edge_records[slot])->y = previous->y;
                     }
                 }
-            } else if (scene->records[slot]) {
-                scene->records[slot] = 0;
+            } else if (scene->edge_records[slot]) {
+                scene->edge_records[slot] = 0;
             }
             slot--;
             state += 4;
