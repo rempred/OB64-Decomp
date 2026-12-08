@@ -283,7 +283,7 @@ function bindWorkbenchTarget(session, target) {
   if (target.compilationGroup || active?.compilationGroup) {
     fail('group workbench requires a complete group candidate; use canonical diff with the group source');
   }
-  const matches = (view?.targets || []).filter((entry) => entry.symbol === target.symbol && entry.nativeTextTail);
+  const matches = (view?.targets || []).filter((entry) => (entry.symbol === target.symbol || entry.ownerSymbol === target.symbol) && entry.nativeTextTail);
   if (matches.length === 0) {
     if (target.nativeTextTail) fail('workbench native descriptor is not active');
     return target;
@@ -293,7 +293,7 @@ function bindWorkbenchTarget(session, target) {
   if (accepted.sectionName !== target.sectionName || accepted.bytes !== target.bytes
       || accepted.romStartNumber !== target.romStart || accepted.vramStartNumber !== target.vramStart) fail('workbench native placement drift');
   resolveTextContract(accepted);
-  return { ...accepted, ...target, nativeTextTail: accepted.nativeTextTail, textOwners: accepted.textOwners,
+  return { ...accepted, ...target, symbol: accepted.symbol, nativeTextTail: accepted.nativeTextTail, textOwners: accepted.textOwners,
     compilerTextFunctions: accepted.compilerTextFunctions, auxiliarySections: accepted.auxiliarySections };
 }
 function inputTarget(target) {

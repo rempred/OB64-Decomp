@@ -716,6 +716,16 @@ function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups
   return { group: group || null, entry, hasOwnerSymbol, ownerKey: hasOwnerSymbol ? entry.ownerSymbol : entry.symbol };
 }
 
+function validateOwnerSymbolProducerMode(entry, row, multiOwnerContract, relocationContract) {
+  const unsupportedNativeTextTail = Boolean(
+    relocationContract.nativeTextTail && relocationContract.nativeTextTail.schemaVersion !== 2,
+  );
+  if (row.retainedPadding || multiOwnerContract || unsupportedNativeTextTail
+      || relocationContract.atomicText || relocationContract.auxiliaryProjection) {
+    fail(`ownerSymbol rename is unsupported for coupled producer mode: ${entry.symbol}`);
+  }
+}
+
 function validateNoActiveLinkSymbolShadows(targets, linkSymbols, assemblySource = null) {
   const groups = require('./compilation_groups'), defined = new Map();
   for (const target of targets) {
@@ -2076,9 +2086,8 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     if (hasOwnerSymbol && entry.ownerSymbol !== row.part.name) {
       fail(`active target ownerSymbol must exactly match accepted owner part name: ${entry.symbol}`);
     }
-    if (hasOwnerSymbol && (row.retainedPadding || acceptedOwners.contract || relocationContract.nativeTextTail
-        || relocationContract.atomicText || relocationContract.auxiliaryProjection)) {
-      fail(`ownerSymbol rename is unsupported for coupled producer mode: ${entry.symbol}`);
+    if (hasOwnerSymbol) {
+      validateOwnerSymbolProducerMode(entry, row, acceptedOwners.contract, relocationContract);
     }
     if (row.retainedPadding && (group || acceptedOwners.contract || relocationContract.nativeTextTail || relocationContract.atomicText
         || relocationContract.auxiliaryProjection)) fail('retained padding incompatible producer mode');
@@ -2351,6 +2360,7 @@ module.exports = {
   validateAuxiliaryOwnerGroups,
   validateRetainedAuxiliaryComposition,
   validateActiveTargetEntry,
+  validateOwnerSymbolProducerMode,
   validateMultiOwnerConfig,
   validateNoActiveLinkSymbolShadows,
   validateToolchainPin,

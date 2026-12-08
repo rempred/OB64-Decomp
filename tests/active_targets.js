@@ -20,6 +20,7 @@ const {
   resolveCompilerTextFunctions,
   selectRelocationContract,
   validateActiveTargetEntry,
+  validateOwnerSymbolProducerMode,
   validateAuxiliaryOwnerGroups,
   validateLinkageConfig,
   validateMultiOwnerConfig,
@@ -1130,6 +1131,28 @@ function main() {
   assert.throws(() => validateActiveTargetEntry(
     { symbol: 'grp_sym', ownerSymbol: 'func_0004501C', compilationGroup: 'g1' }, 0, [{ id: 'g1', source: 'src/lib/g1.c' }],
   ), /invalid compilation group producer reference/);
+  // ownerSymbol coupled producer mode controls: allow schemaVersion 2 nativeTextTail, reject schemaVersion 1 and other coupled modes
+  validateOwnerSymbolProducerMode({ symbol: 'renamed_native_v2', ownerSymbol: 'func_00043000' }, {}, null, { nativeTextTail: { schemaVersion: 2 } });
+  for (const [label, rowArg, multiArg, relocArg] of [
+    ['nativeTextTail schemaVersion 1', {}, null, { nativeTextTail: { schemaVersion: 1 } }],
+    ['retainedPadding', { retainedPadding: {} }, null, {}],
+    ['multiOwnerContract', {}, { id: 'm' }, {}],
+    ['atomicText', {}, null, { atomicText: {} }],
+    ['auxiliaryProjection', {}, null, { auxiliaryProjection: {} }],
+  ]) {
+    assert.throws(
+      () => validateOwnerSymbolProducerMode({ symbol: 'bad_' + label, ownerSymbol: 'func_00043000' }, rowArg, multiArg, relocArg),
+      /ownerSymbol rename is unsupported for coupled producer mode/,
+    );
+  }
+  const nativeV2Sample = active.targets.find((target) => target.nativeTextTail?.schemaVersion === 2 && !target.ownerSymbol);
+  assert.ok(nativeV2Sample, 'expected at least one schemaVersion 2 nativeTextTail target');
+  const renamedNativeV2Contract = textContract.resolveTextContract({
+    ...nativeV2Sample,
+    symbol: 'renamed_native_v2_probe',
+    ownerSymbol: nativeV2Sample.symbol,
+  });
+  assert.strictEqual(renamedNativeV2Contract.compilerTextFunctions[0].symbol, 'renamed_native_v2_probe');
   const missingContract = selectRelocationContract('fixture_target', null, null, true);
   if (missingContract.source !== 'missing-diff-only' || missingContract.expectedRelocations.length !== 0) {
     throw new Error('diff-only missing relocation contract state drift');
