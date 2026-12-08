@@ -41,7 +41,7 @@ void func_002ADAF4(void)
     COMBAT_DRAW_PAIR(0xF1000000, 0);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    func_002A8F24();
+    cutscene_camera_emit_view();
     for (index = 0; index < 28; index++) {
         actor = ACTOR(index);
         if (actor == 0 || (u8)func_002AA608((u8 *)actor) != 1) continue;

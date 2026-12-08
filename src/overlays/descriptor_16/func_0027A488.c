@@ -27,7 +27,7 @@ typedef struct {
 } BattleUnit;
 
 extern void func_0020CB64(BattleUnit *, BattleUnit *);
-extern u16 func_0020C448(void *);
+extern u16 battle_actor_find_weapon(void *);
 extern int battle_actor_has_flag_10(void *);
 extern s32 func_002015C8(s32, s32, s32, s32);
 extern void func_00207658(s32 *, s32 *, s32 *, s32 *, s32 *, u32);
@@ -163,7 +163,7 @@ void func_0027A488(void)
     for (actor_or_resource_index = 0; actor_or_resource_index < 6; actor_or_resource_index++) {
         candidate = D_8022D130[actor_or_resource_index];
         if (!candidate) continue;
-        tag = func_0020C448(candidate);
+        tag = battle_actor_find_weapon(candidate);
         resource_flag_b = battle_actor_is_side_one(D_8022D130[actor_or_resource_index]);
         resource_flag_a = battle_actor_has_flag_10(D_8022D130[actor_or_resource_index]);
         for (index = 0; index < count; index++) {

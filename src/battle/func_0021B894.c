@@ -22,9 +22,9 @@ void func_00217BA8(void);
 void func_0021840C(void);
 void func_00218B58(void);
 void battle_update_post_battle_rewards(void);
-void func_0021A438(void);
+void battle_update_soldier_promotion_sequence(void);
 void func_0021B0A0(void);
-void func_0021B2E0(void);
+void battle_scene_sort_draw_queue(void);
 void func_0021B438(void);
 void battle_roster_reset_member_fatigue(void);
 void battle_roster_write_back_members(void);
@@ -129,10 +129,10 @@ block_11:
 block_17:
     func_0021B0A0();
     func_002215D0();
-    func_00226AFC();
+    battle_effect_update_all();
     func_0025FCB4();
     func_0021B438();
-    func_0021B2E0();
+    battle_scene_sort_draw_queue();
     func_001FFE80();
     func_001F1E18();
     func_0005a0f4();
@@ -181,16 +181,16 @@ case 6:
     battle_update_persuasion_sequence();
     goto block_34;
 case 7:
-    func_00219F0C();
+    battle_update_class_change_sequence();
     goto block_34;
 case 8:
-    func_0021A438();
+    battle_update_soldier_promotion_sequence();
     goto block_34;
 case 11:
     func_0021A5C8();
     goto block_34;
 case 12:
-    func_0021A9B4();
+    battle_update_regeneration_sequence();
     }
 block_34:
     func_002071F4();
@@ -221,10 +221,10 @@ block_40:
 block_42:
     func_0021B0A0();
     func_002215D0();
-    func_00226AFC();
+    battle_effect_update_all();
     func_0025FCB4();
     func_0021B438();
-    func_0021B2E0();
+    battle_scene_sort_draw_queue();
     func_001FFE80();
 block_43:
     func_001F1E18();

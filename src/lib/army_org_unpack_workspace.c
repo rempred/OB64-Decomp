@@ -26,7 +26,7 @@ extern u16 g_player_soldier_hp_table[];
 extern u8 D_80191010[];
 
 u8 class_get_unit_size(int primary, int secondary);
-u16 func_000bcdd8(u8 squad);
+u16 army_org_get_squad_item_capacity(u8 squad);
 void func_000c43d8(u8 squad);
 
 static inline void unpack_order(void)
@@ -168,7 +168,7 @@ void army_org_unpack_workspace(void)
                 squad->item_count++;
             }
         }
-        squad->item_count = func_000bcdd8((u8)selected);
+        squad->item_count = army_org_get_squad_item_capacity((u8)selected);
         squad->number = saved->number;
         squad->field_1D = saved->field_18;
         squad->field_1E = saved->field_17;

@@ -16,11 +16,11 @@ s32 class_get_row_attack_id(s32, s32, s32);
 s32 func_0020144C(u8);
 u8 func_002014C4(u32);
 int func_00201798(s32, s32, s32, s32);
-s32 func_0020BF50(s32);
+s32 battle_formation_row_to_world_x(s32);
 s32 func_0020BFE4(void);
 s32 func_0020C24C(void *);
 void *battle_roster_lookup_actor(unsigned int index);
-u8 func_0020D434(s32);
+u8 battle_formation_row_to_rank(s32);
 s32 battle_roster_find_actor_index(void *);
 void func_0021D200(s32, s32, void *);
 void func_0021D230(s32, s32, void *, s32);
@@ -33,11 +33,11 @@ s32 func_002224F4(void);
 s32 func_0022257C(void *, s32, s32 *);
 void func_0022A7B8(void *, s32, s32, s32, s32, s32);
 void func_0022B06C(void *, u8 *);
-int func_00233210(BattleRosterRecord *, BattleRosterRecord *);
-int func_002363FC(BattleRosterRecord *);
-int func_002365BC(BattleRosterRecord *, BattleRosterRecord *, int, int);
-int func_00237AF8(BattleRosterRecord *, int);
-void func_00237D5C(s32, s32 *, s32 *);
+int battle_compute_alignment_delta(BattleRosterRecord *, BattleRosterRecord *);
+int battle_compute_evasion_power(BattleRosterRecord *);
+int battle_compute_hit_chance(BattleRosterRecord *, BattleRosterRecord *, int, int);
+int battle_find_triggered_class_change(BattleRosterRecord *, int);
+void battle_target_to_formation_pos(s32, s32 *, s32 *);
 void memset_00023780(void *, s32);
 int rand(void);
 
@@ -299,7 +299,7 @@ block_32:
                 if (delta_z <= 0) {
                     delta_z = src_z - dst_z;
                 }
-                mid_x = func_0020BF50(
+                mid_x = battle_formation_row_to_world_x(
                     battle_actor_is_side_zero(arg0) != 0 ? 5 : 3);
                 start_x = (*(s32 *)((s8 *)(arg0) + (0x5C)));
                 mid_dx = mid_x - start_x;
@@ -328,7 +328,7 @@ block_32:
         } else {
 block_65:
             if ((((BattleRosterRecord *)arg0)->action_kind) == 3) {
-                cast_anim_id = func_00201798((((BattleRosterRecord *)arg0)->primary_class_id.word), (((BattleRosterRecord *)arg0)->secondary_class_id.word), class_get_row_attack_id((((BattleRosterRecord *)arg0)->primary_class_id.bytes.low), (((BattleRosterRecord *)arg0)->secondary_class_id.bytes.low), func_0020D434((((BattleRosterRecord *)arg0)->formation_row)) & 0xFF) & 0xFF, 0);
+                cast_anim_id = func_00201798((((BattleRosterRecord *)arg0)->primary_class_id.word), (((BattleRosterRecord *)arg0)->secondary_class_id.word), class_get_row_attack_id((((BattleRosterRecord *)arg0)->primary_class_id.bytes.low), (((BattleRosterRecord *)arg0)->secondary_class_id.bytes.low), battle_formation_row_to_rank((((BattleRosterRecord *)arg0)->formation_row)) & 0xFF) & 0xFF, 0);
                 anim_duration = func_0022257C((void *)((*(s32 *)((s8 *)(arg0) + (0))) + 0x44), cast_anim_id, &prefix.buffer[0]);
             }
         }
@@ -351,7 +351,7 @@ block_65:
             if (target_slot_id < 0x14) {
                 sched_actor = battle_roster_lookup_actor(target_slot_id);
             } else {
-                func_00237D5C(target_slot_id, &coords.x0, &coords.y0);
+                battle_target_to_formation_pos(target_slot_id, &coords.x0, &coords.y0);
                 sched_actor = battle_roster_find_actor_at_position(coords.x0, coords.y0);
             }
             member_sched_time = (sched_actor->scheduled_time);
@@ -391,7 +391,7 @@ block_65:
             /* Keep this local result separate across the real lookup call;
              * folding it into the persistent value changes retail registers. */
             s32 type5SumValue = start_time + approach_time;
-            row_slot = func_0020D434((((BattleRosterRecord *)arg0)->formation_row)) & 0xFF;
+            row_slot = battle_formation_row_to_rank((((BattleRosterRecord *)arg0)->formation_row)) & 0xFF;
             action_time = type5SumValue;
             row_attack_id = class_get_row_attack_id((((BattleRosterRecord *)arg0)->primary_class_id.bytes.low), (((BattleRosterRecord *)arg0)->secondary_class_id.bytes.low), row_slot);
             func_0021D28C(4, start_time, arg0, 0xFF, prefix.packet.words[4], (s32)action_kind_val);
@@ -399,14 +399,14 @@ block_65:
             func_0021D2C0(0xB, action_time, arg0, 0xFF, row_attack_id & 0xFF, effect_id, cast_anim_id);
             goto event_b_done;
         }
-        normalEmitCode = class_get_row_attack_id((((BattleRosterRecord *)arg0)->primary_class_id.bytes.low), (((BattleRosterRecord *)arg0)->secondary_class_id.bytes.low), func_0020D434((((BattleRosterRecord *)arg0)->formation_row)) & 0xFF) & 0xFF;
+        normalEmitCode = class_get_row_attack_id((((BattleRosterRecord *)arg0)->primary_class_id.bytes.low), (((BattleRosterRecord *)arg0)->secondary_class_id.bytes.low), battle_formation_row_to_rank((((BattleRosterRecord *)arg0)->formation_row)) & 0xFF) & 0xFF;
         emitExtra = cast_anim_id;
         func_0021D2C0(0xB, start_time, arg0, 0xFF, normalEmitCode, effect_id, emitExtra);
         if ((((BattleRosterRecord *)arg0)->primary_class_id.word) == 0x87) {
             func_0021D2C0(0xB, start_time, (u8 *)arg0 + 0xF8, 0xFF, normalEmitCode, effect_id, emitExtra);
         }
     } else {
-        emitCode = class_get_row_attack_id((((BattleRosterRecord *)arg0)->primary_class_id.bytes.low), (((BattleRosterRecord *)arg0)->secondary_class_id.bytes.low), func_0020D434((((BattleRosterRecord *)arg0)->formation_row)) & 0xFF) & 0xFF;
+        emitCode = class_get_row_attack_id((((BattleRosterRecord *)arg0)->primary_class_id.bytes.low), (((BattleRosterRecord *)arg0)->secondary_class_id.bytes.low), battle_formation_row_to_rank((((BattleRosterRecord *)arg0)->formation_row)) & 0xFF) & 0xFF;
         func_0021D2C0(0xB, start_time, arg0, 0, emitCode, effect_id, 0);
         if ((((BattleRosterRecord *)arg0)->primary_class_id.word) == 0x87) {
             func_0021D2C0(0xB, start_time, (u8 *)arg0 + 0xF8, 0, emitCode, effect_id, 0);
@@ -420,7 +420,7 @@ event_b_done:
     if (raw_target_slot >= 0x2F) {
         has_target_slot = 1;
     } else if (raw_target_slot >= 0x14) {
-        func_00237D5C(raw_target_slot, &coords.x1, &coords.y1);
+        battle_target_to_formation_pos(raw_target_slot, &coords.x1, &coords.y1);
         pos_actor = battle_roster_find_actor_at_position(coords.x1, coords.y1);
         if (battle_roster_lookup_actor(prefix.packet.words[4]) != pos_actor) {
             has_target_slot = 1;
@@ -503,9 +503,9 @@ event_b_done:
                     prefix.packet.words[3] -= 1;
                 } else {
                     u32 mixedRandomWord;
-                    s32 helperResult363 = func_002363FC(target_actor);
+                    s32 helperResult363 = battle_compute_evasion_power(target_actor);
                     target_half_ptr = (void *)((u32)(target_idx * 2) + (u32)packet_words);
-                    hit_chance = func_002365BC(arg0, target_actor, (*(u16 *)((s8 *)(target_half_ptr) + (0x38))), helperResult363);
+                    hit_chance = battle_compute_hit_chance(arg0, target_actor, (*(u16 *)((s8 *)(target_half_ptr) + (0x38))), helperResult363);
                     rand_hi_hit = rand();
                     rand_mid_hit = rand();
                     mixedRandomWord = ((rand_hi_hit << 0x12) & 0x0C000000) | (rand_mid_hit << 0xF) | rand();
@@ -615,7 +615,7 @@ event_b_done:
                                         } while (dup_scan_idx < prefix.packet.words[3]);
                                     }
                                     if ((dup_count ^ 1) == 0) {
-                                        class_change_id = func_00237AF8(target_actor, class_change_mode);
+                                        class_change_id = battle_find_triggered_class_change(target_actor, class_change_mode);
                                     }
                                 }
                                 if ((class_change_id != 0) && (battle_actor_is_absent_or_has_flag_0(target_actor) == 0) && (battle_actor_has_flag_1(target_actor) == 0)) {
@@ -642,7 +642,7 @@ event_b_done:
                                 target_actor->scheduled_time = hit_base_time + prefix.buffer[0];
                             }
                             if ((battle_actor_is_absent_or_has_flag_0(target_actor) != 0) && (battle_actor_is_side_zero(arg0) != 0) && (battle_actor_secondary_class_is_one(arg0) == 0)) {
-                                alignment_delta = func_00233210(arg0, target_actor);
+                                alignment_delta = battle_compute_alignment_delta(arg0, target_actor);
                                 if (alignment_delta != 0) {
                                     (*(u8 *)((s8 *)(arg0) + (0x34))) = (u8)((*(u8 *)((s8 *)(arg0) + (0x34))) + alignment_delta);
                                     func_0021D230(0x3F, action_time, arg0, alignment_delta);
@@ -711,7 +711,7 @@ event_b_done:
                             goto mode_done;
                         } else if (prefix.packet.bytes[1] == 3) {
                             if (target_hit != 0) {
-                                transform_class = func_00237AF8(target_actor, 0);
+                                transform_class = battle_find_triggered_class_change(target_actor, 0);
                                 class_change_id = transform_class;
                                 if (transform_class != 0) {
                                     func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xE, 0, 0, element_arg, (s32)(*(u8 *)((s8 *)(*(void **)0x801CE8C0) + (0x823))), (s32)((u8)class_change_id));

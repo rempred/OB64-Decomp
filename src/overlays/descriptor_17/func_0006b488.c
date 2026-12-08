@@ -22,7 +22,7 @@ extern ChoicePair D_8019C3A4[];
 extern ChoiceText D_8019C3BC[];
 extern ChoiceMode D_8019C3EC[];
 extern u8 *D_8019C8E0;
-extern s32 D_8019C8E4, D_8019C91C, D_8019C920, D_80186FF0, D_80196A6C;
+extern s32 D_8019C8E4, D_8019C91C, D_8019C920, D_80186FF0, g_player_goth;
 extern u16 D_8019C918, D_800E8100;
 extern u16 D_8019C91A;
 extern s16 D_8019C924;
@@ -43,7 +43,7 @@ void func_00048268(void);
 void func_00048294(void);
 void func_00049510(void);
 void func_00049574(u8 mode);
-void func_00051dd4(void);
+void panel_destroy_all(void);
 void func_001BA074(u16 id, u8 value);
 ScriptRes *func_001BF274(u32 id);
 int func_001BF530(void *state);
@@ -335,7 +335,7 @@ void func_0006b488(void)
         break;
     }
     case 19:
-        if (func_00055234(0x401) == 0) {
+        if (panel_find_by_id(0x401) == 0) {
             D_8019C918 = 11;
             D_8019C904 = D_8019C900.list.flags | 2;
         }
@@ -415,7 +415,7 @@ void func_0006b488(void)
             }
         }
         if (done) {
-            func_000521fc((Panel *)func_001BF274(1)->used);
+            panel_destroy((Panel *)func_001BF274(1)->used);
             func_001C0F10(1);
             D_8019C918++;
         }
@@ -489,7 +489,7 @@ void func_0006b488(void)
             D_801951A0 = D_8019C3EC[row].second;
             D_80196A9A = D_8019C3EC[row].mode;
             D_8019C920 = 1;
-            D_80196A6C = 10000;
+            g_player_goth = 10000;
             D_8019C918 = 37;
         }
         break;
@@ -532,7 +532,7 @@ void func_0006b488(void)
     }
     case 40:
         D_8019C8E8 = 1;
-        func_00051dd4();
+        panel_destroy_all();
         func_00049574(D_8019C920);
         D_800C4C26 = D_8019C91C;
         D_8019C918++;
@@ -547,7 +547,7 @@ void func_0006b488(void)
         break;
     case 43:
         D_8019C8E8 = 1;
-        func_00051dd4();
+        panel_destroy_all();
         D_800C4C26 = 0xFFFE;
         D_8019C918++;
         break;

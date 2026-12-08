@@ -5,7 +5,7 @@ typedef struct {
     u32 first;
     u32 second;
 } PanelCommand;
-extern PanelCommand *D_800E9BA0;
+extern PanelCommand *g_display_list_cursor;
 extern void func_00054164(void *, u8, u8, s32, s32, s32);
 
 typedef struct {
@@ -13,8 +13,8 @@ typedef struct {
     u8 *image;
     u8 *palette;
 } PanelSheet;
-#define SHEET ((PanelSheet *)D_8018FDC0)
-#define PAIR(a,b) { PanelCommand *cmd = D_800E9BA0++; cmd->first = (a); cmd->second = (b); }
+#define SHEET ((PanelSheet *)g_panel_list)
+#define PAIR(a,b) { PanelCommand *cmd = g_display_list_cursor++; cmd->first = (a); cmd->second = (b); }
 
 #define SYNC() PAIR(0xE7000000, 0)
 #define POS(n) ((u32)(((s16)((n)*4) > 0) ? (s16)((n)*4) : 0) & 0xfff)
@@ -58,7 +58,7 @@ void func_002A5CFC(Panel *panel, s32 index)
             s32 frame;
             s32 rightEdge, bottomEdge;
             if (!panel->link04) {
-                frame = (D_8018FDC0->fieldD0 >> 2) & 3;
+                frame = (g_panel_list->fieldD0 >> 2) & 3;
             } else {
                 frame = 0;
             }

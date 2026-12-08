@@ -48,21 +48,21 @@ s32 eset_resolve_section2_gate(RuntimeUnit *);
 s32 func_00124B98(RuntimeUnit *);
 void func_00125F84(RuntimeUnit *, s32, s32 *);
 void func_00126D24(RuntimeUnit *);
-s32 func_00127D30(RuntimeUnit *);
-void func_00127EAC(RuntimeUnit *);
+s32 map_unit_find_nearest_reachable_target(RuntimeUnit *);
+void map_unit_acquire_pursuit_target(RuntimeUnit *);
 f32 func_00128050(RuntimeUnit *);
 s32 func_00128AD0(RuntimeUnit *);
 void func_00128BF4(RuntimeUnit *, s32, s32);
 void func_00128D50(RuntimeUnit *);
 void func_00128DDC(RuntimeUnit *);
 void func_00128E80(void);
-void func_0012967C(s32);
-void func_0012A828(s32);
-void func_0012A958(RuntimeUnit *);
-void func_0012BC64(f32 *, u8 *, s32 *, s32);
+void map_unit_init_from_squad(s32);
+void stage_clear_scenario_squad(s32);
+void map_unit_defeat_and_cleanup(RuntimeUnit *);
+void map_unit_update_legion_movement(f32 *, u8 *, s32 *, s32);
 void func_0012D170(RuntimeUnit *, u8, s32 *, s32);
 s32 func_0012E950(s32);
-s32 func_00131480(void *, s32);
+s32 map_unit_squad_has_item(void *, s32);
 void func_00147BDC(void *);
 void func_00195D9C(u8, u8, u8, u8);
 void func_800EA604(SoundChannel *, s32);
@@ -172,7 +172,7 @@ void func_00105CC0(s32 arg0) {
                             (*(s32 *)((s8 *)(unit) + (0))) = (s32) ((*(s32 *)((s8 *)(unit) + (0))) & ~0x10);
                             func_800EA604(&D_800EB240, 0x289);
                             func_00118D0C(unit);
-                            func_0012A958(unit);
+                            map_unit_defeat_and_cleanup(unit);
                         } else {
                             currentSite = (*(u8 *)((s8 *)(unit) + (0xBA)));
                             if ((currentSite >= 0x14U) || (D_801F0EBF[currentSite - 4][0] == 2)) {
@@ -205,7 +205,7 @@ block_21:
                     if ((u8) (*(u8 *)((s8 *)(unit) + (4))) >= 0x1EU) {
                         if (!((*(s32 *)((s8 *)(unit) + (0))) & 0x11)) {
                             func_00147BDC(unit);
-                            func_0012A828(unitIdx);
+                            stage_clear_scenario_squad(unitIdx);
                         } else {
                             goto block_26;
                         }
@@ -312,7 +312,7 @@ block_64:
                                         } else if (activeFlags & 2) {
                                             subOrder = (*(u8 *)((s8 *)(unit) + (0x91)));
                                             if (subOrder == 1) {
-                                                func_00127EAC(unit);
+                                                map_unit_acquire_pursuit_target(unit);
                                             } else if (subOrder == 2) {
                                                 func_00128980(unit);
                                             }
@@ -401,11 +401,11 @@ block_115:
                                                     (*(s32 *)((s8 *)(unit) + (0x24))) = 0;
                                                     (*(u8 *)((s8 *)(unit) + (0x20))) = 0U;
                                                     if ((*(s32 *)((s8 *)(unit) + (0xA8))) != 0) {
-                                                        if (func_00127D30(unit) != -1) {
+                                                        if (map_unit_find_nearest_reachable_target(unit) != -1) {
                                                             func_00120CF0(unit, (*(f32 *)((s8 *)(unit) + (8))), (*(f32 *)((s8 *)(unit) + (0xC))), (*(f32 *)((s8 *)(unit) + (0x10))));
                                                             (*(u8 *)((s8 *)(unit) + (0x92))) = 1U;
                                                             (*(u8 *)((s8 *)(unit) + (0x91))) = 1U;
-                                                            func_00127EAC(unit);
+                                                            map_unit_acquire_pursuit_target(unit);
                                                         } else {
                                                             (*(u8 *)((s8 *)(unit) + (0x91))) = 0U;
                                                         }
@@ -446,7 +446,7 @@ block_115:
                                                             goto block_142;
                                                         }
                                                     } else if (((*(u8 *)((s8 *)(unit) + (0x91))) == 1) && ((legionFlags & 0x1002) == 2)) {
-                                                        func_00127EAC(unit);
+                                                        map_unit_acquire_pursuit_target(unit);
                                                     } else {
                                                         flagMask = 0x41000;
                                                         flagCheck = *(s32 *)unit & flagMask;
@@ -459,7 +459,7 @@ block_142:
                                                 legionParam = (*(u8 *)((s8 *)(((func_0012E968(unit) * 0xB) + ((u32)D_80190000))) + (0x69C1)));
                                                 func_0012D170(unit, legionParam, &locals.sp28, func_0012E8EC(unit));
                                             }
-                                            func_0012BC64((f32 *)((u8 *)unit + 8), (u8 *)&g_legion_records[func_0012E968(unit)], &locals.sp28, 1);
+                                            map_unit_update_legion_movement((f32 *)((u8 *)unit + 8), (u8 *)&g_legion_records[func_0012E968(unit)], &locals.sp28, 1);
                                         } else {
                                             memberIdx = 0;
                                             goto block_149;
@@ -504,7 +504,7 @@ block_154:
                                 mapDenominator = *(f32 *)D_801F0DA0 - mapXMin;
                                 mapX /= mapDenominator;
                                 *(s32 *)((u8 *)unit + 0x14) = ((s32)mapZ << 6) + (s32)mapX;
-                                if ((locals.sp37 == 0) && (func_00131480(unit, 0x1C) != 0)) {
+                                if ((locals.sp37 == 0) && (map_unit_squad_has_item(unit, 0x1C) != 0)) {
                                     unitIdx -= 1;
                                     locals.sp37 = tailOne;
                                 } else {
@@ -573,7 +573,7 @@ loop_173:
                     templateRosterOff = unitIdx * 0x19;
                     (*(u8 *)((s8 *)((templateRosterOff + ((u32)D_80190000))) + (0x71FC))) = (u8) (*(u8 *)((s8 *)((spawnTableOff + ((u32)D_801F0000))) + (-0x7A80)));
                     (*(u8 *)((s8 *)((templateRosterOff + ((u32)D_80190000))) + (0x7207))) = (u8) (*(u8 *)((s8 *)((spawnTableOff + ((u32)D_801F0000))) + (-0x7A7F)));
-                    func_0012967C(unitIdx);
+                    map_unit_init_from_squad(unitIdx);
                     (*(u8 *)((s8 *)(spawnUnit) + (0xBA))) = (u8) (*(u8 *)((s8 *)((spawnTableOff + ((u32)D_801F0000))) + (-0x7A7E)));
                     (*(u8 *)((s8 *)(spawnUnit) + (0xBB))) = (u8) (*(u8 *)((s8 *)((spawnTableOff + ((u32)D_801F0000))) + (-0x7A7D)));
                     rangeX = *(f32 *)D_801F0DA0;

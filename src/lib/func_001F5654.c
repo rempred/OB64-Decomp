@@ -30,7 +30,7 @@ extern void func_00205778(int);
 extern void *func_00206BE0(int, int, CombatPoseIndexedRecord *, int, int, int, u8 *);
 extern int battle_actor_is_side_one(void *);
 extern int battle_actor_has_flag_10(void *);
-extern u16 func_0020C448(void *);
+extern u16 battle_actor_find_weapon(void *);
 extern void guMtxF2L(float [4][4], DrawMatrix *);
 extern void guScale(DrawMatrix *, float, float, float);
 extern DrawMatrix *D_801969B0;
@@ -69,7 +69,7 @@ int func_001F5654(void *object)
     poseId = HALF(object, 0x4E);
     firstId = actor->primary_class_id.word;
     secondId = actor->secondary_class_id.word;
-    variant = func_0020C448(actor);
+    variant = battle_actor_find_weapon(actor);
     factor = BYTE(actor, 0xAB) * HALF(object, 0x34) / 255;
     drawObject = (u8 *)object;
     object = (u8 *)object + 0x44;

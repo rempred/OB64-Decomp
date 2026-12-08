@@ -7,10 +7,10 @@ void *battle_roster_lookup_actor(unsigned index);
 int func_002190AC(BattleRosterRecord *actor);
 int func_0020BF7C(void);
 int func_0020BF8C(void);
-void func_002333B4(void);
+void battle_adjust_side_zero_alignments(void);
 void battle_actor_write_back_record(void *actor);
-void func_0021C074(void *actor);
-void func_002267A8(void *actor, int kind, int amount);
+void battle_actor_sync_from_player_record(void *actor);
+void battle_effect_spawn(void *actor, int kind, int amount);
 void func_0020BD5C(int state);
 
 static inline void advance_reward_step(int message_count)
@@ -36,7 +36,7 @@ void battle_update_post_battle_rewards(void)
     switch ((u32)g_battle_scene_context->phase_timer) {
     case 0:
         message_count = 0;
-        func_002333B4();
+        battle_adjust_side_zero_alignments();
         for (index = 0; index < 20; index++) {
             actor = battle_roster_lookup_actor(index);
             if (battle_actor_is_absent_or_has_flag_0(actor) || battle_actor_is_side_one(actor)) {
@@ -45,7 +45,7 @@ void battle_update_post_battle_rewards(void)
             if (battle_actor_has_flag_1(actor) || actor->alignment == actor->reference_alignment) {
                 actor->alignment = actor->reference_alignment;
             } else {
-                func_002267A8(actor, actor->alignment < actor->reference_alignment ? 16 : 15, 0);
+                battle_effect_spawn(actor, actor->alignment < actor->reference_alignment ? 16 : 15, 0);
                 message_count++;
             }
         }
@@ -61,7 +61,7 @@ void battle_update_post_battle_rewards(void)
                 }
                 gained_experience = func_002190AC(member);
                 if (gained_experience) {
-                    func_002267A8(member, 17, gained_experience);
+                    battle_effect_spawn(member, 17, gained_experience);
                     message_count++;
                     member->experience += gained_experience;
                 }
@@ -81,8 +81,8 @@ void battle_update_post_battle_rewards(void)
             battle_actor_write_back_record(actor);
             message_count++;
             character_apply_level_up(&g_player_character_records[actor->member_index].record);
-            func_0021C074(actor);
-            func_002267A8(actor, 12, 0);
+            battle_actor_sync_from_player_record(actor);
+            battle_effect_spawn(actor, 12, 0);
         }
         advance_reward_step(message_count);
         return;

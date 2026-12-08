@@ -33,7 +33,7 @@ extern void func_00131050(void);
 struct Q7Unit;
 extern void func_0013A3D8(struct Q7Unit *, s32);
 extern void func_0011DA44(s32 *), func_0011DB44(s32 *);
-extern s32 func_00108818(f32, f32, s32), func_00108AA0(f32, f32, s32);
+extern s32 stage_map_check_cell_passable(f32, f32, s32), func_00108AA0(f32, f32, s32);
 extern s32 func_0005c110(s32);
 extern void func_0015DF10(u32);
 extern s32 *func_0012DC0C(s32 *, s32);
@@ -65,7 +65,7 @@ void func_0011F6A8(void)
         SECOND_STATE(states) = secondary_state;
         return;
     }
-    hit = func_00108818(D_801F0DC8, D_801F0DD0, D_801F3658);
+    hit = stage_map_check_cell_passable(D_801F0DC8, D_801F0DD0, D_801F3658);
     if (hit >= 0) {
         D_801F0DE8[0] = 1;
     } else if (D_801F105E[0] == 1 && ((**D_801F0BB0 != -1) & (hit == -1))) {

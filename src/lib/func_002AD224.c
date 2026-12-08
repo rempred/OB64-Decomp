@@ -19,7 +19,7 @@ typedef struct BodyActor {
 extern void *resource_free(void *pointer);
 extern s32 func_0020C120(void *unit);
 extern s32 func_002A98C4(s32 slot);
-extern s32 func_002A13C4(s32 slot);
+extern s32 cutscene_actor_get_motion_remaining(s32 slot);
 struct BodyUnit;
 extern s32 func_002AB0F8(BodyActor *actor, struct BodyUnit *unit);
 extern s32 func_002A9364(s32 slot, s32 sourceArt, s32 ownerContext, s32 animation,
@@ -75,7 +75,7 @@ void func_002AD224(void)
                 }
                 break;
             case 2:
-                if (func_002A13C4(slot) != 0) {
+                if (cutscene_actor_get_motion_remaining(slot) != 0) {
                     continue;
                 }
                 if (states[0x1C] == 0) {

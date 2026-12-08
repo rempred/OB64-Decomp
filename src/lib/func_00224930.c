@@ -3,7 +3,7 @@
 #include "game/battle_scene.h"
 
 extern int battle_actor_has_flag_10(void *);
-extern u16 func_0020C448(void *);
+extern u16 battle_actor_find_weapon(void *);
 extern void func_00207658(int *, int *, int *, int *, int *, u32);
 extern void func_001F0F6C(void *);
 extern void func_001F102C(void *);
@@ -68,7 +68,7 @@ void *func_00224930(void *record, int new_class, int slot)
     side = battle_actor_is_side_one(replacement);
     flag = battle_actor_has_flag_10(replacement);
     secondary = new_class;
-    variant = func_0020C448(replacement);
+    variant = battle_actor_find_weapon(replacement);
     func_00207658(&primary, &secondary, &side, &flag, &variant, 1);
     func_001F0F6C(replacement->primary_children[0]);
     func_001F102C(replacement->secondary_children[0]);

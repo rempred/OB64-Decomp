@@ -27,7 +27,7 @@ unsigned int func_00022e60(void);
 s32 equipment_get_element(s32);
 s32 func_00201798(s32, s32, s32, s32);
 s32 func_0020BFE4(void);
-u16 func_0020C448(void *);
+u16 battle_actor_find_weapon(void *);
 void *battle_roster_lookup_actor(unsigned int index);
 s32 battle_roster_find_actor_index(void *);
 void func_0021D200(s32, s32, void *);
@@ -36,13 +36,13 @@ void func_0021D25C(s32, s32, void *, s32, s32);
 void func_0021D28C(s32, s32, void *, s32, s32, s32);
 void func_0021D2C0(s32, s32, void *, s32, s32, s32, s32);
 s32 func_0022257C(void *, s32, s32 *);
-s32 func_0022A4E0(void *);
-void func_0022ADFC(void *, s32, s32, s32, s32, u8, s32, s32);
-int func_00233210(BattleRosterRecord *, BattleRosterRecord *);
+s32 battle_actor_can_shift_back_row(void *);
+void battle_actor_schedule_damage(void *, s32, s32, s32, s32, u8, s32, s32);
+int battle_compute_alignment_delta(BattleRosterRecord *, BattleRosterRecord *);
 int battle_compute_physical_attack_power(BattleRosterRecord *, BattleRosterRecord *);
-int func_002363FC(BattleRosterRecord *);
-int func_002365BC(BattleRosterRecord *, BattleRosterRecord *, int, int);
-int func_00237AF8(BattleRosterRecord *, int);
+int battle_compute_evasion_power(BattleRosterRecord *);
+int battle_compute_hit_chance(BattleRosterRecord *, BattleRosterRecord *, int, int);
+int battle_find_triggered_class_change(BattleRosterRecord *, int);
 void memset_00023780(void *, s32);
 int rand(void);
 
@@ -247,7 +247,7 @@ s32 func_0022B1F4(BattleRosterRecord *sourceWords, s32 *outWord)
             }
         }
         attacker_accuracy = func_002361EC(sourceWords);
-        hit_flag = func_002365BC(sourceWords, target_actor, attacker_accuracy, func_002363FC(target_actor));
+        hit_flag = battle_compute_hit_chance(sourceWords, target_actor, attacker_accuracy, battle_compute_evasion_power(target_actor));
         rand_hi = rand();
         rand_mid = rand();
         hit_flag = (u32)((((rand_hi << 0x12) & 0x0C000000) | (rand_mid << 0xF) | rand()) % 100) < hit_flag;
@@ -298,7 +298,7 @@ s32 func_0022B1F4(BattleRosterRecord *sourceWords, s32 *outWord)
         attack_begin_time = start_time + approach_time;
         window_start = attack_begin_time;
         window_end = attack_begin_time + anim_duration;
-        weapon_id = func_0020C448(sourceWords) & 0xFFFF;
+        weapon_id = battle_actor_find_weapon(sourceWords) & 0xFFFF;
         if (weapon_id != 0) {
             weapon_element = equipment_get_element(weapon_id);
         } else {
@@ -350,7 +350,7 @@ s32 func_0022B1F4(BattleRosterRecord *sourceWords, s32 *outWord)
                 do {
                     if (sourceWords->primary_children[index] != 0) {
                         multi_accuracy = func_002361EC(sourceWords);
-                        multi_hit_chance = func_002365BC(sourceWords, target_actor, multi_accuracy, func_002363FC(target_actor));
+                        multi_hit_chance = battle_compute_hit_chance(sourceWords, target_actor, multi_accuracy, battle_compute_evasion_power(target_actor));
                         multi_hit_count += ((s32)func_00022e60() % 100) < (s32)multi_hit_chance;
                     }
                     index += 1;
@@ -382,7 +382,7 @@ s32 func_0022B1F4(BattleRosterRecord *sourceWords, s32 *outWord)
                 damage_amount *= 2;
             }
             if (weapon_element == 2) {
-                secondary_class_change = func_00237AF8(target_actor, 2);
+                secondary_class_change = battle_find_triggered_class_change(target_actor, 2);
             }
             actionByte = weapon_element;
             {
@@ -393,14 +393,14 @@ s32 func_0022B1F4(BattleRosterRecord *sourceWords, s32 *outWord)
             }
             hit_flag = func_00237890(sourceWords, target_actor);
             if (is_critical != 0) {
-                crit_bonus = func_0022A4E0(target_actor);
+                crit_bonus = battle_actor_can_shift_back_row(target_actor);
             } else {
                 crit_bonus = 0;
             }
             action_base_time = start_time + approach_time;
-            func_0022ADFC(target_actor, 0, action_base_time + *last, damage_amount, actionByte, hit_flag & 0xFF, 1, crit_bonus);
+            battle_actor_schedule_damage(target_actor, 0, action_base_time + *last, damage_amount, actionByte, hit_flag & 0xFF, 1, crit_bonus);
             if ((battle_actor_is_absent_or_has_flag_0(target_actor) != 0) && (battle_actor_is_side_zero(sourceWords) != 0) && (battle_actor_secondary_class_is_one(sourceWords) == 0)) {
-                alignment_delta = func_00233210(sourceWords, target_actor);
+                alignment_delta = battle_compute_alignment_delta(sourceWords, target_actor);
                 if (alignment_delta != 0) {
                     (sourceWords->alignment) = (u8)((sourceWords->alignment) + alignment_delta);
                     func_0021D230(0x3F, action_base_time + anim_duration, sourceWords, alignment_delta);

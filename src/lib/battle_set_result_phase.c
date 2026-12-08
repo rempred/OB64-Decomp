@@ -22,10 +22,10 @@ enum {
 
 extern SoundChannel g_bgm_sound_channel;
 
-int func_00213B50(void);
-void func_00213C60(void);
+int battle_is_special_encounter(void);
+void battle_play_bgm(void);
 void battle_promote_soldier_to_character(void);
-int func_00214560(void);
+int battle_can_promote_soldier_to_character(void);
 int func_0020F9AC(int item);
 int func_0020BF6C(void);
 int func_0020BF7C(void);
@@ -73,7 +73,7 @@ void battle_set_result_phase(int state)
         break;
     case 2:
         func_000118c4(1, 0x7FFF);
-        func_00213C60();
+        battle_play_bgm();
         {
             BattleSceneContext *scene = g_battle_scene_context;
             g_battle_command_stream->length = 0;
@@ -100,7 +100,7 @@ void battle_set_result_phase(int state)
         }
         break;
     case 8:
-        if (func_00214560()) {
+        if (battle_can_promote_soldier_to_character()) {
             battle_promote_soldier_to_character();
         } else {
             func_0020BD5C(7);
@@ -124,7 +124,7 @@ void battle_set_result_phase(int state)
                 enemy_count++;
             }
         }
-        if (func_00213B50() && leader) {
+        if (battle_is_special_encounter() && leader) {
             if (!leader->hp || battle_actor_has_flag_1(leader)) {
                 g_battle_scene_context->result_code = BATTLE_RESULT_WIN;
             } else {

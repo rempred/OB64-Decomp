@@ -196,7 +196,7 @@ block_25:
                 return;
             }
             if (g_battle_scene_context->field_01B0 != 0) {
-                if (func_00055234(0xA) == 0) {
+                if (panel_find_by_id(0xA) == 0) {
                     scene_ctx_tactic = g_battle_scene_context;
                     menu_x_offset = scene_ctx_tactic->field_6073 * 0x12;
                     menu_top = 0x6D;
@@ -217,7 +217,7 @@ block_25:
         } else if (menu_choice == 1) {
             if ((u32)scene_ctx->field_01B0 >= 2U) {
                 if (D_801936E0 != 0) {
-                    if (func_00055234(0x10B) == 0) {
+                    if (panel_find_by_id(0x10B) == 0) {
                         dialog_id = 0x31033;
                         panel_slot = 0xB;
                         box_top = 0x6D;
@@ -298,7 +298,7 @@ block_54:
     if (!(buttons_pressed & 0x1000)) {
         return;
     }
-    if (func_00055234(0x10B) != 0) {
+    if (panel_find_by_id(0x10B) != 0) {
         return;
     }
     menu_top = 0x6D;
@@ -324,7 +324,7 @@ state_4:
     if (menu_state != 4) {
         goto state_5;
     }
-    panel_selection = D_8018FDC0->fieldD4;
+    panel_selection = g_panel_list->fieldD4;
     if (panel_selection == -2U) {
         ((BattleSceneContext *)state_slot)->field_606E[0] = 6U;
         return;
@@ -344,8 +344,8 @@ state_4:
         scene_ctx_s4->field_606E[scene_ctx_s4->field_6072] = 0xA;
         return;
     }
-    if ((D_800E8100 & 0x1000) && (func_00055234(0x10C) == 0)) {
-        tactic_panel = func_00055234(0x100A);
+    if ((D_800E8100 & 0x1000) && (panel_find_by_id(0x10C) == 0)) {
+        tactic_panel = panel_find_by_id(0x100A);
         if (tactic_panel != 0) {
             panel_slot = 0xC;
             selected_row = (s8)tactic_panel->field22;
@@ -364,10 +364,10 @@ state_5:
     if (menu_state != 5) {
         goto state_6;
     }
-    if (func_00055234(0x10C) != 0) {
+    if (panel_find_by_id(0x10C) != 0) {
         return;
     }
-    if (func_00055234(0x10B) != 0) {
+    if (panel_find_by_id(0x10B) != 0) {
         return;
     }
     scene_ctx_pop5 = g_battle_scene_context;
@@ -377,7 +377,7 @@ state_6:
     if (menu_state != 6) {
         goto state_7;
     }
-    if (func_00055234(0x100A) != 0) {
+    if (panel_find_by_id(0x100A) != 0) {
         return;
     }
     scene_ctx_pop6 = g_battle_scene_context;
@@ -404,9 +404,9 @@ state_7:
             D_801CE8C4 = 1;
             goto block_122;
         }
-        if (func_00055234(0x10B) == 0) {
+        if (panel_find_by_id(0x10B) == 0) {
             func_00054e24(0x46077, 0xB, 0x96, 0x28, 0xAA, 0x3C, 0x1E, 0x1E, 0x122, 0x46);
-            item_panel = func_00055234(0x10B);
+            item_panel = panel_find_by_id(0x10B);
             func_000238B0((char *)msg_buf, D_801E6694, item_get_name((u8)g_battle_scene_context->field_57DC + 0x27));
             func_0002C950(item_panel->content->text, msg_buf);
             panel_content = item_panel->content;
@@ -433,7 +433,7 @@ block_90:
         if (!(item_buttons & 0x1000)) {
             goto block_96;
         }
-        if (func_00055234(0x10C) != 0) {
+        if (panel_find_by_id(0x10C) != 0) {
             return;
         }
         panel_slot = 0xC;
@@ -517,7 +517,7 @@ state_8_or_later:
     if (menu_state != 10) {
         goto state_11;
     }
-    if (func_00055234(0x100A) == 0) {
+    if (panel_find_by_id(0x100A) == 0) {
         goto block_120;
     }
     return;
@@ -525,7 +525,7 @@ state_11:
     if (menu_state != 11) {
         return;
     }
-    if (func_00055234(0x100A) != 0) {
+    if (panel_find_by_id(0x100A) != 0) {
         goto state_11_tail;
     }
     scene_ctx_s11 = g_battle_scene_context;
@@ -564,7 +564,7 @@ block_123:
     battle_roster_write_back_members();
     return;
 state_11_tail:
-    confirm_selection = D_8018FDC0->fieldD4;
+    confirm_selection = g_panel_list->fieldD4;
     if (confirm_selection < 2U) {
         D_800E9C12 = (u8)(confirm_selection == 0);
     }

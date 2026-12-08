@@ -46,7 +46,7 @@ typedef union {
 extern int func_002A3030(int, int, u32, int, KeyOut2A3 *);
 extern void *func_002A2718(int, u32 *, u8 *, int, u8);
 extern int func_00205484(int, int, int, int, int, u32, CombatPoseIndexedRecord *);
-extern u16 func_0020C448(void *);
+extern u16 battle_actor_find_weapon(void *);
 extern u8 class_get_unit_size(int, int);
 extern u32 func_00201E38(int, u32);
 extern u32 func_00201E9C(int, u32);
@@ -87,7 +87,7 @@ int func_0029EAFC(SceneActor *actor, u8 alpha, u8 useOpacity)
                 if (!func_00205484(sourceArt, actor->ownerContext, actor->selector,
                                    sequence, frame, index, &decoded.combat)) return 0;
                 pixels = func_00206340(sourceArt, actor->ownerContext, &decoded.combat, sequence,
-                                      actor->selector, func_0020C448(&g_battle_scene_context->roster[actor->unitIndex]), 0);
+                                      actor->selector, battle_actor_find_weapon(&g_battle_scene_context->roster[actor->unitIndex]), 0);
             }
             layerAlpha = factor;
             if (actor->channels[index] != 255) layerAlpha = layerAlpha * actor->channels[index] / 255;

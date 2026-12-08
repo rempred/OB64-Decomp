@@ -35,13 +35,13 @@ typedef struct InputRecord { u8 bytes[16]; } InputRecord;
 extern const InputRecord g_battle_action_table[];
 extern void func_00023780(void *, u32);
 extern int rand(void);
-extern int func_0023887C(int, int, int, int);
+extern int battle_choose_best_pattern_target(int, int, int, int);
 extern void func_0021D1CC(int, int);
 extern void *battle_roster_lookup_actor(unsigned int index);
-int func_002363FC(BattleRosterRecord *);
-int func_002365BC(BattleRosterRecord *, BattleRosterRecord *, int, int);
+int battle_compute_evasion_power(BattleRosterRecord *);
+int battle_compute_hit_chance(BattleRosterRecord *, BattleRosterRecord *, int, int);
 extern void func_0022A7B8(void *, int, int, int, int, int);
-int func_00237AF8(BattleRosterRecord *, int);
+int battle_find_triggered_class_change(BattleRosterRecord *, int);
 extern void func_0021D334(int, int, void *, int, int, int, int, int, int);
 extern void func_0022B06C(void *, u8 *);
 extern int battle_roster_find_actor_index(void *);
@@ -113,7 +113,7 @@ int func_00232458(u8 *input, int *outTime)
     side = battle_actor_is_side_zero(temporary_actor);
     /* The real fourth producer argument and later scan limit have disjoint uses. */
     producerInputOrRepeatLimit = input[1];
-    producer = func_0023887C(identifierOrNumerator, descriptor.header[8], side, producerInputOrRepeatLimit);
+    producer = battle_choose_best_pattern_target(identifierOrNumerator, descriptor.header[8], side, producerInputOrRepeatLimit);
     /* Hard mode10 selects six producer iterations; later deletion only shrinks it. */
     battle_expand_target_pattern(&descriptor, descriptor.header[8], producer);
     if (descriptor.count == 0) {
@@ -150,9 +150,9 @@ int func_00232458(u8 *input, int *outTime)
             --descriptor.count;
             continue;
         }
-        threshold = func_002363FC((BattleRosterRecord *)actor);
+        threshold = battle_compute_evasion_power((BattleRosterRecord *)actor);
         valueAddress = (u8 *)(i * 2 + (int)&descriptor);
-        threshold = func_002365BC((BattleRosterRecord *)temporary_actor, (BattleRosterRecord *)actor,  ((u16 *)valueAddress)[28],  threshold);
+        threshold = battle_compute_hit_chance((BattleRosterRecord *)temporary_actor, (BattleRosterRecord *)actor,  ((u16 *)valueAddress)[28],  threshold);
         mainFirst = rand();
         mainSecond = rand();
         third = rand();
@@ -232,7 +232,7 @@ int func_00232458(u8 *input, int *outTime)
                 }
                 repeatPredicate = repeated ^ 1;
                 if (repeatPredicate == 0)
-                    special = func_00237AF8((BattleRosterRecord *)actor,  mode);
+                    special = battle_find_triggered_class_change((BattleRosterRecord *)actor,  mode);
             }
             if (special != 0 && battle_actor_is_absent_or_has_flag_0(actor) == 0 && battle_actor_has_flag_1(actor) == 0) {
                 func_0021D334(0x1F, time, actor, 13, value >> 8, value & 0xFF,

@@ -2,14 +2,14 @@ typedef signed short s16;
 typedef unsigned short u16;
 typedef signed int s32;
 extern u16 D_800E8700;
-void func_000c54c0(s32 k);
+void army_org_play_sound_effect(s32 k);
 typedef struct {
     s16 pos;
     u16 top;
     u16 vis;
     u16 max;
 } CursorC7;
-void func_000c54c0(s32 se);
+void army_org_play_sound_effect(s32 se);
 s32 func_000c8e48(CursorC7 *c) {
     u16 b = D_800E8700;
     u16 old = c->pos;
@@ -31,7 +31,7 @@ s32 func_000c8e48(CursorC7 *c) {
         c->top++;
     }
     if (c->pos != (s16)old) {
-        func_000c54c0(2);
+        army_org_play_sound_effect(2);
     }
     return 0;
 }

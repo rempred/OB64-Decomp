@@ -7,10 +7,10 @@ extern u8 D_80196AEC;
 int func_00055454(Node *n);
 static inline Node *panel_list_tail(void) {
     Node *n;
-    if (D_8018FDC0 == ((void *)0)) {
+    if (g_panel_list == ((void *)0)) {
         return ((void *)0);
     }
-    n = D_8018FDC0->link04;
+    n = g_panel_list->link04;
     if (n != ((void *)0) && n->link04 != ((void *)0)) {
         do {
             n = n->link04;
@@ -20,10 +20,10 @@ static inline Node *panel_list_tail(void) {
 }
 static inline Node *func_00055308(void) {
     Node *n;
-    if (D_8018FDC0 == ((void *)0)) {
+    if (g_panel_list == ((void *)0)) {
         return ((void *)0);
     }
-    if (D_8018FDC0->link04 == ((void *)0)) {
+    if (g_panel_list->link04 == ((void *)0)) {
         return ((void *)0);
     }
     n = panel_list_tail();
@@ -32,7 +32,7 @@ static inline Node *func_00055308(void) {
             return n;
         }
         n = n->link00;
-        if (n == D_8018FDC0->link04) {
+        if (n == g_panel_list->link04) {
             n = ((void *)0);
         }
     }

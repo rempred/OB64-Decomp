@@ -5,7 +5,7 @@ typedef struct {
     u8 unk0[0xF];
     u8 flag;
 } Rec2B5;
-extern u8 *D_8022A970;
+extern u8 *g_cutscene_dispatch_state;
 extern u8 D_8022A996;
 extern u8 D_8022A9F0[];
 extern u8 D_801969B0[];
@@ -34,13 +34,13 @@ void func_002B555C(void) {
     for (i = 0; i < 20; i++) {
         u8 *o = (u8 *)(&g_cutscene_scene_manager->scores)[i];
         if (o != ((void *)0)) {
-            CombatDrawCommand *g = D_800E9BA0;
+            CombatDrawCommand *g = g_display_list_cursor;
             g->first = 0xDE000000;
             g->second = (u32)D_8022A9F0;
-            D_800E9BA0 = g + 1;
-            func_002B8394((DispatchRibbon *)o, &D_800E9BA0, (RibbonMatrix **)D_801969B0, D_8022A996, ((Cam2B5 *)D_8022A970)->a,
-                                     ((Cam2B5 *)D_8022A970)->b);
-            { CombatDrawCommand *_g = D_800E9BA0++; _g->first = ((unsigned int)(((unsigned int)(0xDE) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)(D_8022A9F0); };
+            g_display_list_cursor = g + 1;
+            func_002B8394((DispatchRibbon *)o, &g_display_list_cursor, (RibbonMatrix **)D_801969B0, D_8022A996, ((Cam2B5 *)g_cutscene_dispatch_state)->a,
+                                     ((Cam2B5 *)g_cutscene_dispatch_state)->b);
+            { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xDE) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)(D_8022A9F0); };
             func_002B5230(o, D_8022A996);
         }
     }

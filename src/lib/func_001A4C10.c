@@ -108,8 +108,8 @@ void func_001A4C10(void)
                 row->saved++;
             break;
         case 3:
-            func_00052284(func_00055234(0x400));
-            func_00052284(func_00055234(5));
+            func_00052284(panel_find_by_id(0x400));
+            func_00052284(panel_find_by_id(5));
             D_80219550 = 3;
             D_80219600 = 0;
             break;

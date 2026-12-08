@@ -21,10 +21,10 @@ struct RuntimeUnit;
 void func_00109C3C(struct RuntimeUnit *);
 f32 func_00118500(void *, void *);
 void func_0011BB4C(void);
-void func_00129948(const void *unit);
+void map_unit_set_squad_deployed_flag(const void *unit);
 struct DeploymentUnit;
-void func_0012F140(struct DeploymentUnit *);
-void func_0012F8C0(struct DeploymentUnit *);
+void map_unit_leave_or_disband_legion(struct DeploymentUnit *);
+void map_unit_trim_legion_to_soldier_capacity(struct DeploymentUnit *);
 s32 func_0012FBB8(s32, s32);
 extern void func_00130E60(u16, u8);
 extern void func_00131050(void);
@@ -755,7 +755,7 @@ block_84:
     (*(f32 *)((s8 *)(current_object) + (0x1C))) = object_height;
     (*(s32 *)((s8 *)(current_object) + (0))) = primary_object_flags;
     (*(s32 *)((s8 *)(current_object) + (0x14))) = ((s32) normalized_z << 6) + (s32) normalized_x;
-    func_00129948(primary_object_arg);
+    map_unit_set_squad_deployed_flag(primary_object_arg);
     unit_ptr_cursor = g_map_unit_ptrs;
     if (!(*(s32 *)((s8 *)current_object + 0) & 0x40)) {
         goto block_90;
@@ -805,7 +805,7 @@ loop_87:
     (*(f32 *)((s8 *)(current_object) + (0x1C))) = object_height;
     (*(s32 *)((s8 *)(current_object) + (0))) = object_header_word;
     (*(s32 *)((s8 *)(current_object) + (0x14))) = ((s32) normalization_work << 6) + (s32) child_normalized_x;
-    func_00129948(child_object_arg);
+    map_unit_set_squad_deployed_flag(child_object_arg);
 block_89:
     child_member_cursor += 1;
     if ((s32) child_member_cursor < (s32) child_loop_end) {
@@ -1359,7 +1359,7 @@ block_180:
 block_181:
     func_00131050();
     func_000ec838(0, (D_801F36D0 + func_801DCF90(current_object)) & 0xFFFF, 0xA0, 0x78, 0xA0, 0x32, (s32) (*(u8 *)((s8 *)((((*(u8 *)((s8 *)(((case22_unit_id * 0x19) + 0x80190000)) + (0x71F2))) * 0x38) + 0x80190000)) + (0x3BD1))), 0, 0);
-    func_0012F140((struct DeploymentUnit *)current_object);
+    map_unit_leave_or_disband_legion((struct DeploymentUnit *)current_object);
     goto function_return;
 dispatch_case_23:
     case23_index_v0 = D_801F0E00;
@@ -1410,7 +1410,7 @@ block_185:
     D_801F36D0 = case25_dialog_id;
     func_00131050();
     func_000ec838(0, (D_801F36D0 + func_801DCF90(current_object)) & 0xFFFF, 0xA0, 0x78, 0xA0, 0x32, (s32) (*(u8 *)((s8 *)((((*(u8 *)((s8 *)((((*(u8 *)((s8 *)(current_object) + (4))) * 0x19) + 0x80190000)) + (0x71F2))) * 0x38) + 0x80190000)) + (0x3BD1))), 0, 0);
-    func_0012F8C0((struct DeploymentUnit *)current_object);
+    map_unit_trim_legion_to_soldier_capacity((struct DeploymentUnit *)current_object);
     goto function_return;
 dispatch_case_26:
     current_object = g_map_unit_ptrs[D_801F0E00];

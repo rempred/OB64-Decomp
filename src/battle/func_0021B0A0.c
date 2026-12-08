@@ -78,7 +78,7 @@ void func_0021B0A0(void)
     } else {
         panel_a = *(Panel **)&scene_ctx_a->field_56C4[0x84];
         if (panel_a != 0) {
-            func_000521fc(panel_a);
+            panel_destroy(panel_a);
             *(s32 *)&g_battle_scene_context->field_56C4[0x84] = 0;
         }
     }
@@ -90,7 +90,7 @@ void func_0021B0A0(void)
     } else {
         panel_b = *(Panel **)&scene_ctx_b->field_56C4[0x88];
         if (panel_b != 0) {
-            func_000521fc(panel_b);
+            panel_destroy(panel_b);
             *(s32 *)&g_battle_scene_context->field_56C4[0x88] = 0;
         }
     }
@@ -102,7 +102,7 @@ void func_0021B0A0(void)
     } else {
         panel_c = (Panel *)scene_ctx_c->message_panel;
         if (panel_c != 0) {
-            func_000521fc(panel_c);
+            panel_destroy(panel_c);
             g_battle_scene_context->message_panel = 0;
         }
     }

@@ -11,7 +11,7 @@ extern u8 class_get_leadership(s32, s32);
 extern void func_001F0F6C(void *record);
 extern void func_001F102C(void *record);
 extern void *battle_roster_lookup_actor(unsigned int index);
-extern u16 func_0020C448(void *);
+extern u16 battle_actor_find_weapon(void *);
 extern s32 func_002015C8(s32, s32, s32, s32);
 extern void func_00207658(s32 *, s32 *, s32 *, s32 *, s32 *, u32);
 extern void func_001F114C(void *);
@@ -81,7 +81,7 @@ void func_002ACA3C(s32 squad_source_index)
     for (actor_or_resource_index = 0; actor_or_resource_index < 20; actor_or_resource_index++) {
         candidate = battle_roster_lookup_actor(actor_or_resource_index);
         if (!candidate || battle_actor_is_side_zero(candidate)) continue;
-        tag = func_0020C448(candidate);
+        tag = battle_actor_find_weapon(candidate);
         resource_flag_b = battle_actor_is_side_one(candidate);
         resource_flag_a = resource_flag_b;
         for (index = 0; index < count; index++) {

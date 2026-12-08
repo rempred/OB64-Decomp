@@ -43,7 +43,7 @@ typedef struct {
 extern const char D_801E6F00[];
 extern void *battle_roster_lookup_actor(u32 index);
 extern void func_0021CB30(u32 time);
-extern u32 func_0021C970(u32 offset);
+extern u32 battle_command_next_offset(u32 offset);
 extern void battle_actor_write_back_record(void *actor);
 extern void func_002242E4(u8 *actor, int argument, int time, int amount, int param_a8, u8 param_aa);
 extern void func_0022431C(u8 *actor, int argument, int time, int amount, int param_a8);
@@ -75,17 +75,17 @@ static inline void update_group_waits(int preserve_current)
         return;
     }
 
-    for (scan_offset = 0; scan_offset < (u32)g_battle_command_stream->length; scan_offset = func_0021C970(scan_offset)) {
+    for (scan_offset = 0; scan_offset < (u32)g_battle_command_stream->length; scan_offset = battle_command_next_offset(scan_offset)) {
         if (g_battle_command_stream->commands[scan_offset] == CMD_GROUP_WAIT_ENTRY) {
             entry_offset = scan_offset;
             while (g_battle_command_stream->commands[scan_offset] == CMD_GROUP_WAIT_ENTRY) {
-                scan_offset = func_0021C970(scan_offset);
+                scan_offset = battle_command_next_offset(scan_offset);
             }
             if (g_battle_command_stream->commands[scan_offset] == CMD_GROUP_WAIT_END &&
                 g_battle_command_stream->commands[scan_offset + 3] == g_battle_command_stream->group) {
                 while (g_battle_command_stream->commands[entry_offset] == CMD_GROUP_WAIT_ENTRY) {
                     clear_command_wait(entry_offset, preserve_current);
-                    entry_offset = func_0021C970(entry_offset);
+                    entry_offset = battle_command_next_offset(entry_offset);
                 }
                 clear_command_wait(entry_offset, preserve_current);
                 break;

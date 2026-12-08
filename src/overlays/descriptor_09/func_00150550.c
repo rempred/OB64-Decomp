@@ -192,7 +192,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
         gTitleCardDisplayListCursor = fatigue_setup + 14;
         fatigue_setup[13].first = 0xF5480800;
         fatigue_setup[13].second = 0x18060;
-        D_800E9BA0 = fatigue_setup + 15;
+        g_display_list_cursor = fatigue_setup + 15;
         fatigue_setup[14].first = 0xF2000000;
         fatigue_setup[14].second = 0x7C07C;
         if (most_fatigued_index < 100) {
@@ -215,11 +215,11 @@ void func_00150550(Panel *panel, s32 panel_slot) {
 
                 fatigue_unfilled = (selected_fatigue * 16) / 100;
                 fatigue_unfilled = 16 - fatigue_unfilled;
-                sync = D_800E9BA0++;
+                sync = g_display_list_cursor++;
                 sync->first = 0xE7000000;
                 sync->second = 0;
 
-                rectangle = D_800E9BA0++;
+                rectangle = g_display_list_cursor++;
                 right_x = x + 0xAD;
                 lower_right_x = RECT_COORD(right_x) << 12;
                 bottom_y = y + 0x13;
@@ -231,7 +231,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
                 upper_left_x = RECT_COORD(top_x) << 12;
                 upper_left = upper_left_x | RECT_COORD(y + 3);
                 rectangle->second = upper_left;
-                fatigue_origin = D_800E9BA0++;
+                fatigue_origin = g_display_list_cursor++;
                 fatigue_origin->first = 0xE1000000u;
             }
             fatigue_texture_t = fatigue_texture_row << 5;
@@ -273,17 +273,17 @@ void func_00150550(Panel *panel, s32 panel_slot) {
                 u32 upper_left_x;
                 u32 upper_left;
 
-                step = D_800E9BA0++;
+                step = g_display_list_cursor++;
                 step->first = 0xF1000000;
                 step->second = 0x04000400;
-                first_sync = D_800E9BA0++;
+                first_sync = g_display_list_cursor++;
                 first_sync->first = 0xE7000000;
                 first_sync->second = 0;
-                second_sync = D_800E9BA0++;
+                second_sync = g_display_list_cursor++;
                 second_sync->first = 0xE7000000;
                 second_sync->second = 0;
 
-                rectangle = D_800E9BA0++;
+                rectangle = g_display_list_cursor++;
                 right_x = x + 0xAD;
                 lower_right_x = RECT_COORD(right_x) << 12;
                 bottom_y = y + 0x13;
@@ -298,7 +298,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
                 top_y += top_y_delta;
                 upper_left = upper_left_x | RECT_COORD(top_y);
                 rectangle->second = upper_left;
-                fatigue_split_origin = D_800E9BA0++;
+                fatigue_split_origin = g_display_list_cursor++;
                 fatigue_split_origin->first = 0xE1000000u;
             }
             split_texture_t = (fatigue_unfilled + fatigue_texture_row) << 5;
@@ -427,7 +427,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
                     lower_right_x = (marker_fixed_right_x & ((s32)~(marker_wrapped_right_x >> 16) >> 31) & 0xFFF) << 12;
                     rectangle = pipe_sync + 1;
                     prepared_origin = pipe_sync + 2;
-                    D_800E9BA0 = rectangle;
+                    g_display_list_cursor = rectangle;
                     /* KMC barrier: preserves lower-right coordinate store scheduling. */
                     do {
                         lower_right_y = RECT_COORD(marker_y + 8) | 0xE4000000u;
@@ -440,7 +440,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
                     after_origin = pipe_sync + 3;
                     /* KMC barrier: preserves cursor updates and packet write scheduling. */
                     do {
-                        D_800E9BA0 = prepared_origin;
+                        g_display_list_cursor = prepared_origin;
                         gTitleCardDisplayListCursor = after_origin;
                         rectangle->second = upper_left;
                         marker_origin = prepared_origin;

@@ -13,7 +13,7 @@ extern void func_000523b4(s32 fade);
 extern void func_001524F4(s32 x0, s32 y0, s32 x1, s32 y1);
 extern void func_0004ef34(void *text, s32 x, s32 y);
 
-#define EMIT_PAIR(a, b) { D_800E9BA0->first = (a); D_800E9BA0->second = (b); D_800E9BA0++; }
+#define EMIT_PAIR(a, b) { g_display_list_cursor->first = (a); g_display_list_cursor->second = (b); g_display_list_cursor++; }
 #define FIXED_COORD(v) (((u32)(v) * 4) & 0xFFF)
 #define RECTANGLE(x, y, right, s) { \
     COMBAT_DRAW_PAIR(0xE4000000 | (FIXED_COORD(right) << 12) | FIXED_COORD((y) + 1), \
@@ -34,18 +34,18 @@ void func_0017FAD4(Panel *panel, s32 index)
         func_000523b4(layer->field18);
         func_001524F4(panel->field2C, panel->field30 - 8, panel->field34, panel->field38);
         {
-            CombatDrawCommand *sync = D_800E9BA0;
+            CombatDrawCommand *sync = g_display_list_cursor;
             /* KMC barrier: prevents D_80214EA4 load hoisting ahead of sync store. */
             do {
                 sync->first = 0xE7000000;
             } while (0);
             sync->second = 0;
-            D_800E9BA0 = sync + 1;
+            g_display_list_cursor = sync + 1;
         }
         if (panel == D_80214EA4) {
             func_000E4BE0(0x02093576, 2, 2);
             {
-                CombatDrawCommand *packet = D_800E9BA0;
+                CombatDrawCommand *packet = g_display_list_cursor;
                 packet[0].first = 0xE7000000;
                 packet[0].second = 0;
                 packet[1].first = 0xE4000000 | (FIXED_COORD(x + 58) << 12) | FIXED_COORD(y + 1);

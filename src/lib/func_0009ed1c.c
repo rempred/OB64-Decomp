@@ -89,7 +89,7 @@ void func_0009ed1c(void *unused, u8 *screen, s32 slot)
     func_00087b30(SCREEN_RES->image64,
                   SCREEN_RES->image64 + 0x2E0, 48, 32, 2);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    command = D_800E9BA0++;
+    command = g_display_list_cursor++;
     command->first = 0xED000000 |
         (window->x < 0 ? 0 :
          COMBAT_DRAW_FIELD((s32)(window->x * 4.0f), 12, 12));

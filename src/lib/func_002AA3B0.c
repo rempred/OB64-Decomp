@@ -98,6 +98,6 @@ void func_002AA3B0(void) {
                 (*(f32 *)((u8 *)(o) + (0x120))) = (*(f32 *)((u8 *)(b) + (0x120)));
             }
         }
-        func_002A9AD0(rot, scale, o);
+        cutscene_actor_build_matrices(rot, scale, o);
     }
 }

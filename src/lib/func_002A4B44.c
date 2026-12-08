@@ -66,7 +66,7 @@ void func_002A4B44(Choices *choices)
         }
     }
     for (i = 0; i < 14; i++) {
-        if (choices->ids[i] != 0xFFFF) func_00048700(choices->ids[i], (u8)(choices->counts[i] + 1), 0);
+        if (choices->ids[i] != 0xFFFF) inventory_add_equipment(choices->ids[i], (u8)(choices->counts[i] + 1), 0);
     }
     resource_free(g_cutscene_scene_manager->scores);
     g_cutscene_scene_manager->scores = 0;

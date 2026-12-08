@@ -18,11 +18,11 @@ void func_0005c090(s32, s32);
 s32 func_0005c110(s32);
 extern void func_00121DA8(RuntimeUnit *unit);
 void func_00127154(s32, s32, s32);
-s32 func_00127BFC(void);
+s32 stage_site_sum_liberated_base(void);
 s32 func_00130C2C(void);
 extern void func_00130E60(u16, u8);
-s32 func_00139C88(void);
-s32 func_00139CE8(void);
+s32 stage_site_is_hq_liberated(void);
+s32 stage_is_protagonist_alive(void);
 s32 func_00139D74(void);
 void func_800EA6C8(SoundChannel *);
 void memset_00023780(void *, s32);
@@ -72,7 +72,7 @@ extern void *g_map_unit_ptrs[];
 extern u8 D_800EB0DC[];
 extern u8 D_8018F481;
 extern void *volatile D_8018F58C;
-extern u32 D_80196A6C;
+extern u32 g_player_goth;
 extern f32 D_801F0D80;
 extern u8 D_801F0DE0[];
 extern s32 D_801F0DE8;
@@ -383,14 +383,14 @@ block_64:
     }
     event_state = (0 - (func_00139D74() == 0)) & 3;
 block_67:
-    if (func_00139C88() != 0) {
+    if (stage_site_is_hq_liberated() != 0) {
         goto block_69;
     }
     event_state = 2;
     goto block_71;
 block_69:
 block_71:
-    if (func_00139CE8() != 0) {
+    if (stage_is_protagonist_alive() != 0) {
         goto block_73;
     }
     event_state = 1;
@@ -445,7 +445,7 @@ block_88:
     }
     goto block_96;
 block_91:
-    event_state = func_00139C10();
+    event_state = stage_is_boss_defeated();
     goto block_96;
 block_92:
     if (*(u8 *)0x801F0FDE != 0) {
@@ -493,8 +493,8 @@ block_105:
         s32 amount;
         s32 threshold_value;
         s32 base_value;
-        *(u8 *)0x8021C748 = func_00127C50();
-        amount = func_00127BFC();
+        *(u8 *)0x8021C748 = stage_site_calc_bonus_soldiers();
+        amount = stage_site_sum_liberated_base();
         threshold_value = *(u8 *)0x801936A9;
         base_value = *(u16 *)(0x801E7E1A + (*(u8 *)0x8018F481 * 0xC));
         if (threshold_value < 50) {
@@ -506,7 +506,7 @@ block_105:
     if (*(u8 *)0x8018F481 == 0x36) {
         goto block_119;
     }
-    money = &D_80196A6C;
+    money = &g_player_goth;
     new_money = *money + *(s32 *)0x8021C744;
     *money = new_money;
     if (new_money > 0x98967FU) {

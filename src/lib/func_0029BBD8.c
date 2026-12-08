@@ -8,12 +8,12 @@ void func_0029BBD8(u8 *actor)
     s16 component, output;
     ColorChange *found, *change;
     s32 slot = *(s32 *)(actor + 0xE4);
-    CombatDrawCommand *command = D_800E9BA0;
+    CombatDrawCommand *command = g_display_list_cursor;
     CutsceneSceneManager *scene = g_cutscene_scene_manager;
     command->first = 0xE7000000;
     command->second = 0;
     found = (ColorChange *)scene->field_0248[slot];
-    D_800E9BA0 = command + 1;
+    g_display_list_cursor = command + 1;
     if (found) {
         change = found;
         if (change->elapsed >= change->duration) {

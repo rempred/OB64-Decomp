@@ -13,7 +13,7 @@ typedef struct BattleChild {
 extern s32 func_0022257C(void *resource, s32 command, s32 *out);
 extern void func_0021D25C(s32, s32, void *, s32, s32);
 extern void func_0021D230(s32, s32, void *, s32);
-extern u8 func_0020D434(s32);
+extern u8 battle_formation_row_to_rank(s32);
 extern s32 battle_actor_has_flag_10(void *);
 extern s32 func_002015C8(s32, s32, s32, s32);
 extern void func_002248B0(u8 *, s32);
@@ -34,7 +34,7 @@ static inline void change_secondary_class(BattleRosterRecord *actor, int new_cla
     actor->equipment_slot_3 = D_8016E084(actor->primary_class_id.bytes.low, (u8)new_class);
     actor->action_limit = (u8)D_8016E338(actor->primary_class_id.bytes.low,
                                           actor->secondary_class_id.bytes.low,
-                                          func_0020D434(actor->formation_row));
+                                          battle_formation_row_to_rank(actor->formation_row));
     resource_flag = battle_actor_is_side_one(actor);
     resource_key = func_002015C8(actor->primary_class_id.word, new_class,
                               resource_flag, battle_actor_has_flag_10(actor));

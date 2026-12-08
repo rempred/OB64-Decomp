@@ -25,7 +25,7 @@ extern float D_801F39A4, D_801F3A38, D_801EAC58, D_801EB2F0[];
 extern u8 D_801EB928[], D_801EC130[];
 extern CombatDrawCommand D_801EABF0[], D_801EAC40[];
 extern u16 D_800C4BCA, D_800E79E0, D_800C4BE4;
-extern MatrixBuffers *D_800E9BE0;
+extern MatrixBuffers *g_active_frame_buffers;
 extern const char rodata_00142A50[];
 /* Fade coefficients are stored twice in the overlay, once per draw path. */
 extern const double D_801EE350, D_801EE358, D_801EE360, D_801EE368, D_801EE370;
@@ -98,8 +98,8 @@ int func_0012E950(int index);
     scale = D_801F3A38 * D_801EB2F0[selected->unit_kind] / D_801F39A4 * (D_801F39A4 / 1.45f); \
     func_00028F60(scaling, scale * 0.001f, 1.0f, scale * 0.001f); \
     guMtxCatF(scaling, transform, transform); \
-    guMtxF2L(transform, D_800E9BE0->matrices[D_800C4BE4]); \
-    COMBAT_DRAW_PAIR(0xDA380003, (u32)D_800E9BE0->matrices[D_800C4BE4++] - 0x80000000u); \
+    guMtxF2L(transform, g_active_frame_buffers->matrices[D_800C4BE4]); \
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_active_frame_buffers->matrices[D_800C4BE4++] - 0x80000000u); \
     alpha = ((one) - ((D_801F39A4 - (bias)) - (inner)) / (range)) * (max_alpha); \
     if (alpha < 0) { \
         alpha = 0; \

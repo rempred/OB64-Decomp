@@ -6,7 +6,7 @@ s32 func_0020BF7C(void);
 s32 func_0020BF8C(void);
 s32 func_0020F80C(void);
 void battle_roster_write_back_members(void);
-u32 func_0021C970(u32 offset);
+u32 battle_command_next_offset(u32 offset);
 void func_801EFAAC(void);
 void *func_80070F30(u32 size);
 void *func_800712C4(void *pointer);
@@ -123,7 +123,7 @@ block_22:
         field_ptr[0x13] = D_801E5C70[cmd_type];
     }
 block_23:
-    cmd_offset = (s32)func_0021C970((u32)cmd_offset);
+    cmd_offset = (s32)battle_command_next_offset((u32)cmd_offset);
     if (cmd_offset >= 0) {
         goto loop_5;
     }

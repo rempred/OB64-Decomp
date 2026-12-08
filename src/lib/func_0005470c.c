@@ -9,7 +9,7 @@ typedef struct Node {
     u8 unk08[0xE];
     u16 id;
 } Node;
-extern Node *D_8018FDC0;
+extern Node *g_panel_list;
 typedef struct {
     u32 w0;
     u32 w1;
@@ -28,8 +28,8 @@ void func_0005470c(s32 x0, s32 y, s32 x1) {
     { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
     { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xE3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(32 - (14) - (2)) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) - 1) & ((0x01 << (8)) - 1)) << (0)))); _g->w1 = (unsigned int)((2 << 14)); };
     { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xD7) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (11))) | ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((1)) & ((0x01 << (7)) - 1)) << (1)))); _g->w1 = (((unsigned int)(((unsigned int)((0x8000)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((0x8000)) & ((0x01 << (16)) - 1)) << (0)))); };
-    LoadTlut514(((SheetPair514 *)D_8018FDC0)->pal + 0x200);
-    func_00051a50(((SheetPair514 *)D_8018FDC0)->img + 0x1500, 16, 32, 2, 0, 2, 0);
+    LoadTlut514(((SheetPair514 *)g_panel_list)->pal + 0x200);
+    func_00051a50(((SheetPair514 *)g_panel_list)->img + 0x1500, 16, 32, 2, 0, 2, 0);
     { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
     { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x1 * 4)) > (0) ? ((s16)(x1 * 4)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)((y + 10) * 4)) > (0) ? ((s16)((y + 10) * 4)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x0 * 4)) > (0) ? ((s16)(x0 * 4)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y * 4)) > (0) ? ((s16)(y * 4)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)(((0) - (((s16)(x0 * 4) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(x0 * 4) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(x0 * 4) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(x0 * 4) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(x0 * 4) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(((0) - (((y * 4) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(y * 4) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(y * 4) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(y * 4) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(y * 4) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (0))))); }; };
     { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };

@@ -19,6 +19,6 @@ typedef struct {
     u8 mask, active;
 } DispatchEdges;
 
-extern DispatchEdges *D_8022A970;
+extern DispatchEdges *g_cutscene_dispatch_state;
 
 #endif

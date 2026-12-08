@@ -44,7 +44,7 @@ extern void func_00205760(int);
 extern void func_00205778(int);
 extern void *func_00206BE0(int, int, CombatPoseIndexedRecord *, int, int, int, u8 *);
 extern int battle_actor_has_flag_10(void *);
-extern u16 func_0020C448(void *);
+extern u16 battle_actor_find_weapon(void *);
 extern void guMtxF2L(float [4][4], DrawMatrix *);
 extern void guScale(DrawMatrix *, float, float, float);
 extern DrawMatrix *D_801969B0;
@@ -66,7 +66,7 @@ static __inline__ u32 line_field(u32 width) { width += 7; width >>= 3; width &= 
 #define VERTEX_CURSOR D_80197178
 #define PAIR COMBAT_DRAW_PAIR
 #define ZERO_FORMAT_TILE_PAIR(a, b) { \
-    CombatDrawCommand *offsetCommand = D_800E9BA0++; \
+    CombatDrawCommand *offsetCommand = g_display_list_cursor++; \
     offsetCommand->first = (a); \
     offsetCommand->second = (b); \
 }
@@ -118,7 +118,7 @@ int func_001F3C00(void *input, int setup, int mode,
     firstId = actor->primary_class_id.word;
     secondId = actor->secondary_class_id.word;
     pose = (DrawPose *)((u8 *)object + 0x44);
-    variant = func_0020C448(actor);
+    variant = battle_actor_find_weapon(actor);
     currentState = 0;
     factor = BYTE(actor, 0xAB) * object->field34 / 255;
     if (factor == 0) return 0;
@@ -352,8 +352,8 @@ next_row:
                      0x07000000 | FIELD((WIDTH(header) - 1) * 4, 12, 12) | (optionalEndBits = FIELD((row + strip - 1) * 4, 0, 12)));
                 PAIR(0xE7000000, 0);
                 PAIR(0xF5180000 | line_field(WIDTH(header) * 2), 0x01000000);
-                sizeCommand = D_800E9BA0;
-                D_800E9BA0 = sizeCommand + 1;
+                sizeCommand = g_display_list_cursor;
+                g_display_list_cursor = sizeCommand + 1;
                 sizeCommand->first = 0xF2000000 | FIELD(row * 4, 0, 12);
                 sizeWidth = FIELD((WIDTH(header) - 1) * 4, 12, 12);
                 sizeEnd = 0x01000000 | optionalEndBits;
@@ -371,19 +371,19 @@ next_row:
                         u32 tileWord;
                         tileOffset = tileBytes / 8 & 511;
                         tileWord = 0xF5880000u;
-                        loadSync = D_800E9BA0;
+                        loadSync = g_display_list_cursor;
                         tileWord = tileOffset | tileWord;
                         tileWord;
                     }), 0x07000000);
-                    D_800E9BA0 = loadSync + 1;
+                    g_display_list_cursor = loadSync + 1;
                     loadSync->first = 0xE6000000;
                     /* KMC barrier: preserves rowField scheduling inside tile load packet. */
                     PAIR(({ u32 firstWord = 0xF4000000 | ({ do { rowField = row * 4 & 0xFFF; } while (0); rowField; }); loadSync->second = 0; firstWord; }), load_width_field(COMPANION_WIDTH(companion), 2) | tile7_end((endField = (row + strip - 1) * 4 & 0xFFF)));
-                    companionCommand = D_800E9BA0;
-                    D_800E9BA0 = companionCommand + 1;
+                    companionCommand = g_display_list_cursor;
+                    g_display_list_cursor = companionCommand + 1;
                     companionCommand->first = 0xE7000000;
                     companionCommand->second = 0;
-                    ++D_800E9BA0;
+                    ++g_display_list_cursor;
                     {
                         u32 renderLineWord, renderTileBase;
                         companionTile = COMPANION_WIDTH(companion);
@@ -393,7 +393,7 @@ next_row:
                         /* This stage preserves KMC scheduling of the tile-base reload. */
                         renderTileBase = tileBytes / 8 & 511;
                         companionTile = 0xF5800000u;
-                        companionSizeCommand = D_800E9BA0;
+                        companionSizeCommand = g_display_list_cursor;
                         companionTile = renderTileBase | companionTile;
                         companionTile = merge_tile_line(renderLineWord, companionTile);
                     }
@@ -401,27 +401,27 @@ next_row:
                     CombatDrawCommand *defaultSync;
                     PAIR(0xFD880000 | FIELD(COMPANION_WIDTH(companion) - 1, 0, 12), (u32)((u8 *)companion + 8));
                     PAIR(FIELD((WIDTH(companion) + 7) >> 3, 9, 9) | (tileOffset = (tileBytes / 8 & 511) | 0xF5880000), 0x07000000);
-                    defaultSync = D_800E9BA0++;
+                    defaultSync = g_display_list_cursor++;
                     defaultSync->first = 0xE6000000;
                     /* KMC barrier: preserves rowField scheduling inside tile load packet. */
                     PAIR(({ u32 firstWord = 0xF4000000 | ({ do { rowField = row * 4 & 0xFFF; } while (0); rowField; }); defaultSync->second = 0; firstWord; }), load_width_field(COMPANION_WIDTH(companion), 4) | tile7_end((endField = (row + strip - 1) * 4 & 0xFFF)));
-                    companionCommand = D_800E9BA0;
-                    D_800E9BA0 = companionCommand + 1;
+                    companionCommand = g_display_list_cursor;
+                    g_display_list_cursor = companionCommand + 1;
                     companionCommand->first = 0xE7000000;
                     companionCommand->second = 0;
-                    ++D_800E9BA0;
+                    ++g_display_list_cursor;
                     companionTile = WIDTH(companion);
                     companionTile = ((companionTile + 7) >> 3) & 511;
                     companionTile <<= 9;
                     tileOffset = (tileBytes / 8 & 511) | 0xF5880000;
-                    companionSizeCommand = D_800E9BA0;
+                    companionSizeCommand = g_display_list_cursor;
                     /* KMC barrier: preserves companionTile and strip register allocation priority. */
                     do { companionTile |= tileOffset; } while (0);
                 }
                 companionCommand[1].first = companionTile;
                 /* KMC barrier: keeps zero store ahead of command-cursor update. */
                 do { companionCommand[1].second = 0; } while (0);
-                D_800E9BA0 = companionSizeCommand + 1;
+                g_display_list_cursor = companionSizeCommand + 1;
                 /* KMC barrier: preserves companionSizeCommand first-word scheduling. */
                 do {
                     companionSizeWord = 0xF2000000u;
@@ -437,8 +437,8 @@ next_row:
                 PAIR(0xF4000000 | rowField, load_width_field(WIDTH(header), 4) | tile7_end((primaryEnd = (row + strip - 1) * 4 & 0xFFF)));
                 PAIR(0xE7000000, 0);
                 PAIR(0xF5100000 | line_field(WIDTH(header) * 2), 0x01000000);
-                sizeCommand = D_800E9BA0;
-                D_800E9BA0 = sizeCommand + 1;
+                sizeCommand = g_display_list_cursor;
+                g_display_list_cursor = sizeCommand + 1;
                 /* KMC barrier: preserves primary size-word packet scheduling. */
                 do { sizeCommand->first = (rowField |= 0xF2000000); } while (0);
                 sizeWidth = FIELD((WIDTH(header) - 1) * 4, 12, 12);

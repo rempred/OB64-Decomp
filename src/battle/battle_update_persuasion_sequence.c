@@ -20,12 +20,12 @@ typedef struct PersuasionChild {
 extern s32 D_801CE8C4;
 extern const char rodata_002299c8[];
 
-extern s32 func_0021495C(void);
+extern s32 battle_roll_persuasion_outcome(void);
 extern void func_0021EAF0(TerminalBridgeState *state);
 extern void func_001F2E48(s8 *text, s32 side);
 extern float func_001FF7EC(s16 x, s16 z);
 extern float func_002016F4(s32 source_art, s32 owner_context);
-extern void func_00232D7C(void);
+extern void battle_build_command_stream(void);
 extern void func_0020BD5C(s32 selector);
 extern void battle_roster_write_back_members(void);
 extern void *resource_alloc(u32 bytes);
@@ -135,7 +135,7 @@ static inline void finish_persuasion_sequence(void)
     g_battle_command_stream->length = 0;
     bcopy(g_battle_scene_context, snapshot, sizeof(*snapshot));
     saved_resolution_byte = g_battle_command_stream->resolution_byte;
-    func_00232D7C();
+    battle_build_command_stream();
     g_battle_command_stream->resolution_byte = saved_resolution_byte;
 
     bcopy(snapshot->roster, g_battle_scene_context->roster, sizeof(snapshot->roster));
@@ -158,7 +158,7 @@ void battle_update_persuasion_sequence(void)
 
     switch (g_battle_scene_context->phase_timer) {
     case 0: {
-        s32 result = func_0021495C();
+        s32 result = battle_roll_persuasion_outcome();
 
         if (result == 0) {
             g_battle_scene_context->phase_timer = 1;
@@ -211,7 +211,7 @@ void battle_update_persuasion_sequence(void)
         } else if (ticks >= 30) {
             Panel *panel = scene->message_panel;
             if (panel != 0) {
-                func_000521fc(panel);
+                panel_destroy(panel);
                 g_battle_scene_context->message_panel = 0;
             }
             g_battle_scene_context->phase_timer = 10;

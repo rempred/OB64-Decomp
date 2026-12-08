@@ -17,9 +17,9 @@ typedef struct Q7Unit Q7Unit;
 extern void func_80186190(s32, s32);
 extern s32 func_80186210(s32);
 extern void func_00048294(void);
-extern void func_00131388(void *);
-extern void func_00129978(s32);
-extern void func_0012A050(void);
+extern void stage_squad_compact_items(void *);
+extern void stage_init_or_restore_map_units(s32);
+extern void stage_cleanup_runtime_units_and_enemies(void);
 extern void memset_00023780(void *, s32);
 extern void func_00113C28(void);
 extern void *resource_alloc(u32);
@@ -102,17 +102,17 @@ void func_00101DDC(void)
     func_00048294();
     for (index = 0; index < 50; ++index) {
         if (D_801971F1[index][0] & 1)
-            func_00131388(&g_squad_records[index]);
+            stage_squad_compact_items(&g_squad_records[index]);
     }
     D_801F365D = 0;
     if (D_80186FF0 == -1) {
-        func_00129978(-1);
+        stage_init_or_restore_map_units(-1);
         if (D_801F1034 != D_8018F481) {
-            func_0012A050();
+            stage_cleanup_runtime_units_and_enemies();
             D_80186FF0 = 0;
         }
     }
-    func_00129978(D_80186FF0);
+    stage_init_or_restore_map_units(D_80186FF0);
     if (D_80186FF0 == 0) {
         Q7Unit *current = D_801AB850;
         s32 reset_index = 0;
@@ -224,7 +224,7 @@ void func_00101DDC(void)
     }
     if (D_80186FF0 == 1 && D_80193670 == 0)
         D_80186FF0 = 3;
-    func_00105498(0);
+    stage_map_update_time_of_day_lighting(0);
     state = D_80186FF0;
     if (state == 1) {
         if (func_00119454()) {

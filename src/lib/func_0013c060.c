@@ -19,7 +19,7 @@ extern s32 func_0016C454(void);
 extern s32 func_0005c110(s32);
 extern u32 func_00022e60(void);
 extern s32 func_801D935C(void *), func_801D92D0(void *);
-extern s32 func_001314D0(void *, u16);
+extern s32 map_unit_squad_has_equipment(void *, u16);
 
 /* KMC keeps the original bound snapshot when this helper's reduced-bound
  * result is unused. The caller advances its two outer counters itself. */
@@ -143,7 +143,7 @@ void func_0013C060(void)
             func_801D92D0(unit)) {
             lookup = *(u8 **)(lookup_table + *selector * 4);
             weight = D_801ED740[lookup[unit->map_cell]];
-            if (func_001314D0(unit, 0xF2)) {
+            if (map_unit_squad_has_equipment(unit, 0xF2)) {
                 weight *= 2;
             }
             if ((s32)func_00022e60() % 100 < weight) {

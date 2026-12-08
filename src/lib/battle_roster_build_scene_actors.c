@@ -25,11 +25,11 @@ extern u8 class_get_leadership(int primary_class, int secondary_class);
 extern int func_002015C8(int primary_class, int secondary_class, int flag10, int flag8);
 extern void func_00207658(int *sources, int *contexts, int *flag8s, int *flag10s, int *variants, u32 count);
 extern void func_002073CC(int kind, int param);
-extern u8 func_0020D434(int formation_row);
+extern u8 battle_formation_row_to_rank(int formation_row);
 extern void func_0020FC7C(BattleRosterRecord *actor);
-extern int func_0021062C(int primary_class, int secondary_class, int mode);
-extern void func_0021088C(void);
-extern void func_00210930(void);
+extern int battle_class_has_status_immunity(int primary_class, int secondary_class, int mode);
+extern void battle_load_lookup_tables(void);
+extern void battle_free_lookup_tables(void);
 
 static inline void init_actor_from_player_character(BattleRosterRecord *actor,
                                                     CharacterRecord56 *character,
@@ -147,7 +147,7 @@ static inline void apply_peer_attack_bonus(BattleRosterRecord *actor, int invers
     actor->action_limit =
         (u8)class_get_row_attack_count(actor->primary_class_id.bytes.low,
                                        actor->secondary_class_id.bytes.low,
-                                       func_0020D434(actor->formation_row) & 0xFF) + 1;
+                                       battle_formation_row_to_rank(actor->formation_row) & 0xFF) + 1;
 }
 
 /* Queue submission consumes the pointer slots, not their target objects. */
@@ -526,7 +526,7 @@ void battle_roster_build_scene_actors(int selector)
         }
 
         func_002073CC(5, 0);
-        func_0021088C();
+        battle_load_lookup_tables();
 
         {
             int policy_offset;
@@ -537,7 +537,7 @@ void battle_roster_build_scene_actors(int selector)
             do {
                 policy_actor = scene_actor(member_index_or_count, policy_offset);
                 if (policy_actor && !((policy_actor->battle_flags >> 1) & 1) &&
-                    !func_0021062C(policy_actor->primary_class_id.word, policy_actor->secondary_class_id.word, 4)) {
+                    !battle_class_has_status_immunity(policy_actor->primary_class_id.word, policy_actor->secondary_class_id.word, 4)) {
                     int side = battle_actor_is_side_zero(policy_actor);
                     BattleSideSource *side_setup = &g_battle_side1_source;
 
@@ -554,7 +554,7 @@ void battle_roster_build_scene_actors(int selector)
             } while ((int)member_index_or_count < 20);
         }
 
-        func_00210930();
+        battle_free_lookup_tables();
 
         {
             int update_offset;

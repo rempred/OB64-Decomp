@@ -22,10 +22,10 @@ s32 rand(void);
 s32 func_001B5FE0(void);
 void func_00052284(Panel *);
 s32 inventory_find_equipment_index(s32);
-u8 func_00045514(s32);
+u8 equipment_get_rank(s32);
 void func_00131B50(u16);
-int func_00129068(u8 *);
-u8 func_001291B4(u8 *);
+int stage_squad_get_movement_type(u8 *);
+u8 stage_legion_get_movement_type(u8 *);
 #define MEMBER(i) g_player_character_records[(i)].record
 #define CLASS(i) g_class_records[(i)]
 #define IN_MASK(i) (D_8021C9C0_mask[(i) / 64] & (s32)(1U << ((i) % 64)))
@@ -54,7 +54,7 @@ static inline void remove_equipped(u16 item)
     if (item) {
         u16 index = inventory_find_equipment_index(item);
         g_equipment_inventory[index].equipped_count--;
-        if (!func_00045514(item))
+        if (!equipment_get_rank(item))
             g_equipment_inventory[index].total_count--;
     }
 }
@@ -106,12 +106,12 @@ void func_001B6538(void)
                 }
             }
         }
-        D_8021C9F0[0] = func_00045ae0(MEMBER(member).primary_class_id, 0, &D_8021C9F8[0]);
+        D_8021C9F0[0] = class_load_sprite(MEMBER(member).primary_class_id, 0, &D_8021C9F8[0]);
         if (D_8021C9B4) {
-            D_8021C9F0[1] = func_00045ae0(0x24, 0, &D_8021C9F8[1]);
+            D_8021C9F0[1] = class_load_sprite(0x24, 0, &D_8021C9F8[1]);
             func_0003fb94(&D_800EB240, 0x2BE);
         } else {
-            D_8021C9F0[1] = func_00045ae0(MEMBER(member).gender + 0x2D, 0, &D_8021C9F8[1]);
+            D_8021C9F0[1] = class_load_sprite(MEMBER(member).gender + 0x2D, 0, &D_8021C9F8[1]);
             func_0003fb94(&D_800EB240, 0x2C8);
         }
         D_8021CB2C = func_00051eb0(0, 0, func_001B60AC, 156, 156, 164, 164, 68, 130, 252, 190);
@@ -193,14 +193,14 @@ void func_001B6538(void)
             }
         unit_search_done:
             if (found) {
-                u8 formation = func_00129068((u8 *)&g_squad_records[member]);
+                u8 formation = stage_squad_get_movement_type((u8 *)&g_squad_records[member]);
                 MapUnit *state;
                 g_squad_records[member].field_18 = formation;
                 state = g_map_unit_ptrs[member];
                 state->unit_kind = formation;
                 if (state->flags & 0x40) {
                     LegionRecord *row = &g_legion_records[func_0012E968(state)];
-                    row->move_type = func_001291B4((u8 *)row);
+                    row->move_type = stage_legion_get_movement_type((u8 *)row);
                 }
             }
             if (++D_8021C7FB == D_8021C9B2)

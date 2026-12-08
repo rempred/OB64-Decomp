@@ -73,7 +73,7 @@ void func_0004fe04(u8 *);
 void func_000523b4(s32);
 s32 func_0005c110(s32);
 s32 func_0012E968(void *);
-void func_00130D74(u16, s8 *, u8 *);
+void stage_site_get_owner_faction(u16, s8 *, u8 *);
 void func_00151F40(s32, s32, s32);
 void func_001520E0(void *, void *, u16, u16, u16);
 void func_0015239C(u32);
@@ -233,7 +233,7 @@ static __inline__ void draw_full_highlight_at_row(s32 left_x, s32 row_y,
     }
     COMBAT_DRAW_PAIR(rect_first, rect_second);
     {
-        CombatDrawCommand *rdp_half = D_800E9BA0++;
+        CombatDrawCommand *rdp_half = g_display_list_cursor++;
         rdp_half->first = 0xE1000000;
         /* Each admitted style selects a nine-texel S offset with five fractional bits. */
         texture_s = (s32)(s16)((style - 1) * 0x120);
@@ -401,11 +401,11 @@ store_row_status:
             panel_left_x = draw_panel->field2C;
             saved_panel_y = draw_panel->field30;
             {
-                CombatDrawCommand *_g = D_800E9BA0;
+                CombatDrawCommand *_g = g_display_list_cursor;
                 _g->first = 0xE7000000;
                 _g->second = 0;
                 initial_fade = FIELD(((u8 *)draw_panel + panel_slot * 2), s16 *, 0x18);
-                D_800E9BA0 = _g + 1;
+                g_display_list_cursor = _g + 1;
             }
             display_row_index = 0;
             func_000523b4(initial_fade);
@@ -511,7 +511,7 @@ select_marker:
         }
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         {
-            CombatDrawCommand *_g = D_800E9BA0++;
+            CombatDrawCommand *_g = g_display_list_cursor++;
             u32 upper_x = (((panel_left_anchor + 0xA7) * 4) & 0xFFF) << 0xC;
             u32 upper_y = (((draw_y + 0x10) * 4) & 0xFFF) | 0xE4000000;
             _g->first = (s32) (upper_x | upper_y);
@@ -632,7 +632,7 @@ select_marker:
             highlight_source_tag = highlight_source_index & 0xFF;
             if (highlight_source_tag == 0xFF) {
                 s32 label_y;
-                func_00130D74(D_801F0BAA, &site_texture_index, &site_texture_kind);
+                stage_site_get_owner_faction(D_801F0BAA, &site_texture_index, &site_texture_kind);
                 row_draw_x = panel_left_anchor + 0x19;
                 label_y = label_row_y_offset;
                 draw_y = saved_panel_y + label_y;
@@ -688,7 +688,7 @@ select_marker:
                         draw_y = base_y + row_y + 1;
                         highlight_index = (s8)highlight_member_index - 1;
                         location_lookup_index = (u16)(highlight_member_index - 1);
-                        func_00130D74(location_lookup_index, &detail_texture_index, &detail_texture_kind);
+                        stage_site_get_owner_faction(location_lookup_index, &detail_texture_index, &detail_texture_kind);
                         mode_one = 0;
                         detail_flag_style = 0;
                         row_draw_x = panel_left_anchor + 0x18;
@@ -1005,7 +1005,7 @@ select_marker:
             COMBAT_DRAW_PAIR(0xF2000000, 0x14C03C);
             COMBAT_DRAW_PAIR(0xE7000000, 0);
             {
-                CombatDrawCommand *_g = D_800E9BA0++;
+                CombatDrawCommand *_g = g_display_list_cursor++;
                 u32 upper_x = ((((u32)row_draw_x + 31U) * 4U) & 0xFFFU) << 12;
                 u32 upper_y = ((((u32)draw_y + 8U) * 4U) & 0xFFFU) | 0xE4000000;
                 _g->first = (s32)(upper_x | upper_y);
@@ -1037,7 +1037,7 @@ select_marker:
             if ((panel_mode == 0) || ((panel_mode == 3) && (D_80214E70 != 0))) {
                 COMBAT_DRAW_PAIR(0xE7000000, 0);
                 {
-                    CombatDrawCommand *_g = D_800E9BA0++;
+                    CombatDrawCommand *_g = g_display_list_cursor++;
                     u32 upper_x = ((((u32)panel_left_anchor + 39U) * 4U) & 0xFFFU) << 12;
                     u32 upper_y = ((((u32)saved_panel_y + 11U) * 4U) & 0xFFFU) | 0xE4000000;
                     _g->first = (s32)(upper_x | upper_y);
@@ -1147,7 +1147,7 @@ select_marker:
                             COMBAT_DRAW_PAIR(0xF2000000, 0x14C03C);
                             COMBAT_DRAW_PAIR(0xE7000000, 0);
                             {
-                                CombatDrawCommand *_g = D_800E9BA0++;
+                                CombatDrawCommand *_g = g_display_list_cursor++;
                                 u32 upper_x = ((((u32)row_draw_x + 0x1FU) * 4) & 0xFFFU) << 12;
                                 u32 upper_y = ((((u32)draw_y + 8U) * 4) & 0xFFFU) | 0xE4000000;
                                 _g->first = (s32)(upper_x | upper_y);
@@ -1285,7 +1285,7 @@ select_marker:
                     rect_second = (u32) ((((row_draw_x * 4) & ((s32) ~footer_left_x_quarters >> 0x1F) & 0xFFC) << 0xC) | ((draw_y * 4) & ((s32) ~(s16) (draw_y * 4) >> 0x1F) & 0xFFC));
                     COMBAT_DRAW_PAIR(rect_first, rect_second);
                     {
-                        CombatDrawCommand *rdp_foot_half = D_800E9BA0++;
+                        CombatDrawCommand *rdp_foot_half = g_display_list_cursor++;
                         rdp_foot_half->first = 0xE1000000;
                         if (footer_left_x_quarters < 0) {
                             footer_signed_texture_s = footer_left_x_quarters * 8;

@@ -15,7 +15,7 @@ void func_0024179C(void);
 void func_0023DC6C(void);
 void func_0023F604(void);
 void func_0025FCB4(void);
-void func_0021B2E0(void);
+void battle_scene_sort_draw_queue(void);
 
 s32 func_002424A4(void)
 {
@@ -54,6 +54,6 @@ s32 func_002424A4(void)
         func_0025FCB4();
         g_battle_scene_context->field_6080++;
     }
-    func_0021B2E0();
+    battle_scene_sort_draw_queue();
     return 0;
 }

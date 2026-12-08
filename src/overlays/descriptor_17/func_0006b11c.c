@@ -74,7 +74,7 @@ void func_0006b11c(void)
             list_top += 164 - list_bottom;
             list_bottom = list_top + visible * 20 + 4;
         }
-        (D_8019C8F0.panel = func_00051f74(0x401, 8, func_00069900, 76, list_top, list_right, list_bottom))->field4C = left;
+        (D_8019C8F0.panel = panel_create(0x401, 8, func_00069900, 76, list_top, list_right, list_bottom))->field4C = left;
         ((volatile Panel *)D_8019C8F0.panel)->field50 = top;
         ((volatile Panel *)D_8019C8F0.panel)->field54 = right;
         ((volatile Panel *)D_8019C8F0.panel)->field58 = bottom;

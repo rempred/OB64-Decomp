@@ -23,8 +23,8 @@ typedef struct ClassChangeMenu {
 #define CLASS_CHANGE_MENU ((ClassChangeMenu *)g_army_org_workspace)
 
 s32 func_000bbd50(s32);
-void func_000bf248(void);
-void func_000bf458(void);
+void army_org_build_class_change_list(void);
+void army_org_count_class_change_availability(void);
 void func_000c6e38(u8);
 void func_000cf62c(s32);
 
@@ -90,8 +90,8 @@ void func_000d0150(u8 keep_previous) {
 
     func_000cf62c(selected_class);
     func_000c6e38(member);
-    func_000bf248();
-    func_000bf458();
+    army_org_build_class_change_list();
+    army_org_count_class_change_availability();
 
     CLASS_CHANGE_MENU->list_cursor = 0;
     for (i = 0; i < CLASS_CHANGE_MENU->class_count; i++) {
@@ -102,7 +102,7 @@ void func_000d0150(u8 keep_previous) {
     }
 
     for (i = 0; i < 4; i++) {
-        u16 equip = func_000bb47c(0, member, (u8)(i + 1));
+        u16 equip = army_org_get_character_equipment(0, member, (u8)(i + 1));
         u8 *workspace = g_army_org_workspace;
         s32 offset = i * 2;
         *(u16 *)((workspace + offset) + 0x1BFE) = equip;

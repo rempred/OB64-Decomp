@@ -31,7 +31,7 @@ extern void func_0021EAF0(TerminalBridgeState *state);
 extern void func_001F2E48(s8 *text, s32 side);
 extern float func_001FF7EC(s16 x, s16 z);
 extern float func_002016F4(s32 source_art, s32 owner_context);
-extern void func_00232D7C(void);
+extern void battle_build_command_stream(void);
 extern void func_0020BD5C(s32 selector);
 extern void battle_roster_write_back_members(void);
 extern void *resource_alloc(u32 bytes);
@@ -160,7 +160,7 @@ move_child:
         g_battle_command_stream->length = 0;
         memcpy(SCENE, snapshot, sizeof(*snapshot));
         saved_resolution_byte = g_battle_command_stream->resolution_byte;
-        func_00232D7C();
+        battle_build_command_stream();
         g_battle_command_stream->resolution_byte = saved_resolution_byte;
 
         memcpy(snapshot->roster, SCENE->roster, sizeof(snapshot->roster));

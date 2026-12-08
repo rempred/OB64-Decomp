@@ -56,7 +56,7 @@ void func_002AA62C(void)
         }
         func_001FFE80();
     }
-    func_002A8F24();
+    cutscene_camera_emit_view();
     func_002AA3B0();
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_8022AA90);
     count = func_0029D634();
@@ -85,14 +85,14 @@ void func_002AA62C(void)
         } else if (entry->kind == 2) {
             object = ((DrawObject **)g_battle_scene_context->field_52C0)[entry->index];
             object->draw(object);
-            func_002A8F24();
+            cutscene_camera_emit_view();
             emit_scale();
         } else if (entry->kind == 3) {
             func_001FC3BC(D_801D0770);
             emit_transform();
             object = ((DrawObject **)g_battle_scene_context->field_52C0)[entry->index];
             object->draw(object);
-            func_002A8F24();
+            cutscene_camera_emit_view();
             emit_scale();
         } else if (entry->kind == 1) {
             actor = ACTOR(entry->index);

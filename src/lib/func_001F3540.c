@@ -75,15 +75,15 @@ void func_001F3540(void)
 
         pointer = *(Panel **)&g_battle_scene_context->field_56C4[0x84];
         if (pointer != 0) {
-            func_000521fc(pointer);
+            panel_destroy(pointer);
         }
         pointer = *(Panel **)&g_battle_scene_context->field_56C4[0x88];
         if (pointer != 0) {
-            func_000521fc(pointer);
+            panel_destroy(pointer);
         }
         pointer = (Panel *)g_battle_scene_context->message_panel;
         if (pointer != 0) {
-            func_000521fc(pointer);
+            panel_destroy(pointer);
         }
 
         func_00205228();

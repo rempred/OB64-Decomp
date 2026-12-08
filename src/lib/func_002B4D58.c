@@ -12,7 +12,7 @@ typedef struct {
     s32 elapsed;
 } CameraMotion;
 
-extern u8 *D_8022A970; /* Director playback block: +0x83C phase, +0x828 counter, +0x830 total */
+extern u8 *g_cutscene_dispatch_state; /* Director playback block: +0x83C phase, +0x828 counter, +0x830 total */
 
 extern void *resource_alloc(u32 size);
 
@@ -65,24 +65,24 @@ void func_002B4D58(s32 startX, s32 startY, s32 unused, s32 targetX, s32 targetY,
     motion->duration = duration;
 
     if (reverse == 0) {
-        phase = *(u8 *)(D_8022A970 + 0x83C);
+        phase = *(u8 *)(g_cutscene_dispatch_state + 0x83C);
         if (phase == 3) {
-            *(u8 *)(D_8022A970 + 0x83C) = 2;
-            *(s32 *)(D_8022A970 + 0x828) = 0;
-            *(s32 *)(D_8022A970 + 0x830) = duration;
+            *(u8 *)(g_cutscene_dispatch_state + 0x83C) = 2;
+            *(s32 *)(g_cutscene_dispatch_state + 0x828) = 0;
+            *(s32 *)(g_cutscene_dispatch_state + 0x830) = duration;
         } else if (phase == 1) {
-            *(u8 *)(D_8022A970 + 0x83C) = 2;
-            *(s32 *)(D_8022A970 + 0x828) = *(s32 *)(D_8022A970 + 0x830) - *(s32 *)(D_8022A970 + 0x828);
+            *(u8 *)(g_cutscene_dispatch_state + 0x83C) = 2;
+            *(s32 *)(g_cutscene_dispatch_state + 0x828) = *(s32 *)(g_cutscene_dispatch_state + 0x830) - *(s32 *)(g_cutscene_dispatch_state + 0x828);
         }
     } else {
-        phase = *(u8 *)(D_8022A970 + 0x83C);
+        phase = *(u8 *)(g_cutscene_dispatch_state + 0x83C);
         if (phase == 4) {
-            *(u8 *)(D_8022A970 + 0x83C) = 1;
-            *(s32 *)(D_8022A970 + 0x828) = 0;
-            *(s32 *)(D_8022A970 + 0x830) = duration;
+            *(u8 *)(g_cutscene_dispatch_state + 0x83C) = 1;
+            *(s32 *)(g_cutscene_dispatch_state + 0x828) = 0;
+            *(s32 *)(g_cutscene_dispatch_state + 0x830) = duration;
         } else if (phase == 2) {
-            *(u8 *)(D_8022A970 + 0x83C) = 1;
-            *(s32 *)(D_8022A970 + 0x828) = *(s32 *)(D_8022A970 + 0x830) - *(s32 *)(D_8022A970 + 0x828);
+            *(u8 *)(g_cutscene_dispatch_state + 0x83C) = 1;
+            *(s32 *)(g_cutscene_dispatch_state + 0x828) = *(s32 *)(g_cutscene_dispatch_state + 0x830) - *(s32 *)(g_cutscene_dispatch_state + 0x828);
         }
     }
 }

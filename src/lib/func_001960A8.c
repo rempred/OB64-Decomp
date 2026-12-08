@@ -59,7 +59,7 @@ extern unsigned char D_801969C0[];
 extern unsigned char D_801969C1[];
 extern unsigned char D_801969C2[];
 extern unsigned char g_stage_clock_hour[];
-extern unsigned char D_80196A2E[];
+extern unsigned char g_stage_clock_minute[];
 extern unsigned char D_80196A2F[];
 extern unsigned char D_80196AA4[];
 extern unsigned char g_equipment_inventory[];
@@ -115,7 +115,7 @@ extern unsigned char D_801F1024[];
 extern unsigned char D_801F1035[];
 extern unsigned char D_801F1036[];
 extern unsigned char D_801F1037[];
-extern unsigned char D_801F1080[];
+extern unsigned char g_map_unit_pool[];
 extern unsigned char D_801F2640[];
 extern unsigned char D_801F2700[];
 extern unsigned char D_802172BC[];
@@ -131,8 +131,8 @@ typedef struct RuntimeUnit RuntimeUnit;
 s32 func_0005c110(s32);
 extern void func_00121DA8(RuntimeUnit *unit);
 void func_00128E80(void);
-u8 func_001291B4(u8 *);
-void func_0012967C(s32);
+u8 stage_legion_get_movement_type(u8 *);
+void map_unit_init_from_squad(s32);
 s32 func_00130794(void);
 extern void func_00130E60(u16, u8);
 void func_00131B50(u16);
@@ -303,7 +303,7 @@ void func_001960A8(void) {
         *(s16 *)g_stage_clock_hour = *(u8 *)section0_cursor++;
         stream_byte_val = *(u8 *)section0_cursor++;
         *(u8 *)D_80196A2F = 0;
-        *(u8 *)D_80196A2E = stream_byte_val;
+        *(u8 *)g_stage_clock_minute = stream_byte_val;
         header_param_byte = *(u8 *)section0_cursor;
         *(u8 *)D_801F0E0C = header_param_byte;
         *(u8 *)D_801F0E0D = *((u8 *)section0_cursor + 1);
@@ -387,11 +387,11 @@ void func_001960A8(void) {
         memset_00023780((void *)((u32)&g_scenario_soldier_pool), 0x16C);
         memset_00023780((void *)((u32)g_scenario_character_records), 0x1450);
         memset_00023780((void *)((u32)g_squad_records + 0x2EE), 0x1F4);
-        memset_00023780((void *)((u32)D_801F1080), 0x1680);
+        memset_00023780((void *)((u32)g_map_unit_pool), 0x1680);
         memset_00023780((void *)((u32)g_map_unit_ptrs), 0x78);
         index = 0x1D;
         cursor0 = (s32 *)((u32)g_map_unit_ptrs + 0x74);
-        player_unit_addr = ((u32)D_801F1080 + 0x15C0);
+        player_unit_addr = ((u32)g_map_unit_pool + 0x15C0);
         do {
             *(s32 *)cursor0 = player_unit_addr;
             cursor0 -= 4;
@@ -543,7 +543,7 @@ first_row:
                 (*(u8 *)((s8 *)(cursor0) + (0))) = unit_slot_id;
                 (*(u8 *)(D_801971FC + ((unit_slot_id * 0x19)))) = (u8) (*(u8 *)((s8 *)(cursor0) + (9)));
                 (*(s8 *)(D_80197207 + (((*(u8 *)((s8 *)(cursor0) + (0))) * 0x19)))) = (s8) ((*(u8 *)((s8 *)(cursor0) + (8))) - 1);
-                func_0012967C((*(u8 *)((s8 *)(cursor0) + (0))));
+                map_unit_init_from_squad((*(u8 *)((s8 *)(cursor0) + (0))));
                 cursor1 = (*(void **)((s8 *)((((*(u8 *)((s8 *)(cursor0) + (0))) * 4) + 0x801F0000)) + (0xCB0)));
                 (*(u8 *)((s8 *)(cursor1) + (0xBA))) = (u8) (*(u8 *)((s8 *)(cursor0) + (6)));
                 (*(u8 *)((s8 *)(cursor1) + (0xBB))) = (u8) (*(u8 *)((s8 *)(cursor0) + (7)));
@@ -719,7 +719,7 @@ block_118:
         legion_stride_offset = 0;
         do {
             if ((*(u8 *)(D_801969B9 + legion_stride_offset)) & 1) {
-                (*(s8 *)(D_801969C1 + (legion_stride_offset))) = func_001291B4(group_row);
+                (*(s8 *)(D_801969C1 + (legion_stride_offset))) = stage_legion_get_movement_type(group_row);
                 (*(s8 *)(D_801969C2 + (legion_stride_offset))) = (s8) (activeValue - func_0012E8EC((*(RuntimeUnit **)((s8 *)(((*(u8 *)(D_801969BA + (legion_stride_offset))) * 4)) + (((u32)entry_cursor_or_index))))));
             }
             group_row += 0xB;

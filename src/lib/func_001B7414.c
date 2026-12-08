@@ -7,7 +7,7 @@ void *resource_alloc(u32);
 u32 resource_read_header_size(u32);
 void *resource_dma_read(void *, u32);
 void bzero(void *, s32);
-s32 func_00131480(void *, s32);
+s32 map_unit_squad_has_item(void *, s32);
 
 u8 func_001B7414(void)
 {
@@ -30,7 +30,7 @@ u8 func_001B7414(void)
             s32 slot;
             for (slot = 0; slot < 5; slot++) {
                 if (D_801971F2[unit].members[slot] == member) {
-                    if (func_00131480(g_map_unit_ptrs[unit], 30)) {
+                    if (map_unit_squad_has_item(g_map_unit_ptrs[unit], 30)) {
                         /* KMC emits a word shift here. On the R4300, counts 32..63 wrap within the word.
                          */
                         D_8021C9C0_mask[member / 64] |= (s32)(1U << (member % 64));

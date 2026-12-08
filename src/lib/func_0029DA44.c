@@ -31,7 +31,7 @@ s32 D_802276EC(void);
 void D_8022767C(void);
 extern void *D_80238A90;
 extern u8 D_8022A980;
-extern u8 *D_8018FDC0;
+extern u8 *g_panel_list;
 extern s16 D_8018F1A0;
 void func_0029DA44(int unused) {
     D_8017BED4();
@@ -79,7 +79,7 @@ void func_0029DA44(int unused) {
     D_8022767C();
     func_000016C4(g_cutscene_scene_manager);
     g_cutscene_scene_manager = ((void *)0);
-    D_8018FDC0[0xD2] = 0;
+    g_panel_list[0xD2] = 0;
     D_8018F1A0 = 0;
 }
 extern u8 D_8018FC19;

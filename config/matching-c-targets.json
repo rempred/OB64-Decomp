@@ -25,24 +25,29 @@
       "source": "src/lib/func_0004fe04.c"
     },
     {
-      "symbol": "func_002A0354",
-      "source": "src/lib/func_002A0354.c"
+      "symbol": "cutscene_dialogue_query_window",
+      "source": "src/lib/cutscene_dialogue_query_window.c",
+      "ownerSymbol": "func_002A0354"
     },
     {
-      "symbol": "func_002A0374",
-      "source": "src/lib/func_002A0374.c"
+      "symbol": "cutscene_dialogue_resume_window",
+      "source": "src/lib/cutscene_dialogue_resume_window.c",
+      "ownerSymbol": "func_002A0374"
     },
     {
-      "symbol": "func_002A0548",
-      "source": "src/lib/func_002A0548.c"
+      "symbol": "cutscene_dialogue_close_window",
+      "source": "src/lib/cutscene_dialogue_close_window.c",
+      "ownerSymbol": "func_002A0548"
     },
     {
-      "symbol": "func_00283224",
-      "source": "src/lib/func_00283224.c"
+      "symbol": "cutscene_audio_envelope_start",
+      "source": "src/lib/cutscene_audio_envelope_start.c",
+      "ownerSymbol": "func_00283224"
     },
     {
-      "symbol": "func_00283350",
-      "source": "src/lib/func_00283350.c"
+      "symbol": "cutscene_audio_envelope_update",
+      "source": "src/lib/cutscene_audio_envelope_update.c",
+      "ownerSymbol": "func_00283350"
     },
     {
       "symbol": "func_00047dd8",
@@ -97,20 +102,23 @@
       "source": "src/lib/func_00298B70.c"
     },
     {
-      "symbol": "func_00299218",
-      "source": "src/lib/func_00299218.c"
+      "symbol": "cutscene_panel_commit_selection",
+      "source": "src/lib/cutscene_panel_commit_selection.c",
+      "ownerSymbol": "func_00299218"
     },
     {
       "symbol": "func_002993EC",
       "source": "src/lib/func_002993EC.c"
     },
     {
-      "symbol": "func_00296518",
-      "source": "src/lib/func_00296518.c"
+      "symbol": "cutscene_panel_load_content",
+      "source": "src/lib/cutscene_panel_load_content.c",
+      "ownerSymbol": "func_00296518"
     },
     {
-      "symbol": "func_00296754",
-      "source": "src/lib/func_00296754.c"
+      "symbol": "cutscene_panel_load_section",
+      "source": "src/lib/cutscene_panel_load_section.c",
+      "ownerSymbol": "func_00296754"
     },
     {
       "symbol": "func_00296CE0",
@@ -129,12 +137,14 @@
       "source": "src/lib/func_00298914.c"
     },
     {
-      "symbol": "func_00299740",
-      "source": "src/lib/func_00299740.c"
+      "symbol": "cutscene_panel_update_active",
+      "source": "src/lib/cutscene_panel_update_active.c",
+      "ownerSymbol": "func_00299740"
     },
     {
-      "symbol": "func_00299AC8",
-      "source": "src/lib/func_00299AC8.c"
+      "symbol": "cutscene_panel_draw_active",
+      "source": "src/lib/cutscene_panel_draw_active.c",
+      "ownerSymbol": "func_00299AC8"
     },
     {
       "symbol": "func_00299CA8",
@@ -161,16 +171,19 @@
       "source": "src/lib/func_00281ED0.c"
     },
     {
-      "symbol": "func_0028adf4",
-      "source": "src/lib/func_0028adf4.c"
+      "symbol": "cutscene_panel_scene_init",
+      "source": "src/lib/cutscene_panel_scene_init.c",
+      "ownerSymbol": "func_0028adf4"
     },
     {
-      "symbol": "func_0028af64",
-      "source": "src/lib/func_0028af64.c"
+      "symbol": "cutscene_panel_scene_draw",
+      "source": "src/lib/cutscene_panel_scene_draw.c",
+      "ownerSymbol": "func_0028af64"
     },
     {
-      "symbol": "func_0028b0e0",
-      "source": "src/lib/func_0028b0e0.c"
+      "symbol": "cutscene_panel_scene_cleanup",
+      "source": "src/lib/cutscene_panel_scene_cleanup.c",
+      "ownerSymbol": "func_0028b0e0"
     },
     {
       "symbol": "func_00281F10",
@@ -217,16 +230,19 @@
       "source": "src/lib/func_00289504.c"
     },
     {
-      "symbol": "func_00297CC8",
-      "source": "src/lib/func_00297CC8.c"
+      "symbol": "cutscene_panel_open",
+      "source": "src/lib/cutscene_panel_open.c",
+      "ownerSymbol": "func_00297CC8"
     },
     {
-      "symbol": "func_00283748",
-      "source": "src/lib/func_00283748.c"
+      "symbol": "cutscene_panel_free_slot",
+      "source": "src/lib/cutscene_panel_free_slot.c",
+      "ownerSymbol": "func_00283748"
     },
     {
-      "symbol": "func_002836C8",
-      "source": "src/lib/func_002836C8.c"
+      "symbol": "cutscene_panel_get_status",
+      "source": "src/lib/cutscene_panel_get_status.c",
+      "ownerSymbol": "func_002836C8"
     },
     {
       "symbol": "func_002AC700",
@@ -253,16 +269,18 @@
       "source": "src/lib/func_0028a6e4.c"
     },
     {
-      "symbol": "func_0012E9F4",
-      "source": "src/lib/func_0012E9F4.c"
+      "symbol": "map_unit_find_legion_slot",
+      "source": "src/lib/map_unit_find_legion_slot.c",
+      "ownerSymbol": "func_0012E9F4"
     },
     {
       "symbol": "func_0012E968",
       "source": "src/lib/func_0012E968.c"
     },
     {
-      "symbol": "func_00040f88",
-      "source": "src/lib/func_00040f88.c"
+      "symbol": "army_resolve_squad_movement_type",
+      "source": "src/lib/army_resolve_squad_movement_type.c",
+      "ownerSymbol": "func_00040f88"
     },
     {
       "symbol": "func_0019B26C",
@@ -281,20 +299,23 @@
       "source": "src/lib/func_0019BE40.c"
     },
     {
-      "symbol": "func_0012967C",
-      "source": "src/lib/func_0012967C.c"
+      "symbol": "map_unit_init_from_squad",
+      "source": "src/lib/map_unit_init_from_squad.c",
+      "ownerSymbol": "func_0012967C"
     },
     {
       "symbol": "func_00128E80",
       "source": "src/lib/func_00128E80.c"
     },
     {
-      "symbol": "func_001291B4",
-      "source": "src/lib/func_001291B4.c"
+      "symbol": "stage_legion_get_movement_type",
+      "source": "src/lib/stage_legion_get_movement_type.c",
+      "ownerSymbol": "func_001291B4"
     },
     {
-      "symbol": "func_00129068",
-      "source": "src/lib/func_00129068.c"
+      "symbol": "stage_squad_get_movement_type",
+      "source": "src/lib/stage_squad_get_movement_type.c",
+      "ownerSymbol": "func_00129068"
     },
     {
       "symbol": "func_0020FC7C",
@@ -309,16 +330,19 @@
       "source": "src/lib/func_0020D590.c"
     },
     {
-      "symbol": "func_00210930",
-      "source": "src/lib/func_00210930.c"
+      "symbol": "battle_free_lookup_tables",
+      "source": "src/lib/battle_free_lookup_tables.c",
+      "ownerSymbol": "func_00210930"
     },
     {
-      "symbol": "func_0021062C",
-      "source": "src/lib/func_0021062C.c"
+      "symbol": "battle_class_has_status_immunity",
+      "source": "src/lib/battle_class_has_status_immunity.c",
+      "ownerSymbol": "func_0021062C"
     },
     {
-      "symbol": "func_0021088C",
-      "source": "src/lib/func_0021088C.c"
+      "symbol": "battle_load_lookup_tables",
+      "source": "src/lib/battle_load_lookup_tables.c",
+      "ownerSymbol": "func_0021088C"
     },
     {
       "symbol": "func_0020CBDC",
@@ -1014,8 +1038,9 @@
       "source": "src/lib/func_0020BF7C.c"
     },
     {
-      "symbol": "func_0020D434",
-      "source": "src/lib/func_0020D434.c"
+      "symbol": "battle_formation_row_to_rank",
+      "source": "src/lib/battle_formation_row_to_rank.c",
+      "ownerSymbol": "func_0020D434"
     },
     {
       "symbol": "func_00239B74",
@@ -1280,12 +1305,14 @@
       "ownerSymbol": "func_00044358"
     },
     {
-      "symbol": "func_00045480",
-      "source": "src/lib/func_00045480.c"
+      "symbol": "equipment_get_inflict_flags",
+      "source": "src/lib/equipment_get_inflict_flags.c",
+      "ownerSymbol": "func_00045480"
     },
     {
-      "symbol": "func_00045498",
-      "source": "src/lib/func_00045498.c"
+      "symbol": "equipment_get_protect_flags",
+      "source": "src/lib/equipment_get_protect_flags.c",
+      "ownerSymbol": "func_00045498"
     },
     {
       "symbol": "equipment_get_name",
@@ -1298,8 +1325,9 @@
       "ownerSymbol": "func_000454c8"
     },
     {
-      "symbol": "func_00045514",
-      "source": "src/lib/func_00045514.c"
+      "symbol": "equipment_get_rank",
+      "source": "src/lib/equipment_get_rank.c",
+      "ownerSymbol": "func_00045514"
     },
     {
       "symbol": "equipment_get_price",
@@ -1447,12 +1475,14 @@
       "source": "src/lib/func_00201550.c"
     },
     {
-      "symbol": "func_0020BF34",
-      "source": "src/lib/func_0020BF34.c"
+      "symbol": "battle_formation_column_to_world_z",
+      "source": "src/lib/battle_formation_column_to_world_z.c",
+      "ownerSymbol": "func_0020BF34"
     },
     {
-      "symbol": "func_0020BF50",
-      "source": "src/lib/func_0020BF50.c"
+      "symbol": "battle_formation_row_to_world_x",
+      "source": "src/lib/battle_formation_row_to_world_x.c",
+      "ownerSymbol": "func_0020BF50"
     },
     {
       "symbol": "func_0023B650",
@@ -1772,8 +1802,9 @@
       "source": "src/lib/func_000ba8a8.c"
     },
     {
-      "symbol": "func_000ba918",
-      "source": "src/lib/func_000ba918.c"
+      "symbol": "army_org_find_squad_legion",
+      "source": "src/lib/army_org_find_squad_legion.c",
+      "ownerSymbol": "func_000ba918"
     },
     {
       "symbol": "func_000bb3d8",
@@ -1796,32 +1827,37 @@
       "source": "src/lib/func_000bc984.c"
     },
     {
-      "symbol": "func_000bcee4",
-      "source": "src/lib/func_000bcee4.c"
+      "symbol": "army_org_update_squad_item_capacity",
+      "source": "src/lib/army_org_update_squad_item_capacity.c",
+      "ownerSymbol": "func_000bcee4"
     },
     {
       "symbol": "func_000bec90",
       "source": "src/lib/func_000bec90.c"
     },
     {
-      "symbol": "func_000bd154",
-      "source": "src/lib/func_000bd154.c"
+      "symbol": "army_org_get_squad_movement_type",
+      "source": "src/lib/army_org_get_squad_movement_type.c",
+      "ownerSymbol": "func_000bd154"
     },
     {
       "symbol": "func_000bd26c",
       "source": "src/lib/func_000bd26c.c"
     },
     {
-      "symbol": "func_000bf248",
-      "source": "src/lib/func_000bf248.c"
+      "symbol": "army_org_build_class_change_list",
+      "source": "src/lib/army_org_build_class_change_list.c",
+      "ownerSymbol": "func_000bf248"
     },
     {
-      "symbol": "func_000bf458",
-      "source": "src/lib/func_000bf458.c"
+      "symbol": "army_org_count_class_change_availability",
+      "source": "src/lib/army_org_count_class_change_availability.c",
+      "ownerSymbol": "func_000bf458"
     },
     {
-      "symbol": "func_000bf9c8",
-      "source": "src/lib/func_000bf9c8.c"
+      "symbol": "army_org_calc_class_change_equipment_cost",
+      "source": "src/lib/army_org_calc_class_change_equipment_cost.c",
+      "ownerSymbol": "func_000bf9c8"
     },
     {
       "symbol": "func_000bfebc",
@@ -1836,8 +1872,9 @@
       "source": "src/lib/func_000c4a40.c"
     },
     {
-      "symbol": "func_000c6bec",
-      "source": "src/lib/func_000c6bec.c"
+      "symbol": "army_org_load_class_sprite",
+      "source": "src/lib/army_org_load_class_sprite.c",
+      "ownerSymbol": "func_000c6bec"
     },
     {
       "symbol": "func_000c91a0",
@@ -2252,8 +2289,9 @@
       "ownerSymbol": "func_00044370"
     },
     {
-      "symbol": "func_0004440c",
-      "source": "src/lib/func_0004440c.c"
+      "symbol": "attack_resolve_effective_category",
+      "source": "src/lib/attack_resolve_effective_category.c",
+      "ownerSymbol": "func_0004440c"
     },
     {
       "symbol": "event_flag_test",
@@ -2299,20 +2337,24 @@
       "source": "src/lib/func_00284210.c"
     },
     {
-      "symbol": "func_002841CC",
-      "source": "src/lib/func_002841CC.c"
+      "symbol": "cutscene_script_reload",
+      "source": "src/lib/cutscene_script_reload.c",
+      "ownerSymbol": "func_002841CC"
     },
     {
-      "symbol": "func_00284150",
-      "source": "src/lib/func_00284150.c"
+      "symbol": "cutscene_script_clear",
+      "source": "src/lib/cutscene_script_clear.c",
+      "ownerSymbol": "func_00284150"
     },
     {
-      "symbol": "func_00284184",
-      "source": "src/lib/func_00284184.c"
+      "symbol": "cutscene_script_free_all",
+      "source": "src/lib/cutscene_script_free_all.c",
+      "ownerSymbol": "func_00284184"
     },
     {
-      "symbol": "func_0028422C",
-      "source": "src/lib/func_0028422C.c"
+      "symbol": "cutscene_script_pop",
+      "source": "src/lib/cutscene_script_pop.c",
+      "ownerSymbol": "func_0028422C"
     },
     {
       "symbol": "battle_actor_is_side_one",
@@ -2323,12 +2365,14 @@
       "source": "src/lib/battle_roster_lookup_actor.c"
     },
     {
-      "symbol": "func_0029DF04",
-      "source": "src/lib/func_0029DF04.c"
+      "symbol": "cutscene_actor_get_pose_opcode",
+      "source": "src/lib/cutscene_actor_get_pose_opcode.c",
+      "ownerSymbol": "func_0029DF04"
     },
     {
-      "symbol": "func_002A0804",
-      "source": "src/lib/func_002A0804.c"
+      "symbol": "cutscene_actor_update_all",
+      "source": "src/lib/cutscene_actor_update_all.c",
+      "ownerSymbol": "func_002A0804"
     },
     {
       "symbol": "func_0004e800",
@@ -2367,8 +2411,9 @@
       "source": "src/lib/func_0029D790.c"
     },
     {
-      "symbol": "func_00283FA8",
-      "source": "src/lib/func_00283FA8.c"
+      "symbol": "cutscene_script_load",
+      "source": "src/lib/cutscene_script_load.c",
+      "ownerSymbol": "func_00283FA8"
     },
     {
       "symbol": "func_002ABFD4",
@@ -2407,8 +2452,9 @@
       "source": "src/lib/func_002827EC.c"
     },
     {
-      "symbol": "func_002A05EC",
-      "source": "src/lib/func_002A05EC.c"
+      "symbol": "cutscene_actor_free",
+      "source": "src/lib/cutscene_actor_free.c",
+      "ownerSymbol": "func_002A05EC"
     },
     {
       "symbol": "func_002a3198",
@@ -2468,8 +2514,9 @@
       "source": "src/battle/func_0021C8DC.c"
     },
     {
-      "symbol": "func_0021C970",
-      "source": "src/battle/func_0021C970.c"
+      "symbol": "battle_command_next_offset",
+      "source": "src/battle/battle_command_next_offset.c",
+      "ownerSymbol": "func_0021C970"
     },
     {
       "symbol": "func_0021CA88",
@@ -2776,8 +2823,9 @@
       "source": "src/lib/battle_actor_has_flag_10.c"
     },
     {
-      "symbol": "func_0020C448",
-      "source": "src/lib/func_0020C448.c"
+      "symbol": "battle_actor_find_weapon",
+      "source": "src/lib/battle_actor_find_weapon.c",
+      "ownerSymbol": "func_0020C448"
     },
     {
       "symbol": "func_002103EC",
@@ -3012,16 +3060,18 @@
       "source": "src/lib/func_0012F010.c"
     },
     {
-      "symbol": "func_0012ECDC",
-      "source": "src/lib/func_0012ECDC.c"
+      "symbol": "stage_squad_has_living_member",
+      "source": "src/lib/stage_squad_has_living_member.c",
+      "ownerSymbol": "func_0012ECDC"
     },
     {
       "symbol": "func_0012F530",
       "source": "src/lib/func_0012F530.c"
     },
     {
-      "symbol": "func_0012F140",
-      "source": "src/lib/func_0012F140.c"
+      "symbol": "map_unit_leave_or_disband_legion",
+      "source": "src/lib/map_unit_leave_or_disband_legion.c",
+      "ownerSymbol": "func_0012F140"
     },
     {
       "symbol": "func_00120CF0",
@@ -3036,12 +3086,14 @@
       "source": "src/lib/func_00121DA8.c"
     },
     {
-      "symbol": "func_00121F38",
-      "source": "src/lib/func_00121F38.c"
+      "symbol": "eset_apply_section2_node",
+      "source": "src/lib/eset_apply_section2_node.c",
+      "ownerSymbol": "func_00121F38"
     },
     {
-      "symbol": "func_00123458",
-      "source": "src/lib/func_00123458.c"
+      "symbol": "eset_evaluate_section3_condition",
+      "source": "src/lib/eset_evaluate_section3_condition.c",
+      "ownerSymbol": "func_00123458"
     },
     {
       "symbol": "eset_resolve_section2_gate",
@@ -3057,12 +3109,14 @@
       "source": "src/lib/func_0012DB2C.c"
     },
     {
-      "symbol": "func_0012A828",
-      "source": "src/lib/func_0012A828.c"
+      "symbol": "stage_clear_scenario_squad",
+      "source": "src/lib/stage_clear_scenario_squad.c",
+      "ownerSymbol": "func_0012A828"
     },
     {
-      "symbol": "func_0012F8C0",
-      "source": "src/lib/func_0012F8C0.c"
+      "symbol": "map_unit_trim_legion_to_soldier_capacity",
+      "source": "src/lib/map_unit_trim_legion_to_soldier_capacity.c",
+      "ownerSymbol": "func_0012F8C0"
     },
     {
       "symbol": "func_00128980",
@@ -3073,8 +3127,9 @@
       "source": "src/lib/func_0012FB64.c"
     },
     {
-      "symbol": "func_0012A050",
-      "source": "src/lib/func_0012A050.c"
+      "symbol": "stage_cleanup_runtime_units_and_enemies",
+      "source": "src/lib/stage_cleanup_runtime_units_and_enemies.c",
+      "ownerSymbol": "func_0012A050"
     },
     {
       "symbol": "func_00128D50",
@@ -3089,8 +3144,9 @@
       "source": "src/lib/func_00128BF4.c"
     },
     {
-      "symbol": "func_00127EAC",
-      "source": "src/lib/func_00127EAC.c"
+      "symbol": "map_unit_acquire_pursuit_target",
+      "source": "src/lib/map_unit_acquire_pursuit_target.c",
+      "ownerSymbol": "func_00127EAC"
     },
     {
       "symbol": "func_001289BC",
@@ -3145,12 +3201,14 @@
       "source": "src/lib/func_00126770.c"
     },
     {
-      "symbol": "func_00131480",
-      "source": "src/lib/func_00131480.c"
+      "symbol": "map_unit_squad_has_item",
+      "source": "src/lib/map_unit_squad_has_item.c",
+      "ownerSymbol": "func_00131480"
     },
     {
-      "symbol": "func_00131388",
-      "source": "src/lib/func_00131388.c"
+      "symbol": "stage_squad_compact_items",
+      "source": "src/lib/stage_squad_compact_items.c",
+      "ownerSymbol": "func_00131388"
     },
     {
       "symbol": "func_00123E38",
@@ -3169,8 +3227,9 @@
       "source": "src/lib/func_00124018.c"
     },
     {
-      "symbol": "func_0012A958",
-      "source": "src/lib/func_0012A958.c"
+      "symbol": "map_unit_defeat_and_cleanup",
+      "source": "src/lib/map_unit_defeat_and_cleanup.c",
+      "ownerSymbol": "func_0012A958"
     },
     {
       "symbol": "func_0014F300",
@@ -3209,16 +3268,19 @@
       "source": "src/battle/func_00222604.c"
     },
     {
-      "symbol": "func_0022A280",
-      "source": "src/battle/func_0022A280.c"
+      "symbol": "battle_actor_schedule_defeat",
+      "source": "src/battle/battle_actor_schedule_defeat.c",
+      "ownerSymbol": "func_0022A280"
     },
     {
-      "symbol": "func_0022A414",
-      "source": "src/battle/func_0022A414.c"
+      "symbol": "battle_actor_shift_back_row",
+      "source": "src/battle/battle_actor_shift_back_row.c",
+      "ownerSymbol": "func_0022A414"
     },
     {
-      "symbol": "func_0022A4E0",
-      "source": "src/battle/func_0022A4E0.c"
+      "symbol": "battle_actor_can_shift_back_row",
+      "source": "src/battle/battle_actor_can_shift_back_row.c",
+      "ownerSymbol": "func_0022A4E0"
     },
     {
       "symbol": "func_0022A7B8",
@@ -3229,8 +3291,9 @@
       "source": "src/battle/func_0022A964.c"
     },
     {
-      "symbol": "func_0022ADFC",
-      "source": "src/battle/func_0022ADFC.c"
+      "symbol": "battle_actor_schedule_damage",
+      "source": "src/battle/battle_actor_schedule_damage.c",
+      "ownerSymbol": "func_0022ADFC"
     },
     {
       "symbol": "func_0022BFF8",
@@ -3249,8 +3312,9 @@
       "source": "src/battle/func_0022EDD4.c"
     },
     {
-      "symbol": "func_0022F2BC",
-      "source": "src/battle/func_0022F2BC.c"
+      "symbol": "battle_actor_resolve_turn",
+      "source": "src/battle/battle_actor_resolve_turn.c",
+      "ownerSymbol": "func_0022F2BC"
     },
     {
       "symbol": "func_0023A5EC",
@@ -3589,8 +3653,9 @@
       "compilationGroup": "boot_resource_checksum_chain"
     },
     {
-      "symbol": "func_00127D30",
-      "source": "src/lib/func_00127D30.c"
+      "symbol": "map_unit_find_nearest_reachable_target",
+      "source": "src/lib/map_unit_find_nearest_reachable_target.c",
+      "ownerSymbol": "func_00127D30"
     },
     {
       "symbol": "func_001284C4",
@@ -3685,12 +3750,14 @@
       "source": "src/lib/func_0011AECC.c"
     },
     {
-      "symbol": "func_0012B440",
-      "source": "src/lib/func_0012B440.c"
+      "symbol": "map_unit_step_toward_target",
+      "source": "src/lib/map_unit_step_toward_target.c",
+      "ownerSymbol": "func_0012B440"
     },
     {
-      "symbol": "func_0012BC64",
-      "source": "src/lib/func_0012BC64.c"
+      "symbol": "map_unit_update_legion_movement",
+      "source": "src/lib/map_unit_update_legion_movement.c",
+      "ownerSymbol": "func_0012BC64"
     },
     {
       "symbol": "func_0012C788",
@@ -3705,24 +3772,28 @@
       "source": "src/battle/func_00230A9C.c"
     },
     {
-      "symbol": "func_002317C8",
-      "source": "src/battle/func_002317C8.c"
+      "symbol": "battle_schedule_legion_support_attack",
+      "source": "src/battle/battle_schedule_legion_support_attack.c",
+      "ownerSymbol": "func_002317C8"
     },
     {
-      "symbol": "func_00231CC0",
-      "source": "src/battle/func_00231CC0.c"
+      "symbol": "battle_build_row_action_order",
+      "source": "src/battle/battle_build_row_action_order.c",
+      "ownerSymbol": "func_00231CC0"
     },
     {
-      "symbol": "func_00232280",
-      "source": "src/battle/func_00232280.c"
+      "symbol": "battle_prioritize_side_one_row",
+      "source": "src/battle/battle_prioritize_side_one_row.c",
+      "ownerSymbol": "func_00232280"
     },
     {
       "symbol": "func_00232458",
       "source": "src/battle/func_00232458.c"
     },
     {
-      "symbol": "func_00232D7C",
-      "source": "src/battle/func_00232D7C.c"
+      "symbol": "battle_build_command_stream",
+      "source": "src/battle/battle_build_command_stream.c",
+      "ownerSymbol": "func_00232D7C"
     },
     {
       "symbol": "func_00108AA0",
@@ -3790,8 +3861,9 @@
       "source": "src/lib/func_00127830.c"
     },
     {
-      "symbol": "func_00130D74",
-      "source": "src/lib/func_00130d74.c"
+      "symbol": "stage_site_get_owner_faction",
+      "source": "src/lib/stage_site_get_owner_faction.c",
+      "ownerSymbol": "func_00130D74"
     },
     {
       "symbol": "func_0013109C",
@@ -3830,12 +3902,14 @@
       "source": "src/lib/func_00127154.c"
     },
     {
-      "symbol": "func_00129978",
-      "source": "src/lib/func_00129978.c"
+      "symbol": "stage_init_or_restore_map_units",
+      "source": "src/lib/stage_init_or_restore_map_units.c",
+      "ownerSymbol": "func_00129978"
     },
     {
-      "symbol": "func_0012FE58",
-      "source": "src/lib/func_0012fe58.c"
+      "symbol": "stage_update_day_night_class_forms",
+      "source": "src/lib/stage_update_day_night_class_forms.c",
+      "ownerSymbol": "func_0012FE58"
     },
     {
       "symbol": "func_0013A3D8",
@@ -3858,8 +3932,9 @@
       "source": "src/lib/func_00120BC0.c"
     },
     {
-      "symbol": "func_001307D4",
-      "source": "src/lib/func_001307D4.c"
+      "symbol": "stage_deploy_initial_player_units",
+      "source": "src/lib/stage_deploy_initial_player_units.c",
+      "ownerSymbol": "func_001307D4"
     },
     {
       "symbol": "func_00130E60",
@@ -7624,32 +7699,38 @@
       "ownerSymbol": "func_000420d0"
     },
     {
-      "symbol": "func_00042428",
-      "source": "src/lib/func_00042428.c"
+      "symbol": "calendar_increment_clock_second",
+      "source": "src/lib/calendar_increment_clock_second.c",
+      "ownerSymbol": "func_00042428"
     },
     {
-      "symbol": "func_000424bc",
-      "source": "src/lib/func_000424bc.c"
+      "symbol": "calendar_increment_day",
+      "source": "src/lib/calendar_increment_day.c",
+      "ownerSymbol": "func_000424bc"
     },
     {
-      "symbol": "func_0004260c",
-      "source": "src/lib/func_0004260c.c"
+      "symbol": "calendar_decrement_day",
+      "source": "src/lib/calendar_decrement_day.c",
+      "ownerSymbol": "func_0004260c"
     },
     {
-      "symbol": "func_0004271c",
-      "source": "src/lib/func_0004271c.c"
+      "symbol": "calendar_step_stage_clock",
+      "source": "src/lib/calendar_step_stage_clock.c",
+      "ownerSymbol": "func_0004271c"
     },
     {
       "symbol": "func_00042800",
       "source": "src/lib/func_00042800.c"
     },
     {
-      "symbol": "func_00042a08",
-      "source": "src/lib/func_00042a08.c"
+      "symbol": "calendar_reset_play_time",
+      "source": "src/lib/calendar_reset_play_time.c",
+      "ownerSymbol": "func_00042a08"
     },
     {
-      "symbol": "func_00042a44",
-      "source": "src/lib/func_00042a44.c"
+      "symbol": "calendar_read_play_time",
+      "source": "src/lib/calendar_read_play_time.c",
+      "ownerSymbol": "func_00042a44"
     },
     {
       "symbol": "func_00042c3c",
@@ -7702,8 +7783,9 @@
       "ownerSymbol": "func_000456ec"
     },
     {
-      "symbol": "func_00045ae0",
-      "source": "src/lib/func_00045ae0.c"
+      "symbol": "class_load_sprite",
+      "source": "src/lib/class_load_sprite.c",
+      "ownerSymbol": "func_00045ae0"
     },
     {
       "symbol": "chaos_frame_adjust",
@@ -7725,8 +7807,9 @@
       "ownerSymbol": "func_00045e5c"
     },
     {
-      "symbol": "func_00045f30",
-      "source": "src/lib/func_00045f30.c"
+      "symbol": "army_clear_scenario_records",
+      "source": "src/lib/army_clear_scenario_records.c",
+      "ownerSymbol": "func_00045f30"
     },
     {
       "symbol": "func_00046090",
@@ -7801,8 +7884,9 @@
       "source": "src/lib/func_000484c0.c"
     },
     {
-      "symbol": "func_00048700",
-      "source": "src/lib/func_00048700.c"
+      "symbol": "inventory_add_equipment",
+      "source": "src/lib/inventory_add_equipment.c",
+      "ownerSymbol": "func_00048700"
     },
     {
       "symbol": "func_000487ec",
@@ -8245,32 +8329,36 @@
       "source": "src/lib/func_00051a34.c"
     },
     {
-      "symbol": "func_00051dd4",
-      "source": "src/lib/func_00051dd4.c"
+      "symbol": "panel_destroy_all",
+      "source": "src/lib/panel_destroy_all.c",
+      "ownerSymbol": "func_00051dd4"
     },
     {
       "symbol": "func_00051eb0",
       "source": "src/lib/func_00051eb0.c"
     },
     {
-      "symbol": "func_000521fc",
-      "source": "src/lib/func_000521fc.c"
+      "symbol": "panel_destroy",
+      "source": "src/lib/panel_destroy.c",
+      "ownerSymbol": "func_000521fc"
     },
     {
       "symbol": "func_00054d64",
       "source": "src/lib/func_00054d64.c"
     },
     {
-      "symbol": "func_00055234",
-      "source": "src/lib/func_00055234.c"
+      "symbol": "panel_find_by_id",
+      "source": "src/lib/panel_find_by_id.c",
+      "ownerSymbol": "func_00055234"
     },
     {
       "symbol": "func_0005526c",
       "source": "src/lib/func_0005526c.c"
     },
     {
-      "symbol": "func_000552c0",
-      "source": "src/lib/func_000552c0.c"
+      "symbol": "panel_list_get_tail",
+      "source": "src/lib/panel_list_get_tail.c",
+      "ownerSymbol": "func_000552c0"
     },
     {
       "symbol": "func_00055308",
@@ -8701,20 +8789,23 @@
       "source": "src/overlays/descriptor_07/func_00129918.c"
     },
     {
-      "symbol": "func_00129948",
-      "source": "src/overlays/descriptor_07/func_00129948.c"
+      "symbol": "map_unit_set_squad_deployed_flag",
+      "source": "src/overlays/descriptor_07/map_unit_set_squad_deployed_flag.c",
+      "ownerSymbol": "func_00129948"
     },
     {
       "symbol": "func_0012DA9C",
       "source": "src/overlays/descriptor_07/func_0012DA9C.c"
     },
     {
-      "symbol": "func_0012EBB8",
-      "source": "src/overlays/descriptor_07/func_0012EBB8.c"
+      "symbol": "stage_map_grid_to_world_pos",
+      "source": "src/overlays/descriptor_07/stage_map_grid_to_world_pos.c",
+      "ownerSymbol": "func_0012EBB8"
     },
     {
-      "symbol": "func_0012FDFC",
-      "source": "src/overlays/descriptor_07/func_0012FDFC.c"
+      "symbol": "stage_site_penalize_chaos_frame",
+      "source": "src/overlays/descriptor_07/stage_site_penalize_chaos_frame.c",
+      "ownerSymbol": "func_0012FDFC"
     },
     {
       "symbol": "func_00131050",
@@ -9830,12 +9921,14 @@
       "source": "src/lib/func_002248B0.c"
     },
     {
-      "symbol": "func_0023370C",
-      "source": "src/lib/func_0023370C.c"
+      "symbol": "battle_choose_legion_support_first_side",
+      "source": "src/lib/battle_choose_legion_support_first_side.c",
+      "ownerSymbol": "func_0023370C"
     },
     {
-      "symbol": "func_00233B6C",
-      "source": "src/lib/func_00233B6C.c"
+      "symbol": "battle_select_highest_threat_candidate",
+      "source": "src/lib/battle_select_highest_threat_candidate.c",
+      "ownerSymbol": "func_00233B6C"
     },
     {
       "symbol": "func_00233ED4",
@@ -9899,16 +9992,18 @@
       "source": "src/lib/func_002379AC.c"
     },
     {
-      "symbol": "func_00237D5C",
-      "source": "src/lib/func_00237D5C.c"
+      "symbol": "battle_target_to_formation_pos",
+      "source": "src/lib/battle_target_to_formation_pos.c",
+      "ownerSymbol": "func_00237D5C"
     },
     {
       "symbol": "func_00237E18",
       "source": "src/lib/func_00237E18.c"
     },
     {
-      "symbol": "func_00238798",
-      "source": "src/lib/func_00238798.c"
+      "symbol": "battle_actor_has_clear_front_lane",
+      "source": "src/lib/battle_actor_has_clear_front_lane.c",
+      "ownerSymbol": "func_00238798"
     },
     {
       "symbol": "func_00239AA4",
@@ -10103,8 +10198,9 @@
       "source": "src/overlays/descriptor_14/func_002831E0.c"
     },
     {
-      "symbol": "func_00283318",
-      "source": "src/overlays/descriptor_14/func_00283318.c"
+      "symbol": "cutscene_audio_envelope_clear",
+      "source": "src/overlays/descriptor_14/cutscene_audio_envelope_clear.c",
+      "ownerSymbol": "func_00283318"
     },
     {
       "symbol": "func_002834C4",
@@ -10119,20 +10215,24 @@
       "source": "src/overlays/descriptor_14/func_00283664.c"
     },
     {
-      "symbol": "func_00283808",
-      "source": "src/overlays/descriptor_14/func_00283808.c"
+      "symbol": "cutscene_find_character_by_class",
+      "source": "src/overlays/descriptor_14/cutscene_find_character_by_class.c",
+      "ownerSymbol": "func_00283808"
     },
     {
-      "symbol": "func_002838AC",
-      "source": "src/overlays/descriptor_14/func_002838AC.c"
+      "symbol": "cutscene_fade_start",
+      "source": "src/overlays/descriptor_14/cutscene_fade_start.c",
+      "ownerSymbol": "func_002838AC"
     },
     {
-      "symbol": "func_002839A8",
-      "source": "src/overlays/descriptor_14/func_002839A8.c"
+      "symbol": "cutscene_fade_stop",
+      "source": "src/overlays/descriptor_14/cutscene_fade_stop.c",
+      "ownerSymbol": "func_002839A8"
     },
     {
-      "symbol": "func_002839C4",
-      "source": "src/overlays/descriptor_14/func_002839C4.c"
+      "symbol": "cutscene_fade_get_remaining",
+      "source": "src/overlays/descriptor_14/cutscene_fade_get_remaining.c",
+      "ownerSymbol": "func_002839C4"
     },
     {
       "symbol": "func_00283DF0",
@@ -10179,8 +10279,9 @@
       "source": "src/lib/func_0028b088.c"
     },
     {
-      "symbol": "func_0028b1a4",
-      "source": "src/lib/func_0028b1a4.c"
+      "symbol": "panel_list_clear",
+      "source": "src/lib/panel_list_clear.c",
+      "ownerSymbol": "func_0028b1a4"
     },
     {
       "symbol": "func_0028B218",
@@ -10227,8 +10328,9 @@
       "source": "src/lib/func_00291104.c"
     },
     {
-      "symbol": "func_00291130",
-      "source": "src/lib/func_00291130.c"
+      "symbol": "cutscene_panel_load_resource",
+      "source": "src/lib/cutscene_panel_load_resource.c",
+      "ownerSymbol": "func_00291130"
     },
     {
       "symbol": "func_00294FAC",
@@ -10331,16 +10433,19 @@
       "source": "src/lib/func_0029EAB0.c"
     },
     {
-      "symbol": "func_002A135C",
-      "source": "src/lib/func_002A135C.c"
+      "symbol": "cutscene_actor_set_motion_paused",
+      "source": "src/lib/cutscene_actor_set_motion_paused.c",
+      "ownerSymbol": "func_002A135C"
     },
     {
-      "symbol": "func_002A1380",
-      "source": "src/lib/func_002A1380.c"
+      "symbol": "cutscene_actor_clear_motion",
+      "source": "src/lib/cutscene_actor_clear_motion.c",
+      "ownerSymbol": "func_002A1380"
     },
     {
-      "symbol": "func_002A13C4",
-      "source": "src/lib/func_002A13C4.c"
+      "symbol": "cutscene_actor_get_motion_remaining",
+      "source": "src/lib/cutscene_actor_get_motion_remaining.c",
+      "ownerSymbol": "func_002A13C4"
     },
     {
       "symbol": "func_002A21E0",
@@ -10419,16 +10524,19 @@
       "source": "src/lib/func_002A8EDC.c"
     },
     {
-      "symbol": "func_002A90EC",
-      "source": "src/lib/func_002A90EC.c"
+      "symbol": "cutscene_camera_init_transform",
+      "source": "src/lib/cutscene_camera_init_transform.c",
+      "ownerSymbol": "func_002A90EC"
     },
     {
-      "symbol": "func_002A9258",
-      "source": "src/lib/func_002A9258.c"
+      "symbol": "cutscene_camera_update_transform",
+      "source": "src/lib/cutscene_camera_update_transform.c",
+      "ownerSymbol": "func_002A9258"
     },
     {
-      "symbol": "func_002A92C8",
-      "source": "src/lib/func_002A92C8.c"
+      "symbol": "cutscene_camera_get_transform_remaining",
+      "source": "src/lib/cutscene_camera_get_transform_remaining.c",
+      "ownerSymbol": "func_002A92C8"
     },
     {
       "symbol": "func_002A92E8",
@@ -10707,8 +10815,9 @@
       "source": "src/lib/func_0029C404.c"
     },
     {
-      "symbol": "func_002A175C",
-      "source": "src/lib/func_002A175C.c"
+      "symbol": "cutscene_actor_set_alpha",
+      "source": "src/lib/cutscene_actor_set_alpha.c",
+      "ownerSymbol": "func_002A175C"
     },
     {
       "symbol": "func_002A7010",
@@ -10719,16 +10828,18 @@
       "source": "src/lib/func_002A8E44.c"
     },
     {
-      "symbol": "func_0012EC6C",
-      "source": "src/lib/func_0012EC6C.c"
+      "symbol": "stage_site_is_unit_near_hq",
+      "source": "src/lib/stage_site_is_unit_near_hq.c",
+      "ownerSymbol": "func_0012EC6C"
     },
     {
       "symbol": "func_00048a10",
       "source": "src/lib/func_00048a10.c"
     },
     {
-      "symbol": "func_00048fbc",
-      "source": "src/lib/func_00048fbc.c"
+      "symbol": "character_promote_matching_class",
+      "source": "src/lib/character_promote_matching_class.c",
+      "ownerSymbol": "func_00048fbc"
     },
     {
       "symbol": "func_0004ef7c",
@@ -10959,8 +11070,9 @@
       "source": "src/overlays/descriptor_07/func_0012A574.c"
     },
     {
-      "symbol": "func_001314D0",
-      "source": "src/overlays/descriptor_07/func_001314D0.c"
+      "symbol": "map_unit_squad_has_equipment",
+      "source": "src/overlays/descriptor_07/map_unit_squad_has_equipment.c",
+      "ownerSymbol": "func_001314D0"
     },
     {
       "symbol": "func_00131B50",
@@ -10976,8 +11088,9 @@
       "ownerSymbol": "func_00132D30"
     },
     {
-      "symbol": "func_00132F40",
-      "source": "src/overlays/descriptor_07/func_00132F40.c"
+      "symbol": "stage_unit_is_at_liberated_site",
+      "source": "src/overlays/descriptor_07/stage_unit_is_at_liberated_site.c",
+      "ownerSymbol": "func_00132F40"
     },
     {
       "symbol": "stage_unit_fatigue_below_90",
@@ -10985,20 +11098,24 @@
       "ownerSymbol": "func_00133028"
     },
     {
-      "symbol": "func_00133234",
-      "source": "src/overlays/descriptor_07/func_00133234.c"
+      "symbol": "stage_update_units_fatigue_and_recovery",
+      "source": "src/overlays/descriptor_07/stage_update_units_fatigue_and_recovery.c",
+      "ownerSymbol": "func_00133234"
     },
     {
-      "symbol": "func_00133700",
-      "source": "src/overlays/descriptor_07/func_00133700.c"
+      "symbol": "stage_unit_tick_rest_recovery",
+      "source": "src/overlays/descriptor_07/stage_unit_tick_rest_recovery.c",
+      "ownerSymbol": "func_00133700"
     },
     {
-      "symbol": "func_00133A8C",
-      "source": "src/overlays/descriptor_07/func_00133A8C.c"
+      "symbol": "stage_unit_increment_fatigue",
+      "source": "src/overlays/descriptor_07/stage_unit_increment_fatigue.c",
+      "ownerSymbol": "func_00133A8C"
     },
     {
-      "symbol": "func_00133BE0",
-      "source": "src/overlays/descriptor_07/func_00133BE0.c"
+      "symbol": "stage_unit_recover_fatigue_and_hp",
+      "source": "src/overlays/descriptor_07/stage_unit_recover_fatigue_and_hp.c",
+      "ownerSymbol": "func_00133BE0"
     },
     {
       "symbol": "func_00134830",
@@ -11301,20 +11418,24 @@
       "source": "src/lib/func_002244A8.c"
     },
     {
-      "symbol": "func_00233210",
-      "source": "src/lib/func_00233210.c"
+      "symbol": "battle_compute_alignment_delta",
+      "source": "src/lib/battle_compute_alignment_delta.c",
+      "ownerSymbol": "func_00233210"
     },
     {
-      "symbol": "func_002333B4",
-      "source": "src/lib/func_002333B4.c"
+      "symbol": "battle_adjust_side_zero_alignments",
+      "source": "src/lib/battle_adjust_side_zero_alignments.c",
+      "ownerSymbol": "func_002333B4"
     },
     {
-      "symbol": "func_002347B8",
-      "source": "src/lib/func_002347B8.c"
+      "symbol": "battle_compute_leader_class_bonus",
+      "source": "src/lib/battle_compute_leader_class_bonus.c",
+      "ownerSymbol": "func_002347B8"
     },
     {
-      "symbol": "func_00235610",
-      "source": "src/lib/func_00235610.c"
+      "symbol": "battle_compute_evasion_modifier",
+      "source": "src/lib/battle_compute_evasion_modifier.c",
+      "ownerSymbol": "func_00235610"
     },
     {
       "symbol": "battle_compute_physical_attack_power",
@@ -11342,16 +11463,19 @@
       "ownerSymbol": "func_00235FE0"
     },
     {
-      "symbol": "func_002363FC",
-      "source": "src/lib/func_002363FC.c"
+      "symbol": "battle_compute_evasion_power",
+      "source": "src/lib/battle_compute_evasion_power.c",
+      "ownerSymbol": "func_002363FC"
     },
     {
-      "symbol": "func_002365BC",
-      "source": "src/lib/func_002365BC.c"
+      "symbol": "battle_compute_hit_chance",
+      "source": "src/lib/battle_compute_hit_chance.c",
+      "ownerSymbol": "func_002365BC"
     },
     {
-      "symbol": "func_00237AF8",
-      "source": "src/lib/func_00237AF8.c"
+      "symbol": "battle_find_triggered_class_change",
+      "source": "src/lib/battle_find_triggered_class_change.c",
+      "ownerSymbol": "func_00237AF8"
     },
     {
       "symbol": "func_0023B274",
@@ -11984,8 +12108,9 @@
       "source": "src/overlays/descriptor_16/func_0027FD7C.c"
     },
     {
-      "symbol": "func_002839E8",
-      "source": "src/overlays/descriptor_14/func_002839E8.c"
+      "symbol": "cutscene_load_archive_entry",
+      "source": "src/overlays/descriptor_14/cutscene_load_archive_entry.c",
+      "ownerSymbol": "func_002839E8"
     },
     {
       "symbol": "func_0028aa4c",
@@ -12016,20 +12141,23 @@
       "source": "src/lib/func_002962D8.c"
     },
     {
-      "symbol": "func_00296C50",
-      "source": "src/lib/func_00296C50.c"
+      "symbol": "cutscene_panel_alloc_content",
+      "source": "src/lib/cutscene_panel_alloc_content.c",
+      "ownerSymbol": "func_00296C50"
     },
     {
       "symbol": "func_002AC948",
       "source": "src/lib/func_002AC948.c"
     },
     {
-      "symbol": "func_000bb34c",
-      "source": "src/lib/func_000bb34c.c"
+      "symbol": "army_org_get_default_equipment_slot",
+      "source": "src/lib/army_org_get_default_equipment_slot.c",
+      "ownerSymbol": "func_000bb34c"
     },
     {
-      "symbol": "func_000bb47c",
-      "source": "src/lib/func_000bb47c.c"
+      "symbol": "army_org_get_character_equipment",
+      "source": "src/lib/army_org_get_character_equipment.c",
+      "ownerSymbol": "func_000bb47c"
     },
     {
       "symbol": "func_000bd3d0",
@@ -12040,16 +12168,19 @@
       "source": "src/lib/func_000bd43c.c"
     },
     {
-      "symbol": "func_000bd4f4",
-      "source": "src/lib/func_000bd4f4.c"
+      "symbol": "army_org_sum_class_equipment_stat_bonus",
+      "source": "src/lib/army_org_sum_class_equipment_stat_bonus.c",
+      "ownerSymbol": "func_000bd4f4"
     },
     {
-      "symbol": "func_000bd60c",
-      "source": "src/lib/func_000bd60c.c"
+      "symbol": "army_org_sum_preview_stat_bonus",
+      "source": "src/lib/army_org_sum_preview_stat_bonus.c",
+      "ownerSymbol": "func_000bd60c"
     },
     {
-      "symbol": "func_000bd8c4",
-      "source": "src/lib/func_000bd8c4.c"
+      "symbol": "army_org_sum_preview_resistance_bonus",
+      "source": "src/lib/army_org_sum_preview_resistance_bonus.c",
+      "ownerSymbol": "func_000bd8c4"
     },
     {
       "symbol": "func_000bdb74",
@@ -12480,12 +12611,14 @@
       "source": "src/lib/func_000bae38.c"
     },
     {
-      "symbol": "func_000bafa0",
-      "source": "src/lib/func_000bafa0.c"
+      "symbol": "army_org_compact_squad_order",
+      "source": "src/lib/army_org_compact_squad_order.c",
+      "ownerSymbol": "func_000bafa0"
     },
     {
-      "symbol": "func_000bb0cc",
-      "source": "src/lib/func_000bb0cc.c"
+      "symbol": "army_org_compact_legion_order",
+      "source": "src/lib/army_org_compact_legion_order.c",
+      "ownerSymbol": "func_000bb0cc"
     },
     {
       "symbol": "func_000bb1ec",
@@ -12549,8 +12682,9 @@
       "source": "src/lib/func_000bcd40.c"
     },
     {
-      "symbol": "func_000bcdd8",
-      "source": "src/lib/func_000bcdd8.c"
+      "symbol": "army_org_get_squad_item_capacity",
+      "source": "src/lib/army_org_get_squad_item_capacity.c",
+      "ownerSymbol": "func_000bcdd8"
     },
     {
       "symbol": "func_000bceb0",
@@ -12573,8 +12707,9 @@
       "source": "src/lib/func_000bea90.c"
     },
     {
-      "symbol": "func_000bf5dc",
-      "source": "src/lib/func_000bf5dc.c"
+      "symbol": "army_org_build_purchasable_class_list",
+      "source": "src/lib/army_org_build_purchasable_class_list.c",
+      "ownerSymbol": "func_000bf5dc"
     },
     {
       "symbol": "func_000bf728",
@@ -12585,8 +12720,9 @@
       "source": "src/lib/func_000bf88c.c"
     },
     {
-      "symbol": "func_000bf940",
-      "source": "src/lib/func_000bf940.c"
+      "symbol": "army_org_get_class_equipment_set_price",
+      "source": "src/lib/army_org_get_class_equipment_set_price.c",
+      "ownerSymbol": "func_000bf940"
     },
     {
       "symbol": "func_000c1578",
@@ -12617,8 +12753,9 @@
       "source": "src/lib/func_000c4e5c.c"
     },
     {
-      "symbol": "func_000c54c0",
-      "source": "src/lib/func_000c54c0.c"
+      "symbol": "army_org_play_sound_effect",
+      "source": "src/lib/army_org_play_sound_effect.c",
+      "ownerSymbol": "func_000c54c0"
     },
     {
       "symbol": "func_000c5518",
@@ -12701,8 +12838,9 @@
       "source": "src/lib/func_000da77c.c"
     },
     {
-      "symbol": "func_000da7d4",
-      "source": "src/lib/func_000da7d4.c"
+      "symbol": "army_org_assign_squad_to_legion_slot",
+      "source": "src/lib/army_org_assign_squad_to_legion_slot.c",
+      "ownerSymbol": "func_000da7d4"
     },
     {
       "symbol": "func_000daa84",
@@ -12825,8 +12963,9 @@
       "source": "src/overlays/descriptor_07/func_0010C184.c"
     },
     {
-      "symbol": "func_0010C5CC",
-      "source": "src/overlays/descriptor_07/func_0010C5CC.c"
+      "symbol": "stage_map_cmd_exit_camp",
+      "source": "src/overlays/descriptor_07/stage_map_cmd_exit_camp.c",
+      "ownerSymbol": "func_0010C5CC"
     },
     {
       "symbol": "func_0010C73C",
@@ -12961,8 +13100,9 @@
       "source": "src/overlays/descriptor_07/func_00121D38.c"
     },
     {
-      "symbol": "func_00127BFC",
-      "source": "src/overlays/descriptor_07/func_00127BFC.c"
+      "symbol": "stage_site_sum_liberated_base",
+      "source": "src/overlays/descriptor_07/stage_site_sum_liberated_base.c",
+      "ownerSymbol": "func_00127BFC"
     },
     {
       "symbol": "func_00128D18",
@@ -12993,12 +13133,14 @@
       "source": "src/overlays/descriptor_07/func_00135EE4.c"
     },
     {
-      "symbol": "func_00139C88",
-      "source": "src/overlays/descriptor_07/func_00139C88.c"
+      "symbol": "stage_site_is_hq_liberated",
+      "source": "src/overlays/descriptor_07/stage_site_is_hq_liberated.c",
+      "ownerSymbol": "func_00139C88"
     },
     {
-      "symbol": "func_00139CE8",
-      "source": "src/overlays/descriptor_07/func_00139CE8.c"
+      "symbol": "stage_is_protagonist_alive",
+      "source": "src/overlays/descriptor_07/stage_is_protagonist_alive.c",
+      "ownerSymbol": "func_00139CE8"
     },
     {
       "symbol": "func_00139D74",
@@ -13465,8 +13607,9 @@
       "source": "src/overlays/descriptor_10/func_00209A74.c"
     },
     {
-      "symbol": "func_00214560",
-      "source": "src/lib/func_00214560.c"
+      "symbol": "battle_can_promote_soldier_to_character",
+      "source": "src/lib/battle_can_promote_soldier_to_character.c",
+      "ownerSymbol": "func_00214560"
     },
     {
       "symbol": "func_00215134",
@@ -13477,16 +13620,19 @@
       "source": "src/lib/func_002183D8.c"
     },
     {
-      "symbol": "func_00219730",
-      "source": "src/lib/func_00219730.c"
+      "symbol": "battle_find_post_battle_class_change",
+      "source": "src/lib/battle_find_post_battle_class_change.c",
+      "ownerSymbol": "func_00219730"
     },
     {
-      "symbol": "func_0021A438",
-      "source": "src/lib/func_0021A438.c"
+      "symbol": "battle_update_soldier_promotion_sequence",
+      "source": "src/lib/battle_update_soldier_promotion_sequence.c",
+      "ownerSymbol": "func_0021A438"
     },
     {
-      "symbol": "func_0021B2E0",
-      "source": "src/lib/func_0021B2E0.c"
+      "symbol": "battle_scene_sort_draw_queue",
+      "source": "src/lib/battle_scene_sort_draw_queue.c",
+      "ownerSymbol": "func_0021B2E0"
     },
     {
       "symbol": "func_0021EAA0",
@@ -13537,8 +13683,9 @@
       "source": "src/lib/func_00226A74.c"
     },
     {
-      "symbol": "func_00228090",
-      "source": "src/lib/func_00228090.c"
+      "symbol": "battle_effect_draw_all",
+      "source": "src/lib/battle_effect_draw_all.c",
+      "ownerSymbol": "func_00228090"
     },
     {
       "symbol": "func_002282A4",
@@ -13841,8 +13988,9 @@
       "source": "src/lib/func_002a3b58.c"
     },
     {
-      "symbol": "func_002a3e10",
-      "source": "src/lib/func_002a3e10.c"
+      "symbol": "cutscene_actor_update_paths",
+      "source": "src/lib/cutscene_actor_update_paths.c",
+      "ownerSymbol": "func_002a3e10"
     },
     {
       "symbol": "func_002A53F8",
@@ -14151,8 +14299,9 @@
       "source": "src/lib/func_002361EC.c"
     },
     {
-      "symbol": "func_0023887C",
-      "source": "src/lib/func_0023887C.c"
+      "symbol": "battle_choose_best_pattern_target",
+      "source": "src/lib/battle_choose_best_pattern_target.c",
+      "ownerSymbol": "func_0023887C"
     },
     {
       "symbol": "func_00234544",
@@ -14201,12 +14350,14 @@
       "source": "src/lib/func_0020FEEC.c"
     },
     {
-      "symbol": "func_0029CBDC",
-      "source": "src/lib/func_0029CBDC.c"
+      "symbol": "cutscene_camera_project_point",
+      "source": "src/lib/cutscene_camera_project_point.c",
+      "ownerSymbol": "func_0029CBDC"
     },
     {
-      "symbol": "func_002A1484",
-      "source": "src/lib/func_002A1484.c"
+      "symbol": "cutscene_camera_project_point_fixed",
+      "source": "src/lib/cutscene_camera_project_point_fixed.c",
+      "ownerSymbol": "func_002A1484"
     },
     {
       "symbol": "func_0029EAFC",
@@ -14280,8 +14431,9 @@
       "source": "src/lib/func_000da964.c"
     },
     {
-      "symbol": "func_000da514",
-      "source": "src/lib/func_000da514.c"
+      "symbol": "army_org_commit_legion",
+      "source": "src/lib/army_org_commit_legion.c",
+      "ownerSymbol": "func_000da514"
     },
     {
       "symbol": "army_org_replenish_soldiers_from_reserve",
@@ -14293,16 +14445,18 @@
       "source": "src/lib/func_000beb18.c"
     },
     {
-      "symbol": "func_000b8300",
-      "source": "src/lib/func_000b8300.c"
+      "symbol": "army_org_refresh_squad",
+      "source": "src/lib/army_org_refresh_squad.c",
+      "ownerSymbol": "func_000b8300"
     },
     {
       "symbol": "func_000bc0bc",
       "source": "src/lib/func_000bc0bc.c"
     },
     {
-      "symbol": "func_000b75c8",
-      "source": "src/lib/func_000b75c8.c"
+      "symbol": "army_org_commit_squad",
+      "source": "src/lib/army_org_commit_squad.c",
+      "ownerSymbol": "func_000b75c8"
     },
     {
       "symbol": "army_org_unpack_workspace",
@@ -14319,12 +14473,14 @@
       "ownerSymbol": "func_002247CC"
     },
     {
-      "symbol": "func_00213B50",
-      "source": "src/lib/func_00213B50.c"
+      "symbol": "battle_is_special_encounter",
+      "source": "src/lib/battle_is_special_encounter.c",
+      "ownerSymbol": "func_00213B50"
     },
     {
-      "symbol": "func_00213C60",
-      "source": "src/lib/func_00213C60.c"
+      "symbol": "battle_play_bgm",
+      "source": "src/lib/battle_play_bgm.c",
+      "ownerSymbol": "func_00213C60"
     },
     {
       "symbol": "battle_update_post_battle_rewards",
@@ -14332,8 +14488,9 @@
       "ownerSymbol": "func_00219470"
     },
     {
-      "symbol": "func_00214D30",
-      "source": "src/lib/func_00214D30.c"
+      "symbol": "battle_roster_stage_regenerating_members",
+      "source": "src/lib/battle_roster_stage_regenerating_members.c",
+      "ownerSymbol": "func_00214D30"
     },
     {
       "symbol": "battle_promote_soldier_to_character",
@@ -14374,8 +14531,9 @@
       "source": "src/lib/func_0021B3E8.c"
     },
     {
-      "symbol": "func_0021C074",
-      "source": "src/lib/func_0021C074.c"
+      "symbol": "battle_actor_sync_from_player_record",
+      "source": "src/lib/battle_actor_sync_from_player_record.c",
+      "ownerSymbol": "func_0021C074"
     },
     {
       "symbol": "func_0021488C",
@@ -14386,16 +14544,19 @@
       "source": "src/lib/func_00214750.c"
     },
     {
-      "symbol": "func_00214BDC",
-      "source": "src/lib/func_00214BDC.c"
+      "symbol": "battle_actor_can_trigger_persuasion",
+      "source": "src/lib/battle_actor_can_trigger_persuasion.c",
+      "ownerSymbol": "func_00214BDC"
     },
     {
-      "symbol": "func_0021495C",
-      "source": "src/lib/func_0021495C.c"
+      "symbol": "battle_roll_persuasion_outcome",
+      "source": "src/lib/battle_roll_persuasion_outcome.c",
+      "ownerSymbol": "func_0021495C"
     },
     {
-      "symbol": "func_0021C5B0",
-      "source": "src/lib/func_0021C5B0.c"
+      "symbol": "battle_scene_draw",
+      "source": "src/lib/battle_scene_draw.c",
+      "ownerSymbol": "func_0021C5B0"
     },
     {
       "symbol": "func_00226654",
@@ -14414,16 +14575,18 @@
       "source": "src/lib/func_002256CC.c"
     },
     {
-      "symbol": "func_00226AFC",
-      "source": "src/lib/func_00226AFC.c"
+      "symbol": "battle_effect_update_all",
+      "source": "src/lib/battle_effect_update_all.c",
+      "ownerSymbol": "func_00226AFC"
     },
     {
       "symbol": "func_00224AE0",
       "source": "src/lib/func_00224AE0.c"
     },
     {
-      "symbol": "func_002267A8",
-      "source": "src/lib/func_002267A8.c"
+      "symbol": "battle_effect_spawn",
+      "source": "src/lib/battle_effect_spawn.c",
+      "ownerSymbol": "func_002267A8"
     },
     {
       "symbol": "func_00224F30",
@@ -14450,8 +14613,9 @@
       "source": "src/overlays/descriptor_07/func_0012AEBC.c"
     },
     {
-      "symbol": "func_0012A1A0",
-      "source": "src/overlays/descriptor_07/func_0012A1A0.c"
+      "symbol": "stage_cleanup_post_stage_player_army",
+      "source": "src/overlays/descriptor_07/stage_cleanup_post_stage_player_army.c",
+      "ownerSymbol": "func_0012A1A0"
     },
     {
       "symbol": "stage_prepare_battle_clash",
@@ -14472,8 +14636,9 @@
       "source": "src/lib/func_000c01dc.c"
     },
     {
-      "symbol": "func_000c2f68",
-      "source": "src/lib/func_000c2f68.c"
+      "symbol": "army_org_validate_member_move",
+      "source": "src/lib/army_org_validate_member_move.c",
+      "ownerSymbol": "func_000c2f68"
     },
     {
       "symbol": "func_0023B048",
@@ -14500,12 +14665,14 @@
       "source": "src/lib/func_0021A5C8.c"
     },
     {
-      "symbol": "func_0021A9B4",
-      "source": "src/lib/func_0021A9B4.c"
+      "symbol": "battle_update_regeneration_sequence",
+      "source": "src/lib/battle_update_regeneration_sequence.c",
+      "ownerSymbol": "func_0021A9B4"
     },
     {
-      "symbol": "func_00219F0C",
-      "source": "src/lib/func_00219F0C.c"
+      "symbol": "battle_update_class_change_sequence",
+      "source": "src/lib/battle_update_class_change_sequence.c",
+      "ownerSymbol": "func_00219F0C"
     },
     {
       "symbol": "func_0021765C",
@@ -14590,20 +14757,23 @@
       "source": "src/lib/func_0004e010.c"
     },
     {
-      "symbol": "func_00042168",
-      "source": "src/lib/func_00042168.c"
+      "symbol": "calendar_gregorian_to_game_date",
+      "source": "src/lib/calendar_gregorian_to_game_date.c",
+      "ownerSymbol": "func_00042168"
     },
     {
-      "symbol": "func_000422c4",
-      "source": "src/lib/func_000422c4.c"
+      "symbol": "calendar_game_to_gregorian_date",
+      "source": "src/lib/calendar_game_to_gregorian_date.c",
+      "ownerSymbol": "func_000422c4"
     },
     {
       "symbol": "func_0004e834",
       "source": "src/lib/func_0004e834.c"
     },
     {
-      "symbol": "func_00048510",
-      "source": "src/lib/func_00048510.c"
+      "symbol": "army_remove_character_from_squads",
+      "source": "src/lib/army_remove_character_from_squads.c",
+      "ownerSymbol": "func_00048510"
     },
     {
       "symbol": "func_0004c848",
@@ -14618,8 +14788,9 @@
       "source": "src/lib/func_0004e448.c"
     },
     {
-      "symbol": "func_00048b44",
-      "source": "src/lib/func_00048b44.c"
+      "symbol": "character_replace_default_equipment",
+      "source": "src/lib/character_replace_default_equipment.c",
+      "ownerSymbol": "func_00048b44"
     },
     {
       "symbol": "func_0004f3c8",
@@ -14670,8 +14841,9 @@
       "source": "src/lib/func_00051940.c"
     },
     {
-      "symbol": "func_00051f74",
-      "source": "src/lib/func_00051f74.c"
+      "symbol": "panel_create",
+      "source": "src/lib/panel_create.c",
+      "ownerSymbol": "func_00051f74"
     },
     {
       "symbol": "func_00055454",
@@ -14702,8 +14874,9 @@
       "source": "src/lib/func_00052484.c"
     },
     {
-      "symbol": "func_00056adc",
-      "source": "src/lib/func_00056adc.c"
+      "symbol": "panel_list_draw",
+      "source": "src/lib/panel_list_draw.c",
+      "ownerSymbol": "func_00056adc"
     },
     {
       "symbol": "func_00057b2c",
@@ -14770,8 +14943,9 @@
       "source": "src/overlays/descriptor_07/func_0011DA44.c"
     },
     {
-      "symbol": "func_00127C50",
-      "source": "src/overlays/descriptor_07/func_00127C50.c"
+      "symbol": "stage_site_calc_bonus_soldiers",
+      "source": "src/overlays/descriptor_07/stage_site_calc_bonus_soldiers.c",
+      "ownerSymbol": "func_00127C50"
     },
     {
       "symbol": "func_00127F60",
@@ -14786,8 +14960,9 @@
       "source": "src/overlays/descriptor_07/func_00132CBC.c"
     },
     {
-      "symbol": "func_00139C10",
-      "source": "src/overlays/descriptor_07/func_00139C10.c"
+      "symbol": "stage_is_boss_defeated",
+      "source": "src/overlays/descriptor_07/stage_is_boss_defeated.c",
+      "ownerSymbol": "func_00139C10"
     },
     {
       "symbol": "func_00139DC0",
@@ -14842,8 +15017,9 @@
       "source": "src/overlays/descriptor_07/func_00131660.c"
     },
     {
-      "symbol": "func_00133944",
-      "source": "src/overlays/descriptor_07/func_00133944.c"
+      "symbol": "stage_unit_tick_fatigue",
+      "source": "src/overlays/descriptor_07/stage_unit_tick_fatigue.c",
+      "ownerSymbol": "func_00133944"
     },
     {
       "symbol": "func_001346F0",
@@ -14866,12 +15042,14 @@
       "source": "src/overlays/descriptor_07/func_00108500.c"
     },
     {
-      "symbol": "func_00108818",
-      "source": "src/overlays/descriptor_07/func_00108818.c"
+      "symbol": "stage_map_check_cell_passable",
+      "source": "src/overlays/descriptor_07/stage_map_check_cell_passable.c",
+      "ownerSymbol": "func_00108818"
     },
     {
-      "symbol": "func_0010C2FC",
-      "source": "src/overlays/descriptor_07/func_0010C2FC.c"
+      "symbol": "stage_map_cmd_enter_camp",
+      "source": "src/overlays/descriptor_07/stage_map_cmd_enter_camp.c",
+      "ownerSymbol": "func_0010C2FC"
     },
     {
       "symbol": "func_0010CAB4",
@@ -14902,8 +15080,9 @@
       "source": "src/overlays/descriptor_07/func_00124FC0.c"
     },
     {
-      "symbol": "func_00133490",
-      "source": "src/overlays/descriptor_07/func_00133490.c"
+      "symbol": "stage_unit_apply_fatigue_state",
+      "source": "src/overlays/descriptor_07/stage_unit_apply_fatigue_state.c",
+      "ownerSymbol": "func_00133490"
     },
     {
       "symbol": "func_00136970",
@@ -14938,8 +15117,9 @@
       "source": "src/overlays/descriptor_07/func_00139E70.c"
     },
     {
-      "symbol": "func_00105498",
-      "source": "src/overlays/descriptor_07/func_00105498.c"
+      "symbol": "stage_map_update_time_of_day_lighting",
+      "source": "src/overlays/descriptor_07/stage_map_update_time_of_day_lighting.c",
+      "ownerSymbol": "func_00105498"
     },
     {
       "symbol": "func_00112650",
@@ -14998,8 +15178,9 @@
       "source": "src/overlays/descriptor_07/func_0011F6A8.c"
     },
     {
-      "symbol": "func_00111464",
-      "source": "src/overlays/descriptor_07/func_00111464.c"
+      "symbol": "stage_map_draw_clock_hud",
+      "source": "src/overlays/descriptor_07/stage_map_draw_clock_hud.c",
+      "ownerSymbol": "func_00111464"
     },
     {
       "symbol": "func_001172B0",
@@ -15678,28 +15859,32 @@
       "source": "src/overlays/descriptor_14/func_00282F58.c"
     },
     {
-      "symbol": "func_00283B6C",
-      "source": "src/overlays/descriptor_14/func_00283B6C.c"
+      "symbol": "cutscene_actor_format_name",
+      "source": "src/overlays/descriptor_14/cutscene_actor_format_name.c",
+      "ownerSymbol": "func_00283B6C"
     },
     {
-      "symbol": "func_00283C8C",
-      "source": "src/overlays/descriptor_14/func_00283C8C.c"
+      "symbol": "cutscene_format_leader_name",
+      "source": "src/overlays/descriptor_14/cutscene_format_leader_name.c",
+      "ownerSymbol": "func_00283C8C"
     },
     {
       "symbol": "func_00283D94",
       "source": "src/overlays/descriptor_14/func_00283D94.c"
     },
     {
-      "symbol": "func_002A8F24",
-      "source": "src/lib/func_002A8F24.c"
+      "symbol": "cutscene_camera_emit_view",
+      "source": "src/lib/cutscene_camera_emit_view.c",
+      "ownerSymbol": "func_002A8F24"
     },
     {
       "symbol": "func_002A99D0",
       "source": "src/lib/func_002A99D0.c"
     },
     {
-      "symbol": "func_002A9AD0",
-      "source": "src/lib/func_002A9AD0.c"
+      "symbol": "cutscene_actor_build_matrices",
+      "source": "src/lib/cutscene_actor_build_matrices.c",
+      "ownerSymbol": "func_002A9AD0"
     },
     {
       "symbol": "func_002AA1EC",
@@ -16754,12 +16939,14 @@
       "source": "src/lib/func_002B4104.c"
     },
     {
-      "symbol": "func_002B4990",
-      "source": "src/lib/func_002B4990.c"
+      "symbol": "cutscene_edges_init",
+      "source": "src/lib/cutscene_edges_init.c",
+      "ownerSymbol": "func_002B4990"
     },
     {
-      "symbol": "func_002B4C14",
-      "source": "src/lib/func_002B4C14.c"
+      "symbol": "cutscene_edges_update",
+      "source": "src/lib/cutscene_edges_update.c",
+      "ownerSymbol": "func_002B4C14"
     },
     {
       "symbol": "func_002B506C",
@@ -17066,8 +17253,9 @@
       "source": "src/lib/func_002A0E2C.c"
     },
     {
-      "symbol": "func_002A1690",
-      "source": "src/lib/func_002A1690.c"
+      "symbol": "cutscene_actor_set_scale",
+      "source": "src/lib/cutscene_actor_set_scale.c",
+      "ownerSymbol": "func_002A1690"
     },
     {
       "symbol": "func_002A1B7C",

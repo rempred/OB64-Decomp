@@ -15,19 +15,19 @@ static inline u8 *Panel1D4(u32 i) {
 void func_001D741C(void) {
     CombatDrawCommand *g;
     s32 i;
-    g = D_800E9BA0++;
+    g = g_display_list_cursor++;
     g->first = 0xE7000000;
     g->second = 0;
-    g = D_800E9BA0++;
+    g = g_display_list_cursor++;
     g->first = 0xE7000000;
     g->second = 0;
-    g = D_800E9BA0++;
+    g = g_display_list_cursor++;
     g->first = 0xE3000A01;
     g->second = 0;
-    g = D_800E9BA0++;
+    g = g_display_list_cursor++;
     g->first = 0xE7000000;
     g->second = 0;
-    g = D_800E9BA0++;
+    g = g_display_list_cursor++;
     g->first = 0xE3001001;
     g->second = 0;
     for (i = 6; i < 12; i++) {

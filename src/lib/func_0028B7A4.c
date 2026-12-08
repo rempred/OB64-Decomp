@@ -7,7 +7,7 @@ typedef struct {
     u32 w1;
 } Gfx;
 extern Gfx *gTitleCardDisplayListCursor;
-extern u8 *D_8023DE30;
+extern u8 *g_cutscene_panel_position_state;
 typedef struct {
     u8 b[0x40];
 } Mtx28;
@@ -33,7 +33,7 @@ void func_0028B7A4(void) {
         _g->w0 = 0xDA380003;
         _g->w1 = (D_801969B0 += 0x40) - 0x40;
     }
-    if (D_8023DE30[0x238] == 0) {
+    if (g_cutscene_panel_position_state[0x238] == 0) {
         func_0028ED60();
         func_0028C2A0(0);
         func_0028D0F0();

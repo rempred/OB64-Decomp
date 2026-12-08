@@ -17,7 +17,7 @@ void func_0008d8ec(s32 x, s32 y, u16 k, s32 sel) {
     Mark87 tbl = D_801EF900;
     s32 row;
     s32 ovr;
-    { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xD7000002); _g->second = (0x80008000); };
+    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xD7000002); _g->second = (0x80008000); };
     row = 0;
     if (k != 0) {
         row = k - 1;

@@ -161,7 +161,7 @@ extern u8 D_801F1034;
 extern s32 * D_801F0D28;
 extern s32 D_801F0CA8;
 extern u8 D_801F0E0B;
-extern u8 D_80196A2E;
+extern u8 g_stage_clock_minute;
 extern s8 D_801F0E0A;
 extern u16 g_stage_clock_hour;
 extern u8 D_801F0E09;
@@ -220,7 +220,7 @@ extern void *D_801E7DE4[];
 extern u8 D_800E8350[][168], D_801971F2[][25], D_80193BD1[][56], g_legion_records[][11];
 extern f32 D_8018F814[][3];
 extern f32 D_801F0DC8[6];
-extern Date420 D_80196A30;
+extern Date420 g_calendar_date;
 extern u8 D_80214C84[], g_bgm_sound_channel[], D_800EB240[];
 extern u8 s102_a_icache_start[], s102_a_icache_end[], s102_a_dcache_start[], s102_a_dcache_end[], s102_a_rom_start[], s102_a_rom_end[], s102_a_dma_destination[], s102_a_bss_start[], s102_a_bss_end[];
 extern u8 s102_b_icache_start[], s102_b_icache_end[], s102_b_dcache_start[], s102_b_dcache_end[], s102_b_rom_start[], s102_b_rom_end[], s102_b_dma_destination[], s102_b_bss_start[], s102_b_bss_end[];
@@ -481,7 +481,7 @@ s3_set_flag:
                 func_80215C18();
                 func_801AD5A0();
                 func_801DC094();
-                D_801F0E0B = D_80196A2E;
+                D_801F0E0B = g_stage_clock_minute;
                 D_801F0E0A = (s8) g_stage_clock_hour;
                 D_801F0E09 = D_80196A33;
                 func_800900C0(s102_a_icache_start, s102_a_icache_end - s102_a_icache_start);
@@ -1018,7 +1018,7 @@ block_177:
                     g_legion_records[0][10] = 0xA;
                 }
                 func_801D5A60();
-                func_8016C5BC(&D_80196A30);
+                func_8016C5BC(&g_calendar_date);
                 if (func_8017223C(0x20) != 0) {
                     D_80186FF0 = -1;
                     stage_result = 4;
@@ -1037,7 +1037,7 @@ block_177:
                 if (func_801DC054() == 0) {
                     if (func_80186210(0x11) != 0) {
                         stage_result = -2;
-                        func_8016C5BC(&D_80196A30);
+                        func_8016C5BC(&g_calendar_date);
                         func_801DB718(3);
                     } else {
                         stage_result = D_80186FF0;

@@ -33,7 +33,7 @@ PanelContent *func_0029636C(Panel *o, s32 mode) {
     t[0x5F0] = 0;
     t[0x5FE] = 2;
     {
-        u8 *d = (u8 *)D_8023DE30;
+        u8 *d = (u8 *)g_cutscene_panel_position_state;
         (*(s32 *)((u8 *)(t) + (0x600))) = mode;
         e = ((u8 **)d)[d[0x23D]];
     }

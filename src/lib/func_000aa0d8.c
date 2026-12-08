@@ -32,19 +32,19 @@ void func_000aa0d8(s32 i) {
     s32 x;
     s32 y;
     func_00088024(3);
-    { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xDE000000); _g->second = ((u32)D_06005950); };
+    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xDE000000); _g->second = ((u32)D_06005950); };
     if (e->kind == 9) {
-        { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xFA000000); _g->second = (0xFFFFFFA6); };
-        { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xE200001C); _g->second = (0x504240); };
+        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
+        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFA000000); _g->second = (0xFFFFFFA6); };
+        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0x504240); };
     }
     x = e->x;
     y = e->y;
     func_00087200((void *)x, y, 0x45);
     if (e->kind == 9) {
-        { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xFA000000); _g->second = (0xFFFFFFFF); };
-        { CombatDrawCommand *_g = D_800E9BA0++; _g->first = (0xE200001C); _g->second = (0xF0A7008); };
+        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
+        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFA000000); _g->second = (0xFFFFFFFF); };
+        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0xF0A7008); };
     }
     if (e->kind != 0) {
         s32 k = e->kind - 1;

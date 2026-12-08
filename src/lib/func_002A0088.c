@@ -7,9 +7,9 @@ extern u8 D_8018FC19;
 extern void *D_8018F500, *D_8018F504, *D_8018F508, *D_8018F50C;
 void func_0004e434(void);
 void bzero(void *buffer, s32 count);
-void *func_00283808(s32 id);
-s8 *func_00283B6C(s32 slot);
-s8 *func_00283C8C(void);
+void *cutscene_find_character_by_class(s32 id);
+s8 *cutscene_actor_format_name(s32 slot);
+s8 *cutscene_format_leader_name(void);
 s32 func_000f9ff8(u8 id, u16 value96, u16 value88, u8 value8B, u8 flag);
 void *resource_free(void *pointer);
 void *resource_alloc(u32 size);
@@ -25,19 +25,19 @@ void func_002A0088(s32 id, s32 value, s32 x, s32 y, s32 flag, s32 slot, u8 bits,
     cell = 0;
     func_0004e434();
     bzero(D_8019EE40, 8);
-    *primary = func_00283808(0x51);
+    *primary = cutscene_find_character_by_class(0x51);
     if (!*primary) {
-        *primary = func_00283808(0x52);
-        if (!*primary) *primary = func_00283808(0x53);
+        *primary = cutscene_find_character_by_class(0x52);
+        if (!*primary) *primary = cutscene_find_character_by_class(0x53);
     }
     if (D_8018FC19 == 2) {
-        void *object = func_00283B6C(slot);
+        void *object = cutscene_actor_format_name(slot);
         void **secondary = &D_8018F504;
         *secondary = object;
         if (!*secondary) *secondary = D_8018F500;
     }
     D_8018F508 = D_80196A58;
-    D_8018F50C = func_00283C8C();
+    D_8018F50C = cutscene_format_leader_name();
     if (mode == 0) {
         cell = (u8)(y * 16 + x);
     }

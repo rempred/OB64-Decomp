@@ -118,30 +118,30 @@ typedef struct PanelPositionState {
     u8 position;
 } PanelPositionState;
 
-extern PanelParameters *D_8023DE34;
-extern PanelList *D_8018FDC0;
-extern PanelPositionState *D_8023DE30;
+extern PanelParameters *g_cutscene_panel_params;
+extern PanelList *g_panel_list;
+extern PanelPositionState *g_cutscene_panel_position_state;
 
 typedef void (*PanelCallback)(Panel *, s32);
 
 void func_0004a150(u16 id, s32 x0, s32 y0, s32 x1, s32 y1);
-Panel *func_00055234(u16 id);
+Panel *panel_find_by_id(u16 id);
 Panel *func_0005526c(u16 id);
-Panel *func_000552c0(void);
-void func_000521fc(Panel *panel);
+Panel *panel_list_get_tail(void);
+void panel_destroy(Panel *panel);
 void func_00052484(Panel *panel, s32 index);
 void func_000535d0(void *window, u8 firstRow, u8 visibleRows, u8 lastRow,
                    s32 x, s32 top, s32 bottom);
-void func_00056adc(void);
+void panel_list_draw(void);
 void func_0005a0f4(void);
 void func_00056a1c(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1);
 void D_80180B1C(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1);
 
-void func_00297CC8(s32 slot, s32 preset);
-void func_00283748(s32 slot);
-s32 func_002836C8(s32 slot);
-PanelContent *func_00296518(Panel *panel, s32 key);
-PanelContent *func_00296754(Panel *panel, s32 section);
+void cutscene_panel_open(s32 slot, s32 preset);
+void cutscene_panel_free_slot(s32 slot);
+s32 cutscene_panel_get_status(s32 slot);
+PanelContent *cutscene_panel_load_content(Panel *panel, s32 key);
+PanelContent *cutscene_panel_load_section(Panel *panel, s32 section);
 void func_00297644(Panel *panel, s32 index);
 void func_002978F4(Panel *panel, s32 index);
 
@@ -150,8 +150,8 @@ void func_00281C78(s32 slot);
 void func_00281CE4(s32 slot);
 void func_00281ED0(s32 slot);
 
-void func_0028adf4(void);
-void func_0028af64(void);
-void func_0028b0e0(void);
+void cutscene_panel_scene_init(void);
+void cutscene_panel_scene_draw(void);
+void cutscene_panel_scene_cleanup(void);
 
 #endif
