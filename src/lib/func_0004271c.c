@@ -16,7 +16,7 @@ extern u8 D_80196A30[];
 extern u8 D_80196A34;
 extern u8 D_80196A35;
 s32 func_000424bc(Date420 *d);
-extern inline u8 func_00042428(Clock420 *c, u8 mode) {
+static inline u8 func_00042428(Clock420 *c, u8 mode) {
     if (++c->seconds == 60) {
         c->minutes++;
         c->seconds = 0;

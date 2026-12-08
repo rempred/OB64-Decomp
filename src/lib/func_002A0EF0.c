@@ -29,6 +29,11 @@ extern float func_002B1F78(float, float);
 extern void *func_00001330(unsigned int);
 extern void *func_000016C4(void *);
 
+static inline int iabs(int value)
+{
+    return value >= 0 ? value : -value;
+}
+
 static inline s16 find_neighbor(SceneActor *actor)
 {
     s16 i;
@@ -41,8 +46,8 @@ static inline s16 find_neighbor(SceneActor *actor)
         {
             float dx = other->x - actor->x;
             float dz = other->z - actor->z;
-            int closeX = __builtin_abs((int)dx) < 20;
-            int closeZ = __builtin_abs((int)dz) < 20;
+            int closeX = iabs((int)dx) < 20;
+            int closeZ = iabs((int)dz) < 20;
             if (closeZ & closeX) return i;
         }
     }
@@ -110,8 +115,8 @@ void func_002A0EF0(void)
                 int nearX, nearZ;
                 dz = actor->z - other->z;
                 dx = actor->x - other->x;
-                distanceZ = __builtin_abs((int)dz);
-                distanceX = __builtin_abs((int)dx);
+                distanceZ = iabs((int)dz);
+                distanceX = iabs((int)dx);
                 nearZ = distanceZ < 20.0f;
                 nearX = distanceX < 20.0f;
                 if (nearZ & nearX) {

@@ -13,7 +13,7 @@ typedef struct {
     f32 at[3];
 } BattleCam2A8;
 extern BattleCam2A8 D_8022A720;
-extern inline s32 func_002A8E44(u8 *o, u8 *b)
+static inline s32 func_002A8E44(u8 *o, u8 *b)
 {
   u8 *u;
   s32 r;
@@ -48,7 +48,7 @@ extern inline s32 func_002A8E44(u8 *o, u8 *b)
 extern f32 D_801CE8EC;
 extern f32 D_801CE8F0;
 extern f32 D_801CE8F4;
-extern inline u8 MountState2A8(u8 *o) {
+static inline u8 MountState2A8(u8 *o) {
     u8 *u;
     if (o == ((void *)0) || o[0x147] == 0xFF) {
         return 0;

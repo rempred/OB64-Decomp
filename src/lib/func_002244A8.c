@@ -12,7 +12,7 @@ typedef struct {
 } Blob50;
 void D_801AD9D4(Blob50 *b, s32 a);
 s32 D_801AE4EC(s32 a, Blob50 *b, s32 *out);
-extern inline s32 func_0022257C(void *record, s32 a, s32 *out) {
+static inline s32 func_0022257C(void *record, s32 a, s32 *out) {
     Blob50 *o = record;
     Blob50 copy = *o;
     D_801AD9D4(&copy, a);

@@ -7,7 +7,7 @@ typedef struct {
     u8 day;
 } Date420;
 extern u8 D_80186FFF[];
-extern inline s32 calendar_is_leap_year(u16 year, u8 era) {
+static inline s32 calendar_is_leap_year(u16 year, u8 era) {
     s32 r;
     if (era) {
         year += 1748;

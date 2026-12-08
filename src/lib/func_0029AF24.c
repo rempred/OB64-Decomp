@@ -29,7 +29,7 @@ s32 D_801BEA0C(s32 fmt, s32 w);
 u16 D_801BEB28(u16 c);
 u32 D_801BEA70(u32 c);
 extern u8 D_8018FC19;
-extern inline void SepiaImg29(void *pix, s32 fmt, s32 h, s32 w) {
+static inline void SepiaImg29(void *pix, s32 fmt, s32 h, s32 w) {
     s32 n;
     s32 i;
     n = D_801BEA0C(fmt, w);
@@ -46,7 +46,7 @@ extern inline void SepiaImg29(void *pix, s32 fmt, s32 h, s32 w) {
         }
     }
 }
-extern inline void SepiaBank29(u8 *bank) {
+static inline void SepiaBank29(u8 *bank) {
     u8 *e = bank + 8;
     s32 k;
     for (k = 0; k < bank[3]; k++) {
@@ -55,7 +55,7 @@ extern inline void SepiaBank29(u8 *bank) {
         e = (*(u8 * *)((u8 *)(hdr) + (0xC)));
     }
 }
-extern inline void SepiaOne29(u8 *img) {
+static inline void SepiaOne29(u8 *img) {
     u8 *hdr = img;
     img += 8;
     SepiaImg29(img, hdr[3], (*(u16 *)((u8 *)(hdr) + (6))), (*(u16 *)((u8 *)(hdr) + (4))));

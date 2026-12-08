@@ -20,7 +20,7 @@ typedef struct {
     void *chunk14;
 } Res28;
 extern Res28 *D_8023DE34;
-extern inline void func_0028b088(void) {
+static inline void func_0028b088(void) {
     func_00019e10();
     func_00019eb0(D_800A8204, 3);
     D_800C4BB8 = D_800A8204[0];

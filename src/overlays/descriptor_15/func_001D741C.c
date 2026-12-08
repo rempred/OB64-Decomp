@@ -4,7 +4,7 @@ typedef signed int s32;
 typedef unsigned int u32;
 extern u8 *D_801B81B0;
 void func_001D6148(u8 *o, s32 a, s32 b, s32 c);
-extern inline u8 *Panel1D4(u32 i) {
+static inline u8 *Panel1D4(u32 i) {
     u8 *r = ((void *)0);
     if (i < 13) {
         u8 *e = D_801B81B0 + i * 0x90;

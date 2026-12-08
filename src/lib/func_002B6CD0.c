@@ -6,7 +6,7 @@ void *func_000016C4(void *ptr);
 extern u8 *g_cutscene_scene_manager;
 s32 D_8022AF94(u8 id, s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h);
 void func_002B6964(s32 slot, s32 sel, s32 src, s32 d, s32 e);
-extern inline void func_002B68B4(s32 s) {
+static inline void func_002B68B4(s32 s) {
     s32 i;
     s32 end;
     if (s == -1) {

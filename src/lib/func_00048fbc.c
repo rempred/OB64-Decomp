@@ -3,7 +3,7 @@ typedef signed int s32;
 extern struct { u8 v; u8 pad[55]; } D_80193BD1[];
 extern struct { u8 v; u8 pad[55]; } D_80193BD2[];
 u8 class_ids_are_equivalent(u8 a, u8 b);
-extern inline s32 func_000484c0(u8 c) {
+static inline s32 func_000484c0(u8 c) {
     s32 r = 0;
     if ((u8)(c - 0x2D) < 2 || c == 0x2F || (u8)(c - 0x24) < 2 || c == 0x30) {
         r = 1;

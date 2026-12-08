@@ -8,7 +8,7 @@ typedef struct Node165 {
     u16 id;
 } Node165;
 extern Node165 *D_8018FDC0;
-extern inline Node165 *Find165(u16 id) {
+static inline Node165 *Find165(u16 id) {
     Node165 *r = ((void *)0);
     Node165 *p;
     for (p = D_8018FDC0->next; p != ((void *)0); p = p->next) {

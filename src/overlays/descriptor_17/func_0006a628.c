@@ -57,7 +57,7 @@ typedef struct {
     s32 left, top, right, bottom;
 } MenuPanelBounds;
 
-extern inline s32 nonnegative_edge(s32 value)
+static inline s32 nonnegative_edge(s32 value)
 {
     return value & (~(s32)(s16)value >> 31);
 }

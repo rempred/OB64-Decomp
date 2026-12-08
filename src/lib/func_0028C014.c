@@ -10,7 +10,7 @@ extern u8 D_8023E5A0[];
 void bzero(void *p, s32 n);
 void bzero(void *p, s32 n);
 void bzero(void *p, s32 n);
-extern inline u8 Lookup28(u8 id) {
+static inline u8 Lookup28(u8 id) {
     s16 i;
     u8 v;
     for (i = 0; D_8023DF18[i] != 0xFF; i++) {

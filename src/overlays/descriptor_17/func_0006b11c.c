@@ -20,13 +20,13 @@ u16 func_0004f3c8(s8 *text);
 ScriptRes *func_001BF274(u32 id);
 void func_001BF540(u8 *record, s32 text);
 
-extern inline void set_item_text(s32 item)
+static inline void set_item_text(s32 item)
 {
     u8 *text = D_8019C8E0 + ((s32 *)D_8019C8E0)[item];
     func_001BF540((u8 *)func_001BF274(0), (s32)text);
 }
 
-extern inline s32 widest_item(void)
+static inline s32 widest_item(void)
 {
     s32 i;
     s32 max_width = 0;

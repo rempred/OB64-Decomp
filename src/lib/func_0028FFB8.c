@@ -6,7 +6,7 @@ extern u8 *D_8023DE30;
 extern s32 D_8023DE40;
 extern s32 D_8023DE44;
 void func_0028DC98(s16 a, s16 b);
-extern inline void func_0028FE78(u8 dir) {
+static inline void func_0028FE78(u8 dir) {
     switch (dir) {
         case 4:
             if (D_8023DE40 >= 0x35) {

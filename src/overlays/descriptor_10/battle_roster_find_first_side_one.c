@@ -3,7 +3,7 @@
 #include "game/battle_roster_side_one.h"
 
 extern u8 *g_battle_scene_context;
-extern inline s32 battle_actor_is_side_one(void *record) {
+static inline s32 battle_actor_is_side_one(void *record) {
     BattleUnit *actor = record;
 
     if (actor == ((void *)0)) {
@@ -11,7 +11,7 @@ extern inline s32 battle_actor_is_side_one(void *record) {
     }
     return (actor->flags >> 8) & 1;
 }
-extern inline BattleUnit *battle_roster_lookup_actor_inline(u32 actor_index) {
+static inline BattleUnit *battle_roster_lookup_actor_inline(u32 actor_index) {
     u8 *scene_bytes = g_battle_scene_context;
     s32 roster_byte_offset;
     if (actor_index < 20) {

@@ -8,8 +8,8 @@ unsigned char D_8016DE1C(int, int);
 u8 func_001FFBFC(void);
 u8 func_001FFCC8(void);
 u8 func_001FFDA4(void);
-u8 *func_0020F2A8(s32 a, s32 x, s32 y, s32 z);
-extern inline u8 *func_0020F2A8(s32 a, s32 x, s32 y, s32 z) {
+static inline u8 *func_0020F2A8(s32 a, s32 x, s32 y, s32 z);
+static inline u8 *func_0020F2A8(s32 a, s32 x, s32 y, s32 z) {
     u32 i;
     u8 *p;
     for (i = 0; i < 80; i++) {

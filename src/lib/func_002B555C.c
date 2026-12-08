@@ -14,7 +14,7 @@ typedef struct {
     f32 a;
     f32 b;
 } Cam2B5;
-extern inline s32 func_002B5230(u8 *o, s32 k) {
+static inline s32 func_002B5230(u8 *o, s32 k) {
     Rec2B5 *e = ((Rec2B5 **)o)[k];
     u8 n = o[0x86];
     Rec2B5 *end;

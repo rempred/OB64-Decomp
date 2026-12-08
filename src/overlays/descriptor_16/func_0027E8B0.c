@@ -22,7 +22,7 @@ typedef struct {
     s16 unk4;
     s16 flags;
 } List27;
-extern inline s16 List27_EntryMark(List27 *l, u8 *e) {
+static inline s16 List27_EntryMark(List27 *l, u8 *e) {
     s16 mark = 0;
     if (e == ((void *)0)) {
         return 0;

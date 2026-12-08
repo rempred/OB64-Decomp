@@ -2,11 +2,10 @@
 typedef Panel Node;
 extern u8 D_801936E0;
 
-Node *func_000552c0(void);
 void D_80221354(void);
 extern u8 D_80196AEC;
 int func_00055454(Node *n);
-extern inline Node *func_000552c0(void) {
+static inline Node *panel_list_tail(void) {
     Node *n;
     if (D_8018FDC0 == ((void *)0)) {
         return ((void *)0);
@@ -19,7 +18,7 @@ extern inline Node *func_000552c0(void) {
     }
     return n;
 }
-extern inline Node *func_00055308(void) {
+static inline Node *func_00055308(void) {
     Node *n;
     if (D_8018FDC0 == ((void *)0)) {
         return ((void *)0);
@@ -27,7 +26,7 @@ extern inline Node *func_00055308(void) {
     if (D_8018FDC0->link04 == ((void *)0)) {
         return ((void *)0);
     }
-    n = func_000552c0();
+    n = panel_list_tail();
     while (n != ((void *)0)) {
         if (!((*(u8 *)((u8 *)(n) + (0x14))) & 0x10)) {
             return n;

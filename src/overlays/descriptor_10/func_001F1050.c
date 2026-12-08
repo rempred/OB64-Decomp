@@ -1,3 +1,5 @@
+#include "common/bcopy.h"
+
 typedef unsigned char u8;
 typedef signed int s32;
 typedef struct {

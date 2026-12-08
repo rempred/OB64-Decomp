@@ -21,7 +21,7 @@ typedef struct {
     s32 actsMax;
 } BattleUnit;
 extern u8 *g_battle_scene_context;
-extern inline BattleUnit *battle_roster_lookup_actor_inline(u32 actor_index) {
+static inline BattleUnit *battle_roster_lookup_actor_inline(u32 actor_index) {
     u8 *scene_bytes = g_battle_scene_context;
     s32 roster_byte_offset;
     if (actor_index < 20) {

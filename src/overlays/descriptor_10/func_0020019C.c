@@ -25,7 +25,7 @@ typedef struct {
 extern State1F8 D_801D0770;
 u32 func_00201E9C(s32 fmt, u32 w);
 void memcpy_aligned(void *dst, void *src, s32 n);
-extern inline void func_001FB14C(u8 *p) {
+static inline void func_001FB14C(u8 *p) {
     if (p != ((void *)0)) {
         if (p[0] == 'B' && p[1] == '5') {
             u8 *bank = p;

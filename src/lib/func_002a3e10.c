@@ -3,7 +3,7 @@ typedef signed int s32;
 typedef float f32;
 void *func_000016C4(void *ptr);
 extern u8 *g_cutscene_scene_manager;
-extern inline void func_002a3a00(s32 i) {
+static inline void func_002a3a00(s32 i) {
     u8 *a = (((u8 **)(g_cutscene_scene_manager + 0x2B8))[i]);
     func_000016C4((*(void * *)((u8 *)(a) + (0x14))));
     func_000016C4((*(void * *)((u8 *)(a) + (0x18))));

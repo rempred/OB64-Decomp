@@ -15,7 +15,7 @@ void D_801D9FF0(s32 a, s32 b, void *c, s32 d, s32 e, s32 f, s32 g);
 s32 D_801C8C74(void *u);
 s32 D_801CA29C(void *u);
 s32 D_801C9FB4(s32 a, s32 b);
-extern inline s32 func_0022257C(void *record, s32 a, s32 *c) {
+static inline s32 func_0022257C(void *record, s32 a, s32 *c) {
     union { Blob50 copy; Func001F0E64Record selector; Func001F197CState evaluator; } local;
     local.copy = *(Blob50 *)record;
     D_801AD9D4(&local.selector, a);

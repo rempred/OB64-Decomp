@@ -4,7 +4,7 @@
 #include "game/battle_record_flag.h"
 
 extern u8 *g_battle_scene_context;
-extern inline int battle_actor_is_side_zero(void *record) {
+static inline int battle_actor_is_side_zero_inline(void *record) {
     if (record == ((void *)0)) {
         return 0;
     }
@@ -12,7 +12,7 @@ extern inline int battle_actor_is_side_zero(void *record) {
     return ((((const BattleRosterRecord *)record)->battle_flags >> 8) ^ 1) & 1;
 }
 s32 func_0020D814(void *record) {
-    if (battle_actor_is_side_zero(record)) {
+    if (battle_actor_is_side_zero_inline(record)) {
         return *(s32 *)(g_battle_scene_context + 0x1C0);
     }
     return g_squad_records[(&g_battle_side0_source)[1].squad_index].field_17;

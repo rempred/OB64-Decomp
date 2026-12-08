@@ -54,13 +54,13 @@ void func_001C1024(u32 id, s32 value);
 void D_800EA7E4(SoundChannel *channel, s32 value);
 void D_800EA884(SoundChannel *channel, s32 value);
 
-extern inline void set_menu_text(u32 resource, s32 item)
+static inline void set_menu_text(u32 resource, s32 item)
 {
     u8 *text = D_8019C8E0 + ((s32 *)D_8019C8E0)[item];
     func_001BF540((u8 *)func_001BF274(resource), (s32)text);
 }
 
-extern inline void script_flags(s32 enabled)
+static inline void script_flags(s32 enabled)
 {
     u8 *script = (u8 *)func_001BF274(0);
     if (enabled) {
@@ -70,7 +70,7 @@ extern inline void script_flags(s32 enabled)
     }
 }
 
-extern inline s32 move_script_up(void)
+static inline s32 move_script_up(void)
 {
     Panel *panel = (Panel *)func_001BF274(0)->used;
     s32 done = 0;
@@ -85,7 +85,7 @@ extern inline s32 move_script_up(void)
     return done;
 }
 
-extern inline s32 widest_item(void)
+static inline s32 widest_item(void)
 {
     s32 i;
     s32 max_width = 0;
@@ -98,7 +98,7 @@ extern inline s32 widest_item(void)
     return max_width;
 }
 
-extern inline void open_list(s32 *items, s32 count, s32 visible, s32 fixed_list)
+static inline void open_list(s32 *items, s32 count, s32 visible, s32 fixed_list)
 {
     Panel *parent = D_8019C900.list.panel;
     s16 x = fixed_list ? ((volatile Panel *)parent)->field2C : parent->field2C;
@@ -124,7 +124,7 @@ extern inline void open_list(s32 *items, s32 count, s32 visible, s32 fixed_list)
                                      76, list_top, list_right, list_bottom);
 }
 
-extern inline s32 poll_list(s32 group)
+static inline s32 poll_list(s32 group)
 {
     s32 result = func_0006a258();
     s8 selected = D_8019C8F0.selected;
@@ -135,7 +135,7 @@ extern inline s32 poll_list(s32 group)
     return result;
 }
 
-extern inline s32 resume_state(u8 group)
+static inline s32 resume_state(u8 group)
 {
     return D_8019C384[group];
 }

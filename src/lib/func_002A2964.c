@@ -23,7 +23,7 @@ extern u8 *g_cutscene_scene_manager;
 void bzero(void *p, s32 n);
 void *func_000016C4(void *p);
 void func_00019e10(void);
-extern inline void Rec2AFree(s32 id, s32 kind) {
+static inline void Rec2AFree(s32 id, s32 kind) {
     Rec2A *r;
     u32 i;
     u32 k;
