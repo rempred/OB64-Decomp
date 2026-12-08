@@ -1,11 +1,5 @@
 #include "game/battle_record_flag.h"
-
-#include "game/battle_record_flag.h"
-
-typedef unsigned char u8;
-typedef unsigned int u32;
-
-#include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
 
 /* The side routines keep their existing object interface. The copy
  * initializes the complete roster record held by this object. */
@@ -13,15 +7,6 @@ typedef struct SideObject {
     BattleRosterRecord roster;
 } SideObject;
 
-typedef struct SideContext {
-    u8 unknown00[0x818];
-    u8 field818;
-    u8 unknown819[0x15];
-    u8 field82E;
-} SideContext;
-
-extern SideContext *g_battle_command_stream;
-extern u8 *g_battle_scene_context;
 extern int battle_count_legion_support_soldiers(int);
 extern void *battle_roster_lookup_actor(unsigned int index);
 extern void func_00023780(void *, u32);
@@ -50,7 +35,7 @@ int func_002317C8(int *outTime, int side_selector)
     SideObject *candidate_actor;
     SideObject *free_actor;
     SideObject *scheduled_actor;
-    SideContext *context;
+    BattleCommandStream *context;
     u8 *scene_bytes;
     int quantity;
     /* The growing count dies at its snapshot; this word then holds the scale. */
@@ -80,9 +65,9 @@ int func_002317C8(int *outTime, int side_selector)
        KMC retains this comparison allocation after folding the test,
        preserving the retail frame without another emitted instruction. */
     if ((u32)side_selector > (u32)difference)
-        bit = g_battle_command_stream->field82E & 2;
+        bit = g_battle_command_stream->resolution_byte & 2;
     else
-        bit = g_battle_command_stream->field82E & 1;
+        bit = g_battle_command_stream->resolution_byte & 1;
     if (bit != 0)
         return 0;
     quantity = battle_count_legion_support_soldiers(side_selector);
@@ -123,13 +108,13 @@ int func_002317C8(int *outTime, int side_selector)
     if (side_selector != 0) {
         battle_roster_init_actor_from_scenario_member(&temporary_actor.roster, 0);
         context = g_battle_command_stream;
-        bit = context->field82E | 2;
-        context->field82E = bit;
+        bit = context->resolution_byte | 2;
+        context->resolution_byte = bit;
     } else {
         battle_roster_init_actor_from_army_member(&temporary_actor.roster, 0);
         context = g_battle_command_stream;
-        bit = context->field82E | 1;
-        context->field82E = bit;
+        bit = context->resolution_byte | 1;
+        context->resolution_byte = bit;
     }
     temporary_actor.roster.action_kind = 0;
     temporary_actor.roster.action_id = class_get_front_row_attack_id(1, 1) & 0xFF;
@@ -149,11 +134,11 @@ int func_002317C8(int *outTime, int side_selector)
         calculated[i] = clamped;
     }
 
-    g_battle_command_stream->field818++;
+    g_battle_command_stream->wait++;
     objectDuration = 0;
     i = 0;
     offset = 0x1C4;
-    scene_bytes = g_battle_scene_context;
+    scene_bytes = (u8 *)g_battle_scene_context;
     for (; i < 20; ++i, offset += 0xF8) {
         free_actor = (SideObject *)(scene_bytes + offset);
         if (free_actor->roster.primary_class_id.word == 0) {

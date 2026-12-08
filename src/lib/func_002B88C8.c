@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/battle_scene.h"
 
 typedef struct BriefingRow {
     void *components[3];
@@ -22,7 +23,6 @@ typedef struct BriefingScene {
     BriefingActor *actors[28];
 } BriefingScene;
 
-extern u8 *g_battle_scene_context;
 extern BriefingScene *g_cutscene_scene_manager;
 extern s32 battle_actor_is_side_one(void *row);
 extern s32 battle_actor_has_flag_9(void *row);
@@ -36,7 +36,7 @@ s32 func_002B88C8(s16 anchor, s16 animation)
     u8 anchorByte = (u8)anchor;
 
     do {
-        BriefingRow *row = (BriefingRow *)(g_battle_scene_context + 0x1C4 + rowIndex * (s32)sizeof(BriefingRow));
+        BriefingRow *row = (BriefingRow *)&g_battle_scene_context->roster[rowIndex];
 
         if (row->field48 != 0 && battle_actor_is_side_one(row) == 0 &&
             battle_actor_has_flag_9(row) != 0 &&

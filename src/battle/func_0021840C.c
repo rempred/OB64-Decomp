@@ -1,17 +1,7 @@
 #include "common/types.h"
-#include "game/battle_roster_types.h"
+#include "game/battle_scene.h"
 #include "game/battle_record_flag.h"
 #include "game/combat_selector.h"
-
-typedef union {
-    volatile u32 read;
-    u32 write;
-} BattleFlags;
-
-typedef struct {
-    u8 pad_0000[0x604C];
-    BattleFlags flags_604C;
-} BattleState;
 
 void func_0020BD5C(s32 selector);
 s32 func_0020BF7C(void);
@@ -23,7 +13,6 @@ struct TerminalBridgeState;
 void func_0021EAF0(struct TerminalBridgeState *);
 s32 func_002224F4(void);
 
-extern void *g_battle_scene_context;
 extern u8 D_801CEAAB;
 extern s8 D_801CEAAC;
 extern s8 D_801CEAAD;
@@ -59,9 +48,9 @@ void func_0021840C(void)
     s8 *child_slot;
     s8 *anim_slot;
     void *child_ptr;
-    BattleState *battle_state;
+    BattleSceneContext *battle_state;
     void *anim_child;
-    void *scene_ctx;
+    BattleSceneContext *scene_ctx;
 
     if (func_0020BFE4() != 0) {
         hold_frames = 0x3C;
@@ -69,15 +58,15 @@ void func_0021840C(void)
         hold_frames = 0x1E;
     }
     scene_ctx = g_battle_scene_context;
-    if ((*(s32 *)((s8 *)(scene_ctx) + (0x6048))) == 0) {
+    if (scene_ctx->phase_timer == 0) {
         D_801CEAAE = 0;
         D_801CEAAD = 0;
         D_801CEAAC = 0;
         D_801CEAAB = 0;
     }
-    (*(s32 *)((s8 *)(scene_ctx) + (0x6048))) = (s32)((*(s32 *)((s8 *)(scene_ctx) + (0x6048))) + 1);
+    scene_ctx->phase_timer = scene_ctx->phase_timer + 1;
     func_0021824C(&side0_outcome, &side1_outcome, &outcome_flag_a, &outcome_flag_b);
-    if ((*(s32 *)((s8 *)g_battle_scene_context + (0x6048))) < 0x4C) {
+    if (g_battle_scene_context->phase_timer < 0x4C) {
         actor_idx = 0;
         state_20 = 0x20;
         state_22 = 0x22;
@@ -142,13 +131,13 @@ void func_0021840C(void)
         } while (actor_idx < 0x14);
     }
     battle_state = g_battle_scene_context;
-    frame_count = (*(s32 *)((s8 *)(battle_state) + (0x6048)));
+    frame_count = battle_state->phase_timer;
     if (frame_count < 0x10) {
         D_801CEAAB = (u8)(frame_count * 0xC);
         return;
     }
     if (frame_count < hold_frames) {
-        (*(s32 *)((s8 *)(battle_state) + (0x604C))) = (s32)((*(s32 *)((s8 *)(battle_state) + (0x604C))) | 1);
+        battle_state->flags_604C = battle_state->flags_604C | 1;
         return;
     }
     if (frame_count < (hold_frames + 0x10)) {
@@ -163,21 +152,21 @@ void func_0021840C(void)
         child_ptr = &D_801D0758;
         frame_count = *(u16 *)child_ptr;
         frame_count += 0x11;
-        elapsed_frames = *(s32 *)((s8 *)battle_state + 0x6048) - hold_frames;
+        elapsed_frames = battle_state->phase_timer - hold_frames;
         frame_count -= elapsed_frames;
         *(u16 *)child_ptr = (u16)frame_count;
         frame_count = *(u16 *)&D_801D075C;
         frame_count -= 0x11;
-        elapsed_frames = *(s32 *)((s8 *)battle_state + 0x6048) - hold_frames;
+        elapsed_frames = battle_state->phase_timer - hold_frames;
         frame_count += elapsed_frames;
         D_801D075C = (u16)frame_count;
-        flags_604C = battle_state->flags_604C.read;
+        flags_604C = ((volatile BattleSceneContext *)battle_state)->flags_604C;
         D_801CEAAB = (u8)fade_alpha;
         flags_604C &= 0xFFFFFFFEU;
-        battle_state->flags_604C.write = flags_604C;
+        battle_state->flags_604C = flags_604C;
         return;
     }
-    if (((func_0020BF8C() != 0) || (func_0020BF7C() != 0)) && ((*(u8 *)((s8 *)g_battle_scene_context + (0x6087))) == 1)) {
+    if (((func_0020BF8C() != 0) || (func_0020BF7C() != 0)) && (g_battle_scene_context->forced_result_mode == 1)) {
         clear_index = 0;
         do {
             clear_actor = battle_roster_lookup_actor(clear_index);
@@ -188,9 +177,9 @@ void func_0021840C(void)
             }
             clear_index += 1;
         } while (clear_index < 0x14);
-        (*(u16 *)((s8 *)g_battle_scene_context + (0x606A))) = func_002224F4();
+        g_battle_scene_context->result_flags = func_002224F4();
     }
-    result_flags = (*(u16 *)((s8 *)g_battle_scene_context + (0x606A)));
+    result_flags = g_battle_scene_context->result_flags;
     next_step = 4;
     if (result_flags != 0) {
         if (!(result_flags & 0x800)) {

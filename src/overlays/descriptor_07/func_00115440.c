@@ -14,7 +14,7 @@ typedef struct {
 extern MapFrame *D_800E9BE0;
 extern u16 gCardMatrixCount;
 extern u8 D_801F0BA0[], D_801F0B00, D_8018F481, D_801E8240[];
-extern Q7Unit *D_801AB850;
+extern MapUnit *D_801AB850;
 extern u16 g_stage_clock_hour, D_801EACB0;
 extern u8 D_80196A2E;
 extern u8 D_801E8134[], D_801EACA0[], D_801EAC60[], D_801E9210[], D_801E9250[];
@@ -95,7 +95,7 @@ void func_00115440(void)
     u8 map_alpha;
     u16 flags;
     u8 outline_alpha, selected_site, unit_alpha;
-    Q7Unit *unit;
+    MapUnit *unit;
     s32 view_left, view_top;
     f32 focus_x, focus_y;
     s32 stage_left, stage_top;
@@ -105,7 +105,7 @@ void func_00115440(void)
 
     D_801F0B00 = 0;
     for (index = 0; index < 4; index++) {
-        offset_row = D_801AB850->source_index + D_8018F481 * 3;
+        offset_row = D_801AB850->squad_index + D_8018F481 * 3;
         offset_index = offset_row * 4 + index;
         target_offset = D_801E8240[offset_index];
         if (D_801F0BA0[index] != target_offset) {
@@ -293,8 +293,8 @@ void func_00115440(void)
             unit_x = MAP_X(local.unit_position[0]);
             unit_y = MAP_Y(local.unit_position[2]);
         } else {
-            unit_x = unit->cell % 64;
-            unit_y = unit->cell / 64;
+            unit_x = unit->map_cell % 64;
+            unit_y = unit->map_cell / 64;
         }
         unit_x = unit_x * 1.5f + D_801F0BC4[0] - offset_x;
         unit_y = unit_y * 1.5f + D_801F0BC4[1] + offset_y;

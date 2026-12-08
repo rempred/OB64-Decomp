@@ -1,10 +1,11 @@
 #include "game/army_records.h"
 #include "game/map_unit.h"
 #include "game/stage_map_site.h"
+#include "game/stage_site.h"
 typedef float f32;
 
 extern u8 D_8018F481[], D_80197AE6[];
-extern u16 g_stage_site_records[][18], D_801951F0;
+extern u16 D_801951F0;
 extern s32 func_801DD244(void);
 extern void func_80093380(void *, s32);
 extern void func_8016FE78(s32, s32);
@@ -115,7 +116,7 @@ void func_001307D4(void)
             }
             func_0012EA80_row(selector, position0);
             if (selector != -1) {
-                g_stage_site_records[selector][0] = (g_stage_site_records[selector][0] & 0xFFFB) | 2;
+                g_stage_site_records[selector].flags = (g_stage_site_records[selector].flags & 0xFFFB) | 2;
             }
         } else {
             func_0012EA80_row(-1, position0);

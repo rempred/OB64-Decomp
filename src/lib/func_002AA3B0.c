@@ -1,10 +1,7 @@
+#include "game/battle_scene.h"
 #include "game/resource_dispatcher.h"
-typedef unsigned char u8;
-typedef signed short s16;
-typedef signed int s32;
 typedef float f32;
 extern u8 *g_cutscene_scene_manager;
-extern u8 *g_battle_scene_context;
 s32 D_801C8C90(u8 *u);
 typedef struct {
     f32 fovy;
@@ -15,7 +12,7 @@ typedef struct {
 extern BattleCam2A8 D_8022A720;
 static inline s32 func_002A8E44(u8 *o, u8 *b)
 {
-  u8 *u;
+  BattleRosterRecord *u;
   s32 r;
   if (o == ((void *) 0))
   {
@@ -29,12 +26,12 @@ static inline s32 func_002A8E44(u8 *o, u8 *b)
   {
     return 0;
   }
-  u = (g_battle_scene_context + 0x1C4) + (o[0x147] * 0xF8);
-  if ((*((s32 *) (((u8 *) u) + 0x48))) == 0)
+  u = &g_battle_scene_context->roster[o[0x147]];
+  if (u->primary_class_id.word == 0)
   {
     return 0;
   }
-  r = D_801C8C90(u);
+  r = D_801C8C90((u8 *)u);
   if (r == 1)
   {
     if (o[0x149] != r)
@@ -49,15 +46,15 @@ extern f32 D_801CE8EC;
 extern f32 D_801CE8F0;
 extern f32 D_801CE8F4;
 static inline u8 MountState2A8(u8 *o) {
-    u8 *u;
+    BattleRosterRecord *u;
     if (o == ((void *)0) || o[0x147] == 0xFF) {
         return 0;
     }
-    u = g_battle_scene_context + 0x1C4 + o[0x147] * 0xF8;
-    if ((*(s32 *)((u8 *)(u) + (0x48))) == 0) {
+    u = &g_battle_scene_context->roster[o[0x147]];
+    if (u->primary_class_id.word == 0) {
         return 0;
     }
-    if (D_801C8C90(u) == 1) {
+    if (D_801C8C90((u8 *)u) == 1) {
         if (o[0x149] == 1) {
             return 2;
         }

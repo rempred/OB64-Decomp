@@ -1,4 +1,5 @@
 #include "game/battle_clash.h"
+#include "game/battle_scene.h"
 
 typedef struct BattleObj {
     u8 unk00[0x18];
@@ -6,14 +7,8 @@ typedef struct BattleObj {
     u8 unk1C[0x28];
     s32 unk44;
 } BattleObj;
-#include "game/battle_roster_types.h"
 typedef BattleRosterRecord BattleUnit;
-typedef struct {
-    u8 unk000[0x1C4];
-    BattleUnit units[20];
-} BattleState;
 s32 D_801C8B68(BattleUnit *u);
-extern BattleState *g_battle_scene_context;
 s32 D_801C8AEC(void);
 s32 D_801C8AFC(void);
 s32 D_801C8C74(BattleUnit *u);

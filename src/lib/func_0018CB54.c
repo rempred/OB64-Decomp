@@ -10,13 +10,13 @@ extern u8 D_801969BA[][11];
 extern u8 D_8021B5C8[], D_8021B598[];
 extern u8 func_001291B4(u8 *record);
 
-static __inline__ void reset_unit(Q7Unit *unit, int set_group_flag)
+static __inline__ void reset_unit(MapUnit *unit, int set_group_flag)
 {
     func_0010746C(unit);
-    unit->field92 = 0;
-    unit->field91 = 0;
-    unit->field84 = -1;
-    unit->field80 = -1;
+    unit->bytes_90[2] = 0;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
     unit->flags &= ~0x80;
     if (set_group_flag) {
         unit->flags |= 0x40;
@@ -31,7 +31,7 @@ static __inline__ void reset_unit(Q7Unit *unit, int set_group_flag)
 
 void func_0018CB54(void)
 {
-    Q7Unit *unit;
+    MapUnit *unit;
     s16 selection = D_8021B5E6;
     s32 slot = D_8021B5A8;
     u8 member;

@@ -2,26 +2,10 @@
 #include "game/army_records.h"
 #include "game/battle_clash.h"
 #include "game/battle_record_flag.h"
-#include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
 #include "game/character_record.h"
 #include "game/class_field_lookups.h"
 #include "game/equipment_data.h"
-
-typedef struct BattleSceneNode {
-    int (*callback)(void *);
-    int coord_x;
-    int coord_y;
-    int coord_z;
-} BattleSceneNode;
-
-typedef struct BattleSceneContext {
-    u8 prefix[0x1C4];
-    BattleRosterRecord roster[20];
-    u8 field_1524[0x3C00];
-    BattleSceneNode root_node;
-    u8 field_5134[0xF50];
-    u8 field_6084;
-} BattleSceneContext;
 
 /* Direct-address resident views (preserve zero symbol relocations). */
 #define BATTLE_CLASH_DESCRIPTOR ((BattleClashDescriptor *)0x801976D8U)
@@ -31,8 +15,6 @@ typedef struct BattleSceneContext {
 #define FORMATION_REMAP_TABLE_2 ((const u8 *)0x801CFCB0U)
 #define SIDE1_REMAP_BANDS ((const double *)0x801D05E0U)
 #define SIDE0_REMAP_BANDS ((const double *)0x801D0610U)
-
-extern BattleSceneContext *g_battle_scene_context;
 
 extern int func_0020D9C4(void *);
 extern void func_00023780(void *destination, u32 size);

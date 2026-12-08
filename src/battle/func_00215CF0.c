@@ -1,4 +1,5 @@
 #include "game/battle_clash.h"
+#include "game/battle_scene.h"
 #include "game/battle_scene_steps.h"
 #include "common/bcopy.h"
 #include "game/cutscene_panels.h"
@@ -31,8 +32,6 @@ extern u16 D_800E8700;
 extern u8 D_800E9C12;
 extern u8 D_800EB1F0[];
 extern u8 D_801936E0;
-extern u8 *g_battle_scene_context;
-extern u8 *g_battle_command_stream;
 extern s32 D_801CE8C4;
 extern u8 D_801CE902[];
 extern s16 D_801CE904[];
@@ -71,38 +70,38 @@ void func_00215CF0(void)
     u8 help_cursor;
     u8 menu_mode;
     u8 next_state_val;
-    void *state_slot;
-    void *scene_ctx_copy;
-    void *scene_ctx_item;
-    void *scene_ctx_s2;
-    void *scene_ctx;
-    void *snapshot_retreat;
+    u8 *state_slot;
+    BattleSceneContext *scene_ctx_copy;
+    BattleSceneContext *scene_ctx_item;
+    BattleSceneContext *scene_ctx_s2;
+    BattleSceneContext *scene_ctx;
+    BattleSceneContext *snapshot_retreat;
     Panel *item_panel;
-    void *snapshot_resume;
-    void *scene_ctx_tactic;
-    void *scene_ctx_alt;
-    void *scene_ctx_s4;
+    BattleSceneContext *snapshot_resume;
+    BattleSceneContext *scene_ctx_tactic;
+    BattleSceneContext *scene_ctx_alt;
+    BattleSceneContext *scene_ctx_s4;
     Panel *tactic_panel;
-    void *scene_ctx_use;
+    BattleSceneContext *scene_ctx_use;
     PanelContent *panel_content;
-    void *scene_ctx_reset;
-    void *scene_ctx_persuade;
-    void *scene_ctx_flee;
-    void *scene_ctx_cost;
-    void *scene_ctx_equip;
-    void *scene_ctx_clear;
-    void *scene_ctx_cancel;
-    void *state_slot_s2;
-    void *scene_ctx_s11;
-    void *scene_ctx_pop4;
-    void *scene_ctx_pop5;
-    void *scene_ctx_pop6;
+    BattleSceneContext *scene_ctx_reset;
+    BattleSceneContext *scene_ctx_persuade;
+    BattleSceneContext *scene_ctx_flee;
+    BattleSceneContext *scene_ctx_cost;
+    BattleSceneContext *scene_ctx_equip;
+    BattleSceneContext *scene_ctx_clear;
+    BattleSceneContext *scene_ctx_cancel;
+    u8 *state_slot_s2;
+    BattleSceneContext *scene_ctx_s11;
+    BattleSceneContext *scene_ctx_pop4;
+    BattleSceneContext *scene_ctx_pop5;
+    BattleSceneContext *scene_ctx_pop6;
     void *sfx_channel;
-    void *push_ctx;
+    u8 *push_ctx;
 
     scene_ctx = g_battle_scene_context;
-    state_slot = scene_ctx + (*(u8 *)((s8 *)(scene_ctx) + (0x6072)));
-    menu_state = (*(u8 *)((s8 *)(state_slot) + (0x606E)));
+    state_slot = (u8 *)scene_ctx + scene_ctx->field_6072;
+    menu_state = ((BattleSceneContext *)state_slot)->field_606E[0];
     if (menu_state >= 2U) {
         goto state_2;
     }
@@ -110,8 +109,8 @@ void func_00215CF0(void)
         goto block_10;
     }
     if ((D_800E8100 & 0x8010) && (g_battle_side0_source.squad_index < 0x1EU)) {
-        (*(u8 *)((s8 *)(state_slot) + (0x606E))) = 1U;
-        (*(u8 *)((s8 *)(g_battle_scene_context) + (0x608B))) = 0U;
+        ((BattleSceneContext *)state_slot)->field_606E[0] = 1U;
+        g_battle_scene_context->field_608B = 0U;
         goto block_10;
     }
     if (!(D_800E8100 & 0x2020)) {
@@ -119,8 +118,8 @@ void func_00215CF0(void)
         return;
     }
     scene_ctx_alt = g_battle_scene_context;
-    (*(s8 *)((s8 *)((scene_ctx_alt + (*(u8 *)((s8 *)(scene_ctx_alt) + (0x6072))))) + (0x606E))) = 1;
-    (*(u8 *)((s8 *)(g_battle_scene_context) + (0x608B))) = 1U;
+    ((BattleSceneContext *)((u8 *)scene_ctx_alt + scene_ctx_alt->field_6072))->field_606E[0] = 1;
+    g_battle_scene_context->field_608B = 1U;
 block_10:
     func_002159D0();
     return;
@@ -130,14 +129,14 @@ state_2:
     }
     if (D_801CE8C4 == 0) {
         func_0021AE6C(1.0f, 0);
-        (*(s8 *)((s8 *)(g_battle_scene_context) + (0x608C))) = 0;
+        g_battle_scene_context->field_608C = 0;
         scene_ctx_s2 = g_battle_scene_context;
-        menu_mode = (*(u8 *)((s8 *)(scene_ctx_s2) + (0x608B)));
+        menu_mode = scene_ctx_s2->field_608B;
         if (menu_mode == 0) {
-            state_slot_s2 = scene_ctx_s2 + (*(u8 *)((s8 *)(scene_ctx_s2) + (0x6072)));
-            (*(u8 *)((s8 *)(state_slot_s2) + (0x606E))) = (u8)((*(u8 *)((s8 *)(state_slot_s2) + (0x606E))) + 1);
+            state_slot_s2 = (u8 *)scene_ctx_s2 + scene_ctx_s2->field_6072;
+            ((BattleSceneContext *)state_slot_s2)->field_606E[0] = (u8)(((BattleSceneContext *)state_slot_s2)->field_606E[0] + 1);
         } else if (menu_mode == 1) {
-            (*(s8 *)((s8 *)((scene_ctx_s2 + (*(u8 *)((s8 *)(scene_ctx_s2) + (0x6072))))) + (0x606E))) = 0xB;
+            ((BattleSceneContext *)((u8 *)scene_ctx_s2 + scene_ctx_s2->field_6072))->field_606E[0] = 0xB;
             func_00055114(0x20003, 0xA, D_800E9C12 == 0, -2, 0x78, 0x75, 0xC8, 0x87, 0x50, 0x6B, 0xF0, 0x91);
         }
         goto block_123;
@@ -149,16 +148,16 @@ state_3:
     }
     buttons_pressed = D_800E8100;
     if (buttons_pressed & 0x4000) {
-        (*(u8 *)((s8 *)(state_slot) + (0x606E))) = 0U;
-        (*(u8 *)((s8 *)(g_battle_scene_context) + (0x6072))) = 0U;
+        ((BattleSceneContext *)state_slot)->field_606E[0] = 0U;
+        g_battle_scene_context->field_6072 = 0U;
         D_801CE8C4 = 1;
         func_00208DC8(D_800EB1F0, 1);
-        alloc_size = 0x6094;
+        alloc_size = sizeof(BattleSceneContext);
         goto block_122;
     }
     buttons_repeat = D_800E8700;
     if (buttons_repeat & 0x200) {
-        next_cursor = (*(u8 *)((s8 *)(scene_ctx) + (0x6073)));
+        next_cursor = scene_ctx->field_6073;
         if (next_cursor == 0) {
             next_cursor = 2;
         } else {
@@ -167,13 +166,13 @@ state_3:
         goto block_25;
     }
     if (buttons_repeat & 0x100) {
-        cur_cursor = (*(u8 *)((s8 *)(scene_ctx) + (0x6073)));
+        cur_cursor = scene_ctx->field_6073;
         if (cur_cursor < 2U) {
             next_cursor = cur_cursor + 1;
 block_25:
-            (*(u8 *)((s8 *)(scene_ctx) + (0x6073))) = next_cursor;
+            scene_ctx->field_6073 = next_cursor;
         } else {
-            (*(u8 *)((s8 *)(scene_ctx) + (0x6073))) = 0U;
+            scene_ctx->field_6073 = 0U;
         }
         func_00208DC8(D_800EB1F0, 2);
         return;
@@ -182,32 +181,32 @@ block_25:
         goto block_54;
     }
     {
-        menu_choice = (*(u8 *)((s8 *)(scene_ctx) + (0x6073)));
+        menu_choice = scene_ctx->field_6073;
         if (menu_choice == 0) {
             if (func_0020BF6C() != 0) {
-                (*(s8 *)((s8 *)(g_battle_scene_context) + (0x606E))) = 0;
-                (*(u8 *)((s8 *)(g_battle_scene_context) + (0x6072))) = 0U;
+                g_battle_scene_context->field_606E[0] = 0;
+                g_battle_scene_context->field_6072 = 0U;
                 func_00208DC8(D_800EB1F0, 0);
                 scene_ctx_persuade = g_battle_scene_context;
-                (*(u32 *)((s8 *)(scene_ctx_persuade) + (0x1B0)))--;
-                if ((f64)(*(f32 *)((s8 *)(scene_ctx_persuade) + (0x1AC))) == D_801E66A8) {
-                    (*(f32 *)((s8 *)(scene_ctx_persuade) + (0x1AC))) = 0.0f;
+                scene_ctx_persuade->field_01B0--;
+                if ((f64)scene_ctx_persuade->field_01AC == D_801E66A8) {
+                    scene_ctx_persuade->field_01AC = 0.0f;
                 }
                 func_0020BD5C(6);
                 return;
             }
-            if ((*(u32 *)((s8 *)(g_battle_scene_context) + (0x1B0))) != 0) {
+            if (g_battle_scene_context->field_01B0 != 0) {
                 if (func_00055234(0xA) == 0) {
                     scene_ctx_tactic = g_battle_scene_context;
-                    menu_x_offset = (*(u8 *)((s8 *)(scene_ctx_tactic) + (0x6073))) * 0x12;
+                    menu_x_offset = scene_ctx_tactic->field_6073 * 0x12;
                     menu_top = 0x6D;
-                    func_00055114(0x20000, 0xA, (*(s8 *)((s8 *)(scene_ctx_tactic) + (0x1C3))), -2, menu_x_offset + 0x85, menu_top, menu_x_offset + 0x97, 0x83, 0x72, 0x55, 0xCE, 0x9B);
-                    push_ctx = g_battle_scene_context;
-                    next_state_val = (*(u8 *)((s8 *)(push_ctx) + (0x6072)));
+                    func_00055114(0x20000, 0xA, *(s8 *)&scene_ctx_tactic->field_01B4[0xF], -2, menu_x_offset + 0x85, menu_top, menu_x_offset + 0x97, 0x83, 0x72, 0x55, 0xCE, 0x9B);
+                    push_ctx = (u8 *)g_battle_scene_context;
+                    next_state_val = ((BattleSceneContext *)push_ctx)->field_6072;
                     sfx_channel = D_800EB1F0;
                     sfx_request = 0;
                     next_state_val += 1;
-                    (*(u8 *)((s8 *)(push_ctx) + (0x6072))) = next_state_val;
+                    ((BattleSceneContext *)push_ctx)->field_6072 = next_state_val;
                     push_ctx += next_state_val & 0xFF;
                     next_state_val = 4;
                     goto block_95;
@@ -216,42 +215,43 @@ block_25:
                 goto block_48;
             }
         } else if (menu_choice == 1) {
-            if ((u32)(*(u32 *)((s8 *)(scene_ctx) + (0x1B0))) >= 2U) {
+            if ((u32)scene_ctx->field_01B0 >= 2U) {
                 if (D_801936E0 != 0) {
                     if (func_00055234(0x10B) == 0) {
                         dialog_id = 0x31033;
                         panel_slot = 0xB;
                         box_top = 0x6D;
-                        box_left = ((*(u8 *)((s8 *)(g_battle_scene_context) + (0x6073))) * 0x12) + 0x85;
+                        box_left = (g_battle_scene_context->field_6073 * 0x12) + 0x85;
                         func_00054e24(dialog_id, panel_slot, box_left, box_top, box_left + 0x12, 0x83, 0x1E, 0x1E, 0x122, 0x46);
                         goto block_after_93;
                     }
                 } else {
-                    (*(s8 *)((s8 *)(g_battle_scene_context) + (0x606E))) = 0;
-                    (*(u8 *)((s8 *)(g_battle_scene_context) + (0x6072))) = 0U;
+                    g_battle_scene_context->field_606E[0] = 0;
+                    g_battle_scene_context->field_6072 = 0U;
                     func_00208DC8(D_800EB1F0, 0);
                     scene_ctx_flee = g_battle_scene_context;
-                    (*(u32 *)((s8 *)(scene_ctx_flee) + (0x1B0))) -= 2;
-                    if ((f64)(*(f32 *)((s8 *)(scene_ctx_flee) + (0x1AC))) == D_801E66B0) {
-                        (*(f32 *)((s8 *)(scene_ctx_flee) + (0x1AC))) = 0.0f;
+                    scene_ctx_flee->field_01B0 -= 2;
+                    if ((f64)scene_ctx_flee->field_01AC == D_801E66B0) {
+                        scene_ctx_flee->field_01AC = 0.0f;
                     }
-                    (*(s8 *)((s8 *)(g_battle_scene_context) + (0x6087))) = 1;
+                    g_battle_scene_context->forced_result_mode = 1;
                     D_801CE8C4 = (s32)menu_choice;
-                    snapshot_retreat = func_80070F30(0x6094);
+                    snapshot_retreat = func_80070F30(sizeof(*snapshot_retreat));
                     /* KMC workaround: this word-array clear and direct owner
                      * argument restore retail instruction order at this site.
                      * The allocator still precedes the owner read.
                      */
                     ((s32 *)g_battle_command_stream)[0x205] = 0;
-                    func_00023460(g_battle_scene_context, snapshot_retreat, 0x6094);
-                    saved_stream_byte_a = (*(u8 *)((s8 *)(g_battle_command_stream) + (0x82E)));
+                    func_00023460(g_battle_scene_context, snapshot_retreat, sizeof(*snapshot_retreat));
+                    saved_stream_byte_a = g_battle_command_stream->resolution_byte;
                     func_801EFAAC();
-                    (*(u8 *)((s8 *)(g_battle_command_stream) + (0x82E))) = saved_stream_byte_a;
-                    func_00023460(snapshot_retreat + 0x1C4, g_battle_scene_context + 0x1C4, 0x1360);
-                    func_00023460(snapshot_retreat + 0x1524, g_battle_scene_context + 0x1524, 0x3C00);
-                    func_00023460(snapshot_retreat + 0x5124, g_battle_scene_context + 0x5124, 0x19C);
-                    func_00023460(snapshot_retreat + 0x52C0, g_battle_scene_context + 0x52C0, 0x400);
-                    (*(s32 *)((s8 *)(g_battle_scene_context) + (0x56C0))) = (s32)(*(s32 *)((s8 *)(snapshot_retreat) + (0x56C0)));
+                    g_battle_command_stream->resolution_byte = saved_stream_byte_a;
+                    func_00023460(snapshot_retreat->roster, g_battle_scene_context->roster, sizeof(snapshot_retreat->roster));
+                    func_00023460(snapshot_retreat->field_1524, g_battle_scene_context->field_1524, sizeof(snapshot_retreat->field_1524));
+                    func_00023460(&snapshot_retreat->root_node, &g_battle_scene_context->root_node,
+                                  sizeof(snapshot_retreat->root_node) + sizeof(snapshot_retreat->field_5134));
+                    func_00023460(snapshot_retreat->field_52C0, g_battle_scene_context->field_52C0, sizeof(snapshot_retreat->field_52C0));
+                    g_battle_scene_context->field_56C0 = snapshot_retreat->field_56C0;
                     func_800712C4(snapshot_retreat);
                     battle_roster_write_back_members();
                     func_0020BD5C(1);
@@ -262,18 +262,18 @@ block_25:
             }
         } else {
             item_slot = 0;
-            if ((u32)(*(u32 *)((s8 *)(scene_ctx) + (0x1B0))) >= 3U) {
+            if ((u32)scene_ctx->field_01B0 >= 3U) {
                 goto block_50;
             }
 block_48:
             func_00208DC8(D_800EB1F0, 7);
             return;
 block_49:
-            (*(s8 *)((s8 *)(g_battle_scene_context) + (0x57DC))) = item_slot;
+            g_battle_scene_context->field_57DC = item_slot;
             goto block_53;
 block_50:
             table_offset = 0;
-            (*(s8 *)((s8 *)(g_battle_scene_context) + (0x57DC))) = 0;
+            g_battle_scene_context->field_57DC = 0;
 loop_51:
             if (event_flag_test(*(s16 *)((u8 *)D_801CE904 + table_offset)) != 0) {
                 goto block_49;
@@ -285,11 +285,10 @@ loop_51:
             }
 block_53:
             scene_ctx_item = g_battle_scene_context;
-            (*(s32 *)((s8 *)(scene_ctx_item) + (0x57D8))) = 0xFF;
-            next_depth = (*(u8 *)((s8 *)(scene_ctx_item) + (0x6072))) + 1;
-            (*(u8 *)((s8 *)(scene_ctx_item) + (0x6072))) = next_depth;
-            scene_ctx_item += next_depth & 0xFF;
-            (*(s8 *)((s8 *)(scene_ctx_item) + (0x606E))) = 7;
+            *(s32 *)scene_ctx_item->field_57D8 = 0xFF;
+            next_depth = scene_ctx_item->field_6072 + 1;
+            scene_ctx_item->field_6072 = next_depth;
+            scene_ctx_item->field_606E[next_depth & 0xFF] = 7;
             func_00208DC8(D_800EB1F0, 0);
             return;
         }
@@ -303,7 +302,7 @@ block_54:
         return;
     }
     menu_top = 0x6D;
-    help_cursor = (*(u8 *)((s8 *)(g_battle_scene_context) + (0x6073)));
+    help_cursor = g_battle_scene_context->field_6073;
     box_left = (help_cursor * 0x12) + 0x85;
     if (help_cursor != 0) {
         goto block_58;
@@ -312,7 +311,7 @@ block_54:
         goto block_59;
     }
 block_58:
-    dialog_id = ((*(u8 *)((s8 *)(g_battle_scene_context) + (0x6073))) + 0x32) | 0x31000;
+    dialog_id = (g_battle_scene_context->field_6073 + 0x32) | 0x31000;
     goto block_60;
 block_59:
     dialog_id = 0x31035;
@@ -327,22 +326,22 @@ state_4:
     }
     panel_selection = D_8018FDC0->fieldD4;
     if (panel_selection == -2U) {
-        (*(u8 *)((s8 *)(state_slot) + (0x606E))) = 6U;
+        ((BattleSceneContext *)state_slot)->field_606E[0] = 6U;
         return;
     }
     if (panel_selection < 4U) {
-        (*(u32 *)((s8 *)(scene_ctx) + (0x1C0))) = panel_selection;
+        *(u32 *)&scene_ctx->field_01B4[0xC] = panel_selection;
         squad_record_offset = g_battle_side0_source.squad_index * 0x19;
         if (D_80197207[squad_record_offset] != panel_selection) {
             D_80197207[squad_record_offset] = (s8)panel_selection;
             scene_ctx_cost = g_battle_scene_context;
-            (*(u32 *)((s8 *)(scene_ctx_cost) + (0x1B0)))--;
-            if ((f64)(*(f32 *)((s8 *)(scene_ctx_cost) + (0x1AC))) == D_801E66B8) {
-                (*(f32 *)((s8 *)(scene_ctx_cost) + (0x1AC))) = 0.0f;
+            scene_ctx_cost->field_01B0--;
+            if ((f64)scene_ctx_cost->field_01AC == D_801E66B8) {
+                scene_ctx_cost->field_01AC = 0.0f;
             }
         }
         scene_ctx_s4 = g_battle_scene_context;
-        (*(s8 *)((s8 *)((scene_ctx_s4 + (*(u8 *)((s8 *)(scene_ctx_s4) + (0x6072))))) + (0x606E))) = 0xA;
+        scene_ctx_s4->field_606E[scene_ctx_s4->field_6072] = 0xA;
         return;
     }
     if ((D_800E8100 & 0x1000) && (func_00055234(0x10C) == 0)) {
@@ -357,7 +356,7 @@ state_4:
             goto block_after_93;
         }
         scene_ctx_pop4 = g_battle_scene_context;
-        (*(s8 *)((s8 *)(scene_ctx_pop4) + (0x6072))) = (*(u8 *)((s8 *)(scene_ctx_pop4) + (0x6072))) - 1;
+        scene_ctx_pop4->field_6072 = scene_ctx_pop4->field_6072 - 1;
         return;
     }
     return;
@@ -372,7 +371,7 @@ state_5:
         return;
     }
     scene_ctx_pop5 = g_battle_scene_context;
-    (*(s8 *)((s8 *)(scene_ctx_pop5) + (0x6072))) = (*(u8 *)((s8 *)(scene_ctx_pop5) + (0x6072))) - 1;
+    scene_ctx_pop5->field_6072 = scene_ctx_pop5->field_6072 - 1;
     return;
 state_6:
     if (menu_state != 6) {
@@ -382,7 +381,7 @@ state_6:
         return;
     }
     scene_ctx_pop6 = g_battle_scene_context;
-    (*(s8 *)((s8 *)(scene_ctx_pop6) + (0x6072))) = (*(u8 *)((s8 *)(scene_ctx_pop6) + (0x6072))) - 1;
+    scene_ctx_pop6->field_6072 = scene_ctx_pop6->field_6072 - 1;
     return;
 state_7:
     if (menu_state != 7) {
@@ -390,31 +389,31 @@ state_7:
     }
     item_buttons = D_800E8100;
     if (item_buttons & 0x8000) {
-        if (func_001F21A4((u8)(*(s8 *)((s8 *)(scene_ctx) + (0x57DC)))) != 0) {
+        if (func_001F21A4((u8)scene_ctx->field_57DC) != 0) {
             scene_ctx_equip = g_battle_scene_context;
-            (*(s32 *)((s8 *)(scene_ctx_equip) + (0x57D8))) = 0;
-            (*(s16 *)((s8 *)(scene_ctx_equip) + (0x6076))) = (s16)((u8)(*(s8 *)((s8 *)(scene_ctx_equip) + (0x57DC))) | 0x8000);
+            *(s32 *)scene_ctx_equip->field_57D8 = 0;
+            *(s16 *)scene_ctx_equip->field_6076 = (s16)((u8)scene_ctx_equip->field_57DC | 0x8000);
             func_00208DC8(D_800EB1F0, 0);
             scene_ctx_use = g_battle_scene_context;
-            (*(u8 *)((s8 *)(scene_ctx_use) + (0x6072))) = 0U;
+            scene_ctx_use->field_6072 = 0U;
             scene_ctx_clear = g_battle_scene_context;
-            (*(u32 *)((s8 *)(scene_ctx_use) + (0x1B0))) = 0U;
-            (*(f32 *)((s8 *)(scene_ctx_use) + (0x1AC))) = 0.0f;
-            (*(s8 *)((s8 *)((scene_ctx_clear + (*(u8 *)((s8 *)(scene_ctx_clear) + (0x6072))))) + (0x606E))) = 0;
-            alloc_size = 0x6094;
+            scene_ctx_use->field_01B0 = 0;
+            scene_ctx_use->field_01AC = 0.0f;
+            scene_ctx_clear->field_606E[scene_ctx_clear->field_6072] = 0;
+            alloc_size = sizeof(BattleSceneContext);
             D_801CE8C4 = 1;
             goto block_122;
         }
         if (func_00055234(0x10B) == 0) {
             func_00054e24(0x46077, 0xB, 0x96, 0x28, 0xAA, 0x3C, 0x1E, 0x1E, 0x122, 0x46);
             item_panel = func_00055234(0x10B);
-            func_000238B0((char *)msg_buf, D_801E6694, item_get_name((u8)(*(s8 *)((s8 *)(g_battle_scene_context) + (0x57DC))) + 0x27));
+            func_000238B0((char *)msg_buf, D_801E6694, item_get_name((u8)g_battle_scene_context->field_57DC + 0x27));
             func_0002C950(item_panel->content->text, msg_buf);
             panel_content = item_panel->content;
             panel_content->rows[0] = panel_content->text;
             item_panel->content->field5F5 = 1;
-            push_ctx = g_battle_scene_context;
-            next_state_val = (*(u8 *)((s8 *)(push_ctx) + (0x6072)));
+            push_ctx = (u8 *)g_battle_scene_context;
+            next_state_val = ((BattleSceneContext *)push_ctx)->field_6072;
             sfx_channel = D_800EB1F0;
             sfx_request = 9;
             next_state_val += 1;
@@ -424,11 +423,11 @@ state_7:
         if (!(item_buttons & 0x4000)) {
             goto block_90;
         }
-        (*(s32 *)((s8 *)(scene_ctx) + (0x57D8))) = 0;
+        *(s32 *)scene_ctx->field_57D8 = 0;
         func_00208DC8(D_800EB1F0, 1);
         scene_ctx_cancel = g_battle_scene_context;
-        (*(s16 *)((s8 *)(scene_ctx_cancel) + (0x6076))) = 0;
-        (*(s8 *)((s8 *)(scene_ctx_cancel) + (0x6072))) = (*(u8 *)((s8 *)(scene_ctx_cancel) + (0x6072))) - 1;
+        *(s16 *)scene_ctx_cancel->field_6076 = 0;
+        scene_ctx_cancel->field_6072 = scene_ctx_cancel->field_6072 - 1;
         return;
 block_90:
         if (!(item_buttons & 0x1000)) {
@@ -440,27 +439,27 @@ block_90:
         panel_slot = 0xC;
         box_left = 0x96;
         box_top = 0x28;
-        dialog_id = D_801CE902[(u8)(*(s8 *)(g_battle_scene_context + 0x57DC)) * 6] | 0x3F000;
+        dialog_id = D_801CE902[(u8)g_battle_scene_context->field_57DC * 6] | 0x3F000;
         func_00054e24(dialog_id, panel_slot, box_left, box_top, 0xAA, 0x3C, 0x1E, 0x1E, 0x122, 0x46);
 block_after_93:
-        push_ctx = g_battle_scene_context;
+        push_ctx = (u8 *)g_battle_scene_context;
         sfx_channel = D_800EB1F0;
         sfx_request = 0;
-        next_state_val = (*(u8 *)((s8 *)(push_ctx) + (0x6072)));
+        next_state_val = ((BattleSceneContext *)push_ctx)->field_6072;
         next_state_val += 1;
 block_94_after_increment:
-        (*(s8 *)((s8 *)(push_ctx) + (0x6072))) = next_state_val;
+        ((BattleSceneContext *)push_ctx)->field_6072 = next_state_val;
         push_ctx += next_state_val & 0xFF;
         next_state_val = 5;
 block_95:
-        (*(s8 *)((s8 *)(push_ctx) + (0x606E))) = next_state_val;
+        *(u8 *)(push_ctx + 0x606E) = next_state_val;
         func_00208DC8(sfx_channel, sfx_request);
         return;
 block_96:
         if (!(D_800E8700 & 0xC00)) {
             return;
         }
-        cursor_slot = (u8)(*(s8 *)((s8 *)(g_battle_scene_context) + (0x57DC)));
+        cursor_slot = (u8)g_battle_scene_context->field_57DC;
         table_offset = cursor_slot * 6;
 loop_98:
         dpad_repeat = D_800E8700;
@@ -496,15 +495,15 @@ block_108:
         if (event_flag_test(*(s16 *)((u8 *)D_801CE904 + table_offset)) != 0) {
             goto block_110;
         }
-        if ((u8)(*(s8 *)(g_battle_scene_context + 0x57DC)) != cursor_slot) {
+        if ((u8)g_battle_scene_context->field_57DC != cursor_slot) {
             goto loop_98;
         }
 block_110:
-        if ((u8)(*(s8 *)((s8 *)(g_battle_scene_context) + (0x57DC))) == cursor_slot) {
+        if ((u8)g_battle_scene_context->field_57DC == cursor_slot) {
             return;
         }
         func_00208DC8(D_800EB1F0, 2);
-        (*(s8 *)((s8 *)(g_battle_scene_context) + (0x57DC))) = (s8)cursor_slot;
+        g_battle_scene_context->field_57DC = (s8)cursor_slot;
         return;
     }
     return;
@@ -530,12 +529,12 @@ state_11:
         goto state_11_tail;
     }
     scene_ctx_s11 = g_battle_scene_context;
-    (*(u8 *)((s8 *)(scene_ctx_s11) + (0x6072))) = (u8)((*(u8 *)((s8 *)(scene_ctx_s11) + (0x6072))) - 1);
+    scene_ctx_s11->field_6072 = (u8)(scene_ctx_s11->field_6072 - 1);
 block_120:
-    (*(u8 *)((s8 *)(g_battle_scene_context) + (0x6072))) = 0U;
+    g_battle_scene_context->field_6072 = 0U;
     scene_ctx_reset = g_battle_scene_context;
-    (*(s8 *)((s8 *)((scene_ctx_reset + (*(u8 *)((s8 *)(scene_ctx_reset) + (0x6072))))) + (0x606E))) = 0;
-    alloc_size = 0x6094;
+    scene_ctx_reset->field_606E[scene_ctx_reset->field_6072] = 0;
+    alloc_size = sizeof(BattleSceneContext);
     D_801CE8C4 = 1;
 block_122:
     snapshot_resume = func_80070F30(alloc_size);
@@ -544,21 +543,22 @@ block_122:
      * The test disappears; no meaning is assigned to this owner bit.
      */
     if ((u32)scene_ctx_copy & 1) {
-        (*(s32 *)((s8 *)(g_battle_command_stream) + (0x814))) = 0;
-        func_00023460(scene_ctx_copy, snapshot_resume, 0x6094);
-        saved_stream_byte_b = (*(u8 *)((s8 *)(g_battle_command_stream) + (0x82E)));
+        g_battle_command_stream->length = 0;
+        func_00023460(scene_ctx_copy, snapshot_resume, sizeof(*snapshot_resume));
+        saved_stream_byte_b = g_battle_command_stream->resolution_byte;
     } else {
-        (*(s32 *)((s8 *)(g_battle_command_stream) + (0x814))) = 0;
-        func_00023460(scene_ctx_copy, snapshot_resume, 0x6094);
-        saved_stream_byte_b = (*(u8 *)((s8 *)(g_battle_command_stream) + (0x82E)));
+        g_battle_command_stream->length = 0;
+        func_00023460(scene_ctx_copy, snapshot_resume, sizeof(*snapshot_resume));
+        saved_stream_byte_b = g_battle_command_stream->resolution_byte;
     }
     func_801EFAAC();
-    (*(u8 *)((s8 *)(g_battle_command_stream) + (0x82E))) = saved_stream_byte_b;
-    func_00023460(snapshot_resume + 0x1C4, g_battle_scene_context + 0x1C4, 0x1360);
-    func_00023460(snapshot_resume + 0x1524, g_battle_scene_context + 0x1524, 0x3C00);
-    func_00023460(snapshot_resume + 0x5124, g_battle_scene_context + 0x5124, 0x19C);
-    func_00023460(snapshot_resume + 0x52C0, g_battle_scene_context + 0x52C0, 0x400);
-    (*(s32 *)((s8 *)(g_battle_scene_context) + (0x56C0))) = (s32)(*(s32 *)((s8 *)(snapshot_resume) + (0x56C0)));
+    g_battle_command_stream->resolution_byte = saved_stream_byte_b;
+    func_00023460(snapshot_resume->roster, g_battle_scene_context->roster, sizeof(snapshot_resume->roster));
+    func_00023460(snapshot_resume->field_1524, g_battle_scene_context->field_1524, sizeof(snapshot_resume->field_1524));
+    func_00023460(&snapshot_resume->root_node, &g_battle_scene_context->root_node,
+                  sizeof(snapshot_resume->root_node) + sizeof(snapshot_resume->field_5134));
+    func_00023460(snapshot_resume->field_52C0, g_battle_scene_context->field_52C0, sizeof(snapshot_resume->field_52C0));
+    g_battle_scene_context->field_56C0 = snapshot_resume->field_56C0;
     func_800712C4(snapshot_resume);
 block_123:
     battle_roster_write_back_members();

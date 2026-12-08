@@ -1,15 +1,10 @@
 #include "game/army_records.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
 
 typedef BattleRosterRecord RosterRow;
 
-typedef struct RosterTable {
-    u8 unknown00[0x1C4];
-    RosterRow rows[20];
-} RosterTable;
-
-extern RosterTable *g_battle_scene_context;
 extern u16 D_8019532C[];
 extern u8 D_80195480[];
 extern u8 class_get_leadership(s32, s32);
@@ -55,9 +50,9 @@ void func_002ACA3C(s32 squad_source_index)
     for (member_slot = 0; member_slot < 5; member_slot++) {
         if (squad_source->members[member_slot] == 0) continue;
         for (free_actor_index = 0; free_actor_index < 20; free_actor_index++) {
-            if (g_battle_scene_context->rows[free_actor_index].primary_class_id.word == 0) break;
+            if (g_battle_scene_context->roster[free_actor_index].primary_class_id.word == 0) break;
         }
-        actor = &g_battle_scene_context->rows[free_actor_index];
+        actor = &g_battle_scene_context->roster[free_actor_index];
         if (battle_actor_has_flag_9(actor) &&
             class_get_leadership(actor->primary_class_id.bytes.low, actor->secondary_class_id.bytes.low) == 2) {
             special = 1;

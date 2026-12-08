@@ -1,16 +1,8 @@
 #include "game/stage_map_events.h"
 #include "common/types.h"
+#include "game/stage_site.h"
 
 extern s32 D_801F1070;
-typedef struct {
-    u16 flags;
-    u8 rate;
-    u8 field03;
-    u16 base;
-    u8 remaining[0x1E];
-} SiteRecord;
-
-extern SiteRecord g_stage_site_records[];
 extern const double D_801EE7F0;
 
 u8 func_00127C50(void)

@@ -194,10 +194,10 @@ void func_001B6538(void)
         unit_search_done:
             if (found) {
                 u8 formation = func_00129068((u8 *)&g_squad_records[member]);
-                DisplayUnit *state;
+                MapUnit *state;
                 g_squad_records[member].field_18 = formation;
                 state = g_map_unit_ptrs[member];
-                state->field_70 = formation;
+                state->unit_kind = formation;
                 if (state->flags & 0x40) {
                     LegionRecord *row = &g_legion_records[func_0012E968(state)];
                     row->move_type = func_001291B4((u8 *)row);

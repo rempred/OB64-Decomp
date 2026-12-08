@@ -1,13 +1,8 @@
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
 #include "game/class_comparison.h"
 
-typedef signed char s8;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef signed int s32;
-
-extern char *g_battle_scene_context;  /* deployed-unit service table; units at +0x1C4, stride 0xF8 */
 extern u8 *g_cutscene_scene_manager;    /* Director scene block; actor pointers at +0x18 */
 extern s8 D_8022AC80;     /* Director scene mode */
 extern s16 D_8022A994;    /* current scenario id */
@@ -56,7 +51,7 @@ s32 func_002ABB3C(s32 bit8_class_filter, s32 other_class_filter, s32 flagC)
     isNine = mode == -9;
     seen_leader = 0;
     for (actor_index = 0; actor_index < 20; actor_index++) {
-        actor = (BattleRosterRecord *)(g_battle_scene_context + 0x1C4 + actor_index * 0xF8);
+        actor = &g_battle_scene_context->roster[actor_index];
         if (actor->primary_class_id.word == 0) {
             continue;
         }

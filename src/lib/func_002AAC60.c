@@ -1,12 +1,8 @@
 #include "game/loader_scene.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
 
-typedef signed char s8;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef signed int s32;
-typedef unsigned int u32;
 typedef float f32;
 
 /* Local partial views: offsets come from this owner's accesses, not a complete
@@ -22,13 +18,8 @@ typedef struct BodyScene {
     u8 pad0088[0x1C20];
     u8 *states;
 } BodyScene;
-typedef struct BodyResident {
-    u8 pad000[0x1C4];
-    BattleRosterRecord units[20];
-} BodyResident;
 
 extern BodyScene *g_cutscene_scene_manager;
-extern BodyResident *g_battle_scene_context;
 extern s32 D_801CEAB0;
 extern s8 D_8022AC80;
 extern u8 D_8022A980;
@@ -113,7 +104,7 @@ void func_002AAC60(s32 commandWord)
         if (actor == 0) continue;
         if (actor->unitIndex == 0xFF) continue;
         state = 9;
-        unit = &g_battle_scene_context->units[actor->unitIndex];
+        unit = &g_battle_scene_context->roster[actor->unitIndex];
         isLeader = battle_actor_is_side_one(unit) != 0;
         if (func_0020C120(unit) == 1 && actor->sourceIndex == 1) {
             state = 0x3B;
@@ -138,7 +129,7 @@ void func_002AAC60(s32 commandWord)
     }
     for (u = 0; u < 20; u++) {
         func_0002CD70(&work[4], 0xFF, 0x10);
-        unit = &g_battle_scene_context->units[u];
+        unit = &g_battle_scene_context->roster[u];
         if (unit->primary_class_id.word == 0) continue;
         if ((D_8022AC80 == -3 || D_8022AC80 == -10) &&
             func_002AD574(unit) == 1) continue;

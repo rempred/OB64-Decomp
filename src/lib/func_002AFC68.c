@@ -1,3 +1,4 @@
+#include "game/battle_scene.h"
 #include "game/loader_scene.h"
 #include "game/resource_dispatcher.h"
 #include "game/dispatch_view.h"
@@ -5,7 +6,7 @@
 typedef struct { s32 matrix[16]; float x, y, rx, ry, z, scale; } LayerTransform;
 typedef struct { s32 fields[4]; s16 kind, index; } DrawEntry;
 typedef struct DrawObject { void (*draw)(struct DrawObject *object); } DrawObject;
-extern u8 *g_cutscene_scene_manager, *g_battle_scene_context;
+extern u8 *g_cutscene_scene_manager;
 extern DispatchView D_8022A778;
 extern float D_801D06FC;
 extern u8 D_8022AA90[], D_8022AAE0[];
@@ -39,7 +40,7 @@ void func_002AFC68(u8 layer, s32 count)
     for (index = 0; index < count; index++) {
         DrawEntry *entry = &ENTRY(index);
         if (entry->kind == 0) {
-            DrawObject *object = ((DrawObject **)(g_battle_scene_context + 0x52C0))[entry->index];
+            DrawObject *object = ((DrawObject **)g_battle_scene_context->field_52C0)[entry->index];
             if (g_cutscene_scene_manager[0x1CB0] == layer) {
                 if (previous != 0) {
                     LayerTransform *record = *(LayerTransform **)(g_cutscene_scene_manager + 0x1CA0);

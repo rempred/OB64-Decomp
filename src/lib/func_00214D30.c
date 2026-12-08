@@ -1,11 +1,10 @@
 #include "game/army_records.h"
 #include "game/battle_clash.h"
+#include "game/battle_scene.h"
 #include "game/character_record.h"
-#include "game/battle_roster_record.h"
 #include "game/battle_record_flag.h"
 
 extern float D_801976E0, D_801976EC;
-extern u8 *g_battle_scene_context, *g_battle_command_stream;
 void *battle_roster_lookup_actor(unsigned index);
 int func_0020DA30(int position, float angle);
 int func_0020C180(int class_id);
@@ -46,13 +45,13 @@ void func_00214D30(void)
         if (group >= 30)
             break;
         character = &g_player_character_records[member[2]].record;
-        position = func_0020DA30((g_battle_command_stream + slot)[0x836], D_801976E0);
+        position = func_0020DA30(((u8 *)g_battle_command_stream + slot)[0x836], D_801976E0);
         if (!character->hp && func_0020C180(character->secondary_class_id)) {
             u8 *current_member;
             index = 0;
             current_member = member;
             for (; index < 20; index++) {
-                BattleRosterRecord *actor = (BattleRosterRecord *)(g_battle_scene_context + 0x1C4) + index;
+                BattleRosterRecord *actor = &g_battle_scene_context->roster[index];
                 int column = 2 - (u8)((u8)position % 3);
                 if (already_present(current_member[2], 0) || actor->primary_class_id.word)
                     continue;
@@ -76,13 +75,13 @@ void func_00214D30(void)
             continue;
         if (group >= 30)
             character = &g_scenario_character_records[member[2]];
-        position = func_0020DA30((g_battle_command_stream + slot)[0x84F], D_801976EC);
+        position = func_0020DA30(((u8 *)g_battle_command_stream + slot)[0x84F], D_801976EC);
         if (!character->hp && func_0020C180(character->secondary_class_id)) {
             u8 *current_member;
             index = 0;
             current_member = member;
             for (; index < 20; index++) {
-                BattleRosterRecord *actor = (BattleRosterRecord *)(g_battle_scene_context + 0x1C4) + index;
+                BattleRosterRecord *actor = &g_battle_scene_context->roster[index];
                 int column = (u8)((u8)position % 3);
                 if (already_present(current_member[2], 1) || actor->primary_class_id.word)
                     continue;

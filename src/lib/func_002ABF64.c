@@ -1,4 +1,17 @@
-#include "game/actor_queries.h"
+#include "game/battle_record_flag.h"
+#include "game/battle_scene.h"
+
+typedef struct QueryActor {
+    u8 pad000[0x147];
+    u8 battle_roster_index;
+} QueryActor;
+
+typedef struct QueryScene {
+    u8 pad00[0x18];
+    QueryActor *actors[28];
+} QueryScene;
+
+extern QueryScene *g_cutscene_scene_manager;
 
 /* Read the battle-side code for the roster entry referenced by this scene body. */
 s32 func_002ABF64(s32 body_slot)

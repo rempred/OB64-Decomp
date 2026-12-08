@@ -1,28 +1,6 @@
 #include "game/battle_resolution_record.h"
+#include "game/battle_scene.h"
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-
-typedef struct ResolutionContext {
-    int field00;
-    int field04;
-    int field08;
-    int unknown0C;
-    u8 unknown10[0x800];
-    int field810;
-    int field814;
-    u8 field818;
-    u8 field819;
-    u8 unknown81A[8];
-    u8 field822;
-    u8 field823;
-    u8 unknown824[4];
-    u32 field828;
-} ResolutionContext;
-
-extern ResolutionContext *g_battle_command_stream;
-extern u8 *g_battle_scene_context;
 extern u8 D_801939CC;
 extern void func_0021088C(void);
 extern void func_00210930(void);
@@ -59,10 +37,10 @@ void func_00232D7C(void)
     } work;
     BattleResolutionRecord selected;
     BattleRosterRecord *actor;
-    ResolutionContext *initialContext;
-    ResolutionContext *finalContext;
-    ResolutionContext *clearContext;
-    u8 *global;
+    BattleCommandStream *initialContext;
+    BattleCommandStream *finalContext;
+    BattleCommandStream *clearContext;
+    BattleSceneContext *global;
     u8 *descriptor;
     int i;
     int maximum;
@@ -77,37 +55,37 @@ void func_00232D7C(void)
     int savedValue;
 
     func_0021088C();
-    g_battle_command_stream->field823 = 0;
-    g_battle_command_stream->field822 = 0;
+    g_battle_command_stream->group = 0;
+    g_battle_command_stream->field_822 = 0;
     initialContext = g_battle_command_stream;
-    initialContext->field818 = 0;
-    initialContext->field819 = 0;
+    initialContext->wait = 0;
+    initialContext->wait_limit = 0;
     global = g_battle_scene_context;
-    initialContext->field814 = 0;
-    initialContext->field828 = 0;
-    initialContext->field00 = 0;
-    global[0x6088] = 0;
+    initialContext->length = 0;
+    *(u32 *)&initialContext->field_825[3] = 0;
+    initialContext->word_00 = 0;
+    global->field_6088 = 0;
     clearContext = g_battle_command_stream;
-    *(u16 *)(global + 0x606A) = 0;
-    func_00023780(clearContext->unknown10, 0x800);
+    global->result_flags = 0;
+    func_00023780(clearContext->commands, sizeof(clearContext->commands));
     for (i = 0; i < 20; ++i) {
         actor = battle_roster_lookup_actor(i);
         if (actor != 0)
             actor->scheduled_time = 0;
     }
 
-    descriptorIndex = *(u16 *)(g_battle_scene_context + 0x6076);
+    descriptorIndex = *(u16 *)g_battle_scene_context->field_6076;
     work.outTime = 0;
     if (descriptorIndex != 0) {
         descriptor = (u8 *)func_001F21A4(descriptorIndex & 0xFF);
         /* The original has no local bit-index guard; its byte domain is upstream. */
         D_801939CC &= ~(1u << descriptor[0]);
         func_00232458(descriptor, &work.outTime);
-        *(u16 *)(g_battle_scene_context + 0x6076) = 0;
+        *(u16 *)g_battle_scene_context->field_6076 = 0;
     }
 
     for (;;) {
-        if (g_battle_scene_context[0x6087] != 0 || func_0020F8DC() != 0)
+        if (g_battle_scene_context->forced_result_mode != 0 || func_0020F8DC() != 0)
             break;
         func_00231CC0(work.records);
         func_00232280(work.records);
@@ -118,7 +96,7 @@ void func_00232D7C(void)
                 empty = work.records[0].actors[0] == 0;
                 goto record_ready;
             }
-            g_battle_command_stream->field00++;
+            g_battle_command_stream->word_00++;
             {
                 int firstQuantity;
                 int secondQuantity;
@@ -199,21 +177,21 @@ record_ready:
             maximum = actor->scheduled_time;
         finalTime = maximum;
     }
-    globalTime = g_battle_command_stream->field828;
+    globalTime = *(u32 *)&g_battle_command_stream->field_825[3];
     if (globalTime >= finalTime)
         finalTime = globalTime;
     savedValue = finalTime;
-    g_battle_scene_context[0x6086] = 0;
+    g_battle_scene_context->field_6086 = 0;
     if ((func_0020BF7C() != 0 || func_0020BF8C() != 0) &&
-        (func_0020F80C() != 0 || g_battle_scene_context[0x6087] != 0))
-        g_battle_scene_context[0x6086] = 1;
+        (func_0020F80C() != 0 || g_battle_scene_context->forced_result_mode != 0))
+        g_battle_scene_context->field_6086 = 1;
     func_0021D1CC(0x41, (u32)savedValue + 20);
     func_00210930();
     finalContext = g_battle_command_stream;
-    finalContext->field823 = 0;
-    finalContext->field810 = 0;
-    finalContext->field04 = 0;
-    finalContext->field08 = 0;
-    g_battle_command_stream->field822 = 0;
-    g_battle_command_stream->field00 = 0;
+    finalContext->group = 0;
+    finalContext->cursor = 0;
+    finalContext->elapsed = 0;
+    finalContext->time = 0;
+    g_battle_command_stream->field_822 = 0;
+    g_battle_command_stream->word_00 = 0;
 }

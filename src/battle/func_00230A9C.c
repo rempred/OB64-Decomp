@@ -1,5 +1,5 @@
 #include "game/battle_panel_record.h"
-#include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
 
 #include "game/battle_resolution_record.h"
 
@@ -34,14 +34,6 @@ typedef struct A9CObject {
     int scheduled_time;
 } A9CObject;
 
-typedef struct A9CContext {
-    int field00;
-    u8 unknown04[0x814];
-    u8 field818;
-    u8 unknown819[0xF];
-    int field828;
-} A9CContext;
-
 typedef struct A9CStateBlock { int words[4]; } A9CStateBlock;
 
 /* Preserve the observed output/state adjacency, including evaluator writes
@@ -60,7 +52,6 @@ typedef union A9CWork {
     } fields;
 } A9CWork;
 
-extern A9CContext *g_battle_command_stream;
 /* The ten accessed words span both existing original data owners. */
 extern const float D_801F68D0[];
 extern void func_00023780(void *, u32);
@@ -161,7 +152,7 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
             continue;
         if (battle_actor_has_flag_2(input->actors[i]) != 0)
             continue;
-        if (((A9CObject *)input->actors[i])->actions_used != g_battle_command_stream->field00)
+        if (((A9CObject *)input->actors[i])->actions_used != (int)g_battle_command_stream->word_00)
             continue;
         if (((A9CObject *)input->actors[i])->actions_used >= ((A9CObject *)input->actors[i])->action_limit)
             continue;
@@ -238,7 +229,7 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
         if (scheduled[i] < deficitObjectTime && base < deficitObjectTime - scheduled[i])
             base = deficitObjectTime - scheduled[i];
     }
-    g_battle_command_stream->field818++;
+    g_battle_command_stream->wait++;
     if (selectedCount != 0) {
         i = 0;
         do {
@@ -248,10 +239,10 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
             if (publicationTime < scheduled[i])
                 publicationTime = scheduled[i];
             object->scheduled_time = publicationTime;
-            if ((u32)g_battle_command_stream->field828 < (u32)publicationTime)
+            if ((u32)*(int *)&g_battle_command_stream->field_825[3] < (u32)publicationTime)
                 publication = publicationTime;
             else
-                publication = g_battle_command_stream->field828;
+                publication = *(int *)&g_battle_command_stream->field_825[3];
             object->scheduled_time = publication;
             func_0021D200(0x1C, publication, object);
             object->actions_used++;

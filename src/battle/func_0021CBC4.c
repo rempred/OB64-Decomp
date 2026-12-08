@@ -1,10 +1,9 @@
 #include "common/syncprintf.h"
-#include "common/types.h"
+#include "game/battle_scene.h"
 
 extern s32 battle_roster_find_actor_index(void *);
 extern void func_001CD01C(void *, void *, s32);
 extern u32 func_801D96A0(u32);
-extern u8 *volatile g_battle_command_stream;
 extern u8 D_801E6AE0[];
 extern u8 D_801E6B08[];
 
@@ -42,13 +41,13 @@ void func_0021CBC4(
     u32 cmd_size;
     u8 *stream_entries;
     u8 *insert_pos;
-    u8 *stream_ctx;
+    BattleCommandStream *stream_ctx;
     u8 *next_entry_ptr;
     u8 *pad_write_ptr;
     u8 *entry_ptr;
 
     delay_rem = arg1;
-    stream_entries = g_battle_command_stream + 0x10;
+    stream_entries = g_battle_command_stream->commands;
     if (arg0 == 0x16) {
         goto type_16_size;
     }
@@ -83,24 +82,24 @@ regular_size:
 
 size_done:
     write_offset = 0;
-    if (*(u32 *)(g_battle_command_stream + 0x814) != 0) {
+    if ((u32)g_battle_command_stream->length == 0) {
+        goto set_to_end;
+    }
 loop_13:
-        entry_ptr = (u8 *)((s32)write_offset - -(u32)stream_entries);
-        existing_delay = *(u8 *)(entry_ptr + 2);
-        if (delay_rem < (s32)existing_delay) {
-            goto check_cursor;
-        }
-        delay_rem -= existing_delay;
-        write_offset = func_801D96A0(write_offset);
-        if (write_offset < *(u32 *)(g_battle_command_stream + 0x814)) {
-            goto loop_13;
-        }
+    entry_ptr = (u8 *)((s32)write_offset - -(u32)stream_entries);
+    existing_delay = *(u8 *)(entry_ptr + 2);
+    if (delay_rem < (s32)existing_delay) {
+        goto check_cursor;
+    }
+    delay_rem -= existing_delay;
+    write_offset = func_801D96A0(write_offset);
+    if (write_offset < (u32)g_battle_command_stream->length) {
+        goto loop_13;
+    }
 check_cursor:
-        if (write_offset >= *(u32 *)(g_battle_command_stream + 0x814)) {
-            write_offset = *(volatile u32 *)(g_battle_command_stream + 0x814);
-        }
-    } else {
-        write_offset = *(volatile u32 *)(g_battle_command_stream + 0x814);
+    if (write_offset >= (u32)g_battle_command_stream->length) {
+set_to_end:
+        write_offset = g_battle_command_stream->length;
     }
     fits_single_delay = delay_rem < 0xFF;
     if (fits_single_delay == 0) {
@@ -110,9 +109,9 @@ check_cursor:
     func_001CD01C(
         insert_pos + cmd_size,
         insert_pos,
-        *(u32 *)(g_battle_command_stream + 0x814) - write_offset);
+        (u32)g_battle_command_stream->length - write_offset);
     stream_ctx = g_battle_command_stream;
-    *(u32 *)(stream_ctx + 0x814) += cmd_size;
+    stream_ctx->length += cmd_size;
     if (fits_single_delay == 0) {
         pad_kind = 0x1E;
         pad_marker = 0xFF;
@@ -122,14 +121,14 @@ check_cursor:
             pad_write_ptr += 1;
             write_offset += 3;
             delay_rem -= 0xFF;
-            *(u8 *)pad_write_ptr = *(u8 *)(g_battle_command_stream + 0x818);
+            *(u8 *)pad_write_ptr = g_battle_command_stream->wait;
             pad_write_ptr += 1;
             *(u8 *)pad_write_ptr = pad_marker;
             pad_write_ptr += 1;
         } while (delay_rem >= 0xFF);
     }
     stream_entries[write_offset++] = arg0;
-    stream_entries[write_offset++] = *(u8 *)(g_battle_command_stream + 0x818);
+    stream_entries[write_offset++] = g_battle_command_stream->wait;
     stream_entries[write_offset++] = delay_rem;
     switch (arg0) {
     case 0x16:
@@ -297,7 +296,7 @@ loop_53:
     }
 
 block_54:
-    if (write_offset < *(u32 *)(g_battle_command_stream + 0x814)) {
+    if (write_offset < (u32)g_battle_command_stream->length) {
         entry_ptr = (u8 *)(write_offset + (u32)stream_entries);
         if (*(volatile u8 *)(entry_ptr + 2) < delay_rem) {
             func_00093540((const char *)D_801E6B08);

@@ -1,8 +1,8 @@
 #include "common/types.h"
+#include "game/battle_scene.h"
 #include "game/battle_scene_steps.h"
 #include "game/battle_effect_updates.h"
 #include "game/battle_record_flag.h"
-#include "game/battle_roster_record.h"
 #include "game/battle_recruitment.h"
 
 void inventory_recount_equipped(void);
@@ -33,7 +33,6 @@ s32 func_002224F4(void);
 void func_0025FCB4(void);
 void memset_00023780(void *buffer, s32 bytes);
 
-extern u8 *volatile g_battle_scene_context;
 extern u16 D_800E8100;
 extern u8 D_800EB1F0[];
 extern u8 D_80193670;
@@ -61,20 +60,20 @@ u16 func_0021B894(s32 arg0)
     u8 last_secondary_class_id;
     u8 side0_flag_val;
     u8 side1_flag_val;
-    void *scene_ctx_active;
-    void *scene_ctx_step0;
+    BattleSceneContext *scene_ctx_active;
+    BattleSceneContext *scene_ctx_step0;
     void *prior_squad_source;
     BattleRosterRecord *side0_leader;
     BattleRosterRecord *side1_leader;
     void *actor;
-    void *scene_ctx_step1;
-    void *scene_ctx;
-    void *state_slot;
+    BattleSceneContext *scene_ctx_step1;
+    BattleSceneContext *scene_ctx;
+    u8 *state_slot;
     u8 *scenario_roster_bytes;
     volatile u8 *flag_ptr;
 
     scene_ctx = g_battle_scene_context;
-    step_state = (*(u8 *)((s8 *)(scene_ctx) + (0x6044)));
+    step_state = scene_ctx->result_phase;
     result_code = 0;
     if ((s32)step_state >= 9) {
         goto block_5;
@@ -119,10 +118,10 @@ block_11:
         goto block_17;
     }
     scene_ctx_step0 = g_battle_scene_context;
-    if ((*(u8 *)((s8 *)(scene_ctx_step0) + (0x6044))) != 1) {
+    if (scene_ctx_step0->result_phase != 1) {
         goto block_17;
     }
-    if ((*(u8 *)((s8 *)((scene_ctx_step0 + (*(u8 *)((s8 *)(scene_ctx_step0) + (0x6072))))) + (0x606E))) != 0) {
+    if (((BattleSceneContext *)((u8 *)scene_ctx_step0 + scene_ctx_step0->field_6072))->field_606E[0] != 0) {
         goto block_17;
     }
     g_battle_clash_descriptor = (u8)(g_battle_clash_descriptor ^ 0x20);
@@ -154,14 +153,14 @@ block_18:
         goto block_42;
     }
     scene_ctx_step1 = g_battle_scene_context;
-    if ((*(u8 *)((s8 *)(scene_ctx_step1) + (0x6044))) != step_state) {
+    if (scene_ctx_step1->result_phase != step_state) {
         goto block_42;
     }
-    state_slot = scene_ctx_step1 + (*(u8 *)((s8 *)(scene_ctx_step1) + (0x6072)));
+    state_slot = (u8 *)scene_ctx_step1 + scene_ctx_step1->field_6072;
     goto block_40;
 block_23:
     func_00208D80();
-    dispatch_step = (*(u8 *)((s8 *)g_battle_scene_context + (0x6044)));
+    dispatch_step = g_battle_scene_context->result_phase;
     if ((u32)(dispatch_step - 2) >= 0xBU) {
         goto block_34;
     }
@@ -196,7 +195,7 @@ case 12:
 block_34:
     func_002071F4();
     func_001F0B40();
-    if ((*(s32 *)((s8 *)g_battle_scene_context + (0x604C))) & 1) {
+    if (g_battle_scene_context->flags_604C & 1) {
         goto block_43;
     }
     if (!(D_800E8100 & 0x1000)) {
@@ -209,12 +208,12 @@ block_34:
         goto block_42;
     }
     scene_ctx_active = g_battle_scene_context;
-    if ((*(u8 *)((s8 *)(scene_ctx_active) + (0x6044))) != 1) {
+    if (scene_ctx_active->result_phase != 1) {
         goto block_42;
     }
-    state_slot = scene_ctx_active + (*(u8 *)((s8 *)(scene_ctx_active) + (0x6072)));
+    state_slot = (u8 *)scene_ctx_active + scene_ctx_active->field_6072;
 block_40:
-    if ((*(u8 *)((s8 *)(state_slot) + (0x606E))) != 0) {
+    if (((BattleSceneContext *)state_slot)->field_606E[0] != 0) {
         goto block_42;
     }
     g_battle_clash_descriptor = (u8)(g_battle_clash_descriptor ^ 0x20);
@@ -232,7 +231,7 @@ block_43:
     func_00208EB0();
     goto block_92;
 block_44:
-    outcome_bits = (*(u16 *)((s8 *)(scene_ctx) + (0x606A)));
+    outcome_bits = scene_ctx->result_flags;
     *(s8 *)0x801CEAAB = 0;
     *(s8 *)0x801CEAAA = 0;
     *(s8 *)0x801CEAA9 = 0;
@@ -264,13 +263,13 @@ loop_48:
         result_code = 5;
     }
 block_52:
-    if ((*(u16 *)((s8 *)g_battle_scene_context + (0x6068))) != 0) {
+    if (g_battle_scene_context->result_code != 0) {
         goto block_54;
     }
     flag_ptr = &D_80193672;
     *flag_ptr = (u8)(*flag_ptr | 1);
 block_54:
-    if ((*(u16 *)((s8 *)g_battle_scene_context + (0x6068))) != 1) {
+    if (g_battle_scene_context->result_code != 1) {
         goto block_56;
     }
     flag_ptr = &D_80193673;
@@ -285,7 +284,7 @@ block_56:
     if ((side0_leader->hp) != 0) {
         goto block_60;
     }
-    if ((*(u8 *)((s8 *)g_battle_scene_context + (0x6089))) & 4) {
+    if (g_battle_scene_context->field_6089 & 4) {
         goto block_60;
     }
     D_80193672 = (u8)(D_80193672 | 2);
@@ -297,7 +296,7 @@ block_60:
     if (battle_actor_has_flag_1(side0_leader) == 0) {
         goto block_64;
     }
-    if ((*(u8 *)((s8 *)g_battle_scene_context + (0x6089))) & 4) {
+    if (g_battle_scene_context->field_6089 & 4) {
         goto block_64;
     }
     flag_ptr = &D_80193672;
@@ -310,7 +309,7 @@ block_64:
     if (battle_actor_has_flag_1(side0_leader) != 0) {
         goto block_69;
     }
-    if (!((*(u8 *)((s8 *)g_battle_scene_context + (0x6089))) & 4)) {
+    if (!(g_battle_scene_context->field_6089 & 4)) {
         goto block_69;
     }
     flag_ptr = &D_80193672;
@@ -325,7 +324,7 @@ block_69:
     if ((side1_leader->hp) != 0) {
         goto block_73;
     }
-    if ((*(u8 *)((s8 *)g_battle_scene_context + (0x608A))) & 4) {
+    if (g_battle_scene_context->field_608A & 4) {
         goto block_73;
     }
     flag_ptr = &D_80193673;
@@ -338,7 +337,7 @@ block_73:
     if (battle_actor_has_flag_1(side1_leader) == 0) {
         goto block_77;
     }
-    if ((*(u8 *)((s8 *)g_battle_scene_context + (0x608A))) & 4) {
+    if (g_battle_scene_context->field_608A & 4) {
         goto block_77;
     }
     flag_ptr = &D_80193673;
@@ -351,7 +350,7 @@ block_77:
     if (battle_actor_has_flag_1(side1_leader) != 0) {
         goto block_82;
     }
-    if (!((*(u8 *)((s8 *)g_battle_scene_context + (0x608A))) & 4)) {
+    if (!(g_battle_scene_context->field_608A & 4)) {
         goto block_82;
     }
     flag_ptr = &D_80193673;
@@ -388,7 +387,7 @@ block_90:
     func_0020BD5C(0x64);
     goto block_92;
 block_91:
-    return (*(u16 *)((s8 *)(scene_ctx) + (0x606C)));
+    return *(u16 *)scene_ctx->field_606C;
 block_92:
     if (result_code == 0) {
         goto block_100;
@@ -417,7 +416,7 @@ block_92:
     D_80193671 = 0;
     g_battle_side1_source = last_secondary_class_id;
 block_99:
-    (*(u16 *)((s8 *)g_battle_scene_context + (0x606C))) = result_code;
+    *(u16 *)g_battle_scene_context->field_606C = result_code;
 block_100:
     return result_code;
 }

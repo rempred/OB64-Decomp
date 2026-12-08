@@ -1,13 +1,6 @@
 #include "game/battle_roster_record.h"
 #include "game/battle_record_flag.h"
-#include "common/types.h"
-#include "game/battle_roster_types.h"
-
-typedef struct {
-    u8 prefix[0x1C4];
-    BattleRosterRecord roster[20];
-} ReplacementRoster;
-extern ReplacementRoster *g_battle_scene_context;
+#include "game/battle_scene.h"
 
 extern int battle_actor_has_flag_10(void *);
 extern u16 func_0020C448(void *);

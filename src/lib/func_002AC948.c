@@ -1,7 +1,6 @@
-typedef unsigned char u8;
-typedef signed int s32;
+#include "game/battle_scene.h"
+
 extern u8 *g_cutscene_scene_manager;
-extern u8 *g_battle_scene_context;
 void func_002AC948(s32 slot_word, s32 cell) {
     u8 slot = slot_word;
     s32 i;
@@ -9,12 +8,12 @@ void func_002AC948(s32 slot_word, s32 cell) {
     u8 *d;
     u8 *a;
     u8 *b;
-    u8 *u;
+    BattleRosterRecord *u;
     s32 row;
     row = cell / 3;
     for (i = 0; i < 20; i++) {
-        u = g_battle_scene_context + 0x1C4 + i * 0xF8;
-        if ((*(s32 *)((u8 *)(u) + (0x48))) != 0 && (*(s32 *)((u8 *)(u) + (0x58))) == row && (*(s32 *)((u8 *)(u) + (0x54))) == cell - (*(s32 *)((u8 *)(u) + (0x58))) * 3) {
+        u = &g_battle_scene_context->roster[i];
+        if (u->primary_class_id.word != 0 && u->formation_row == row && u->formation_column == cell - u->formation_row * 3) {
             break;
         }
     }

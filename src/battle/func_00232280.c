@@ -1,16 +1,7 @@
 #include "game/battle_record_flag.h"
-
 #include "game/battle_resolution_record.h"
+#include "game/battle_scene.h"
 
-typedef unsigned char u8;
-typedef unsigned int u32;
-
-typedef struct ResolutionGlobal {
-    u8 unknown00[0x6074];
-    u8 field6074;
-} ResolutionGlobal;
-
-extern ResolutionGlobal *g_battle_scene_context;
 extern int func_0020BF6C(void);
 extern void *battle_roster_lookup_actor(unsigned int index);
 
@@ -24,7 +15,7 @@ void func_00232280(BattleResolutionRecord *records)
 
     if (!func_0020BF6C())
         return;
-    if (!g_battle_scene_context->field6074)
+    if (!g_battle_scene_context->field_6074)
         return;
 
     for (i = 0; i < 20; ++i) {
@@ -44,7 +35,7 @@ void func_00232280(BattleResolutionRecord *records)
                     records[i - 1] = temporary;
                     --i;
                 }
-                g_battle_scene_context->field6074 = 0;
+                g_battle_scene_context->field_6074 = 0;
                 return;
             }
         }

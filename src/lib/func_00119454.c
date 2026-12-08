@@ -7,6 +7,7 @@
 #include "common/types.h"
 #include "game/army_records.h"
 #include "game/battle_clash.h"
+#include "game/stage_site.h"
 typedef float f32;
 typedef struct RuntimeUnit Q7Unit;
 #define FIELD(p, type, offset) (*(type *)((u32)(p) + (offset)))
@@ -19,7 +20,7 @@ extern u8 D_801971F2[][25], D_80197208[][25];
 extern u8 D_801969BA[][11], D_801969C1[][11], D_801969C2[][11];
 extern u16 D_80195578[][26], D_80193BD8[][28], D_80193BD6[][28], D_8019532C[];
 extern s8 D_801F1039[];
-extern u16 D_801F1042[], g_stage_site_records[][18];
+extern u16 D_801F1042[];
 extern u8 D_801F1052[];
 extern SoundChannel D_800EB1F0;
 extern void func_80186190(s32, s32);
@@ -471,8 +472,8 @@ after_primary_adjustment:
         if (selector) {
             u16 flags;
             D_801F365D &= 0xFD;
-            flags = g_stage_site_records[selector][0];
-            g_stage_site_records[selector][0] = (flags & 0xFFFB) | 2;
+            flags = g_stage_site_records[selector].flags;
+            g_stage_site_records[selector].flags = (flags & 0xFFFB) | 2;
             func_0012FBB8(first_index, selector);
         }
     } else if (!separate_mode && !(FIELD(second_unit, u32, 0) & 0x10) &&

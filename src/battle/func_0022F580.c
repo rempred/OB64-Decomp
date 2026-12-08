@@ -2,7 +2,7 @@
 #include "game/battle_clash.h"
 #include "game/loader_scene.h"
 #include "common/bcopy.h"
-#include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
 #include "game/battle_dispatch_descriptor.h"
 #include "game/battle_predicates.h"
 #include "game/battle_resolution_record.h"
@@ -44,16 +44,6 @@ typedef struct ResolutionObject {
     int scheduled_time;
     u8 unknown98[0x60];
 } ResolutionObject;
-
-typedef struct ResolutionContext {
-    int field00;
-    u8 unknown04[0x814];
-    u8 field818;
-    u8 unknown819[0xA];
-    u8 field823;
-    u8 unknown824[4];
-    int field828;
-} ResolutionContext;
 
 typedef struct ResolutionPointers { ResolutionObject *values[3]; } ResolutionPointers;
 typedef struct StateBlock { int words[4]; } StateBlock;
@@ -102,7 +92,6 @@ typedef struct ResolutionScratch {
     ResolutionTail tail;
 } ResolutionScratch;
 
-extern ResolutionContext *g_battle_command_stream;
 extern InputRecord g_battle_action_table[];
 extern const ResolutionPointers D_801F6C74;
 extern void func_00023780(void *, u32);
@@ -225,7 +214,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         if (battle_actor_is_absent_or_has_flag_0(first_actor) != 0 || battle_actor_has_flag_1(first_actor) != 0 ||
             battle_actor_has_flag_3(first_actor) != 0 || battle_actor_has_flag_2(first_actor) != 0)
             continue;
-        if (first_actor->actions_used != g_battle_command_stream->field00 || first_actor->actions_used >= first_actor->action_limit)
+        if (first_actor->actions_used != (int)g_battle_command_stream->word_00 || first_actor->actions_used >= first_actor->action_limit)
             continue;
         func_0022EF50(first_actor);
         ++survivors;
@@ -327,7 +316,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
     battle_expand_target_pattern(&local.descriptor, local.tail.fields.mode, producer);
     if (local.descriptor.count == 0) {
         for (i = 0; i < selectedCount; ++i) {
-            g_battle_command_stream->field818++;
+            g_battle_command_stream->wait++;
             first_actor = local.selectedList.values[i];
             {
                 int incomingTime;
@@ -337,7 +326,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                 if (zeroWork < incomingTime)
                     zeroWork = incomingTime;
                 first_actor->scheduled_time = zeroWork;
-                contextZero = g_battle_command_stream->field828;
+                contextZero = *(int *)&g_battle_command_stream->field_825[3];
                 {
                     int publication = contextZero;
                     if ((u32)contextZero < (u32)zeroWork)
@@ -384,7 +373,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         if (time < resolved_actor->scheduled_time)
             time = resolved_actor->scheduled_time;
     }
-    g_battle_command_stream->field818++;
+    g_battle_command_stream->wait++;
     for (i = 0; i < selectedCount; ++i) {
         action = (u8)class_get_row_attack_id(((u8 *)&local.selectedList.values[i]->primary_class_id)[3],
                               ((u8 *)&local.selectedList.values[i]->secondary_class_id)[3],
@@ -396,7 +385,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         if (objectTime < time)
             objectTime = time;
         first_actor->scheduled_time = objectTime;
-        contextSelected = g_battle_command_stream->field828;
+        contextSelected = *(int *)&g_battle_command_stream->field_825[3];
         {
             int publication = contextSelected;
             if ((u32)contextSelected < (u32)objectTime)
@@ -414,7 +403,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
             func_0021D2C0(0xB, time, local.selectedList.values[i], 0, action, rawResult, 0);
         func_0021D230(0x3E, time, local.selectedList.values[i], local.raw[i]);
     }
-    g_battle_command_stream->field823++;
+    g_battle_command_stream->group++;
     ++time;
     if (local.descriptor.header[8] != 8 && local.descriptor.header[8] != 9 &&
         local.descriptor.header[8] != 10) {
@@ -542,7 +531,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                 }
                 if (special != 0 && battle_actor_is_absent_or_has_flag_0(object) == 0 && battle_actor_has_flag_1(object) == 0) {
                     func_0021D334(0x1F, time + local.tail.words[0], object, 13,
-                        value >> 8, value & 0xFF, narrowed, g_battle_command_stream->field823, (u8)special);
+                        value >> 8, value & 0xFF, narrowed, g_battle_command_stream->group, (u8)special);
                     battle_roster_change_actor_secondary_class(object, special);
                 } else {
                     if (secondary != 0)
@@ -550,7 +539,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                     else
                         local.tail.fields.modifier = 0;
                     func_0021D334(0x1F, time + local.tail.words[0], object, 0,
-                        value >> 8, value & 0xFF, narrowed, g_battle_command_stream->field823,
+                        value >> 8, value & 0xFF, narrowed, g_battle_command_stream->group,
                         local.tail.fields.modifier);
                     object->scheduled_time = time + local.tail.words[0];
                 }
@@ -561,7 +550,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                 if (value >= 10000)
                     value = 9999;
                 func_0021D334(0x1F, time + local.tail.words[0], object, 1,
-                    value >> 8, value & 0xFF, narrowed, g_battle_command_stream->field823, 0);
+                    value >> 8, value & 0xFF, narrowed, g_battle_command_stream->group, 0);
                 func_0022A7B8(object, 0, time + local.tail.words[0], value, narrowed, 0);
                 object->scheduled_time = time + local.tail.words[0];
             }
@@ -582,7 +571,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
             else
                 local.tail.fields.modifier = 0;
             func_0021D334(0x1F, time + local.tail.words[0], object, 2,
-                value >> 8, value & 0xFF, narrowed, g_battle_command_stream->field823, local.tail.fields.modifier);
+                value >> 8, value & 0xFF, narrowed, g_battle_command_stream->group, local.tail.fields.modifier);
             object->scheduled_time = time + local.tail.words[0];
         } else if (local.descriptor.header[1] == 8) {
             if (primary != 0) {
@@ -592,10 +581,10 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                 else
                     local.tail.fields.modifier = 0;
                 func_0021D334(0x1F, time + local.tail.words[0], object, 3,
-                    0, 0, narrowed, g_battle_command_stream->field823, local.tail.fields.modifier);
+                    0, 0, narrowed, g_battle_command_stream->group, local.tail.fields.modifier);
             } else {
                 func_0021D334(0x1F, time + local.tail.words[0], object, 6,
-                    0, 0, narrowed, g_battle_command_stream->field823, 0);
+                    0, 0, narrowed, g_battle_command_stream->group, 0);
             }
             object->scheduled_time = time + local.tail.words[0];
         } else if (local.descriptor.header[1] == 10) {
@@ -606,10 +595,10 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                 else
                     local.tail.fields.modifier = 0;
                 func_0021D334(0x1F, time + local.tail.words[0], object, 7,
-                    0, 0, narrowed, g_battle_command_stream->field823, local.tail.fields.modifier);
+                    0, 0, narrowed, g_battle_command_stream->group, local.tail.fields.modifier);
             } else {
                 func_0021D334(0x1F, time + local.tail.words[0], object, 6,
-                    0, 0, narrowed, g_battle_command_stream->field823, 0);
+                    0, 0, narrowed, g_battle_command_stream->group, 0);
             }
             object->scheduled_time = time + local.tail.words[0];
         } else if (local.descriptor.header[1] == 4) {
@@ -620,10 +609,10 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                 else
                     local.tail.fields.modifier = 0;
                 func_0021D334(0x1F, time + local.tail.words[0], object, 4,
-                    0, 0, narrowed, g_battle_command_stream->field823, local.tail.fields.modifier);
+                    0, 0, narrowed, g_battle_command_stream->group, local.tail.fields.modifier);
             } else {
                 func_0021D334(0x1F, time + local.tail.words[0], object, 6,
-                    0, 0, narrowed, g_battle_command_stream->field823, local.tail.fields.modifier);
+                    0, 0, narrowed, g_battle_command_stream->group, local.tail.fields.modifier);
             }
             object->scheduled_time = time + local.tail.words[0];
         }
@@ -664,7 +653,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
             *outTime = local.selectedList.values[i]->scheduled_time;
     }
     *outTime += 0x200;
-    g_battle_command_stream->field828 = *outTime;
-    func_0021D230(0x20, *outTime, 0, g_battle_command_stream->field823);
+    *(int *)&g_battle_command_stream->field_825[3] = *outTime;
+    func_0021D230(0x20, *outTime, 0, g_battle_command_stream->group);
     return 1;
 }

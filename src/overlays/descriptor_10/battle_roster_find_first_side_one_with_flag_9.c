@@ -1,11 +1,7 @@
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
-extern u8 *g_battle_scene_context;
 static inline s32 battle_actor_is_side_one_inline(void *record) {
     BattleRosterRecord *actor = record;
 
@@ -21,7 +17,7 @@ static inline int battle_actor_has_flag_9_inline(void *record) {
     return (((const BattleRosterRecord *)record)->battle_flags >> 9) & 1;
 }
 static inline BattleRosterRecord *battle_roster_lookup_actor_inline(u32 actor_index) {
-    u8 *scene_bytes = g_battle_scene_context;
+    u8 *scene_bytes = (u8 *)g_battle_scene_context;
     s32 roster_byte_offset;
     if (actor_index < 20) {
         roster_byte_offset = actor_index * 0xF8;

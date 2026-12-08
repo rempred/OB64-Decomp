@@ -245,7 +245,7 @@ void func_001AE25C(void)
                 CharacterRecord56 *destination;
                 CharacterRecord *record;
                 u32 class_id;
-                DisplayUnit *unit;
+                MapUnit *unit;
 
                 for (slot = 0; slot < equipped_items;) {
                     ++slot;
@@ -265,7 +265,7 @@ void func_001AE25C(void)
                 {
                     u8 unit_group_index = D_8021E384;
                     unit = g_map_unit_ptrs[unit_group_index];
-                    unit->field_70 = D_801971F2[unit_group_index].movement_type;
+                    unit->unit_kind = D_801971F2[unit_group_index].movement_type;
                 }
                 if (unit->flags & 0x40) {
                     LegionRecord *record = &g_legion_records[func_0012E968(unit)];

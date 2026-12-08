@@ -1,12 +1,6 @@
+#include "game/battle_scene.h"
 #include "game/combat_selector.h"
 #include "game/combat_state.h"
-
-typedef signed char s8;
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
 
 typedef struct {
     s16 origin_x;
@@ -49,7 +43,6 @@ typedef struct {
     s32 extent;
 } SecondaryEntry;
 
-extern u8 * volatile g_battle_command_stream;
 extern s8 D_801CEAA9;
 extern u8 *D_801D07D0;
 extern u32 D_801D07D4;
@@ -106,7 +99,7 @@ void func_001FFE80(void)
     PrimaryRecord *primary_rec;
     SecondaryRecord *post_record;
     SecondaryEntry *sec_entry;
-    void *cmd_stream;
+    BattleCommandStream *cmd_stream;
     /* Retain the existing unaccessed automatic reserve from the production
      * source. Removing it changes KMC frame 152 to 128; its original type and
      * purpose are unknown. No new reserve is introduced by this retry. */
@@ -222,20 +215,20 @@ next_entry:
     func_001FF8E0();
 
     cmd_stream = g_battle_command_stream;
-    timer_a = *(u8 *)((s8 *)cmd_stream + 0x82C);
+    timer_a = cmd_stream->field_82C;
     if (timer_a != 0) {
         timer_a--;
-        *(u8 *)((s8 *)cmd_stream + 0x82C) = timer_a;
+        cmd_stream->field_82C = timer_a;
         if (!(timer_a & 0xFF)) {
             D_801CEAA9 = 0;
         }
         cmd_stream = g_battle_command_stream;
     }
 
-    timer_b = *(u8 *)((s8 *)cmd_stream + 0x82D);
+    timer_b = cmd_stream->field_82D;
     if (timer_b != 0) {
         timer_b--;
-        *(u8 *)((s8 *)cmd_stream + 0x82D) = timer_b;
+        cmd_stream->field_82D = timer_b;
         if (!(timer_b & 0xFF)) {
             D_801D0804 = 0;
             D_801D0806 = 0;

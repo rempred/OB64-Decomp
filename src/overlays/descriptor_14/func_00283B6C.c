@@ -1,5 +1,6 @@
-#include "game/ovl14_names.h"
 #include "game/battle_roster_types.h"
+#include "game/battle_scene.h"
+#include "game/ovl14_names.h"
 
 typedef struct {
     u8 reserved_00[0x18];
@@ -7,7 +8,6 @@ typedef struct {
 } SceneActors;
 
 extern SceneActors *g_cutscene_scene_manager;
-extern u8 *g_battle_scene_context;
 extern s8 D_8022AC00[];
 
 s8 *func_00283B6C(int slot)
@@ -22,7 +22,7 @@ s8 *func_00283B6C(int slot)
     if (actor[0x147] >= 20) {
         return 0;
     }
-    record = (BattleRosterRecord *)(g_battle_scene_context + (0x1C4 + actor[0x147] * sizeof(*record)));
+    record = &g_battle_scene_context->roster[actor[0x147]];
     if (record->primary_class_id.word == 0) {
         return 0;
     }

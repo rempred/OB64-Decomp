@@ -19,7 +19,7 @@ extern void func_00145D18(void);
 extern float sinf(float angle), func_00020bf0(float angle);
 extern void guMtxL2F(float matrix[4][4], void *fixed);
 
-static __inline__ s32 marker_for_unit(DisplayUnit *selected_unit)
+static __inline__ s32 marker_for_unit(MapUnit *selected_unit)
 {
     s32 i;
     for (i = 0; i < D_801FDA32; i++) {
@@ -142,7 +142,7 @@ void func_00148E20(u8 mode, Ovl08Camera *camera)
         Ovl08Marker *selected, *marker;
         s32 i;
         s32 n;
-        DisplayUnit *selected_unit = g_map_unit_ptrs[D_801F3658];
+        MapUnit *selected_unit = g_map_unit_ptrs[D_801F3658];
         i = marker_for_unit(selected_unit);
         selected = D_801FDA34[i];
         for (i = 0, n = 0; i < D_801FDA32; i++) {

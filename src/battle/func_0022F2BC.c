@@ -1,11 +1,6 @@
-#include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
 #include "game/battle_record_flag.h"
 
-typedef unsigned char u8;
-typedef signed int s32;
-typedef unsigned int u32;
-extern u8 *g_battle_command_stream;
-extern u8 *g_battle_scene_context;
 /* Retail byte access at 0x801CE8F8; the original data ASM owns its storage. */
 extern u8 D_801CE8F8;
 s32 func_0020C120(void *);
@@ -24,13 +19,13 @@ s32 func_0022F2BC(void *record, s32 *out_time)
     s32 count, limit, current, requested, flags, scan_index, predicate, result;
     s32 final_count, final_time;
     s32 scan_current, scan_requested, initial_count, return_time;
-    u8 *return_global;
+    BattleSceneContext *return_global;
     u32 early_loaded, middle_loaded, scan_loaded;
     register u32 cap;
     register u32 scan_cap;
     u8 mode;
-    u8 *global;
-    u8 *owner;
+    BattleCommandStream *global;
+    BattleCommandStream *owner;
     BattleRosterRecord *entry;
 
     if (record == 0) {
@@ -46,14 +41,14 @@ s32 func_0022F2BC(void *record, s32 *out_time)
     }
 
     global = g_battle_command_stream;
-    global[0x818]++;
+    global->wait++;
     if (battle_actor_is_absent_or_has_flag_0(record) != 0 || battle_actor_has_flag_1(record) != 0) {
         current = ((BattleRosterRecord *)record)->scheduled_time;
         requested = *out_time;
         if (current < requested) current = requested;
         early_loaded = (u32)g_battle_command_stream;
         ((BattleRosterRecord *)record)->scheduled_time = current;
-        early_loaded = *(u32 *)(early_loaded + 0x828);
+        early_loaded = *(u32 *)(((BattleCommandStream *)early_loaded)->field_825 + 3);
         if (early_loaded < (u32)current) cap = current;
         else cap = early_loaded;
         *(u32 *)((u8 *)record + 0x94) = cap;
@@ -72,12 +67,12 @@ s32 func_0022F2BC(void *record, s32 *out_time)
 
     owner = g_battle_command_stream;
     count = ((BattleRosterRecord *)record)->actions_used;
-    if (count != *(s32 *)owner || ((BattleRosterRecord *)record)->action_limit < count) {
+    if (count != (s32)owner->word_00 || ((BattleRosterRecord *)record)->action_limit < count) {
         current = ((BattleRosterRecord *)record)->scheduled_time;
         requested = *out_time;
         if (current < requested) current = requested;
         ((BattleRosterRecord *)record)->scheduled_time = current;
-        middle_loaded = *(u32 *)(owner + 0x828);
+        middle_loaded = *(u32 *)(owner->field_825 + 3);
         if (middle_loaded < (u32)current) cap = current;
         else cap = middle_loaded;
         *(u32 *)((u8 *)record + 0x94) = cap;
@@ -103,7 +98,7 @@ s32 func_0022F2BC(void *record, s32 *out_time)
         if (scan_current < scan_requested) scan_current = scan_requested;
         scan_loaded = (u32)g_battle_command_stream;
         ((BattleRosterRecord *)record)->scheduled_time = scan_current;
-        scan_loaded = *(u32 *)(scan_loaded + 0x828);
+        scan_loaded = *(u32 *)(((BattleCommandStream *)scan_loaded)->field_825 + 3);
         if (scan_loaded < (u32)scan_current) scan_cap = scan_current;
         else scan_cap = scan_loaded;
         *(u32 *)((u8 *)record + 0x94) = scan_cap;
@@ -115,7 +110,7 @@ s32 func_0022F2BC(void *record, s32 *out_time)
         *out_time = final_time;
         return_global = g_battle_scene_context;
         result = 1;
-        return_global[0x6088] = 1;
+        return_global->field_6088 = 1;
         return result;
     }
     if (((BattleRosterRecord *)record)->secondary_class_id.word == 0xA4) D_801CE8F8++;

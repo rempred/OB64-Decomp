@@ -2,33 +2,10 @@
 #include "game/battle_clash.h"
 #include "game/battle_predicates.h"
 #include "game/battle_record_flag.h"
+#include "game/battle_scene.h"
 #include "game/character_record.h"
 #include "game/sound_channel_table.h"
 #include "game/sound_mix_calls.h"
-
-typedef struct BattleSceneContext {
-    u8 pad_0000[0x1AC];
-    float field_1AC;
-    s32 field_1B0;
-    u8 pad_01B4[0x6044 - 0x1B4];
-    u8 result_phase;
-    u8 pad_6045[3];
-    s32 phase_timer;
-    u8 pad_604C[0x6060 - 0x604C];
-    s32 side0_score;
-    s32 side1_score;
-    u16 result_code;
-    u16 result_flags;
-    u8 pad_606C[0x6087 - 0x606C];
-    u8 forced_result_mode;
-    u8 pad_6088[0x608D - 0x6088];
-    u8 field_608D;
-} BattleSceneContext;
-
-typedef struct BattleCommandStream {
-    u8 pad_000[0x814];
-    s32 field_814;
-} BattleCommandStream;
 
 enum {
     BATTLE_ROSTER_CAPACITY = 20,
@@ -43,8 +20,6 @@ enum {
     MAX_SQUAD_UNITY = 99
 };
 
-extern BattleSceneContext *g_battle_scene_context;
-extern BattleCommandStream *g_battle_command_stream;
 extern SoundChannel g_bgm_sound_channel;
 
 int func_00213B50(void);
@@ -101,14 +76,14 @@ void battle_set_result_phase(int state)
         func_00213C60();
         {
             BattleSceneContext *scene = g_battle_scene_context;
-            g_battle_command_stream->field_814 = 0;
+            g_battle_command_stream->length = 0;
             scene->field_608D = 0;
         }
-        g_battle_scene_context->field_1B0 = 0;
-        g_battle_scene_context->field_1AC = 259.0f;
+        g_battle_scene_context->field_01B0 = 0;
+        g_battle_scene_context->field_01AC = 259.0f;
         if (func_0020F9AC(31)) {
-            g_battle_scene_context->field_1AC = 259.0f;
-            g_battle_scene_context->field_1B0 = 3;
+            g_battle_scene_context->field_01AC = 259.0f;
+            g_battle_scene_context->field_01B0 = 3;
         }
         break;
     case 3:

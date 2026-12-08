@@ -7,6 +7,7 @@
 #include "game/army_records.h"
 #include "game/combat_draw_commands.h"
 #include "game/display_list_cursor.h"
+#include "game/stage_site.h"
 
 
 
@@ -92,7 +93,6 @@ extern void *D_801F0B58[];
 extern u8 D_80214E74, D_801F0BAB;
 extern u16 D_801F0BAA;
 extern s32 D_80214E70;
-extern u16 g_stage_site_records[][18];
 extern u8 D_80213648[];
 extern u8 D_80213858[];
 extern u8 D_802137D0[];
@@ -656,7 +656,7 @@ select_marker:
                     COMBAT_DRAW_PAIR(label_pipe_sync, 0);
                     COMBAT_DRAW_PAIR(label_other_mode, (u32)member_index_origin);
                 }
-                site_record_flags = g_stage_site_records[D_801F0BAB][0];
+                site_record_flags = g_stage_site_records[D_801F0BAB].flags;
                 site_flag_style = 0;
                 if (site_record_flags & 0x100) {
                     site_flag_style = 1;
@@ -705,7 +705,7 @@ select_marker:
                             COMBAT_DRAW_PAIR(label_pipe_sync, 0);
                             COMBAT_DRAW_PAIR(label_other_mode, (u32)member_index_origin);
                         }
-                        detail_record_flags = g_stage_site_records[(u8)highlight_index][0];
+                        detail_record_flags = g_stage_site_records[(u8)highlight_index].flags;
                         if (detail_record_flags & 0x100) {
                             detail_flag_style = 1;
                         } else if (detail_record_flags & 0x200) {

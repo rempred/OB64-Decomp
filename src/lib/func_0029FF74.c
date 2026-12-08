@@ -1,8 +1,5 @@
-typedef unsigned char u8;
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
+#include "game/battle_scene.h"
+
 typedef float f32;
 void *D_8009DBB8(void *dst, u32 handle);
 void *func_000016C4(void *ptr);
@@ -46,8 +43,6 @@ typedef struct {
     BObj *objs[1];
 } Battle;
 extern Battle *g_cutscene_scene_manager;
-extern u8 *g_battle_scene_context;
-extern u8 *g_battle_scene_context;
 s32 func_0029FF74(s32 k) {
     BUnit *u = g_cutscene_scene_manager->units[k];
     s32 v;
@@ -74,7 +69,7 @@ s32 func_0029FF74(s32 k) {
         func_000016C4(t);
         return (s16)r;
     }
-    if ((v = (*(s32 *)((u8 *)(g_battle_scene_context + (*(u8 *)((u8 *)(u) + (0x147))) * 0xF8) + (0x20C)))) == 0) {
+    if ((v = (*(s32 *)((u8 *)((u8 *)g_battle_scene_context + (*(u8 *)((u8 *)(u) + (0x147))) * 0xF8) + (0x20C)))) == 0) {
         return -1;
     }
     return (s16)v;

@@ -1,5 +1,6 @@
 #include "common/syncprintf.h"
 #include "game/battle_callbacks.h"
+#include "game/battle_scene.h"
 
 enum {
     CMD_GROUP_WAIT_ENTRY = 0x1E,
@@ -31,24 +32,6 @@ typedef struct BattleImpactActor {
     u8 reload_pending;
 } BattleImpactActor;
 
-typedef struct BattleCommandStream {
-    u32 word00;
-    u32 elapsed;
-    u32 time;
-    u32 word0C;
-    u8 commands[0x800];
-    u32 cursor;
-    u32 length;
-    u8 wait;
-    u8 wait_limit;
-    u8 gap81A[6];
-    u8 mode;
-    u8 byte821;
-    u8 byte822;
-    u8 group;
-    u8 remaining;
-} BattleCommandStream;
-
 /* Matches the parameter struct layout used by func_0022390C/3978/39D8/472C. */
 typedef struct {
     u8 unk00[0x40];
@@ -57,7 +40,6 @@ typedef struct {
     s32 w94;
 } Msg21;
 
-extern BattleCommandStream *g_battle_command_stream;
 extern const char D_801E6F00[];
 extern void *battle_roster_lookup_actor(u32 index);
 extern void func_0021CB30(u32 time);
@@ -93,7 +75,7 @@ static inline void update_group_waits(int preserve_current)
         return;
     }
 
-    for (scan_offset = 0; scan_offset < g_battle_command_stream->length; scan_offset = func_0021C970(scan_offset)) {
+    for (scan_offset = 0; scan_offset < (u32)g_battle_command_stream->length; scan_offset = func_0021C970(scan_offset)) {
         if (g_battle_command_stream->commands[scan_offset] == CMD_GROUP_WAIT_ENTRY) {
             entry_offset = scan_offset;
             while (g_battle_command_stream->commands[scan_offset] == CMD_GROUP_WAIT_ENTRY) {

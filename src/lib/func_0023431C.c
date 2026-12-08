@@ -1,5 +1,6 @@
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
 #include "game/class_field_lookups.h"
 
 typedef struct BattleChild {
@@ -9,7 +10,6 @@ typedef struct BattleChild {
     s32 resource_44;
 } BattleChild;
 
-extern u8 *g_battle_scene_context;
 extern s32 func_0022257C(void *resource, s32 command, s32 *out);
 extern void func_0021D25C(s32, s32, void *, s32, s32);
 extern void func_0021D230(s32, s32, void *, s32);
@@ -53,8 +53,7 @@ void func_0023431C(BattleRosterRecord *actor, int time, int new_class)
     time += func_0022257C(resource, 0x11, 0);
     time += func_0022257C(resource, 0x12, 0);
     for (slot = 0; slot < 20; ++slot) {
-        int offset = slot * sizeof(BattleRosterRecord) + 0x1C4;
-        BattleRosterRecord *row = (BattleRosterRecord *)(g_battle_scene_context + offset);
+        BattleRosterRecord *row = &g_battle_scene_context->roster[slot];
         if (row->primary_class_id.word == 0) {
             break;
         }

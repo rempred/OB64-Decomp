@@ -40,7 +40,7 @@ void func_0018C4CC(void)
 {
     /* Unreferenced local space below the saved registers in the retail frame. */
     u8 frame_padding[16];
-    DisplayUnit *unit;
+    MapUnit *unit;
     s32 index, previous;
     s8 remaining;
     LegionRecord *record;

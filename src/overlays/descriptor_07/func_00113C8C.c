@@ -79,10 +79,9 @@ int func_0012E950(int index);
     VERTICES[segment * 4 + (corner)].alpha = (opacity); \
 }
 
-#define UNIT_FLOAT(unit, offset) (*(float *)((u8 *)(unit) + (offset)))
-#define UNIT_X(unit) UNIT_FLOAT(unit, 0x08)
-#define UNIT_Z(unit) UNIT_FLOAT(unit, 0x10)
-#define UNIT_HEADING(unit) UNIT_FLOAT(unit, 0x18)
+#define UNIT_X(unit) ((unit)->pos[0])
+#define UNIT_Z(unit) ((unit)->pos[2])
+#define UNIT_HEADING(unit) ((unit)->angle)
 
 #define DRAW_RING(unit, bias, inner, range, one, max_alpha) { \
     float reach_x, reach_z; \
@@ -96,7 +95,7 @@ int func_0012E950(int index);
     center_z = UNIT_Z(unit) + (target_z - UNIT_Z(unit)) * (D_801F39A4 - 0.05f) / 1.45f; \
     guTranslateF(transform, center_x, 0.0f, center_z); \
     guMtxCatF(rotation, transform, transform); \
-    scale = D_801F3A38 * D_801EB2F0[selected->field_70] / D_801F39A4 * (D_801F39A4 / 1.45f); \
+    scale = D_801F3A38 * D_801EB2F0[selected->unit_kind] / D_801F39A4 * (D_801F39A4 / 1.45f); \
     func_00028F60(scaling, scale * 0.001f, 1.0f, scale * 0.001f); \
     guMtxCatF(scaling, transform, transform); \
     guMtxF2L(transform, D_800E9BE0->matrices[D_800C4BE4]); \
@@ -118,7 +117,7 @@ int func_0012E950(int index);
 void func_00113C8C(void)
 {
     float transform[4][4], rotation[4][4], scaling[4][4];
-    DisplayUnit *selected = g_map_unit_ptrs[D_801F3658];
+    MapUnit *selected = g_map_unit_ptrs[D_801F3658];
     int segment, slot;
     float center_x, center_z, target_z;
     float scale;
@@ -157,7 +156,7 @@ void func_00113C8C(void)
             /* KMC retains the row pointer as the left address operand. */
             u8 member_index = *(u8 *)((u32)group + slot + 2);
             if (member_index != 255) {
-                DisplayUnit *member = g_map_unit_ptrs[func_0012E950(member_index)];
+                MapUnit *member = g_map_unit_ptrs[func_0012E950(member_index)];
                 DRAW_RING(member, D_801EE378, D_801EE380, D_801EE388, D_801EE390, D_801EE398);
             }
         }

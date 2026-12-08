@@ -1,6 +1,6 @@
 #include "game/battle_panel_draw.h"
+#include "game/battle_scene.h"
 #include "game/battle_scene_steps.h"
-#include "common/types.h"
 #include "game/combat_draw_commands.h"
 
 typedef struct { s32 words[16]; } Matrix;
@@ -28,7 +28,6 @@ extern Matrix *D_801969B0;
 extern Vertex *D_80197178;
 extern u8 D_801CEAA8, D_801CEAA9, D_801CEAAA, D_801CEAAB;
 extern s16 D_801D0758, D_801D075A, D_801D075C, D_801D075E;
-extern u8 *g_battle_scene_context;
 
 int func_001F8DC4(void);
 int func_001F8D88(void);
@@ -81,7 +80,7 @@ void func_0021C5B0(s32 frame_address)
         func_00228090();
     }
     func_001F8BDC(D_801CEAAB);
-    switch (g_battle_scene_context[0x6044]) {
+    switch (g_battle_scene_context->result_phase) {
     case 1: func_0021765C(); break;
     case 2: func_00217FB0(); break;
     case 3: func_002187BC(); break;

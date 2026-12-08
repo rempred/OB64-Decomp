@@ -1,11 +1,8 @@
 #include "game/battle_roster_types.h"
-
+#include "game/battle_scene.h"
 #include "game/class_comparison.h"
 
-typedef unsigned char u8;
-typedef signed int s32;
 extern u8 *g_cutscene_scene_manager;
-extern u8 *g_battle_scene_context;
 void func_002AC84C(s32 requested_body_slot, s32 class_word) {
     u8 slot = requested_body_slot;
     u8 class_byte = class_word;
@@ -19,7 +16,7 @@ void func_002AC84C(s32 requested_body_slot, s32 class_word) {
     actor_index = 0;
     roster_offset = 0x1C4;
     do {
-        primary_class_id = ((BattleRosterRecord *)(g_battle_scene_context + roster_offset))->primary_class_id.word;
+        primary_class_id = ((BattleRosterRecord *)((u8 *)g_battle_scene_context + roster_offset))->primary_class_id.word;
         if (primary_class_id != 0 && D_8016FF5C(primary_class_id, class_byte)) {
             break;
         }

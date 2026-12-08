@@ -4,9 +4,8 @@
 
 #include "game/combat_draw.h"
 #include "game/combat_draw_commands.h"
+#include "game/battle_scene.h"
 #include "game/combat_pose_record.h"
-
-typedef unsigned char u8;
 typedef struct DrawImage {
     u8 field00, field01, field02, format;
     u16 width, height;
@@ -78,7 +77,6 @@ extern int func_00201D8C(u32);
 extern int func_00201E08(int, int, int);
 extern void *func_00206888(int, CombatPoseIndexedRecord *, u32, u8 *);
 extern void *func_00206340(int, int, CombatPoseIndexedRecord *, int, int, int, u8 *);
-extern void *g_battle_scene_context;
 extern CombatDrawCommand D_801CEA38[], D_801CEA48[], D_801CEA58[], D_801CEA68[];
 extern CombatDrawCommand D_801CEA78[], D_801CEA88[], D_801CEA98[];
 #define WIDTH(p) func_00201E9C((p)->format, (p)->width)
@@ -166,7 +164,7 @@ int func_001F3C00(void *input, int setup, int mode,
     blend.red = blend.green = blend.blue = 0.0f;
     PAIR(0xE200001C, 0x0C184240);
     if (optional) {
-        int counter = WORD(g_battle_scene_context, 0x6080);
+        int counter = g_battle_scene_context->field_6080;
         int width = WIDTH(optional);
         int end = WIDTH(optional) - 1;
         int maskWidth = func_00201D8C(optional->width);

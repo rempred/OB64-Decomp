@@ -1,18 +1,15 @@
-#include "common/types.h"
 #include "game/battle_predicates.h"
 #include "game/battle_record_flag.h"
+#include "game/battle_scene.h"
 #include "game/character_record.h"
 #include "game/class_field_lookups.h"
 
-typedef struct {
-    u8 padding[0x6048];
-    int phase, field_604C, slot, ticks;
-    BattleRosterRecord *actor;
-    union { BattleRosterRecord *replacement; int empty_sides; } field_605C;
-} BattleScene;
-extern u8 *g_battle_scene_context;
 extern s32 D_801CE8FC;
-#define SCENE ((BattleScene *)g_battle_scene_context)
+#define SCENE_PHASE (g_battle_scene_context->phase_timer)
+#define SCENE_SLOT (g_battle_scene_context->slot_6050.phase_ticks)
+#define SCENE_TICKS (*(s32 *)&g_battle_scene_context->promoted_replacement)
+#define SCENE_ACTOR (*(BattleRosterRecord **)&g_battle_scene_context->field_6058[0])
+#define SCENE_REPLACEMENT (*(BattleRosterRecord **)&g_battle_scene_context->field_6058[4])
 #define CHILD_FIELD(child,type,offset) (*(type *)((u8 *)(child) + (offset)))
 #define LEVEL(child) CHILD_FIELD(child, s16, 0x34)
 extern void *battle_roster_lookup_actor(unsigned index);
@@ -40,18 +37,18 @@ void func_00219F0C(void)
 {
     char message[128];
     int index;
-    switch (SCENE->phase) {
+    switch (SCENE_PHASE) {
     case 0:
-        SCENE->slot = 0;
-        SCENE->phase = 1;
+        SCENE_SLOT = 0;
+        SCENE_PHASE = 1;
         for (index = 0; index < 20; index++) {
             BattleRosterRecord *entry = battle_roster_lookup_actor(index);
             if (!battle_actor_is_absent_or_has_flag_0(entry)) SLOT_MARK(entry) = 0;
         }
         break;
     case 1:
-        while (SCENE->slot < 20) {
-            BattleRosterRecord *actor = battle_roster_lookup_actor(SCENE->slot);
+        while (SCENE_SLOT < 20) {
+            BattleRosterRecord *actor = battle_roster_lookup_actor(SCENE_SLOT);
             int new_class = func_00219730((u8 *)actor);
             if (!battle_actor_is_absent_or_has_flag_0(actor) && !battle_actor_is_side_one(actor) &&
                 !battle_actor_has_flag_12(actor) && !battle_actor_has_flag_1(actor) &&
@@ -60,10 +57,10 @@ void func_00219F0C(void)
                 const u8 *class_name = class_get_name((u8)new_class, (u8)new_class);
                 sprintf(message, CLASS_CHANGE_FORMAT, g_player_character_records[actor->member_index].record.name, class_name);
                 func_001F2E48((s8 *)message, 0);
-                SCENE->ticks = 0;
-                SCENE->phase = 2;
+                SCENE_TICKS = 0;
+                SCENE_PHASE = 2;
                 for (slot = 0; (int)slot < 20; slot++) {
-                    BattleRosterRecord *replacement = (BattleRosterRecord *)(g_battle_scene_context + (slot * 0xF8 + 0x1C4));
+                    BattleRosterRecord *replacement = &g_battle_scene_context->roster[slot];
                     if (replacement->primary_class_id.word) continue;
                     battle_roster_init_actor_from_army_member(replacement, actor->member_index);
                     STATS(replacement) = STATS(actor);
@@ -92,29 +89,29 @@ void func_00219F0C(void)
                     {
                         void *primary;
                         void *secondary;
-                        BattleScene *scene;
+                        BattleSceneContext *scene;
                         actor->battle_flags |= 0x800;
                         replacement->battle_flags |= 0x800;
                         primary = replacement->primary_children[0];
                         secondary = replacement->secondary_children[0];
-                        scene = SCENE;
+                        scene = g_battle_scene_context;
                         LEVEL(primary) = LEVEL(secondary) = 0;
-                        scene->actor = actor;
-                        scene->field_605C.replacement = replacement;
+                        *(BattleRosterRecord **)&scene->field_6058[0] = actor;
+                        *(BattleRosterRecord **)&scene->field_6058[4] = replacement;
                     }
                     break;
                 }
                 break;
             }
-            SCENE->slot++;
+            SCENE_SLOT++;
         }
-        if (SCENE->slot >= 20) func_0020BD5C(12);
+        if (SCENE_SLOT >= 20) func_0020BD5C(12);
         break;
     case 2:
-        if (SCENE->ticks >= 10) {
-            if (SCENE->ticks < 50) {
-                BattleRosterRecord *replacement = SCENE->field_605C.replacement;
-                BattleRosterRecord *actor = SCENE->actor;
+        if (SCENE_TICKS >= 10) {
+            if (SCENE_TICKS < 50) {
+                BattleRosterRecord *replacement = SCENE_REPLACEMENT;
+                BattleRosterRecord *actor = SCENE_ACTOR;
                 int level = LEVEL(replacement->primary_children[0]) + 8;
                 u32 secondary;
                 u32 maximum;
@@ -133,14 +130,14 @@ void func_00219F0C(void)
                     LEVEL(actor->secondary_children[0]) = remaining;
                 }
             } else {
-                BattleRosterRecord *old = SCENE->actor;
+                BattleRosterRecord *old = SCENE_ACTOR;
                 func_001F0F90(old->primary_children[0]);
                 func_001F1050(old->secondary_children[0]);
                 memset_00023780(old, sizeof(*old));
-                SCENE->phase = 1;
-                SCENE->slot++;
+                SCENE_PHASE = 1;
+                SCENE_SLOT++;
             }
         }
-        SCENE->ticks++;
+        SCENE_TICKS++;
     }
 }

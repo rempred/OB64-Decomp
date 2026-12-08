@@ -1,3 +1,5 @@
+#include "game/battle_scene.h"
+
 typedef struct {
     int x, y, z, depth;
     short kind, index;
@@ -17,20 +19,14 @@ typedef struct {
     int field0, x, y, z, field10;
     unsigned char kind;
 } SceneObject;
-typedef struct {
-    char pad00[0x52C0];
-    SceneObject *objects[256];
-    unsigned int count;
-} Resident;
-extern Resident *g_battle_scene_context;
 extern int func_0029D4F0(int);
 
 short func_0029D634(void)
 {
     int i, count = 0;
     DrawEntry *entry;
-    for (i = 0; i < g_battle_scene_context->count; i++) {
-        SceneObject *object = g_battle_scene_context->objects[i];
+    for (i = 0; i < (u32)g_battle_scene_context->field_56C0; i++) {
+        SceneObject *object = ((SceneObject **)g_battle_scene_context->field_52C0)[i];
         if (object && ((object->kind > 0) & (object->kind < 4))) {
             entry = &g_cutscene_scene_manager->entries[count];
             entry->x = object->x;

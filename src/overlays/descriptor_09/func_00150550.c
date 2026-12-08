@@ -36,8 +36,8 @@ void func_00150550(Panel *panel, s32 panel_slot) {
     s16 split_wrapped_left_x;
     s16 marker_wrapped_left_x;
     s16 fatigue_wrapped_left_x;
-    DisplayUnit **unit_slot;
-    DisplayUnit *unit;
+    MapUnit **unit_slot;
+    MapUnit *unit;
     s32 marker_texture_s;
     s32 fatigue_texture_t;
     s32 split_texture_t;
@@ -98,7 +98,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
             u32 unit_slot_offset = (u32)squad_index * sizeof(*unit_slot);
 
             unit_slot_offset += unit_slots_address;
-            unit_slot = (DisplayUnit **)unit_slot_offset;
+            unit_slot = (MapUnit **)unit_slot_offset;
         }
         unit = *unit_slot;
         {

@@ -1,3 +1,4 @@
+#include "game/battle_scene.h"
 #include "game/loader_scene.h"
 #include "game/resource_dispatcher.h"
 #include "game/resource_dispatcher_types.h"
@@ -15,7 +16,6 @@ extern Vertex *D_80197178;
 extern u8 D_800A81F0, D_8022A996, D_801CEAA8, D_801CEAA9, D_801CEAAA, D_801CEAAB;
 extern u16 D_80220E70[15];
 extern ImgRef1F8 D_801D0770, D_801D07A0;
-extern u8 *g_battle_scene_context;
 extern int func_001F8DC4(void), func_001F8DD0(void);
 extern void func_001FC3BC(u8 *), func_001FEA1C(ImgRef1F8 *), func_001FED0C(ImgRef1F8 *);
 extern void func_001F8BDC(u8);
@@ -86,7 +86,7 @@ void func_002AC14C(void)
     func_001F8BDC(D_801CEAAB);
     func_002ADAF4();
     func_002a4044();
-    if (g_battle_scene_context != 0) ++*(int *)(g_battle_scene_context + 0x6080);
+    if (g_battle_scene_context != 0) ++g_battle_scene_context->field_6080;
     func_002A2AD0();
     finish_buffers();
 }

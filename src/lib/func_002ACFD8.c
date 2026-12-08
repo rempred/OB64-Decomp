@@ -1,25 +1,14 @@
-#include "game/loader_scene.h"
 #include "game/battle_record_flag.h"
+#include "game/battle_scene.h"
+#include "game/loader_scene.h"
 
-typedef unsigned char u8;
-typedef signed short s16;
-typedef signed int s32;
-typedef unsigned int u32;
 typedef float f32;
 
-/* Partial views of the deployed row, its coordinate sources and scene actor. */
+/* Partial views of the coordinate source and scene actor. */
 typedef struct BodySource {
     u8 pad00[0x28];
     s16 x, y, z;
 } BodySource;
-
-typedef struct BodyUnit {
-    BodySource *sources[3];
-    u8 pad0C[0x3C];
-    s32 sourceArt;
-    s32 ownerContext;
-    u8 pad50[0xA8];
-} BodyUnit;
 
 typedef struct BodyActor BodyActor;
 
@@ -30,14 +19,7 @@ typedef struct BodyScene {
     u8 *states;
 } BodyScene;
 
-typedef struct BodyResident {
-    u8 pad000[0x1C4];
-    /* The actor supplies the row index. This trailing view supplies its stride. */
-    BodyUnit units[0];
-} BodyResident;
-
 extern BodyScene *g_cutscene_scene_manager;
-extern BodyResident *g_battle_scene_context;
 extern void *resource_alloc(u32 bytes);
 extern s32 func_0020C120(void *unit);
 extern s32 func_002A9364(s32 slot, s32 sourceArt, s32 ownerContext, s32 animation,
@@ -49,7 +31,7 @@ void func_002ACFD8(s32 mode)
     s32 i;
     s32 filter;
     BodyActor *actor;
-    BodyUnit *unit;
+    BattleRosterRecord *unit;
     BodySource *source;
     s32 isLeader;
     s32 animation;
@@ -76,7 +58,7 @@ void func_002ACFD8(s32 mode)
         if (actor->unitIndex == 0xFF) {
             continue;
         }
-        unit = &g_battle_scene_context->units[actor->unitIndex];
+        unit = &g_battle_scene_context->roster[actor->unitIndex];
         isLeader = battle_actor_is_side_one(unit) != 0;
         if (mode < 3) {
             if (isLeader == 0) {
@@ -92,7 +74,7 @@ void func_002ACFD8(s32 mode)
         } else if (filter == 2 && battle_actor_has_flag_9(unit) != 0) {
             continue;
         }
-        source = unit->sources[actor->sourceIndex];
+        source = unit->primary_children[actor->sourceIndex];
         if ((s16)func_002A0A68(actor, actor->x, actor->z, source->x, source->z) == 3) {
             continue;
         }
@@ -102,7 +84,7 @@ void func_002ACFD8(s32 mode)
         } else {
             animation = 9;
         }
-        func_002A9364(i, unit->sourceArt, unit->ownerContext, animation, isLeader, isLeader, 0, 1);
+        func_002A9364(i, unit->primary_class_id.word, unit->secondary_class_id.word, animation, isLeader, isLeader, 0, 1);
         states[i] = 1;
     }
 }

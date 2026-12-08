@@ -1,3 +1,4 @@
+#include "game/battle_scene.h"
 #include "game/loader_scene.h"
 #include "game/resource_dispatcher.h"
 #include "game/resource_dispatcher_types.h"
@@ -26,7 +27,6 @@ static inline void emit_transform(void)
 }
 typedef struct { int x, y, z, depth; short kind, index; } DrawEntry;
 typedef struct DrawObject { void (*draw)(struct DrawObject *); } DrawObject;
-extern u8 *g_battle_scene_context;
 extern u8 D_8022AA90[], D_801D0770[];
 extern s8 D_801CFC70;
 extern s16 D_801D071C, D_801D0820;
@@ -80,17 +80,17 @@ void func_002AA62C(void)
     for (index = 0; index < count; index++) {
         entry = &((DrawEntry *)(g_cutscene_scene_manager + 0x328))[index];
         if (entry->kind == 0) {
-            object = ((DrawObject **)(g_battle_scene_context + 0x52C0))[entry->index];
+            object = ((DrawObject **)g_battle_scene_context->field_52C0)[entry->index];
             object->draw(object);
         } else if (entry->kind == 2) {
-            object = ((DrawObject **)(g_battle_scene_context + 0x52C0))[entry->index];
+            object = ((DrawObject **)g_battle_scene_context->field_52C0)[entry->index];
             object->draw(object);
             func_002A8F24();
             emit_scale();
         } else if (entry->kind == 3) {
             func_001FC3BC(D_801D0770);
             emit_transform();
-            object = ((DrawObject **)(g_battle_scene_context + 0x52C0))[entry->index];
+            object = ((DrawObject **)g_battle_scene_context->field_52C0)[entry->index];
             object->draw(object);
             func_002A8F24();
             emit_scale();
