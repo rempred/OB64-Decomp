@@ -10,7 +10,7 @@ void memcpy_aligned(void *dst, void *src, s32 n);
 void memcpy_aligned(void *dst, void *src, s32 n);
 void bzero(void *p, s32 n);
 u8 func_00295E20(s32 a, u8 *p, s32 b);
-s32 func_0028abfc();
+s32 func_0028abfc(s32 id);
 PanelContent *func_0029636C(Panel *o, s32 mode) {
     u8 buf[0x500];
     u8 *bp;

@@ -387,6 +387,12 @@
       "evidence": "Complete original return and delay slot end at ROM 0x14AB44; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
+      "romStart": 1433356,
+      "romEndExclusive": 1433360,
+      "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "evidence": "Complete original return and delay slot end at ROM 0x15DF0C; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
       "romStart": 1433448,
       "romEndExclusive": 1433456,
       "expectedBytesSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
@@ -5547,6 +5553,34 @@
           "loadSlabId": null,
           "file": "asm/original/rev0/lib/func_0014AA6C.s",
           "sha256": "9D3BF970B7B5844E1B4CA646647DBDCD7C6F9B3DBDFAEC52A12B097EA8F83BC5"
+        }
+      ]
+    },
+    {
+      "romStart": 1431908,
+      "romEndExclusive": 1433356,
+      "symbol": "func_0015D964",
+      "aliases": [],
+      "expectedBytesSha256": "5BDB894581EE1FD4FF63F293DC4AEF30415AA950BD222172F32CEB10074A658A",
+      "evidence": {
+        "caseId": "routine-row2779-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0x15DF0C; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+      },
+      "fragments": [
+        {
+          "rowIndex": 2779,
+          "romStart": 1431908,
+          "romEndExclusive": 1433356,
+          "ownerOffset": 0,
+          "bytes": 1448,
+          "vramStart": 2149631988,
+          "sectionName": ".ob64.r2779.s0",
+          "placementKind": "overlay",
+          "overlayDescriptorId": 9,
+          "loadSlabId": null,
+          "file": "asm/original/rev0/lib/func_0015D964.s",
+          "sha256": "6BAD32985309813FCA08EC56518941F74970303E308FB2742100065C713955FE"
         }
       ]
     },
