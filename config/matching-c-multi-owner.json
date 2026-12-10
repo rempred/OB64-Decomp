@@ -349,6 +349,54 @@
       "vramStart": "0x8023C08C",
       "vramEndExclusive": "0x8023C214",
       "expectedTextSha256": "4155F6EC65F390D9AE45E628AADB79449DD4883D06575E51CF501D39FFEFF9B4"
+    },
+    {
+      "symbol": "func_001D0694",
+      "ownerRows": [
+        3444,
+        3445
+      ],
+      "romStart": "0x001D0694",
+      "romEndExclusive": "0x001D10A4",
+      "vramStart": "0x8019A194",
+      "vramEndExclusive": "0x8019ABA4",
+      "expectedTextSha256": "9454191FC4890A382C9A4FADBB4E401AE66962E15690F32C776E4318D460D3AD"
+    },
+    {
+      "symbol": "func_00290D50",
+      "ownerRows": [
+        5206,
+        5207
+      ],
+      "romStart": "0x00290D50",
+      "romEndExclusive": "0x002910DC",
+      "vramStart": "0x80234E10",
+      "vramEndExclusive": "0x8023519C",
+      "expectedTextSha256": "12DC8D8FC5E69B8D0F6BCD4B3895C6A640C95FF8AF066919C11638CFCB3C8D10"
+    },
+    {
+      "symbol": "func_001CFA60",
+      "ownerRows": [
+        3436,
+        3437
+      ],
+      "romStart": "0x001CFA60",
+      "romEndExclusive": "0x001D013C",
+      "vramStart": "0x80199560",
+      "vramEndExclusive": "0x80199C3C",
+      "expectedTextSha256": "CFEEEA43BA52CFE9B46F765AA43BB4BADEC754FAF39E89E3E3C2B649BD05C0B4"
+    },
+    {
+      "symbol": "func_000401b4",
+      "ownerRows": [
+        808,
+        809
+      ],
+      "romStart": "0x000401B4",
+      "romEndExclusive": "0x00040638",
+      "vramStart": "0x800EAC24",
+      "vramEndExclusive": "0x800EB0A8",
+      "expectedTextSha256": "90969A21892F1B4C3C6C8707F8AAFC65570636FE7D6550484249D50FBFAEE719"
     }
   ]
 }

@@ -405,6 +405,18 @@
       "evidence": "Complete original return and delay slot end at ROM 0x15E66C; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
+      "romStart": 1502364,
+      "romEndExclusive": 1502368,
+      "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "evidence": "Leading 4-byte zero word at 0x0016EC9C..0x0016ECA0 remains executable original ASM before func_0016ECA0. Not a function."
+    },
+    {
+      "romStart": 1505676,
+      "romEndExclusive": 1505680,
+      "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "evidence": "Leading 4-byte zero word at 0x0016F98C..0x0016F990 remains executable original ASM before func_0016F990. Not a function."
+    },
+    {
       "romStart": 1540796,
       "romEndExclusive": 1540800,
       "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
@@ -421,6 +433,12 @@
       "romEndExclusive": 1578272,
       "expectedBytesSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
       "evidence": "Complete original return and delay slot end at ROM 0x181514; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
+      "romStart": 1622744,
+      "romEndExclusive": 1622752,
+      "expectedBytesSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "evidence": "Complete original return and delay slot end at ROM 0x18C2D8; 8 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
       "romStart": 1643716,
@@ -769,6 +787,12 @@
       "romEndExclusive": 2768672,
       "expectedBytesSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
       "evidence": "Complete original return and delay slot end at ROM 0x2A3F18; 8 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
+      "romStart": 2781188,
+      "romEndExclusive": 2781200,
+      "expectedBytesSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "evidence": "Complete original return and delay slot end at ROM 0x2A7004; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
       "romStart": 2784604,
@@ -5603,7 +5627,7 @@
           "ownerOffset": 8,
           "bytes": 12,
           "vramStart": 2149633536,
-          "sectionName": ".ob64.r2781",
+          "sectionName": ".ob64.r2781.s1",
           "placementKind": "overlay",
           "overlayDescriptorId": 9,
           "loadSlabId": null,
@@ -5637,6 +5661,62 @@
           "loadSlabId": null,
           "file": "asm/original/rev0/lib/func_0015E498.s",
           "sha256": "519915996776050545024DB3219E7D1CDBC64B1E39B04CA3A34F5CBD0D0D7477"
+        }
+      ]
+    },
+    {
+      "romStart": 1502368,
+      "romEndExclusive": 1505676,
+      "symbol": "func_0016ECA0",
+      "aliases": [],
+      "expectedBytesSha256": "FF1969D64E23AB49D526CD4F3364FD7B2B7A741D084BDA3C93A4781FC9D11F04",
+      "evidence": {
+        "caseId": "registered-row2890-leading",
+        "status": "known-entry-or-ownership",
+        "rationale": "Leading 4-byte zero word at 0x0016EC9C precedes the func_0016ECA0 entry at 0x0016ECA0 (VRAM 0x8021DC60, called via func_8021DC60). Complete body ends at jr ra plus delay slot at 0x0016F988."
+      },
+      "fragments": [
+        {
+          "rowIndex": 2890,
+          "romStart": 1502368,
+          "romEndExclusive": 1505676,
+          "ownerOffset": 4,
+          "bytes": 3308,
+          "vramStart": 2149702752,
+          "sectionName": ".ob64.r2890.s1",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "scenario-loader-00165fc0",
+          "file": "asm/original/rev0/lib/func_0016EC9C.s",
+          "sha256": "57C959001CEC5F9EE13E8FA5E7271351F65E8EC6A05F9C92EC1E904FE83F4FE6"
+        }
+      ]
+    },
+    {
+      "romStart": 1505680,
+      "romEndExclusive": 1505936,
+      "symbol": "func_0016F990",
+      "aliases": [],
+      "expectedBytesSha256": "DD72BF0877E7D76251C2EBD5C63F4569D084910388DE884B892B29643DA89C2B",
+      "evidence": {
+        "caseId": "registered-row2891-leading",
+        "status": "known-entry-or-ownership",
+        "rationale": "Leading 4-byte zero word at 0x0016F98C precedes the func_0016F990 entry at 0x0016F990 (VRAM 0x8021E950, called via func_8021E950). Complete body ends at jr ra plus delay slot at 0x0016FA8C."
+      },
+      "fragments": [
+        {
+          "rowIndex": 2891,
+          "romStart": 1505680,
+          "romEndExclusive": 1505936,
+          "ownerOffset": 4,
+          "bytes": 256,
+          "vramStart": 2149706064,
+          "sectionName": ".ob64.r2891.s1",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "scenario-loader-00165fc0",
+          "file": "asm/original/rev0/lib/func_0016F98C.s",
+          "sha256": "0D84292394BA1D233FA288494454B7A318D5FCBBD3ECF662C148EB21B40322E2"
         }
       ]
     },
@@ -5721,6 +5801,34 @@
           "loadSlabId": "scenario-loader-0017f9c0",
           "file": "asm/original/rev0/lib/func_00181454.s",
           "sha256": "853C85E9B9EB42D35B607E6A60D42BB96D57DAFB8AB81C55D6B0032B53EE052F"
+        }
+      ]
+    },
+    {
+      "romStart": 1620660,
+      "romEndExclusive": 1622744,
+      "symbol": "func_0018BAB4",
+      "aliases": [],
+      "expectedBytesSha256": "1A0B0B3829BC6A8AC87B3F6877BBC3388FD27E48E505FA62EF95E23886E8BA8E",
+      "evidence": {
+        "caseId": "routine-row3019-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0x18C2D8; 8 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+      },
+      "fragments": [
+        {
+          "rowIndex": 3019,
+          "romStart": 1620660,
+          "romEndExclusive": 1622744,
+          "ownerOffset": 0,
+          "bytes": 2084,
+          "vramStart": 2149678804,
+          "sectionName": ".ob64.r3019.s0",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "scenario-loader-00188b60",
+          "file": "asm/original/rev0/lib/func_0018BAB4.s",
+          "sha256": "AD325A3DFCCFC2D037AB4EDA24A636BE87B7048915E81956B15949FE4160DDF3"
         }
       ]
     },
@@ -8282,6 +8390,34 @@
           "loadSlabId": "loader-dma-0029a4c0",
           "file": "asm/original/rev0/lib/func_002a3efc.s",
           "sha256": "B3CC94515F12D3435A149B31B53F4D8D3C51A11A42AABE669E446D453E0692C1"
+        }
+      ]
+    },
+    {
+      "romStart": 2780752,
+      "romEndExclusive": 2781188,
+      "symbol": "func_002A6E50",
+      "aliases": [],
+      "expectedBytesSha256": "DBBB7E4DC7CCA1B4C518AE18E31FD31B3091DFACD26F973DC7723F4891287EA2",
+      "evidence": {
+        "caseId": "routine-row5432-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0x2A7004; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+      },
+      "fragments": [
+        {
+          "rowIndex": 5432,
+          "romStart": 2780752,
+          "romEndExclusive": 2781188,
+          "ownerOffset": 0,
+          "bytes": 436,
+          "vramStart": 2149807648,
+          "sectionName": ".ob64.r5432.s0",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "loader-dma-0029a4c0",
+          "file": "asm/original/rev0/lib/func_002A6E50.s",
+          "sha256": "887377555ACAF8BC31EE3B677C9BD7467D0AAC55348B8A323B049C5EB9A169DA"
         }
       ]
     },

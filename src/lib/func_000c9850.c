@@ -25,7 +25,7 @@ extern void func_000b4b08(s32);
 extern void func_000b4bb8(void);
 extern void func_000b6b70(void),func_000b6ba8(void);
 extern void func_000b8a94(void),func_000b8aec(void),func_000b8b60(void),func_000b8d70(void);
-extern s32 func_000b8e70(s32);
+extern u8 *func_000b8e70(s32);
 extern void func_000b9234(s32);
 extern void func_000BA2C0(s32,s32);
 extern u8 func_000bc464(u16);

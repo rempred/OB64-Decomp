@@ -7,7 +7,13 @@ extern void *resource_alloc(u32);
 extern void func_80093380(void *, u32);
 extern void *func_0002CD70(void *, s32, u32);
 extern s32 event_flag_test(s16);
-extern u8 *func_0028ab74(s32);
+typedef struct {
+    u8 unk00[2];
+    u16 hi;
+    u8 mid;
+    u8 lo;
+} TimeStamp;
+extern TimeStamp *func_0028ab74(u8);
 extern void func_0028F918(s32);
 
 typedef struct PanelRect {
@@ -357,7 +363,7 @@ void cutscene_panel_open(s32 slot, s32 preset)
         u16 row;
         s32 key;
         panel = func_00051eb0(0x100, 0, func_00052484, 0x1F, 0x58, 0x1F, 0x58, 0x1F, 0x58, 0x121, 0xDC);
-        data = func_00294C54(5, *func_0028ab74((u8)func_002953E0(g_cutscene_panel_params->field1C)),
+        data = func_00294C54(5, func_0028ab74((u8)func_002953E0(g_cutscene_panel_params->field1C))->unk00[0],
                                        &frame.selection, record);
         row = frame.selection;
         key = preset + 0x100;

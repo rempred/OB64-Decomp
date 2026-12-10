@@ -14,7 +14,13 @@ void D_8017230C(short a, s32 b, s32 c);
 void D_80172394(void);
 void D_801725B4(short a);
 extern u8 D_801936A8;
-u8 *D_8022EC34(u8 i);
+typedef struct {
+    u8 unk00[2];
+    u16 hi;
+    u8 mid;
+    u8 lo;
+} TimeStamp;
+TimeStamp *D_8022EC34(u8 i);
 s16 D_802394A0(s32 line);
 void func_00286544(void) {
     u8 *e;
@@ -23,7 +29,7 @@ void func_00286544(void) {
     memcpy_aligned(D_80197778 + 0x44, g_cutscene_panel_params + 0x18, 6);
     memcpy_aligned(D_80197778 + 0x4A, g_cutscene_panel_params + 0x1E, 6);
     memcpy_aligned(D_80197778 + 4, g_cutscene_panel_params + 0x24, 0x40);
-    e = D_8022EC34(D_802394A0(*(u16 *)(g_cutscene_panel_params + 0x1C)));
+    e = (u8 *)D_8022EC34(D_802394A0(*(u16 *)(g_cutscene_panel_params + 0x1C)));
     D_801936A8 = 0x42;
     D_801725B4(-1);
     D_80172394();

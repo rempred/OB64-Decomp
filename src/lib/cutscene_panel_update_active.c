@@ -13,7 +13,13 @@ extern s32 cutscene_panel_commit_selection(Panel *);
 extern s32 func_002993EC(void);
 extern s32 func_00283DF0(void);
 extern s16 func_002953E0(s32);
-extern u8 *func_0028ab74(s32);
+typedef struct {
+    u8 unk00[2];
+    u16 hi;
+    u8 mid;
+    u8 lo;
+} TimeStamp;
+extern TimeStamp *func_0028ab74(u8);
 extern void func_80093380(void *, u32);
 extern void memcpy_aligned(void *, const void *, s32);
 
@@ -111,7 +117,7 @@ void cutscene_panel_update_active(void)
                 params->field1C = content->field5FC;
                 params->field22 = content->field5F1;
                 if (record->status >= 0) {
-                    u8 index = *func_0028ab74((u8)func_002953E0(content->field5FC));
+                    u8 index = func_0028ab74((u8)func_002953E0(content->field5FC))->unk00[0];
                     func_80093380(g_cutscene_panel_params->field24, sizeof(params->field24));
                     memcpy_aligned(g_cutscene_panel_params->field24, ((const u8 **)record->field04)[index], 0x3F);
                 }
