@@ -318,9 +318,15 @@ function load(options) {
   const { inputs, symbol } = options;
   if (!inputSet.isDiagnostic(inputs) || typeof symbol !== 'string') fail('diagnostic reader/target required');
   const read = file => inputs.read(path.resolve(ROOT, file));
+  const readUnretained = file => inputs.readUnretained(path.resolve(ROOT, file));
   const json = file => JSON.parse(read(file));
   const expect = (file, expected) => {
     const bytes = read(file);
+    if (!expected || !same(identity(bytes), { bytes: expected.bytes, sha256: expected.sha256 })) fail('artifact identity: ' + file);
+    return bytes;
+  };
+  const expectUnretained = (file, expected) => {
+    const bytes = readUnretained(file);
     if (!expected || !same(identity(bytes), { bytes: expected.bytes, sha256: expected.sha256 })) fail('artifact identity: ' + file);
     return bytes;
   };
@@ -340,8 +346,8 @@ function load(options) {
   if (selected.fingerprint !== null && (selected.fingerprint !== state.fingerprint || selected.output !== state.output
       || selected.baselineFingerprint !== state.baselineFingerprint || !same(selected.buildReport,state.buildReport)
       || selected.verificationSha256 !== state.verificationSha256 || selected.freshCompilationSha256 !== state.freshCompilationSha256)) fail('selected historical state binding');
-  const buildBytes = expect(state.report, state.buildReport), build = JSON.parse(buildBytes);
-  const verifiedBytes = read(state.verificationReport), freshBytes = read(state.freshCompilationReport);
+  const buildBytes = expectUnretained(state.report, state.buildReport), build = JSON.parse(buildBytes);
+  const verifiedBytes = readUnretained(state.verificationReport), freshBytes = readUnretained(state.freshCompilationReport);
   if (hash(verifiedBytes) !== state.verificationSha256 || hash(freshBytes) !== state.freshCompilationSha256) fail('companion hash');
   const verified = JSON.parse(verifiedBytes), fresh = JSON.parse(freshBytes);
   validateInterfaceEvidence(inputs,state,fresh,selected);
@@ -365,11 +371,11 @@ function load(options) {
   const metadata = file => JSON.parse(expect(file,modelInputs.find(r=>r.path===file)));
   const semantic = metadata('config/splat/us_rev0.semantic.json');
   const manifest = metadata('asm/original/rev0/manifest.json');
-  const layout = JSON.parse(expect(path.join(output,'layout.json'),verification.outputs.layout));
+  const layout = JSON.parse(expectUnretained(path.join(output,'layout.json'),verification.outputs.layout));
   const romPath = path.join(ROOT,'build/baserom.us_rev0.z64');
   const rom = expect(romPath,canonicalRom);
   const elfFile = path.join(output,'phase8.elf');
-  const elfBytes = expect(elfFile,verification.outputs.elf);
+  const elfBytes = expectUnretained(elfFile,verification.outputs.elf);
   if (construction && !same(build.outputs.elf,verification.outputs.elf)) fail('construction/verified ELF mismatch');
   const elf = p7.parseElf32BigEndian(elfBytes);
   if (elf.header.type !== 2 || elf.header.machine !== 8) fail('accepted executable ELF');
