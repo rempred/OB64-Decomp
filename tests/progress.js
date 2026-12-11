@@ -30,18 +30,18 @@ assert.strictEqual(p.totalModules, 49, 'expected 49 executable modules');
 assert.ok(p.matchedFunctions > 0, 'expected positive matched function count');
 assert.ok(p.matchedBytes > 0 && p.matchedBytes <= p.totalBytes, 'expected valid matched byte range');
 
-// 2. Verify row 810's 16-byte executable stub keeps Resident Core Engine below 100% and never displays 100.0%
+// 2. Verify row 810's 16-byte executable stub is accounted for inside Resident Core Engine (now 100% matched)
 const resident = p.modules.find((m) => m.key === 'cold-boot-loader-00040e80');
 assert.ok(resident, 'expected Resident Core Engine module');
 assert.strictEqual(resident.totalBytes, 111420, 'Resident Core Engine must include row 810 16-byte executable stub');
-assert.strictEqual(resident.complete, false, 'Resident Core Engine is not 100% complete while row 810 stub remains ASM');
+assert.strictEqual(resident.complete, true, 'Resident Core Engine is 100% complete once row 810 stub is matched');
 
 const text = progress.formatDiscord(p);
 assert.ok(text.length < 2000, `Discord message must stay under 2000 chars (got ${text.length})`);
 assert.ok(!text.includes('PURE_C') && !text.includes('HYBRID_C'), 'must not distinguish PURE_C vs HYBRID_C');
 assert.ok(!/\bcode rows?\b/i.test(text), 'must not include code rows');
 assert.ok(!text.includes('100.0%'), 'incomplete modules must never round up to 100.0%');
-assert.ok(text.includes('Resident Core Engine 99.9%'), 'Resident Core Engine must display 99.9% while incomplete');
+assert.ok(text.includes('Resident Core Engine  100%'), 'Resident Core Engine must display 100% once complete');
 assert.ok(text.includes(`${p.completeModules}/${p.totalModules}`), 'must report complete/total modules');
 assert.ok(text.includes('16 B'), 'tiny ovl_05 must render as 16 B');
 

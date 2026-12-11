@@ -45,29 +45,48 @@ function projectMultiOwnerPhysicalInterface(buffer, target) {
   const native = parse(buffer), owners = targetTextOwners(target);
   const source = native.sections.filter(s => s.name === target.sectionName);
   const functions = native.symbols.filter(s => s.symbolType === 2 && s.sectionIndex !== 0);
-  const fn = functions[0];
+  const expectedFunctions = target.compilerTextFunctions;
   if (source.length !== 1 || source[0].size !== descriptor.logicalBytes || source[0].type !== 1
-      || source[0].flags !== 6 || source[0].address !== 0 || functions.length !== 1
-      || fn.name !== descriptor.primary || fn.value !== 0 || fn.size !== descriptor.logicalBytes
-      || fn.binding !== 1 || fn.visibility !== 0 || fn.sectionIndex !== source[0].index
+      || source[0].flags !== 6 || source[0].address !== 0 || functions.length !== expectedFunctions.length
       || native.symbols.some(s => owners.some(owner => owner.symbol === s.name))) {
     fail('multi-owner physical interface raw compiler census');
   }
+  for (const expected of expectedFunctions) {
+    const matches = functions.filter(s => s.name === expected.symbol);
+    const expectedBinding = expected.binding === 'GLOBAL' ? 1 : 0;
+    if (matches.length !== 1 || matches[0].value !== expected.offsetNumber || matches[0].size !== expected.bytes
+        || matches[0].binding !== expectedBinding || matches[0].visibility !== 0
+        || matches[0].sectionIndex !== source[0].index) {
+      fail('multi-owner physical interface raw compiler census');
+    }
+  }
+  const primaryBytes = primaryCompilerFunctionBytes(target);
   // This is a compiler partition, not a replacement of accepted owner identity.
   const split = splitRelocatableTextSection(buffer, target.sectionName, owners.map((owner, i) => ({
     sectionName: owner.sectionName, bytes: owner.bytes, symbol: i === 0 ? target.symbol : owner.symbol,
-    symbolSize: i === 0 ? descriptor.logicalBytes : 0,
-  })));
+    symbolSize: i === 0 ? primaryBytes : 0,
+  })), expectedFunctions.length > 1 ? expectedFunctions : null);
   const intermediate = parse(split.buffer);
   const sections = owners.map(owner => intermediate.sections.find(s => s.name === owner.sectionName));
   const splitFunctions = intermediate.symbols.filter(s => sections.some(section => section.index === s.sectionIndex) && s.symbolType === 2);
-  if (splitFunctions.length !== owners.length || intermediate.symbols.some(s => s.name === descriptor.symbol)) {
+  if (splitFunctions.length !== expectedFunctions.length + owners.length - 1
+      || intermediate.symbols.some(s => s.name === descriptor.symbol)) {
     fail('multi-owner physical interface split census');
   }
   for (const [i, owner] of owners.entries()) {
-    const matches = splitFunctions.filter(s => s.name === (i === 0 ? target.symbol : owner.symbol));
+    if (i === 0) continue;
+    const matches = splitFunctions.filter(s => s.name === owner.symbol);
     if (matches.length !== 1 || matches[0].sectionIndex !== sections[i].index || matches[0].value !== 0
-        || matches[0].size !== (i === 0 ? descriptor.logicalBytes : 0) || matches[0].binding !== 1
+        || matches[0].size !== 0 || matches[0].binding !== 1
+        || matches[0].visibility !== 0) fail('multi-owner physical interface split symbol drift');
+  }
+  for (const expected of expectedFunctions) {
+    const ownerIndex = owners.findIndex(o => expected.offsetNumber >= o.logicalOffset && expected.offsetNumber < o.logicalEnd);
+    const matches = splitFunctions.filter(s => s.name === expected.symbol);
+    const expectedBinding = expected.binding === 'GLOBAL' ? 1 : 0;
+    if (ownerIndex < 0 || matches.length !== 1 || matches[0].sectionIndex !== sections[ownerIndex].index
+        || matches[0].value !== expected.offsetNumber - owners[ownerIndex].logicalOffset
+        || matches[0].size !== expected.bytes || matches[0].binding !== expectedBinding
         || matches[0].visibility !== 0) fail('multi-owner physical interface split symbol drift');
   }
   const beforeRelocations = relocationRecords(intermediate, target);
@@ -102,7 +121,26 @@ function projectPhysicalInterface(buffer,target) {
   return result;
 }
 
-function edgePadding(target) { return target.row?.retainedPadding ? require('../phase7_conventional').retainedPaddingSlices(target.row) : null; }
+function edgePadding(target) {
+  return require('../logical_functions').isEdgePaddingTarget(target)
+    ? require('../phase7_conventional').retainedPaddingSlices(target.row)
+    : null;
+}
+
+function sliceCustody(allTargets = null) {
+  const textBySection = new Map();
+  const auxBySection = new Map();
+  for (const candidate of (Array.isArray(allTargets) ? allTargets : [])) {
+    for (const owner of targetTextOwners(candidate)) {
+      textBySection.set(owner.sectionName, { target: candidate, owner });
+    }
+    for (const aux of (candidate.auxiliarySections || [])) {
+      if (!auxBySection.has(aux.outputSection)) auxBySection.set(aux.outputSection, []);
+      auxBySection.get(aux.outputSection).push({ target: candidate, auxiliary: aux });
+    }
+  }
+  return { textBySection, auxBySection };
+}
 
 // Authenticated literal fallback only: no relocation is silently removed with a cut.
 
@@ -128,8 +166,12 @@ function verifyEdgeFallback(target, elf, interfaces = []) {
   const edge = edgePadding(target);
   if (!edge) return null;
   if (elf.sections.some(s => [4,9].includes(s.type) && s.size)) fail('retained padding fallback has relocations');
-  const body=elf.sections.filter(s=>s.name===edge.body.sectionName), kept=elf.sections.filter(s=>s.name===edge.retained.sectionName);
-  if(body.length!==1||kept.length!==1||body[0].size!==edge.body.bytes||kept[0].size!==edge.retained.bytes)fail('retained padding fallback section census');
+  const body=elf.sections.filter(s=>s.name===edge.body.sectionName);
+  if(body.length!==1||body[0].size!==edge.body.bytes)fail('retained padding fallback section census');
+  for (const retainedSlice of edge.retainedSlices) {
+    const kept = elf.sections.filter(s => s.name === retainedSlice.sectionName);
+    if (kept.length !== 1 || kept[0].size !== retainedSlice.bytes) fail('retained padding fallback section census');
+  }
   const functions = new Set(target.compilerTextFunctions.map(fn=>fn.symbol));
   const physical=elf.symbols.filter(s=>s.name===target.row.part.name);
   const originalSymbolSlice=target.row.slices.find(s=>target.row.romStart+target.row.part.symbolByteOffset>=s.romStart&&target.row.romStart+target.row.part.symbolByteOffset<s.romEndExclusive);
@@ -157,7 +199,7 @@ function verifyEdgeFallback(target, elf, interfaces = []) {
   return omitted;
 }
 
-function verifyEdgePhysicalOwner(target, fallback, pruned, cObject, linked, baserom, interfaces = []) {
+function verifyEdgePhysicalOwner(target, fallback, pruned, cObject, linked, baserom, interfaces = [], custody = null) {
   const edge=edgePadding(target); if(!edge)return null;
   const omitted=verifyEdgeFallback(target,fallback,interfaces), chunks=[];
   if(physicalInterface(target)) {
@@ -178,18 +220,27 @@ function verifyEdgePhysicalOwner(target, fallback, pruned, cObject, linked, base
     if(containing.length!==1 || containing[0]!==loads[0])fail('retained padding physical load containment');
     const original=Buffer.from(elfSectionBytes(fallback,originalSection)), result=Buffer.from(elfSectionBytes(linked,linkedSection));
     if(!original.equals(result)||!result.equals(baserom.subarray(slice.romStart,slice.romEndExclusive)))fail('retained padding complete physical bytes');
-    const keeper=slice.retainedPaddingId?pruned:cObject, forbidden=slice.retainedPaddingId?cObject:pruned;
-    const keptSection=section(keeper);
-    if(forbidden.sections.some(s=>s.name===slice.sectionName))fail('retained padding mixed section custody');
-    if(slice.retainedPaddingId) {
-      if(!Buffer.from(elfSectionBytes(pruned,keptSection)).equals(original))fail('retained padding pruned payload drift');
-      // Literal fallback admission rejects relocations throughout this chunk.
-      // Objcopy may renumber sections/symbols, but must conserve retained semantics.
-      if(pruned.sections.some(s=>[4,9].includes(s.type)&&s.size))fail('retained padding pruned relocations');
-      const census=(elf,sh)=>elf.symbols.filter(s=>s.sectionIndex===sh.index).map(s=>({
-        name:s.name,value:s.value,size:s.size,binding:s.binding,symbolType:s.symbolType,visibility:s.visibility,
-      })).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
-      if(!sameJson(census(fallback,originalSection),census(pruned,keptSection)))fail('retained padding pruned symbol provenance');
+    const siblingC = slice.retainedPaddingId && custody?.textBySection?.get(slice.sectionName);
+    if (siblingC) {
+      if (siblingC.target === target || pruned.sections.some(s => s.name === slice.sectionName)
+          || cObject.sections.some(s => s.name === slice.sectionName)) {
+        fail('retained padding sibling C slice mixed custody');
+      }
+      if (pruned.sections.some(s => [4, 9].includes(s.type) && s.size)) fail('retained padding pruned relocations');
+    } else {
+      const keeper=slice.retainedPaddingId?pruned:cObject, forbidden=slice.retainedPaddingId?cObject:pruned;
+      const keptSection=section(keeper);
+      if(forbidden.sections.some(s=>s.name===slice.sectionName))fail('retained padding mixed section custody');
+      if(slice.retainedPaddingId) {
+        if(!Buffer.from(elfSectionBytes(pruned,keptSection)).equals(original))fail('retained padding pruned payload drift');
+        // Literal fallback admission rejects relocations throughout this chunk.
+        // Objcopy may renumber sections/symbols, but must conserve retained semantics.
+        if(pruned.sections.some(s=>[4,9].includes(s.type)&&s.size))fail('retained padding pruned relocations');
+        const census=(elf,sh)=>elf.symbols.filter(s=>s.sectionIndex===sh.index).map(s=>({
+          name:s.name,value:s.value,size:s.size,binding:s.binding,symbolType:s.symbolType,visibility:s.visibility,
+        })).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+        if(!sameJson(census(fallback,originalSection),census(pruned,keptSection)))fail('retained padding pruned symbol provenance');
+      }
     }
     chunks.push(result);
   }
@@ -216,7 +267,9 @@ function verifyEdgePhysicalOwner(target, fallback, pruned, cObject, linked, base
     retainedPadding:edge.record,omittedLocalSymbols:omitted,...(physicalInterface(target)?{physicalInterface:physicalInterface(target)}:{})};
 }
 
-function targetRetainedAssemblySlices(target) {
+function targetRetainedAssemblySlices(target, allTargets = null) {
+  const resolvedTargets = allTargets || require('../active_targets').activeTargetsForModel(target?.model);
+  const custody = resolvedTargets ? sliceCustody(resolvedTargets) : null;
   const ownersByRow = new Map();
   for (const owner of targetTextOwners(target)) {
     const row = owner.row
@@ -246,10 +299,16 @@ function targetRetainedAssemblySlices(target) {
   const retained = [];
   for (const { row, owners } of ownersByRow.values()) {
     const replacedSections = new Set(owners.map((owner) => owner.sectionName));
+    const edge = edgePadding(target);
     for (const slice of row.slices) {
       if (replacedSections.has(slice.sectionName)) continue;
-      const edge = edgePadding(target);
-      if ((slice.executable !== false && (!edge || slice.sectionName !== edge.retained.sectionName)) || !Number.isInteger(slice.bytes) || slice.bytes <= 0
+      if (custody && (custody.textBySection.has(slice.sectionName) || custody.auxBySection.has(slice.sectionName))) continue;
+      if (!edge && target.multiOwner && row.retainedPadding && slice.retainedPaddingId) {
+        // Retained zero-padding slices belong to the row's edge-padding producer, not a successor multi-owner tail target.
+        continue;
+      }
+      const isEdgeRetained = Boolean(edge && edge.retainedSlices.some((s) => s.sectionName === slice.sectionName));
+      if ((slice.executable !== false && !isEdgeRetained) || !Number.isInteger(slice.bytes) || slice.bytes <= 0
           || slice.romEndExclusive - slice.romStart !== slice.bytes
           || slice.vramEndExclusive - slice.vramStart !== slice.bytes) {
         fail('target retained assembly slice is malformed: ' + target.symbol + ' ' + slice.sectionName);
@@ -283,7 +342,8 @@ function primaryCompilerFunctionBytes(target) {
     fail('primary compiler text-function contract is malformed: ' + (target && target.symbol));
   }
   if (targetTextOwners(target).length > 1) {
-    validateCompilerFunctionPartition(functions, target.bytes, target.symbol);
+    const allowReviewed = require('../logical_functions').isAuthenticatedComposedReviewedPartition(functions);
+    validateCompilerFunctionPartition(functions, target.bytes, target.symbol, allowReviewed);
     let end = 0;
     for (const [index, owner] of targetTextOwners(target).entries()) {
       if (owner.ownerIndex !== index || owner.logicalOffset !== end || !Number.isSafeInteger(owner.bytes)
@@ -516,6 +576,7 @@ module.exports = {
   verifyPhysicalInterface,
   projectPhysicalInterface,
   edgePadding,
+  sliceCustody,
   edgeFixedReferenceRecords,
   verifyEdgeFallback,
   verifyEdgePhysicalOwner,

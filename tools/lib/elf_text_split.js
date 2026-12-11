@@ -91,22 +91,27 @@ function sectionBytes(buffer, section) {
 
 // Complete compiler functions and physical owners are separate partitions.
 // This opt-in contract never changes compiler bytes or function sizes.
-function validateCompilerFunctionPartition(functions, bytes, primarySymbol) {
+function validateCompilerFunctionPartition(functions, bytes, primarySymbol, allowReviewedLocalBody = false) {
   if (!Array.isArray(functions) || functions.length === 0
       || !Number.isSafeInteger(bytes) || bytes <= 0 || bytes % 4) fail('compiler function partition is malformed');
   // Shared by native projection and cached-object reconstruction. Without a
   // registry-bound composed-owner contract, the neutral tag cannot enter here.
-  if (functions.some(fn => fn?.entryEvidence === 'reviewed-local-body')) {
+  const reviewedAllowed = allowReviewedLocalBody === true
+    && require('./logical_functions').isAuthenticatedComposedReviewedPartition(functions);
+  if (functions.some(fn => fn?.entryEvidence === 'reviewed-local-body') && !reviewedAllowed) {
     fail('reviewed local body composition across physical owners is unsupported');
   }
   let cursor = 0;
   const names = new Set();
+  const allowedSecondaryEvidence = reviewedAllowed
+    ? ['internal-call-only', 'fixed-address-call', 'reviewed-local-body']
+    : ['internal-call-only', 'fixed-address-call'];
   for (const [index, fn] of functions.entries()) {
     if (!fn || typeof fn.symbol !== 'string' || !SAFE_SYMBOL.test(fn.symbol) || names.has(fn.symbol)
         || fn.offset !== `0x${cursor.toString(16).toUpperCase().padStart(8, '0')}`
         || fn.offsetNumber !== cursor || !Number.isSafeInteger(fn.bytes) || fn.bytes <= 0 || fn.bytes % 4
         || (index === 0 ? fn.symbol !== primarySymbol || fn.binding !== 'GLOBAL' || fn.entryEvidence !== 'owner'
-          : fn.binding !== 'LOCAL' || !['internal-call-only', 'fixed-address-call'].includes(fn.entryEvidence))) {
+          : fn.binding !== 'LOCAL' || !allowedSecondaryEvidence.includes(fn.entryEvidence))) {
       fail('compiler function partition drift');
     }
     names.add(fn.symbol);
@@ -183,7 +188,8 @@ function normalizeOwners(owners, sourceSectionBytes, compilerFunctions = null, s
   if (logicalOffset !== sourceSectionBytes) fail('owner byte census does not equal the compiler text section');
   if (compilerFunctions) {
     if (compilerFunctions.length < 2 || !normalized.every(owner => owner.symbol)) fail('composed compiler census requires complete owner symbols');
-    validateCompilerFunctionPartition(compilerFunctions, sourceSectionBytes, normalized[0].symbol);
+    const allowReviewed = require('./logical_functions').isAuthenticatedComposedReviewedPartition(compilerFunctions);
+    validateCompilerFunctionPartition(compilerFunctions, sourceSectionBytes, normalized[0].symbol, allowReviewed);
     if (compilerFunctions.some(fn => normalized.slice(1).some(owner => owner.symbol === fn.symbol))) {
       fail('compiler function collides with physical boundary symbol');
     }

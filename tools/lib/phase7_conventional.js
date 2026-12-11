@@ -141,33 +141,99 @@ function loadConfig(inputs) {
 function retainedPaddingSlices(row) {
   const marked = (row?.slices || []).filter(s => s.retainedPaddingId);
   if (!marked.length) return null;
-  const record = row.retainedPadding;
-  const kept = marked[0], body = row.slices.find(s => !s.retainedPaddingId);
-  if (!record || !Array.isArray(record.compilerFunctions) || !record.compilerFunctions.length
-      || record.compilerFunctions.some((fn,i)=>fn.binding!==(i===0?'GLOBAL':'LOCAL') || (i===0?fn.entryEvidence!=='owner':!['fixed-address-call','internal-call-only','reviewed-local-body'].includes(fn.entryEvidence)))
-      || marked.length !== 1 || row.slices.length !== 2 || !body
-      || record.rowIndex !== row.index || record.sourceSha256 !== row.part?.sha256
-      || kept.retainedPaddingId !== record.id || kept.romStart !== record.romStart || kept.romEndExclusive !== record.romEndExclusive
-      || !['leading', 'terminal'].includes(record.edge)
-      || (record.edge === 'leading' ? kept.romStart !== row.romStart || kept.romEndExclusive !== body.romStart || body.romEndExclusive !== row.romEndExclusive
-        : body.romStart !== row.romStart || body.romEndExclusive !== kept.romStart || kept.romEndExclusive !== row.romEndExclusive)
-      || row.bytes !== body.bytes + kept.bytes || body.executable !== true || kept.executable !== true
-      || [body, kept].some(s => s.nonExecutableRangeId !== null || s.executableRangeId !== null || s.placementKind === 'rom-only')
-      || ['placementKind','overlayDescriptorId','overlaySection','loadSlabId'].some(k => body[k] !== kept[k])
-      || kept.vramStart - kept.romStart !== body.vramStart - body.romStart) fail('retained padding slice binding drift');
-  return { record, body, retained: kept };
+  const records = Array.isArray(row.retainedPaddingCuts) && row.retainedPaddingCuts.length
+    ? row.retainedPaddingCuts
+    : (row.retainedPadding ? [row.retainedPadding] : []);
+  const body = row.slices.find(s => !s.retainedPaddingId);
+  if (!records.length || records.length > 2 || marked.length !== records.length
+      || row.slices.length !== records.length + 1 || !body
+      || row.retainedPadding !== records[0]
+      || (records.length > 1 && !Array.isArray(row.retainedPaddingCuts))) {
+    fail('retained padding slice binding drift');
+  }
+  const byId = new Map();
+  for (const record of records) {
+    if (!record || !Array.isArray(record.compilerFunctions) || !record.compilerFunctions.length
+        || record.compilerFunctions.some((fn, i) => fn.binding !== (i === 0 ? 'GLOBAL' : 'LOCAL')
+          || (i === 0 ? fn.entryEvidence !== 'owner' : !['fixed-address-call', 'internal-call-only', 'reviewed-local-body'].includes(fn.entryEvidence)))
+        || record.rowIndex !== row.index || record.sourceSha256 !== row.part?.sha256
+        || !['leading', 'terminal'].includes(record.edge)
+        || (Object.prototype.hasOwnProperty.call(record, 'retainedKind') && (record.retainedKind !== 'original-asm-tail' || record.edge !== 'terminal'))
+        || byId.has(record.id)) {
+      fail('retained padding slice binding drift');
+    }
+    byId.set(record.id, record);
+  }
+  let sumBytes = 0;
+  let cursor = row.romStart;
+  for (const s of row.slices) {
+    if (s.romStart !== cursor || s.bytes !== s.romEndExclusive - s.romStart || s.bytes <= 0
+        || s.executable !== true || s.nonExecutableRangeId !== null || s.executableRangeId !== null
+        || s.placementKind === 'rom-only'
+        || ['placementKind', 'overlayDescriptorId', 'overlaySection', 'loadSlabId'].some(k => body[k] !== s[k])
+        || s.vramStart - s.romStart !== body.vramStart - body.romStart) {
+      fail('retained padding slice binding drift');
+    }
+    if (s.retainedPaddingId) {
+      const rec = byId.get(s.retainedPaddingId);
+      if (!rec || s.romStart !== rec.romStart || s.romEndExclusive !== rec.romEndExclusive) {
+        fail('retained padding slice binding drift');
+      }
+    }
+    cursor = s.romEndExclusive;
+    sumBytes += s.bytes;
+  }
+  if (cursor !== row.romEndExclusive || sumBytes !== row.bytes) fail('retained padding slice binding drift');
+  const zeroRecords = records.filter(r => !Object.prototype.hasOwnProperty.call(r, 'retainedKind'));
+  const tailRecords = records.filter(r => r.retainedKind === 'original-asm-tail');
+  if (records.length === 1) {
+    const record = records[0], kept = marked[0];
+    if (record.edge === 'leading'
+        ? kept.romStart !== row.romStart || kept.romEndExclusive !== body.romStart || body.romEndExclusive !== row.romEndExclusive
+        : body.romStart !== row.romStart || body.romEndExclusive !== kept.romStart || kept.romEndExclusive !== row.romEndExclusive) {
+      fail('retained padding slice binding drift');
+    }
+  } else {
+    if (zeroRecords.length !== 1 || tailRecords.length !== 1
+        || JSON.stringify(zeroRecords[0].compilerFunctions) !== JSON.stringify(tailRecords[0].compilerFunctions)) {
+      fail('retained padding slice binding drift');
+    }
+    const zeroSlice = marked.find(s => s.retainedPaddingId === zeroRecords[0].id);
+    const tailSlice = marked.find(s => s.retainedPaddingId === tailRecords[0].id);
+    if (!zeroSlice || !tailSlice || tailSlice.romEndExclusive !== row.romEndExclusive) {
+      fail('retained padding slice binding drift');
+    }
+    if (zeroRecords[0].edge === 'leading') {
+      if (zeroSlice.romStart !== row.romStart || zeroSlice.romEndExclusive !== body.romStart
+          || body.romEndExclusive !== tailSlice.romStart) {
+        fail('retained padding slice binding drift');
+      }
+    } else if (body.romStart !== row.romStart || body.romEndExclusive !== zeroSlice.romStart
+        || zeroSlice.romEndExclusive !== tailSlice.romStart) {
+      fail('retained padding slice binding drift');
+    }
+  }
+  return {
+    record: records[0],
+    records,
+    zeroRecords,
+    tailRecord: tailRecords[0] || null,
+    body,
+    retained: marked[0],
+    retainedSlices: marked,
+  };
 }
 function validateRetainedPaddingCuts(config, rows, parts, assemblySource = null) {
   const records = config.retainedPaddingCuts || [];
   if (!Array.isArray(records) || records.length !== (config.expected.retainedPaddingCuts || 0)) fail('retained padding cut count drift');
-  const seen = new Set(), ids = new Set();
+  const byRow = new Map(), ids = new Set();
   for (const c of records) {
     const hasRetainedKind = Boolean(c && Object.prototype.hasOwnProperty.call(c, 'retainedKind'));
     const expectedKeys = ['compilerFunctions','edge','expectedSha256','id','romEndExclusive','romStart','rowIndex','sourceSha256',
       ...(hasRetainedKind ? ['retainedKind'] : [])].sort().join(',');
     if (!c || Object.keys(c).sort().join(',') !== expectedKeys
         || (hasRetainedKind && (c.retainedKind !== 'original-asm-tail' || c.edge !== 'terminal'))
-        || !Number.isSafeInteger(c.rowIndex) || seen.has(c.rowIndex) || typeof c.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(c.id) || ids.has(c.id)
+        || !Number.isSafeInteger(c.rowIndex) || typeof c.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(c.id) || ids.has(c.id)
         || !['leading','terminal'].includes(c.edge) || !/^[A-F0-9]{64}$/.test(c.sourceSha256) || !/^[A-F0-9]{64}$/.test(c.expectedSha256)
         || ![c.romStart,c.romEndExclusive].every(n=>Number.isSafeInteger(n)&&n%4===0) || c.romStart>=c.romEndExclusive) fail('retained padding cut schema');
     if (!Array.isArray(c.compilerFunctions) || !c.compilerFunctions.length || new Set(c.compilerFunctions.map(f=>f.symbol)).size!==c.compilerFunctions.length
@@ -175,7 +241,8 @@ function validateRetainedPaddingCuts(config, rows, parts, assemblySource = null)
           || f.binding!==(i===0?'GLOBAL':'LOCAL') || (i===0?f.entryEvidence!=='owner':!['fixed-address-call','internal-call-only','reviewed-local-body'].includes(f.entryEvidence)))) fail('retained padding compiler binding contract');
     const row=rows.find(r=>r.index===c.rowIndex), part=parts.find(p=>p.romStartNumber===row?.romStart&&p.romEndNumber===row?.romEndExclusive);
     if (!row || !part || row.primaryClass!=='code' || row.processorClass==='rsp' || row.ambiguous!==false || part.sha256!==c.sourceSha256
-        || (c.edge==='leading' ? c.romStart!==row.romStart || c.romEndExclusive>=row.romEndExclusive : c.romEndExclusive!==row.romEndExclusive || c.romStart<=row.romStart)) fail('retained padding physical owner drift');
+        || c.romStart < row.romStart || c.romEndExclusive > row.romEndExclusive
+        || (c.romStart === row.romStart && c.romEndExclusive === row.romEndExclusive)) fail('retained padding physical owner drift');
     const source=assemblySource ? assemblySource(part) : fs.readFileSync(path.join(ROOT,part.file));
     if(sha256Buffer(source)!==part.sha256)fail('retained padding source drift');
     const words=source.toString('utf8').split(/\r?\n/).filter(isTrackedWordDirective).map(line=>Number(/\.word\s+(0x[0-9a-f]+)/i.exec(line)?.[1]));
@@ -185,7 +252,33 @@ function validateRetainedPaddingCuts(config, rows, parts, assemblySource = null)
     const isOriginalAsmTail = hasRetainedKind && c.retainedKind === 'original-asm-tail';
     const nonZeroOk = isOriginalAsmTail ? padding.some(b=>b!==0) : !padding.some(b=>b!==0);
     if(!nonZeroOk||sha256Buffer(padding)!==c.expectedSha256)fail('retained padding original bytes/hash');
-    seen.add(c.rowIndex);ids.add(c.id);
+    if (!byRow.has(c.rowIndex)) byRow.set(c.rowIndex, []);
+    byRow.get(c.rowIndex).push({ cut: c, row });
+    ids.add(c.id);
+  }
+  for (const entries of byRow.values()) {
+    if (entries.length > 2) fail('retained padding cut schema');
+    if (entries.length === 1) {
+      const { cut: c, row } = entries[0];
+      if (c.edge === 'leading'
+          ? c.romStart !== row.romStart || c.romEndExclusive >= row.romEndExclusive
+          : c.romEndExclusive !== row.romEndExclusive || c.romStart <= row.romStart) {
+        fail('retained padding physical owner drift');
+      }
+      continue;
+    }
+    const row = entries[0].row;
+    const zeros = entries.map(e => e.cut).filter(c => !Object.prototype.hasOwnProperty.call(c, 'retainedKind'));
+    const tails = entries.map(e => e.cut).filter(c => c.retainedKind === 'original-asm-tail');
+    if (zeros.length !== 1 || tails.length !== 1
+        || JSON.stringify(zeros[0].compilerFunctions) !== JSON.stringify(tails[0].compilerFunctions)) {
+      fail('retained padding cut schema');
+    }
+    const zero = zeros[0], tail = tails[0];
+    const validDual = zero.edge === 'leading'
+      ? (zero.romStart === row.romStart && zero.romEndExclusive < tail.romStart && tail.romEndExclusive === row.romEndExclusive)
+      : (zero.romStart > row.romStart && zero.romEndExclusive === tail.romStart && tail.romEndExclusive === row.romEndExclusive);
+    if (!validDual) fail('retained padding physical owner drift');
   }
   return records;
 }
@@ -542,9 +635,10 @@ function loadAcceptedModel(options = {}) {
       dataOwners += 1;
     }
 
-    const retainedPadding = retainedPaddingCuts.find(c => c.rowIndex === row.index);
+    const rowRetainedCuts = retainedPaddingCuts.filter(c => c.rowIndex === row.index);
+    const retainedPadding = rowRetainedCuts[0] || null;
     const cuts = new Set([row.romStart, row.romEndExclusive]);
-    if (retainedPadding) { cuts.add(retainedPadding.romStart); cuts.add(retainedPadding.romEndExclusive); }
+    for (const cut of rowRetainedCuts) { cuts.add(cut.romStart); cuts.add(cut.romEndExclusive); }
     for (const overlay of overlays) {
       for (const boundary of [
         overlay.rom_start,
@@ -657,6 +751,7 @@ function loadAcceptedModel(options = {}) {
       const nonExecutableRange = containingNonExecutableRanges[0] || containingFixedOverlayNonExecutableRanges[0] || null;
       const nonExecutableRangeId = nonExecutableRange ? nonExecutableRange.id : null;
       const executable = (sourceClassExecutable || executableRangeId !== null) && nonExecutableRangeId === null;
+      const sliceRetainedCut = rowRetainedCuts.find(c => romStart === c.romStart && romEndExclusive === c.romEndExclusive) || null;
       const slice = {
         ordinal: slices.length,
         rowIndex: row.index,
@@ -676,7 +771,7 @@ function loadAcceptedModel(options = {}) {
         executable,
         executableRangeId,
         nonExecutableRangeId,
-        ...(retainedPadding && romStart === retainedPadding.romStart && romEndExclusive === retainedPadding.romEndExclusive ? { retainedPaddingId: retainedPadding.id } : {}),
+        ...(sliceRetainedCut ? { retainedPaddingId: sliceRetainedCut.id } : {}),
         inputKind: insideAssembly ? 'tracked-assembly' : 'splat-data',
         primaryId: row.primaryId,
         ownerName: row.name,
@@ -684,7 +779,14 @@ function loadAcceptedModel(options = {}) {
       slices.push(slice);
       rowSlices.push(slice);
     }
-    const resolvedRow = { ...row, inputKind: insideAssembly ? 'tracked-assembly' : 'splat-data', part, slices: rowSlices, ...(retainedPadding ? { retainedPadding } : {}) };
+    const resolvedRow = {
+      ...row,
+      inputKind: insideAssembly ? 'tracked-assembly' : 'splat-data',
+      part,
+      slices: rowSlices,
+      ...(retainedPadding ? { retainedPadding } : {}),
+      ...(rowRetainedCuts.length > 1 ? { retainedPaddingCuts: rowRetainedCuts } : {}),
+    };
     if (retainedPadding) retainedPaddingSlices(resolvedRow);
     rows.push(resolvedRow);
   }

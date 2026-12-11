@@ -174,7 +174,7 @@ function auxiliaryRelocationSection(elf, section, auxiliary, label) {
 // It neither authorizes an ordinary auxiliary contract nor changes compiler bytes.
 
 function retainedAuxiliaryContract(target, auxiliary = null) {
-  if (!target.row?.retainedPadding || !(target.auxiliarySections || []).length) return null;
+  if (!require('../logical_functions').isEdgePaddingTarget(target) || !(target.auxiliarySections || []).length) return null;
   require('../active_targets').validateRetainedAuxiliaryComposition(target);
   const bound = target.auxiliarySections[0];
   if (auxiliary !== null && auxiliary !== bound) fail('retained auxiliary contract identity');

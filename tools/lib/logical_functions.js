@@ -19,7 +19,10 @@ function intersections(model, start, end, padding = false) {
   for (const row of model.rows.filter(row => row.romStart < end && row.romEndExclusive > start)) {
     const a = Math.max(start, row.romStart), b = Math.min(end, row.romEndExclusive);
     const slice = row.slices.find(slice => slice.romStart <= a && slice.romEndExclusive >= b);
-    const allowRetainedTail = !padding && slice?.retainedPaddingId && row.retainedPadding?.retainedKind === 'original-asm-tail';
+    const sliceCut = slice?.retainedPaddingId
+      ? (row.retainedPaddingCuts || (row.retainedPadding ? [row.retainedPadding] : [])).find(c => c.id === slice.retainedPaddingId)
+      : null;
+    const allowRetainedTail = !padding && sliceCut?.retainedKind === 'original-asm-tail';
     if (a !== cursor || !row.part || !slice?.executable || (!padding && slice.retainedPaddingId && !allowRetainedTail) || slice.placementKind === 'rom-only') fail('unqualified or noncontiguous body placement');
     const fragment = { rowIndex: row.index, romStart: a, romEndExclusive: b,
       ownerOffset: a - row.romStart, bytes: b - a, vramStart: slice.vramStart + a - slice.romStart,
@@ -135,34 +138,61 @@ function loadRegistry(model, baserom, config, assemblySource = null) {
   }
   for (const row of model.rows.filter(row => row.retainedPadding)) {
     const edge = require('./phase7_conventional').retainedPaddingSlices(row);
-    const cuts = (model.config.retainedPaddingCuts || []).filter(c=>c.rowIndex===row.index);
-    if(cuts.length!==1 || JSON.stringify(cuts[0])!==JSON.stringify(edge.record)) fail('retained padding model/config binding drift');
-    const hasRetainedKind = Object.prototype.hasOwnProperty.call(edge.record, 'retainedKind');
-    if (hasRetainedKind && edge.record.retainedKind !== 'original-asm-tail') fail('retained padding cut schema');
-    const isOriginalAsmTail = hasRetainedKind && edge.record.retainedKind === 'original-asm-tail';
+    const cuts = (model.config.retainedPaddingCuts || []).filter(c => c.rowIndex === row.index);
+    if (cuts.length !== edge.records.length || JSON.stringify(cuts) !== JSON.stringify(edge.records)) {
+      fail('retained padding model/config binding drift');
+    }
     const matches = padding.filter(p => p.romStart < row.romEndExclusive && p.romEndExclusive > row.romStart);
-    const whole = isOriginalAsmTail
-      ? bodies.filter(b => b.romStart >= edge.body.romStart && b.romEndExclusive <= edge.body.romEndExclusive)
-      : bodies.filter(b => b.romStart < row.romEndExclusive && b.romEndExclusive > row.romStart);
-    if (edge.record.compilerFunctions.length !== whole.length || whole.some((body,i)=>body.symbol!==edge.record.compilerFunctions[i].symbol)) fail('retained padding registered compiler binding census');
+    const overlapping = bodies.filter(b => b.romStart < edge.body.romEndExclusive && b.romEndExclusive > edge.body.romStart);
+    if (edge.record.compilerFunctions.length !== overlapping.length
+        || overlapping.some((body, i) => body.symbol !== edge.record.compilerFunctions[i].symbol)) {
+      fail('retained padding registered compiler binding census');
+    }
     let cursor = edge.body.romStart;
-    for (const body of whole) {
-      if (body.romStart !== cursor || body.romEndExclusive > edge.body.romEndExclusive) fail('retained padding complete body census');
+    for (const [i, body] of overlapping.entries()) {
+      const startsInPredecessorTail = i === 0 && Boolean(edge.tailRecord) && edge.zeroRecords.length === 0
+        && body.romStart < edge.body.romStart
+        && body.fragments.filter(f => f.rowIndex !== row.index).every(f => {
+          const prevRow = model.rows.find(r => r.index === f.rowIndex);
+          const prevSlice = prevRow?.slices?.find(s => s.sectionName === f.sectionName);
+          const prevCuts = prevRow?.retainedPaddingCuts || (prevRow?.retainedPadding ? [prevRow.retainedPadding] : []);
+          const prevCut = prevSlice?.retainedPaddingId ? prevCuts.find(c => c.id === prevSlice.retainedPaddingId) : null;
+          return f.rowIndex < row.index && prevCut?.retainedKind === 'original-asm-tail';
+        });
+      if ((!startsInPredecessorTail && body.romStart !== cursor) || body.romEndExclusive > edge.body.romEndExclusive) {
+        fail('retained padding complete body census');
+      }
       cursor = body.romEndExclusive;
     }
-    if (isOriginalAsmTail) {
-      const crossesCut = bodies.some(b => b.romStart < edge.body.romEndExclusive && b.romEndExclusive > edge.body.romEndExclusive);
-      const fullPadding = matches.some(p => p.romStart <= edge.retained.romStart && p.romEndExclusive >= edge.retained.romEndExclusive);
-      if (edge.record.edge !== 'terminal' || crossesCut || fullPadding || !whole.length || cursor !== edge.body.romEndExclusive
-          || registry.unavailableBodies.some(b=>b.romStart<row.romEndExclusive&&b.romEndExclusive>row.romStart)) fail('retained padding registered coverage drift');
-      if (Buffer.isBuffer(baserom)) {
-        const tailBytes = baserom.subarray(edge.retained.romStart, edge.retained.romEndExclusive);
-        if (!tailBytes.some(byte => byte !== 0) || sha256Buffer(tailBytes) !== edge.record.expectedSha256) fail('retained original-asm tail hash drift');
-      }
-    } else if (matches.length !== 1 || matches[0].romStart !== edge.retained.romStart || matches[0].romEndExclusive !== edge.retained.romEndExclusive
-        || matches[0].expectedBytesSha256 !== edge.record.expectedSha256 || !whole.length || cursor !== edge.body.romEndExclusive
-        || registry.unavailableBodies.some(b=>b.romStart<row.romEndExclusive&&b.romEndExclusive>row.romStart)) {
+    if (!overlapping.length || cursor !== edge.body.romEndExclusive
+        || registry.unavailableBodies.some(b => b.romStart < row.romEndExclusive && b.romEndExclusive > row.romStart)) {
       fail('retained padding registered coverage drift');
+    }
+    if (edge.zeroRecords.length === 1) {
+      const zeroCut = edge.zeroRecords[0];
+      const zeroSlice = edge.retainedSlices.find(s => s.retainedPaddingId === zeroCut.id);
+      if (!zeroSlice || matches.length !== 1 || matches[0].romStart !== zeroSlice.romStart
+          || matches[0].romEndExclusive !== zeroSlice.romEndExclusive
+          || matches[0].expectedBytesSha256 !== zeroCut.expectedSha256) {
+        fail('retained padding registered coverage drift');
+      }
+    } else if (matches.length !== 0 && !edge.tailRecord) {
+      fail('retained padding registered coverage drift');
+    }
+    if (edge.tailRecord) {
+      const tailCut = edge.tailRecord;
+      const tailSlice = edge.retainedSlices.find(s => s.retainedPaddingId === tailCut.id);
+      const crossesCut = bodies.some(b => b.romStart < edge.body.romEndExclusive && b.romEndExclusive > edge.body.romEndExclusive);
+      const fullPadding = tailSlice && matches.some(p => p.romStart <= tailSlice.romStart && p.romEndExclusive >= tailSlice.romEndExclusive);
+      if (!tailSlice || tailCut.edge !== 'terminal' || crossesCut || fullPadding) {
+        fail('retained padding registered coverage drift');
+      }
+      if (Buffer.isBuffer(baserom)) {
+        const tailBytes = baserom.subarray(tailSlice.romStart, tailSlice.romEndExclusive);
+        if (!tailBytes.some(byte => byte !== 0) || sha256Buffer(tailBytes) !== tailCut.expectedSha256) {
+          fail('retained original-asm tail hash drift');
+        }
+      }
     }
   }
   return registry;
@@ -189,15 +219,19 @@ function bindMultiOwnerPhysicalInterfaces(phase8) {
   const names = new Set([...Object.keys(phase8.linkSymbols), ...phase8.targets.flatMap(target =>
     [target.symbol, ...target.compilerTextFunctions.map(fn => fn.symbol)])]);
   for (const [index, target] of phase8.targets.entries()) {
-    if (!target.multiOwner || target.textOwners[0]?.symbol === target.symbol) continue;
+    if (!target.multiOwner || target.atomicText || target.textOwners[0]?.ownerSymbolInSlice === false
+        || target.textOwners[0]?.symbol === target.symbol) continue;
     const contract = phase8.multiOwnerContracts.get(target.symbol.toLowerCase());
     const fn = target.compilerTextFunctions[0];
+    const fnBytesSum = target.compilerTextFunctions.reduce((sum, item) => sum + item.bytes, 0);
     if (!contract || target.model !== phase8.model || target.multiOwnerContract !== contract
         || contract.symbol !== target.symbol || target.rows !== contract.rows || target.rows.length < 2
         || target.row !== target.rows[0] || target.textOwners.length !== contract.owners.length
-        || target.compilerTextFunctionsExplicit !== false || target.compilerTextFunctions.length !== 1
+        || (target.compilerTextFunctions.length === 1
+          ? (target.compilerTextFunctionsExplicit !== false || fn.bytes !== target.bytes)
+          : (target.compilerTextFunctionsExplicit !== true || fnBytesSum !== target.bytes))
         || fn.symbol !== target.symbol || fn.offsetNumber !== 0 || Number(fn.offset) !== 0
-        || fn.bytes !== target.bytes || target.bytes !== contract.bytes || fn.binding !== 'GLOBAL' || fn.entryEvidence !== 'owner'
+        || target.bytes !== contract.bytes || fn.binding !== 'GLOBAL' || fn.entryEvidence !== 'owner'
         || target.compilationGroup || target.compilationGroupId || target.atomicText || target.nativeTextTail
         || target.auxiliaryProjection || target.retainedLiteralReferences || target.physicalInterface
         || target.rows.some(row => row.retainedPadding)
@@ -224,9 +258,10 @@ function bindMultiOwnerPhysicalInterfaces(phase8) {
 function multiOwnerPhysicalInterface(target) {
   const state = multiOwnerInterfaces.get(target);
   if (!state) {
-    if (target.multiOwnerPhysicalInterface || (target.compilerTextFunctions
+    if (target.multiOwnerPhysicalInterface || (target.compilerTextFunctions && !target.atomicText
+        && target.textOwners?.[0]?.ownerSymbolInSlice !== false
         && (target.multiOwner || target.multiOwnerContract || target.textOwners?.length > 1)
-        && (target.row?.part?.name !== target.symbol || target.textOwners?.[0]?.symbol !== target.symbol))) {
+        && ((target.row?.part?.name && target.row.part.name !== target.symbol) || target.textOwners?.[0]?.symbol !== target.symbol))) {
       fail('multi-owner physical interface authority missing');
     }
     return null;
@@ -245,11 +280,18 @@ function multiOwnerPhysicalInterface(target) {
       || JSON.stringify(target.multiOwnerPhysicalInterface) !== state.descriptorJson) fail('multi-owner physical interface authority drift');
   return JSON.parse(state.descriptorJson);
 }
+function isEdgePaddingTarget(target) {
+  if (!target || target.multiOwner || (Array.isArray(target.textOwners) && target.textOwners.length !== 1)) return false;
+  if (!target.row?.retainedPadding) return false;
+  const edge = require('./phase7_conventional').retainedPaddingSlices(target.row);
+  return Boolean(edge && (!target.sectionName || target.sectionName === edge.body.sectionName));
+}
 function bindPhysicalInterfaces(targets, registry, linkSymbols) {
-  for (const target of targets.filter(t => t.row?.retainedPadding)) {
+  for (const target of targets.filter(isEdgePaddingTarget)) {
     const bound = assertRetainedPaddingProducer(registry, target.row, target.symbol, target.compilerTextFunctions);
     const physicalOffset = target.row.romStart + target.row.part.symbolByteOffset;
-    if (bound.record.edge === 'terminal' && physicalOffset !== bound.body.romStart) fail('physical interface is not the producer entry');
+    const hasLeadingCut = bound.zeroRecords.some(c => c.edge === 'leading');
+    if (!hasLeadingCut && bound.record.edge === 'terminal' && physicalOffset !== bound.body.romStart) fail('physical interface is not the producer entry');
     if (physicalOffset !== bound.body.romStart || target.row.part.name === target.symbol) continue;
     if (target.compilerTextFunctions.some(f => f.symbol === target.row.part.name)
         || Object.hasOwn(linkSymbols, target.row.part.name) || targets.some(t => t !== target && t.compilerTextFunctions.some(f => f.symbol === target.row.part.name))) fail('physical interface collision');
@@ -265,10 +307,10 @@ function physicalInterface(target) {
     // Workbench selections have no compilerTextFunctions and remain native-only.
     // A complete producer's structural shape still requires admission when its
     // row was copied and therefore no longer carries WeakMap authority.
-    if(target.compilerTextFunctions){
-      const edge=target.row?.retainedPadding ? require('./phase7_conventional').retainedPaddingSlices(target.row) : null;
-      if(interfaceRows.has(target.row) || (edge && target.row.part.name!==target.symbol
-          && target.row.romStart+target.row.part.symbolByteOffset===edge.body.romStart))fail('physical interface descriptor missing');
+    if (target.compilerTextFunctions && isEdgePaddingTarget(target)) {
+      const edge = require('./phase7_conventional').retainedPaddingSlices(target.row);
+      if (interfaceRows.has(target.row) || (edge && target.row.part.name !== target.symbol
+          && target.row.romStart + target.row.part.symbolByteOffset === edge.body.romStart)) fail('physical interface descriptor missing');
     }
     return null;
   }
@@ -319,20 +361,31 @@ function coverage(registry, start, end, baserom) {
 // This evidence describes reviewed code, not proven callers or original linkage.
 // Composed physical owners remain unsupported for this new category until their
 // full function/zero-size continuation-symbol path has independent coverage.
-function assertReviewedLocalBodies(registry, symbol, rows, functions, entrySymbol = symbol) {
+const composedReviewedPartitions = new WeakMap();
+function isAuthenticatedComposedReviewedPartition(functions) {
+  const state = functions && composedReviewedPartitions.get(functions);
+  return Boolean(state && state.snapshot === JSON.stringify(functions));
+}
+function assertReviewedLocalBodies(registry, symbol, rows, functions, entrySymbol = symbol, owners = null) {
   if (!Array.isArray(functions) || !functions.some(fn => fn?.entryEvidence === 'reviewed-local-body')) return;
   const authenticated = authenticatedRegistries.get(registry);
   if (!authenticated || authenticated.bodies !== JSON.stringify(registry.bodies)) fail('reviewed local body requires unchanged ROM-authenticated registry');
-  if (!Array.isArray(rows) || rows.length !== 1) fail('reviewed local body composition across physical owners is unsupported');
-  const row = rows[0];
-  if (authenticated.rows.get(row.index) !== JSON.stringify(row)) fail('reviewed local body selected owner drift');
-  const bodies = registry.bodies.filter(body => body.romStart < row.romEndExclusive && body.romEndExclusive > row.romStart);
+  if (!Array.isArray(rows) || rows.length === 0) fail('reviewed local body selected owner missing');
+  if (rows.length > 1 && (!Array.isArray(owners) || owners.length !== rows.length)) {
+    fail('reviewed local body composition across physical owners is unsupported');
+  }
+  for (const row of rows) {
+    if (authenticated.rows.get(row.index) !== JSON.stringify(row)) fail('reviewed local body selected owner drift');
+  }
+  const start = owners ? owners[0].romStartNumber : rows[0].romStart;
+  const end = owners ? owners[owners.length - 1].romEndNumber : rows[rows.length - 1].romEndExclusive;
+  const bodies = registry.bodies.filter(body => body.romStart < end && body.romEndExclusive > start);
   if (functions.length !== bodies.length || functions.length < 2) fail('reviewed local body census differs from registry');
-  let cursor = row.romStart;
+  let cursor = start;
   for (const [index, fn] of functions.entries()) {
     const body = bodies[index];
     if (!fn || !Number.isInteger(fn.bytes) || fn.bytes <= 0 || fn.bytes % 4
-        || fn.offsetNumber !== cursor - row.romStart
+        || fn.offsetNumber !== cursor - start
         || fn.offset !== '0x' + fn.offsetNumber.toString(16).toUpperCase().padStart(8, '0')
         || body.romStart !== cursor || body.romEndExclusive !== cursor + fn.bytes
         || (index === 0 ? fn.symbol !== entrySymbol || fn.binding !== 'GLOBAL' || fn.entryEvidence !== 'owner'
@@ -343,21 +396,34 @@ function assertReviewedLocalBodies(registry, symbol, rows, functions, entrySymbo
     }
     const fragments = intersections({ rows }, body.romStart, body.romEndExclusive);
     if (JSON.stringify(fragments) !== JSON.stringify(body.fragments)
-        || fragments.some(fragment => fragment.vramStart !== row.slices[0].vramStart + fragment.romStart - row.romStart)) {
+        || fragments.some(fragment => {
+          const row = rows.find(r => r.index === fragment.rowIndex);
+          const slice = row?.slices?.find(s => s.sectionName === fragment.sectionName);
+          return !slice || fragment.vramStart !== slice.vramStart + fragment.romStart - slice.romStart;
+        })) {
       fail('reviewed local body fragment or runtime placement drift');
     }
     cursor = body.romEndExclusive;
   }
-  if (cursor !== row.romEndExclusive) fail('reviewed local body census omits owner coverage');
+  if (cursor !== end) fail('reviewed local body census omits owner coverage');
+  if (rows.length > 1) {
+    composedReviewedPartitions.set(functions, {
+      registryIdentity: { ...registry.identity },
+      rows: rows.map(r => r.index),
+      snapshot: JSON.stringify(functions),
+    });
+  }
 }
 
-function assertActivationCompatible(registry, symbol, rows, compilerTextFunctions = null, assemblySource = null, entrySymbol = symbol, reviewedPhysicalEntryOffset = false) {
-  if (rows.length === 1 && rows[0].retainedPadding) {
+function assertActivationCompatible(registry, symbol, rows, compilerTextFunctions = null, assemblySource = null, entrySymbol = symbol, reviewedPhysicalEntryOffset = false, owners = null) {
+  if (rows.length === 1 && rows[0].retainedPadding
+      && (!owners || owners[0].sectionName === require('./phase7_conventional').retainedPaddingSlices(rows[0]).body.sectionName)) {
     assertRetainedPaddingProducer(registry, rows[0], symbol, compilerTextFunctions);
     return;
   }
-  assertReviewedLocalBodies(registry, symbol, rows, compilerTextFunctions, entrySymbol);
-  const start = rows[0].romStart, end = rows[rows.length - 1].romEndExclusive;
+  assertReviewedLocalBodies(registry, symbol, rows, compilerTextFunctions, entrySymbol, owners);
+  const start = owners ? owners[0].romStartNumber : rows[0].romStart;
+  const end = owners ? owners[owners.length - 1].romEndNumber : rows[rows.length - 1].romEndExclusive;
   if (registry.bodies.some(body => body.romStart < start && body.romEndExclusive > start)) fail(`producer starts inside a logical body: ${symbol}`);
   if (registry.bodies.some(body => body.romStart < end && body.romEndExclusive > end)) {
     const preserved = registry.preservedProductionEnvelopes.find(entry => entry.symbol === symbol);
@@ -378,7 +444,7 @@ function assertActivationCompatible(registry, symbol, rows, compilerTextFunction
   let entryDefinition = false;
   const withoutComments = source.replace(/\/\*[\s\S]*?\*\/|#[^\r\n]*/g, match =>
     match.startsWith('/*') ? match.replace(/[^\r\n]/g, ' ') : '');
-  const expectedEmitted = reviewedPhysicalEntryOffset ? rows[0].part.symbolByteOffset : 0;
+  const expectedEmitted = reviewedPhysicalEntryOffset ? rows[0].part.symbolByteOffset : (start - rows[0].romStart);
   for (const line of withoutComments.split(/\r?\n/)) {
     const definition = /^\s*([A-Za-z_.$][A-Za-z0-9_.$]*):/.exec(line);
     if (definition && definition[1].toLowerCase() === symbol.toLowerCase()) {
@@ -469,7 +535,7 @@ const fixedEntryIdentity=target=>JSON.stringify({symbol:target.symbol,source:tar
 function bindFixedEntryInterfaces(phase8,registry,readSource){
   require('./active_targets').consumeFixedEntryBindingOrigin(phase8,registry);
   const linkage=JSON.stringify(phase8.linkSymbols),linkageIdentity=Object.freeze({...phase8.linkageConfigIdentity});
-  for(const target of phase8.targets.filter(t=>t.row?.retainedPadding)){
+  for(const target of phase8.targets.filter(isEdgePaddingTarget)){
     const row=target.row,edge=assertRetainedPaddingProducer(registry,row,target.symbol,target.compilerTextFunctions);
     if(edge.record.edge!=='terminal'||row.part.symbolByteOffset!==0||row.romStart!==edge.body.romStart
       ||target.romStartNumber!==edge.body.romStart||target.vramStartNumber!==edge.body.vramStart
@@ -513,10 +579,10 @@ function fixedEntryInterface(target,name){
 }
 function fixedEntryInterfaces(target){
   const state=fixedEntryAuthorities.get(target);
-  if(!state){if(target.row?.retainedPadding&&fixedEntryOwnerIdentities.has(target.row.index+':'+target.row.part.sha256))fail('fixed entry copied/missing target authority');return [];}
+  if(!state){if(isEdgePaddingTarget(target)&&fixedEntryOwnerIdentities.has(target.row.index+':'+target.row.part.sha256))fail('fixed entry copied/missing target authority');return [];}
   return state.records.map(record=>fixedEntryInterface(target,record.name));
 }
-Object.assign(module.exports,{bindFixedEntryInterfaces,fixedEntryInterface,fixedEntryInterfaces});
+Object.assign(module.exports,{isEdgePaddingTarget,isAuthenticatedComposedReviewedPartition,bindFixedEntryInterfaces,fixedEntryInterface,fixedEntryInterfaces});
 
 module.exports.bindMultiOwnerPhysicalInterfaces = bindMultiOwnerPhysicalInterfaces;
 module.exports.multiOwnerPhysicalInterface = multiOwnerPhysicalInterface;

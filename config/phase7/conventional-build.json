@@ -15,10 +15,10 @@
     "primaryRows": 7242,
     "assemblyOwners": 6184,
     "dataOwners": 1058,
-    "linkSlices": 7424,
-    "splitOwners": 182,
+    "linkSlices": 7428,
+    "splitOwners": 184,
     "overlayReservations": 19,
-    "retainedPaddingCuts": 165,
+    "retainedPaddingCuts": 169,
     "fixedOverlayNonExecutableRanges": 5,
     "nonDescriptorLoadSlabs": 30,
     "rspRows": 13
@@ -1182,14 +1182,30 @@
       ]
     },
     {
-      "id": "structural-row1877-terminal",
+      "id": "structural-row1877-terminal-zero",
       "rowIndex": 1877,
       "romStart": 852852,
+      "romEndExclusive": 852864,
+      "edge": "terminal",
+      "sourceSha256": "5AAFC7450940AB2912AD0FDCB10375F809F17AFAE2F8AF19E4032DC52F98EEEF",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000d0150",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row1877-terminal",
+      "rowIndex": 1877,
+      "romStart": 852864,
       "romEndExclusive": 852872,
       "edge": "terminal",
       "retainedKind": "original-asm-tail",
       "sourceSha256": "5AAFC7450940AB2912AD0FDCB10375F809F17AFAE2F8AF19E4032DC52F98EEEF",
-      "expectedSha256": "F0D28187738D8B213BCE01E4FA1F5FF213210462FDAE678EFCC00D9E9E1BFD78",
+      "expectedSha256": "55980347C9B5112E3F0DF2675EB9B6CDAAB09D15E9B2FF7626321072EA751029",
       "compilerFunctions": [
         {
           "symbol": "func_000d0150",
@@ -2358,22 +2374,6 @@
       ]
     },
     {
-      "id": "routine-row319-terminal",
-      "rowIndex": 319,
-      "romStart": 90356,
-      "romEndExclusive": 90368,
-      "edge": "terminal",
-      "sourceSha256": "824B709F4E4AA5E2EA0389DCF21E9FDA47962312F89E8457902BC388F4DB7DB9",
-      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
-      "compilerFunctions": [
-        {
-          "symbol": "func_00016074",
-          "binding": "GLOBAL",
-          "entryEvidence": "owner"
-        }
-      ]
-    },
-    {
       "id": "routine-row327-terminal",
       "rowIndex": 327,
       "romStart": 94340,
@@ -2724,6 +2724,72 @@
           "entryEvidence": "owner"
         }
       ]
+    },
+    {
+      "id": "structural-row1713-leading",
+      "rowIndex": 1713,
+      "romStart": 762548,
+      "romEndExclusive": 762560,
+      "edge": "leading",
+      "sourceSha256": "A597B8BC7E0710156E48CFB908798434595F1A32F89B12890BB1C5225EDF8858",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000BA2C0",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row1878-terminal",
+      "rowIndex": 1878,
+      "romStart": 854916,
+      "romEndExclusive": 854924,
+      "edge": "terminal",
+      "retainedKind": "original-asm-tail",
+      "sourceSha256": "B39A8EE45B074B3EB35ADE2D8B18B77ADF431408CD88387CBE4890231D291B26",
+      "expectedSha256": "0DC4825D2B5C6B4BD2601787A29C30F58C0CE1497638AF67791E192B8871F036",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000D0380",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row5036-leading",
+      "rowIndex": 5036,
+      "romStart": 2622676,
+      "romEndExclusive": 2622688,
+      "edge": "leading",
+      "sourceSha256": "C0241B2816C3821ED9ACEDD99B5D2D4B4154FFE8EF38D090278E34A54CF6B2CD",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002804E0",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row5036-terminal",
+      "rowIndex": 5036,
+      "romStart": 2623224,
+      "romEndExclusive": 2623232,
+      "edge": "terminal",
+      "retainedKind": "original-asm-tail",
+      "sourceSha256": "C0241B2816C3821ED9ACEDD99B5D2D4B4154FFE8EF38D090278E34A54CF6B2CD",
+      "expectedSha256": "B5A9B60409094FD5C07181A06667755211DC130903D8264A4BB976EFF3D75E58",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002804E0",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
     }
   ],
   "nonDescriptorLoadSlabs": [
@@ -2915,7 +2981,14 @@
       "romStart": 1848064,
       "romEndExclusive": 1871952,
       "vramStart": 2149754944,
-      "vramEndExclusive": 2149778832
+      "vramEndExclusive": 2149778832,
+      "nonExecutableRanges": [
+        {
+          "id": "ovl18-row3413-leading-zero-pad",
+          "romStart": 1871948,
+          "romEndExclusive": 1871952
+        }
+      ]
     },
     {
       "id": "ovl18-table-loader-001c9050",

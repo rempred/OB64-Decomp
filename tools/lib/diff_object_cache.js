@@ -713,7 +713,7 @@ function inspectCapturedTargetArtifacts(options, snapshot) {
   if(target.retainedLiteralReferences){const projected=require('./retained_literal_references').projectComplete(bytesByName['assembler-object.o'],target);
     if(!projected.referenceProjected.equals(bytesByName['literal-projected.o'])||!projected.buffer.equals(bytesByName['source-object.o']))fail('literal cache reconstruction');splitResult=projected.splitResult;}
   if(physicalInterface(target) && !require('./phase8_matching_c').projectPhysicalInterface(bytesByName['assembler-object.o'],target).buffer.equals(bytesByName['source-object.o']))fail('physical interface cache reconstruction');
-  if (target.auxiliaryProjection && !(target.atomicText ? atomic : auxiliaryProjection).project(bytesByName['assembler-object.o'], target).buffer.equals(bytesByName['source-object.o'])) fail('projected source-object bytes drift');
+  if ((target.auxiliaryProjection || target.atomicText) && !(target.atomicText ? atomic : auxiliaryProjection).project(bytesByName['assembler-object.o'], target).buffer.equals(bytesByName['source-object.o'])) fail('projected source-object bytes drift');
   if (multiOwnerPhysicalInterface(target)) {
     const projected = require('./phase8_matching_c').projectMultiOwnerPhysicalInterface(bytesByName['assembler-object.o'], target);
     if (!projected.buffer.equals(bytesByName['source-object.o'])) fail('multi-owner physical interface cache reconstruction');
@@ -725,7 +725,7 @@ function inspectCapturedTargetArtifacts(options, snapshot) {
       targetTextOwners(target).map((owner) => ({
         sectionName: owner.sectionName,
         bytes: owner.bytes,
-        symbol: owner.symbol,
+        symbol: owner.ownerIndex === 0 ? target.symbol : owner.symbol,
         symbolSize: owner.ownerIndex === 0 ? primaryCompilerFunctionBytes(target) : 0,
       })),
       target.compilerTextFunctions.length > 1 ? target.compilerTextFunctions : null,
@@ -798,8 +798,8 @@ function inspectCapturedTargetArtifacts(options, snapshot) {
     objectSha256: objectEvidence.artifacts.strippedObject.sha256,
     proofObjectRelative: `objects/c/${target.symbol}.source-object.o`,
     proofObjectSha256: objectEvidence.artifacts.rawObject.sha256,
-    assemblerObjectRelative: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || splitResult ? `objects/c/${target.symbol}.assembler-object.o` : null,
-    assemblerObjectSha256: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || splitResult ? objectEvidence.artifacts.unsplitAssemblerObject.sha256 : null,
+    assemblerObjectRelative: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? `objects/c/${target.symbol}.assembler-object.o` : null,
+    assemblerObjectSha256: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? objectEvidence.artifacts.unsplitAssemblerObject.sha256 : null,
     compilerAssemblyRelative: `generated/c/${target.symbol}.compiler.s`,
     compilerAssemblySha256: objectEvidence.artifacts.compilerAssembly.sha256,
     linkedAssemblyRelative: `generated/c/${target.symbol}.s`,

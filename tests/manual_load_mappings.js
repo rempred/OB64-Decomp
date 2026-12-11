@@ -27,7 +27,10 @@ function verifyCompletedMappings(model, rom) {
     romStart: Number(record.romStart), romEndExclusive: Number(record.romEndExclusive),
     vramStart: Number(record.vramStart),
     vramEndExclusive: Number(record.vramStart) + Number(record.romEndExclusive) - Number(record.romStart),
-    executableRanges: [], nonExecutableRanges: [],
+    executableRanges: [],
+    nonExecutableRanges: record.id === 'ovl18-table-loader-001c3300'
+      ? [{ id: 'ovl18-row3413-leading-zero-pad', romStart: 0x1C904C, romEndExclusive: 0x1C9050 }]
+      : [],
   }));
   assert.strictEqual(model.nonDescriptorLoadSlabs.length, 30, 'complete slab census drift');
   assert.deepStrictEqual(model.nonDescriptorLoadSlabs.map(slab => slab.id), [
@@ -90,15 +93,15 @@ function verifyCompletedMappings(model, rom) {
   const newIds = new Set(expected.map(slab => slab.id));
   const executable = model.slices.filter(slice => newIds.has(slice.loadSlabId) && slice.executable);
   const reviewedSplits = executable.filter(slice => slice.retainedPaddingId);
-  assert.strictEqual(executable.length, 892, 'reviewed executable-slice total drift');
-  assert.strictEqual(executable.length - reviewedSplits.length, 864, 'executable-slice conservation drift');
-  assert.strictEqual(executable.reduce((sum, slice) => sum + slice.bytes, 0), 570736, 'executable-byte conservation drift');
+  assert.strictEqual(executable.length, 891, 'reviewed executable-slice total drift');
+  assert.strictEqual(executable.length - reviewedSplits.length, 863, 'executable-slice conservation drift');
+  assert.strictEqual(executable.reduce((sum, slice) => sum + slice.bytes, 0), 570732, 'executable-byte conservation drift');
   assert.strictEqual(model.slices.filter(slice => slice.executable && slice.placementKind === 'rom-only').length, 0,
     'executable owner still lacks qualified placement');
   const crossing = model.rows[3413];
   assert.deepStrictEqual([crossing.romStart, crossing.romEndExclusive], [0x1C904C, 0x1C9074], 'physical owner changed');
   assert.deepStrictEqual(crossing.slices.map(s => [s.romStart, s.romEndExclusive, s.vramStart, s.executable]), [
-    [0x1C904C, 0x1C9050, 0x8023058C, true], [0x1C9050, 0x1C9074, 0x8022A840, true],
+    [0x1C904C, 0x1C9050, 0x8023058C, false], [0x1C9050, 0x1C9074, 0x8022A840, true],
   ], 'cross-load owner must retain two placements and its execution flags');
   const dataTail = model.rows[5621];
   assert.strictEqual(dataTail.part.name, 'data_002B89C0');
@@ -106,7 +109,7 @@ function verifyCompletedMappings(model, rom) {
   assert.strictEqual(dataTail.slices[0].romEndExclusive, 0x2B8BA0);
   assert.strictEqual(dataTail.slices[1].romStart, 0x2B8BA0);
   assert.strictEqual(dataTail.slices[1].placementKind, 'rom-only');
-  return { mappings: 23, newlyPlacedExecutableBytes: 570736, remainingUnplacedExecutableSlices: 0 };
+  return { mappings: 23, newlyPlacedExecutableBytes: 570732, remainingUnplacedExecutableSlices: 0 };
 }
 
 function runMutations(model, rom) {
@@ -118,7 +121,7 @@ function runMutations(model, rom) {
   badModel(m => m.nonDescriptorLoadSlabs.pop());
   badModel(m => m.nonDescriptorLoadSlabs.splice(6, 1));
   badModel(m => m.nonDescriptorLoadSlabs.push(m.nonDescriptorLoadSlabs[6]));
-  badModel(m => { m.rows[3413].slices[0].executable = false; });
+  badModel(m => { m.rows[3413].slices[0].executable = true; });
   badModel(m => { m.slices.find(s => s.loadSlabId === fixtures[0].id).vramStart += 4; });
   for (const address of [Number(fixtures[0].callRom) - 20, 0x1C2EFC, 0x1BAF30]) {
     const altered = Buffer.from(rom); altered[address + 3] ^= 4;

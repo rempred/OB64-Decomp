@@ -1241,14 +1241,30 @@ function runTests(model = loadAcceptedModel()) {
       ]
     },
     {
-      "id": "structural-row1877-terminal",
+      "id": "structural-row1877-terminal-zero",
       "rowIndex": 1877,
       "romStart": 852852,
+      "romEndExclusive": 852864,
+      "edge": "terminal",
+      "sourceSha256": "5AAFC7450940AB2912AD0FDCB10375F809F17AFAE2F8AF19E4032DC52F98EEEF",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000d0150",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row1877-terminal",
+      "rowIndex": 1877,
+      "romStart": 852864,
       "romEndExclusive": 852872,
       "edge": "terminal",
       "retainedKind": "original-asm-tail",
       "sourceSha256": "5AAFC7450940AB2912AD0FDCB10375F809F17AFAE2F8AF19E4032DC52F98EEEF",
-      "expectedSha256": "F0D28187738D8B213BCE01E4FA1F5FF213210462FDAE678EFCC00D9E9E1BFD78",
+      "expectedSha256": "55980347C9B5112E3F0DF2675EB9B6CDAAB09D15E9B2FF7626321072EA751029",
       "compilerFunctions": [
         {
           "symbol": "func_000d0150",
@@ -2417,22 +2433,6 @@ function runTests(model = loadAcceptedModel()) {
       ]
     },
     {
-      "id": "routine-row319-terminal",
-      "rowIndex": 319,
-      "romStart": 90356,
-      "romEndExclusive": 90368,
-      "edge": "terminal",
-      "sourceSha256": "824B709F4E4AA5E2EA0389DCF21E9FDA47962312F89E8457902BC388F4DB7DB9",
-      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
-      "compilerFunctions": [
-        {
-          "symbol": "func_00016074",
-          "binding": "GLOBAL",
-          "entryEvidence": "owner"
-        }
-      ]
-    },
-    {
       "id": "routine-row327-terminal",
       "rowIndex": 327,
       "romStart": 94340,
@@ -2783,6 +2783,72 @@ function runTests(model = loadAcceptedModel()) {
           "entryEvidence": "owner"
         }
       ]
+    },
+    {
+      "id": "structural-row1713-leading",
+      "rowIndex": 1713,
+      "romStart": 762548,
+      "romEndExclusive": 762560,
+      "edge": "leading",
+      "sourceSha256": "A597B8BC7E0710156E48CFB908798434595F1A32F89B12890BB1C5225EDF8858",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000BA2C0",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row1878-terminal",
+      "rowIndex": 1878,
+      "romStart": 854916,
+      "romEndExclusive": 854924,
+      "edge": "terminal",
+      "retainedKind": "original-asm-tail",
+      "sourceSha256": "B39A8EE45B074B3EB35ADE2D8B18B77ADF431408CD88387CBE4890231D291B26",
+      "expectedSha256": "0DC4825D2B5C6B4BD2601787A29C30F58C0CE1497638AF67791E192B8871F036",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000D0380",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row5036-leading",
+      "rowIndex": 5036,
+      "romStart": 2622676,
+      "romEndExclusive": 2622688,
+      "edge": "leading",
+      "sourceSha256": "C0241B2816C3821ED9ACEDD99B5D2D4B4154FFE8EF38D090278E34A54CF6B2CD",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002804E0",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "structural-row5036-terminal",
+      "rowIndex": 5036,
+      "romStart": 2623224,
+      "romEndExclusive": 2623232,
+      "edge": "terminal",
+      "retainedKind": "original-asm-tail",
+      "sourceSha256": "C0241B2816C3821ED9ACEDD99B5D2D4B4154FFE8EF38D090278E34A54CF6B2CD",
+      "expectedSha256": "B5A9B60409094FD5C07181A06667755211DC130903D8264A4BB976EFF3D75E58",
+      "compilerFunctions": [
+        {
+          "symbol": "func_002804E0",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
     }
   ];
   const testedCuts = [...e02Cuts, ...successorCuts, ...newSuccessorCuts, ...e09SuccessorCuts, ...acceptedWaveCuts, ...c01Cuts, ...laterAcceptedCuts];
@@ -2844,8 +2910,12 @@ function runTests(model = loadAcceptedModel()) {
     fixtureSources.set(cut.rowIndex, { owner, part, original });
   }
   function checkCuts(fixtures = allCutFixtures) {
-    const allCutRows = fixtures.map(cut => cut.rowIndex).sort((a, b) => a - b);
-    assert.strictEqual(new Set(allCutRows).size, fixtures.length, 'unique fixture row');
+    const byRow = new Map();
+    for (const cut of fixtures) {
+      if (!byRow.has(cut.rowIndex)) byRow.set(cut.rowIndex, []);
+      byRow.get(cut.rowIndex).push(cut);
+    }
+    const allCutRows = [...byRow.keys()].sort((a, b) => a - b);
     assert.strictEqual(new Set(fixtures.map(cut => cut.id)).size, fixtures.length, 'unique fixture ID');
     assert.deepStrictEqual(allCutRows.filter(index => geometryRows.includes(index)), [], 'geometry/cut sets disjoint');
     const splitRows = [...geometryRows, ...allCutRows].sort((a, b) => a - b);
@@ -2867,43 +2937,55 @@ function runTests(model = loadAcceptedModel()) {
     assert.strictEqual(model.config.retainedPaddingCuts.length, fixtures.length);
     assert.strictEqual(model.config.expected.retainedPaddingCuts, fixtures.length);
     assert.strictEqual(independentConfig.expected.retainedPaddingCuts, fixtures.length);
-    for (const cut of fixtures) {
-      const owner = model.rows[cut.rowIndex], evidence = fixtureSources.get(cut.rowIndex);
-      const configured = model.config.retainedPaddingCuts.filter(item => item.rowIndex === cut.rowIndex);
-      assert.strictEqual(configured.length, 1, 'unique configured cut');
-      assert.deepStrictEqual(configured[0], cut);
-      assert.deepStrictEqual(owner.retainedPadding, cut);
+    for (const [rowIndex, rowCuts] of byRow.entries()) {
+      const owner = model.rows[rowIndex], evidence = fixtureSources.get(rowIndex);
+      const configured = model.config.retainedPaddingCuts.filter(item => item.rowIndex === rowIndex);
+      assert.strictEqual(configured.length, rowCuts.length, 'configured cut count for row ' + rowIndex);
+      assert.deepStrictEqual(configured, rowCuts);
+      assert.deepStrictEqual(owner.retainedPadding, rowCuts[0]);
       assert.strictEqual(owner.romStart, evidence.owner.romStart);
       assert.strictEqual(owner.romEndExclusive, evidence.owner.romEndExclusive);
       assert.strictEqual(owner.bytes, evidence.owner.bytes);
       assert.strictEqual(owner.part.file, evidence.part.file);
-      assert.strictEqual(owner.part.sha256, cut.sourceSha256);
-      const leading = cut.edge === 'leading';
-      const body = owner.slices[leading ? 1 : 0], padding = owner.slices[leading ? 0 : 1];
-      const bodyStart = leading ? cut.romEndExclusive : owner.romStart;
-      const bodyEnd = leading ? owner.romEndExclusive : cut.romStart;
-      assert.strictEqual(leading ? cut.romStart : cut.romEndExclusive, leading ? owner.romStart : owner.romEndExclusive);
-      assert(bodyEnd > bodyStart);
-      assert.strictEqual(body.romStart, bodyStart);
-      assert.strictEqual(body.romEndExclusive, bodyEnd);
-      assert.strictEqual(body.bytes, bodyEnd - bodyStart);
-      assert.strictEqual(body.vramEndExclusive - body.vramStart, body.bytes);
-      const delta = body.vramStart - body.romStart;
-      assert.deepStrictEqual(padding, { ...body,
-        ordinal: body.ordinal + (leading ? -1 : 1), sliceIndex: leading ? 0 : 1,
-        sectionName: '.ob64.r' + String(owner.index).padStart(4, '0') + (leading ? '.s0' : '.s1'),
-        phdrName: 'p' + String(body.ordinal + (leading ? -1 : 1)).padStart(5, '0'),
-        romStart: cut.romStart, romEndExclusive: cut.romEndExclusive, bytes: cut.romEndExclusive - cut.romStart,
-        vramStart: cut.romStart + delta, vramEndExclusive: cut.romEndExclusive + delta,
-        retainedPaddingId: cut.id });
-      assert.strictEqual(body.sectionName, '.ob64.r' + String(owner.index).padStart(4, '0') + (leading ? '.s1' : '.s0'));
-      assert.strictEqual(body.sliceIndex, leading ? 1 : 0);
-      assert.strictEqual(body.sliceCount, 2);
-      assert.strictEqual(owner.slices.length, 2);
+      assert.strictEqual(owner.part.sha256, rowCuts[0].sourceSha256);
+      assert.strictEqual(owner.slices.length, rowCuts.length + 1);
       assert.strictEqual(owner.slices.reduce((bytes, part) => bytes + part.bytes, 0), owner.bytes);
-      assert.strictEqual(owner.slices.filter(part => part.retainedPaddingId).length, 1);
+      assert.strictEqual(owner.slices.filter(part => part.retainedPaddingId).length, rowCuts.length);
+      const body = owner.slices.find(part => !part.retainedPaddingId);
+      assert(body && body.bytes > 0);
       assert(!Object.hasOwn(body, 'retainedPaddingId'));
       assert(owner.slices.every(part => part.executable && part.nonExecutableRangeId === null));
+      const delta = body.vramStart - body.romStart;
+      for (const cut of rowCuts) {
+        const kept = owner.slices.find(part => part.retainedPaddingId === cut.id);
+        assert(kept, 'missing retained slice for ' + cut.id);
+        assert.strictEqual(kept.romStart, cut.romStart);
+        assert.strictEqual(kept.romEndExclusive, cut.romEndExclusive);
+        assert.strictEqual(kept.bytes, cut.romEndExclusive - cut.romStart);
+        assert.strictEqual(kept.vramStart, cut.romStart + delta);
+        assert.strictEqual(kept.vramEndExclusive, cut.romEndExclusive + delta);
+      }
+      if (rowCuts.length === 1) {
+        const cut = rowCuts[0];
+        const leading = cut.edge === 'leading';
+        const padding = owner.slices[leading ? 0 : 1];
+        const bodyStart = leading ? cut.romEndExclusive : owner.romStart;
+        const bodyEnd = leading ? owner.romEndExclusive : cut.romStart;
+        assert.strictEqual(leading ? cut.romStart : cut.romEndExclusive, leading ? owner.romStart : owner.romEndExclusive);
+        assert.strictEqual(body.romStart, bodyStart);
+        assert.strictEqual(body.romEndExclusive, bodyEnd);
+        assert.strictEqual(body.bytes, bodyEnd - bodyStart);
+        assert.deepStrictEqual(padding, { ...body,
+          ordinal: body.ordinal + (leading ? -1 : 1), sliceIndex: leading ? 0 : 1,
+          sectionName: '.ob64.r' + String(owner.index).padStart(4, '0') + (leading ? '.s0' : '.s1'),
+          phdrName: 'p' + String(body.ordinal + (leading ? -1 : 1)).padStart(5, '0'),
+          romStart: cut.romStart, romEndExclusive: cut.romEndExclusive, bytes: cut.romEndExclusive - cut.romStart,
+          vramStart: cut.romStart + delta, vramEndExclusive: cut.romEndExclusive + delta,
+          retainedPaddingId: cut.id });
+        assert.strictEqual(body.sectionName, '.ob64.r' + String(owner.index).padStart(4, '0') + (leading ? '.s1' : '.s0'));
+        assert.strictEqual(body.sliceIndex, leading ? 1 : 0);
+        assert.strictEqual(body.sliceCount, 2);
+      }
     }
   }
   checkCuts();
@@ -2932,12 +3014,19 @@ function runTests(model = loadAcceptedModel()) {
     assert.strictEqual(r2712.slices.length, 1);
     assert.strictEqual(r2712.slices[0].executable, false);
     assert.strictEqual(r2712.slices[0].nonExecutableRangeId, 'func-00151f34-alignment-padding');
+    const r3413 = model.rows[3413];
+    assert.strictEqual(r3413.slices.length, 2);
+    assert.strictEqual(r3413.slices[0].executable, false);
+    assert.strictEqual(r3413.slices[0].nonExecutableRangeId, 'ovl18-row3413-leading-zero-pad');
+    assert.strictEqual(r3413.slices[1].executable, true);
+    const reverseR3413 = slice => (slice.rowIndex === 3413 && slice.sliceIndex === 0
+      ? { ...slice, executable: true, nonExecutableRangeId: null } : slice);
     assert.strictEqual(digest(model.rows.flatMap(owner => testedCuts.some(cut => cut.rowIndex === owner.index) ? [((({ retainedPaddingId, ...base }) => ({
       ...(owner.retainedPadding.edge === 'leading' ? base : owner.slices[0]), sliceIndex: 0, sliceCount: 1,
       sectionName: '.ob64.r' + String(owner.index).padStart(4, '0'),
       romEndExclusive: owner.romEndExclusive, bytes: owner.bytes,
       vramEndExclusive: owner.slices.at(-1).vramEndExclusive,
-    }))(owner.slices[0]))] : owner.slices).map((part, ordinal) => ({ ...part, ordinal,
+    }))(owner.slices[0]))] : owner.slices).map(reverseR3413).map((part, ordinal) => ({ ...part, ordinal,
       phdrName: 'p' + String(ordinal).padStart(5, '0') })).filter(part => part.rowIndex !== 789)), l4Successor
       ? 'EF2B9F05A1917C6BDF87862FEA4A9E7FF4C4C0BE144817B43D6C0BC6E766A047' : row566Successor
       ? 'F5E4B7AB19AA0FDB97C2E013DA8CE6E6E49C3132E9C625916EBCC61C47C68D37'
@@ -2949,13 +3038,13 @@ function runTests(model = loadAcceptedModel()) {
       sectionName: '.ob64.r' + String(owner.index).padStart(4, '0'),
       romEndExclusive: owner.romEndExclusive, bytes: owner.bytes,
       vramEndExclusive: owner.slices.at(-1).vramEndExclusive,
-    }] : owner.slices).map(({ retainedPaddingId, ...slice }, ordinal) => ({
+    }] : owner.slices).map(reverseR3413).map(({ retainedPaddingId, ...slice }, ordinal) => ({
       ...slice, ordinal, phdrName: 'p' + String(ordinal).padStart(5, '0'),
     }));
     assert.strictEqual(digest(priorSlices.filter(slice => slice.rowIndex !== 789)),
       l4Successor ? 'D604C5F82A497626D32F5053C2AEF762D80B2E57013187AC4876B49B1461EE99' : row566Successor ? '6B459839D42684025BA9B9C919EFDD9480D56AD2DAAD2A49476E89E8023B9EFE'
         : '8897472E14020BB65D6CD7EBBD1716F503C2232D52F7E662D8E739605A4D873B');
-    assert.strictEqual(digest(model.rows.map(({ slices, retainedPadding, ...metadata }) => metadata)), battleRoster
+    assert.strictEqual(digest(model.rows.map(({ slices, retainedPadding, retainedPaddingCuts, ...metadata }) => metadata)), battleRoster
       ? '7F7A51B6F8E98AF9DEF054D7FC16C1FF612F266A2B33212A3F764307443F5825' : characterLevelUp
       ? '165F4BB698F2955C81FB552C170211B8E5588145A2781D3F8E41DB2828CA6B8D' : l4Successor
       ? '6915B2433009A1E6E0DDF57DB571BB9D37621A7A486985A7C9D5CC124076C385' : row566Successor
@@ -3022,7 +3111,11 @@ function runTests(model = loadAcceptedModel()) {
   for (const index of [475, 477, 495, 498, 1000])
     profileMutation(model.rows[index], 'primaryClass', 'unexpected');
   assert.strictEqual(digest(model.overlays), 'C699993FF5DB3D8A075BC2EBC22DEBA4FDDD9B8E6F7E257960DFD37E92BAD016');
-  assert.strictEqual(digest(model.nonDescriptorLoadSlabs.slice(0, 29)), 'DD0C8A896DCBB5DEFEBF6463700FB79715479E74F9F9A599F9FE82C2AAF52695');
+  const slab18 = model.nonDescriptorLoadSlabs.find(s => s.id === 'ovl18-table-loader-001c3300');
+  assert.deepStrictEqual(slab18?.nonExecutableRanges, [{ id: 'ovl18-row3413-leading-zero-pad', romStart: 0x1C904C, romEndExclusive: 0x1C9050 }]);
+  assert.strictEqual(digest(model.nonDescriptorLoadSlabs.slice(0, 29).map(s => (s.id === 'ovl18-table-loader-001c3300'
+    ? { id: s.id, kind: s.kind, romStart: s.romStart, romEndExclusive: s.romEndExclusive, vramStart: s.vramStart, vramEndExclusive: s.vramEndExclusive, executableRanges: s.executableRanges, nonExecutableRanges: [] }
+    : s))), 'DD0C8A896DCBB5DEFEBF6463700FB79715479E74F9F9A599F9FE82C2AAF52695');
   return { originalByteAndMappingNegativeControls: rejected, profileNegativeControls };
 }
 

@@ -18474,7 +18474,7 @@
     },
     {
       "symbol": "func_00016074",
-      "source": "src/lib/func_00016074.c"
+      "compilationGroup": "func_00015fd0_group"
     },
     {
       "symbol": "func_000161a0",
@@ -19255,6 +19255,54 @@
     {
       "symbol": "func_000d4e08",
       "source": "src/lib/func_000d4e08.c"
+    },
+    {
+      "symbol": "func_00015fd0",
+      "compilationGroup": "func_00015fd0_group"
+    },
+    {
+      "symbol": "func_000BA2C0",
+      "source": "src/lib/func_000BA2C0.c"
+    },
+    {
+      "symbol": "func_000F0F64",
+      "source": "src/overlays/descriptor_03/func_000F0F64.c"
+    },
+    {
+      "symbol": "func_00040E80",
+      "source": "src/lib/func_00040E80.c"
+    },
+    {
+      "symbol": "func_001C9050",
+      "source": "src/lib/func_001C9050.c"
+    },
+    {
+      "symbol": "func_000EE050",
+      "source": "src/overlays/descriptor_03/func_000EE050.c"
+    },
+    {
+      "symbol": "func_002B3494",
+      "source": "src/lib/func_002B3494.c"
+    },
+    {
+      "symbol": "func_002804E0",
+      "source": "src/overlays/descriptor_16/func_002804E0.c"
+    },
+    {
+      "symbol": "func_002806F8",
+      "source": "src/overlays/descriptor_16/func_002806F8.c"
+    },
+    {
+      "symbol": "func_000D0380",
+      "source": "src/lib/func_000D0380.c"
+    },
+    {
+      "symbol": "func_000D0B84",
+      "source": "src/lib/func_000D0B84.c"
+    },
+    {
+      "symbol": "func_00009428",
+      "source": "src/boot/func_00009428.c"
     }
   ]
 }

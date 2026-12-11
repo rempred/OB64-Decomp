@@ -141,8 +141,14 @@ function continuationPartStem(name) {
 // The caller supplies the authenticated model AND its live multi-owner registry.
 function retainedPaddingSelection(authority, row, baserom = null, requestedSymbol = null) {
   if (!row?.retainedPadding) return null;
-  if (!authority?.model || !(authority.multiOwnerContracts instanceof Map) || !authority.multiOwnerConfigIdentity
-      || [...authority.multiOwnerContracts.values()].some(c=>c.rows.some(r=>r.index===row.index))) throw new Error('retained padding producer requires standalone accepted membership');
+  if (!authority?.model || !(authority.multiOwnerContracts instanceof Map) || !authority.multiOwnerConfigIdentity) {
+    throw new Error('retained padding producer requires standalone accepted membership');
+  }
+  const p7Edge = require('../phase7_conventional').retainedPaddingSlices(row);
+  if ([...authority.multiOwnerContracts.values()].some(c => c.owners.some(o => o.sectionName === p7Edge.body.sectionName))) {
+    if (requestedSymbol !== null) throw new Error('retained padding producer requires standalone accepted membership');
+    return null;
+  }
   baserom ||= authority.baserom || loadBaserom(authority.model);
   const registry=selectionRegistry(authority,baserom);
   const edge=logical.assertRetainedPaddingProducer(registry,row);
@@ -369,8 +375,10 @@ function compositeFunctionRows(model, { checkEntryOffset = true } = {}) {
 // body also carries historical lookup names. Alias requests remain primary-only.
 function applyRegisteredAliasCorrection(authority, targets, registry, body) {
   const names=[body.symbol,...body.aliases].map(s=>s.toLowerCase());
-  const related=targets.filter(t=>t.row?.retainedPadding && (
-    (t.row.retainedPadding.retainedKind === 'original-asm-tail'
+  const hasTailCut = (row) => (row?.retainedPaddingCuts || (row?.retainedPadding ? [row.retainedPadding] : []))
+    .some(c => c.retainedKind === 'original-asm-tail');
+  const related=targets.filter(t=>t.row?.retainedPadding && t.selectionKind==='registered-padding-producer' && (
+    (hasTailCut(t.row)
       ? body.romStart<t.romEndExclusive&&body.romEndExclusive>t.romStart
       : body.romStart<t.row.romEndExclusive&&body.romEndExclusive>t.row.romStart)
     ||names.includes(t.symbol.toLowerCase())||names.some(n=>(t.logicalAliases||[]).some(a=>a.toLowerCase()===n))));
@@ -439,17 +447,19 @@ function buildWorkbenchModel(options, research, scope) {
   const prefixes = new Map(model.rows.filter(row => row.slices.length > 1).map(row =>
     [row.index, row.retainedPadding ? retainedPaddingSelection(activeModel,row,baserom) : executablePrefixSelection(activeModel, row, baserom)]).filter(([, value]) => value));
   let targets = model.rows
-    .filter((row) => prefixes.has(row.index) || row.primaryClass === 'code' && row.part && row.slices.length === 1 && row.slices[0].executable)
+    .filter((row) => prefixes.has(row.index) || (row.retainedPadding && row.part) || row.primaryClass === 'code' && row.part && row.slices.length === 1 && row.slices[0].executable)
     .filter((row) => !compositeRows.consumedRows.has(row.index))
     .map((row) => {
-      const slice = prefixes.has(row.index) ? row.slices.find(s=>s.sectionName===prefixes.get(row.index).sectionName) : row.slices[0];
+      const slice = prefixes.has(row.index)
+        ? row.slices.find(s => s.sectionName === prefixes.get(row.index).sectionName)
+        : (row.retainedPadding ? require('../phase7_conventional').retainedPaddingSlices(row).body : row.slices[0]);
       const continuation = compositeRows.continuations.get(row.index) || null;
       const continuationSlice = continuation ? continuation.slices[0] : null;
       const symbol = continuation
         ? compositeRows.pairs.find(pair => pair.head === row).symbol
         : row.part.name;
-      const romStart = continuation ? row.romStart + row.part.symbolByteOffset : prefixes.has(row.index) ? slice.romStart : row.romStart;
-      const romEndExclusive = continuation ? continuation.romEndExclusive : prefixes.has(row.index) ? slice.romEndExclusive : row.romEndExclusive;
+      const romStart = continuation ? row.romStart + row.part.symbolByteOffset : (prefixes.has(row.index) || row.retainedPadding) ? slice.romStart : row.romStart;
+      const romEndExclusive = continuation ? continuation.romEndExclusive : (prefixes.has(row.index) || row.retainedPadding) ? slice.romEndExclusive : row.romEndExclusive;
       const bytes = romEndExclusive - romStart;
       const expected = baserom ? Buffer.from(baserom.subarray(romStart, romEndExclusive)) : null;
       const metadata = {
@@ -514,7 +524,7 @@ function buildWorkbenchModel(options, research, scope) {
     for (const other of targets) if (other !== selected && other.romStart >= body.romStart && other.romStart < body.romEndExclusive) consumed.add(other);
     const first = body.fragments[0], last = body.fragments[body.fragments.length - 1];
     const firstRow = model.rows.find(row => row.index === first.rowIndex);
-    const firstBind = firstRow?.retainedPadding?.retainedKind === 'original-asm-tail' && first.rowIndex !== selected.rowIndex
+    const firstBind = (firstRow?.retainedPaddingCuts || (firstRow?.retainedPadding ? [firstRow.retainedPadding] : [])).some(c => c.retainedKind === 'original-asm-tail') && first.rowIndex !== selected.rowIndex
       ? { row: firstRow, primaryId: firstRow.primaryId, rowIndex: firstRow.index, sectionName: first.sectionName,
           placementKind: first.placementKind, overlayDescriptorId: first.overlayDescriptorId, loadSlabId: first.loadSlabId,
           originalAssembly: first.file, originalAssemblySha256: first.sha256 }
@@ -539,7 +549,7 @@ function buildWorkbenchModel(options, research, scope) {
     if (!body || body.romStart === target.romStart && body.romEndExclusive === target.romEndExclusive) continue;
     const first = body.fragments[0], last = body.fragments[body.fragments.length - 1];
     const firstRow = model.rows.find(row => row.index === first.rowIndex);
-    const firstBind = firstRow?.retainedPadding?.retainedKind === 'original-asm-tail' && first.rowIndex !== target.rowIndex
+    const firstBind = (firstRow?.retainedPaddingCuts || (firstRow?.retainedPadding ? [firstRow.retainedPadding] : [])).some(c => c.retainedKind === 'original-asm-tail') && first.rowIndex !== target.rowIndex
       ? { row: firstRow, primaryId: firstRow.primaryId, rowIndex: firstRow.index, sectionName: first.sectionName,
           placementKind: first.placementKind, overlayDescriptorId: first.overlayDescriptorId, loadSlabId: first.loadSlabId,
           originalAssembly: first.file, originalAssemblySha256: first.sha256 }

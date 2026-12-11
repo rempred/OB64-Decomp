@@ -51,13 +51,17 @@ function readJson(rel) {
 function computeProgress() {
   const model = loadAcceptedModel();
   const targets = readJson('config/matching-c-targets.json').targets || [];
-  const multiBySym = new Map((readJson('config/matching-c-multi-owner.json').targets || []).map((t) => [t.symbol, t.ownerRows]));
+  const multiEntries = readJson('config/matching-c-multi-owner.json').targets || [];
+  const multiBySym = new Map(multiEntries.map((t) => [t.symbol, t]));
   const groups = readJson('config/matching-c-compilation-groups.json').groups || [];
   const cuts = readJson('config/phase7/conventional-build.json').retainedPaddingCuts || [];
+  const logicalBodies = readJson('config/logical-functions.json').bodies || [];
 
   const cutById = new Map(cuts.map((c) => [c.id, c]));
+  const rowByIndex = new Map(model.rows.map((r) => [r.index, r]));
   const rowByName = new Map();
   const rowByRom = new Map();
+  const bodyBySym = new Map();
   for (const r of model.rows) {
     if (r.part && r.part.name) rowByName.set(r.part.name.toLowerCase(), r.index);
     rowByRom.set(r.romStart, r.index);
@@ -68,23 +72,43 @@ function computeProgress() {
   for (const g of groups) {
     for (const mem of g.members || []) rowByName.set(mem.symbol.toLowerCase(), mem.ownerRowIndex);
   }
+  for (const b of logicalBodies) {
+    bodyBySym.set(b.symbol.toLowerCase(), b);
+    for (const alias of b.aliases || []) bodyBySym.set(alias.toLowerCase(), b);
+  }
 
-  const matchedRows = new Set();
+  const matchedSlices = new Set();
+  const addRowBodySlices = (rowIndex) => {
+    const r = rowByIndex.get(rowIndex);
+    if (!r) return;
+    for (const s of r.slices) {
+      if (s.executable && !s.retainedPaddingId) matchedSlices.add(s.sectionName);
+    }
+  };
   for (const t of targets) {
     const ownerKey = t.ownerSymbol || t.symbol;
     const mo = multiBySym.get(ownerKey);
     if (mo) {
-      for (const idx of mo) matchedRows.add(idx);
+      if (Array.isArray(mo.ownerSlices)) {
+        for (const sec of mo.ownerSlices) matchedSlices.add(sec);
+      } else {
+        for (const idx of mo.ownerRows) addRowBodySlices(idx);
+      }
       continue;
     }
     const byName = rowByName.get(ownerKey.toLowerCase());
     if (byName !== undefined) {
-      matchedRows.add(byName);
+      addRowBodySlices(byName);
+      continue;
+    }
+    const body = bodyBySym.get(ownerKey.toLowerCase());
+    if (body && Array.isArray(body.fragments) && body.fragments.length === 1) {
+      matchedSlices.add(body.fragments[0].sectionName);
       continue;
     }
     const fm = ownerKey.match(/^func_([0-9a-fA-F]{8})$/);
     if (fm && rowByRom.has(parseInt(fm[1], 16))) {
-      matchedRows.add(rowByRom.get(parseInt(fm[1], 16)));
+      addRowBodySlices(rowByRom.get(parseInt(fm[1], 16)));
       continue;
     }
     throw new Error(`progress: unresolved active target ${t.symbol}`);
@@ -107,7 +131,7 @@ function computeProgress() {
       }
       entry.totalBytes += s.bytes;
       totalBytes += s.bytes;
-      if (matchedRows.has(r.index) && !s.retainedPaddingId) {
+      if (matchedSlices.has(s.sectionName)) {
         entry.matchedBytes += s.bytes;
         matchedBytes += s.bytes;
       }

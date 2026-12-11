@@ -122,7 +122,7 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
   }
 
   if (assemblerArtifact) {
-    const reproduced = multiOwnerPhysicalInterface(target) ? projectMultiOwnerPhysicalInterface(fs.readFileSync(resolveRelative(output,assemblerRelative,'multi-owner native assembler object')),target) : target.retainedLiteralReferences ? literals.projectComplete(fs.readFileSync(resolveRelative(output, assemblerRelative, 'literal native object')), target) : physicalInterface(target) ? projectPhysicalInterface(fs.readFileSync(resolveRelative(output,assemblerRelative,'native interface assembler object')),target) : target.auxiliaryProjection ? (target.atomicText ? atomic : auxiliaryProjection).project(
+    const reproduced = multiOwnerPhysicalInterface(target) ? projectMultiOwnerPhysicalInterface(fs.readFileSync(resolveRelative(output,assemblerRelative,'multi-owner native assembler object')),target) : target.retainedLiteralReferences ? literals.projectComplete(fs.readFileSync(resolveRelative(output, assemblerRelative, 'literal native object')), target) : physicalInterface(target) ? projectPhysicalInterface(fs.readFileSync(resolveRelative(output,assemblerRelative,'native interface assembler object')),target) : (target.auxiliaryProjection || target.atomicText) ? (target.atomicText ? atomic : auxiliaryProjection).project(
       fs.readFileSync(resolveRelative(output, assemblerRelative, 'native auxiliary assembler object')), target)
       : target.compilationGroup ? compilationGroups.project(
       fs.readFileSync(resolveRelative(output, assemblerRelative, 'native assembler object')), target.compilationGroup)
@@ -132,7 +132,7 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
       targetTextOwners(target).map((owner) => ({
         sectionName: owner.sectionName,
         bytes: owner.bytes,
-        symbol: owner.symbol,
+        symbol: owner.ownerIndex === 0 ? target.symbol : owner.symbol,
         symbolSize: owner.ownerIndex === 0 ? primaryCompilerFunctionBytes(target) : 0,
       })),
       target.compilerTextFunctions.length > 1 ? target.compilerTextFunctions : null,
@@ -326,7 +326,9 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
       permittedAdjustment: auxiliaryProjection.contiguousSplitMode(target.auxiliaryProjection) ? 'assign native .text to the accepted target section; project one untouched native .rodata across contiguous accepted auxiliary owners'
         : auxiliaryProjection.occurrenceMode(target.auxiliaryProjection) ? 'assign native sections; project exact readonly occurrences with derived local anchors and paired symbol retargeting; preserve instruction and addend bytes'
         : target.auxiliaryProjection?.schemaVersion === 3 ? 'none in compiler assembly; project fixed read-only rows and omit authenticated unowned native terminal text alignment'
-        : target.atomicText ? 'assign complete compiler text to one atomic owner union at alignment four; project authentic read-only occurrence bundles and their native alignment zeros to complete original rows; preserve non-function boundary markers'
+        : target.atomicText ? (target.auxiliaryProjection
+          ? 'assign complete compiler text to one atomic owner union at alignment four; project authentic read-only occurrence bundles and their native alignment zeros to complete original rows; preserve non-function boundary markers'
+          : 'assign complete compiler text to one atomic owner union at alignment four; preserve non-function boundary markers')
         : target.auxiliaryProjection ? 'assign native compiler occurrences to the first auxiliary anchor; project complete payload rows while retaining original ASM padding'
         : target.nativeTextTail || target.compilationGroup ? 'none; untouched native compiler assembly'
         : sourceObjectPrefixSelections > 0

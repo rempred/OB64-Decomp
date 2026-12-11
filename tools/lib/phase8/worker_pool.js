@@ -26,6 +26,7 @@ function isProofWorkerEligible(target) {
     && !physicalInterface(target)
     && !multiOwnerPhysicalInterface(target)
     && targetTextOwners(target).length === 1
+    && (target.row?.slices?.length || 1) === 1
     && (target.auxiliarySections || []).length === 0;
 }
 

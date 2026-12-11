@@ -159,9 +159,9 @@ function textOwners(target) {
     expectedTextSha256: target.expectedTextSha256, originalAssemblySha256: target.originalAssemblySha256,
   }];
 }
-function resolveTextContract(target) {
+function resolveTextContract(target, bypassAtomic = false) {
   assertProductionTarget(target);
-  return textContractShape(target);
+  return textContractShape(target, bypassAtomic);
 }
 // Research construction may validate the same native metadata rules, but gets
 // no ordinary contract object or compile/proof authority from this operation.
@@ -169,8 +169,8 @@ function validateResearchNativeTextMetadata(target) {
   if (!inputSet.isResearch(inputSet.context(target?.model)) || !target.nativeTextTail || target.atomicText || target.compilationGroup) fail('research native metadata scope');
   textContractShape(target);
 }
-function textContractShape(target) {
-  if (target.atomicText) return require('./atomic_owner_union').contract(target);
+function textContractShape(target, bypassAtomic = false) {
+  if (target.atomicText && !bypassAtomic) return require('./atomic_owner_union').contract(target);
   if (target.compilationGroup) return require('./compilation_groups').contract(target);
   const native = target.nativeTextTail ? normalizeNativeTextTail(target.nativeTextTail, target.symbol) : null;
   const owners = textOwners(target);
@@ -516,7 +516,7 @@ function deriveObjectEvidenceFromSnapshot(target, snapshot) {
   const contract = resolveTextContract(target), native = Boolean(target.nativeTextTail);
   // Projection also authenticates retained model bindings; leave that uncommon
   // path fresh rather than memoizing a partial projection/model contract.
-  const memoKey = objectMemo && !multiOwnerPhysicalInterface(target) && !physicalInterface(target) && !target.auxiliaryProjection && !target.retainedLiteralReferences
+  const memoKey = objectMemo && !multiOwnerPhysicalInterface(target) && !physicalInterface(target) && !target.auxiliaryProjection && !target.atomicText && !target.retainedLiteralReferences
     ? hash({ target: require('./diff_object_cache').projectTargetContract(target), contract, artifacts }) : null;
   if (memoKey && objectMemo.has(memoKey)) return objectMemo.get(memoKey);
   const { adjustSectionAssembly, relocationRecords, rawRelocationRecords } = require('./phase8_matching_c');
@@ -559,7 +559,7 @@ function deriveObjectEvidenceFromSnapshot(target, snapshot) {
     for(const [role,bytes] of Object.entries(buffers))if(!fs.readFileSync(files[role]).equals(bytes))fail('literal snapshot input changed');
   }
   let projectionEvidence = null;
-  if (target.auxiliaryProjection) {
+  if (target.auxiliaryProjection || target.atomicText) {
     const result = target.atomicText ? require('./atomic_owner_union').project(buffers.unsplitAssemblerObject, target)
       : auxiliaryProjection.project(buffers.unsplitAssemblerObject, target);
     if (!result.buffer.equals(buffers.rawObject)) fail("auxiliary raw-to-projected reconstruction");
@@ -606,7 +606,7 @@ function deriveLinkEvidence(target, root, canonicalBaserom) {
 }
 // Private: evidence always comes from a fresh derivation in this invocation,
 // never a report or a caller-supplied cached verdict.
-function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvidence) {
+function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvidence, activeTargets = null) {
   assertProductionTarget(target);
   const owned = Buffer.isBuffer(canonicalBaserom);
   const context = owned ? linkContext(root, canonicalBaserom) : canonicalBaserom;
@@ -616,7 +616,8 @@ function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvid
   const records = ownerEvidence(elf, contract, true);
   const mapText = context.mapView || context.mapText;
   const allocation = target.nativeTextTail || target.compilationGroup ? nativeLinkedAllocationEvidence(target, elf, mapText) : null;
-  require('./phase8_matching_c').verifyTargetMapOwner(target, mapText);
+  const allTargets = activeTargets || require('./active_targets').activeTargetsForModel(target?.model);
+  require('./phase8_matching_c').verifyTargetMapOwner(target, mapText, allTargets);
   const objectPath = require('./compilation_groups').objectPath(target);
   const mapContributions = contract.owners.map((owner) => {
     const block = preparedLink.mapBlock(mapText, owner.outputSection, 'loose', true);
@@ -689,10 +690,10 @@ function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvid
   return result;
 }
 
-function recordsForTarget(target, root, baserom) {
+function recordsForTarget(target, root, baserom, activeTargets = null) {
   const objectEvidence = measureEvidence('evidence.object-with-authentication', () => deriveObjectEvidence(target, root));
   return { textContract: resolveTextContract(target), objectEvidence,
-    ...(baserom ? { linkEvidence: measureEvidence('evidence.link-derivation', () => deriveLinkEvidenceFromObject(target, root, baserom, objectEvidence)) } : {}) };
+    ...(baserom ? { linkEvidence: measureEvidence('evidence.link-derivation', () => deriveLinkEvidenceFromObject(target, root, baserom, objectEvidence, activeTargets)) } : {}) };
 }
 function validateRecords(record, expected, label) {
   for (const key of Object.keys(expected)) {

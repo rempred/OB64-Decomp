@@ -24,7 +24,8 @@ function normalize(value) {
 function bind(target, registry) {
   if (!target.atomicText) return;
   normalize(target.atomicText);
-  if (target.compilationGroup || target.nativeTextTail || target.auxiliaryProjection?.schemaVersion !== 4
+  if (target.compilationGroup || target.nativeTextTail
+      || (target.auxiliaryProjection ? target.auxiliaryProjection.schemaVersion !== 4 : (target.auxiliarySections || []).length > 0)
       || !target.multiOwner || target.textOwners?.length < 2 || target.compilerTextFunctions?.length !== 1
       || target.compilerTextFunctions[0].symbol !== target.symbol || target.compilerTextFunctions[0].binding !== 'GLOBAL'
       || target.compilerTextFunctions[0].offsetNumber !== 0 || target.compilerTextFunctions[0].bytes !== target.bytes
@@ -76,6 +77,7 @@ function authenticate(target) {
 function assertCensus(targets) {
   for (const target of targets.filter(t => t.atomicText)) {
     authenticate(target);
+    if (!target.auxiliaryProjection && (target.auxiliarySections || []).length > 0) fail('text-only atomic target cannot own auxiliary sections');
     const start = target.romStartNumber, end = target.romEndNumber;
     if (targets.some(t => t !== target && t.romStartNumber < end && t.romEndNumber > start)) fail('overlapping or subset atomic activation');
   }
@@ -137,12 +139,16 @@ function addMarkers(input, target) {
 }
 function project(input, target) {
   authenticate(target);
+  if (!target.auxiliaryProjection) {
+    const buffer = addMarkers(input, target);
+    return { buffer, evidence: null };
+  }
   const auxiliary = require('./auxiliary_projection').project(input, target);
   const buffer = addMarkers(auxiliary.buffer, target);
   return { ...auxiliary, buffer, evidence: { ...auxiliary.evidence, projectedObjectSha256: p7.sha256Buffer(buffer) } };
 }
 function contract(target) {
-  const ordinary = require('./text_contract').resolveTextContract({ ...target, atomicText: null });
+  const ordinary = require('./text_contract').resolveTextContract(target, true);
   const owner = storageOwner(target), first = ordinary.owners[0];
   return { ...ordinary, schemaVersion: 7, mode: MODE, atomicText: target.atomicText, logicalBinding: target.atomicBinding,
     physicalOwners: ordinary.owners, boundaryMarkers: markers(target), tail: null,
@@ -196,8 +202,8 @@ function validateObject(elf, target, stage) {
   if (!['assembler','projected','stripped'].includes(stage) || elf.header.type !== 1 || elf.header.machine !== 8
       || elf.header.entry || elf.header.phoff || elf.header.phnum) fail('object header/stage');
   checkFunctions(elf, target, false, !raw);
-  const sec = section(elf,target), aux = target.auxiliarySections;
-  const roNames = raw ? [aux[0].outputSection] : aux.map(s=>s.outputSection);
+  const sec = section(elf,target), aux = target.auxiliarySections || [];
+  const roNames = aux.length === 0 ? [] : (raw ? [aux[0].outputSection] : aux.map(s=>s.outputSection));
   const names = new Set();
   for (const s of elf.sections) {
     if (names.has(s.name)) fail('duplicate object section'); names.add(s.name);
@@ -277,7 +283,7 @@ function validateProof(proof) {
       ||proof.target.sourcePolicyDigest!==classification.digest||!same(proof.target.dependencies,classification.dependencies)
       ||!same(proof.target.compilationInput,classification.compilationInput)||!same(proof.toolchain.preprocessor,classification.preprocessor))fail('atomic source policy binding');
   if(object.schemaVersion!==11 || !same(proof.textContract,contract(target)) || proof.target.symbol!==target.symbol
-      || !same(proof.target.auxiliaryProjection,target.auxiliaryProjection) || proof.textContract.tail!==null
+      || !same(proof.target.auxiliaryProjection ?? null, target.auxiliaryProjection ?? null) || proof.textContract.tail!==null
       || object.textContractSha256!==hash(proof.textContract) || proof.linkEvidence.textContractSha256!==hash(proof.textContract))fail('atomic proof contract binding');
   const buffers={};
   for(const [role,file] of Object.entries(input.files)){

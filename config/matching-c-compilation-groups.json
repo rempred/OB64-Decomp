@@ -27606,6 +27606,279 @@
           "word": 2420244480
         }
       ]
+    },
+    {
+      "id": "func_00015fd0_group",
+      "source": "src/lib/func_00015fd0_group.c",
+      "mode": "native-text-owner-projection",
+      "members": [
+        {
+          "symbol": "func_00015fd0",
+          "ownerRowIndex": 318
+        },
+        {
+          "symbol": "func_00016074",
+          "ownerRowIndex": 319
+        }
+      ],
+      "text": {
+        "section": ".text",
+        "bytes": 304,
+        "alignment": 16,
+        "type": 1,
+        "flags": 6,
+        "sha256": "56EE9BEBC5835A322FDADC19F6D7C6E7C615A7C0905253CD560C602E7B40E15B"
+      },
+      "functions": [
+        {
+          "symbol": "func_00015fd0",
+          "offset": 0,
+          "bytes": 164,
+          "binding": 1,
+          "symbolType": 2,
+          "visibility": 0
+        },
+        {
+          "symbol": "func_00016074",
+          "offset": 164,
+          "bytes": 128,
+          "binding": 1,
+          "symbolType": 2,
+          "visibility": 0
+        }
+      ],
+      "tail": {
+        "offset": 292,
+        "bytes": 12,
+        "sha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+        "origin": "native-assembler-section-alignment"
+      },
+      "relocations": [
+        {
+          "offset": 104,
+          "type": 5,
+          "symbol": "D_800B1A80",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 108,
+          "type": 6,
+          "symbol": "D_800B1A80",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2887974912
+        },
+        {
+          "offset": 116,
+          "type": 5,
+          "symbol": "D_800B1A84",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 120,
+          "type": 6,
+          "symbol": "D_800B1A84",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2887909376
+        },
+        {
+          "offset": 128,
+          "type": 5,
+          "symbol": "D_800B1A88",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 132,
+          "type": 6,
+          "symbol": "D_800B1A88",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2887909376
+        },
+        {
+          "offset": 144,
+          "type": 5,
+          "symbol": "D_800B1A8C",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 148,
+          "type": 6,
+          "symbol": "D_800B1A8C",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2887909376
+        },
+        {
+          "offset": 164,
+          "type": 5,
+          "symbol": "D_800B1A8C",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006829568
+        },
+        {
+          "offset": 168,
+          "type": 6,
+          "symbol": "D_800B1A8C",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2355298304
+        },
+        {
+          "offset": 188,
+          "type": 5,
+          "symbol": "D_800A9BA0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 192,
+          "type": 6,
+          "symbol": "D_800A9BA0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2353135616
+        },
+        {
+          "offset": 204,
+          "type": 5,
+          "symbol": "D_800B1A84",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 208,
+          "type": 6,
+          "symbol": "D_800B1A84",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2353135616
+        },
+        {
+          "offset": 212,
+          "type": 5,
+          "symbol": "D_800A9BA0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 220,
+          "type": 6,
+          "symbol": "D_800A9BA0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2887778304
+        },
+        {
+          "offset": 216,
+          "type": 4,
+          "symbol": ".text",
+          "symbolValue": 0,
+          "symbolSection": ".text",
+          "word": 134217799
+        },
+        {
+          "offset": 232,
+          "type": 5,
+          "symbol": "D_800A9BA0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 236,
+          "type": 6,
+          "symbol": "D_800A9BA0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2353135616
+        },
+        {
+          "offset": 248,
+          "type": 5,
+          "symbol": "D_800B1A88",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 252,
+          "type": 6,
+          "symbol": "D_800B1A88",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2353135616
+        },
+        {
+          "offset": 256,
+          "type": 5,
+          "symbol": "D_800A9BA0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 264,
+          "type": 6,
+          "symbol": "D_800A9BA0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2887778304
+        },
+        {
+          "offset": 260,
+          "type": 4,
+          "symbol": ".text",
+          "symbolValue": 0,
+          "symbolSection": ".text",
+          "word": 134217799
+        },
+        {
+          "offset": 268,
+          "type": 5,
+          "symbol": "D_800A9BA0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 272,
+          "type": 6,
+          "symbol": "D_800A9BA0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2887909376
+        },
+        {
+          "offset": 276,
+          "type": 5,
+          "symbol": "D_800B1A80",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 280,
+          "type": 6,
+          "symbol": "D_800B1A80",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2353135616
+        }
+      ]
     }
   ]
 }

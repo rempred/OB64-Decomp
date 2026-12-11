@@ -175,7 +175,7 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
     splitResult = literalProjection.splitResult || null;
   }
   if(physicalInterface(target)) fs.writeFileSync(proofObjectFile,projectPhysicalInterface(fs.readFileSync(assemblerObjectFile),target).buffer);
-  if (target.auxiliaryProjection) {
+  if (target.auxiliaryProjection || target.atomicText) {
     fs.writeFileSync(proofObjectFile, (target.atomicText ? atomic : auxiliaryProjection).project(fs.readFileSync(assemblerObjectFile), target).buffer);
   }
   if (multiOwnerPhysicalInterface(target)) {
@@ -189,7 +189,7 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
       targetTextOwners(target).map((owner) => ({
         sectionName: owner.sectionName,
         bytes: owner.bytes,
-        symbol: owner.symbol,
+        symbol: owner.ownerIndex === 0 ? target.symbol : owner.symbol,
         symbolSize: owner.ownerIndex === 0 ? primaryCompilerFunctionBytes(target) : 0,
       })),
       target.compilerTextFunctions.length > 1 ? target.compilerTextFunctions : null,
@@ -388,8 +388,8 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
     objectSha256: sha256File(objectFile),
     proofObjectRelative: compilationGroups.objectPath(target, '.source-object.o'),
     proofObjectSha256: sha256File(proofObjectFile),
-    assemblerObjectRelative: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || splitResult ? compilationGroups.objectPath(target, '.assembler-object.o') : null,
-    assemblerObjectSha256: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || splitResult ? sha256File(assemblerObjectFile) : null,
+    assemblerObjectRelative: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? compilationGroups.objectPath(target, '.assembler-object.o') : null,
+    assemblerObjectSha256: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? sha256File(assemblerObjectFile) : null,
     compilerAssemblyRelative: compilationGroups.assemblyPath(target),
     compilerAssemblySha256: sha256File(compilerAssembly),
     linkedAssemblyRelative: compilationGroups.assemblyPath(target, '.s'),
@@ -485,7 +485,7 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
     splitResult = literalProjection.splitResult || null;
   }
   if(physicalInterface(target)) fs.writeFileSync(proofObjectFile,projectPhysicalInterface(fs.readFileSync(assemblerObjectFile),target).buffer);
-  if (target.auxiliaryProjection) {
+  if (target.auxiliaryProjection || target.atomicText) {
     fs.writeFileSync(proofObjectFile, (target.atomicText ? atomic : auxiliaryProjection).project(fs.readFileSync(assemblerObjectFile), target).buffer);
   }
   if (multiOwnerPhysicalInterface(target)) {
@@ -499,7 +499,7 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
       targetTextOwners(target).map((owner) => ({
         sectionName: owner.sectionName,
         bytes: owner.bytes,
-        symbol: owner.symbol,
+        symbol: owner.ownerIndex === 0 ? target.symbol : owner.symbol,
         symbolSize: owner.ownerIndex === 0 ? primaryCompilerFunctionBytes(target) : 0,
       })),
       target.compilerTextFunctions.length > 1 ? target.compilerTextFunctions : null,
@@ -701,8 +701,8 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
     objectSha256: sha256File(objectFile),
     proofObjectRelative: compilationGroups.objectPath(target, '.source-object.o'),
     proofObjectSha256: sha256File(proofObjectFile),
-    assemblerObjectRelative: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || splitResult ? compilationGroups.objectPath(target, '.assembler-object.o') : null,
-    assemblerObjectSha256: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || splitResult ? sha256File(assemblerObjectFile) : null,
+    assemblerObjectRelative: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? compilationGroups.objectPath(target, '.assembler-object.o') : null,
+    assemblerObjectSha256: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? sha256File(assemblerObjectFile) : null,
     compilerAssemblyRelative: compilationGroups.assemblyPath(target),
     compilerAssemblySha256: sha256File(compilerAssembly),
     linkedAssemblyRelative: compilationGroups.assemblyPath(target, '.s'),

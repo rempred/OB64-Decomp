@@ -36,7 +36,7 @@ const {
   escapeRegex,
   constructionRepresentations,
 } = require('./common');
-const { edgePadding, targetRetainedAssemblySlices, compareLinkedTargetBytes } = require('./physical_interface');
+const { edgePadding, sliceCustody, targetRetainedAssemblySlices, compareLinkedTargetBytes } = require('./physical_interface');
 const {
   projectAuxiliarySourceObjectPrefix,
   auxiliaryRetainedRelative,
@@ -136,6 +136,7 @@ function verifySharedAuxiliaryScript(phase8, script) {
   if (typeof script !== 'string') fail('shared auxiliary linker script is missing');
   const inputSelectors = generatedLinkerSelectors(script);
   const auxiliaryGroups = validateAuxiliaryOwnerGroups(phase8.targets, phase8.model);
+  const custody = sliceCustody(phase8.targets);
   for(const target of phase8.targets.filter(t=>edgePadding(t))){
     require('../active_targets').validateRetainedAuxiliaryComposition(target);
     for (const auxiliary of target.auxiliarySections) {
@@ -145,7 +146,8 @@ function verifySharedAuxiliaryScript(phase8, script) {
       if (!sameJson(inputSelectors.filter(s => s.pattern === pattern), [{owner, pattern}])) fail('retained auxiliary recorded selector drift');
     }
     for(const slice of target.row.slices){
-      const owner=slice.retainedPaddingId?'objects/assembly/chunk_'+String(target.chunkIndex).padStart(3,'0')+'.o':compilationGroups.objectPath(target);
+      const claimed = custody.textBySection.get(slice.sectionName);
+      const owner = claimed ? compilationGroups.objectPath(claimed.target) : 'objects/assembly/chunk_'+String(target.chunkIndex).padStart(3,'0')+'.o';
       if(!sameJson(inputSelectors.filter(s=>s.pattern===slice.sectionName),[{owner,pattern:slice.sectionName}]))fail('retained padding recorded selector drift');
     }
   }
@@ -364,6 +366,8 @@ function writeLayout(phase8, phase7, output, replacements, options = {}) {
     }
   }
   const representations = new Map();
+  const custody = sliceCustody(phase8.targets);
+  const rowClaims = new Map();
   for (const target of phase8.targets) {
     let representation;
     if (constructionHandoff) {
@@ -383,63 +387,105 @@ function writeLayout(phase8, phase7, output, replacements, options = {}) {
       }, 'diff layout compiled artifacts');
     }
     representations.set(target, representation);
-    const retainedAssemblySlices = targetRetainedAssemblySlices(target);
-    for (const textOwner of targetTextOwners(target)) {
-      const owner = layoutOwnerByIndex.get(textOwner.rowIndex);
-      const matchingSlices = owner && Array.isArray(owner.slices)
-        ? owner.slices.filter((slice) => slice.sectionName === textOwner.sectionName)
-        : [];
-      const retainedForOwner = retainedAssemblySlices.filter((slice) => slice.rowIndex === textOwner.rowIndex);
-      if (!owner || owner.primaryId !== textOwner.primaryId || owner.inputKind !== 'tracked-assembly'
+    const retainedAssemblySlices = targetRetainedAssemblySlices(target, phase8.targets);
+    const textOwners = targetTextOwners(target);
+    for (const textOwner of textOwners) {
+      const ownerIndex = target.atomicText ? 0 : textOwners.findIndex((record) => record.sectionName === textOwner.sectionName);
+      const ownerRepresentation = {
+        textContract: representation.textContract.owners[ownerIndex],
+        objectEvidence: {
+          raw: representation.objectEvidence.rawOwners[ownerIndex],
+          stripped: representation.objectEvidence.strippedOwners[ownerIndex],
+        },
+        linkEvidence: {
+          owner: representation.linkEvidence.owners[ownerIndex],
+          map: representation.linkEvidence.mapContributions[ownerIndex],
+        },
+      };
+      if (!rowClaims.has(textOwner.rowIndex)) rowClaims.set(textOwner.rowIndex, { claims: [], retainedBySection: new Map() });
+      const rowBucket = rowClaims.get(textOwner.rowIndex);
+      rowBucket.claims.push({ target, textOwner, ownerRepresentation });
+      for (const retained of retainedAssemblySlices.filter((slice) => slice.rowIndex === textOwner.rowIndex)) {
+        rowBucket.retainedBySection.set(retained.sectionName, retained);
+      }
+    }
+  }
+  for (const [rowIndex, bucket] of rowClaims.entries()) {
+    const owner = layoutOwnerByIndex.get(rowIndex);
+    if (!owner || owner.inputKind !== 'tracked-assembly' || !Array.isArray(owner.slices)) {
+      fail('Phase 7 target layout row drift: ' + bucket.claims[0].target.symbol + ' ' + bucket.claims[0].textOwner.sectionName);
+    }
+    const claimsBySection = new Map();
+    for (const claim of bucket.claims) {
+      const { target, textOwner } = claim;
+      const matchingSlices = owner.slices.filter((slice) => slice.sectionName === textOwner.sectionName);
+      if (owner.primaryId !== textOwner.primaryId
           || matchingSlices.length !== 1
           || matchingSlices[0].romStart !== textOwner.romStartNumber
           || matchingSlices[0].romEndExclusive !== textOwner.romEndNumber
           || matchingSlices[0].vramStart !== textOwner.vramStartNumber
           || matchingSlices[0].vramEndExclusive !== textOwner.vramEndNumber
           || matchingSlices[0].executable !== true
-          || owner.slices.length !== retainedForOwner.length + 1) {
+          || claimsBySection.has(textOwner.sectionName)) {
         fail('Phase 7 target layout row drift: ' + target.symbol + ' ' + textOwner.sectionName);
       }
-      const ownerIndex = target.atomicText ? 0 : targetTextOwners(target).findIndex(record => record.sectionName === textOwner.sectionName);
-      const ownerRepresentation = { textContract: representation.textContract.owners[ownerIndex],
-        objectEvidence: { raw: representation.objectEvidence.rawOwners[ownerIndex], stripped: representation.objectEvidence.strippedOwners[ownerIndex] },
-        linkEvidence: { owner: representation.linkEvidence.owners[ownerIndex], map: representation.linkEvidence.mapContributions[ownerIndex] } };
-      owner.textRepresentations = [...(owner.textRepresentations || []), ownerRepresentation];
-      Object.assign(matchingSlices[0], ownerRepresentation);
-      owner.baseInputKind = owner.inputKind;
-      owner.inputKind = retainedForOwner.length > 0 ? 'mixed-matching-c-and-assembly' : 'matching-c';
-      owner.source = target.source;
-      owner.originalAssemblyFallback = textOwner.originalAssembly;
-      owner.matchingCSymbol = target.symbol;
-      owner.matchingCLogicalOffset = textOwner.logicalOffset;
-      if (retainedForOwner.length > 0) {
-        const replacement = replacements.get(textOwner.chunkIndex);
-        if (!replacement) fail('Phase 8 target replacement is missing while writing mixed layout: ' + target.symbol);
-        owner.slices = owner.slices.map((slice) => {
-          if (slice.sectionName === textOwner.sectionName) {
-            return {
-              ...slice,
-              baseInputKind: 'tracked-assembly',
-              inputKind: 'matching-c',
-              source: target.source,
-              originalAssemblyFallback: textOwner.originalAssembly,
-              matchingCSymbol: target.symbol,
-              matchingCLogicalOffset: textOwner.logicalOffset,
-              linkedOwner: compilationGroups.objectPath(target),
-            };
-          }
-          const retained = retainedForOwner.find((candidate) => candidate.sectionName === slice.sectionName);
-          if (!retained) fail('Phase 8 mixed layout retained-slice census drift: ' + target.symbol + ' ' + slice.sectionName);
+      claimsBySection.set(textOwner.sectionName, claim);
+    }
+    const orderedClaims = owner.slices.map((s) => claimsBySection.get(s.sectionName)).filter(Boolean);
+    const auxSlicesForRow = owner.slices.filter((s) => !claimsBySection.has(s.sectionName) && custody.auxBySection.has(s.sectionName));
+    const retainedForRow = [...bucket.retainedBySection.values()];
+    if (owner.slices.length !== orderedClaims.length + retainedForRow.length + auxSlicesForRow.length) {
+      fail('Phase 7 target layout row drift: ' + orderedClaims[0].target.symbol + ' ' + orderedClaims[0].textOwner.sectionName);
+    }
+    const primaryClaim = orderedClaims[0];
+    owner.textRepresentations = [...(owner.textRepresentations || []), ...orderedClaims.map((c) => c.ownerRepresentation)];
+    owner.baseInputKind = owner.inputKind;
+    const isMixed = retainedForRow.length > 0 || auxSlicesForRow.length > 0;
+    owner.inputKind = isMixed ? 'mixed-matching-c-and-assembly' : 'matching-c';
+    owner.source = primaryClaim.target.source;
+    owner.originalAssemblyFallback = primaryClaim.textOwner.originalAssembly;
+    owner.matchingCSymbol = primaryClaim.target.symbol;
+    owner.matchingCLogicalOffset = primaryClaim.textOwner.logicalOffset;
+    if (owner.slices.length === 1) {
+      Object.assign(owner.slices[0], primaryClaim.ownerRepresentation);
+    } else {
+      owner.slices = owner.slices.map((slice) => {
+        const claim = claimsBySection.get(slice.sectionName);
+        if (claim) {
+          return {
+            ...slice,
+            ...claim.ownerRepresentation,
+            baseInputKind: 'tracked-assembly',
+            inputKind: 'matching-c',
+            source: claim.target.source,
+            originalAssemblyFallback: claim.textOwner.originalAssembly,
+            matchingCSymbol: claim.target.symbol,
+            matchingCLogicalOffset: claim.textOwner.logicalOffset,
+            linkedOwner: compilationGroups.objectPath(claim.target),
+          };
+        }
+        const auxOwners = custody.auxBySection.get(slice.sectionName);
+        if (auxOwners) {
           return {
             ...slice,
             baseInputKind: 'tracked-assembly',
-            inputKind: 'tracked-assembly',
-            originalAssembly: retained.originalAssembly,
-            originalAssemblySha256: retained.originalAssemblySha256,
-            linkedOwner: replacement.linkedChunkRelative,
+            inputKind: 'matching-c-auxiliary',
+            auxiliarySymbols: auxOwners.map((entry) => entry.target.symbol),
           };
-        });
-      }
+        }
+        const retained = bucket.retainedBySection.get(slice.sectionName);
+        if (!retained) fail('Phase 8 mixed layout retained-slice census drift: ' + primaryClaim.target.symbol + ' ' + slice.sectionName);
+        const replacement = replacements.get(retained.chunkIndex);
+        if (!replacement) fail('Phase 8 target replacement is missing while writing mixed layout: ' + primaryClaim.target.symbol);
+        return {
+          ...slice,
+          baseInputKind: 'tracked-assembly',
+          inputKind: 'tracked-assembly',
+          originalAssembly: retained.originalAssembly,
+          originalAssemblySha256: retained.originalAssemblySha256,
+          linkedOwner: replacement.linkedChunkRelative,
+        };
+      });
     }
   }
   layout.schemaVersion = 2;
@@ -567,29 +613,20 @@ function verifyPhase8Layout(phase8, layout, replacements) {
   for (const owner of layout.owners) {
     if (!layoutOwnerByIndex.has(owner.index)) layoutOwnerByIndex.set(owner.index, owner);
   }
+  const custody = sliceCustody(phase8.targets);
+  const rowClaims = new Map();
   for (const target of phase8.targets) {
     const textOwners = targetTextOwners(target);
-    const retainedAssemblySlices = targetRetainedAssemblySlices(target);
+    const retainedAssemblySlices = targetRetainedAssemblySlices(target, phase8.targets);
     const layoutTarget = layoutTargetBySymbol.get(target.symbol);
     if (!layoutTarget || !Array.isArray(layoutTarget.owners)
         || layoutTarget.owners.length !== textOwners.length) {
       fail('Phase 8 external layout target owner census drift: ' + target.symbol);
     }
     for (const textOwner of textOwners) {
-      const retainedForOwner = retainedAssemblySlices.filter((slice) => slice.rowIndex === textOwner.rowIndex);
       const layoutOwner = layoutOwnerByIndex.get(textOwner.rowIndex);
-      const layoutTargetOwner = layoutTarget.owners.find((owner) => owner.rowIndex === textOwner.rowIndex);
-      const expectedInputKind = retainedForOwner.length > 0
-        ? 'mixed-matching-c-and-assembly'
-        : 'matching-c';
-      if (!layoutOwner
-          || layoutOwner.inputKind !== expectedInputKind
-          || layoutOwner.baseInputKind !== 'tracked-assembly'
-          || layoutOwner.source !== target.source
-          || layoutOwner.matchingCSymbol !== target.symbol
-          || layoutOwner.matchingCLogicalOffset !== textOwner.logicalOffset
-          || layoutOwner.originalAssemblyFallback !== textOwner.originalAssembly
-          || !layoutTargetOwner
+      const layoutTargetOwner = layoutTarget.owners.find((owner) => owner.rowIndex === textOwner.rowIndex && owner.sectionName === textOwner.sectionName);
+      if (!layoutOwner || !layoutTargetOwner
           || layoutTargetOwner.sectionName !== textOwner.sectionName
           || layoutTargetOwner.chunkIndex !== textOwner.chunkIndex
           || layoutTargetOwner.logicalOffset !== textOwner.logicalOffset
@@ -608,33 +645,11 @@ function verifyPhase8Layout(phase8, layout, replacements) {
         linkEvidence: { owner: layoutTarget.linkEvidence?.owners[ownerIndex], map: layoutTarget.linkEvidence?.mapContributions[ownerIndex] } };
       textContract.validateRecords(layoutOwner.textRepresentations?.find(record => record.textContract?.outputSection === (target.atomicText ? target.sectionName : textOwner.sectionName)), expectedRepresentation, 'layout owner');
       textContract.validateRecords(layoutOwner.slices?.find(record => record.sectionName === textOwner.sectionName), expectedRepresentation, 'layout slice');
-      if (retainedForOwner.length > 0) {
-        if (!Array.isArray(layoutOwner.slices) || layoutOwner.slices.length !== retainedForOwner.length + 1) {
-          fail('Phase 8 external mixed layout slice census drift: ' + target.symbol);
-        }
-        const acceptedRow = textOwner.row
-          || (Array.isArray(target.rows) ? target.rows.find((row) => row.index === textOwner.rowIndex) : null)
-          || (target.row && target.row.index === textOwner.rowIndex ? target.row : null);
-        const acceptedMatchingSlice = uniqueAcceptedRowSlice(acceptedRow, textOwner.sectionName);
-        const matchingSlice = layoutOwner.slices.find((slice) => slice.sectionName === textOwner.sectionName);
-        if (!sameAcceptedLayoutSliceStructure(matchingSlice, acceptedMatchingSlice, 'matching-c')
-            || matchingSlice.source !== target.source
-            || matchingSlice.originalAssemblyFallback !== textOwner.originalAssembly
-            || matchingSlice.matchingCSymbol !== target.symbol
-            || matchingSlice.matchingCLogicalOffset !== textOwner.logicalOffset
-            || matchingSlice.linkedOwner !== compilationGroups.objectPath(target)) {
-          fail('Phase 8 external mixed layout C-slice drift: ' + target.symbol + ' ' + textOwner.sectionName);
-        }
-        for (const retained of retainedForOwner) {
-          const acceptedRetainedSlice = uniqueAcceptedRowSlice(retained.row, retained.sectionName);
-          const retainedSlice = layoutOwner.slices.find((slice) => slice.sectionName === retained.sectionName);
-          if (!sameAcceptedLayoutSliceStructure(retainedSlice, acceptedRetainedSlice, acceptedRetainedSlice && acceptedRetainedSlice.inputKind)
-              || retainedSlice.originalAssembly !== retained.originalAssembly
-              || retainedSlice.originalAssemblySha256 !== retained.originalAssemblySha256
-              || retainedSlice.linkedOwner !== replacements.get(retained.chunkIndex).linkedChunkRelative) {
-            fail('Phase 8 external mixed layout retained-slice drift: ' + target.symbol + ' ' + retained.sectionName);
-          }
-        }
+      if (!rowClaims.has(textOwner.rowIndex)) rowClaims.set(textOwner.rowIndex, { claims: [], retainedBySection: new Map() });
+      const bucket = rowClaims.get(textOwner.rowIndex);
+      bucket.claims.push({ target, textOwner });
+      for (const retained of retainedAssemblySlices.filter((slice) => slice.rowIndex === textOwner.rowIndex)) {
+        bucket.retainedBySection.set(retained.sectionName, retained);
       }
     }
     for (const auxiliary of target.auxiliarySections) {
@@ -681,6 +696,66 @@ function verifyPhase8Layout(phase8, layout, replacements) {
           || layoutAuxiliary.acceptedAssemblyTailVramStart !== auxiliary.ownerTailVramStartNumber
           || layoutAuxiliary.acceptedAssemblyTailVramEndExclusive !== auxiliary.ownerTailVramEndNumber) {
         fail('Phase 8 external layout auxiliary drift: ' + target.symbol + ' ' + auxiliary.outputSection);
+      }
+    }
+  }
+  for (const [rowIndex, bucket] of rowClaims.entries()) {
+    const layoutOwner = layoutOwnerByIndex.get(rowIndex);
+    const acceptedRow = phase8.model.rows.find((row) => row.index === rowIndex);
+    if (!layoutOwner || !acceptedRow || !Array.isArray(layoutOwner.slices)
+        || layoutOwner.slices.length !== acceptedRow.slices.length) {
+      fail('Phase 8 external layout row census drift: row ' + rowIndex);
+    }
+    const claimsBySection = new Map(bucket.claims.map((c) => [c.textOwner.sectionName, c]));
+    const orderedClaims = acceptedRow.slices.map((s) => claimsBySection.get(s.sectionName)).filter(Boolean);
+    const auxSlicesForRow = acceptedRow.slices.filter((s) => !claimsBySection.has(s.sectionName) && custody.auxBySection.has(s.sectionName));
+    const retainedForRow = [...bucket.retainedBySection.values()];
+    if (acceptedRow.slices.length !== orderedClaims.length + retainedForRow.length + auxSlicesForRow.length) {
+      fail('Phase 8 external mixed layout slice census drift: ' + orderedClaims[0].target.symbol);
+    }
+    const primaryClaim = orderedClaims[0];
+    const expectedInputKind = (retainedForRow.length > 0 || auxSlicesForRow.length > 0)
+      ? 'mixed-matching-c-and-assembly'
+      : 'matching-c';
+    if (layoutOwner.inputKind !== expectedInputKind
+        || layoutOwner.baseInputKind !== 'tracked-assembly'
+        || layoutOwner.source !== primaryClaim.target.source
+        || layoutOwner.matchingCSymbol !== primaryClaim.target.symbol
+        || layoutOwner.matchingCLogicalOffset !== primaryClaim.textOwner.logicalOffset
+        || layoutOwner.originalAssemblyFallback !== primaryClaim.textOwner.originalAssembly) {
+      fail('Phase 8 external layout target drift: ' + primaryClaim.target.symbol + ' ' + primaryClaim.textOwner.sectionName);
+    }
+    if (acceptedRow.slices.length > 1) {
+      for (const claim of orderedClaims) {
+        const acceptedMatchingSlice = uniqueAcceptedRowSlice(acceptedRow, claim.textOwner.sectionName);
+        const matchingSlice = layoutOwner.slices.find((slice) => slice.sectionName === claim.textOwner.sectionName);
+        if (!sameAcceptedLayoutSliceStructure(matchingSlice, acceptedMatchingSlice, 'matching-c')
+            || matchingSlice.source !== claim.target.source
+            || matchingSlice.originalAssemblyFallback !== claim.textOwner.originalAssembly
+            || matchingSlice.matchingCSymbol !== claim.target.symbol
+            || matchingSlice.matchingCLogicalOffset !== claim.textOwner.logicalOffset
+            || matchingSlice.linkedOwner !== compilationGroups.objectPath(claim.target)) {
+          fail('Phase 8 external mixed layout C-slice drift: ' + claim.target.symbol + ' ' + claim.textOwner.sectionName);
+        }
+      }
+      for (const auxSlice of auxSlicesForRow) {
+        const acceptedAuxSlice = uniqueAcceptedRowSlice(acceptedRow, auxSlice.sectionName);
+        const layoutAuxSlice = layoutOwner.slices.find((slice) => slice.sectionName === auxSlice.sectionName);
+        const expectedAuxSymbols = custody.auxBySection.get(auxSlice.sectionName).map((e) => e.target.symbol);
+        if (!sameAcceptedLayoutSliceStructure(layoutAuxSlice, acceptedAuxSlice, 'matching-c-auxiliary')
+            || !sameJson(layoutAuxSlice.auxiliarySymbols, expectedAuxSymbols)) {
+          fail('Phase 8 external mixed layout auxiliary-slice drift: ' + auxSlice.sectionName);
+        }
+      }
+      for (const retained of retainedForRow) {
+        const acceptedRetainedSlice = uniqueAcceptedRowSlice(retained.row, retained.sectionName);
+        const retainedSlice = layoutOwner.slices.find((slice) => slice.sectionName === retained.sectionName);
+        if (!sameAcceptedLayoutSliceStructure(retainedSlice, acceptedRetainedSlice, acceptedRetainedSlice && acceptedRetainedSlice.inputKind)
+            || retainedSlice.originalAssembly !== retained.originalAssembly
+            || retainedSlice.originalAssemblySha256 !== retained.originalAssemblySha256
+            || retainedSlice.linkedOwner !== replacements.get(retained.chunkIndex).linkedChunkRelative) {
+          fail('Phase 8 external mixed layout retained-slice drift: ' + primaryClaim.target.symbol + ' ' + retained.sectionName);
+        }
       }
     }
   }
@@ -813,11 +888,13 @@ function renderPhase8LinkerScript(phase8, objectManifest) {
     if (linkerText.split(selector).length !== 2) fail('retained interior linker selector drift');
     linkerText = linkerText.replace(selector, inputs.join('\n'));
   }
+  const custody = sliceCustody(phase8.targets);
   for (const target of phase8.targets.filter(t=>edgePadding(t))) {
     for(const slice of target.row.slices){
       const selector='    *('+slice.sectionName+')';
       if(linkerText.split(selector).length!==2)fail('retained padding linker selector census');
-      const owner=slice.retainedPaddingId?'objects/assembly/chunk_'+String(target.chunkIndex).padStart(3,'0')+'.o':compilationGroups.objectPath(target);
+      const claimed = custody.textBySection.get(slice.sectionName);
+      const owner = claimed ? compilationGroups.objectPath(claimed.target) : 'objects/assembly/chunk_'+String(target.chunkIndex).padStart(3,'0')+'.o';
       linkerText=linkerText.replace(selector,'    '+owner+'('+slice.sectionName+')');
     }
   }
@@ -970,7 +1047,7 @@ function runTargetAsmDiffer(phase8, target, options) {
     const env = { ...process.env, PYTHONPATH: runRoot, PYTHONDONTWRITEBYTECODE: '1' };
     const result = run(options.python, [
       path.join(options.asmDifferRoot, 'diff.py'),
-      ...(target.atomicText ? [hex(0),hex(owner.bytes)] : [hex(target.reviewedPhysicalEntryOffset && ownerIndex === 0 ? 0 : (owner.row && owner.row.part ? owner.row.part.symbolByteOffset : 0)),
+      ...(target.atomicText ? [hex(0),hex(owner.bytes)] : [hex((target.reviewedPhysicalEntryOffset && ownerIndex === 0) || owner.ownerSymbolInSlice === false ? 0 : (owner.row && owner.row.part ? owner.row.part.symbolByteOffset : 0)),
       '-e', ownerIndex === 0 ? target.symbol : owner.symbol, '-j', owner.sectionName]),
       '--format',
       'json',

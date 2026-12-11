@@ -2449,6 +2449,33 @@
       ]
     },
     {
+      "symbol": "func_00009758",
+      "aliases": [],
+      "romStart": 38744,
+      "romEndExclusive": 38784,
+      "expectedBytesSha256": "63E507AF1B295B21E3FCAD017CDE1F7226FAB00A190D1084EC67FBBA6D7EE409",
+      "evidence": {
+        "status": "supplemental-reviewed-body",
+        "rationale": "Reviewed 40-byte leaf loop (16-word checksum over a0) between func_0000953C return at 0x9750 and func_00009780 entry at 0x9780 inside early-boot-linear row 83."
+      },
+      "fragments": [
+        {
+          "rowIndex": 83,
+          "romStart": 38744,
+          "romEndExclusive": 38784,
+          "ownerOffset": 524,
+          "bytes": 40,
+          "vramStart": 2147980120,
+          "sectionName": ".ob64.r0083",
+          "placementKind": "early-boot-linear",
+          "overlayDescriptorId": null,
+          "loadSlabId": null,
+          "file": "asm/original/rev0/boot/boot_display_list_transform_coefficients_sum_clear.s",
+          "sha256": "28E22714410B8B96C243572BF792FBF7391FDAA1A36E0F305E53E0082EC63FA6"
+        }
+      ]
+    },
+    {
       "romStart": 38784,
       "romEndExclusive": 38796,
       "evidence": {
@@ -3743,7 +3770,7 @@
           "ownerOffset": 0,
           "bytes": 128,
           "vramStart": 2148031604,
-          "sectionName": ".ob64.r0319.s0",
+          "sectionName": ".ob64.r0319",
           "placementKind": "early-boot-linear",
           "overlayDescriptorId": null,
           "loadSlabId": null,
@@ -5373,7 +5400,7 @@
           "ownerOffset": 12,
           "bytes": 1232,
           "vramStart": 2149374048,
-          "sectionName": ".ob64.r1713",
+          "sectionName": ".ob64.r1713.s1",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
           "loadSlabId": "loader-dma-00087200",
@@ -5655,7 +5682,7 @@
           "ownerOffset": 560,
           "bytes": 8,
           "vramStart": 2149464352,
-          "sectionName": ".ob64.r1877.s1",
+          "sectionName": ".ob64.r1877.s2",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
           "loadSlabId": "loader-dma-00087200",
@@ -5669,7 +5696,7 @@
           "ownerOffset": 0,
           "bytes": 2044,
           "vramStart": 2149464360,
-          "sectionName": ".ob64.r1878",
+          "sectionName": ".ob64.r1878.s0",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
           "loadSlabId": "loader-dma-00087200",
@@ -5699,7 +5726,7 @@
           "ownerOffset": 2044,
           "bytes": 8,
           "vramStart": 2149466404,
-          "sectionName": ".ob64.r1878",
+          "sectionName": ".ob64.r1878.s1",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
           "loadSlabId": "loader-dma-00087200",
@@ -5917,6 +5944,47 @@
           "loadSlabId": null,
           "file": "asm/original/rev0/lib/func_000ee058.s",
           "sha256": "F70670D35FBBD11C728F8F471D98BD86852C2B1CEFE3364614D58DDBD6EB0EDE"
+        }
+      ]
+    },
+    {
+      "symbol": "func_000F0F64",
+      "aliases": [],
+      "romStart": 986980,
+      "romEndExclusive": 987988,
+      "expectedBytesSha256": "B23BFDA592036177F2B0B413EB2C9D6DE54C1A72C23DDB477F32EBA40E3EAFFE",
+      "evidence": {
+        "status": "known-entry-or-ownership",
+        "rationale": "Single 1008-byte overlay descriptor 3 screen-fade display-list builder split across Phase 7 chunk boundary 0x0F1000 (rows 2040 and 2041) with an internal HI16/LO16 relocation pair spanning 0x0F0FFC..0x0F1000."
+      },
+      "fragments": [
+        {
+          "rowIndex": 2040,
+          "romStart": 986980,
+          "romEndExclusive": 987136,
+          "ownerOffset": 0,
+          "bytes": 156,
+          "vramStart": 2149204484,
+          "sectionName": ".ob64.r2040",
+          "placementKind": "overlay",
+          "overlayDescriptorId": 3,
+          "loadSlabId": null,
+          "file": "asm/original/rev0/lib/func_000F0F64_chunk14head.s",
+          "sha256": "04BE7D8271BC1255F0B6BBCBF68A5194C8D6604B757E20D1186E1D0E01580177"
+        },
+        {
+          "rowIndex": 2041,
+          "romStart": 987136,
+          "romEndExclusive": 987988,
+          "ownerOffset": 0,
+          "bytes": 852,
+          "vramStart": 2149204640,
+          "sectionName": ".ob64.r2041",
+          "placementKind": "overlay",
+          "overlayDescriptorId": 3,
+          "loadSlabId": null,
+          "file": "asm/original/rev0/lib/func_000F0F64_chunk15tail.s",
+          "sha256": "CD67134253EF224B73642A1683F3D20F7152C6FB76EEFAB28967A04932997212"
         }
       ]
     },
@@ -7197,6 +7265,33 @@
           "ownerOffset": 4,
           "bytes": 28,
           "vramStart": 2149754944,
+          "sectionName": ".ob64.r3413.s1",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "ovl18-table-loader-001c9050",
+          "file": "asm/original/rev0/lib/func_001C904C.s",
+          "sha256": "BA06B56DBFCE674641B37D12333259EE8942ED247BF27C962AE8EF97E418535B"
+        }
+      ]
+    },
+    {
+      "symbol": "func_001C906C",
+      "aliases": [],
+      "romStart": 1871980,
+      "romEndExclusive": 1871988,
+      "expectedBytesSha256": "78AA5094D5EC7291C79F799C009D04F06C2F20187988E3DCC8D35EE5EFDBB378",
+      "evidence": {
+        "status": "supplemental-reviewed-body",
+        "rationale": "Reviewed 8-byte empty return stub (jr ra; nop) following func_001C9050 inside ovl18-table-loader-001c9050 slice .ob64.r3413.s1."
+      },
+      "fragments": [
+        {
+          "rowIndex": 3413,
+          "romStart": 1871980,
+          "romEndExclusive": 1871988,
+          "ownerOffset": 32,
+          "bytes": 8,
+          "vramStart": 2149754972,
           "sectionName": ".ob64.r3413.s1",
           "placementKind": "non-descriptor-load-slab",
           "overlayDescriptorId": null,
@@ -9266,7 +9361,7 @@
           "ownerOffset": 12,
           "bytes": 536,
           "vramStart": 2149760336,
-          "sectionName": ".ob64.r5036",
+          "sectionName": ".ob64.r5036.s1",
           "placementKind": "overlay",
           "overlayDescriptorId": 16,
           "loadSlabId": null,
@@ -9296,7 +9391,7 @@
           "ownerOffset": 548,
           "bytes": 8,
           "vramStart": 2149760872,
-          "sectionName": ".ob64.r5036",
+          "sectionName": ".ob64.r5036.s2",
           "placementKind": "overlay",
           "overlayDescriptorId": 16,
           "loadSlabId": null,

@@ -138,7 +138,7 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
         const ownerSymbols = originalElf.symbols.filter((symbol) => symbol.name === textOwner.symbol);
         const expectedOwnerValue = (target.reviewedPhysicalEntryOffset && textOwner.ownerIndex === 0) ? (textOwner.symbolByteOffset || 0) : 0;
         if (edgePadding(target)) verifyEdgeFallback(target, originalElf, edgeInterfaceSymbols(phase8));
-        if (!edgePadding(target) && (ownerSymbols.length !== 1 || ownerSymbols[0].value !== expectedOwnerValue || ownerSymbols[0].size !== 0
+        if (!edgePadding(target) && textOwner.ownerSymbolInSlice !== false && (ownerSymbols.length !== 1 || ownerSymbols[0].value !== expectedOwnerValue || ownerSymbols[0].size !== 0
             || ownerSymbols[0].binding !== 1 || ownerSymbols[0].symbolType !== 2
             || ownerSymbols[0].sectionIndex !== matches[0].index)) {
           fail('original fallback target symbol drift: ' + target.symbol + ' ' + textOwner.symbol);
@@ -207,7 +207,7 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
     const objcopyArgs = [];
     for (const owner of originalTargets) {
       objcopyArgs.push('--remove-section=' + owner.textOwner.sectionName);
-      if (!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target))) objcopyArgs.push('--strip-symbol=' + owner.textOwner.symbol);
+      if (owner.textOwner.ownerSymbolInSlice !== false && (!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target)))) objcopyArgs.push('--strip-symbol=' + owner.textOwner.symbol);
     }
     for (const owner of originalAuxiliaryOwners) {
       objcopyArgs.push('--remove-section=' + owner.auxiliary.outputSection);
@@ -218,7 +218,7 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
       if (prunedElf.sections.some((section) => section.name === owner.textOwner.sectionName)) {
         fail('target section survived fallback pruning: ' + owner.target.symbol + ' ' + owner.textOwner.sectionName);
       }
-      if ((!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target))) && prunedElf.symbols.some((symbol) => symbol.name === owner.textOwner.symbol)) {
+      if (owner.textOwner.ownerSymbolInSlice !== false && (!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target))) && prunedElf.symbols.some((symbol) => symbol.name === owner.textOwner.symbol)) {
         fail('target symbol survived fallback pruning: ' + owner.target.symbol + ' ' + owner.textOwner.symbol);
       }
     }
@@ -516,7 +516,7 @@ async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options =
         const ownerSymbols = originalElf.symbols.filter((symbol) => symbol.name === textOwner.symbol);
         const expectedOwnerValue = (target.reviewedPhysicalEntryOffset && textOwner.ownerIndex === 0) ? (textOwner.symbolByteOffset || 0) : 0;
         if (edgePadding(target)) verifyEdgeFallback(target, originalElf, edgeInterfaceSymbols(phase8));
-        if (!edgePadding(target) && (ownerSymbols.length !== 1 || ownerSymbols[0].value !== expectedOwnerValue || ownerSymbols[0].size !== 0
+        if (!edgePadding(target) && textOwner.ownerSymbolInSlice !== false && (ownerSymbols.length !== 1 || ownerSymbols[0].value !== expectedOwnerValue || ownerSymbols[0].size !== 0
             || ownerSymbols[0].binding !== 1 || ownerSymbols[0].symbolType !== 2
             || ownerSymbols[0].sectionIndex !== matches[0].index)) {
           fail('original fallback target symbol drift: ' + target.symbol + ' ' + textOwner.symbol);
@@ -578,7 +578,7 @@ async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options =
     const objcopyArgs = [];
     for (const owner of originalTargets) {
       objcopyArgs.push('--remove-section=' + owner.textOwner.sectionName);
-      if (!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target))) objcopyArgs.push('--strip-symbol=' + owner.textOwner.symbol);
+      if (owner.textOwner.ownerSymbolInSlice !== false && (!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target)))) objcopyArgs.push('--strip-symbol=' + owner.textOwner.symbol);
     }
     for (const owner of originalAuxiliaryOwners) {
       objcopyArgs.push('--remove-section=' + owner.auxiliary.outputSection);
@@ -589,7 +589,7 @@ async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options =
       if (prunedElf.sections.some((section) => section.name === owner.textOwner.sectionName)) {
         fail('target section survived fallback pruning: ' + owner.target.symbol + ' ' + owner.textOwner.sectionName);
       }
-      if ((!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target))) && prunedElf.symbols.some((symbol) => symbol.name === owner.textOwner.symbol)) {
+      if (owner.textOwner.ownerSymbolInSlice !== false && (!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target))) && prunedElf.symbols.some((symbol) => symbol.name === owner.textOwner.symbol)) {
         fail('target symbol survived fallback pruning: ' + owner.target.symbol + ' ' + owner.textOwner.symbol);
       }
     }

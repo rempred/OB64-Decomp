@@ -47,6 +47,7 @@ const {
   edgeInterfaceSymbols,
   physicalInterface,
   edgePadding,
+  sliceCustody,
   verifyEdgePhysicalOwner,
   targetRetainedAssemblySlices,
   primaryCompilerFunctionBytes,
@@ -80,20 +81,27 @@ const {
 
 const verifiedOutputs = new WeakMap();
 
-function verifyEdgeMap(target, mapText) {
+function verifyEdgeMap(target, mapText, custody = null) {
   if(!edgePadding(target))return;
+  const resolvedCustody = custody || (require('../active_targets').activeTargetsForModel(target?.model)
+    ? sliceCustody(require('../active_targets').activeTargetsForModel(target.model)) : null);
   const view=typeof mapText==='string'?preparedLink.prepareMap(mapText):mapText;
   for(const slice of target.row.slices) {
     const block=preparedLink.mapBlock(view,slice.sectionName);
     if(!block||block.some(line=>/\*fill\*|\bfill\b/i.test(line)))fail('retained padding map fill/section');
     const records=block.map(line=>/^\s+(\.[A-Za-z0-9_.]+)\s+(?:0x)?([0-9A-Fa-f]+)\s+(?:0x)?([0-9A-Fa-f]+)\s+.*?\s(objects[\/][^\s(]+)/.exec(line)).filter(Boolean);
-    const owner=slice.retainedPaddingId?'objects/assembly/chunk_'+String(target.chunkIndex).padStart(3,'0')+'.o':compilationGroups.objectPath(target);
+    const claimed = resolvedCustody?.textBySection?.get(slice.sectionName);
+    const owner = claimed
+      ? compilationGroups.objectPath(claimed.target)
+      : (slice.retainedPaddingId ? 'objects/assembly/chunk_'+String(target.chunkIndex).padStart(3,'0')+'.o' : compilationGroups.objectPath(target));
     if(records.length!==1||records[0][1]!==slice.sectionName||parseInt(records[0][2],16)!==slice.vramStart||parseInt(records[0][3],16)!==slice.bytes||records[0][4]!==owner)fail('retained padding map sole contribution');
   }
 }
 
-function verifyTargetMapOwner(target, mapText) {
-  verifyEdgeMap(target,mapText);
+function verifyTargetMapOwner(target, mapText, allTargets = null) {
+  const resolvedTargets = allTargets || require('../active_targets').activeTargetsForModel(target?.model);
+  const custody = resolvedTargets ? sliceCustody(resolvedTargets) : null;
+  verifyEdgeMap(target, mapText, custody);
   if (target.atomicText) return atomic.mapEvidence(target, mapText);
   const mapView = typeof mapText === 'string' ? preparedLink.prepareMap(mapText) : mapText;
   const expectedOwner = compilationGroups.objectPath(target);
@@ -120,7 +128,7 @@ function verifyTargetMapOwner(target, mapText) {
       linkedOwner: expectedOwner,
     };
   });
-  const retainedAssemblySlices = targetRetainedAssemblySlices(target).map((retained) => {
+  const retainedAssemblySlices = targetRetainedAssemblySlices(target, allTargets).map((retained) => {
     const escaped = escapeRegex(retained.sectionName);
     const block = preparedLink.mapBlock(mapView, retained.sectionName);
     if (!block) fail('retained assembly linker-map section is missing: ' + retained.sectionName);
@@ -289,12 +297,13 @@ function verifyRecordedEdgePadding(phase8, output, verification, context = null)
   const map=fs.readFileSync(path.join(output,'phase8.map'),'utf8');
   const script=fs.readFileSync(path.join(output,'linker','phase8.ld'),'utf8');
   verifySharedAuxiliaryScript(phase8,script);
+  const custody = sliceCustody(phase8.targets);
   for(const target of phase8.targets.filter(t=>edgePadding(t))){
     if(physicalInterface(target)) textContract.deriveObjectEvidence(target,output);
     const name='chunk_'+String(target.chunkIndex).padStart(3,'0')+'.o';
     const fresh=verifyEdgePhysicalOwner(target,parseElfFile(path.join(output,'comparison/original',name)),parseElfFile(path.join(output,'objects/assembly',name)),
-      parseElfFile(path.join(output,compilationGroups.objectPath(target))),linked,rom,edgeInterfaceSymbols(phase8));
-    verifyEdgeMap(target,map);
+      parseElfFile(path.join(output,compilationGroups.objectPath(target))),linked,rom,edgeInterfaceSymbols(phase8),custody);
+    verifyEdgeMap(target,map,custody);
     const recorded=verification?.targets?.filter(r=>r.symbol===target.symbol);
     if(recorded?.length!==1||!sameJson(recorded[0].physicalOwnerEvidence,fresh))fail('recorded retained padding physical proof drift');
   }
@@ -302,6 +311,7 @@ function verifyRecordedEdgePadding(phase8, output, verification, context = null)
 
 function verifyInteriorGroupMapOwners(phase8, mapText) {
   const lines = mapText.split(/\r?\n/);
+  const custody = sliceCustody(phase8.targets);
   for (const members of validateAuxiliaryOwnerGroups(phase8.targets, phase8.model).values()) {
     const auxiliary = members[0].auxiliary;
     const ownerRow = phase8.model.rows.find((row) => row.index === auxiliary.ownerRowIndex);
@@ -309,6 +319,8 @@ function verifyInteriorGroupMapOwners(phase8, mapText) {
       const chunkRelative = 'objects/assembly/chunk_' + String(auxiliary.ownerChunkIndex).padStart(3, '0') + '.o';
       for (const sibling of ownerRow.slices) {
         if (sibling.sectionName === auxiliary.outputSection) continue;
+        const sibClaimed = custody.textBySection.get(sibling.sectionName);
+        const expectedSiblingOwner = sibClaimed ? compilationGroups.objectPath(sibClaimed.target) : chunkRelative;
         const sibHeadings = lines.map((line, index) => (line.startsWith(sibling.sectionName + ' ') ? index : -1)).filter((i) => i >= 0);
         if (sibHeadings.length !== 1) fail('multi-slice auxiliary sibling map heading drift: ' + sibling.sectionName);
         const sibHead = new RegExp('^' + escapeRegex(sibling.sectionName)
@@ -325,7 +337,7 @@ function verifyInteriorGroupMapOwners(phase8, mapText) {
           return { section: match[1], address: parseInt(match[2], 16), bytes: parseInt(match[3], 16),
             owner: owner[1].replace(/\\/g, '/') };
         }).filter(Boolean);
-        if (!isDeepStrictEqual(sibActual, [{ section: sibling.sectionName, address: sibling.vramStart, bytes: sibling.bytes, owner: chunkRelative }])) {
+        if (!isDeepStrictEqual(sibActual, [{ section: sibling.sectionName, address: sibling.vramStart, bytes: sibling.bytes, owner: expectedSiblingOwner }])) {
           fail('multi-slice auxiliary sibling map owner drift: ' + sibling.sectionName);
         }
       }
@@ -473,12 +485,17 @@ function verifyObjectManifest(output, phase8, sourceProofs = null) {
 }
 
 function phase8VerificationModel(phase8) {
+  const custody = sliceCustody(phase8.targets);
   const replacedRows = new Set(phase8.targets.flatMap((target) => (
     targetTextOwners(target).map((owner) => owner.rowIndex)
   )));
   const mixedRows = new Set(phase8.targets.flatMap((target) => (
-    targetRetainedAssemblySlices(target).map((slice) => slice.rowIndex)
+    targetRetainedAssemblySlices(target, phase8.targets).map((slice) => slice.rowIndex)
   )));
+  for (const row of phase8.model.rows) {
+    if (!replacedRows.has(row.index) || row.slices.length <= 1) continue;
+    if (row.slices.some((slice) => custody.auxBySection.has(slice.sectionName))) mixedRows.add(row.index);
+  }
   return {
     ...phase8.model,
     rows: phase8.model.rows.map((row) => {
@@ -713,7 +730,7 @@ function finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence
       if (!fs.existsSync(file)) fail('Phase 8 target output is missing: ' + file);
     }
 
-    const mapOwner = verifyTargetMapOwner(target, textLinkContext.mapView);
+    const mapOwner = verifyTargetMapOwner(target, textLinkContext.mapView, phase8.targets);
     const rawComparison = compareLinkedTargetBytes(target, elf, canonicalBaserom);
     if (!rawComparison.rawBytesExact) fail('linked target bytes differ from the accepted ROM reference: ' + target.symbol);
     const linkedText = rawComparison.linkedBytes;
@@ -764,7 +781,7 @@ function finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence
       }
       const prunedElf = chunkElfCache.parse(record.prunedObject);
       if (prunedElf.sections.some((section) => section.name === owner.sectionName)
-          || ((!edgePadding(target) || target.symbol === owner.symbol || Boolean(physicalInterface(target))) && prunedElf.symbols.some((symbol) => symbol.name === owner.symbol))) {
+          || (owner.ownerSymbolInSlice !== false && (!edgePadding(target) || target.symbol === owner.symbol || Boolean(physicalInterface(target))) && prunedElf.symbols.some((symbol) => symbol.name === owner.symbol))) {
         fail('original assembly fallback remains a linked target owner: ' + target.symbol + ' ' + owner.sectionName);
       }
       return {
@@ -787,7 +804,7 @@ function finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence
         mapContribution: mapOwner.owners[ownerIndex].contribution,
       };
     });
-    const retainedAssemblyResults = targetRetainedAssemblySlices(target).map((retained) => {
+    const retainedAssemblyResults = targetRetainedAssemblySlices(target, phase8.targets).map((retained) => {
       const replacement = replacements.get(retained.chunkIndex);
       if (!replacement) fail('retained assembly slice replacement is missing: ' + target.symbol + ' ' + retained.sectionName);
       const fallbackElf = chunkElfCache.parse(path.join(output, replacement.fallbackRelative));
@@ -1044,7 +1061,7 @@ function finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence
       mapContribution: mapOwner.contribution,
       owners: ownerResults,
       retainedAssemblySlices: retainedAssemblyResults,
-      ...(edgePadding(target) ? { physicalOwnerEvidence: verifyEdgePhysicalOwner(target, chunkElfCache.parse(ownerFiles[0].fallbackObject), chunkElfCache.parse(ownerFiles[0].prunedObject), cElf, elf, canonicalBaserom, edgeInterfaceSymbols(phase8)) } : {}),
+      ...(edgePadding(target) ? { physicalOwnerEvidence: verifyEdgePhysicalOwner(target, chunkElfCache.parse(ownerFiles[0].fallbackObject), chunkElfCache.parse(ownerFiles[0].prunedObject), cElf, elf, canonicalBaserom, edgeInterfaceSymbols(phase8), sliceCustody(phase8.targets)) } : {}),
       relocations,
       auxiliarySections: auxiliaryResults,
       sourceObjectEvidence: sourceObjectTarget,
