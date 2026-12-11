@@ -12,7 +12,7 @@ For a first look with Node.js and your own ROM, follow the
 
 <!-- PROGRESS:START -->
 **OB64 Decomp Progress**
-`[██████████████████░░]` **88.7%** (2.07/2.33 MiB) · **4,649** matched functions · **33/49** modules at 100%
+`[██████████████████░░]` **89.2%** (2.08/2.33 MiB) · **4,660** matched functions · **35/49** modules at 100%
 ```
 ✅ ovl_07                100%  234K
 ✅ ovl_10                100%  133K
@@ -28,6 +28,7 @@ For a first look with Node.js and your own ROM, follow the
 ✅ ovl_08                100% 35.1K
 ✅ Scenario 1B2670       100% 28.7K
 ✅ Cold Boot 071280      100% 28.3K
+✅ Cold Boot 2447A0      100% 27.1K
 ✅ ovl_02                100% 25.5K
 ✅ Scenario 188B60       100% 25.2K
 ✅ Scenario 19C760       100% 25.0K
@@ -44,25 +45,24 @@ For a first look with Node.js and your own ROM, follow the
 ✅ ovl_00                100%  9.6K
 ✅ Scenario 195410       100%  8.8K
 ✅ Scenario 1A2C20       100%  6.1K
+✅ Boot Res Loader       100%  5.1K
 ✅ Cold Boot 23A3A0      100%  3.6K
 ✅ ovl_04                100%  1.5K
 ✅ ovl_05                100%  16 B
    Resident Core Engine 99.9%  109K
    Ovl18 Table 1C3300   99.9%  8.9K
    ovl_03               97.9% 50.4K
-   ovl_06               94.9% 23.5K
+   ovl_06               96.7% 23.5K
    ovl_16               94.2% 27.3K
-   Cold Boot 2447A0     94.1% 27.1K
    Dispatcher 2AE3C0    91.9% 41.5K
    Scenario 171EA0      91.5% 16.1K
    Ovl18 Table 1C9050   91.2% 408 B
-   ovl_15               90.7%  129K
-   Boot Res Loader      85.4%  5.1K
-   Boot / OS / Core Lib 84.7%  179K
+   ovl_15               91.2%  129K
+   Boot / OS / Core Lib 84.9%  179K
    Dispatcher 286BD0    81.5% 76.4K
    ovl_09               74.9% 68.0K
+   Loader / DMA 087200  51.6%  334K
    Scenario 165FC0      50.8% 38.9K
-   Loader / DMA 087200  49.7%  334K
 ```
 <!-- PROGRESS:END -->
 

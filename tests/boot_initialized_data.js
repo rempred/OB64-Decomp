@@ -2735,6 +2735,38 @@ function runTests(model = loadAcceptedModel()) {
           "entryEvidence": "owner"
         }
       ]
+    },
+    {
+      "id": "routine-row1848-terminal",
+      "rowIndex": 1848,
+      "romStart": 818424,
+      "romEndExclusive": 818432,
+      "edge": "terminal",
+      "sourceSha256": "160B12B02F998715082DDC4776BE85DB7EDE5A0450927E9C3D6B8FC8A7FCB46F",
+      "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000c71e0",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
+    },
+    {
+      "id": "routine-row1883-terminal",
+      "rowIndex": 1883,
+      "romStart": 860604,
+      "romEndExclusive": 860608,
+      "edge": "terminal",
+      "sourceSha256": "D3673C4C6EB86A3592425116052A4B08A53A018D8A12352B5D265178F41276AD",
+      "expectedSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000d16d0",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
     }
   ];
   const testedCuts = [...e02Cuts, ...successorCuts, ...newSuccessorCuts, ...e09SuccessorCuts, ...acceptedWaveCuts, ...c01Cuts, ...laterAcceptedCuts];
@@ -2805,7 +2837,7 @@ function runTests(model = loadAcceptedModel()) {
     assert.strictEqual(independentConfig.expected.splitOwners, splitRows.length);
     assert.strictEqual(model.config.expected.splitOwners, splitRows.length);
     assert.deepStrictEqual(model.counts, { assemblyOwners: 6184, dataOwners: 1058, splitOwners: splitRows.length,
-      rspRows: 13, fixedOverlayNonExecutableRanges: 4, nonDescriptorLoadSlabs: 30 });
+      rspRows: 13, fixedOverlayNonExecutableRanges: 5, nonDescriptorLoadSlabs: 30 });
     const expectedSlices = geometrySliceCount + fixtures.length;
     assert.strictEqual(model.config.expected.linkSlices, expectedSlices);
     assert.strictEqual(independentConfig.expected.linkSlices, expectedSlices);
@@ -2880,6 +2912,10 @@ function runTests(model = loadAcceptedModel()) {
     const l4Successor = characterLevelUp || identity === 'B9850563A1974FF155A16F9DCBCFB4494B6572166F894A5B5057D204AF801F68';
     const row566Successor = model.config.acceptedInputSha256['config/splat/us_rev0.semantic.json']
       === 'BF8C79BFDB2AB3DDBFA0B160AD14CCA9E17884813C1007D37E384DB40BBD8204';
+    const r2712 = model.rows[2712];
+    assert.strictEqual(r2712.slices.length, 1);
+    assert.strictEqual(r2712.slices[0].executable, false);
+    assert.strictEqual(r2712.slices[0].nonExecutableRangeId, 'func-00151f34-alignment-padding');
     assert.strictEqual(digest(model.rows.flatMap(owner => testedCuts.some(cut => cut.rowIndex === owner.index) ? [((({ retainedPaddingId, ...base }) => ({
       ...(owner.retainedPadding.edge === 'leading' ? base : owner.slices[0]), sliceIndex: 0, sliceCount: 1,
       sectionName: '.ob64.r' + String(owner.index).padStart(4, '0'),
@@ -2887,7 +2923,7 @@ function runTests(model = loadAcceptedModel()) {
       vramEndExclusive: owner.slices.at(-1).vramEndExclusive,
     }))(owner.slices[0]))] : owner.slices).map((part, ordinal) => ({ ...part, ordinal,
       phdrName: 'p' + String(ordinal).padStart(5, '0') })).filter(part => part.rowIndex !== 789)), l4Successor
-      ? 'C87A8AB0AEE83724B56E525178E0F5B27100F837877C7A9238E99BD8953816F9' : row566Successor
+      ? 'EF2B9F05A1917C6BDF87862FEA4A9E7FF4C4C0BE144817B43D6C0BC6E766A047' : row566Successor
       ? 'F5E4B7AB19AA0FDB97C2E013DA8CE6E6E49C3132E9C625916EBCC61C47C68D37'
       : '37F0CD984BF9D797B3665C0598458212052CEE300B249EF4CBCA57EE0962D5E5');
     // Reverse all explicitly checked reviewed derived cuts to compare every legacy slice.
@@ -2901,7 +2937,7 @@ function runTests(model = loadAcceptedModel()) {
       ...slice, ordinal, phdrName: 'p' + String(ordinal).padStart(5, '0'),
     }));
     assert.strictEqual(digest(priorSlices.filter(slice => slice.rowIndex !== 789)),
-      l4Successor ? '2EFCE6BCEC2234F5555C396AD6CE621A04659523E1B33F670BB3FB14A1D4DAA5' : row566Successor ? '6B459839D42684025BA9B9C919EFDD9480D56AD2DAAD2A49476E89E8023B9EFE'
+      l4Successor ? 'D604C5F82A497626D32F5053C2AEF762D80B2E57013187AC4876B49B1461EE99' : row566Successor ? '6B459839D42684025BA9B9C919EFDD9480D56AD2DAAD2A49476E89E8023B9EFE'
         : '8897472E14020BB65D6CD7EBBD1716F503C2232D52F7E662D8E739605A4D873B');
     assert.strictEqual(digest(model.rows.map(({ slices, retainedPadding, ...metadata }) => metadata)), battleRoster
       ? '7F7A51B6F8E98AF9DEF054D7FC16C1FF612F266A2B33212A3F764307443F5825' : characterLevelUp

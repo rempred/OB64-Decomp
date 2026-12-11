@@ -166,38 +166,57 @@ function verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target) {
   if (!Buffer.from(text, 'utf8').equals(compilerBytes)) fail('retained auxiliary compiler encoding');
   const sections = [...text.matchAll(/^[ \t]*\.section\b([^\r\n]*)(?:\r?)$/gm)];
   const texts = [...text.matchAll(/^[ \t]*\.text[ \t]*(?:\r?)$/gm)];
-  if (sections.length !== 1 || !/^[ \t]+\.rodata[ \t]*$/.test(sections[0][1])
-      || texts.length !== 2 || !(texts[0].index < sections[0].index && sections[0].index < texts[1].index)) {
+  const occurrences = Array.isArray(auxiliary.compilerOccurrences) && auxiliary.compilerOccurrences.length > 0
+    ? auxiliary.compilerOccurrences
+    : null;
+  const expectedBlockCount = occurrences ? occurrences.length : 1;
+  if (sections.length !== expectedBlockCount
+      || texts.length !== expectedBlockCount + 1
+      || sections.some((section, index) => !/^[ \t]+\.rodata[ \t]*$/.test(section[1])
+        || !(texts[index].index < section.index && section.index < texts[index + 1].index))) {
     fail('retained auxiliary compiler block');
   }
-  const start = sections[0].index + sections[0][0].length, end = texts[1].index;
-  const lines = text.slice(start, end).split(/\r?\n/).map(line => line.trim())
-    .filter(line => line && !line.startsWith('#'));
-  let cursor = 0, alignment = 1;
-  while (cursor < lines.length && /^\.align[ \t]+[234]$/.test(lines[cursor])) {
-    alignment = Math.max(alignment, 2 ** Number(lines[cursor++].split(/\s+/)[1]));
-  }
-  const label = /^\.L[0-9]+:$/.test(lines[cursor] || '') ? lines[cursor++].slice(0, -1) : null;
-  const words = lines.slice(cursor);
-  if (!label || alignment !== auxiliary.alignment || words.length !== auxiliary.entries
-      || words.some(line => !/^\.word[ \t]+\.L[0-9]+$/.test(line))) fail('retained auxiliary native table grammar');
   const definitions = [...text.matchAll(/^[ \t]*(\.L[0-9]+):[ \t]*(?:\r?)$/gm)];
   const declarations = name => definitions.filter(match => match[1] === name);
-  if (declarations(label).length !== 1) fail('retained auxiliary table label');
-  for (const word of words) {
-    const matches = declarations(word.split(/\s+/)[1]);
-    if (matches.length !== 1 || matches[0].index < texts[0].index
-        || (matches[0].index >= sections[0].index && matches[0].index < end)) {
-      fail('retained auxiliary destination label');
+  const roRanges = sections.map((section, index) => [section.index, texts[index + 1].index]);
+  for (let blockIndex = 0; blockIndex < expectedBlockCount; blockIndex += 1) {
+    const start = sections[blockIndex].index + sections[blockIndex][0].length;
+    const end = texts[blockIndex + 1].index;
+    const lines = text.slice(start, end).split(/\r?\n/).map(line => line.trim())
+      .filter(line => line && !line.startsWith('#'));
+    let cursor = 0, alignment = 1;
+    while (cursor < lines.length && /^\.align[ \t]+[234]$/.test(lines[cursor])) {
+      alignment = Math.max(alignment, 2 ** Number(lines[cursor++].split(/\s+/)[1]));
+    }
+    const label = /^\.L[0-9]+:$/.test(lines[cursor] || '') ? lines[cursor++].slice(0, -1) : null;
+    const words = lines.slice(cursor);
+    const expectedEntries = occurrences ? occurrences[blockIndex].entries : auxiliary.entries;
+    const expectedAlignment = occurrences ? occurrences[blockIndex].alignment : auxiliary.alignment;
+    const expectedLabel = occurrences ? occurrences[blockIndex].label : null;
+    if (!label || (expectedLabel && label !== expectedLabel)
+        || alignment !== expectedAlignment || words.length !== expectedEntries
+        || words.some(line => !/^\.word[ \t]+\.L[0-9]+$/.test(line))) fail('retained auxiliary native table grammar');
+    if (declarations(label).length !== 1) fail('retained auxiliary table label');
+    for (const word of words) {
+      const matches = declarations(word.split(/\s+/)[1]);
+      if (matches.length !== 1 || matches[0].index < texts[0].index
+          || roRanges.some(([roStart, roEnd]) => matches[0].index >= roStart && matches[0].index < roEnd)) {
+        fail('retained auxiliary destination label');
+      }
     }
   }
 }
 
 function verifyRetainedAuxiliaryObject(elf, target, auxiliary, section, relocationSection) {
   if (!retainedAuxiliaryContract(target, auxiliary)) return;
+  const occRanges = Array.isArray(auxiliary.compilerOccurrences) && auxiliary.compilerOccurrences.length > 0
+    ? auxiliary.compilerOccurrences.map(occ => [occ.offsetNumber, occ.offsetNumber + occ.bytes])
+    : [[0, auxiliary.entryBytes]];
+  const inEntryRange = (start, size) => occRanges.some(([lo, hi]) => start >= lo && start + size <= hi);
   if (section.link !== 0 || section.info !== 0 || section.entrySize !== 0
       || elf.symbols.some(symbol => symbol.sectionIndex === section.index
-        && (symbol.value >= auxiliary.entryBytes || symbol.value + symbol.size > auxiliary.entryBytes))) {
+        && !(symbol.value === 0 && symbol.size === 0 && symbol.symbolType === 3)
+        && !inEntryRange(symbol.value, Math.max(symbol.size, 4)))) {
     fail('retained auxiliary alignment symbol or header');
   }
   // Resolve each serialized r_info against its own symbol table. Only references
@@ -226,7 +245,7 @@ function verifyRetainedAuxiliaryObject(elf, target, auxiliary, section, relocati
       const check = addend => {
         const destination = symbol.value + addend;
         if (!Number.isSafeInteger(destination) || destination < 0 || destination > 0xFFFFFFFF
-            || destination % 4 || destination + 4 > auxiliary.entryBytes) {
+            || destination % 4 || !inEntryRange(destination, 4)) {
           fail('retained auxiliary reference into alignment or outside entries');
         }
       };

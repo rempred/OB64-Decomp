@@ -136,8 +136,9 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
           fail('original fallback target bytes drift: ' + target.symbol + ' ' + textOwner.sectionName);
         }
         const ownerSymbols = originalElf.symbols.filter((symbol) => symbol.name === textOwner.symbol);
+        const expectedOwnerValue = (target.reviewedPhysicalEntryOffset && textOwner.ownerIndex === 0) ? (textOwner.symbolByteOffset || 0) : 0;
         if (edgePadding(target)) verifyEdgeFallback(target, originalElf, edgeInterfaceSymbols(phase8));
-        if (!edgePadding(target) && (ownerSymbols.length !== 1 || ownerSymbols[0].value !== 0 || ownerSymbols[0].size !== 0
+        if (!edgePadding(target) && (ownerSymbols.length !== 1 || ownerSymbols[0].value !== expectedOwnerValue || ownerSymbols[0].size !== 0
             || ownerSymbols[0].binding !== 1 || ownerSymbols[0].symbolType !== 2
             || ownerSymbols[0].sectionIndex !== matches[0].index)) {
           fail('original fallback target symbol drift: ' + target.symbol + ' ' + textOwner.symbol);
@@ -513,8 +514,9 @@ async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options =
           fail('original fallback target bytes drift: ' + target.symbol + ' ' + textOwner.sectionName);
         }
         const ownerSymbols = originalElf.symbols.filter((symbol) => symbol.name === textOwner.symbol);
+        const expectedOwnerValue = (target.reviewedPhysicalEntryOffset && textOwner.ownerIndex === 0) ? (textOwner.symbolByteOffset || 0) : 0;
         if (edgePadding(target)) verifyEdgeFallback(target, originalElf, edgeInterfaceSymbols(phase8));
-        if (!edgePadding(target) && (ownerSymbols.length !== 1 || ownerSymbols[0].value !== 0 || ownerSymbols[0].size !== 0
+        if (!edgePadding(target) && (ownerSymbols.length !== 1 || ownerSymbols[0].value !== expectedOwnerValue || ownerSymbols[0].size !== 0
             || ownerSymbols[0].binding !== 1 || ownerSymbols[0].symbolType !== 2
             || ownerSymbols[0].sectionIndex !== matches[0].index)) {
           fail('original fallback target symbol drift: ' + target.symbol + ' ' + textOwner.symbol);

@@ -351,7 +351,7 @@ function assertReviewedLocalBodies(registry, symbol, rows, functions, entrySymbo
   if (cursor !== row.romEndExclusive) fail('reviewed local body census omits owner coverage');
 }
 
-function assertActivationCompatible(registry, symbol, rows, compilerTextFunctions = null, assemblySource = null, entrySymbol = symbol) {
+function assertActivationCompatible(registry, symbol, rows, compilerTextFunctions = null, assemblySource = null, entrySymbol = symbol, reviewedPhysicalEntryOffset = false) {
   if (rows.length === 1 && rows[0].retainedPadding) {
     assertRetainedPaddingProducer(registry, rows[0], symbol, compilerTextFunctions);
     return;
@@ -378,10 +378,11 @@ function assertActivationCompatible(registry, symbol, rows, compilerTextFunction
   let entryDefinition = false;
   const withoutComments = source.replace(/\/\*[\s\S]*?\*\/|#[^\r\n]*/g, match =>
     match.startsWith('/*') ? match.replace(/[^\r\n]/g, ' ') : '');
+  const expectedEmitted = reviewedPhysicalEntryOffset ? rows[0].part.symbolByteOffset : 0;
   for (const line of withoutComments.split(/\r?\n/)) {
     const definition = /^\s*([A-Za-z_.$][A-Za-z0-9_.$]*):/.exec(line);
     if (definition && definition[1].toLowerCase() === symbol.toLowerCase()) {
-      if (emitted !== 0) fail(`interior assembly-label activation: ${symbol}`);
+      if (emitted !== expectedEmitted) fail(`interior assembly-label activation: ${symbol}`);
       entryDefinition = true;
     }
     const words = /\.word\s+([^\n]+)/.exec(line);

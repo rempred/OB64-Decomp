@@ -970,7 +970,7 @@ function runTargetAsmDiffer(phase8, target, options) {
     const env = { ...process.env, PYTHONPATH: runRoot, PYTHONDONTWRITEBYTECODE: '1' };
     const result = run(options.python, [
       path.join(options.asmDifferRoot, 'diff.py'),
-      ...(target.atomicText ? [hex(0),hex(owner.bytes)] : [hex(owner.row && owner.row.part ? owner.row.part.symbolByteOffset : 0),
+      ...(target.atomicText ? [hex(0),hex(owner.bytes)] : [hex(target.reviewedPhysicalEntryOffset && ownerIndex === 0 ? 0 : (owner.row && owner.row.part ? owner.row.part.symbolByteOffset : 0)),
       '-e', ownerIndex === 0 ? target.symbol : owner.symbol, '-j', owner.sectionName]),
       '--format',
       'json',

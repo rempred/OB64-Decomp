@@ -24,7 +24,8 @@ typedef struct {
 void func_00087b30(void *pal, void *img, u16 w, u16 h, u16 mode);
 void func_000881dc(s32 k);
 
-void func_000914fc(s32 unused, WinG87 *w, u8 k) {
+void func_000914fc(s32 unused, s32 window_address, u8 k) {
+    WinG87 *w = (WinG87 *)(u32)window_address;
     s16 alpha = w->alpha[k];
     s32 x;
     s32 y;

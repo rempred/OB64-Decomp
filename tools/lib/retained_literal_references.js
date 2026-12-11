@@ -11,23 +11,85 @@ const frozen = value => { if(value && typeof value==='object'){Object.values(val
 function normalize(value) {
   if (value === undefined) return null;
   const hasPad = Boolean(value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'trailingZeroPaddingBytes'));
-  const keys=['schemaVersion','compilerSection','bytes','alignment','expectedPayloadSha256','ownerRowIndex','romStart',...(hasPad ? ['trailingZeroPaddingBytes'] : [])];
-  if (!value || !same(Object.keys(value).sort(),keys.sort()) || ![1,2].includes(value.schemaVersion) || value.compilerSection!=='.rodata'
-      || !(value.schemaVersion===2 ? value.bytes===32 : Number.isSafeInteger(value.bytes) && value.bytes>=16 && value.bytes%16===0)
+  const hasDiscard = Boolean(value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'discardedTrailingZeroPadding'));
+  const hasRetailAlign = Boolean(value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'retailAlignment'));
+  const hasContiguous = Boolean(value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'contiguousOwnerRows'));
+  const keys = [
+    'schemaVersion', 'compilerSection', 'bytes', 'alignment', 'expectedPayloadSha256', 'ownerRowIndex', 'romStart',
+    ...(hasPad ? ['trailingZeroPaddingBytes'] : []),
+    ...(hasDiscard ? ['discardedTrailingZeroPadding'] : []),
+    ...(hasRetailAlign ? ['retailAlignment'] : []),
+    ...(hasContiguous ? ['contiguousOwnerRows'] : []),
+  ];
+  const romAlign = hasRetailAlign ? value.retailAlignment : 16;
+  if (!value || !same(Object.keys(value).sort(), keys.sort()) || ![1, 2].includes(value.schemaVersion) || value.compilerSection !== '.rodata'
+      || !(value.schemaVersion === 2 ? value.bytes === 32 : Number.isSafeInteger(value.bytes) && value.bytes >= 16 && value.bytes % 16 === 0)
       || (hasPad && (value.schemaVersion !== 1 || value.trailingZeroPaddingBytes !== 8))
-      || value.alignment!==16 || !/^[A-F0-9]{64}$/.test(value.expectedPayloadSha256)
-      || !Number.isSafeInteger(value.ownerRowIndex) || value.ownerRowIndex<0 || !Number.isSafeInteger(value.romStart)
-      || value.romStart<0 || value.romStart%16) bad('contract schema');
-  return {...value};
+      || (hasDiscard && (!hasPad || value.schemaVersion !== 1 || value.bytes !== 16 || value.discardedTrailingZeroPadding !== true))
+      || (hasRetailAlign && (value.schemaVersion !== 1 || hasPad || hasDiscard || value.retailAlignment !== 8))
+      || (hasContiguous && (value.schemaVersion !== 1 || hasPad || hasDiscard
+        || !Array.isArray(value.contiguousOwnerRows) || value.contiguousOwnerRows.length < 2
+        || value.contiguousOwnerRows.some(idx => !Number.isSafeInteger(idx) || idx < 0)
+        || new Set(value.contiguousOwnerRows).size !== value.contiguousOwnerRows.length
+        || value.contiguousOwnerRows[0] !== value.ownerRowIndex))
+      || value.alignment !== 16 || !/^[A-F0-9]{64}$/.test(value.expectedPayloadSha256)
+      || !Number.isSafeInteger(value.ownerRowIndex) || value.ownerRowIndex < 0 || !Number.isSafeInteger(value.romStart)
+      || value.romStart < 0 || value.romStart % romAlign) bad('contract schema');
+  return { ...value, ...(hasContiguous ? { contiguousOwnerRows: [...value.contiguousOwnerRows] } : {}) };
 }
 function validateProducerAndSlab(target, c, model) {
   if (target.compilationGroup || target.compilationGroupId || target.auxiliaryProjection || target.atomicText
       || target.auxiliarySections.length || target.row.retainedPadding) bad('incompatible producer');
-  const row = model.rows.find(r => r.index === c.ownerRowIndex), end = c.romStart + c.bytes;
+  const retailBytes = c.discardedTrailingZeroPadding ? c.bytes - c.trailingZeroPaddingBytes : c.bytes;
+  const end = c.romStart + retailBytes;
+  if (c.contiguousOwnerRows) {
+    if (target.literalGroup || c.schemaVersion !== 1 || c.bytes < 16 || c.bytes % 16) bad('contiguous literal eligibility');
+    const rows = c.contiguousOwnerRows.map(idx => model.rows.find(r => r.index === idx));
+    if (rows.some(r => !r?.part || r.inputKind !== 'tracked-assembly' || r.primaryClass !== 'data' || r.slices.length !== 1)) {
+      bad('retained contiguous rows');
+    }
+    const slices = rows.map(r => r.slices[0]);
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i].index !== rows[i - 1].index + 1
+          || rows[i].romStart !== rows[i - 1].romEndExclusive
+          || slices[i].vramStart !== slices[i - 1].vramEndExclusive
+          || slices[i].loadSlabId !== slices[0].loadSlabId) bad('non-contiguous literal rows');
+    }
+    const firstRow = rows[0], lastRow = rows[rows.length - 1];
+    if (c.romStart < firstRow.romStart || c.romStart >= firstRow.romEndExclusive
+        || end <= lastRow.romStart || end > lastRow.romEndExclusive) bad('contiguous literal span');
+    const slabs = model.nonDescriptorLoadSlabs.filter(sl => firstRow.romStart >= sl.romStart && lastRow.romEndExclusive <= sl.romEndExclusive);
+    if (slabs.length !== 1 || slabs[0].kind !== 'loader-dma'
+        || slices.some(sl => sl.placementKind !== 'non-descriptor-load-slab' || sl.loadSlabId !== slabs[0].id || sl.executable)) {
+      bad('contiguous literal loader slab');
+    }
+    const slab = slabs[0];
+    if (!Array.isArray(target.textOwners) || !target.textOwners.length) bad('non-boot producer owners');
+    const producerOwners = target.textOwners.map((owner) => {
+      const ownerRow = model.rows.find(r => r.index === owner.rowIndex);
+      const slice = ownerRow?.slices?.find(sl => sl.sectionName === owner.sectionName);
+      if (!ownerRow || !slice || !slice.executable || slice.placementKind !== 'non-descriptor-load-slab'
+          || slice.loadSlabId !== slab.id) bad('non-boot producer slab mismatch');
+      return { rowIndex: owner.rowIndex, sectionName: owner.sectionName, slice };
+    });
+    return {
+      rows,
+      row: firstRow,
+      s: slices[0],
+      slab,
+      overlay: null,
+      baseVram: slab.vramStart + (c.romStart - slab.romStart),
+      end,
+      retailBytes,
+      producerOwners,
+    };
+  }
+  const row = model.rows.find(r => r.index === c.ownerRowIndex);
   if (!row?.part || row.inputKind !== 'tracked-assembly' || row.slices.length !== 1) bad('retained row');
   const s = row.slices[0];
   if (s.placementKind === 'overlay') {
     if (target.literalGroup || c.schemaVersion !== 1 || c.bytes < 16 || c.bytes % 16
+        || c.discardedTrailingZeroPadding || c.retailAlignment
         || row.primaryClass !== 'data' || s.executable || s.overlaySection !== 'data-rodata'
         || c.romStart < row.romStart || end > row.romEndExclusive) bad('overlay literal eligibility');
     const overlays = (model.overlays || []).filter(o => o.descriptor_id === s.overlayDescriptorId);
@@ -67,12 +129,14 @@ function validateProducerAndSlab(target, c, model) {
       return { rowIndex: owner.rowIndex, sectionName: owner.sectionName, slice };
     });
     return {
+      rows: [row],
       row,
       s,
       slab: null,
       overlay,
       baseVram: overlay.data_rodata_start + (c.romStart - overlay.data_rodata_rom_start),
       end,
+      retailBytes,
       producerOwners,
     };
   }
@@ -82,11 +146,15 @@ function validateProducerAndSlab(target, c, model) {
   const slab = slabs[0];
   let producerOwners = null;
   if (slab.kind === 'boot-initialized-data') {
-    if (c.trailingZeroPaddingBytes !== undefined) bad('boot literal padding unsupported');
+    if (c.discardedTrailingZeroPadding || c.retailAlignment) bad('boot literal option unsupported');
+    if (c.trailingZeroPaddingBytes !== undefined && (target.literalGroup || c.schemaVersion !== 1 || c.bytes !== 16 || c.trailingZeroPaddingBytes !== 8)) {
+      bad('boot literal padding unsupported');
+    }
     if (!target.literalGroup && (c.bytes !== 16 || c.schemaVersion !== 1)) bad('standalone literal size');
     if (target.literalGroup && c.schemaVersion === 1 && ![16, 64].includes(c.bytes)) bad('contract schema');
   } else {
     if (target.literalGroup || c.schemaVersion !== 1 || c.bytes < 16 || c.bytes % 16 || row.primaryClass !== 'data') bad('non-boot literal eligibility');
+    if ((c.discardedTrailingZeroPadding || c.retailAlignment) && slab.kind !== 'loader-dma') bad('non-boot loader slab required');
     if (!Array.isArray(target.textOwners) || !target.textOwners.length) bad('non-boot producer owners');
     producerOwners = target.textOwners.map((owner) => {
       const ownerRow = model.rows.find(r => r.index === owner.rowIndex);
@@ -97,65 +165,124 @@ function validateProducerAndSlab(target, c, model) {
     });
   }
   return {
+    rows: [row],
     row,
     s,
     slab,
     overlay: null,
     baseVram: slab.vramStart + (c.romStart - slab.romStart),
     end,
+    retailBytes,
     producerOwners,
   };
 }
 function bind(target, allTargets, model, rom, readSource) {
-  const c=normalize(target.retainedLiteralReferences); if(!c)return;
-  if(c.schemaVersion===2&&!require('./compilation_groups').literalRun(target.literalGroup))bad('literal run mode required');
-  if(target.literalGroup&&groupTargets.get(target.literalGroup)!==target)bad('literal group binding authority');
-  if(rom.length!==model.config.rom.bytes||hash(rom)!==model.config.rom.sha256)bad('ROM identity');
-  const { row, s, slab, overlay, baseVram, end, producerOwners } = validateProducerAndSlab(target, c, model);
-  const base=s.vramStart+c.romStart-s.romStart;
-  if(base!==baseVram || base%16 || end>rom.length)bad('literal placement');
-  const source=readSource(row.part.file,row.part.sha256),original=assembleWordAsmText(source).bytes;
-  if(hash(Buffer.from(source))!==row.part.sha256 || original.length!==row.bytes
-      || !original.equals(rom.subarray(row.romStart,row.romEndExclusive)))bad('retained original source');
-  const payload=rom.subarray(c.romStart,end);if(hash(payload)!==c.expectedPayloadSha256)bad('payload hash');
-  if(c.trailingZeroPaddingBytes===8&&payload.subarray(c.bytes-8).some(b=>b!==0))bad('nonzero trailing literal padding');
-  const aux=allTargets.flatMap(t=>t.auxiliarySections||[]).filter(a=>a.outputSection===s.sectionName);
-  if(allTargets.some(t=>t.textOwners.some(o=>o.rowIndex===row.index)))bad('text-owned storage');
-  const ranges=[];
-  for(const a of aux){
-    if(c.romStart<a.romEndNumber&&end>a.romStartNumber)bad('C-owned literal interval');
-    for(const r of [a.preservedPrefix,a.preservedTail,a.preservedInteriorBefore].filter(Boolean)){
-      if(c.romStart>=r.romStartNumber&&end<=r.romEndNumber)ranges.push(r);
+  const c = normalize(target.retainedLiteralReferences); if (!c) return;
+  if (c.schemaVersion === 2 && !require('./compilation_groups').literalRun(target.literalGroup)) bad('literal run mode required');
+  if (target.literalGroup && groupTargets.get(target.literalGroup) !== target) bad('literal group binding authority');
+  if (rom.length !== model.config.rom.bytes || hash(rom) !== model.config.rom.sha256) bad('ROM identity');
+  const { rows, row, s, slab, overlay, baseVram, end, retailBytes, producerOwners } = validateProducerAndSlab(target, c, model);
+  const romAlign = c.retailAlignment || 16;
+  const base = s.vramStart + c.romStart - s.romStart;
+  if (base !== baseVram || base % romAlign || end > rom.length) bad('literal placement');
+  const rowIndexSet = new Set(rows.map(r => r.index));
+  const sliceNames = new Set(rows.map(r => r.slices[0].sectionName));
+  if (allTargets.some(t => t.textOwners.some(o => rowIndexSet.has(o.rowIndex)))) bad('text-owned storage');
+  const aux = allTargets.flatMap(t => t.auxiliarySections || []).filter(a => sliceNames.has(a.outputSection));
+  let partition;
+  if (rows.length > 1) {
+    if (aux.length) bad('contiguous literal auxiliary overlap');
+    const assembledParts = [];
+    const ownerRows = [];
+    for (const r of rows) {
+      const src = readSource(r.part.file, r.part.sha256), orig = assembleWordAsmText(src).bytes;
+      if (hash(Buffer.from(src)) !== r.part.sha256 || orig.length !== r.bytes
+          || !orig.equals(rom.subarray(r.romStart, r.romEndExclusive))) bad('retained original source');
+      assembledParts.push(orig);
+      ownerRows.push({
+        rowIndex: r.index,
+        inputSection: r.slices[0].sectionName,
+        chunkIndex: r.part.chunkIndex,
+        romStartNumber: r.romStart,
+        romEndNumber: r.romEndExclusive,
+        vramStartNumber: r.slices[0].vramStart,
+        vramEndNumber: r.slices[0].vramEndExclusive,
+        ownerOriginalAssembly: r.part.file,
+        ownerOriginalAssemblySha256: r.part.sha256,
+        expectedSha256: hash(orig),
+      });
     }
+    const combined = Buffer.concat(assembledParts);
+    const lastRow = rows[rows.length - 1];
+    partition = {
+      inputSection: rows[0].slices[0].sectionName,
+      romStartNumber: rows[0].romStart,
+      romEndNumber: lastRow.romEndExclusive,
+      vramStartNumber: rows[0].slices[0].vramStart,
+      vramEndNumber: lastRow.slices[0].vramEndExclusive,
+      expectedSha256: hash(combined),
+      ownerOriginalAssembly: rows[0].part.file,
+      ownerOriginalAssemblySha256: rows[0].part.sha256,
+      ownerRows,
+    };
+  } else {
+    const source = readSource(row.part.file, row.part.sha256), original = assembleWordAsmText(source).bytes;
+    if (hash(Buffer.from(source)) !== row.part.sha256 || original.length !== row.bytes
+        || !original.equals(rom.subarray(row.romStart, row.romEndExclusive))) bad('retained original source');
+    const ranges = [];
+    for (const a of aux) {
+      if (c.romStart < a.romEndNumber && end > a.romStartNumber) bad('C-owned literal interval');
+      for (const r of [a.preservedPrefix, a.preservedTail, a.preservedInteriorBefore].filter(Boolean)) {
+        if (c.romStart >= r.romStartNumber && end <= r.romEndNumber) ranges.push(r);
+      }
+    }
+    if (aux.length && ranges.length !== 1) bad('unique retained partition');
+    partition = aux.length ? ranges[0] : {
+      inputSection: s.sectionName, romStartNumber: row.romStart, romEndNumber: row.romEndExclusive,
+      vramStartNumber: s.vramStart, vramEndNumber: s.vramEndExclusive, expectedSha256: hash(original),
+      ownerOriginalAssembly: row.part.file, ownerOriginalAssemblySha256: row.part.sha256,
+    };
   }
-  if(aux.length&&ranges.length!==1)bad('unique retained partition');
-  const partition=aux.length?ranges[0]:{inputSection:s.sectionName,romStartNumber:row.romStart,romEndNumber:row.romEndExclusive,
-    vramStartNumber:s.vramStart,vramEndNumber:s.vramEndExclusive,expectedSha256:hash(original),ownerOriginalAssembly:row.part.file,ownerOriginalAssemblySha256:row.part.sha256};
-  if(partition.ownerOriginalAssembly!==row.part.file || partition.ownerOriginalAssemblySha256!==row.part.sha256
-      || partition.vramStartNumber+c.romStart-partition.romStartNumber!==base
-      || hash(rom.subarray(partition.romStartNumber,partition.romEndNumber))!==partition.expectedSha256)bad('retained partition identity');
-  const modelIdentity=overlay
-    ? digest({overlay,row,aux,producerOwners})
-    : digest({slab,row,aux,...(producerOwners?{producerOwners}:{})});
-  const evidence=frozen({contract:c,base,ownerSource:row.part.file,ownerHash:row.part.sha256,partition:structuredClone(partition),
-    modelIdentity,payloadHash:hash(payload),sourceHash:target.sourceSha256});
-  bindings.set(target,{evidence,contract:digest(c),rom,model,allTargets,readSource});
-  target.retainedLiteralBinding=structuredClone(evidence);
+  const retailPayload = rom.subarray(c.romStart, end);
+  const payload = c.discardedTrailingZeroPadding
+    ? Buffer.concat([retailPayload, Buffer.alloc(c.trailingZeroPaddingBytes)])
+    : retailPayload;
+  if (hash(payload) !== c.expectedPayloadSha256) bad('payload hash');
+  if (!c.discardedTrailingZeroPadding && c.trailingZeroPaddingBytes === 8 && payload.subarray(c.bytes - 8).some(b => b !== 0)) {
+    bad('nonzero trailing literal padding');
+  }
+  if (partition.ownerOriginalAssembly !== row.part.file || partition.ownerOriginalAssemblySha256 !== row.part.sha256
+      || partition.vramStartNumber + c.romStart - partition.romStartNumber !== base
+      || hash(rom.subarray(partition.romStartNumber, partition.romEndNumber)) !== partition.expectedSha256) bad('retained partition identity');
+  const modelIdentity = overlay
+    ? digest({ overlay, row, aux, producerOwners })
+    : digest({ slab, ...(rows.length > 1 ? { rows } : { row }), aux, ...(producerOwners ? { producerOwners } : {}) });
+  const evidence = frozen({
+    contract: c, base, ownerSource: row.part.file, ownerHash: row.part.sha256, partition: structuredClone(partition),
+    modelIdentity, payloadHash: hash(payload), sourceHash: target.sourceSha256,
+  });
+  bindings.set(target, { evidence, contract: digest(c), rom, model, allTargets, readSource });
+  target.retainedLiteralBinding = structuredClone(evidence);
 }
-function binding(target){
-  const b=bindings.get(target);if(!b||b.contract!==digest(target.retainedLiteralReferences)
-    || !same(b.evidence,target.retainedLiteralBinding)||b.evidence.sourceHash!==target.sourceSha256)bad('binding authority');
-  if(require('./compilation_groups').literalRun(target.literalGroup))require('./compilation_groups').authenticateLiteralRun(target.literalGroup);
-  const c=b.evidence.contract;
-  const { row, slab, overlay, producerOwners } = validateProducerAndSlab(target, c, b.model);
-  const aux=b.allTargets.flatMap(t=>t.auxiliarySections||[]).filter(a=>a.outputSection===row?.slices[0]?.sectionName);
-  const currentModelIdentity=overlay
-    ? digest({overlay,row,aux,producerOwners})
-    : digest({slab,row,aux,...(producerOwners?{producerOwners}:{})});
-  if(target.model!==b.model||currentModelIdentity!==b.evidence.modelIdentity||hash(b.rom)!==b.model.config.rom.sha256
-    ||sha256File(path.join(ROOT,b.evidence.ownerSource))!==b.evidence.ownerHash
-    ||sha256File(path.join(ROOT,target.source),inputSet.context(b.model))!==b.evidence.sourceHash
-    ||b.allTargets.some(t=>t.textOwners.some(o=>o.rowIndex===row.index)))bad('changed binding inputs');
+function binding(target) {
+  const b = bindings.get(target); if (!b || b.contract !== digest(target.retainedLiteralReferences)
+    || !same(b.evidence, target.retainedLiteralBinding) || b.evidence.sourceHash !== target.sourceSha256) bad('binding authority');
+  if (require('./compilation_groups').literalRun(target.literalGroup)) require('./compilation_groups').authenticateLiteralRun(target.literalGroup);
+  const c = b.evidence.contract;
+  const { rows, row, slab, overlay, producerOwners } = validateProducerAndSlab(target, c, b.model);
+  const rowIndexSet = new Set(rows.map(r => r.index));
+  const sliceNames = new Set(rows.map(r => r.slices[0].sectionName));
+  const aux = b.allTargets.flatMap(t => t.auxiliarySections || []).filter(a => sliceNames.has(a.outputSection));
+  const currentModelIdentity = overlay
+    ? digest({ overlay, row, aux, producerOwners })
+    : digest({ slab, ...(rows.length > 1 ? { rows } : { row }), aux, ...(producerOwners ? { producerOwners } : {}) });
+  const ownerRowSourceMismatch = rows.length > 1
+    ? rows.some(r => sha256File(path.join(ROOT, r.part.file)) !== r.part.sha256)
+    : sha256File(path.join(ROOT, b.evidence.ownerSource)) !== b.evidence.ownerHash;
+  if (target.model !== b.model || currentModelIdentity !== b.evidence.modelIdentity || hash(b.rom) !== b.model.config.rom.sha256
+    || ownerRowSourceMismatch
+    || sha256File(path.join(ROOT, target.source), inputSet.context(b.model)) !== b.evidence.sourceHash
+    || b.allTargets.some(t => t.textOwners.some(o => rowIndexSet.has(o.rowIndex)))) bad('changed binding inputs');
   return b;
 }
 function census(input){const e=parse(input);return {sha256:hash(input),bytes:input.length,header:e.header,sections:e.sections,symbols:e.symbols,
@@ -182,8 +309,11 @@ function project(input,target){
   if(e.sections.some(s=>s.size&&s.index!==literal.index&&s.name!=='.text'&&s.name!==target.sectionName
     &&!['.rel.text','.rel'+target.sectionName,'.reginfo','.note','.comment','.shstrtab','.symtab','.strtab'].includes(s.name)))bad('extra native storage');
   if(e.sections.some(s=>(s.type===9||s.type===4)&&s.info===literal.index))bad('relocated literal storage');
-  const payload=input.subarray(literal.offset,literal.offset+c.bytes);if(hash(payload)!==c.expectedPayloadSha256
-    ||!payload.equals(b.rom.subarray(c.romStart,c.romStart+c.bytes)))bad('literal payload');
+  const payload=input.subarray(literal.offset,literal.offset+c.bytes);
+  const retailBytes=c.discardedTrailingZeroPadding?c.bytes-c.trailingZeroPaddingBytes:c.bytes;
+  if(hash(payload)!==c.expectedPayloadSha256
+    ||!payload.subarray(0,retailBytes).equals(b.rom.subarray(c.romStart,c.romStart+retailBytes))
+    ||(c.discardedTrailingZeroPadding&&payload.subarray(retailBytes).some(v=>v!==0)))bad('literal payload');
   const texts=e.sections.filter(s=>s.name===(target.nativeTextTail||target.literalGroup?'.text':target.sectionName));if(texts.length!==1)bad('native text');const text=texts[0];
   const activeBytes=c.bytes-(c.trailingZeroPaddingBytes||0);
   const refs=references(input,e,text,a),groups=[],coverage=Buffer.alloc(activeBytes);
@@ -302,6 +432,7 @@ function validateProof(proof){
   const part=evidence?.binding?.partition;
   const overlapsBoot=Boolean(part&&part.romStartNumber<0x3F1B0&&part.romEndNumber>0x3DDC0);
   const isBootRange=Boolean(part&&part.romStartNumber>=0x3DDC0&&part.romEndNumber<=0x3F1B0);
+  const retailBytes=contract?.discardedTrailingZeroPadding?contract.bytes-contract.trailingZeroPaddingBytes:contract?.bytes;
   if(!contract||!evidence||proof.objectEvidence.schemaVersion!==(run?22:group?19:18)||evidence.schemaVersion!==(run?2:1)||(!run&&(contract.schemaVersion!==1||group?.retainedNativeAlignment))
     ||!same(normalize(contract),evidence.binding?.contract)||!same(contract,proof.textContract?.retainedLiteralReferences)
     ||!same(evidence.binding,proof.textContract?.retainedLiteralBinding)
@@ -309,17 +440,19 @@ function validateProof(proof){
     ||!Number.isSafeInteger(part.vramStartNumber)||!Number.isSafeInteger(part.vramEndNumber)
     ||part.romEndNumber<=part.romStartNumber||part.vramEndNumber-part.vramStartNumber!==part.romEndNumber-part.romStartNumber
     ||(overlapsBoot&&!isBootRange)
-    ||contract.romStart<part.romStartNumber||contract.romStart+contract.bytes>part.romEndNumber
+    ||contract.romStart<part.romStartNumber||contract.romStart+retailBytes>part.romEndNumber
     ||part.vramStartNumber+contract.romStart-part.romStartNumber!==evidence.binding.base
     ||rawRodata.length!==1||rawRodata[0].size!==contract.bytes
     ||(group&&!isBootRange)
-    ||(Boolean(contract.trailingZeroPaddingBytes)&&(group||isBootRange))
+    ||(Boolean(contract.trailingZeroPaddingBytes)&&group)
+    ||(Boolean(contract.discardedTrailingZeroPadding)&&(group||isBootRange))
+    ||((Boolean(contract.retailAlignment)||Boolean(contract.contiguousOwnerRows))&&(group||isBootRange))
     ||(group&&!run&&![16,64].includes(contract.bytes))
     ||(!group&&isBootRange&&contract.bytes!==16)
     ||evidence.binding.sourceHash!==proof.target.sourceSha256
     ||evidence.implementationSha256!==proof.textContract.literalImplementationSha256
     ||!same(evidence.projection?.binding,evidence.binding))bad('proof binding schema');
-  if(!group&&!isBootRange){
+  if(!group&&(!isBootRange||Boolean(contract.trailingZeroPaddingBytes))){
     const activeBytes=contract.bytes-(contract.trailingZeroPaddingBytes||0);
     const recordedGroups=evidence.projection?.groups,anchorIndex=evidence.projection?.anchorIndex,anchorTable=evidence.projection?.anchorTable;
     const rawRels=evidence.projection?.raw?.relocationSections,rawSyms=evidence.projection?.raw?.symbols;
@@ -378,33 +511,49 @@ function linkedEvidence(target,root,context,objectEvidence){
   const b=binding(target);return linkedBoundEvidence(target,root,context,objectEvidence,b,b.evidence.contract,b.evidence.partition);
 }
 function linkedBoundEvidence(target,root,context,objectEvidence,b,c,p){
-  const row=b.model.rows.find(r=>r.index===c.ownerRowIndex),slice=row.slices[0],elf=context.elf;
-  const sections=elf.sections.filter(s=>s.name===slice.sectionName);if(sections.length!==1)bad('linked retained section census');const s=sections[0];
-  if(s.type!==1||s.flags!==2||s.address!==slice.vramStart||s.size!==row.bytes
-    ||!elf.buffer.subarray(s.offset,s.offset+s.size).equals(b.rom.subarray(row.romStart,row.romEndExclusive)))bad('linked retained row bytes');
-  const loads=elf.programHeaders.filter(l=>l.type===1&&l.vaddr===slice.vramStart&&l.paddr===row.romStart&&l.fileSize===row.bytes&&l.memorySize===row.bytes&&l.flags===4);
-  if(loads.length!==1||loads[0].offset!==s.offset||s.offset+s.size>elf.buffer.length
-    ||elf.programHeaders.filter(l=>l.type===1&&l.fileSize>0&&l.offset<s.offset+s.size&&s.offset<l.offset+l.fileSize).length!==1)bad('linked retained load slab');
-  let objectPath='objects/assembly/chunk_'+String(row.part.chunkIndex).padStart(3,'0')+'.o';
-  const matches=[];for(const t of b.allTargets)for(const a of t.auxiliarySections||[]){
-    for(const [key,kind] of [['preservedPrefix','prefix'],['preservedTail','tail'],['preservedInteriorBefore','interior']])if(a[key]&&same(a[key],p)){
-      const suffix=a.outputSection.replace(/^\.ob64\./,'').replace(/\./g,'_');
-      matches.push(kind==='interior'?require('./auxiliary_interior').interiorRecord(t,a).objectRelative:'objects/assembly/auxiliary/chunk_'+String(a.ownerChunkIndex).padStart(3,'0')+'_'+suffix+'_'+kind+'.o');
-    }
+  const elf=context.elf,map=context.mapText,lines=map.split(/\r?\n/);
+  function verifyLinkedOwner(row, slice, partSpec, objectPath) {
+    const sections=elf.sections.filter(s=>s.name===slice.sectionName);if(sections.length!==1)bad('linked retained section census');const s=sections[0];
+    if(s.type!==1||s.flags!==2||s.address!==slice.vramStart||s.size!==row.bytes
+      ||!elf.buffer.subarray(s.offset,s.offset+s.size).equals(b.rom.subarray(row.romStart,row.romEndExclusive)))bad('linked retained row bytes');
+    const loads=elf.programHeaders.filter(l=>l.type===1&&l.vaddr===slice.vramStart&&l.paddr===row.romStart&&l.fileSize===row.bytes&&l.memorySize===row.bytes&&l.flags===4);
+    if(loads.length!==1||loads[0].offset!==s.offset||s.offset+s.size>elf.buffer.length
+      ||elf.programHeaders.filter(l=>l.type===1&&l.fileSize>0&&l.offset<s.offset+s.size&&s.offset<l.offset+l.fileSize).length!==1)bad('linked retained load slab');
+    const original=parse(fs.readFileSync(path.join(root,objectPath))),parts=original.sections.filter(s=>s.name===partSpec.inputSection),length=partSpec.romEndNumber-partSpec.romStartNumber;
+    if(parts.length!==1)bad('retained ASM input census');const part=parts[0];
+    if(part.type!==1||part.flags!==2||part.address||part.size!==length||hash(original.buffer.subarray(part.offset,part.offset+part.size))!==partSpec.expectedSha256
+      ||original.sections.some(r=>[4,9].includes(r.type)&&r.info===part.index&&r.size))bad('retained ASM input bytes/relocations');
+    const heads=lines.map((line,i)=>line.startsWith(slice.sectionName+' ')?i:-1).filter(i=>i>=0);
+    if(heads.length!==1)bad('retained map heading');let end=heads[0]+1;while(end<lines.length&&!/^(?:\.[A-Za-z0-9_.]+|\/DISCARD\/)\s/.test(lines[end]))end++;
+    const block=lines.slice(heads[0]+1,end),contributions=block.map(line=>{
+      const m=/^\s+(\.[\w.]+)\s+(?:0x)?([0-9a-f]+)\s+(?:0x)?([0-9a-f]+)\s+[0-9a-f]+\s+2\*\*\d+\s+elf32-bigmips\s+(\S+)\(overhead \d+ bytes\)$/i.exec(line);
+      return m?{inputSection:m[1],address:parseInt(m[2],16),bytes:parseInt(m[3],16),object:m[4].replace(/\\/g,'/')}:null;
+    }).filter(Boolean);
+    const covering=contributions.filter(r=>r.address<partSpec.vramEndNumber&&r.address+r.bytes>partSpec.vramStartNumber);
+    if(covering.length!==1||covering[0].inputSection!==partSpec.inputSection||covering[0].address!==partSpec.vramStartNumber||covering[0].bytes!==length||covering[0].object!==objectPath||block.some(line=>/\*fill\*/.test(line)))bad('retained sole ASM map custody');
+    return {objectPath,objectSha256:sha256File(path.join(root,objectPath)),loadIndex:loads[0].index,mapContribution:covering[0]};
   }
-  if(matches.length>1)bad('linked partition authority');if(matches.length===1)objectPath=matches[0];
-  const original=parse(fs.readFileSync(path.join(root,objectPath))),parts=original.sections.filter(s=>s.name===p.inputSection),length=p.romEndNumber-p.romStartNumber;
-  if(parts.length!==1)bad('retained ASM input census');const part=parts[0];
-  if(part.type!==1||part.flags!==2||part.address||part.size!==length||hash(original.buffer.subarray(part.offset,part.offset+part.size))!==p.expectedSha256
-    ||original.sections.some(r=>[4,9].includes(r.type)&&r.info===part.index&&r.size))bad('retained ASM input bytes/relocations');
-  const map=context.mapText,lines=map.split(/\r?\n/),heads=lines.map((line,i)=>line.startsWith(slice.sectionName+' ')?i:-1).filter(i=>i>=0);
-  if(heads.length!==1)bad('retained map heading');let end=heads[0]+1;while(end<lines.length&&!/^(?:\.[A-Za-z0-9_.]+|\/DISCARD\/)\s/.test(lines[end]))end++;
-  const block=lines.slice(heads[0]+1,end),contributions=block.map(line=>{
-    const m=/^\s+(\.[\w.]+)\s+(?:0x)?([0-9a-f]+)\s+(?:0x)?([0-9a-f]+)\s+[0-9a-f]+\s+2\*\*\d+\s+elf32-bigmips\s+(\S+)\(overhead \d+ bytes\)$/i.exec(line);
-    return m?{inputSection:m[1],address:parseInt(m[2],16),bytes:parseInt(m[3],16),object:m[4].replace(/\\/g,'/')}:null;
-  }).filter(Boolean);
-  const covering=contributions.filter(r=>r.address<p.vramEndNumber&&r.address+r.bytes>p.vramStartNumber);
-  if(covering.length!==1||covering[0].inputSection!==p.inputSection||covering[0].address!==p.vramStartNumber||covering[0].bytes!==length||covering[0].object!==objectPath||block.some(line=>/\*fill\*/.test(line)))bad('retained sole ASM map custody');
+  let primary;
+  let ownerProofs;
+  if (Array.isArray(p.ownerRows) && p.ownerRows.length > 1) {
+    ownerProofs = p.ownerRows.map((orow) => {
+      const row = b.model.rows.find(r => r.index === orow.rowIndex), slice = row.slices[0];
+      const objectPath = 'objects/assembly/chunk_' + String(row.part.chunkIndex).padStart(3, '0') + '.o';
+      return { rowIndex: orow.rowIndex, ...verifyLinkedOwner(row, slice, orow, objectPath) };
+    });
+    primary = ownerProofs[0];
+  } else {
+    const row=b.model.rows.find(r=>r.index===c.ownerRowIndex),slice=row.slices[0];
+    let objectPath='objects/assembly/chunk_'+String(row.part.chunkIndex).padStart(3,'0')+'.o';
+    const matches=[];for(const t of b.allTargets)for(const a of t.auxiliarySections||[]){
+      for(const [key,kind] of [['preservedPrefix','prefix'],['preservedTail','tail'],['preservedInteriorBefore','interior']])if(a[key]&&same(a[key],p)){
+        const suffix=a.outputSection.replace(/^\.ob64\./,'').replace(/\./g,'_');
+        matches.push(kind==='interior'?require('./auxiliary_interior').interiorRecord(t,a).objectRelative:'objects/assembly/auxiliary/chunk_'+String(a.ownerChunkIndex).padStart(3,'0')+'_'+suffix+'_'+kind+'.o');
+      }
+    }
+    if(matches.length>1)bad('linked partition authority');if(matches.length===1)objectPath=matches[0];
+    primary = verifyLinkedOwner(row, slice, p, objectPath);
+  }
   const proof=objectEvidence.retainedLiteralReferences,anchors=elf.symbols.filter(a=>a.sectionIndex===0xfff1&&a.value===b.evidence.base&&a.name==='');
   if(anchors.length!==1||anchors[0].binding||anchors[0].symbolType||anchors[0].size||anchors[0].visibility)bad('linked anchor metadata');
   for(const group of proof.projection.groups){const high=new Set();for(const off of group.los){
@@ -413,7 +562,7 @@ function linkedBoundEvidence(target,root,context,objectEvidence,b,c,p){
     const addend=(((rh.word&65535)<<16)+(raw.word<<16>>16))>>>0,address=(((hi&65535)<<16)+(lo<<16>>16))>>>0;
     if((hi>>>16)!==(rh.word>>>16)||(lo>>>16)!==(raw.word>>>16)||address!==b.evidence.base+addend)bad('linked literal reference');high.add(hi&65535);
   }if(high.size!==1)bad('linked shared-HI conservation');}
-  return {schemaVersion:1,binding:b.evidence,objectPath,objectSha256:sha256File(path.join(root,objectPath)),partitionSha256:p.expectedSha256,loadIndex:loads[0].index,mapContribution:covering[0],linkedAnchor:anchors[0],allReferencesExact:true};
+  return {schemaVersion:1,binding:b.evidence,objectPath:primary.objectPath,objectSha256:primary.objectSha256,partitionSha256:p.expectedSha256,loadIndex:primary.loadIndex,mapContribution:primary.mapContribution,...(ownerProofs?{ownerProofs}:{}),linkedAnchor:anchors[0],allReferencesExact:true};
 }
 module.exports.linkedEvidence=linkedEvidence;
 function registryGroups(group){

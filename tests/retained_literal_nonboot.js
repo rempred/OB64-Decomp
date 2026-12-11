@@ -359,10 +359,10 @@ try {
     assert.throws(() => literals.validateProof(badNonBootOverflow), /proof binding schema/);
     negatives++;
 
-    // trailingZeroPaddingBytes: 8 rejected on boot standalone & boot group proofs, and flag flip + dropped-group relabeling rejected by proof literal coverage
+    // trailingZeroPaddingBytes: 8 on func_00020d40 (2 active doubles) rejected by proof literal coverage; rejected on boot group proofs
     assert.throws(
       () => literals.validateProof(makeProof({ ...bootStandalone.retainedLiteralReferences, trailingZeroPaddingBytes: 8 }, bootStandalone.retainedLiteralBinding, 18, null)),
-      /proof binding schema/,
+      /proof literal coverage/,
     );
     negatives++;
     assert.throws(
@@ -653,7 +653,7 @@ try {
       negatives++;
     }
 
-    // Boot standalone and boot group reject trailingZeroPaddingBytes: 8
+    // Boot standalone with non-zero second double rejects trailingZeroPaddingBytes: 8; boot group always rejects it
     {
       const m2 = structuredClone(model);
       const bootStandalone = active.targets.find((t) => t.symbol === 'func_00020d40');
@@ -664,7 +664,7 @@ try {
         retainedLiteralReferences: { ...bootStandalone.retainedLiteralReferences, trailingZeroPaddingBytes: 8 },
         retainedLiteralBinding: undefined,
       };
-      assert.throws(() => literals.bind(tBoot, active.targets, m2, rom, readSource), /boot literal padding unsupported/);
+      assert.throws(() => literals.bind(tBoot, active.targets, m2, rom, readSource), /nonzero trailing literal padding/);
       negatives++;
     }
     {
@@ -797,7 +797,72 @@ try {
     }
   }
 
-  console.log(`retained-literal-nonboot: real 4014->4150 (16B), 4022->4155 (80B), 2299->2561 (32B ovl_07), 3795->3983 (208B+8z ovl_10) positives + ${negatives} negative controls pass`);
+  // Rank 1 & Rank 5B positive + negative controls (func_00016efc, func_000cc460, func_00248C20)
+  {
+    // Positive: func_00016efc (boot-initialized-data standalone 16 B with trailingZeroPaddingBytes: 8)
+    const bootPadTarget = active.targets.find((t) => t.symbol === 'func_00016efc');
+    assert(bootPadTarget && bootPadTarget.retainedLiteralReferences && bootPadTarget.retainedLiteralReferences.trailingZeroPaddingBytes === 8, 'func_00016efc must be active');
+    const native16efc = buildNative('src/lib/func_00016efc.c', '.ob64.r0326');
+    const proj16efc = literals.project(native16efc, bootPadTarget);
+    assert.strictEqual(proj16efc.evidence.groups.length, 1, 'func_00016efc has 1 active double group');
+    // Negative: discardedTrailingZeroPadding rejected on boot-initialized-data
+    {
+      const badBootDiscard = {
+        ...bootPadTarget,
+        retainedLiteralReferences: { ...bootPadTarget.retainedLiteralReferences, discardedTrailingZeroPadding: true },
+        retainedLiteralBinding: undefined,
+      };
+      assert.throws(() => literals.bind(badBootDiscard, active.targets, model, rom, readSource), /boot literal option unsupported/);
+      negatives++;
+    }
+    // Positive: func_000cc460 (loader-dma 16 B with discardedTrailingZeroPadding: true over 8 B retail double at 0xDCB80)
+    const discardTarget = active.targets.find((t) => t.symbol === 'func_000cc460');
+    assert(discardTarget && discardTarget.retainedLiteralReferences && discardTarget.retainedLiteralReferences.discardedTrailingZeroPadding === true, 'func_000cc460 must be active');
+    const nativeCc460 = buildNative('src/lib/func_000cc460.c', '.ob64.r1872');
+    const projCc460 = literals.project(nativeCc460, discardTarget);
+    assert.strictEqual(projCc460.evidence.groups.length, 1, 'func_000cc460 has 1 active double group');
+    // Negative: discardedTrailingZeroPadding rejected when bytes != 16 or without trailingZeroPaddingBytes
+    assert.throws(() => literals.normalize({ ...discardTarget.retainedLiteralReferences, bytes: 32 }), /contract schema/);
+    negatives++;
+    {
+      const noPad = { ...discardTarget.retainedLiteralReferences };
+      delete noPad.trailingZeroPaddingBytes;
+      assert.throws(() => literals.normalize(noPad), /contract schema/);
+      negatives++;
+    }
+    // Positive: func_00248C20 (loader-dma 192 B with retailAlignment: 8 & contiguousOwnerRows: [4407, 4408])
+    const contigTarget = active.targets.find((t) => t.symbol === 'func_00248C20');
+    assert(contigTarget && contigTarget.retainedLiteralReferences && contigTarget.retainedLiteralReferences.retailAlignment === 8, 'func_00248C20 must be active');
+    const native248c = buildNative('src/lib/func_00248C20.c', '.ob64.r4388');
+    const proj248c = literals.project(native248c, contigTarget);
+    assert.strictEqual(proj248c.evidence.groups.length, 24, 'func_00248C20 has 24 double groups');
+    // Negative: missing retailAlignment on 8-aligned romStart rejected
+    {
+      const noAlign = { ...contigTarget.retainedLiteralReferences };
+      delete noAlign.retailAlignment;
+      assert.throws(() => literals.normalize(noAlign), /contract schema/);
+      negatives++;
+    }
+    // Negative: non-contiguous contiguousOwnerRows rejected
+    {
+      const badRows = {
+        ...contigTarget,
+        retainedLiteralReferences: { ...contigTarget.retainedLiteralReferences, contiguousOwnerRows: [4407, 4409] },
+        retainedLiteralBinding: undefined,
+      };
+      assert.throws(() => literals.bind(badRows, active.targets, model, rom, readSource), /non-contiguous literal rows/);
+      negatives++;
+    }
+    // Negative: auxiliary overlap on second row of contiguousOwnerRows rejected
+    {
+      const fakeAuxTargets = [...active.targets, { textOwners: [], auxiliarySections: [{ outputSection: '.ob64.r4408' }] }];
+      const tClone = { ...contigTarget, retainedLiteralBinding: undefined };
+      assert.throws(() => literals.bind(tClone, fakeAuxTargets, model, rom, readSource), /contiguous literal auxiliary overlap/);
+      negatives++;
+    }
+  }
+
+  console.log(`retained-literal-nonboot: real 4014->4150 (16B), 4022->4155 (80B), 2299->2561 (32B ovl_07), 3795->3983 (208B+8z ovl_10), 326->789 (16B+8z boot), 1872->1932 (16B discard), 4388->4407+4408 (192B al8) positives + ${negatives} negative controls pass`);
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

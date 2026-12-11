@@ -18936,6 +18936,53 @@
     {
       "symbol": "func_001C4A08",
       "source": "src/lib/func_001C4A08.c"
+    },
+    {
+      "symbol": "func_00016efc",
+      "source": "src/lib/func_00016efc.c"
+    },
+    {
+      "symbol": "func_000cc460",
+      "source": "src/lib/func_000cc460.c"
+    },
+    {
+      "symbol": "func_000d16d0",
+      "source": "src/lib/func_000d16d0.c"
+    },
+    {
+      "symbol": "func_000c71e0",
+      "source": "src/lib/func_000c71e0.c"
+    },
+    {
+      "symbol": "func_0003f674",
+      "source": "src/lib/func_0003f674.c"
+    },
+    {
+      "symbol": "func_0003f758",
+      "source": "src/lib/func_0003f758.c"
+    },
+    {
+      "symbol": "func_000FDC9C",
+      "source": "src/overlays/descriptor_06/func_000FDC9C.c",
+      "reviewedPhysicalEntryOffset": true
+    },
+    {
+      "symbol": "func_000FDF18",
+      "source": "src/overlays/descriptor_06/func_000FDF18.c",
+      "reviewedPhysicalEntryOffset": true
+    },
+    {
+      "symbol": "func_000FE2E8",
+      "source": "src/overlays/descriptor_06/func_000FE2E8.c",
+      "reviewedPhysicalEntryOffset": true
+    },
+    {
+      "symbol": "func_001E0FC8",
+      "source": "src/overlays/descriptor_15/func_001E0FC8.c"
+    },
+    {
+      "symbol": "func_00248C20",
+      "source": "src/lib/func_00248C20.c"
     }
   ]
 }

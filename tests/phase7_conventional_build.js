@@ -244,7 +244,7 @@ function main() {
     results.push(expectRejection(`FC7C ${label}`, pattern, () => verifyElfAgainstModel(model, parseElf32BigEndian(changed))));
   }
   assert.strictEqual(model.counts.nonDescriptorLoadSlabs, 30, 'accepted load-slab count drift');
-  assert.strictEqual(model.counts.fixedOverlayNonExecutableRanges, 4, 'accepted fixed-overlay non-executable-range count drift');
+  assert.strictEqual(model.counts.fixedOverlayNonExecutableRanges, 5, 'accepted fixed-overlay non-executable-range count drift');
   assert.strictEqual(model.slices.length, 7267, 'accepted link-slice count drift');
   assert.strictEqual(model.counts.splitOwners, 25, 'accepted split-owner count drift');
   assert.strictEqual(model.overlays.length, 19, 'fixed-descriptor count drift');
@@ -263,6 +263,9 @@ function main() {
   }, {
     id: 'func-00119454-retained-tail', overlayDescriptorId: 7, overlaySection: 'text',
     romStart: 0x0011A538, romEndExclusive: 0x0011A540,
+  }, {
+    id: 'func-00151f34-alignment-padding', overlayDescriptorId: 9, overlaySection: 'text',
+    romStart: 0x00151F34, romEndExclusive: 0x00151F40,
   }], 'accepted fixed-overlay non-executable-range record drift');
   assert.deepStrictEqual(model.nonDescriptorLoadSlabs.slice(0, 6), [{
     id: 'scenario-loader-00195410',

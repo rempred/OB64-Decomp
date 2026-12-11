@@ -82,7 +82,7 @@ function runTests(model, rom, elfBytes) {
       mutate(config.fixedOverlayNonExecutableRanges[index]);
       reject(`Q7 range ${c.row} ${label}`, pattern, () => p7.validateFixedOverlayNonExecutableRanges(config, model.overlays));
     }
-    const config = { ...model.config, expected: { ...model.config.expected, fixedOverlayNonExecutableRanges: 5 },
+    const config = { ...model.config, expected: { ...model.config.expected, fixedOverlayNonExecutableRanges: model.config.expected.fixedOverlayNonExecutableRanges + 1 },
       fixedOverlayNonExecutableRanges: [...model.config.fixedOverlayNonExecutableRanges, { ...model.config.fixedOverlayNonExecutableRanges[index], id: c.id + '-overlap', romStart: c.tail + 4 }] };
     reject(`Q7 range ${c.row} overlap`, /ranges overlap/, () => p7.validateFixedOverlayNonExecutableRanges(config, model.overlays));
   }

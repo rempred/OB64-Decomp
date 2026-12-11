@@ -700,9 +700,13 @@ function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups
   if (groupReference && (!group || !exactKeys(authoredEntry, ['symbol', 'compilationGroup']))) fail('invalid compilation group producer reference');
   const entry = group ? { symbol: authoredEntry.symbol, source: group.source } : authoredEntry;
   const hasOwnerSymbol = Boolean(entry && Object.prototype.hasOwnProperty.call(entry, 'ownerSymbol'));
+  const hasReviewedEntryOffset = Boolean(entry && Object.prototype.hasOwnProperty.call(entry, 'reviewedPhysicalEntryOffset'));
   if (!entry || typeof entry.symbol !== 'string' || typeof entry.source !== 'string'
-      || Object.keys(entry).some((key) => !['symbol', 'source', 'ownerSymbol'].includes(key))) {
+      || Object.keys(entry).some((key) => !['symbol', 'source', 'ownerSymbol', 'reviewedPhysicalEntryOffset'].includes(key))) {
     fail(`active target entry ${targetIndex} is not minimal symbol/source metadata`);
+  }
+  if (hasReviewedEntryOffset && (entry.reviewedPhysicalEntryOffset !== true || hasOwnerSymbol || group)) {
+    fail(`active target reviewedPhysicalEntryOffset is invalid: ${entry.symbol}`);
   }
   if (hasOwnerSymbol) {
     if (typeof entry.ownerSymbol !== 'string' || !SAFE_LINK_SYMBOL.test(entry.ownerSymbol)
@@ -1008,7 +1012,8 @@ function validateMultiOwnerConfig(config, expectedProfile, model, baserom, sourc
   const contracts = new Map();
   for (const [contractIndex, contract] of config.targets.entries()) {
     const label = `matching-C multi-owner contract ${contractIndex}`;
-    if (!exactKeys(contract, [
+    const hasReviewedEntryOffset = Boolean(contract && Object.prototype.hasOwnProperty.call(contract, 'reviewedPhysicalEntryOffset'));
+    const allowedContractKeys = [
       'symbol',
       'ownerRows',
       'romStart',
@@ -1016,7 +1021,10 @@ function validateMultiOwnerConfig(config, expectedProfile, model, baserom, sourc
       'vramStart',
       'vramEndExclusive',
       'expectedTextSha256',
-    ])
+      ...(hasReviewedEntryOffset ? ['reviewedPhysicalEntryOffset'] : []),
+    ];
+    if (!exactKeys(contract, allowedContractKeys)
+        || (hasReviewedEntryOffset && contract.reviewedPhysicalEntryOffset !== true)
         || typeof contract.symbol !== 'string' || !SAFE_LINK_SYMBOL.test(contract.symbol)
         || !Array.isArray(contract.ownerRows) || contract.ownerRows.length < 2
         || contract.ownerRows.some((rowIndex) => !Number.isInteger(rowIndex) || rowIndex < 0)
@@ -1034,15 +1042,23 @@ function validateMultiOwnerConfig(config, expectedProfile, model, baserom, sourc
     if (rows.some((row) => !row)) fail(`${label} references a missing accepted owner row`);
     const firstResolved = resolveAcceptedRow(model, contract.symbol, sourceCache);
     if (firstResolved.index !== rows[0].index) fail(`${label} does not begin with the symbol's accepted owner`);
+    if (hasReviewedEntryOffset && rows[0].part.symbolByteOffset === 0) {
+      fail(`${label} reviewedPhysicalEntryOffset is redundant when symbolByteOffset is 0`);
+    }
     for (const [ownerIndex, row] of rows.entries()) {
       const slice = row.slices && row.slices[0];
+      const allowReviewedOffset = hasReviewedEntryOffset && ownerIndex === 0
+        && row.part && Number.isInteger(row.part.symbolByteOffset)
+        && row.part.symbolByteOffset > 0 && row.part.symbolByteOffset < row.bytes
+        && row.part.symbolByteOffset % 4 === 0
+        && baserom.subarray(row.romStart, row.romStart + row.part.symbolByteOffset).some((byte) => byte !== 0);
       if (row.inputKind !== 'tracked-assembly' || row.ownerKind !== 'tracked-assembly-part'
           || row.primaryClass !== 'code' || row.ambiguous !== false || !row.part
           || row.slices.length !== 1 || !slice || !slice.executable
           || row.bytes <= 0 || row.bytes % 4 !== 0 || slice.bytes !== row.bytes
           || row.romStart !== slice.romStart || row.romEndExclusive !== slice.romEndExclusive
           || row.part.romStartNumber !== row.romStart || row.part.romEndNumber !== row.romEndExclusive
-          || row.part.bytes !== row.bytes || row.part.symbolByteOffset !== 0) {
+          || row.part.bytes !== row.bytes || (row.part.symbolByteOffset !== 0 && !allowReviewedOffset)) {
         fail(`${label} owner ${ownerIndex} is not one unambiguous accepted executable assembly row`);
       }
       if (ownerIndex > 0) {
@@ -1093,6 +1109,7 @@ function validateMultiOwnerConfig(config, expectedProfile, model, baserom, sourc
         chunkIndex: row.part.chunkIndex,
         sectionName: slice.sectionName,
         symbol: row.part.name,
+        symbolByteOffset: row.part.symbolByteOffset,
         originalAssembly: row.part.file,
         originalAssemblySha256: row.part.sha256,
         romStartNumber: row.romStart,
@@ -1153,6 +1170,7 @@ function resolveAcceptedRows(model, symbol, multiOwnerContracts = new Map(), sou
       chunkIndex: row.part && row.part.chunkIndex,
       sectionName: slice.sectionName,
       symbol: row.part && row.part.name,
+      symbolByteOffset: row.part ? row.part.symbolByteOffset : 0,
       originalAssembly: row.part && row.part.file,
       originalAssemblySha256: row.part && row.part.sha256,
       romStartNumber: slice.romStart,
@@ -1220,15 +1238,23 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
         : targetModelSlices.length === 1 ? targetModelSlices[0] : null;
     const auxiliarySlice = slices[0];
     const isMultiSliceDataRow = row.slices.length > 1;
+    const auxSymbolRom = row.part ? row.romStart + row.part.symbolByteOffset : -1;
+    const allowedMultiSliceOverlay = !group && !target.auxiliaryProjection && contract.kind === 'switch-table'
+      && !row.slices.some((candidate) => candidate.executable)
+      && auxiliarySlice.placementKind === 'overlay'
+      && auxiliarySlice.overlaySection === 'data-rodata';
+    const allowedMultiSliceLoader = !group && !target.auxiliaryProjection
+      && (contract.kind === 'switch-table' || contract.kind === 'switch-table-with-literals')
+      && auxiliarySlice.placementKind === 'non-descriptor-load-slab'
+      && auxiliarySlice.loadSlabId !== null
+      && model.nonDescriptorLoadSlabs.filter((slab) => slab.id === auxiliarySlice.loadSlabId && slab.kind === 'loader-dma').length === 1
+      && auxSymbolRom >= auxiliarySlice.romStart && auxSymbolRom < auxiliarySlice.romEndExclusive;
     if (row.inputKind !== 'tracked-assembly'
         || row.primaryClass !== 'data'
         || !row.part
         || slices.length !== 1
         || slices[0].executable
-        || (isMultiSliceDataRow && (group || target.auxiliaryProjection || contract.kind !== 'switch-table'
-          || row.slices.some((candidate) => candidate.executable)
-          || auxiliarySlice.placementKind !== 'overlay'
-          || auxiliarySlice.overlaySection !== 'data-rodata'))
+        || (isMultiSliceDataRow && !allowedMultiSliceOverlay && !allowedMultiSliceLoader)
         || !auxiliaryPlacementPair(model, targetSlice, auxiliarySlice)) {
       fail(`auxiliary output section is not one accepted read-only data owner: ${target.symbol} ${contract.outputSection}`);
     }
@@ -1508,6 +1534,45 @@ function validateRetainedAuxiliaryComposition(target) {
   const auxiliary = target.auxiliarySections[0];
   const table = target.model.rows.find(row => row.index === auxiliary.ownerRowIndex);
   const slice = table?.slices?.find(s => s.sectionName === auxiliary.outputSection);
+  const hasOccurrences = auxiliary.compilerOccurrences !== undefined && auxiliary.compilerOccurrences !== null;
+  let relocOffsetsValid = false;
+  if (hasOccurrences) {
+    let cursor = 0;
+    const expectedSlotOffsets = [];
+    let occOk = Array.isArray(auxiliary.compilerOccurrences) && auxiliary.compilerOccurrences.length > 0 && auxiliary.kind === 'switch-table';
+    for (const occ of (Array.isArray(auxiliary.compilerOccurrences) ? auxiliary.compilerOccurrences : [])) {
+      const padBefore = occ.paddingBefore ? occ.paddingBefore.bytes : 0;
+      if (!Number.isInteger(occ.offsetNumber) || occ.offsetNumber !== cursor + padBefore
+          || !Number.isInteger(occ.bytes) || occ.bytes <= 0 || occ.bytes !== occ.entries * 4) {
+        occOk = false;
+        break;
+      }
+      for (let off = occ.offsetNumber; off < occ.offsetNumber + occ.bytes; off += 4) expectedSlotOffsets.push(off);
+      cursor = occ.offsetNumber + occ.bytes;
+    }
+    const expectedTrail = (auxiliary.alignment - (cursor % auxiliary.alignment)) % auxiliary.alignment;
+    relocOffsetsValid = occOk
+      && auxiliary.trailingPaddingBytes === expectedTrail
+      && cursor + auxiliary.trailingPaddingBytes === auxiliary.bytes
+      && expectedSlotOffsets.length === auxiliary.entries
+      && auxiliary.expectedRelocations.length === expectedSlotOffsets.length
+      && auxiliary.expectedRelocations.every((r, i) => r.type === 'R_MIPS_32'
+        && parseNumber(r.offset, 'table offset') === expectedSlotOffsets[i]
+        && parseNumber(r.addend, 'table destination') % 4 === 0
+        && parseNumber(r.addend, 'table destination') >= 0
+        && parseNumber(r.addend, 'table destination') + 4 <= target.bytes);
+  } else {
+    relocOffsetsValid = auxiliary.kind === 'switch-table'
+      && auxiliary.entryBytes === auxiliary.entries * 4
+      && auxiliary.trailingPaddingBytes === (auxiliary.alignment - auxiliary.entryBytes % auxiliary.alignment) % auxiliary.alignment
+      && auxiliary.bytes === auxiliary.entryBytes + auxiliary.trailingPaddingBytes
+      && auxiliary.expectedRelocations.length * 4 === auxiliary.entryBytes
+      && auxiliary.expectedRelocations.every((r, i) => r.type === 'R_MIPS_32'
+        && parseNumber(r.offset, 'table offset') === i * 4
+        && parseNumber(r.addend, 'table destination') % 4 === 0
+        && parseNumber(r.addend, 'table destination') >= 0
+        && parseNumber(r.addend, 'table destination') + 4 <= target.bytes);
+  }
   if (target.compilationGroup || target.compilationGroupId || target.multiOwner || target.multiOwnerContract
       || target.atomicText || target.nativeTextTail || target.auxiliaryProjection
       || edge.record.edge !== 'terminal' || target.symbol !== target.row.part.name
@@ -1522,17 +1587,9 @@ function validateRetainedAuxiliaryComposition(target) {
       || auxiliary.bytes !== auxiliary.romEndNumber - auxiliary.romStartNumber
       || auxiliary.bytes !== auxiliary.vramEndNumber - auxiliary.vramStartNumber
       || auxiliary.vramStartNumber % auxiliary.alignment !== 0
-      || auxiliary.sourceObjectPrefix || auxiliary.compilerOccurrences
+      || auxiliary.sourceObjectPrefix
       || !Number.isInteger(auxiliary.entries) || auxiliary.entries <= 0
-      || auxiliary.entryBytes !== auxiliary.entries * 4
-      || auxiliary.trailingPaddingBytes !== (auxiliary.alignment - auxiliary.entryBytes % auxiliary.alignment) % auxiliary.alignment
-      || auxiliary.bytes !== auxiliary.entryBytes + auxiliary.trailingPaddingBytes
-      || auxiliary.expectedRelocations.length * 4 !== auxiliary.entryBytes
-      || auxiliary.expectedRelocations.some((r, i) => r.type !== 'R_MIPS_32'
-        || parseNumber(r.offset, 'table offset') !== i * 4
-        || parseNumber(r.addend, 'table destination') % 4 !== 0
-        || parseNumber(r.addend, 'table destination') < 0
-        || parseNumber(r.addend, 'table destination') + 4 > target.bytes)) {
+      || !relocOffsetsValid) {
     fail('retained padding ordinary auxiliary composition drift');
   }
   if (edge.body.placementKind === 'overlay' && slice.placementKind === 'overlay') {
@@ -1733,13 +1790,19 @@ function validateAuxiliaryOwnerGroups(targets, model) {
         ownerSymbolInSlice: symbolSlice ? symbolSlice.sectionName === slice.sectionName : false,
         ownerSymbolSection: symbolSlice ? symbolSlice.sectionName : null,
       };
+      const allowedMultiSliceOverlay = !target.compilationGroup && !target.compilationGroupId && !target.auxiliaryProjection
+        && auxiliary.kind === 'switch-table'
+        && !row.slices.some((candidate) => candidate.executable)
+        && slice.placementKind === 'overlay' && slice.overlaySection === 'data-rodata';
+      const allowedMultiSliceLoader = !target.compilationGroup && !target.compilationGroupId && !target.auxiliaryProjection
+        && (auxiliary.kind === 'switch-table' || auxiliary.kind === 'switch-table-with-literals')
+        && slice.placementKind === 'non-descriptor-load-slab' && slice.loadSlabId !== null
+        && model.nonDescriptorLoadSlabs.filter((slab) => slab.id === slice.loadSlabId && slab.kind === 'loader-dma').length === 1
+        && symbolRom >= slice.romStart && symbolRom < slice.romEndExclusive;
       if (row.inputKind !== 'tracked-assembly' || row.primaryClass !== 'data' || !row.part || !symbolSlice
           || slice.executable || slice.bytes !== slice.romEndExclusive - slice.romStart
           || (isMultiSliceDataRow
-            ? (target.compilationGroup || target.compilationGroupId || target.auxiliaryProjection
-              || auxiliary.kind !== 'switch-table'
-              || row.slices.some((candidate) => candidate.executable)
-              || slice.placementKind !== 'overlay' || slice.overlaySection !== 'data-rodata'
+            ? ((!allowedMultiSliceOverlay && !allowedMultiSliceLoader)
               || slice.romStart < row.romStart || slice.romEndExclusive > row.romEndExclusive)
             : (slice.bytes !== row.bytes || slice.romStart !== row.romStart || slice.romEndExclusive !== row.romEndExclusive))
           || Boolean(auxiliary.ownerMultiSlice) !== isMultiSliceDataRow
@@ -2091,6 +2154,18 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     }
     if (row.retainedPadding && (group || acceptedOwners.contract || relocationContract.nativeTextTail || relocationContract.atomicText
         || relocationContract.auxiliaryProjection)) fail('retained padding incompatible producer mode');
+    if (entry.reviewedPhysicalEntryOffset === true) {
+      if (acceptedOwners.contract || row.retainedPadding || row.slices.length !== 1 || group
+          || relocationContract.nativeTextTail || relocationContract.atomicText || relocationContract.auxiliaryProjection
+          || !Number.isInteger(row.part.symbolByteOffset) || row.part.symbolByteOffset <= 0
+          || row.part.symbolByteOffset >= row.bytes || row.part.symbolByteOffset % 4 !== 0
+          || !baserom.subarray(row.romStart, row.romStart + row.part.symbolByteOffset).some((byte) => byte !== 0)) {
+        fail(`active target reviewedPhysicalEntryOffset is invalid or unsupported: ${entry.symbol}`);
+      }
+    } else if (!row.retainedPadding && !acceptedOwners.contract && row.part.symbolByteOffset !== 0) {
+      fail(`active target requires reviewedPhysicalEntryOffset for non-zero symbolByteOffset: ${entry.symbol}`);
+    }
+    const reviewedPhysicalEntryOffset = Boolean(entry.reviewedPhysicalEntryOffset || acceptedOwners.contract?.reviewedPhysicalEntryOffset);
     const firstOwner = owners[0];
     const lastOwner = owners[owners.length - 1];
     const slice = row.slices.find((candidate) => candidate.sectionName === firstOwner.sectionName);
@@ -2123,6 +2198,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       ...(group ? { compilationGroupId: group.id } : {}),
       symbol: entry.symbol,
       ...(hasOwnerSymbol ? { ownerSymbol: entry.ownerSymbol } : {}),
+      ...(reviewedPhysicalEntryOffset ? { reviewedPhysicalEntryOffset: true } : {}),
       source: entry.source,
       targetIndex,
       primaryId: row.primaryId,
@@ -2166,7 +2242,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       target,
       relocationContract.compilerTextFunctions,
     );
-    logicalSupport.assertActivationCompatible(logicalRegistry, ownerKey, rows, target.compilerTextFunctions, assemblySource, entry.symbol);
+    logicalSupport.assertActivationCompatible(logicalRegistry, ownerKey, rows, target.compilerTextFunctions, assemblySource, entry.symbol, Boolean(target.reviewedPhysicalEntryOffset));
     if (target.atomicText) require('./atomic_owner_union').bind(target, logicalRegistry);
     if (target.compilerTextFunctions.some(fn => fn.entryEvidence === 'reviewed-local-body')) {
       target.reviewedLocalBodyRegistryIdentity = { ...logicalRegistry.identity };
