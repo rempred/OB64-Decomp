@@ -401,3 +401,135 @@ console.log(JSON.stringify(report, null, 2));
 }
 exercise(1);
 exercise(2);
+
+function exerciseContiguousSplitAndRank5A1() {
+  const active = require('../tools/lib/active_targets');
+  const loaded = active.loadActiveTargetModel();
+  const v7Targets = ['func_000fb854', 'func_001D8054', 'func_000d4e08'].map((sym) => {
+    const t = loaded.targets.find((entry) => entry.symbol === sym);
+    assert(t, 'missing active schemaVersion 7 target: ' + sym);
+    assert.equal(t.auxiliaryProjection.schemaVersion, 7);
+    assert.equal(t.auxiliaryProjection.mode, 'contiguous-native-readonly-split');
+    return t;
+  });
+
+  const rejections = [];
+  const expectFail = (label, fn) => {
+    let threw = false;
+    try { fn(); } catch (_) { threw = true; }
+    assert(threw, 'expected rejection: ' + label);
+    rejections.push(label);
+  };
+
+  // Negative controls for schemaVersion 7 normalization and placement
+  const fb = structuredClone(v7Targets[0]);
+  expectFail('v7 segment gap', () => {
+    const c = structuredClone(fb.auxiliaryProjection);
+    c.segments[1].offset += 4;
+    projection.normalize(c, fb.auxiliarySections);
+  });
+  expectFail('v7 non-mixed zero-entry segment', () => {
+    const c = structuredClone(fb.auxiliaryProjection);
+    const a = structuredClone(fb.auxiliarySections);
+    c.occurrences = [{ label: '.L17', offset: 0, bytes: 16, alignmentDirectives: [3, 2] }];
+    a[1].entries = 0;
+    a[1].expectedRelocations = [];
+    projection.normalize(c, a);
+  });
+  expectFail('v7 ROM/VRAM spacing drift', () => {
+    const t = structuredClone(fb);
+    t.auxiliarySections[1].vramStartNumber += 4;
+    projection.checkTarget(t);
+  });
+  expectFail('v7 alignment exceeds native', () => {
+    const t = structuredClone(fb);
+    t.auxiliarySections[1].alignment = 16;
+    projection.checkTarget(t);
+  });
+
+  // Negative control on real projected ELF for func_001D8054 (discarded terminal alignment)
+  const d80 = v7Targets[1];
+  const scratch = fs.mkdtempSync(path.join(ROOT, 'build', 'tests', 'contiguous-split-'));
+  try {
+    const cls = policy.classifyTargetSources([d80]).targets[0];
+    const inputFile = path.join(scratch, 'in.c');
+    fs.writeFileSync(inputFile, policy.compilationInputBytes(cls));
+    const compilerAsm = path.join(scratch, 'c.s');
+    const adjAsm = path.join(scratch, 'a.s');
+    const rawObj = path.join(scratch, 'raw.o');
+    runTool(local.compiler, [...loaded.config.compiler.compileFlags, '-o', compilerAsm, inputFile]);
+    const adjBytes = projection.assembly(fs.readFileSync(compilerAsm), d80, p8.adjustSectionAssembly);
+    fs.writeFileSync(adjAsm, adjBytes);
+    runTool(tools.assemblerAbs, [...tools.compilerAssemblerFlags, '-o', rawObj, adjAsm]);
+    const rawBuf = fs.readFileSync(rawObj);
+    const ok = projection.project(rawBuf, d80);
+    assert.equal(ok.evidence.schemaVersion, 7);
+    assert.equal(ok.evidence.payloadBytes, 40);
+    assert.equal(ok.evidence.checkOnlyBytes, 8);
+
+    const parsed = p7.parseElf32BigEndian(rawBuf);
+    const ro = parsed.sections.find((s) => s.name === '.rodata');
+    const textSec = parsed.sections.find((s) => s.name === d80.sectionName);
+    // Non-zero discarded terminal alignment byte (even if native hash updated)
+    expectFail('v7 nonzero discarded terminal alignment', () => {
+      const mut = Buffer.from(rawBuf);
+      mut[ro.offset + 44] = 1;
+      const tMut = structuredClone(d80);
+      tMut.auxiliaryProjection.expectedObjectSha256 = p7.sha256Buffer(mut.subarray(ro.offset, ro.offset + ro.size));
+      projection.project(mut, tMut);
+    });
+    // Text reference into discarded terminal alignment tail
+    const textRef = ok.evidence.references.find((r) => r.addend > 0);
+    assert(textRef, 'expected nonzero .rodata text reference in func_001D8054');
+    expectFail('v7 text reference into discarded terminal alignment', () => {
+      const mut = Buffer.from(rawBuf);
+      const off = textSec.offset + textRef.lowPlace;
+      mut.writeUInt32BE(((mut.readUInt32BE(off) & 0xffff0000) | 40) >>> 0, off);
+      projection.project(mut, d80);
+    });
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+
+  // Negative controls for Rank 5A-1 (compilerOccurrences + trailingPaddingBytes)
+  const zero4 = p7.sha256Buffer(Buffer.alloc(4));
+  const mkOccContract = (trailingBytes, extraBytes) => ({
+    kind: 'switch-table',
+    compilerSection: '.rodata',
+    outputSection: '.ob64.r1933',
+    sectionType: 'SHT_PROGBITS',
+    sectionFlags: ['SHF_ALLOC'],
+    alignment: 8,
+    romStart: '0x000DCFC0',
+    romEndExclusive: hex(0x000DCFC0 + 92 + extraBytes),
+    vramStart: '0x801F0560',
+    vramEndExclusive: hex(0x801F0560 + 92 + extraBytes),
+    bytes: 92 + extraBytes,
+    entries: 22,
+    expectedObjectSha256: '0'.repeat(64),
+    expectedLinkedSha256: '0'.repeat(64),
+    preservedTail: null,
+    trailingPaddingBytes: trailingBytes,
+    expectedTrailingPaddingSha256: p7.sha256Buffer(Buffer.alloc(trailingBytes)),
+    compilerOccurrences: [
+      { label: '.L1', offset: '0x00000000', bytes: 44, entries: 11, alignment: 8, alignmentDirectives: [3, 2], expectedObjectSha256: '0'.repeat(64), expectedLinkedSha256: '0'.repeat(64) },
+      { label: '.L2', offset: '0x00000030', bytes: 44, entries: 11, alignment: 8, alignmentDirectives: [3, 2], paddingBefore: { offset: '0x0000002C', bytes: 4, expectedSha256: zero4 }, expectedObjectSha256: '0'.repeat(64), expectedLinkedSha256: '0'.repeat(64) },
+    ],
+    expectedRelocations: [
+      ...Array.from({ length: 11 }, (_, i) => ({ offset: hex(i * 4), type: 'R_MIPS_32', symbol: '.text', addend: '0x00000000', section: '.rel.rodata' })),
+      ...Array.from({ length: 11 }, (_, i) => ({ offset: hex(48 + i * 4), type: 'R_MIPS_32', symbol: '.text', addend: '0x00000000', section: '.rel.rodata' })),
+    ],
+  });
+  const normOk = active.normalizeAuxiliarySectionContracts([mkOccContract(4, 4)], 'rank5a1_test', 'rank5a1_test');
+  assert.equal(normOk[0].trailingPaddingBytes, 4);
+  expectFail('rank5a1 bad trailing padding size', () => {
+    active.normalizeAuxiliarySectionContracts([mkOccContract(8, 8)], 'rank5a1_bad', 'rank5a1_bad');
+  });
+  expectFail('rank5a1 nonzero trailing padding bytes', () => {
+    const buf = Buffer.alloc(96);
+    buf[95] = 1;
+    p8.verifyAuxiliaryPaddingBytes(buf, normOk[0], 'rank5a1_nonzero');
+  });
+  console.log(JSON.stringify({ contiguousSplitAndRank5A1: 'pass', v7Targets: v7Targets.map((t) => t.symbol), rejections }, null, 2));
+}
+exerciseContiguousSplitAndRank5A1();

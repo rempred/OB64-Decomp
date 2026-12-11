@@ -323,7 +323,8 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
     },
     assemblyContract: {
       compilerAssemblyRewritten: false,
-      permittedAdjustment: auxiliaryProjection.occurrenceMode(target.auxiliaryProjection) ? 'assign native sections; project exact readonly occurrences with derived local anchors and paired symbol retargeting; preserve instruction and addend bytes'
+      permittedAdjustment: auxiliaryProjection.contiguousSplitMode(target.auxiliaryProjection) ? 'assign native .text to the accepted target section; project one untouched native .rodata across contiguous accepted auxiliary owners'
+        : auxiliaryProjection.occurrenceMode(target.auxiliaryProjection) ? 'assign native sections; project exact readonly occurrences with derived local anchors and paired symbol retargeting; preserve instruction and addend bytes'
         : target.auxiliaryProjection?.schemaVersion === 3 ? 'none in compiler assembly; project fixed read-only rows and omit authenticated unowned native terminal text alignment'
         : target.atomicText ? 'assign complete compiler text to one atomic owner union at alignment four; project authentic read-only occurrence bundles and their native alignment zeros to complete original rows; preserve non-function boundary markers'
         : target.auxiliaryProjection ? 'assign native compiler occurrences to the first auxiliary anchor; project complete payload rows while retaining original ASM padding'
@@ -608,18 +609,19 @@ function validateSourceObjectProofBytes(actualBytes, expectedBytes) {
   literals.validateProof(actual);
   const projected = actual.target.auxiliaryProjection;
   const projectionEvidence = actual.objectEvidence.auxiliaryProjection;
-  if (projected || projectionEvidence || actual.assemblyContract.auxiliaryProjection || [4, 6, 8, 17].includes(actual.objectEvidence.schemaVersion)) {
+  if (projected || projectionEvidence || actual.assemblyContract.auxiliaryProjection || [4, 6, 8, 17, 25].includes(actual.objectEvidence.schemaVersion)) {
     const occurrenceProjection = auxiliaryProjection.occurrenceMode(projected);
+    const contiguousSplitProjection = auxiliaryProjection.contiguousSplitMode(projected);
     const bundleProjection = projected?.schemaVersion === 4;
     const paddedProjection = projected?.schemaVersion === 2 || bundleProjection;
     const nativeFunctionsProjection = projected?.schemaVersion === 3;
     const projectionKeys = ['schemaVersion', 'contract', 'retained', 'implementationSha256',
       'nativeSections', 'nativeSymbols', 'nativeRelocationSections', 'nativeObjectSha256',
       'projectedObjectSha256', 'nativeSectionSha256', 'nativeRelocations', 'references',
-      'payloadBytes', 'checkOnlyBytes', ...(paddedProjection ? ['payloadSlices'] : []), ...(nativeFunctionsProjection ? ['nativeText'] : []), ...(occurrenceProjection ? ['occurrence'] : [])];
+      'payloadBytes', 'checkOnlyBytes', ...(paddedProjection || contiguousSplitProjection ? ['payloadSlices'] : []), ...(nativeFunctionsProjection ? ['nativeText'] : []), ...(occurrenceProjection ? ['occurrence'] : [])];
     const projectionHashes = ['implementationSha256', 'nativeObjectSha256', 'projectedObjectSha256', 'nativeSectionSha256'];
-    if (!projected || ![1, 2, 3, 4, 6].includes(projected.schemaVersion) || actual.assemblyContract.auxiliaryProjection !== true
-        || actual.objectEvidence.schemaVersion !== (occurrenceProjection ? 17 : bundleProjection ? 11 : nativeFunctionsProjection ? 8 : paddedProjection ? 6 : 4)
+    if (!projected || ![1, 2, 3, 4, 6, 7].includes(projected.schemaVersion) || actual.assemblyContract.auxiliaryProjection !== true
+        || actual.objectEvidence.schemaVersion !== (contiguousSplitProjection ? 25 : occurrenceProjection ? 17 : bundleProjection ? 11 : nativeFunctionsProjection ? 8 : paddedProjection ? 6 : 4)
         || !textContract.exactKeys(projectionEvidence, projectionKeys) || projectionEvidence.schemaVersion !== projected.schemaVersion
         || projectionHashes.some(key => typeof projectionEvidence[key] !== 'string' || !/^[0-9A-F]{64}$/.test(projectionEvidence[key]))
         || !isDeepStrictEqual(projected, projectionEvidence.contract)
@@ -649,6 +651,22 @@ function validateSourceObjectProofBytes(actualBytes, expectedBytes) {
           || !Array.isArray(native.functions)
           || !isDeepStrictEqual(native.functions.map(({ offsetNumber, ...fn }) => ({ ...fn, value: fn.offset })), actual.finalObject.compilerTextFunctions)
           || !isDeepStrictEqual(native.tableAttribution, projected.segments.filter(s => s.kind === 'payload').map(s => ({ outputSection: s.outputSection, dispatchSymbol: s.dispatchSymbol })))) fail('native text projection proof drift');
+    }
+    if (contiguousSplitProjection) {
+      const rows = actual.finalObject.auxiliarySections;
+      const tables = projected.segments;
+      const slices = projectionEvidence.payloadSlices;
+      if (!Array.isArray(slices) || slices.length !== tables.length || slices.length !== rows.length) fail('contiguous split projection slice census');
+      for (const [index, slice] of slices.entries()) {
+        const row = rows[index], table = tables[index];
+        if (!textContract.exactKeys(slice, ['outputSection', 'offset', 'bytes', 'entryBytes', 'nativeSha256'])
+            || slice.outputSection !== table.outputSection || slice.outputSection !== row.outputSection
+            || slice.offset !== table.offset || slice.bytes !== table.bytes || slice.bytes !== row.objectBytes
+            || !Number.isSafeInteger(slice.entryBytes) || slice.entryBytes < 0 || slice.entryBytes % 4
+            || slice.entryBytes !== row.entryBytes || slice.nativeSha256 !== row.objectSha256) {
+          fail('contiguous split projection slice proof drift');
+        }
+      }
     }
     if (paddedProjection) {
       const rows = actual.finalObject.auxiliarySections;

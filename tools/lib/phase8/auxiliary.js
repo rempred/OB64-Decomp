@@ -11,6 +11,24 @@ const { sameJson } = require('./common');
 const { rawRelocationRecords, auxiliaryRelocationRecords } = require('./relocations');
 
 function verifyAuxiliaryPaddingBytes(bytes, auxiliary, label) {
+  if (auxiliary && Array.isArray(auxiliary.contiguousSplitOccurrences)) {
+    if (!Buffer.isBuffer(bytes) || bytes.length !== auxiliary.bytes) {
+      fail('contiguous split auxiliary bytes drift: ' + label);
+    }
+    if (!auxiliary.contiguousSplitMixed) {
+      for (let off = 0; off < auxiliary.bytes; off += 4) {
+        const inOcc = auxiliary.contiguousSplitOccurrences.some((occ) => off >= occ.offsetNumber && off + 4 <= occ.endOffsetNumber);
+        if (!inOcc && bytes.readUInt32BE(off) !== 0) {
+          fail('contiguous split auxiliary non-occurrence padding bytes drift: ' + label);
+        }
+      }
+    }
+    return {
+      entryBytes: auxiliary.entryBytes,
+      trailingPaddingBytes: 0,
+      trailingPaddingSha256: auxiliary.expectedTrailingPaddingSha256,
+    };
+  }
   if (isMixedAuxiliary(auxiliary)) {
     if (!Buffer.isBuffer(bytes)
         || !Array.isArray(auxiliary.compilerOccurrences) || auxiliary.compilerOccurrences.length === 0
@@ -52,7 +70,9 @@ function verifyAuxiliaryPaddingBytes(bytes, auxiliary, label) {
       internalPaddingBytes += size;
       cursor += size + occurrence.bytes;
     }
-    if (cursor !== auxiliary.bytes || auxiliary.trailingPaddingBytes !== 0) {
+    const requiredTrailing = (auxiliary.alignment - (cursor % auxiliary.alignment)) % auxiliary.alignment;
+    if (cursor + auxiliary.trailingPaddingBytes !== auxiliary.bytes
+        || (auxiliary.trailingPaddingBytes > 0 && auxiliary.trailingPaddingBytes !== requiredTrailing)) {
       fail('auxiliary compiler-occurrence padding coverage drift: ' + label);
     }
   }
@@ -131,6 +151,9 @@ function auxiliaryRelocationSection(elf, section, auxiliary, label) {
   const expectedName = '.rel' + auxiliaryInputSection(auxiliary);
   const named = elf.sections.filter((candidate) => candidate.name === expectedName);
   const owners = elf.sections.filter((candidate) => candidate.type === 9 && candidate.info === section.index);
+  if (auxiliary.expectedRelocations.length === 0 && named.length === 0 && owners.length === 0) {
+    return null;
+  }
   if (named.length !== 1 || owners.length !== 1 || named[0] !== owners[0]
       || named[0].type !== 9 || named[0].entrySize !== 8
       || named[0].size !== auxiliary.expectedRelocations.length * 8
@@ -547,7 +570,7 @@ function verifyAuxiliaryCompilerOccurrences(bytes, relocations, auxiliary, label
       loadRelevantRelocationsNormalized: occurrenceRelocations,
     };
   });
-  if ((!isMixed && cursor !== auxiliary.bytes)
+  if ((!isMixed && cursor + auxiliary.trailingPaddingBytes !== auxiliary.bytes)
       || entryCount !== auxiliary.entries || relocations.length !== entryCount) {
     fail('auxiliary compiler occurrences do not exactly cover the logical section: ' + label);
   }

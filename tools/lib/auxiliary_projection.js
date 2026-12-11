@@ -17,7 +17,21 @@ function keys(value, expected) {
 function integer(value, min = 0) { return Number.isSafeInteger(value) && value >= min && value <= 0xffffffff; }
 function alignment(value) { return integer(value, 4) && value <= 16 && (value & (value - 1)) === 0; }
 function occurrenceMode(contract) { return contract?.schemaVersion === 6 && contract.mode === 'native-occurrence-readonly-projection'; }
+function contiguousSplitMode(contract) { return contract?.schemaVersion === 7 && contract.mode === 'contiguous-native-readonly-split'; }
+function contiguousSplitOccurrencesForSegment(contract, segment) {
+  if (!contiguousSplitMode(contract) || !Array.isArray(contract.occurrences) || !segment) return [];
+  const start = segment.offset;
+  const end = segment.offset + segment.bytes;
+  const ranges = [];
+  for (const occurrence of contract.occurrences) {
+    const lo = Math.max(occurrence.offset, start);
+    const hi = Math.min(occurrence.offset + occurrence.bytes, end);
+    if (lo < hi) ranges.push({ offsetNumber: lo - start, endOffsetNumber: hi - start });
+  }
+  return ranges;
+}
 function retainedSegments(contract) {
+  if (contiguousSplitMode(contract)) return [];
   return occurrenceMode(contract) ? contract.retainedRows.map(row => ({...row, kind:'retained', bytes:row.ownerBytes, ownerOffset:0}))
     : contract.segments.filter(segment => segment.kind === 'zero');
 }
@@ -67,8 +81,89 @@ function normalize(contract, auxiliaries) {
 }
 // Only groupContract can select the one-payload minimum, after composed context
 // and member attribution checks. Standalone schemas retain their old minimum.
+function normalizeContiguousSplit(contract, auxiliaries) {
+  if (!keys(contract, ['schemaVersion', 'mode', 'compilerSection', 'bytes', 'alignment', 'expectedObjectSha256',
+      'mixed', 'discardedTerminalAlignmentBytes', 'occurrences', 'segments'])
+      || contract.schemaVersion !== 7 || contract.mode !== 'contiguous-native-readonly-split'
+      || contract.compilerSection !== '.rodata' || !integer(contract.bytes, 4)
+      || !alignment(contract.alignment) || contract.bytes % contract.alignment !== 0
+      || !SHA.test(contract.expectedObjectSha256) || typeof contract.mixed !== 'boolean'
+      || !integer(contract.discardedTerminalAlignmentBytes, 0)
+      || contract.discardedTerminalAlignmentBytes % 4 !== 0
+      || contract.discardedTerminalAlignmentBytes >= contract.alignment
+      || !Array.isArray(contract.occurrences) || contract.occurrences.length === 0
+      || !Array.isArray(contract.segments) || contract.segments.length < 2
+      || !Array.isArray(auxiliaries) || auxiliaries.length !== contract.segments.length) {
+    fail('contiguous split contract schema');
+  }
+  const payloadEnd = contract.bytes - contract.discardedTerminalAlignmentBytes;
+  if (payloadEnd <= 0 || payloadEnd % 4 !== 0) fail('contiguous split payload extent');
+  let occCursor = 0;
+  const occLabels = new Set();
+  for (const occurrence of contract.occurrences) {
+    if (!keys(occurrence, ['label', 'offset', 'bytes', 'alignmentDirectives'])
+        || typeof occurrence.label !== 'string' || !/^\.L[0-9]+$/.test(occurrence.label)
+        || occLabels.has(occurrence.label)
+        || !integer(occurrence.offset, 0) || occurrence.offset % 4 !== 0 || occurrence.offset < occCursor
+        || !integer(occurrence.bytes, 4) || occurrence.bytes % 4 !== 0
+        || occurrence.offset + occurrence.bytes > payloadEnd
+        || !Array.isArray(occurrence.alignmentDirectives) || occurrence.alignmentDirectives.length === 0
+        || occurrence.alignmentDirectives.some(value => !integer(value, 0) || value > 4)) {
+      fail('contiguous split occurrence schema');
+    }
+    const occAlign = 2 ** Math.max(...occurrence.alignmentDirectives);
+    if (!alignment(occAlign) || occAlign > contract.alignment || occurrence.offset % occAlign !== 0
+        || (!contract.mixed && occAlign !== contract.alignment)) {
+      fail('contiguous split occurrence alignment');
+    }
+    if (!contract.mixed) {
+      const expectedOffset = occCursor === 0 ? 0 : Math.ceil(occCursor / occAlign) * occAlign;
+      if (occurrence.offset !== expectedOffset) fail('contiguous split non-native inter-occurrence padding');
+    }
+    occLabels.add(occurrence.label);
+    occCursor = occurrence.offset + occurrence.bytes;
+  }
+  if (!contract.mixed && contract.bytes !== Math.ceil(occCursor / contract.alignment) * contract.alignment) {
+    fail('contiguous split non-native terminal padding');
+  }
+  let segCursor = 0;
+  const sections = new Set();
+  for (let i = 0; i < contract.segments.length; i += 1) {
+    const segment = contract.segments[i];
+    const auxiliary = auxiliaries[i];
+    if (!keys(segment, ['kind', 'offset', 'bytes', 'outputSection'])
+        || segment.kind !== 'payload' || !integer(segment.offset, 0) || segment.offset !== segCursor
+        || !integer(segment.bytes, 4) || segment.bytes % 4 !== 0 || segCursor + segment.bytes > payloadEnd
+        || !SECTION.test(segment.outputSection) || sections.has(segment.outputSection)
+        || !auxiliary || auxiliary.outputSection !== segment.outputSection || auxiliary.bytes !== segment.bytes
+        || auxiliary.compilerSection !== '.rodata' || auxiliary.compilerOccurrences || auxiliary.sourceObjectPrefix
+        || auxiliary.trailingPaddingBytes || auxiliary.alignment > contract.alignment) {
+      fail('contiguous split segment contract');
+    }
+    const ranges = contiguousSplitOccurrencesForSegment(contract, segment);
+    const expectedEntries = ranges.reduce((sum, r) => sum + (r.endOffsetNumber - r.offsetNumber) / 4, 0);
+    if (auxiliary.entries !== expectedEntries) fail('contiguous split segment entry census');
+    if (expectedEntries === 0 && (!contract.mixed || auxiliary.kind !== 'switch-table-with-literals')) {
+      fail('contiguous split zero-entry segment requires mixed contract');
+    }
+    if (!contract.mixed && auxiliary.kind !== 'switch-table') fail('contiguous split non-mixed segment kind');
+    const expectedOffsets = [];
+    for (const r of ranges) {
+      for (let off = r.offsetNumber; off < r.endOffsetNumber; off += 4) expectedOffsets.push(off);
+    }
+    if (!Array.isArray(auxiliary.expectedRelocations) || auxiliary.expectedRelocations.length !== expectedOffsets.length
+        || auxiliary.expectedRelocations.some((rel, idx) => Number.parseInt(rel.offset.slice(2), 16) !== expectedOffsets[idx])) {
+      fail('contiguous split segment relocation offsets');
+    }
+    sections.add(segment.outputSection);
+    segCursor += segment.bytes;
+  }
+  if (segCursor !== payloadEnd) fail('contiguous split segment tiling');
+  return structuredClone(contract);
+}
 function normalizeContract(contract, auxiliaries, minimumPayloads) {
   if (contract === undefined) return null;
+  if (contiguousSplitMode(contract)) return normalizeContiguousSplit(contract, auxiliaries);
   if (!keys(contract, ['schemaVersion', 'mode', 'compilerSection', 'bytes', 'alignment', 'expectedObjectSha256', 'segments', ...(contract?.schemaVersion === 3 ? ['nativeText'] : []), ...(occurrenceMode(contract) ? ['retainedRows'] : [])])
       || ![1, 2, 3, 4, 6].includes(contract.schemaVersion) || (contract.schemaVersion === 6 ? !occurrenceMode(contract) : contract.mode !== 'fixed-row-readonly-projection')
       || contract.compilerSection !== '.rodata' || !integer(contract.bytes, 4)
@@ -181,6 +276,24 @@ function normalizeContract(contract, auxiliaries, minimumPayloads) {
 function checkTarget(target, assemblySource = null) {
   const contract = normalize(target.auxiliaryProjection, target.auxiliarySections);
   if (!contract) return null;
+  if (contiguousSplitMode(contract)) {
+    if (target.compilationGroup || target.compilationGroupId || target.nativeTextTail || target.atomicText
+        || (target.textOwners || []).length !== 1 || (target.compilerTextFunctions || []).length !== 1) {
+      fail('contiguous split incompatible text producer');
+    }
+    const first = target.auxiliarySections[0];
+    for (let i = 0; i < contract.segments.length; i += 1) {
+      const segment = contract.segments[i];
+      const auxiliary = target.auxiliarySections[i];
+      if (auxiliary.romStartNumber - first.romStartNumber !== segment.offset
+          || auxiliary.vramStartNumber - first.vramStartNumber !== segment.offset
+          || auxiliary.vramStartNumber % auxiliary.alignment !== 0
+          || auxiliary.alignment > contract.alignment) {
+        fail('contiguous split ROM/VRAM spacing or alignment');
+      }
+    }
+    return contract;
+  }
   if (contract.schemaVersion === 4) require('./atomic_owner_union').authenticate(target);
   if (target.compilationGroup || target.compilationGroupId || target.nativeTextTail
       || (contract.schemaVersion === 4 ? !target.atomicText : (target.textOwners || []).length !== 1)
@@ -376,6 +489,47 @@ function validateCensus(targets, assemblySource = null) {
 }
 function assembly(compiler, target, adjust) {
   const contract = checkTarget(target);
+  if (contiguousSplitMode(contract)) {
+    if (!Buffer.isBuffer(compiler)) fail('contiguous split compiler assembly buffer');
+    const text = compiler.toString('utf8');
+    if (!Buffer.from(text, 'utf8').equals(compiler)) fail('contiguous split compiler assembly encoding');
+    const textMatches = [...text.matchAll(/^[ \t]*\.text[ \t]*(\r?)$/gm)];
+    const broadTextMatches = text.match(/^[ \t]*\.text\b[^\r\n]*$/gm) || [];
+    const explicitSectionLines = [...text.matchAll(/^[ \t]*\.section\b([^\r\n]*)(\r?)$/gm)];
+    const shorthandDataSections = text.match(/^[ \t]*\.(?:data|bss|rdata|sdata|sbss)\b[^\r\n]*$/gm) || [];
+    const count = contract.occurrences.length;
+    if (textMatches.length !== count + 1 || broadTextMatches.length !== textMatches.length
+        || explicitSectionLines.length !== count || shorthandDataSections.length !== 0) {
+      fail('contiguous split compiler assembly section grammar drift');
+    }
+    for (let i = 0; i < count; i += 1) {
+      const explicit = explicitSectionLines[i];
+      const occ = contract.occurrences[i];
+      const exactSection = /^[ \t]+(\.[A-Za-z0-9_.]+)[ \t]*$/.exec(explicit[1]);
+      if (!exactSection || exactSection[1] !== '.rodata'
+          || !(textMatches[i].index < explicit.index && explicit.index < textMatches[i + 1].index)) {
+        fail('contiguous split compiler assembly rodata placement drift');
+      }
+      const block = text.slice(explicit.index + explicit[0].length, textMatches[i + 1].index);
+      const meaningful = block.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+      const labelIdx = meaningful.indexOf(occ.label + ':');
+      const decls = text.match(new RegExp('^[ \\t]*' + occ.label.replace('.', '\\.') + ':[ \\t]*(?:\\r)?$', 'gm')) || [];
+      const aligns = meaningful.slice(0, labelIdx).map(line => {
+        const m = /^\.align[ \t]+([0-9]+)$/.exec(line);
+        return m ? Number.parseInt(m[1], 10) : null;
+      });
+      const words = meaningful.slice(labelIdx + 1);
+      if (labelIdx < 0 || decls.length !== 1 || !same(aligns, occ.alignmentDirectives)
+          || words.length !== occ.bytes / 4 || words.some(line => !/^\.word[ \t]+\.L[0-9]+$/.test(line))) {
+        fail('contiguous split compiler assembly occurrence grammar drift: ' + occ.label);
+      }
+    }
+    const adjusted = text.replace(
+      /^[ \t]*\.text[ \t]*(\r?)$/gm,
+      (_, cr) => `.section ${target.sectionName},"ax",@progbits${cr}`,
+    );
+    return Buffer.from(adjusted, 'utf8');
+  }
   const tables = payloads(contract);
   // Reuse the existing strict compiler grammar, with the native occurrence census.
   // No payload is emitted here and no instruction or operand is rewritten.
@@ -396,8 +550,175 @@ function assembly(compiler, target, adjust) {
   return contract.schemaVersion === 3 ? Buffer.from(compiler) : adjusted;
 }
 function hex(value) { return '0x' + value.toString(16).toUpperCase().padStart(8, '0'); }
+function contiguousSplitProject(input, target, contract) {
+  if (!Array.isArray(target.auxiliaryProjectionRetained) || target.auxiliaryProjectionRetained.length !== 0) {
+    fail('contiguous split unexpected retained bindings');
+  }
+  const tables = contract.segments;
+  const payloadEnd = contract.bytes - contract.discardedTerminalAlignmentBytes;
+  const parsed = elfTools.parseRelocatable(input), elf = parseElf32BigEndian(input);
+  const sourceMatches = parsed.sections.filter(section => section.name === '.rodata');
+  if (sourceMatches.length !== 1) fail('contiguous split raw read-only section census');
+  const source = sourceMatches[0], raw = elfTools.sectionBytes(input, source);
+  if (source.type !== 1 || source.flags !== 2 || source.address !== 0 || source.size !== contract.bytes
+      || source.alignment !== contract.alignment || hash(raw) !== contract.expectedObjectSha256) {
+    fail('contiguous split raw read-only section identity');
+  }
+  const text = parsed.sections.filter(section => section.name === target.sectionName);
+  if (text.length !== 1 || text[0].type !== 1 || text[0].flags !== 6 || text[0].address !== 0
+      || text[0].size !== target.bytes) fail('contiguous split raw text owner');
+  const allowed = new Set([text[0].name, source.name, '.reginfo']);
+  for (const section of parsed.sections) {
+    if (section.size && ((section.flags & 1) || ((section.flags & 2) && !allowed.has(section.name)))) fail('unexpected raw allocation');
+    if (section.name === '.reginfo' && (section.type !== 0x70000006 || section.flags !== 2 || section.size !== 24)) fail('reginfo shape');
+    if (section.type === 4) fail('RELA is unsupported');
+  }
+  const symbols = elf.symbols;
+  if (parsed.sections.filter(section => section.type === 2).length !== 1) fail('symbol table census');
+  const names = new Set();
+  for (const section of parsed.sections) {
+    if (names.has(section.name)) fail('duplicate section');
+    names.add(section.name);
+  }
+  const markers = symbols.filter(symbol => symbol.name === 'gcc2_compiled.');
+  const marker = markers[0];
+  if (markers.length !== 1 || marker.symbolType !== 1 || marker.binding !== 0
+      || marker.value !== 0 || marker.size !== 0 || marker.visibility !== 0
+      || parsed.sections[marker.sectionIndex]?.name !== '.text'
+      || parsed.sections[marker.sectionIndex].size !== 0) fail('compiler marker metadata');
+  for (const symbol of symbols) {
+    if (symbol.sectionIndex > 0 && symbol.sectionIndex < 0xff00 && symbol.symbolType !== 3
+        && !(symbol.name === target.symbol && symbol.sectionIndex === text[0].index
+          && symbol.symbolType === 2 && symbol.binding === 1 && symbol.value === 0 && symbol.size === target.bytes)
+        && symbol !== marker) fail('unexpected allocated symbol');
+    if (symbol.sectionIndex === 0xfff1 && symbol.symbolType !== 4) fail('unexpected absolute symbol');
+  }
+  const anchors = symbols.filter(symbol => symbol.sectionIndex === source.index);
+  if (anchors.length !== 1 || anchors[0].symbolType !== 3 || anchors[0].binding !== 0
+      || anchors[0].value !== 0 || anchors[0].size !== 0 || anchors[0].visibility !== 0) fail('raw section-symbol anchor or unexpected auxiliary symbol');
+  if (symbols.some(symbol => symbol.sectionIndex === 0xfff2)) fail('COMMON symbols are unsupported');
+  if (!raw.subarray(payloadEnd).every(byte => byte === 0)) fail('nonzero discarded terminal alignment');
+  const inOccurrence = (off) => contract.occurrences.some(occ => off >= occ.offset && off + 4 <= occ.offset + occ.bytes);
+  if (!contract.mixed) {
+    for (let off = 0; off < contract.bytes; off += 4) {
+      if (!inOccurrence(off) && raw.readUInt32BE(off) !== 0) fail('nonzero non-occurrence padding in non-mixed contiguous split');
+    }
+  }
+  const relocationSections = parsed.sections.filter(section => section.info === source.index && section.type === 9);
+  if (relocationSections.length !== 1) fail('raw relocation census');
+  const relocation = relocationSections[0];
+  if (relocation.name !== '.rel' + source.name || relocation.entrySize !== 8 || relocation.size % 8) fail('raw relocation shape');
+  const groups = new Map(tables.map(segment => [segment.outputSection, []]));
+  const nativeRelocations = [];
+  const seen = new Set();
+  for (let cursor = 0; cursor < relocation.size; cursor += 8) {
+    const entry = Buffer.from(input.subarray(relocation.offset + cursor, relocation.offset + cursor + 8));
+    const place = entry.readUInt32BE(0), info = entry.readUInt32BE(4), symbol = symbols[info >>> 8];
+    const segmentIndex = tables.findIndex(value => place >= value.offset && place + 4 <= value.offset + value.bytes);
+    if (segmentIndex < 0 || !inOccurrence(place) || place % 4 || seen.has(place) || (info & 255) !== 2 || !symbol
+        || symbol.symbolType !== 3 || symbol.sectionIndex !== text[0].index || symbol.value !== 0
+        || symbol.binding !== 0 || symbol.size !== 0 || symbol.visibility !== 0) {
+      fail('unmapped, crossing, duplicate or unsupported raw relocation');
+    }
+    seen.add(place);
+    const segment = tables[segmentIndex];
+    const auxiliary = target.auxiliarySections[segmentIndex];
+    const expected = auxiliary.expectedRelocations.find(value => parseInt(value.offset, 16) === place - segment.offset);
+    if (!expected || parseInt(expected.addend, 16) !== raw.readUInt32BE(place) || raw.readUInt32BE(place) >= target.bytes) {
+      fail('contiguous split native table addend');
+    }
+    nativeRelocations.push({ place, info, addend: raw.readUInt32BE(place) });
+    entry.writeUInt32BE(place - segment.offset, 0);
+    groups.get(segment.outputSection).push(entry);
+  }
+  const totalExpectedEntries = contract.occurrences.reduce((sum, occ) => sum + occ.bytes / 4, 0);
+  if (seen.size !== totalExpectedEntries) fail('contiguous split missing payload relocation');
+  const references = [];
+  for (const rel of parsed.sections.filter(section => section.type === 9)) {
+    if (rel.entrySize !== 8 || rel.size % 8 || rel.link !== relocation.link) fail('relocation table census');
+    const owner = parsed.sections[rel.info];
+    if (!owner) fail('relocation owner');
+    let pending = [];
+    for (let cursor = 0; cursor < rel.size; cursor += 8) {
+      const place = input.readUInt32BE(rel.offset + cursor), info = input.readUInt32BE(rel.offset + cursor + 4);
+      const symbol = symbols[info >>> 8], type = info & 255;
+      if (!symbol || place % 4 || place + 4 > owner.size) fail('relocation place or symbol');
+      if (symbol === marker) fail('reference to compiler marker');
+      if (parsed.sections[symbol.sectionIndex]?.name === '.reginfo') fail('reference to discarded reginfo');
+      if (symbol.sectionIndex !== source.index) continue;
+      if (owner.index !== text[0].index || symbol !== anchors[0] || ![5, 6].includes(type)) fail('unsupported reference to auxiliary anchor');
+      const word = input.readUInt32BE(owner.offset + place);
+      if (type === 5) { pending.push({ place, info, immediate: word & 0xffff }); continue; }
+      if (!pending.length) fail('unpaired auxiliary LO16');
+      const low = (word << 16) >> 16;
+      for (const high of pending) {
+        const addend = ((high.immediate << 16) + low) >>> 0;
+        if (addend >= payloadEnd || addend + 4 > payloadEnd || addend % 4 !== 0) {
+          fail('contiguous split reference into discarded alignment or outside payload');
+        }
+        references.push({ highPlace: high.place, highInfo: high.info, lowPlace: place, lowInfo: info, addend });
+      }
+      pending = [];
+    }
+    if (pending.length) fail('unpaired auxiliary HI16');
+  }
+  const owners = tables.map((segment, index) => ({
+    sectionName: segment.outputSection,
+    bytes: segment.bytes,
+    logicalOffset: segment.offset,
+    logicalEnd: segment.offset + segment.bytes,
+    alignment: target.auxiliarySections[index].alignment,
+  }));
+  for (const owner of owners) if (parsed.sections.some(section => section.name === owner.sectionName)) fail('projected destination already exists');
+  const grouped = new Map([...groups].map(([name, entries]) => [name, Buffer.concat(entries)]));
+  const list = elfTools.buildSectionList(parsed, input, source, relocation, owners, grouped);
+  elfTools.rewriteSymbolTables(list, source, owners);
+  elfTools.rewriteSectionReferences(list, relocation);
+  const shstr = elfTools.rebuildSectionNames(list, parsed.shstrIndex);
+  const buffer = elfTools.serialize(input, parsed, list, shstr);
+  const projected = parseElf32BigEndian(buffer);
+  for (const segment of tables) {
+    const section = projected.sections.find(value => value.name === segment.outputSection);
+    if (!section || !Buffer.from(elfSectionBytes(projected, section)).equals(raw.subarray(segment.offset, segment.offset + segment.bytes))) {
+      fail('contiguous split projection changed payload');
+    }
+  }
+  return {
+    buffer,
+    evidence: {
+      schemaVersion: 7,
+      contract,
+      retained: target.auxiliaryProjectionRetained,
+      payloadSlices: tables.map((segment, index) => ({
+        outputSection: segment.outputSection,
+        offset: segment.offset,
+        bytes: segment.bytes,
+        entryBytes: target.auxiliarySections[index].entryBytes,
+        nativeSha256: hash(raw.subarray(segment.offset, segment.offset + segment.bytes)),
+      })),
+      implementationSha256: sha256File(__filename),
+      nativeSections: parsed.sections.map(section => ({ name: section.name, type: section.type, flags: section.flags,
+        bytes: section.size, alignment: section.alignment, entrySize: section.entrySize, link: section.link, info: section.info,
+        sha256: hash(elfTools.sectionBytes(input, section)) })),
+      nativeSymbols: symbols,
+      nativeRelocationSections: parsed.sections.filter(section => section.type === 9).map(section => ({
+        name: section.name, owner: parsed.sections[section.info].name, symbolTable: section.link,
+        entries: Array.from({ length: section.size / 8 }, (_, index) => ({
+          place: input.readUInt32BE(section.offset + index * 8), info: input.readUInt32BE(section.offset + index * 8 + 4) })) })),
+      nativeObjectSha256: hash(input),
+      projectedObjectSha256: hash(buffer),
+      nativeSectionSha256: hash(raw),
+      nativeRelocations,
+      references,
+      payloadBytes: payloadEnd,
+      checkOnlyBytes: contract.discardedTerminalAlignmentBytes,
+    },
+  };
+}
 function project(input, target) {
-  const contract = checkTarget(target), tables = payloads(contract);
+  const contract = checkTarget(target);
+  if (contiguousSplitMode(contract)) return contiguousSplitProject(input, target, contract);
+  const tables = payloads(contract);
   if (!Array.isArray(target.auxiliaryProjectionRetained)
       || target.auxiliaryProjectionRetained.length !== retainedSegments(contract).length) fail('missing retained bindings');
   for (const [index, segment] of retainedSegments(contract).entries()) {
@@ -741,7 +1062,7 @@ function validateRetainedProof(actual) {
     }
   }
 }
-module.exports = { occurrenceMode, normalize, checkTarget, retainedBindings, validateBindings, validateCensus, assembly, project, linkedEvidence, validateRetainedProof };
+module.exports = { occurrenceMode, contiguousSplitMode, contiguousSplitOccurrencesForSegment, normalize, checkTarget, retainedBindings, validateBindings, validateCensus, assembly, project, linkedEvidence, validateRetainedProof };
 
 function singleOwner(group) { return group?.mode === 'native-text-readonly-single-owner-projection'; }
 function composed(group) { return singleOwner(group) || ['native-text-readonly-owner-projection','native-text-readonly-interior-run-projection'].includes(group?.mode); }

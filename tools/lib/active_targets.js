@@ -170,7 +170,9 @@ function isMixedAuxiliary(auxiliary) {
 }
 
 function auxiliaryInputSection(auxiliary) {
-  return isMixedAuxiliary(auxiliary) ? auxiliary.compilerSection : auxiliary.outputSection;
+  return isMixedAuxiliary(auxiliary) && !Array.isArray(auxiliary.contiguousSplitOccurrences)
+    ? auxiliary.compilerSection
+    : auxiliary.outputSection;
 }
 
 function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, projection = null, composedGroup = null) {
@@ -222,10 +224,17 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
         : []),
     ];
     const isMixed = contract.kind === 'switch-table-with-literals';
+    const isContiguousSplit = auxiliaryProjection.contiguousSplitMode(projection);
+    const contiguousSplitSegment = isContiguousSplit
+      ? (projection.segments || []).find((seg) => seg && seg.outputSection === contract.outputSection) || null
+      : null;
+    const contiguousSplitOccurrences = isContiguousSplit && contiguousSplitSegment
+      ? auxiliaryProjection.contiguousSplitOccurrencesForSegment(projection, contiguousSplitSegment)
+      : null;
     if (hasTrailingPaddingBytes !== hasTrailingPaddingHash
         || !exactKeys(contract, contractKeys)
         || (contract.kind !== 'switch-table' && !isMixed)
-        || (isMixed && (!hasCompilerOccurrences || hasTrailingPaddingBytes))
+        || (isMixed && ((!isContiguousSplit && !hasCompilerOccurrences) || hasTrailingPaddingBytes))
         || contract.compilerSection !== '.rodata'
         || typeof contract.outputSection !== 'string' || !AUXILIARY_OUTPUT_SECTION.test(contract.outputSection)
         || contract.sectionType !== 'SHT_PROGBITS'
@@ -237,7 +246,7 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
         || typeof contract.vramStart !== 'string' || !/^0x[0-9A-F]{8}$/.test(contract.vramStart)
         || typeof contract.vramEndExclusive !== 'string' || !/^0x[0-9A-F]{8}$/.test(contract.vramEndExclusive)
         || !Number.isInteger(contract.bytes) || contract.bytes <= 0 || contract.bytes % 4 !== 0
-        || !Number.isInteger(contract.entries) || contract.entries <= 0
+        || !Number.isInteger(contract.entries) || (isContiguousSplit && isMixed ? contract.entries < 0 : contract.entries <= 0)
         || (isMixed && contract.entries * 4 >= contract.bytes)
         || typeof contract.expectedObjectSha256 !== 'string' || !SHA256.test(contract.expectedObjectSha256)
         || typeof contract.expectedLinkedSha256 !== 'string' || !SHA256.test(contract.expectedLinkedSha256)) {
@@ -252,8 +261,8 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
     if (!Number.isInteger(trailingPaddingBytes)
         || (hasTrailingPaddingBytes && trailingPaddingBytes <= 0)
         || trailingPaddingBytes % 4 !== 0
-        || (hasTrailingPaddingBytes && trailingPaddingBytes !== alignmentPaddingBytes)
-        || (!hasCompilerOccurrences && !bundleRow && contract.bytes !== entryBytes + trailingPaddingBytes)
+        || (hasTrailingPaddingBytes && !hasCompilerOccurrences && trailingPaddingBytes !== alignmentPaddingBytes)
+        || (!hasCompilerOccurrences && !bundleRow && !isContiguousSplit && contract.bytes !== entryBytes + trailingPaddingBytes)
         || typeof expectedTrailingPaddingSha256 !== 'string'
         || !SHA256.test(expectedTrailingPaddingSha256)) {
       fail(`${contractLabel} trailing alignment padding is malformed`);
@@ -448,7 +457,7 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
       `${contractLabel} relocations`,
     );
     if (expectedRelocations.length !== contract.entries
-        || (!hasCompilerOccurrences && !bundleRow && expectedRelocations.some((record, relocationIndex) => (
+        || (!hasCompilerOccurrences && !bundleRow && !isContiguousSplit && expectedRelocations.some((record, relocationIndex) => (
           Number.parseInt(record.offset.slice(2), 16) !== relocationIndex * 4
         )))) {
       fail(`${contractLabel} switch-table entry census is malformed`);
@@ -476,7 +485,7 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
       const minimumCompilerOccurrences = isMixed || hasSourceObjectPrefix || composedGroup !== null ? 1 : 2;
       if (!Array.isArray(contract.compilerOccurrences)
           || contract.compilerOccurrences.length < minimumCompilerOccurrences
-          || trailingPaddingBytes !== 0) {
+          || ((isMixed || hasSourceObjectPrefix) && trailingPaddingBytes !== 0)) {
         fail(`${contractLabel} compiler occurrences are malformed`);
       }
       const labels = new Set();
@@ -548,10 +557,13 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
         };
       });
       const maxOccurrenceAlignment = Math.max(...compilerOccurrences.map((occurrence) => occurrence.alignment));
+      const requiredOccurrenceTrailingPadding = (contract.alignment - (occurrenceCursor % contract.alignment)) % contract.alignment;
       if (isMixed
           ? (occurrenceEntries !== contract.entries || expectedRelocations.length !== occurrenceEntries
             || maxOccurrenceAlignment > contract.alignment)
-          : (occurrenceCursor !== contract.bytes || occurrenceEntries !== contract.entries
+          : ((trailingPaddingBytes > 0 && trailingPaddingBytes !== requiredOccurrenceTrailingPadding)
+            || occurrenceCursor + trailingPaddingBytes !== contract.bytes
+            || occurrenceEntries !== contract.entries
             || maxOccurrenceAlignment !== contract.alignment)) {
         fail(`${contractLabel} compiler occurrences do not exactly cover the logical auxiliary section`);
       }
@@ -566,6 +578,7 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
     outputSections.add(contract.outputSection);
     return {
       ...contract,
+      ...(contiguousSplitOccurrences ? { contiguousSplitOccurrences, contiguousSplitMixed: Boolean(projection.mixed) } : {}),
       ...(interior ? { preservedInteriorBefore: interior } : {}),
       entryBytes,
       trailingPaddingBytes,
@@ -1322,15 +1335,19 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
       fail(`auxiliary baserom range is malformed: ${target.symbol} ${contract.outputSection}`);
     }
     const retailBytes = Buffer.from(baserom.subarray(contract.romStartNumber, contract.romEndNumber));
-    const objectBytes = isMixedAuxiliary(contract) ? Buffer.from(retailBytes) : Buffer.alloc(contract.bytes);
-    const relocatedBytes = isMixedAuxiliary(contract) ? Buffer.from(retailBytes) : Buffer.alloc(contract.bytes);
+    const preserveNonRelocRetail = isMixedAuxiliary(contract) || Boolean(contract.contiguousSplitMixed);
+    const objectBytes = preserveNonRelocRetail ? Buffer.from(retailBytes) : Buffer.alloc(contract.bytes);
+    const relocatedBytes = preserveNonRelocRetail ? Buffer.from(retailBytes) : Buffer.alloc(contract.bytes);
     for (const [index, relocation] of contract.expectedRelocations.entries()) {
       const offset = Number.parseInt(relocation.offset.slice(2), 16);
       const addend = Number.parseInt(relocation.addend.slice(2), 16);
-      const isEntry = contract.compilerOccurrences
-        ? contract.compilerOccurrences.some((occurrence) => offset >= occurrence.offsetNumber
+      const isEntry = contract.contiguousSplitOccurrences
+        ? contract.contiguousSplitOccurrences.some((occurrence) => offset >= occurrence.offsetNumber
           && offset + 4 <= occurrence.endOffsetNumber && offset % 4 === 0)
-        : offset === index * 4 && offset + 4 <= contract.entryBytes;
+        : contract.compilerOccurrences
+          ? contract.compilerOccurrences.some((occurrence) => offset >= occurrence.offsetNumber
+            && offset + 4 <= occurrence.endOffsetNumber && offset % 4 === 0)
+          : offset === index * 4 && offset + 4 <= contract.entryBytes;
       const occurrence=auxiliaryProjection.bundle(group) && auxiliaryProjection.groupOccurrences(group).find(o=>o.outputSection===contract.outputSection
         && offset>=o.rowOffset && offset+4<=o.rowOffset+o.bytes);
       const attributed=occurrence && group.functions.find(f=>f.symbol===occurrence.memberSymbol);

@@ -150,7 +150,7 @@ function adjustSectionAssembly(compilerAssembly, sectionName, options = {}) {
         occurrenceCursor += paddingBytes + occurrence.bytes;
       }
     }
-    if (compilerOccurrences !== undefined && !isMixed && occurrenceCursor !== auxiliary.bytes) {
+    if (compilerOccurrences !== undefined && !isMixed && occurrenceCursor + (auxiliary.trailingPaddingBytes || 0) !== auxiliary.bytes) {
       fail('KMC target auxiliary occurrence extent drift: ' + sectionName);
     }
     if (!isMixed) {

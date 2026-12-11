@@ -124,10 +124,13 @@ function auxiliaryRelocationRecords(elf, target, auxiliary) {
     .filter((record) => record.section === '.rel' + inputSection)
     .map((record) => {
       const offset = Number.parseInt(record.offset.slice(2), 16);
-      const isEntry = auxiliary.compilerOccurrences
-        ? auxiliary.compilerOccurrences.some((occurrence) => offset >= occurrence.offsetNumber
+      const isEntry = auxiliary.contiguousSplitOccurrences
+        ? auxiliary.contiguousSplitOccurrences.some((occurrence) => offset >= occurrence.offsetNumber
           && offset + 4 <= occurrence.endOffsetNumber)
-        : offset + 4 <= auxiliary.entryBytes;
+        : auxiliary.compilerOccurrences
+          ? auxiliary.compilerOccurrences.some((occurrence) => offset >= occurrence.offsetNumber
+            && offset + 4 <= occurrence.endOffsetNumber)
+          : offset + 4 <= auxiliary.entryBytes;
       if (offset < 0 || !isEntry || offset + 4 > auxiliaryBytes.length || offset % 4 !== 0
           || record.type !== 'R_MIPS_32'
           || record.symbolType !== 3

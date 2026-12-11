@@ -19243,6 +19243,18 @@
     {
       "symbol": "func_000b3b00",
       "source": "src/lib/func_000b3b00.c"
+    },
+    {
+      "symbol": "func_000fb854",
+      "source": "src/overlays/descriptor_06/func_000fb854.c"
+    },
+    {
+      "symbol": "func_001D8054",
+      "source": "src/overlays/descriptor_15/func_001D8054.c"
+    },
+    {
+      "symbol": "func_000d4e08",
+      "source": "src/lib/func_000d4e08.c"
     }
   ]
 }
