@@ -12,7 +12,7 @@ For a first look with Node.js and your own ROM, follow the
 
 <!-- PROGRESS:START -->
 **OB64 Decomp Progress**
-`[██████████████████░░]` **92.4%** (2.15/2.33 MiB) · **4,704** matched functions · **35/49** modules at 100%
+`[███████████████████░]` **93.1%** (2.17/2.33 MiB) · **4,713** matched functions · **35/49** modules at 100%
 ```
 ✅ ovl_07                100%  234K
 ✅ ovl_10                100%  133K
@@ -58,10 +58,10 @@ For a first look with Node.js and your own ROM, follow the
    Dispatcher 2AE3C0    94.5% 41.5K
    ovl_16               94.2% 27.3K
    Scenario 171EA0      91.5% 16.1K
+   Boot / OS / Core Lib 91.2%  179K
    Ovl18 Table 1C9050   91.2% 408 B
-   Boot / OS / Core Lib 90.6%  179K
-   ovl_09               79.0% 68.0K
-   Loader / DMA 087200  64.1%  334K
+   ovl_09               80.5% 68.0K
+   Loader / DMA 087200  68.8%  334K
    Scenario 165FC0      50.8% 38.9K
 ```
 <!-- PROGRESS:END -->

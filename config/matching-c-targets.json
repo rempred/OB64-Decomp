@@ -19159,6 +19159,42 @@
     {
       "symbol": "func_000d98fc",
       "source": "src/lib/func_000d98fc.c"
+    },
+    {
+      "symbol": "func_0009a8bc",
+      "source": "src/lib/func_0009a8bc.c"
+    },
+    {
+      "symbol": "func_000caff8",
+      "source": "src/lib/func_000caff8.c"
+    },
+    {
+      "symbol": "func_00017090",
+      "source": "src/lib/func_00017090.c"
+    },
+    {
+      "symbol": "func_0015709C",
+      "source": "src/overlays/descriptor_09/func_0015709C.c"
+    },
+    {
+      "symbol": "func_000bc464",
+      "source": "src/lib/func_000bc464.c"
+    },
+    {
+      "symbol": "func_000a21dc",
+      "source": "src/lib/func_000a21dc.c"
+    },
+    {
+      "symbol": "func_000c5de4",
+      "source": "src/lib/func_000c5de4.c"
+    },
+    {
+      "symbol": "func_000cf62c",
+      "source": "src/lib/func_000cf62c.c"
+    },
+    {
+      "symbol": "func_000b982c",
+      "source": "src/lib/func_000b982c.c"
     }
   ]
 }

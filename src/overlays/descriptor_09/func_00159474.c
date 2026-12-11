@@ -1,3 +1,4 @@
+#include "game/ovl09_legion_list.h"
 #include "common/types.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
@@ -5,20 +6,7 @@
 #include "game/unit_record_lookup.h"
 
 
-typedef struct {
-    s32 a;
-    u8 key;
-    u8 pad[3];
-    s32 c;
-} SortRec;
 
-typedef struct {
-    void *record_or_fallback;
-    u8 source_id;
-    u8 priority;
-    u8 record_kind;
-    u8 trailing;
-} CompactSelectionEntry;
 
 
 extern u8 g_scenario_resource_containers[];

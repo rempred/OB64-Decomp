@@ -1,25 +1,8 @@
+#include "game/ovl09_legion_list.h"
 #include "game/army_records.h"
 #include "game/map_unit.h"
 extern u8 *D_80213778;
 extern u8 *D_80213778;
-typedef struct {
-    u8 unk0[0x15];
-    u8 count;
-    u8 unk16[2];
-    u8 *members;
-    u16 flags;
-    u8 unk1E[6];
-} Group151;
-typedef struct {
-    Group151 *g;
-    u8 count;
-    u8 start;
-} GroupOut151;
-typedef struct {
-    u8 unk0;
-    u8 id;
-    u8 unk2[10];
-} Ref151;
 typedef struct {
     u8 unk0[0x5D9];
     u8 idx[1];

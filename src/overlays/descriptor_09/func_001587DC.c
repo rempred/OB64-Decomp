@@ -1,3 +1,4 @@
+#include "game/ovl09_legion_list.h"
 #include "common/types.h"
 #include "common/syncprintf.h"
 #include "game/character_display_records.h"
@@ -5,12 +6,6 @@
 #include "game/army_records.h"
 
 
-typedef struct {
-    s32 a;
-    u8 key;
-    u8 pad[3];
-    s32 c;
-} SortRec;
 
 extern u8 *D_80213778;
 extern const char D_80214D30[];
