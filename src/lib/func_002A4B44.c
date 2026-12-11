@@ -6,7 +6,7 @@ typedef struct PanelChoices Choices;
 extern Order D_802393C8;
 extern u16 D_802390E6[];
 extern u8 D_801936A6, D_80239084[], D_802390E4[];
-void memcpy_aligned(void *dst, const void *src, s32 size);
+#include "game/boot_memory_copy.h"
 void *resource_free(void *pointer);
 
 void func_002A4B44(Choices *choices)

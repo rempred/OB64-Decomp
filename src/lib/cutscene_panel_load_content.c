@@ -4,7 +4,7 @@
 extern void *resource_alloc(u32);
 extern void *resource_free(void *);
 extern void bzero(void *, s32);
-extern void func_80080998(void *, void *, s32);
+#include "game/boot_memory_copy.h"
 extern void * cutscene_load_archive_entry(s32, s32);
 
 PanelContent *cutscene_panel_load_content(Panel *panel, s32 key)

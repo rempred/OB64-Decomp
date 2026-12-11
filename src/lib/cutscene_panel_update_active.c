@@ -21,7 +21,7 @@ typedef struct {
 } TimeStamp;
 extern TimeStamp *func_0028ab74(u8);
 extern void func_80093380(void *, u32);
-extern void memcpy_aligned(void *, const void *, s32);
+#include "game/boot_memory_copy.h"
 
 void cutscene_panel_update_active(void)
 {

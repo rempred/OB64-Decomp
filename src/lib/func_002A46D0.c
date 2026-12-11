@@ -3,7 +3,7 @@
 void *cutscene_load_archive_entry(s32 key, s32 mode);
 void *resource_free(void *pointer);
 void bzero(void *dst, s32 size);
-void memcpy_aligned(void *dst, const void *src, s32 size);
+#include "game/boot_memory_copy.h"
 
 void func_002A46D0(u8 *destination, s32 selected)
 {

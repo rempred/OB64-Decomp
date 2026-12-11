@@ -40,7 +40,6 @@ extern s16 func_002950A0(PanelContent *content, s32 section, PanelSlot *slot);
 extern PanelContent *func_002952D4(PanelContent *, s32);
 extern s16 func_002953E0(s32);
 extern s32 func_002954B0(s32);
-extern void func_002956F8(PanelContent *, u8, PanelSlot *);
 extern PanelContent *func_00295A54(PanelContent *, s32);
 extern PanelContent *func_00295B9C(PanelContent *content, s32 line);
 extern PanelContent *func_0029636C(Panel *, s32);

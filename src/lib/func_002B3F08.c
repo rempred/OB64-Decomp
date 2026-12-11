@@ -3,7 +3,7 @@
 void *func_000016C4(void *ptr);
 extern u8 *g_cutscene_dispatch_state;
 extern u8 D_8022A997;
-void memcpy_aligned(void *dst, void *src, s32 n);
+#include "game/boot_memory_copy.h"
 void func_002B3F08(void) {
     u8 i;
     g_cutscene_scene_manager->field_1C04[1] = (*(void **)((u8 *)(g_cutscene_dispatch_state) + (0x4C)));

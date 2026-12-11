@@ -421,6 +421,18 @@
       "vramStart": "0x801B434C",
       "vramEndExclusive": "0x801B472C",
       "expectedTextSha256": "3B59DC1736039A3FC09D700FBAEC8496C5DF077E5C36601B5A3925CE31888E13"
+    },
+    {
+      "symbol": "euler_to_matrix_full",
+      "ownerRows": [
+        177,
+        178
+      ],
+      "romStart": "0x00010FE0",
+      "romEndExclusive": "0x00011168",
+      "vramStart": "0x80080BE0",
+      "vramEndExclusive": "0x80080D68",
+      "expectedTextSha256": "84650C84C6FA1207F26BA572535202C34EBC4D4000DAB444FEC788E8CCCB9A11"
     }
   ]
 }

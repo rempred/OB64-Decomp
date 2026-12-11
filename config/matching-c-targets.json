@@ -18792,6 +18792,150 @@
     {
       "symbol": "func_002B7B40",
       "source": "src/lib/func_002B7B40.c"
+    },
+    {
+      "symbol": "func_001CEE8C",
+      "source": "src/overlays/descriptor_15/func_001CEE8C.c"
+    },
+    {
+      "symbol": "func_001D21EC",
+      "source": "src/overlays/descriptor_15/func_001D21EC.c"
+    },
+    {
+      "symbol": "func_001D2668",
+      "source": "src/overlays/descriptor_15/func_001D2668.c"
+    },
+    {
+      "symbol": "func_001D3A48",
+      "source": "src/overlays/descriptor_15/func_001D3A48.c"
+    },
+    {
+      "symbol": "func_001D7808",
+      "source": "src/overlays/descriptor_15/func_001D7808.c"
+    },
+    {
+      "symbol": "func_001DA180",
+      "source": "src/overlays/descriptor_15/func_001DA180.c"
+    },
+    {
+      "symbol": "func_001DA5CC",
+      "source": "src/overlays/descriptor_15/func_001DA5CC.c"
+    },
+    {
+      "symbol": "func_001DE604",
+      "source": "src/overlays/descriptor_15/func_001DE604.c"
+    },
+    {
+      "symbol": "func_001DF888",
+      "source": "src/overlays/descriptor_15/func_001DF888.c"
+    },
+    {
+      "symbol": "func_000994cc",
+      "source": "src/lib/func_000994cc.c"
+    },
+    {
+      "symbol": "func_000a0560",
+      "source": "src/lib/func_000a0560.c"
+    },
+    {
+      "symbol": "func_000bb694",
+      "source": "src/lib/func_000bb694.c"
+    },
+    {
+      "symbol": "func_000bedb8",
+      "source": "src/lib/func_000bedb8.c"
+    },
+    {
+      "symbol": "func_000c0c68",
+      "source": "src/lib/func_000c0c68.c"
+    },
+    {
+      "symbol": "func_0028CA1C",
+      "source": "src/lib/func_0028CA1C.c"
+    },
+    {
+      "symbol": "func_0028D0F0",
+      "source": "src/lib/func_0028D0F0.c"
+    },
+    {
+      "symbol": "func_00291194",
+      "source": "src/lib/func_00291194.c"
+    },
+    {
+      "symbol": "func_002956F8",
+      "source": "src/lib/func_002956F8.c"
+    },
+    {
+      "symbol": "func_00295E20",
+      "source": "src/lib/func_00295E20.c"
+    },
+    {
+      "symbol": "boot_state_slot_queue_rebuild_priority_order",
+      "source": "src/boot/boot_state_slot_queue_rebuild_priority_order.c"
+    },
+    {
+      "symbol": "memcpy_aligned",
+      "source": "src/boot/memcpy_aligned.c"
+    },
+    {
+      "symbol": "euler_to_matrix3",
+      "source": "src/boot/euler_to_matrix3.c"
+    },
+    {
+      "symbol": "euler_to_matrix_full",
+      "source": "src/boot/euler_to_matrix_full.c"
+    },
+    {
+      "symbol": "func_000114f0",
+      "source": "src/lib/func_000114f0.c"
+    },
+    {
+      "symbol": "func_0001390c",
+      "source": "src/lib/func_0001390c.c"
+    },
+    {
+      "symbol": "func_00017e90",
+      "source": "src/lib/func_00017e90.c"
+    },
+    {
+      "symbol": "func_001723B4",
+      "source": "src/lib/func_001723B4.c"
+    },
+    {
+      "symbol": "func_0029D1B8",
+      "source": "src/lib/func_0029D1B8.c"
+    },
+    {
+      "symbol": "func_0029D2B4",
+      "source": "src/lib/func_0029D2B4.c"
+    },
+    {
+      "symbol": "func_002A6BE4",
+      "source": "src/lib/func_002A6BE4.c"
+    },
+    {
+      "symbol": "func_001C3620",
+      "source": "src/lib/func_001C3620.c"
+    },
+    {
+      "symbol": "func_001C3864",
+      "source": "src/lib/func_001C3864.c"
+    },
+    {
+      "symbol": "func_001C3A5C",
+      "source": "src/lib/func_001C3A5C.c"
+    },
+    {
+      "symbol": "func_001C3EBC",
+      "source": "src/lib/func_001C3EBC.c"
+    },
+    {
+      "symbol": "func_001C44B4",
+      "source": "src/lib/func_001C44B4.c"
+    },
+    {
+      "symbol": "func_001C4A08",
+      "source": "src/lib/func_001C4A08.c"
     }
   ]
 }

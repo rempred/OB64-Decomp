@@ -7,7 +7,7 @@ extern DispatchMatrix *D_801969B0;
 extern float D_801D06FC;
 extern u8 D_8022AB18[];
 extern void guScale(void *, float, float, float);
-extern void memcpy_aligned(void *, const void *, int);
+#include "game/boot_memory_copy.h"
 extern void func_002ADF9C(u8 *actor);
 #define ACTOR(index) ((DispatchActor *)g_cutscene_scene_manager->actors[index])
 typedef struct { u8 kind, pad01; u16 elapsed, duration; } ActorFade;

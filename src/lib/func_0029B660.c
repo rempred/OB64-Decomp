@@ -11,7 +11,7 @@ typedef struct {
 extern Gfx29 *gTitleCardDisplayListCursor;
 extern s32 D_80197178;
 extern u8 D_8022AB48[];
-void memcpy_aligned(s32 dst, void *src, s32 n);
+#include "game/boot_memory_copy.h"
 void func_0029B660(void) {
     Grid29 *g = (Grid29 *)g_cutscene_scene_manager->grid;
     s32 v;
@@ -19,7 +19,7 @@ void func_0029B660(void) {
     if (g == ((void *)0)) {
         return;
     }
-    memcpy_aligned(D_80197178, g->data, 0x3A0);
+    memcpy_aligned((void *)D_80197178, g->data, 0x3A0);
     v = D_80197178;
     {
         Gfx29 *_g = gTitleCardDisplayListCursor++;

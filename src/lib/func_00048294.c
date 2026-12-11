@@ -23,7 +23,7 @@ extern u16 D_80197B60;
 
 extern void *resource_free(void *resource);
 extern void func_80093380(void *destination, s32 bytes);
-extern void func_80080998(void *destination, void *source, s32 bytes);
+#include "game/boot_memory_copy.h"
 extern void *func_8009DBB8(void *destination, u32 key);
 extern void *resource_load_decompressed(u32 key);
 

@@ -3,7 +3,7 @@
 
 extern void *resource_free(void *);
 extern void bzero(void *, s32);
-extern void func_80080998(void *, void *, s32);
+#include "game/boot_memory_copy.h"
 extern void * cutscene_load_archive_entry(s32, s32);
 extern u8 *func_00296CE0(s16);
 extern unsigned char *func_8009C550(unsigned char *destination, const unsigned char *source);

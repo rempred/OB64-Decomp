@@ -5,7 +5,7 @@
 extern s32 sprintf(char *destination, const char *format, ...);
 extern int strlen(const signed char *text);
 extern void bzero(void *destination, s32 bytes);
-extern void memcpy_aligned(void *destination, void *source, s32 bytes);
+#include "game/boot_memory_copy.h"
 extern s8 *D_8023E060[];
 extern const char D_8023E304[], D_8023E320[];
 

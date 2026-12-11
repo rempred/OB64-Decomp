@@ -69,6 +69,12 @@
       "evidence": "Complete original return and delay slot end at ROM 0x00010D68; 8 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
+      "romStart": 69228,
+      "romEndExclusive": 69232,
+      "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "evidence": "Complete original return and delay slot end at ROM 0x00010E6C; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
       "romStart": 69992,
       "romEndExclusive": 70000,
       "expectedBytesSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
@@ -3501,6 +3507,34 @@
           "loadSlabId": null,
           "file": "asm/original/rev0/boot/rand_unit_double.s",
           "sha256": "D111C4E3D5E81595D29DD11CD517861AD0927F070BEF997008F50194E686A733"
+        }
+      ]
+    },
+    {
+      "romStart": 69016,
+      "romEndExclusive": 69228,
+      "symbol": "memcpy_aligned",
+      "aliases": [],
+      "expectedBytesSha256": "B5054CA1F0B082A596316B5ABD5385D8CCDDDEA67B6591B5EAACD45ED495E76B",
+      "evidence": {
+        "caseId": "routine-row175-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0x00010E6C; 4 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+      },
+      "fragments": [
+        {
+          "rowIndex": 175,
+          "romStart": 69016,
+          "romEndExclusive": 69228,
+          "ownerOffset": 0,
+          "bytes": 212,
+          "vramStart": 2148010392,
+          "sectionName": ".ob64.r0175.s0",
+          "placementKind": "early-boot-linear",
+          "overlayDescriptorId": null,
+          "loadSlabId": null,
+          "file": "asm/original/rev0/boot/memcpy_aligned.s",
+          "sha256": "4973CB0FCBEFE5DAB530F2035F850DAA2EDF87D434E5D586C29616DB0249C748"
         }
       ]
     },

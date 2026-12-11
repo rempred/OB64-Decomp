@@ -8,7 +8,7 @@ extern void *resource_alloc(u32 bytes);
 extern void *resource_free(void *buffer);
 extern u32 boot_lzss_decompress(u8 *destination, const u8 *source);
 extern s32 func_0028a814(s16 index);
-extern void memcpy_aligned(void *destination, void *source, s32 bytes);
+#include "game/boot_memory_copy.h"
 
 void *func_00294940(s32 entry, u16 *count, PanelSlot *slot) {
     u8 row_indices[256];

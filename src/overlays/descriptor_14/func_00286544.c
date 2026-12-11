@@ -8,7 +8,7 @@ void cutscene_script_load(s32 a, s32 b);
 extern u8 *g_cutscene_panel_params;
 extern u8 D_80197778[];
 extern s32 D_8018F1A4;
-void memcpy_aligned(u8 *dst, u8 *src, u32 n);
+#include "game/boot_memory_copy.h"
 void D_801707F4(void);
 void D_8017230C(short a, s32 b, s32 c);
 void D_80172394(void);

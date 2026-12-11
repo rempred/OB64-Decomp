@@ -345,6 +345,7 @@
     {"name":"D_800A96C0","address":"0x800A96C0"},
     {"name":"D_800A96C8","address":"0x800A96C8"},
     {"name":"D_800A9790","address":"0x800A9790"},
+    {"name":"D_800A9880","address":"0x800A9880"},
     {"name":"D_800A9890","address":"0x800A9890"},
     {"name":"D_800A9891","address":"0x800A9891"},
     {"name":"D_800A9894","address":"0x800A9894"},
@@ -443,6 +444,7 @@
     {"name":"D_800AE3F0","address":"0x800AE3F0"},
     {"name":"D_800AE3F8","address":"0x800AE3F8"},
     {"name":"D_800AE400","address":"0x800AE400"},
+    {"name":"D_800AE410","address":"0x800AE410"},
     {"name":"D_800AE420","address":"0x800AE420"},
     {"name":"D_800AE428","address":"0x800AE428"},
     {"name":"D_800AE430","address":"0x800AE430"},
@@ -460,6 +462,7 @@
     {"name":"D_800AE490","address":"0x800AE490"},
     {"name":"D_800AE498","address":"0x800AE498"},
     {"name":"D_800AE4A0","address":"0x800AE4A0"},
+    {"name":"D_800AE4A8","address":"0x800AE4A8"},
     {"name":"D_800AE4B0","address":"0x800AE4B0"},
     {"name":"D_800AE4B8","address":"0x800AE4B8"},
     {"name":"D_800AE4C0","address":"0x800AE4C0"},
@@ -467,6 +470,7 @@
     {"name":"D_800AE4D0","address":"0x800AE4D0"},
     {"name":"D_800AE4D8","address":"0x800AE4D8"},
     {"name":"D_800AE5A0","address":"0x800AE5A0"},
+    {"name":"D_800AE5E0","address":"0x800AE5E0"},
     {"name":"D_800AE600","address":"0x800AE600"},
     {"name":"D_800AE608","address":"0x800AE608"},
     {"name":"D_800AE6B0","address":"0x800AE6B0"},
@@ -1807,6 +1811,11 @@
     {"name":"D_801B80C4","address":"0x801B80C4"},
     {"name":"D_801B80D0","address":"0x801B80D0"},
     {"name":"D_801B80D8","address":"0x801B80D8"},
+    {"name":"D_801B8110","address":"0x801B8110"},
+    {"name":"D_801B8128","address":"0x801B8128"},
+    {"name":"D_801B812C","address":"0x801B812C"},
+    {"name":"D_801B8130","address":"0x801B8130"},
+    {"name":"D_801B8198","address":"0x801B8198"},
     {"name":"D_801B81B0","address":"0x801B81B0"},
     {"name":"D_801B81B4","address":"0x801B81B4"},
     {"name":"D_801B81B8","address":"0x801B81B8"},
@@ -1824,17 +1833,25 @@
     {"name":"D_801B8378","address":"0x801B8378"},
     {"name":"D_801B8380","address":"0x801B8380"},
     {"name":"D_801B8388","address":"0x801B8388"},
+    {"name":"D_801B83E0","address":"0x801B83E0"},
+    {"name":"D_801B8414","address":"0x801B8414"},
     {"name":"D_801B8430","address":"0x801B8430"},
     {"name":"D_801B8458","address":"0x801B8458"},
     {"name":"D_801B8488","address":"0x801B8488"},
     {"name":"D_801B848C","address":"0x801B848C"},
     {"name":"D_801B8490","address":"0x801B8490"},
+    {"name":"D_801B8498","address":"0x801B8498"},
+    {"name":"D_801B84E0","address":"0x801B84E0"},
     {"name":"D_801B8500","address":"0x801B8500"},
     {"name":"D_801B8538","address":"0x801B8538"},
     {"name":"D_801B8568","address":"0x801B8568"},
+    {"name":"D_801B8598","address":"0x801B8598"},
     {"name":"D_801B863C","address":"0x801B863C"},
     {"name":"D_801B8730","address":"0x801B8730"},
     {"name":"D_801B8740","address":"0x801B8740"},
+    {"name":"D_801B8A3C","address":"0x801B8A3C"},
+    {"name":"D_801B8A44","address":"0x801B8A44"},
+    {"name":"D_801B8B1C","address":"0x801B8B1C"},
     {"name":"D_801B8B30","address":"0x801B8B30"},
     {"name":"D_801B8B60","address":"0x801B8B60"},
     {"name":"D_801B8BB4","address":"0x801B8BB4"},
@@ -1907,7 +1924,14 @@
     {"name":"D_801B99A0","address":"0x801B99A0"},
     {"name":"D_801B99B0","address":"0x801B99B0"},
     {"name":"D_801B99B8","address":"0x801B99B8"},
+    {"name":"D_801B9AA8","address":"0x801B9AA8"},
+    {"name":"D_801B9AB0","address":"0x801B9AB0"},
+    {"name":"D_801B9AF0","address":"0x801B9AF0"},
+    {"name":"D_801B9AF8","address":"0x801B9AF8"},
     {"name":"D_801B9B30","address":"0x801B9B30"},
+    {"name":"D_801B9B8C","address":"0x801B9B8C"},
+    {"name":"D_801B9B98","address":"0x801B9B98"},
+    {"name":"D_801B9BA4","address":"0x801B9BA4"},
     {"name":"D_801BA0DC","address":"0x801BA0DC"},
     {"name":"D_801BA434","address":"0x801BA434"},
     {"name":"D_801BA460","address":"0x801BA460"},
@@ -1916,6 +1940,7 @@
     {"name":"D_801BA4D8","address":"0x801BA4D8"},
     {"name":"D_801BA4E0","address":"0x801BA4E0"},
     {"name":"D_801BA530","address":"0x801BA530"},
+    {"name":"D_801BA533","address":"0x801BA533"},
     {"name":"D_801BA534","address":"0x801BA534"},
     {"name":"D_801BA538","address":"0x801BA538"},
     {"name":"D_801BA53C","address":"0x801BA53C"},
@@ -2588,6 +2613,8 @@
     {"name":"D_801EE418","address":"0x801EE418"},
     {"name":"D_801EE460","address":"0x801EE460"},
     {"name":"D_801EE480","address":"0x801EE480"},
+    {"name":"D_801EE4C4","address":"0x801EE4C4"},
+    {"name":"D_801EE4EC","address":"0x801EE4EC"},
     {"name":"D_801EE5E0","address":"0x801EE5E0"},
     {"name":"D_801EE610","address":"0x801EE610"},
     {"name":"D_801EE618","address":"0x801EE618"},
@@ -2646,6 +2673,9 @@
     {"name":"D_801EEE44","address":"0x801EEE44"},
     {"name":"D_801EEE48","address":"0x801EEE48"},
     {"name":"D_801EEE58","address":"0x801EEE58"},
+    {"name":"D_801EEE70","address":"0x801EEE70"},
+    {"name":"D_801EEE74","address":"0x801EEE74"},
+    {"name":"D_801EEEC0","address":"0x801EEEC0"},
     {"name":"D_801EEF70","address":"0x801EEF70"},
     {"name":"D_801EEFB0","address":"0x801EEFB0"},
     {"name":"D_801EF018","address":"0x801EF018"},
@@ -4424,6 +4454,8 @@
     {"name":"D_80239200","address":"0x80239200"},
     {"name":"D_80239220","address":"0x80239220"},
     {"name":"D_80239228","address":"0x80239228"},
+    {"name":"D_80239230","address":"0x80239230"},
+    {"name":"D_80239238","address":"0x80239238"},
     {"name":"D_80239240","address":"0x80239240"},
     {"name":"D_80239300","address":"0x80239300"},
     {"name":"D_80239308","address":"0x80239308"},
@@ -4478,6 +4510,7 @@
     {"name":"D_8023DF48","address":"0x8023DF48"},
     {"name":"D_8023DFB8","address":"0x8023DFB8"},
     {"name":"D_8023E008","address":"0x8023E008"},
+    {"name":"D_8023E040","address":"0x8023E040"},
     {"name":"D_8023E050","address":"0x8023E050"},
     {"name":"D_8023E060","address":"0x8023E060"},
     {"name":"D_8023E0A0","address":"0x8023E0A0"},
@@ -4490,6 +4523,10 @@
     {"name":"D_8023E304","address":"0x8023E304"},
     {"name":"D_8023E320","address":"0x8023E320"},
     {"name":"D_8023E338","address":"0x8023E338"},
+    {"name":"D_8023E340","address":"0x8023E340"},
+    {"name":"D_8023E354","address":"0x8023E354"},
+    {"name":"D_8023E360","address":"0x8023E360"},
+    {"name":"D_8023E370","address":"0x8023E370"},
     {"name":"D_8023E378","address":"0x8023E378"},
     {"name":"D_8023E38C","address":"0x8023E38C"},
     {"name":"D_8023E394","address":"0x8023E394"},
@@ -4678,7 +4715,6 @@
     {"name":"func_00093540","address":"0x80093540"},
     {"name":"func_000B0BFC","address":"0x801C419C"},
     {"name":"func_000BA2C0","address":"0x801CD860"},
-    {"name":"func_000bedb8","address":"0x801D2358"},
     {"name":"func_000EA604","address":"0x800EA604"},
     {"name":"func_000F0F64","address":"0x801A4204"},
     {"name":"func_000F16FC","address":"0x801A499C"},
@@ -4703,8 +4739,11 @@
     {"name":"func_001C6C04","address":"0x801C6C04"},
     {"name":"func_001CD01C","address":"0x801CD01C"},
     {"name":"func_001CFA18","address":"0x80199518"},
+    {"name":"func_001CFE68","address":"0x80199968"},
+    {"name":"func_001D3938","address":"0x8019D438"},
     {"name":"func_001D47F8","address":"0x8019E2F8"},
     {"name":"func_001DCA34","address":"0x801A6534"},
+    {"name":"func_001DF2C0","address":"0x801A8DC0"},
     {"name":"func_001F7344","address":"0x801F7344"},
     {"name":"func_001F85C0","address":"0x801F85C0"},
     {"name":"func_0020CDE4","address":"0x8020CDE4"},
@@ -22353,39 +22392,25 @@
           "entries": 22,
           "expectedObjectSha256": "C9E92FEA21287B84D9B27B44B5C15EC5F5AB330E37DAFF14C593E13971DF43CA",
           "expectedLinkedSha256": "D570DF235C6DC7A61655B8923B9766D5E2A7A530FAD9459B0D22F6FF64581D0A",
-          "preservedPrefix": {
-            "inputSection": ".ob64.r3643.prefix",
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@d4 4:32:=@84 8:32:=@154 c:32:=@c8 10:32:=@2c4 14:32:=@b8 18:32:=@2d0 1c:32:=@2d0 20:32:=@2d0 24:32:=@2d0 28:32:=@2d0 2c:32:=@2d0 30:32:=@188 34:32:=@1d4 38:32:=@228 3c:32:=@2d0 40:32:=@1f8 44:32:=@2d0 48:32:=@2d0 4c:32:=@2d0 50:32:=@2d0 54:32:=@98",
+          "preservedInteriorBefore": {
+            "inputSection": ".ob64.r3643.interior_001EFF48",
             "sectionType": "SHT_PROGBITS",
             "sectionFlags": [
               "SHF_ALLOC"
             ],
             "alignment": 1,
-            "romStart": "0x001EFEB4",
+            "romStart": "0x001EFF48",
             "romEndExclusive": "0x001EFF50",
-            "vramStart": "0x801B99B4",
+            "vramStart": "0x801B9A48",
             "vramEndExclusive": "0x801B9A50",
-            "bytes": 156,
-            "expectedSha256": "5156CB39F21307099B3DDD35BEB502B87CBEB168486FD1C676C94C77BB89C305",
+            "bytes": 8,
+            "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
             "ownerOriginalAssembly": "asm/original/rev0/lib/table_001efeb4.s",
-            "ownerOriginalAssemblySha256": "9980F9FBDAD82793CF26252D0C5D59D69EE25938CB6A7274656DEAD874AC3E35"
-          },
-          "preservedTail": {
-            "inputSection": ".ob64.r3643.tail",
-            "sectionType": "SHT_PROGBITS",
-            "sectionFlags": [
-              "SHF_ALLOC"
-            ],
-            "alignment": 1,
-            "romStart": "0x001EFFA8",
-            "romEndExclusive": "0x001F0018",
-            "vramStart": "0x801B9AA8",
-            "vramEndExclusive": "0x801B9B18",
-            "bytes": 112,
-            "expectedSha256": "45320B8E7574D8CCB96E0FFC159DAE698815CA3DDF0769A896965CCC76D54F62",
-            "ownerOriginalAssembly": "asm/original/rev0/lib/table_001efeb4.s",
-            "ownerOriginalAssemblySha256": "9980F9FBDAD82793CF26252D0C5D59D69EE25938CB6A7274656DEAD874AC3E35"
-          },
-          "expectedRelocations": "0:32:.text@d4 4:32:=@84 8:32:=@154 c:32:=@c8 10:32:=@2c4 14:32:=@b8 18:32:=@2d0 1c:32:=@2d0 20:32:=@2d0 24:32:=@2d0 28:32:=@2d0 2c:32:=@2d0 30:32:=@188 34:32:=@1d4 38:32:=@228 3c:32:=@2d0 40:32:=@1f8 44:32:=@2d0 48:32:=@2d0 4c:32:=@2d0 50:32:=@2d0 54:32:=@98"
+            "ownerOriginalAssemblySha256": "9980F9FBDAD82793CF26252D0C5D59D69EE25938CB6A7274656DEAD874AC3E35",
+            "expectedRelocations": []
+          }
         }
       ]
     },
@@ -22670,38 +22695,7 @@
           "entries": 8,
           "expectedObjectSha256": "F676F613A0FF99ED775D4E1D1A0701B651E7F2F1BB647A757BEDB91F56B1038B",
           "expectedLinkedSha256": "E78D658721CD337FC0DAFF338E1BCE252625D0FBA646F729048BB4D70A05F133",
-          "preservedPrefix": {
-            "inputSection": ".ob64.r3412.prefix",
-            "sectionType": "SHT_PROGBITS",
-            "sectionFlags": [
-              "SHF_ALLOC"
-            ],
-            "alignment": 1,
-            "romStart": "0x001C8F90",
-            "romEndExclusive": "0x001C8FE0",
-            "vramStart": "0x802304D0",
-            "vramEndExclusive": "0x80230520",
-            "bytes": 80,
-            "expectedSha256": "FE715248F5A9FA1BE34EF6F861498B4E76FAAA3B5B4C66D9406D57E0A9D9C87F",
-            "ownerOriginalAssembly": "asm/original/rev0/lib/table_001C8F90.s",
-            "ownerOriginalAssemblySha256": "E74FE8F24F678D55320BD94201CD41FB68913DF7D96AE272E687CC1670887BC6"
-          },
-          "preservedTail": {
-            "inputSection": ".ob64.r3412.tail",
-            "sectionType": "SHT_PROGBITS",
-            "sectionFlags": [
-              "SHF_ALLOC"
-            ],
-            "alignment": 1,
-            "romStart": "0x001C9000",
-            "romEndExclusive": "0x001C904C",
-            "vramStart": "0x80230540",
-            "vramEndExclusive": "0x8023058C",
-            "bytes": 76,
-            "expectedSha256": "A59CF8AE4DC62DF3760A85295AAB44DE904B19DD9444EAC6A50F4AF6DB10C265",
-            "ownerOriginalAssembly": "asm/original/rev0/lib/table_001C8F90.s",
-            "ownerOriginalAssemblySha256": "E74FE8F24F678D55320BD94201CD41FB68913DF7D96AE272E687CC1670887BC6"
-          },
+          "preservedTail": null,
           "expectedRelocations": "0:32:.text@38 4:32:=@164 8:32:=@164 c:32:=@164 10:32:=@164 14:32:=@164 18:32:=@17c 1c:32:=@1b0"
         }
       ]
@@ -22905,22 +22899,6 @@
           "entries": 18,
           "expectedObjectSha256": "4EF97D9A206633614CB2F46C63BF87DBA5B139EEB000E733D3BBCB3610F51F2B",
           "expectedLinkedSha256": "8B751FA8277F64A3D24BA1E0B8DDCB42D4C30FE458832C4382B150EFA4C84237",
-          "preservedPrefix": {
-            "inputSection": ".ob64.r3647.prefix",
-            "sectionType": "SHT_PROGBITS",
-            "sectionFlags": [
-              "SHF_ALLOC"
-            ],
-            "alignment": 1,
-            "romStart": "0x001F00B8",
-            "romEndExclusive": "0x001F0100",
-            "vramStart": "0x801B9BB8",
-            "vramEndExclusive": "0x801B9C00",
-            "bytes": 72,
-            "expectedSha256": "8977F1086D2D73913A479456441984ED91C6B032056092B9500BF737594BAA3B",
-            "ownerOriginalAssembly": "asm/original/rev0/lib/table_001f00b8.s",
-            "ownerOriginalAssemblySha256": "8276E7956D8F162F1A32E3B15E7D38057228767D95F2EB1C166972C984B9A527"
-          },
           "preservedTail": null,
           "expectedRelocations": "0:32:.text@ec 4:32:=@ec 8:32:=@1c0 c:32:=@3dc 10:32:=@3dc 14:32:=@3dc 18:32:=@3dc 1c:32:=@3dc 20:32:=@3dc 24:32:=@3dc 28:32:=@3dc 2c:32:=@3dc 30:32:=@3dc 34:32:=@3dc 38:32:=@2cc 3c:32:=@2cc 40:32:=@ec 44:32:=@ec"
         }
@@ -24048,6 +24026,609 @@
     {"symbol":"func_0029BEF4","expectedRelocations":"14:H:D_802394F0 18:L:= 38:26:func_0002CD70 40:H:D_802394FC 44:L:= 4c:26:func_0002CD70 5c:26:= 64:H:D_8018FC19 68:L:= 74:H:g_cutscene_scene_manager 78:L:= 98:H:= 9c:L:= ec:H:g_battle_scene_context f0:L:= 124:H:D_8018FC19 128:L:= 16c:26:func_0025FD00 174:26:.text 19c:H:D_8018FC19 1a0:L:= 1ac:H:D_8022A778 1b0:L:= 1b4:H:D_8022A78C 1b8:L:= 1bc:H:D_8022A790 1c0:L:= 1c4:H:D_8022A794 1c8:L:= 1cc:H:D_8022A798 1d0:L:= 1d4:H:D_8022A79C 1d8:L:= 1dc:H:D_8022A7A0 1e0:L:= 1e4:H:D_801D0710 1e8:L:= 1ec:H:D_801D0720 1f0:L:= 1f4:H:D_801D072C 1f8:L:= 1fc:H:D_801D0704 200:L:= 204:H:D_801D0730 208:L:= 20c:H:D_801D083C 210:L:= 214:H:D_801D0700 218:L:= 220:H:D_802394F0 224:L:= 238:H:D_800E9C12 23c:L:= 244:H:D_802394FC 248:L:= 258:H:D_802394F0 25c:L:= 264:H:D_802394FC 268:L:= 26c:26:func_0025FC94 274:H:D_801CFC70 278:L:="},
     {"symbol":"func_0029F5E8","expectedRelocations":"7c:26:func_002A3030 a4:26:func_002A2718 b4:26:func_00201E38 bc:H:g_display_list_cursor c0:L:= c8:H:= cc:L:= 110:26:func_00201E38 158:26:.text 1a4:H:g_display_list_cursor 1a8:L:= 1e4:H:g_cutscene_scene_manager 1e8:L:= 210:H:D_80220E70 214:L:= 220:H:D_80220E72 224:L:= 24c:H:D_80220E74 250:L:= 268:H:g_display_list_cursor 26c:L:= 288:H:= 28c:L:= 2e0:26:.text 2e8:H:g_display_list_cursor 2ec:L:= 2f8:H:D_80220E70 2fc:L:= 304:H:g_display_list_cursor 308:L:= 30c:H:D_80220E72 310:L:= 314:H:D_80220E74 318:L:= 36c:26:.text 37c:H:D_801969B0 380:L:= 390:26:guScale 398:H:g_display_list_cursor 39c:L:= 3a0:H:D_801969B0 3a4:L:= 3b0:H:g_display_list_cursor 3b4:L:= 3c4:H:D_801969B0 3c8:L:= 44c:H:D_80197178 450:L:= 46c:26:func_002103EC 478:H:D_80197178 47c:L:= 48c:26:func_002103EC 4b0:H:D_80197178 4b4:L:= 4c0:26:.text 4d8:H:D_80197178 4dc:L:= 4fc:26:func_002103EC 508:H:D_80197178 50c:L:= 51c:26:func_002103EC 540:H:D_80197178 544:L:= 554:26:func_002103EC 560:H:D_80197178 564:L:= 574:26:func_002103EC 580:H:g_display_list_cursor 584:L:= 588:H:D_80197178 58c:L:= 5a0:H:g_display_list_cursor 5a4:L:= 5ac:H:D_80197178 5b4:L:= 5bc:26:func_00201E9C 5cc:26:= 620:26:func_001FCB28 628:26:.text 634:26:func_00201E9C 644:26:= 6c4:26:func_001FD56C 6cc:H:g_display_list_cursor 6d0:L:= 6dc:H:= 6e0:L:= 6e8:26:func_00201E9C 710:H:g_display_list_cursor 714:L:= 720:H:= 724:L:= 72c:26:func_00201E9C 744:H:g_display_list_cursor 748:L:= 768:H:= 76c:L:= 77c:H:= 780:L:= 79c:26:func_00201E9C 7b8:H:g_display_list_cursor 7bc:L:= 7d4:H:= 7d8:L:= 7ec:H:= 7f0:L:= 7f8:26:func_00201E9C 810:H:g_display_list_cursor 814:L:= 834:H:= 838:L:= 84c:26:func_00201E9C 880:H:g_display_list_cursor 884:L:= 898:H:= 89c:L:= 8c0:26:.text 8f4:26:= 908:H:g_display_list_cursor 90c:L:= 920:H:= 924:L:= 938:H:= 93c:L:="},
     {"symbol":"func_002A47C0","expectedRelocations":"34:26:resource_alloc 44:26:bzero 50:26:= 90:26:cutscene_load_archive_entry 10c:26:resource_free 124:26:.text 130:26:bzero 140:26:memcpy_aligned 148:26:.text 154:26:bzero 164:26:memcpy_aligned 16c:26:.text 180:26:cutscene_load_archive_entry 200:26:resource_free 220:26:bcopy 2c8:26:.text 2d0:26:= 328:26:="},
-    {"symbol":"func_002B7B40","expectedRelocations":"f4:26:.text 1c4:26:="}
+    {"symbol":"func_002B7B40","expectedRelocations":"f4:26:.text 1c4:26:="},
+    {"symbol":"func_001CEE8C","expectedRelocations":"3c:26:func_00042c30 58:26:= 8c:26:.text a0:26:= b4:26:= 1c8:26:= 1e0:26:= 208:26:= 220:26:= 2b8:26:func_001CE174 2c0:H:g_display_list_cursor 2c4:L:= 2d0:H:= 2d4:L:= 2f0:H:= 2f4:L:= 36c:H:= 370:L:= 3c4:26:.text 3ec:26:= 430:26:= 464:H:g_display_list_cursor 468:L:= 470:H:= 474:L:= 490:H:= 494:L:= 4b8:H:= 4bc:L:= 4c4:H:= 4c8:L:= 4d8:H:= 4dc:L:="},
+    {
+      "symbol": "func_001D21EC",
+      "expectedRelocations": "0:H:D_801BA534 4:L:= 18:H:= 1c:L:= 28:H:D_801BA538 2c:L:= 40:H:= 44:L:= 48:H:D_801BA534 4c:L:= 54:H:D_801B80C0 58:L:= b0:H:D_801BA6EC b4:L:= c8:H:D_801BA544 cc:L:= d8:26:func_00046694 e8:H:D_800C4B28 ec:26:.text f0:L:D_800C4B28 f4:H:= f8:L:= 108:H:D_801BA530 10c:L:= 110:H:D_801BA544 114:L:= 120:26:.text 130:H:D_801BA545 134:L:= 140:H:D_800E9BE4 144:L:= 150:H:D_801BA530 154:L:= 160:H:= 164:L:= 16c:H:D_801BA6F0 170:L:= 174:H:D_801BA6EC 178:L:= 17c:26:.text 184:H:D_801BA6EC 188:L:= 198:H:.rodata 1a0:L:= 1ac:H:D_801BA6EC 1b0:L:= 1b8:H:D_801BA6E1 1bc:L:= 1c0:26:.text 1c8:H:D_801BA6F0 1cc:L:= 1d8:H:g_bgm_sound_channel 1dc:L:= 1e0:26:func_800EA6B0 1e8:H:D_801BA6F0 1ec:L:= 20c:H:= 210:L:= 22c:H:D_801BA530 234:L:= 238:H:D_801BA6EC 23c:L:= 240:H:D_801BA6F0 244:L:= 248:H:D_801BA530 24c:L:= 250:26:.text 258:H:D_801BA6F0 25c:L:= 264:H:= 268:L:= 26c:26:.text 274:H:D_801BA6F0 278:L:= 280:H:= 284:L:= 288:26:.text 290:H:D_801BA6F0 294:L:= 29c:H:= 2a0:L:= 2b0:H:D_801BA6EC 2b4:L:= 2b8:H:D_801BA6F0 2bc:L:= 2c4:H:D_801BA6EC 2c8:26:.text 2cc:L:D_801BA6EC 2d0:H:D_801B80C0 2d4:L:= 304:26:.text 30c:26:func_001D1DAC 314:H:D_801BA540 318:L:= 328:H:D_801BA6F0 32c:L:= 330:H:D_801BA540 334:L:= 340:H:D_801BA6F0 344:L:= 350:26:.text 358:H:D_801BA6F0 35c:L:= 37c:H:= 380:L:= 394:H:D_801BA530 398:L:= 3a4:H:= 3a8:L:= 3ac:26:.text 3b4:H:D_801BA6F0 3b8:L:= 3c4:H:= 3c8:L:= 3d4:H:D_801BA6E1 3d8:L:= 3dc:H:D_801BA6F0 3e0:L:= 3e4:H:D_801BA6EC 3e8:26:.text 3ec:L:D_801BA6EC 3f0:H:D_801BA6F0 3f4:L:= 400:H:= 404:L:= 410:H:D_801BA545 414:L:= 420:26:func_001D207C 428:H:D_801BA545 42c:L:= 438:26:.text 440:H:D_801BA540 444:L:= 450:H:= 454:L:= 464:H:D_801BA6EC 468:L:=",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r3643",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x001EFEC0",
+          "romEndExclusive": "0x001EFF10",
+          "vramStart": "0x801B99C0",
+          "vramEndExclusive": "0x801B9A10",
+          "bytes": 80,
+          "entries": 19,
+          "trailingPaddingBytes": 4,
+          "expectedTrailingPaddingSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+          "expectedObjectSha256": "D14E6355FB92135E3F311B925D1362987DF71350533972978FFC9C118C7C8489",
+          "expectedLinkedSha256": "5B1E4A400AB24FDD695F3A841A265C801CA4F394C0997042FBDAFADD080F357F",
+          "preservedPrefix": {
+            "inputSection": ".ob64.r3643.prefix",
+            "sectionType": "SHT_PROGBITS",
+            "sectionFlags": [
+              "SHF_ALLOC"
+            ],
+            "alignment": 1,
+            "romStart": "0x001EFEB4",
+            "romEndExclusive": "0x001EFEC0",
+            "vramStart": "0x801B99B4",
+            "vramEndExclusive": "0x801B99C0",
+            "bytes": 12,
+            "expectedSha256": "A4DFE5E0C542DB4198275160DC77FF63B65F45B23ED5B7D761EA27B4E2497AAA",
+            "ownerOriginalAssembly": "asm/original/rev0/lib/table_001efeb4.s",
+            "ownerOriginalAssemblySha256": "9980F9FBDAD82793CF26252D0C5D59D69EE25938CB6A7274656DEAD874AC3E35"
+          },
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@1ac 4:32:=@1c8 8:32:=@258 c:32:=@290 10:32:=@290 14:32:=@290 18:32:=@290 1c:32:=@290 20:32:=@290 24:32:=@274 28:32:=@290 2c:32:=@274 30:32:=@290 34:32:=@2d0 38:32:=@30c 3c:32:=@358 40:32:=@358 44:32:=@3b4 48:32:=@3f0"
+        }
+      ]
+    },
+    {"symbol":"func_001D2668","expectedRelocations":"44:26:func_00042c30 5c:26:= 74:26:func_001CE070 174:26:func_001CE0C4 184:26:= 1f8:26:func_001CE174 200:H:g_display_list_cursor 204:L:= 228:H:= 22c:L:= 250:H:= 254:L:= 2a8:H:= 2ac:L:= 2d4:26:func_001CE0C4 310:26:.text 338:26:= 378:26:= 3ac:H:g_display_list_cursor 3b0:L:= 3b8:H:= 3bc:L:= 3e8:H:= 3ec:L:= 3fc:H:= 400:L:= 408:H:= 40c:L:="},
+    {
+      "symbol": "func_001D3A48",
+      "expectedRelocations": "0:H:D_801BA6E1 4:L:= 44:H:g_display_list_cursor 48:L:= 4c:H:D_801B80C0 50:L:= 60:H:D_801B8130 64:L:= 6c:H:D_801B8198 70:L:= 98:H:g_display_list_cursor 9c:L:= a8:H:= ac:L:= b0:H:= b4:L:= b8:26:func_001CF3AC c0:H:g_display_list_cursor c4:L:= d4:H:= d8:L:= e8:H:= ec:L:= f4:26:func_001D2AB4 fc:H:g_display_list_cursor 100:L:= 104:H:D_801B80C0 108:L:= 12c:H:g_display_list_cursor 130:26:func_001CF3AC 134:L:g_display_list_cursor 138:H:= 13c:L:= 148:H:= 14c:L:= 15c:H:= 160:L:= 168:26:func_001D2AB4 170:H:g_display_list_cursor 174:L:= 178:H:D_801B80C0 17c:L:= 198:H:g_display_list_cursor 19c:26:func_001CF3AC 1a0:L:g_display_list_cursor 1a4:H:= 1a8:L:= 1b4:H:= 1b8:L:= 1c8:H:= 1cc:L:= 1d4:26:func_001D2AB4 1dc:H:g_display_list_cursor 1e0:L:= 1e4:H:D_801BA538 1e8:L:= 1ec:H:D_801B80C0 1f0:L:= 1f8:H:D_801B8110 1fc:L:= 234:H:g_display_list_cursor 238:L:= 244:H:= 248:L:= 24c:H:= 250:L:= 254:26:func_001CF3AC 25c:H:g_display_list_cursor 260:L:= 264:H:D_801B80C0 268:L:= 284:H:g_display_list_cursor 288:26:func_001CF3AC 28c:L:g_display_list_cursor 29c:H:= 2a0:L:= 2a4:H:D_801BA6EC 2a8:L:= 2b4:H:g_display_list_cursor 2b8:L:= 2c0:H:= 2c4:L:= 2ec:H:= 2f0:L:= 2fc:H:.rodata 304:L:= 310:H:D_801BA6EC 314:L:= 334:H:D_801B8128 33c:L:= 344:H:D_801B80C0 348:L:= 34c:H:D_801B812C 354:L:= 358:H:g_display_list_cursor 35c:L:= 36c:H:= 370:L:= 3a0:26:func_001CEE8C 3b4:H:D_801BA6EC 3b8:L:= 3d8:H:D_801B8128 3e0:L:= 3e8:H:D_801BA6F0 3ec:L:= 3f8:H:g_display_list_cursor 3fc:L:= 40c:H:D_801B80C0 410:L:= 414:H:D_801B812C 41c:L:= 430:H:g_display_list_cursor 434:L:= 47c:26:func_001CEE8C 490:26:.text 498:H:D_801B8128 49c:L:= 4ac:H:D_801B80C0 4b0:L:= 4b4:H:D_801B812C 4b8:L:= 4bc:H:g_display_list_cursor 4c0:L:= 4d0:H:= 4d4:L:= 50c:26:func_001CEE8C 520:H:D_801B8128 524:L:= 534:H:D_801B80C0 538:L:= 53c:H:D_801B812C 540:L:= 544:H:g_display_list_cursor 548:L:= 558:H:= 55c:L:= 594:26:func_001CEE8C 5a8:H:D_801B8128 5ac:L:= 5bc:H:D_801B80C0 5c0:L:= 5c4:H:D_801B812C 5c8:L:= 5cc:H:g_display_list_cursor 5d0:L:= 5e0:H:= 5e4:L:= 61c:26:func_001CEE8C 630:H:D_801B8128 634:L:= 644:H:D_801B80C0 648:L:= 64c:H:D_801B812C 650:L:= 654:H:g_display_list_cursor 658:L:= 668:H:= 66c:L:= 6a4:26:func_001CEE8C 6b8:H:D_801B8128 6bc:L:= 6cc:H:D_801B80C0 6d0:L:= 6d4:H:D_801B812C 6d8:L:= 6dc:H:g_display_list_cursor 6e0:L:= 6f0:H:= 6f4:L:= 72c:26:func_001CEE8C 740:26:.text 750:H:D_801B8128 754:L:= 75c:H:D_801BA6F0 760:L:= 76c:H:g_display_list_cursor 770:L:= 780:H:D_801B80C0 784:L:= 788:H:D_801B812C 78c:L:= 7a0:H:g_display_list_cursor 7a4:L:= 7f0:26:func_001CEE8C 80c:H:D_801B8128 810:L:= 818:H:D_801BA6F0 81c:L:= 828:H:g_display_list_cursor 82c:L:= 83c:H:D_801B80C0 840:L:= 844:H:D_801B812C 848:L:= 85c:H:g_display_list_cursor 860:L:= 8ac:26:func_001CEE8C 8c8:H:D_801B8128 8cc:L:= 8d4:H:D_801BA6F0 8d8:L:= 8e4:H:g_display_list_cursor 8e8:L:= 8f8:H:D_801B80C0 8fc:L:= 900:H:D_801B812C 904:L:= 918:H:g_display_list_cursor 91c:L:= 968:26:func_001CEE8C 984:H:D_801B8128 988:L:= 990:H:D_801BA6F0 994:L:= 9a0:H:g_display_list_cursor 9a4:L:= 9b4:H:D_801B80C0 9b8:L:= 9bc:H:D_801B812C 9c0:L:= 9d4:H:g_display_list_cursor 9d8:L:= a24:26:func_001CEE8C a40:H:D_801B8128 a44:L:= a4c:H:D_801BA6F0 a50:L:= a5c:H:g_display_list_cursor a60:L:= a70:H:D_801B80C0 a74:L:= a78:H:D_801B812C a7c:L:= a90:H:g_display_list_cursor a94:L:= ae0:26:func_001CEE8C af4:26:.text afc:H:D_801BA6F0 b00:L:= b18:H:g_display_list_cursor b1c:L:= b24:H:D_801B80C0 b28:L:= b58:H:g_display_list_cursor b5c:L:= b60:26:func_001CF3AC b68:H:D_801BA6F0 b6c:L:= b8c:26:func_001D30B8 b94:26:.text b9c:H:D_801B80C0 ba0:L:= ba4:H:g_display_list_cursor ba8:L:= bc8:H:= bcc:L:= bd0:26:func_001CF3AC bd8:26:func_001D30B8 be0:H:D_801BA544 be4:L:= bf0:26:func_001D338C bf8:26:.text c00:H:D_801B80C0 c04:L:= c08:H:g_display_list_cursor c0c:L:= c2c:H:= c30:L:= c34:26:func_001CF3AC c3c:26:func_001D30B8 c44:26:func_001D359C c4c:26:func_001D37EC c54:H:D_801BA533 c58:26:func_001D3938 c5c:L:D_801BA533 c60:H:g_display_list_cursor c64:L:= c6c:H:= c70:L:=",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r3643",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x001EFF10",
+          "romEndExclusive": "0x001EFF48",
+          "vramStart": "0x801B9A10",
+          "vramEndExclusive": "0x801B9A48",
+          "bytes": 56,
+          "entries": 14,
+          "expectedObjectSha256": "3E44AE0FA45E968B1352D767D571FA2814CC369C28CFD57AE3D7ECC4BB91ECED",
+          "expectedLinkedSha256": "D2E460F8AE0E16BF73CD1DBA2D9A0B6B1A07032D34D4BD99484003A377EB741C",
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@310 4:32:=@310 8:32:=@310 c:32:=@310 10:32:=@310 14:32:=@498 18:32:=@498 1c:32:=@748 20:32:=@c54 24:32:=@afc 28:32:=@b9c 2c:32:=@c00 30:32:=@c00 34:32:=@b9c"
+        }
+      ]
+    },
+    {
+      "symbol": "func_001D7808",
+      "expectedRelocations": "8:H:D_801B9AA8 c:L:= 14:H:D_801B9AB0 18:L:= 50:H:D_801B81B0 54:L:= 78:H:.rodata 80:L:= 8c:26:.text 94:H:D_801BA6F0 98:L:= a8:H:= ac:L:= b8:26:.text c8:26:resource_alloc d0:H:D_801B81B0 d4:L:= f8:26:func_001D4DD4 100:26:guMtxIdentF 124:26:.text 134:26:resource_alloc 13c:H:D_801B81B0 140:L:= 164:26:func_001D4DD4 16c:26:guMtxIdentF 1b4:26:func_00022e90 1bc:26:.text 1cc:26:resource_alloc 1d4:H:D_801B81B0 1d8:L:= 1fc:26:func_001D4DD4 204:26:guMtxIdentF 240:H:D_801B9AF0 244:L:= 268:H:D_801B9AF8 26c:L:= 27c:26:.text 284:H:D_801B81B0 288:L:= 290:26:.text 29c:H:D_801B81B0 2a0:L:= 2cc:26:.text 2d8:H:D_801B81B0 2dc:L:= 2f4:26:.text 300:H:D_801BA6EC 304:26:.text 308:L:D_801BA6EC 330:H:D_801B81B0 334:L:= 384:26:func_0002CD70 390:26:bzero 3a8:26:.text 3b8:26:= 3c0:H:D_801B81B0 3c4:L:= 41c:26:func_0002CD70 428:26:bzero 430:26:.text 44c:H:D_801B81B0 450:L:= 480:26:.text 4ac:26:= 4b8:26:func_001D70A0 4c0:26:.text 4d8:H:D_801B8414 4e0:L:= 4e8:26:func_800EA6B0 4f0:26:.text 4f8:H:D_801B8414 500:L:= 504:26:func_0003fb94 518:H:D_801B81B0 51c:L:= 528:H:D_801B83E0 530:L:= 534:H:D_801BA6F0 538:L:= 540:26:.text",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r3643",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x001EFFB8",
+          "romEndExclusive": "0x001EFFF0",
+          "vramStart": "0x801B9AB8",
+          "vramEndExclusive": "0x801B9AF0",
+          "bytes": 56,
+          "entries": 13,
+          "trailingPaddingBytes": 4,
+          "expectedTrailingPaddingSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+          "expectedObjectSha256": "F60FB8CFA9B27410D701DEBAF31B276675E5FCE2C7D2B8B34078E86E1D247828",
+          "expectedLinkedSha256": "D86EEC22D9178CE7C21F2AC4957FF13954BE90BBC9D33C712C8234C53A8723C6",
+          "preservedInteriorBefore": {
+            "inputSection": ".ob64.r3643.interior_001EFFA8",
+            "sectionType": "SHT_PROGBITS",
+            "sectionFlags": [
+              "SHF_ALLOC"
+            ],
+            "alignment": 1,
+            "romStart": "0x001EFFA8",
+            "romEndExclusive": "0x001EFFB8",
+            "vramStart": "0x801B9AA8",
+            "vramEndExclusive": "0x801B9AB8",
+            "bytes": 16,
+            "expectedSha256": "78647136D1EA2E8EC9FBB058118E969E5F6DC75827276C0FA1A7D0EBE1DB221D",
+            "ownerOriginalAssembly": "asm/original/rev0/lib/table_001efeb4.s",
+            "ownerOriginalAssemblySha256": "9980F9FBDAD82793CF26252D0C5D59D69EE25938CB6A7274656DEAD874AC3E35",
+            "expectedRelocations": []
+          },
+          "preservedTail": {
+            "inputSection": ".ob64.r3643.tail",
+            "sectionType": "SHT_PROGBITS",
+            "sectionFlags": [
+              "SHF_ALLOC"
+            ],
+            "alignment": 1,
+            "romStart": "0x001EFFF0",
+            "romEndExclusive": "0x001F0018",
+            "vramStart": "0x801B9AF0",
+            "vramEndExclusive": "0x801B9B18",
+            "bytes": 40,
+            "expectedSha256": "C96ADE2204BDDF0A0866F537446BE42E65E2A03CD3CE109650CE79E11D0283EC",
+            "ownerOriginalAssembly": "asm/original/rev0/lib/table_001efeb4.s",
+            "ownerOriginalAssemblySha256": "9980F9FBDAD82793CF26252D0C5D59D69EE25938CB6A7274656DEAD874AC3E35"
+          },
+          "expectedRelocations": "0:32:.text@8c 4:32:=@c0 8:32:=@12c c:32:=@1c4 10:32:=@284 14:32:=@298 18:32:=@2d4 1c:32:=@2fc 20:32:=@30c 24:32:=@438 28:32:=@94 2c:32:=@4b4 30:32:=@4c8"
+        }
+      ]
+    },
+    {
+      "symbol": "func_001DA180",
+      "expectedRelocations": "0:H:D_801BA6EC 4:L:= 20:H:.rodata 28:L:= 34:H:D_801BA6EC 38:L:= 40:H:D_801BA6E0 44:26:.text 48:L:D_801BA6E0 4c:H:D_801BA6F0 50:L:= 5c:H:= 64:L:= 68:H:D_801BA6EC 6c:26:.text 70:L:D_801BA6EC 74:H:= 78:L:= 7c:26:.text 84:H:D_801B848C 88:L:= 98:H:D_801BA6EC 9c:L:= a0:H:D_801BA6E0 a4:L:= a8:H:D_801BA6F0 ac:L:= b8:H:D_801BA6EC bc:L:= c0:H:D_801B848C c4:26:.text c8:L:D_801B848C cc:H:D_801BA6EC d0:L:= d8:H:D_801BA70C dc:L:= e0:H:D_801BA6F0 e4:L:= ec:H:D_801BA6EC f0:26:.text f4:L:D_801BA6EC f8:H:D_801B848C fc:L:= 110:H:D_801BA6EC 114:L:= 118:H:D_801BA6F0 11c:L:= 124:H:D_801BA6EC 128:L:= 14c:26:.text 154:H:D_801BA6F0 158:L:= 164:H:= 16c:L:= 170:H:D_801BA6EC 174:26:.text 178:L:D_801BA6EC 17c:H:= 180:L:= 184:26:.text 18c:H:D_801B848C 190:L:= 1a0:H:D_801BA6EC 1a4:L:= 1a8:H:D_801BA70C 1ac:L:= 1b0:H:D_801BA6F0 1b4:L:= 1c0:H:D_801BA6EC 1c4:26:.text 1c8:L:D_801BA6EC 1cc:H:= 1d0:L:= 1d8:H:D_801BA6E1 1dc:L:= 1e0:26:.text 1e8:H:D_801B8490 1ec:L:= 1f8:26:func_001CFE68 200:H:D_801B848C 204:L:= 214:26:guScaleF 224:26:guMtxCatF 234:26:func_001D013C 23c:H:D_801B8490 240:L:= 258:H:g_bgm_sound_channel 25c:L:= 260:26:func_0003fb94 268:H:D_801B8490 26c:L:= 288:H:D_801BA6EC 28c:L:= 290:26:.text 298:H:D_801BA6F0 29c:L:= 2a8:H:= 2b0:L:= 2b4:H:D_801BA6EC 2b8:26:.text 2bc:L:D_801BA6EC 2c0:26:func_001D9338 2c8:H:D_801BA6F0 2cc:L:= 2d8:H:= 2e0:L:= 2e4:H:D_801BA6EC 2e8:L:= 2f0:H:= 2f4:L:= 2f8:H:D_801B848C 2fc:L:= 320:26:.text 328:H:D_801B848C 32c:L:= 33c:H:D_801BA6EC 340:L:= 344:H:D_801BA6F0 348:L:= 350:H:D_801BA6EC 354:L:= 370:26:.text 378:H:D_801BA6F0 37c:L:= 388:H:= 390:L:= 394:26:func_001CF588 39c:H:D_801BA6EC 3a0:L:= 3a4:H:D_801BA6E1 3a8:L:= 3ac:H:D_801BA6F0 3b0:L:= 3b8:H:D_801BA6EC 3bc:26:.text 3c0:L:D_801BA6EC 3c4:H:D_801BA6F0 3c8:L:= 3d4:H:= 3d8:L:= 3e4:26:func_00046694 3f4:H:D_801BA6EC 3f8:L:= 40c:H:D_800E8100 410:L:= 41c:H:g_bgm_sound_channel 420:L:= 424:26:func_0003fd74 430:H:D_801BA6EC 434:L:=",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r3645",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x001F0040",
+          "romEndExclusive": "0x001F0088",
+          "vramStart": "0x801B9B40",
+          "vramEndExclusive": "0x801B9B88",
+          "bytes": 72,
+          "entries": 17,
+          "trailingPaddingBytes": 4,
+          "expectedTrailingPaddingSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+          "expectedObjectSha256": "30A2272A00677C4BD6C5FBBB958378F43B4F8995B3B342A34EF9E90668E8D460",
+          "expectedLinkedSha256": "FA242D399B643A5524101D40B5F557A6055F9868C62871FC1F0183CC291C7AAA",
+          "preservedPrefix": {
+            "inputSection": ".ob64.r3645.prefix",
+            "sectionType": "SHT_PROGBITS",
+            "sectionFlags": [
+              "SHF_ALLOC"
+            ],
+            "alignment": 1,
+            "romStart": "0x001F0028",
+            "romEndExclusive": "0x001F0040",
+            "vramStart": "0x801B9B28",
+            "vramEndExclusive": "0x801B9B40",
+            "bytes": 24,
+            "expectedSha256": "9D908ECFB6B256DEF8B49A7C504E6C889C4B0E41FE6CE3E01863DD7B61A20AA0",
+            "ownerOriginalAssembly": "asm/original/rev0/lib/table_001f0028.s",
+            "ownerOriginalAssemblySha256": "B4358D71A16AC80BCFF3D2155FF88E8BEF7D732F5E9449F8007B9917E80F7DE0"
+          },
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@34 4:32:=@f8 8:32:=@4c c:32:=@74 10:32:=@84 14:32:=@cc 18:32:=@f8 1c:32:=@154 20:32:=@17c 24:32:=@18c 28:32:=@1cc 2c:32:=@1e8 30:32:=@298 34:32:=@2c0 38:32:=@328 3c:32:=@378 40:32:=@3c4"
+        }
+      ]
+    },
+    {"symbol":"func_001DA5CC","expectedRelocations":"0:H:g_active_frame_buffers 4:L:= 8:H:gCardMatrixCount c:L:= 24:H:D_800C4C48 28:L:= 34:H:D_800E79E0 38:L:= 40:H:D_801969B0 44:L:= 5c:H:D_80197178 60:L:= 64:H:D_801BA6F4 68:26:func_001CF8F0 6c:L:D_801BA6F4 70:H:D_801BA6E1 74:L:= 80:26:func_001CFA18 88:H:D_801B848C 8c:L:= 9c:H:g_display_list_cursor a0:L:= a8:H:= ac:L:= b0:H:D_801B8498 b4:L:= c0:H:g_display_list_cursor c4:L:= c8:H:D_80186610 cc:L:= d8:26:func_001D8ACC e0:H:D_801BA6EC e4:L:= f4:H:D_801B848C f8:L:= 108:H:g_display_list_cursor 10c:L:= 114:H:= 118:L:= 11c:H:D_801B84E0 120:L:= 12c:H:g_display_list_cursor 130:L:= 14c:H:= 150:L:= 154:H:D_80186610 158:L:= 168:H:D_801B848C 16c:L:= 17c:26:func_001D9000 184:26:.text 18c:26:func_001D91CC 194:H:g_display_list_cursor 198:L:= 19c:H:D_801B848C 1a0:L:= 1ac:H:D_801B8598 1b0:L:= 1c0:H:g_display_list_cursor 1c4:L:= 1f8:H:= 1fc:L:= 20c:H:= 210:L:= 220:H:= 224:L:= 23c:H:= 240:L:= 24c:H:D_801B8490 250:L:= 2a0:H:g_display_list_cursor 2a4:L:= 2a8:H:D_801BA6EC 2ac:L:= 2b4:H:g_display_list_cursor 2b8:L:= 2d0:H:D_801B848C 2d4:L:= 2ec:H:g_display_list_cursor 2f0:L:= 2f4:H:D_801B84E0 2f8:L:= 304:H:g_display_list_cursor 308:L:= 324:H:= 328:L:= 32c:H:D_80186610 330:L:= 33c:26:.text 344:H:D_801BA70C 348:L:= 354:26:func_001CFA18 35c:26:func_001D8D30 364:H:D_801BA6EC 368:L:= 374:26:.text 37c:H:D_801BA6E0 380:L:= 38c:26:func_001CFA18 394:26:func_001D8E98 39c:H:D_801BA6EC 3a0:L:= 3c0:H:D_801B848C 3c4:L:= 3d4:H:g_display_list_cursor 3d8:L:= 3e0:H:= 3e4:L:= 3e8:H:D_801B84E0 3ec:L:= 3f8:H:g_display_list_cursor 3fc:L:= 418:H:= 41c:L:= 420:H:D_80186610 424:L:= 434:H:g_active_frame_buffers 438:L:= 43c:H:gCardMatrixCount 440:L:= 448:H:D_801969B0 44c:L:= 464:H:gCardMatrixCount 468:L:= 46c:H:D_800E79E0 470:L:= 478:H:D_80197178 47c:L:= 494:H:D_800E79E0 498:L:= 49c:H:D_800C4C48 4a0:L:= 4a8:H:D_801BA6F4 4ac:L:= 4c4:H:D_800C4C48 4c8:L:="},
+    {"symbol":"func_001DE604","expectedRelocations":"4c:26:func_0004f3c8 90:26:func_0004f2e4 9c:26:func_00050620 b4:26:func_000507e8 c8:26:memcpy d0:26:.text dc:26:memset_00023780 f0:26:func_001DE484 11c:26:.text 134:H:D_801B8B1C 13c:L:= 14c:H:D_801B9B8C 150:L:= 154:26:sprintf 15c:26:.text 164:26:strcpy_0002c950 170:26:func_0004f3c8 1b8:26:func_0004f2e4 1c4:26:func_00050620 1dc:26:func_000507e8 1f0:26:memcpy 1f8:26:.text 204:26:memset_00023780 218:26:func_001DE484 238:H:D_801B8A44 240:L:= 244:26:func_0004f3c8 28c:26:func_0004f2e4 298:26:func_00050620 2b0:26:func_000507e8 2c4:26:memcpy 2cc:26:.text 2d8:26:memset_00023780 2ec:26:func_001DE484 314:H:D_801B9B98 318:L:= 31c:26:sprintf 324:26:.text 334:H:D_801B9BA4 338:L:= 33c:26:sprintf 348:26:func_0004f3c8 394:26:func_0004f2e4 3a0:26:func_00050620 3b8:26:func_000507e8 3cc:26:memcpy 3d4:26:.text 3e0:26:memset_00023780 3f4:26:func_001DE484 40c:26:.text 414:H:D_801B8A3C 418:L:= 41c:26:func_0004f3c8 43c:H:D_801B8A3C 440:L:= 464:26:func_0004f2e4 470:26:func_00050620 488:26:func_000507e8 49c:26:memcpy 4a4:26:.text 4b0:26:memset_00023780 4c4:26:func_001DE484"},
+    {
+      "symbol": "func_001DF888",
+      "expectedRelocations": "0:H:D_801B8BEC 4:L:= 10:H:D_801B8BDC 14:L:= 4c:26:func_001CFE68 5c:26:func_001D013C 64:H:D_801B8BDC 68:L:= 88:H:D_801B8BEC 8c:L:= b8:26:func_001CFA60 ec:26:= 104:H:D_801B8BEC 108:L:= 124:H:D_801BA6EC 128:L:= 138:H:.rodata 140:L:= 14c:H:g_bgm_sound_channel 150:L:= 158:26:func_800EA6B0 164:H:D_801BA6EC 168:26:.text 16c:L:D_801BA6EC 170:H:D_801BA6F0 174:L:= 180:H:= 184:L:= 190:26:func_001DEB10 198:26:.text 1ac:H:D_801B8BDC 1b0:L:= 20c:26:.text 21c:26:= 22c:26:= 23c:26:= 268:H:D_801BA6F0 26c:L:= 270:26:func_001DEB10 278:26:.text 280:26:= 288:H:D_801BA6F0 28c:L:= 298:H:= 29c:L:= 2a8:26:.text 2c0:26:func_001DECCC 2c8:26:.text 2d8:H:D_80187031 2dc:L:= 2ec:H:= 2f0:L:= 2f4:H:= 2f8:L:= 2fc:H:D_801B8BDC 300:L:= 318:H:D_80187031 31c:L:= 32c:H:= 330:L:= 334:H:D_801B8BDC 338:L:= 348:26:.text 350:H:D_80187031 354:L:= 358:26:.text 364:H:D_801B8BEC 368:L:= 36c:26:func_001DF2C0 37c:H:D_800EB1F0 380:L:= 384:26:func_0003fb94 38c:H:D_801B8BDC 390:L:= 3e0:26:.text 3f0:26:= 3fc:H:D_801B8BDC 400:L:= 408:H:D_800E8100 40c:L:= 41c:H:D_801B8BDC 420:L:= 42c:H:D_801B8BD0 434:L:= 438:H:D_801BA6F0 43c:L:= 44c:H:D_801BA6EC 450:L:= 454:H:g_func_0015DF10_default 458:L:= 45c:26:func_0003fb94 464:26:.text 478:H:D_801BA6EC 47c:L:= 480:H:g_func_0015DF10_default 484:L:= 488:26:func_0003fb94 490:26:.text 4b8:26:func_00054d64 4c4:H:D_801BA6EC 4c8:26:.text 4cc:L:D_801BA6EC 4d0:H:g_panel_list 4d4:L:= 4e8:H:D_801BA6EC 4ec:26:.text 4f0:L:D_801BA6EC 4fc:H:= 500:26:.text 504:L:D_801BA6EC 508:26:panel_find_by_id 518:H:D_801BA6EC 51c:26:.text 520:L:D_801BA6EC 524:26:panel_find_by_id 538:H:D_801BA6EC 53c:26:.text 540:L:D_801BA6EC 544:H:D_801BA6F0 548:L:= 550:H:= 558:L:= 55c:H:D_801B8BDC 560:L:= 564:26:func_001DF3AC 56c:H:D_801BA6F0 570:L:= 580:H:= 584:L:= 588:H:D_801BA6EC 58c:26:.text 590:L:D_801BA6EC 594:H:D_801BA6F0 598:L:= 5a4:H:= 5ac:L:= 5b0:H:D_801B8BDC 5b4:L:= 5b8:26:func_001DF3AC 5c0:H:D_801BA6F0 5c4:L:= 5d0:H:D_801BA6EC 5d4:L:= 5dc:H:D_801B8BEC 5e0:L:= 5e4:26:.text 5f0:H:D_801BA6EC 5f4:26:.text 5f8:L:D_801BA6EC 5fc:H:D_801B8BDC 600:L:= 620:H:D_801BA6F0 624:L:= 628:H:D_801BA6EC 62c:26:.text 630:L:D_801BA6EC 634:H:D_801BA6F0 638:L:= 648:H:g_bgm_sound_channel 64c:L:= 654:26:func_0003fd74 660:H:D_801BA6EC 664:L:= 668:H:D_801BA6F0 66c:L:= 678:H:= 67c:L:= 688:H:D_801BA6EC 68c:26:.text 690:L:D_801BA6EC 694:H:D_801BA6F0 698:L:= 6a8:H:D_801BA6EC 6ac:L:= 6b0:26:.text 6b8:H:D_801BA6F0 6bc:26:.text 6c0:L:D_801BA6F0 6c4:26:.text 6cc:26:func_001DC4D8 6d4:H:D_800E8100 6d8:L:= 6e8:H:D_801BA6EC 6ec:L:= 708:H:D_801BA6F0 70c:L:= 714:H:= 718:L:= 71c:26:.text 730:H:g_func_0015DF10_default 734:L:= 738:26:func_0003fb94 744:H:D_801BA6EC 748:L:= 750:H:D_801BA6E1 754:L:= 75c:H:D_801B8BEC 760:L:=",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r3647",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x001F00B8",
+          "romEndExclusive": "0x001F0100",
+          "vramStart": "0x801B9BB8",
+          "vramEndExclusive": "0x801B9C00",
+          "bytes": 72,
+          "entries": 18,
+          "expectedObjectSha256": "F7661B212A0785D7DB0AAD557D118DAECD7FB1A559080D4612342E6B6C555037",
+          "expectedLinkedSha256": "8977F1086D2D73913A479456441984ED91C6B032056092B9500BF737594BAA3B",
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@14c 4:32:=@170 8:32:=@288 c:32:=@2b0 10:32:=@360 14:32:=@36c 18:32:=@498 1c:32:=@4d0 20:32:=@508 24:32:=@524 28:32:=@544 2c:32:=@594 30:32:=@5ec 34:32:=@5fc 38:32:=@634 3c:32:=@668 40:32:=@694 44:32:=@6c4"
+        }
+      ]
+    },
+    {"symbol":"func_000994cc","expectedRelocations":"48:H:D_801EEE70 4c:L:= 6c:H:g_army_org_workspace 70:L:= 7c:26:func_0004ef34 84:H:g_display_list_cursor 88:L:= 8c:H:g_army_org_workspace 90:L:= a4:H:D_060047A0 a8:L:= 11c:H:g_display_list_cursor 120:L:= 128:H:= 12c:L:= 134:H:= 138:L:= 140:H:= 144:L:= 14c:H:= 150:L:= 158:H:= 15c:L:= 164:H:= 168:L:= 170:H:= 174:L:= 188:26:army_org_get_class_equipment_set_price 190:H:g_display_list_cursor 194:L:= 198:H:g_army_org_workspace 19c:L:= 1a0:H:D_06000180 1a4:L:= 1ac:H:D_060047F0 1b0:L:= 1d0:H:g_display_list_cursor 1d4:L:= 1d8:26:func_00087b30 1e8:26:func_00087200 1fc:26:func_00088304 218:26:func_00087200 220:H:g_display_list_cursor 224:L:= 228:H:g_army_org_workspace 22c:L:= 230:H:D_060047A0 234:L:= 2a8:H:g_display_list_cursor 2ac:L:= 2b4:H:= 2b8:L:= 2c0:H:= 2c4:L:= 2cc:H:= 2d0:L:= 2d8:H:= 2dc:L:= 2e4:H:= 2e8:L:= 2f0:H:= 2f4:L:= 2fc:H:= 300:L:= 320:H:g_player_goth 324:L:= 340:H:g_display_list_cursor 344:L:= 350:H:D_06000120 354:L:= 358:26:.text 370:H:g_display_list_cursor 374:L:= 380:H:D_060000C0 384:L:= 390:H:g_display_list_cursor 394:L:= 3a4:H:= 3a8:L:= 3b0:H:= 3b4:L:= 3bc:H:= 3c0:L:= 3ec:H:= 3f0:L:= 40c:26:func_00088b10 42c:26:= 434:H:g_army_org_workspace 438:L:= 458:26:func_00087b30 468:26:func_00087200 478:26:= 480:H:g_army_org_workspace 484:L:= 4a4:26:func_00087b30 4b4:H:g_display_list_cursor 4b8:L:= 4f0:H:= 4f4:L:= 500:H:= 504:L:= 508:H:= 50c:L:= 510:26:func_000873a0 518:H:g_army_org_workspace 51c:L:= 538:26:func_00087b30 548:26:func_00087200 550:H:g_display_list_cursor 554:L:= 558:H:g_army_org_workspace 55c:L:= 560:H:D_801EF8E8 564:L:= 5c4:H:g_display_list_cursor 5c8:L:= 5d4:H:D_060059E8 5d8:L:= 600:H:g_army_org_workspace 604:L:= 618:26:func_00087200"},
+    {
+      "symbol": "func_000a0560",
+      "expectedRelocations": "48:H:g_display_list_cursor 4c:L:= 5c:H:= 60:L:= 7c:H:= 80:L:= 88:H:= 8c:L:= b4:26:.text d0:H:g_display_list_cursor d4:L:= ec:H:= f0:L:= f4:H:g_army_org_workspace f8:L:= 110:H:g_display_list_cursor 114:L:= 158:26:.text 184:H:.rodata 18c:L:= 198:H:D_801EEE74 19c:L:= 1a4:26:.text 1ac:H:D_801EEEC0 1b0:L:= 1b8:26:.text 1c0:H:g_army_org_workspace 1c4:L:= 1f0:26:.text 200:26:= 254:26:= 25c:H:g_army_org_workspace 260:L:= 278:H:D_801EE4EC 27c:L:= 284:26:func_0004ef34 2a4:H:g_display_list_cursor 2a8:L:= 2ac:H:g_army_org_workspace 2b0:L:= 2c8:H:D_060047A0 2cc:L:= 330:H:g_player_soldier_pool 334:L:= 33c:H:g_display_list_cursor 340:L:= 348:H:= 34c:L:= 354:H:= 358:L:= 360:H:= 364:L:= 36c:H:= 370:L:= 378:H:= 37c:L:= 384:H:= 388:L:= 390:H:= 394:L:= 398:26:func_000885a8 3a8:26:func_00087200 3b4:H:g_player_soldier_pool 3b8:L:= 3c0:26:func_000885a8 3d4:26:= 3e0:26:class_get_movement_type 3f0:26:func_0008d66c 404:H:g_display_list_cursor 408:L:= 40c:H:g_army_org_workspace 410:L:= 440:H:g_display_list_cursor 444:L:= 44c:H:= 450:L:= 45c:26:func_00087b30 46c:26:func_00087200 474:H:g_display_list_cursor 478:L:= 480:H:= 484:L:= 48c:26:.text 494:H:g_army_org_workspace 498:L:= 4dc:26:.text 4e4:H:g_army_org_workspace 4e8:L:= 528:26:.text 538:26:= 570:26:= 590:26:func_0008f0d8 598:26:.text 5b8:26:func_0008ecd0 5c0:26:.text 610:26:func_0008b234 638:H:g_display_list_cursor 63c:L:= 640:H:g_army_org_workspace 644:L:= 658:H:D_060047A0 65c:L:= 678:H:g_display_list_cursor 67c:L:= 684:H:= 688:L:= 690:H:= 694:L:= 6ac:H:= 6b0:L:= 6c0:H:= 6c4:L:= 6d4:H:= 6d8:L:= 6e8:H:= 6ec:L:= 6f4:H:= 6f8:L:= 720:26:func_00087200 730:26:= 748:26:func_000885a8 758:26:func_00087200 76c:26:func_00088b10 77c:26:func_00087200 78c:26:func_0008d66c 794:H:g_army_org_workspace 798:L:= 7c4:26:func_00087b30 7d8:26:func_00087200 7ec:H:g_player_character_records 7f0:L:= 7fc:26:func_0004ef34 80c:H:D_801EE4C4 814:L:= 820:26:func_0004ef34",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r1927",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x000DC3C8",
+          "romEndExclusive": "0x000DC3E8",
+          "vramStart": "0x801EF968",
+          "vramEndExclusive": "0x801EF988",
+          "bytes": 32,
+          "entries": 7,
+          "trailingPaddingBytes": 4,
+          "expectedTrailingPaddingSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+          "expectedObjectSha256": "B90F73FD4DFB7FB913642B815F95C6912C12EDD4D6EC3D60303A7906FE30E32F",
+          "expectedLinkedSha256": "14CFA45BAC4077C7AF54886ABE84DD759202A57648782C81F876FFAE7A73C845",
+          "preservedPrefix": {
+            "inputSection": ".ob64.r1927.prefix",
+            "sectionType": "SHT_PROGBITS",
+            "sectionFlags": [
+              "SHF_ALLOC"
+            ],
+            "alignment": 1,
+            "romStart": "0x000DC3A0",
+            "romEndExclusive": "0x000DC3C8",
+            "vramStart": "0x801EF940",
+            "vramEndExclusive": "0x801EF968",
+            "bytes": 40,
+            "expectedSha256": "BE612A26CD86C7D61380F3DC0343B48D26C38CE157DABC2E316F3D521D24C52E",
+            "ownerOriginalAssembly": "asm/original/rev0/lib/table_000dc3a0.s",
+            "ownerOriginalAssemblySha256": "8DCC308112A340C904F2698F3B2B9EB9EE7FB8545809673C25FF97C18C75EAF1"
+          },
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@198 4:32:=@1ac 8:32:=@25c c:32:=@494 10:32:=@4e4 14:32:=@828 18:32:=@1c0"
+        }
+      ]
+    },
+    {"symbol":"func_000bb694","expectedRelocations":"14:H:g_player_character_records 18:L:= 58:H:g_army_org_workspace 5c:L:= 88:H:g_player_character_records 8c:L:= 94:H:g_army_org_default_equipment_getters 98:L:= cc:26:.text e0:26:= ec:26:= f8:26:= 104:26:= 130:H:g_army_org_default_equipment_getters 134:L:= 184:26:inventory_find_equipment_index 194:H:g_equipment_inventory 19c:L:= 1a8:H:= 1b0:L:= 1d0:26:.text 1ec:26:= 1f4:26:="},
+    {"symbol":"func_000bedb8","expectedRelocations":"0:H:g_army_org_workspace 4:L:= 54:H:g_player_character_records 58:L:= 64:H:g_army_org_workspace 68:L:= 78:H:D_801EF3B8 80:L:= 9c:H:g_class_records a4:L:= c4:26:func_000c37ec d8:H:g_army_org_workspace dc:L:= 26c:H:g_army_org_default_equipment_getters 270:L:= 29c:26:func_000bec90 2b0:26:inventory_find_equipment_index 2c8:26:.text 2d0:H:g_equipment_inventory 2d4:L:= 2f0:26:func_000bf228 314:H:g_army_org_workspace 318:L:= 350:H:D_800C4BBC 354:L:= 374:H:g_army_org_workspace 378:L:= 3a8:26:army_org_calc_class_change_equipment_cost 3b0:H:g_player_goth 3b4:L:= 3c4:H:g_army_org_workspace 3c8:L:= 3f8:26:event_flag_test 42c:H:g_army_org_workspace 430:L:="},
+    {"symbol":"func_000c0c68","expectedRelocations":"48:H:g_player_character_records 4c:L:= 54:26:.text 68:H:g_player_character_records 6c:L:= 8c:H:data_000dbdd8 94:L:= dc:26:attack_resolve_effective_category ec:H:g_attack_table f4:L:= 11c:26:func_000be024 124:26:.text 140:26:func_000bdb74 148:26:.text 154:26:func_000bddcc 15c:26:.text 170:26:class_get_row_attack_count 178:H:g_army_org_workspace 17c:L:= 1b0:26:.text 1f8:H:g_player_character_records 1fc:L:="},
+    {"symbol":"func_0028CA1C","expectedRelocations":"34:26:resource_dma_read 58:26:= 64:26:func_8007A7E0 6c:26:resource_alloc 74:H:g_cutscene_panel_position_state 78:L:= 88:26:boot_lzss_decompress 90:26:resource_free a8:26:resource_dma_read b4:26:resource_free c0:26:func_8007A7E0 c8:26:resource_alloc d8:26:boot_lzss_decompress e0:26:resource_free 104:H:D_8023E5A0 10c:L:= 130:H:g_cutscene_panel_position_state 134:L:= 14c:H:= 150:L:= 160:H:= 164:L:= 174:H:= 178:L:= 188:H:= 18c:L:= 19c:H:= 1a0:L:= 1ac:H:= 1b0:L:= 1ec:26:resource_alloc 1f4:H:g_cutscene_panel_position_state 1f8:L:= 280:26:func_0002CD70 290:26:= 308:26:resource_alloc 310:H:g_cutscene_panel_position_state 314:L:= 34c:26:func_0002CD70 35c:26:= 36c:26:= 37c:26:= 3e0:26:event_flag_test 3f0:H:g_cutscene_panel_position_state 3f4:L:= 3fc:26:resource_free 404:H:g_cutscene_panel_position_state 408:L:= 440:26:resource_alloc 448:H:g_cutscene_panel_position_state 44c:L:= 4cc:26:resource_alloc 4dc:H:g_cutscene_panel_position_state 4e0:L:= 4f0:26:bzero 530:H:g_cutscene_panel_position_state 534:L:= 53c:26:resource_free 544:H:g_cutscene_panel_position_state 548:L:= 550:26:.text 584:26:resource_free 58c:26:func_0028C014"},
+    {"symbol":"func_0028D0F0","expectedRelocations":"30:26:bzero 3c:26:= 48:26:= 54:26:= 68:H:g_display_list_cursor 6c:L:= 70:H:g_cutscene_panel_position_state 74:L:= 80:H:g_display_list_cursor 84:L:= 90:H:D_8023DF48 94:L:= a0:H:g_display_list_cursor a4:L:= ac:H:= b0:L:= 124:H:g_cutscene_panel_position_state 128:L:= 150:H:D_8023DE40 154:L:= 184:H:D_8023DE44 188:L:= 1d0:26:.text 204:H:g_display_list_cursor 208:L:= 2b4:H:= 2b8:L:= 2c0:H:= 2c4:L:= 2cc:H:= 2d0:L:= 2d8:H:= 2dc:L:= 2e4:H:= 2e8:L:= 2f0:H:= 2f4:L:= 2fc:H:= 300:L:= 308:H:= 30c:L:= 314:H:= 318:L:= 324:H:= 328:L:= 3e0:H:= 3e4:L:= 3ec:H:= 3f0:L:= 3f8:H:= 3fc:L:= 404:H:= 408:L:= 410:H:= 414:L:= 41c:H:= 420:L:= 428:H:= 42c:L:= 430:H:= 434:L:= 4ac:26:.text 4d4:26:= 50c:26:= 53c:H:g_display_list_cursor 540:L:= 564:H:= 568:L:= 570:H:= 574:L:= 57c:H:= 580:L:= 58c:H:= 590:L:= 598:H:= 59c:L:= 5ac:H:= 5b0:L:= 5b8:H:= 5bc:L:= 5c4:H:= 5c8:L:= 5d0:H:= 5d4:L:= 60c:H:= 610:L:= 624:H:= 628:L:= 6cc:H:= 6d0:L:= 6fc:26:.text 750:26:= 784:H:g_display_list_cursor 788:L:= 7f8:H:= 7fc:L:= 804:H:= 808:L:= 810:H:= 814:L:= 81c:H:= 820:L:= 828:H:= 82c:L:= 834:H:= 838:L:= 840:H:= 844:L:= 84c:H:= 850:L:= 858:H:= 85c:L:= 864:H:= 868:L:= 86c:H:= 870:L:= 914:H:= 918:L:= 944:26:.text 998:26:= 9cc:H:g_display_list_cursor 9d0:L:= 9d8:H:= 9dc:L:= 9e4:H:= 9e8:L:= a00:H:= a04:L:= a48:H:= a4c:L:= a5c:H:= a60:L:= a74:H:= a78:L:= a84:H:g_cutscene_panel_position_state a88:L:= b04:H:g_display_list_cursor b08:L:= b5c:H:= b60:L:= b64:26:func_00293ABC"},
+    {"symbol":"func_00291194","expectedRelocations":"18:H:g_display_list_cursor 1c:L:= 44:H:= 48:L:= 58:H:= 5c:L:= 70:H:g_cutscene_panel_params 74:L:= 8c:26:func_0028ac88 b0:26:= c4:H:g_cutscene_panel_params c8:L:= d4:26:.text e4:26:func_0028ac88 114:26:.text 134:26:= 154:H:g_display_list_cursor 158:L:= 16c:H:= 170:L:= 178:H:= 17c:L:= 18c:H:= 190:L:= 198:H:= 19c:L:= 1a4:H:= 1a8:L:= 1f0:H:= 1f4:L:= 204:H:= 208:L:= 218:H:= 21c:L:= 22c:H:= 230:L:= 240:H:= 244:L:= 268:H:= 26c:L:= 274:26:.text 284:H:g_cutscene_panel_params 288:L:= 2a4:H:g_display_list_cursor 2a8:L:= 2b0:H:= 2b4:L:= 2bc:H:= 2c0:L:= 2c8:H:= 2cc:L:= 2d4:H:= 2d8:L:= 2e0:H:= 2e4:L:= 324:H:= 328:L:= 330:H:= 334:L:= 344:H:= 348:L:= 36c:H:= 370:L:= 374:H:= 378:L:= 394:26:func_0028acdc 3ac:26:= 3c0:26:= 3e4:26:= 404:26:.text 414:26:func_0028acdc 42c:26:= 454:H:g_display_list_cursor 458:L:= 468:H:= 46c:L:= 47c:H:= 480:L:= 488:26:func_0028acdc 4a4:H:g_display_list_cursor 4a8:L:= 4c0:H:= 4c4:L:= 4d4:26:func_0028acdc 4e8:H:g_display_list_cursor 4ec:L:= 50c:H:= 510:L:= 514:H:= 518:L:= 544:26:func_0028acdc 560:26:= 580:26:.text 5c8:H:g_display_list_cursor 5cc:L:= 5e0:H:= 5e4:L:= 608:26:.text 644:H:g_display_list_cursor 648:L:= 658:H:= 65c:L:= 674:H:= 678:L:= 688:H:= 68c:L:="},
+    {"symbol":"func_002956F8","expectedRelocations":"4c:26:bzero 68:26:func_0028ab74 90:26:.text b8:26:= ec:26:func_0028ab74 120:26:bzero 130:26:func_0028ab74 178:H:D_8023E060 17c:L:= 190:H:D_8023E340 194:L:= 198:26:sprintf 1a0:26:.text 1c4:H:D_8023E060 1c8:L:= 1d4:H:D_8023E354 1d8:L:= 1dc:26:.text 1f4:H:D_8023E360 1f8:L:= 1fc:26:sprintf 204:26:.text 20c:H:D_8023E370 210:L:= 218:26:sprintf 244:26:func_0028ab74 278:26:.text 2cc:26:= 2e8:26:strcpy_0002c950 2f0:26:strlen"},
+    {"symbol":"func_00295E20","expectedRelocations":"a0:26:.text b0:26:= d4:26:= e4:26:= 100:26:= 11c:26:= 124:26:cutscene_find_character_by_class 138:26:= 14c:26:= 16c:26:memcpy_aligned 178:26:.text 180:H:D_80196A58 184:L:= 19c:26:memcpy_aligned 1a8:26:.text 22c:H:D_8023E040 230:L:= 234:26:strcpy_0002c950 23c:H:g_cutscene_panel_params 240:L:= 250:26:.text 25c:26:= 26c:26:func_0028a8c4 28c:26:memset_00023780 298:H:D_8023E0DC 29c:L:= 334:26:memcpy_aligned 344:26:strcpy_0002c950 350:26:strcat_0002ca20 358:26:.text 3a0:26:= 3a8:26:func_00051450 3dc:26:func_002962D8 3f4:26:= 418:26:strcpy_0002c950 42c:26:= 450:26:.text 45c:26:func_00051450 470:26:.text"},
+    {"symbol":"boot_state_slot_queue_rebuild_priority_order","expectedRelocations":"4:H:g_boot_state_slot_queue_service_gate 8:L:= 10:H:D_800C4C10 14:L:= 20:H:g_state_slot_records 28:L:= 38:H:g_boot_state_slot_queue_service_gate 3c:L:= 74:H:g_state_slot_records 7c:L:= 80:H:= 88:L:= ac:H:g_boot_state_slot_queue_service_gate b0:L:= c4:H:= c8:L:= dc:H:= e0:L:= f4:H:D_800C4C10 f8:L:= 114:H:g_state_slot_records 11c:L:= 128:H:= 130:L:="},
+    {"symbol":"memcpy_aligned","expectedRelocations":"30:26:.text 64:26:="},
+    {"symbol":"euler_to_matrix3","expectedRelocations":"0:H:D_800A9880 4:L:= 4c:26:sinf 58:26:func_00020bf0 64:26:sinf 74:26:func_00020bf0 80:26:sinf 8c:26:func_00020bf0 98:26:guMtxIdentF"},
+    {"symbol":"euler_to_matrix_full","expectedRelocations":"0:H:D_800A9880 4:L:= 54:26:sinf 60:26:func_00020bf0 6c:26:sinf 78:26:func_00020bf0 88:26:sinf 98:26:func_00020bf0 a8:26:guMtxIdentF 154:26:guMtxF2L"},
+    {"symbol":"func_000114f0","expectedRelocations":"8c:H:D_800AE410 90:L:="},
+    {"symbol":"func_0001390c","expectedRelocations":"3c:26:func_00013e3c 4c:26:= 60:H:D_800AE4A8 64:L:= 178:26:osWritebackDCacheAll"},
+    {"symbol":"func_00017e90","expectedRelocations":"54:26:func_0001fa3c 98:H:D_800AE5E0 9c:L:= 11c:26:func_000180a0 144:26:osVirtualToPhysical 1b0:26:.text 1d4:26:func_000180a0"},
+    {"symbol":"func_001723B4","expectedRelocations":"2c:H:g_display_list_cursor 30:L:= 44:H:= 48:26:func_000523b4 4c:L:g_display_list_cursor 74:H:= 78:L:= 88:H:= 8c:L:= 94:H:= 98:L:= a0:H:= a4:L:= d0:H:D_8021AA70 d4:L:= 104:H:g_display_list_cursor 108:L:= 10c:H:= 110:26:func_0005148c 114:L:g_display_list_cursor 13c:H:D_801F36C0 140:L:= 144:H:D_801F0B90 148:L:= 160:26:func_001520E0 170:26:func_00151F40 178:H:g_display_list_cursor 17c:L:= 190:H:= 194:L:= 1ec:H:= 1f0:L:= 1f4:H:= 1f8:L:= 22c:26:.text 254:H:g_display_list_cursor 258:L:= 268:H:= 26c:L:= 27c:H:= 280:L:= 290:26:func_00151F40 2ac:26:.text 2b8:H:D_8021AA70 2bc:L:= 2c8:26:func_0004ef34"},
+    {"symbol":"func_0029D1B8","expectedRelocations":"40:26:.text 4c:26:func_00011170 58:26:= a0:26:sqrtf"},
+    {"symbol":"func_0029D2B4","expectedRelocations":"0:H:g_cutscene_scene_manager 4:L:= 58:H:= 5c:L:= 88:26:func_0002d3e0 90:H:D_80239230 94:L:= a0:H:D_80239238 a4:L:= b8:26:func_0029EAB0 c0:H:g_cutscene_scene_manager c4:L:= e4:26:.text f0:26:func_00011170 fc:26:= 144:26:sqrtf"},
+    {"symbol":"func_002A6BE4","expectedRelocations":"0:H:g_panel_list 4:L:= 3c:26:func_0005526c 48:26:= 54:26:.text 74:26:= 98:26:= b0:26:= c4:26:= cc:26:func_00055014 dc:26:.text fc:H:D_800E8100 100:L:= 124:H:D_800EB1F0 128:26:.text 12c:L:D_800EB1F0 130:H:= 134:L:= 13c:26:func_0003fb94 144:26:func_00052284 154:26:= 160:26:.text 17c:H:D_800EB1F0 180:L:= 184:26:func_0003fb94 19c:26:func_00052284 1ac:26:= 1b8:26:.text 1c0:H:D_800E8700 1c4:L:= 1e0:26:.text 1f0:26:= 230:H:D_800EB1F0 234:L:= 238:26:func_0003fb94 240:H:g_panel_list 244:L:="},
+    {
+      "symbol": "func_001C3620",
+      "expectedRelocations": "24:H:g_map_unit_ptrs 2c:L:= 68:H:D_801F0DE0 6c:L:= 88:26:.text 90:26:func_0012EA80 98:H:D_801F3A38 9c:L:= a0:H:D_802304D0 a4:L:= 154:26:.text 190:H:D_80197AE7 198:L:= 1a8:H:= 1b0:L:= 1c0:26:.text 200:H:D_80197AE7 208:L:= 218:H:= 220:L:=",
+      "compilerTextFunctions": [
+        {
+          "symbol": "func_001C3620",
+          "offset": "0x00000000",
+          "bytes": 308,
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        },
+        {
+          "symbol": "func_001C3754",
+          "offset": "0x00000134",
+          "bytes": 272,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        }
+      ]
+    },
+    {
+      "symbol": "func_001C3864",
+      "expectedRelocations": "2c:H:.rodata 34:L:= 48:H:D_8018F58C 4c:L:= 54:H:g_map_unit_ptrs 5c:L:= 70:26:func_0010D484 78:H:D_801F0DF8 7c:26:.text 80:L:D_801F0DF8 84:H:D_801F0DE0 88:L:= 98:26:.text ac:H:g_map_unit_ptrs b4:L:= cc:H:D_801971F2 d4:L:= e4:H:g_player_character_records ec:L:= f8:26:.text 100:26:func_0012E7E8 108:H:D_8018F500 10c:L:= 14c:26:func_000ec838 154:H:D_8022A830 158:L:= 15c:H:D_8022A822 160:L:= 168:H:D_8022A830 16c:L:= 174:H:D_8022A822 178:L:= 184:26:.text 18c:26:func_000ec9ec 1a8:H:D_8022A830 1ac:L:= 1b0:H:D_8022A822 1b4:L:= 1c0:26:.text",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r3412",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x001C8F98",
+          "romEndExclusive": "0x001C8FB8",
+          "vramStart": "0x802304D8",
+          "vramEndExclusive": "0x802304F8",
+          "bytes": 32,
+          "entries": 8,
+          "expectedObjectSha256": "56609E0C8220738C5CCE25AEC9E975EF4D154999BEFE58F956236B2684737E2C",
+          "expectedLinkedSha256": "CD97273EAF891F9A1ABF16FBF10EF1CA034FA4E2D8F0716E7B8D2939F6F0F369",
+          "preservedPrefix": {
+            "inputSection": ".ob64.r3412.prefix",
+            "sectionType": "SHT_PROGBITS",
+            "sectionFlags": [
+              "SHF_ALLOC"
+            ],
+            "alignment": 1,
+            "romStart": "0x001C8F90",
+            "romEndExclusive": "0x001C8F98",
+            "vramStart": "0x802304D0",
+            "vramEndExclusive": "0x802304D8",
+            "bytes": 8,
+            "expectedSha256": "90DC6B31C4A13D0F2FD03AA88CA9D5A1A7F3DDF2591DC235C4F8BA8849575706",
+            "ownerOriginalAssembly": "asm/original/rev0/lib/table_001C8F90.s",
+            "ownerOriginalAssemblySha256": "E74FE8F24F678D55320BD94201CD41FB68913DF7D96AE272E687CC1670887BC6"
+          },
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@40 4:32:=@84 8:32:=@1b8 c:32:=@1b8 10:32:=@a0 14:32:=@18c 18:32:=@1b8 1c:32:=@1c8"
+        }
+      ]
+    },
+    {
+      "symbol": "func_001C3A5C",
+      "expectedRelocations": "38:26:.text 50:26:= 58:H:D_801976E8 5c:L:= 68:H:g_map_unit_ptrs 70:L:= 9c:H:D_801F0DE0 a0:L:= b4:H:g_map_unit_ptrs bc:L:= d8:26:.text e0:26:func_0010746C e8:26:func_00118D0C f0:26:map_unit_defeat_and_cleanup 124:26:.text 134:H:g_map_unit_ptrs 13c:L:= 140:26:func_00147D44 180:26:.text 1d0:26:= 1d8:H:D_80213783 1dc:L:= 1e8:H:D_80213780 1ec:L:= 1f8:26:.text 200:H:D_801F0DE0 204:L:= 208:H:D_8022D000 20c:L:= 234:26:.text 23c:H:D_80213783 240:L:= 24c:H:D_80213780 250:L:= 25c:26:.text 264:H:D_801F0DE0 268:L:= 26c:H:D_8022D000 270:L:=",
+      "compilerTextFunctions": [
+        {
+          "symbol": "func_001C3A5C",
+          "offset": "0x00000000",
+          "bytes": 436,
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        },
+        {
+          "symbol": "func_001C3C10",
+          "offset": "0x000001B4",
+          "bytes": 260,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        }
+      ]
+    },
+    {
+      "symbol": "func_001C3EBC",
+      "expectedRelocations": "0:H:D_802305C4 4:L:= 2c:H:.rodata 34:L:= 40:H:D_802305C6 44:L:= 54:H:D_8022D0C0 58:L:= 5c:26:panel_find_by_id 6c:26:panel_destroy 90:H:func_00052484 94:L:= b0:26:panel_create c4:26:func_000566f4 cc:H:D_802305C6 d0:L:= d4:H:D_800E8100 d8:L:= ec:26:panel_find_by_id fc:26:panel_destroy 104:H:D_80196F58 108:L:= 10c:H:D_802305C4 110:L:= 134:26:.text 144:H:D_802305C4 148:L:= 14c:26:func_001BA4B0 154:26:.text 15c:H:D_800E8100 160:L:= 16c:26:.text 174:H:D_802305C6 178:L:= 188:H:D_8022D0C0 18c:L:= 190:26:panel_find_by_id 1a0:26:panel_destroy 1c4:H:func_00052484 1c8:L:= 1e4:26:panel_create 1f8:26:func_000566f4 200:H:D_802305C6 204:L:= 208:H:D_802305C4 20c:L:= 21c:26:.text 22c:H:func_00052484 230:L:= 264:26:func_00051eb0 27c:H:D_8022CD08 280:L:= 284:26:func_000566f4 298:H:D_802305C4 29c:L:= 2ac:26:.text 2b4:H:g_panel_list 2b8:L:= 2c8:26:.text 2dc:H:D_802305C4 2e0:L:= 2e4:26:.text 2ec:26:panel_find_by_id 2fc:H:D_802305C4 300:L:= 30c:26:.text 314:H:D_8022D120 318:L:= 320:H:= 324:L:= 338:H:= 33c:L:= 340:H:D_802305C4 344:26:.text 348:L:D_802305C4 34c:26:panel_find_by_id 35c:26:= 36c:26:panel_destroy 37c:H:D_8022A82C 380:L:= 388:H:D_802305C4 38c:L:= 390:26:func_001BA4B0 39c:26:= 3a4:26:func_001BA4FC 3ac:26:func_001BA548 3b4:26:func_001BA594 3bc:26:func_001BA4B0",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r3412",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x001C8FB8",
+          "romEndExclusive": "0x001C8FE0",
+          "vramStart": "0x802304F8",
+          "vramEndExclusive": "0x80230520",
+          "bytes": 40,
+          "entries": 10,
+          "expectedObjectSha256": "F1EF7939691462B35DEA5806D5EDA24958E5E47F884AEAC5BF95F3FFB329C87C",
+          "expectedLinkedSha256": "2DE824AB611E1F880521A57BCEB8E470BCF62D1EFCAB7BAFAF66E2ECFF2049EF",
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@40 4:32:=@15c 8:32:=@174 c:32:=@174 10:32:=@224 14:32:=@2b4 18:32:=@2ec 1c:32:=@314 20:32:=@34c 24:32:=@398"
+        }
+      ]
+    },
+    {
+      "symbol": "func_001C44B4",
+      "expectedRelocations": "0:H:D_802305C4 4:L:= 20:H:.rodata 28:L:= 38:H:D_802305C4 3c:L:= 44:H:D_802305C5 48:L:= 4c:26:func_001BA4B0 54:26:.text 64:H:D_8022A82C 68:L:= 70:H:D_802305C4 74:L:= 78:26:.text 80:H:D_801F0DE0 84:L:= 88:H:D_802305C8 8c:L:= 98:H:D_802305C5 9c:L:= a8:H:D_802305C8 ac:L:= b0:26:func_001BA4B0 b8:26:func_001BA4FC c0:26:func_001BA548 c8:26:func_001BA594 d4:H:D_802305C4 d8:26:.text dc:L:D_802305C4 e8:H:D_800E8100 ec:L:= fc:26:func_001BA4B0 104:26:func_001BA4FC 10c:26:func_001BA548 114:26:func_001BA594 11c:26:.text 12c:H:D_802305C4 130:L:= 134:26:func_001BA4B0 13c:26:.text 144:26:func_001BA4B0 14c:26:func_001BA4FC 154:26:func_001BA548 15c:26:func_001BA594 164:H:D_80196F58 168:L:= 178:H:D_802305C5 17c:L:= 184:H:D_802305C4 188:L:= 18c:H:D_800E8100 190:L:= 19c:26:.text 1a4:26:func_001BA4B0 1ac:26:func_001BA4FC 1b4:26:func_001BA548 1bc:26:func_001BA594 1c4:H:D_802305C6 1c8:L:= 1f0:H:D_802305C4 1f4:26:.text 1f8:L:D_802305C4 224:H:func_00052484 228:L:= 23c:26:func_00051eb0 254:H:D_8022CF58 258:L:= 25c:26:func_000566f4 270:H:D_802305C4 274:L:= 284:26:.text 28c:H:g_panel_list 290:L:= 2a0:26:.text 2b0:26:= 2b8:26:panel_find_by_id 2c8:H:D_802305C4 2cc:L:= 2d0:26:func_001BA4B0 2d8:26:func_001BA4FC 2e0:26:func_001BA548 2e8:26:func_001BA594 2f0:H:D_802305C5 2f4:26:.text 2f8:L:D_802305C5 2fc:26:panel_find_by_id 310:H:D_802305C4 314:L:= 31c:26:func_001BA4B0 324:26:func_001BA4FC 32c:26:func_001BA548 334:26:func_001BA594 33c:H:D_802305C5 340:L:= 34c:26:func_001BBFFC 360:26:func_001BBFB0 3c4:26:.text 3cc:26:func_001BBFFC 3e0:26:=",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r3412",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x001C9000",
+          "romEndExclusive": "0x001C9030",
+          "vramStart": "0x80230540",
+          "vramEndExclusive": "0x80230570",
+          "bytes": 48,
+          "entries": 11,
+          "trailingPaddingBytes": 4,
+          "expectedTrailingPaddingSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+          "expectedObjectSha256": "BB4C18E4DFFF0824B661CE90375C4C8D326683ED98DB428F15D21BC0CC11D988",
+          "expectedLinkedSha256": "668DDE3928DFADAED5EE845C70457865DE61F343D01E1614173EA5D1CBCEEA47",
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@34 4:32:=@5c 8:32:=@80 c:32:=@144 10:32:=@33c 14:32:=@1a4 18:32:=@1fc 1c:32:=@28c 20:32:=@2b8 24:32:=@2fc 28:32:=@33c"
+        }
+      ]
+    },
+    {
+      "symbol": "func_001C4A08",
+      "expectedRelocations": "0:H:D_802305C4 4:L:= 1c:H:.rodata 24:L:= 30:H:D_800E8100 34:L:= 44:H:D_802305C4 48:L:= 58:26:func_001BA4B0 60:26:func_001BA4FC 68:26:func_001BA548 70:26:func_001BA594 78:26:.text 80:26:func_001BA4B0 88:26:func_001BA4FC 90:26:func_001BA548 98:26:func_001BA594 a0:H:D_80196F58 a4:L:= b4:26:func_001BBFFC bc:H:D_802305C4 c0:L:= d0:26:.text d8:H:D_802305C4 dc:L:= e4:H:D_800E8100 e8:L:= fc:H:D_801F0DE0 100:L:= 128:H:= 12c:L:= 158:H:= 15c:L:= 184:H:D_802305A4 188:L:= 198:26:.text 1a0:H:D_80230594 1a4:L:= 1b4:H:D_801F0DE0 1b8:26:.text 1bc:L:D_801F0DE0 1c0:H:D_80230598 1c4:L:= 1c8:H:D_802305A4 1cc:L:= 1d4:H:D_802305A8 1dc:L:= 1e4:H:D_80230594 1e8:L:= 1f8:H:D_802305A4 1fc:L:= 204:H:D_80230594 208:L:= 214:H:D_80230598 218:L:= 224:H:D_802305A4 228:L:= 234:26:.text 240:H:D_802305A8 248:L:= 24c:H:D_802305A4 254:L:= 258:H:D_80230594 25c:L:= 260:H:D_801F0DE0 264:L:= 268:26:.text 270:H:D_80230594 274:L:= 278:H:D_80230598 27c:L:= 284:H:D_80230594 288:L:= 2a8:H:D_801F0DE0 2ac:L:= 2cc:H:g_map_unit_ptrs 2d4:L:= 314:26:.text 344:H:D_801F0DE8 348:L:= 360:H:= 364:L:= 37c:H:D_801F365D 380:L:= 390:H:= 394:L:= 3a4:H:= 3a8:L:= 3b8:H:= 3bc:L:= 3cc:H:D_80230594 3d0:L:= 3d8:H:D_801F0DE8 3dc:L:= 3e8:H:D_80230594 3ec:L:= 3f4:H:D_8023059C 3f8:L:= 404:H:= 408:L:= 40c:H:D_801F0DE8 410:L:= 414:H:D_80230594 418:L:= 428:H:= 42c:L:= 43c:H:= 440:L:= 450:H:= 454:L:= 464:H:= 468:L:= 478:H:= 47c:L:= 48c:H:D_801F0DE0 490:L:= 4a8:H:D_80214F64 4ac:L:= 4b4:H:D_8022CFE8 4bc:L:= 4f8:26:.text 504:26:= 50c:H:D_80230590 510:L:= 530:H:D_800E9C16 534:L:= 544:H:D_801F0DE0 548:L:= 550:26:.text 560:H:D_801F0DE0 564:L:= 590:H:D_800E9C16 594:L:= 5a4:H:D_801F0DE0 5a8:L:= 5c0:H:= 5c4:L:=",
+      "compilerTextFunctions": [
+        {
+          "symbol": "func_001C4A08",
+          "offset": "0x00000000",
+          "bytes": 248,
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        },
+        {
+          "symbol": "func_001C4B00",
+          "offset": "0x000000F8",
+          "bytes": 44,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4B2C",
+          "offset": "0x00000124",
+          "bytes": 44,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4B58",
+          "offset": "0x00000150",
+          "bytes": 52,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4B8C",
+          "offset": "0x00000184",
+          "bytes": 160,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4C2C",
+          "offset": "0x00000224",
+          "bytes": 124,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4CA8",
+          "offset": "0x000002A0",
+          "bytes": 36,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4CCC",
+          "offset": "0x000002C4",
+          "bytes": 124,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4D48",
+          "offset": "0x00000340",
+          "bytes": 32,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4D68",
+          "offset": "0x00000360",
+          "bytes": 28,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4D84",
+          "offset": "0x0000037C",
+          "bytes": 40,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4DAC",
+          "offset": "0x000003A4",
+          "bytes": 40,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4DD4",
+          "offset": "0x000003CC",
+          "bytes": 56,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4E0C",
+          "offset": "0x00000404",
+          "bytes": 56,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4E44",
+          "offset": "0x0000043C",
+          "bytes": 40,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4E6C",
+          "offset": "0x00000464",
+          "bytes": 40,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4E94",
+          "offset": "0x0000048C",
+          "bytes": 80,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4EE4",
+          "offset": "0x000004DC",
+          "bytes": 80,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4F34",
+          "offset": "0x0000052C",
+          "bytes": 100,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        },
+        {
+          "symbol": "func_001C4F98",
+          "offset": "0x00000590",
+          "bytes": 92,
+          "binding": "LOCAL",
+          "entryEvidence": "fixed-address-call"
+        }
+      ],
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r3412",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x001C9030",
+          "romEndExclusive": "0x001C904C",
+          "vramStart": "0x80230570",
+          "vramEndExclusive": "0x8023058C",
+          "bytes": 28,
+          "entries": 7,
+          "expectedObjectSha256": "002CE8E277AB33709AA17CD4BBC88A91963512ED8D4A996CBD59FC285FC75349",
+          "compilerOccurrences": [
+            {
+              "label": ".L18",
+              "offset": "0x00000000",
+              "bytes": 28,
+              "entries": 7,
+              "alignment": 8,
+              "alignmentDirectives": [
+                3,
+                2
+              ],
+              "expectedObjectSha256": "002CE8E277AB33709AA17CD4BBC88A91963512ED8D4A996CBD59FC285FC75349",
+              "expectedLinkedSha256": "80A34BC79EE7827F4D4F28E834C066C6B8DD1938754A43D13D2BE1049996FB7D"
+            }
+          ],
+          "sourceObjectPrefix": {
+            "sectionType": "SHT_PROGBITS",
+            "sectionFlags": [
+              "SHF_ALLOC"
+            ],
+            "alignment": 8,
+            "bytes": 32,
+            "expectedSha256": "E8AFBD8E7A8DE0A68FAAB63BFADEF3F692C84625C69578A2CE01A69214F95E9A",
+            "prefixOffset": "0x00000000",
+            "prefixBytes": 28,
+            "expectedPrefixSha256": "002CE8E277AB33709AA17CD4BBC88A91963512ED8D4A996CBD59FC285FC75349",
+            "trailingPaddingOffset": "0x0000001C",
+            "trailingPaddingBytes": 4,
+            "expectedTrailingPaddingSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+            "discardedTerminalAlignment": true
+          },
+          "expectedLinkedSha256": "80A34BC79EE7827F4D4F28E834C066C6B8DD1938754A43D13D2BE1049996FB7D",
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@44 4:32:=@44 8:32:=@44 c:32:=@30 10:32:=@44 14:32:=@44 18:32:=@80"
+        }
+      ]
+    }
   ]
 }

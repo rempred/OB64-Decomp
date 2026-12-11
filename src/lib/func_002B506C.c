@@ -16,7 +16,7 @@ extern void *cutscene_load_archive_entry(s32 id, s32 entry);
 extern u32 func_00201E38(s32 format, u32 width);
 extern void *resource_alloc(u32 bytes);
 extern void *resource_free(void *pointer);
-extern void memcpy_aligned(void *dst, void *src, s32 bytes);
+#include "game/boot_memory_copy.h"
 extern void memset_00023780(void *dst, s32 bytes);
 extern void func_002836B0(s8 value);
 extern void func_00202E44(u8 *output, u16 *palette, u32 format, u32 size,

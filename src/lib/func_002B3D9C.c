@@ -2,7 +2,7 @@
 
 typedef float f32;
 extern u8 *g_cutscene_dispatch_state;
-void memcpy_aligned(void *dst, void *src, s32 n);
+#include "game/boot_memory_copy.h"
 void D_8022B414(s32 i);
 typedef struct {
     u8 pad[0x40];

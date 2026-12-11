@@ -2,7 +2,7 @@
 
 extern void *cutscene_load_archive_entry(s32 id, s32 mode);
 extern void bzero(void *dst, s32 bytes);
-extern void memcpy_aligned(void *dst, void *src, s32 bytes);
+#include "game/boot_memory_copy.h"
 extern void *resource_free(void *ptr);
 
 void func_00294850(u8 *dst, u16 paragraph, u8 mode) {

@@ -4,7 +4,7 @@ extern void *cutscene_load_archive_entry(s32 id, s32 entry);
 extern void *resource_alloc(u32 size);
 extern void *resource_free(void *pointer);
 extern void bzero(void *dst, s32 size);
-extern void memcpy_aligned(void *dst, void *src, s32 size);
+#include "game/boot_memory_copy.h"
 
 void *func_00294C54(s32 entry, s32 paragraph, u16 *count, PanelSlot *slot) {
     s16 line_count;

@@ -39,7 +39,7 @@ extern ActorAngleOffsets D_80243C40;
 extern const double D_80243C58;
 float func_0029EAB0(float);
 void euler_to_matrix_full(void *, float, float, float);
-void memcpy_aligned(void *, const void *, s32);
+#include "game/boot_memory_copy.h"
 
 static inline float actor_angle_offset(ProjectedActor *actor)
 {

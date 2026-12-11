@@ -21,7 +21,7 @@ extern void func_001FC3BC(u8 *), func_001FEA1C(ImgRef1F8 *), func_001FED0C(ImgRe
 extern void func_001F8BDC(u8);
 extern void func_0029A930(s16, u8), func_0029B660(void), func_002A2AD0(void);
 extern void guScale(void *, float, float, float);
-extern void memcpy_aligned(void *, const void *, int);
+#include "game/boot_memory_copy.h"
 extern void guTranslate(void *, float, float, float);
 extern void func_00028740(void *, void *, void *);
 

@@ -13,10 +13,9 @@ typedef struct {
 } Res28;
 extern Res28 *g_cutscene_panel_params;
 void bzero(void *p, s32 n);
-void memcpy_aligned(void *dst, void *src, s32 n);
-void memcpy_aligned(void *dst, void *src, s32 n);
+#include "game/boot_memory_copy.h"
 void bzero(void *p, s32 n);
-u8 func_00295E20(s32 a, u8 *p, s32 b);
+u8 func_00295E20(u8 mode, u8 *data, signed short id);
 struct Panel;
 struct PanelContent;
 

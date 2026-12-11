@@ -28,7 +28,7 @@ u32 func_0000A510(u8 *dst, const u8 *src);
 s32 D_801C2304(void);
 void *D_801C15E0(u8 *img, u32 pal, u8 *palData, u8 *out, s32 flag);
 u32 D_801BE9A8(s32 siz, u32 w);
-void memcpy_aligned(u8 *dst, u8 *src, u32 n);
+#include "game/boot_memory_copy.h"
 void *func_002A2718(s32 id, u32 *idx, u8 *outPal, s32 side, u8 kind) {
     u32 n = *idx;
     u32 i;

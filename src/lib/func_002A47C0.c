@@ -5,7 +5,7 @@
 extern void *resource_alloc(u32 bytes);
 extern void *resource_free(void *allocation);
 extern void bzero(void *destination, s32 bytes);
-extern void memcpy_aligned(void *destination, const void *source, s32 bytes);
+#include "game/boot_memory_copy.h"
 extern void *cutscene_load_archive_entry(s32 key, s32 mode);
 
 static inline void copy_panel_section(u8 *destination, u8 *archive, s32 start, s32 end)

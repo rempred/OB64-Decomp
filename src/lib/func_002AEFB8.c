@@ -18,7 +18,7 @@ extern void func_002AEB48(void);
 extern s16 func_0029D634(void);
 extern void func_001F8BDC(u8 value);
 extern void func_0029B660(void), func_002A2AD0(void);
-extern void memcpy_aligned(void *dst, void *src, s32 bytes);
+#include "game/boot_memory_copy.h"
 static inline void begin_buffers(void)
 {
     D_801969B0 = g_active_frame_buffers->matrices + gCardMatrixCount;

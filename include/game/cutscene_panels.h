@@ -154,4 +154,8 @@ void cutscene_panel_scene_init(void);
 void cutscene_panel_scene_draw(void);
 void cutscene_panel_scene_cleanup(void);
 
+void func_00291194(u8 mode, Panel *panel);
+s16 func_002956F8(PanelContent *content, s32 line, PanelSlot *slot);
+u8 func_00295E20(u8 mode, u8 *data, s16 id);
+
 #endif

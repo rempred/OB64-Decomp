@@ -23,7 +23,7 @@ typedef struct {
 extern Res28 *g_cutscene_panel_params;
 extern s32 D_8023DE40;
 extern s32 D_8023DE44;
-void func_0028CA1C(u8 a);
+void func_0028CA1C(signed short scene_id);
 void func_0028BCB8(u8 a, u8 b);
 void func_0028CFD8(u8 a, u8 b);
 extern void func_0028DC98(signed short, signed short);

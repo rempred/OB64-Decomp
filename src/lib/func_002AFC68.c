@@ -10,7 +10,7 @@ typedef struct DrawObject { void (*draw)(struct DrawObject *object); } DrawObjec
 extern DispatchView D_8022A778;
 extern float D_801D06FC;
 extern u8 D_8022AA90[], D_8022AAE0[];
-extern void memcpy_aligned(void *dst, void *src, s32 bytes);
+#include "game/boot_memory_copy.h"
 extern void guTranslate(void *matrix, float x, float y, float z);
 extern void guScale(void *matrix, float x, float y, float z);
 extern void func_0029B87C(u8 *actor);

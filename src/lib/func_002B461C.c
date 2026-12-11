@@ -2,7 +2,7 @@
 
 extern u8 *g_cutscene_dispatch_state;
 extern u8 D_8022A997;
-void memcpy_aligned(void *dst, void *src, s32 n);
+#include "game/boot_memory_copy.h"
 void func_002B461C(void) {
     u8 tmp[0x58];
     void *save;

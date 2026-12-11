@@ -9,7 +9,7 @@ void * func_00001330(unsigned int);
 extern u8 *g_cutscene_dispatch_state;
 extern void *D_800E8210;
 void guTranslate(void *, f32, f32, f32);
-void memcpy_aligned(void *dst, void *src, s32 n);
+#include "game/boot_memory_copy.h"
 void func_002B3D30(void) {
     u8 *b = func_00001330(0x25808);
     (*(u8 * *)((u8 *)(g_cutscene_dispatch_state) + (0x54))) = b;

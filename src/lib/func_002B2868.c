@@ -14,7 +14,7 @@ extern DispatchImages *g_cutscene_dispatch_state;
 extern DispatchMatrix *D_801969B0;
 extern void *D_80197178;
 extern u8 D_8022A9F0[];
-extern void memcpy_aligned(void *dst, void *src, s32 bytes);
+#include "game/boot_memory_copy.h"
 extern void func_001FA714(u8 *image, s16 x, s16 y, s16 size, void *commands, void *matrices, void *vertices);
 extern void func_0029A930(s16 layer, u8 front);
 extern void func_002B555C(void);
