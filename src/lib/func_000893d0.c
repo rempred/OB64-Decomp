@@ -7,7 +7,7 @@ void func_000881dc(s32 d);
 
 void func_000881dc(s32 k);
 
-void func_000893d0(s32 x, s32 y, u8 item) {
+void func_000893d0(s32 x, s32 y, s32 item, s32 alpha) {
     s32 v[4];
     v[0] = v[1] = func_000be27c(0, item);
     v[2] = v[3] = func_000be494(0, item);
