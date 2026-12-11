@@ -32,16 +32,18 @@ u16 func_000bd0d8(u16 m);
 void func_0008d66c(u8 k, s32 x, s32 y);
 void func_0008d8ec(s32 x, s32 y, u16 k, s32 sel);
 
-void func_000a118c(s32 unused, WinG87 *w, u8 k) {
-    s16 alpha = w->alpha[k];
+void func_000a118c(s32 unused, s32 window_address, u8 k)
+{
+
+    s16 alpha = ((WinG87 *)window_address)->alpha[k];
     s32 x;
     s32 y;
     s32 sq;
     if (alpha == 0) {
         return;
     }
-    x = w->x;
-    y = w->y;
+    x = ((WinG87 *)window_address)->x;
+    y = ((WinG87 *)window_address)->y;
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFA000000); _g->second = (alpha | 0xFFFFFF00); };
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3000C00); _g->second = (0); };
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001201); _g->second = (0); };
@@ -64,7 +66,7 @@ void func_000a118c(s32 unused, WinG87 *w, u8 k) {
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF5400800); _g->second = (0); };
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF2000000); _g->second = (0xFC0FC); };
     if (sq == 0xFF) {
-        func_0008acf0(x, y + 4, w->alpha[k], 0);
+        func_0008acf0(x, y + 4, ((WinG87 *)window_address)->alpha[k], 0);
         func_0008d8ec(x + 0x6E, y + 4, ARMY_ORG_WORKSPACE->legions[((Main87 *)g_army_org_workspace)->row18E].field_07, ((Main87 *)g_army_org_workspace)->col198);
         return;
     }

@@ -446,6 +446,18 @@
       "vramEndExclusive": "0x801AAD0C",
       "expectedTextSha256": "B0E48E8A35B0CF34F5C9324B97127697B0E759B650868C419F2F8490FFB6AA4E",
       "reviewedPhysicalEntryOffset": true
+    },
+    {
+      "symbol": "func_000C0EDC",
+      "ownerRows": [
+        1805,
+        1806
+      ],
+      "romStart": "0x000C0EDC",
+      "romEndExclusive": "0x000C132C",
+      "vramStart": "0x801D447C",
+      "vramEndExclusive": "0x801D48CC",
+      "expectedTextSha256": "D87F747B2E82043EC7A20451976F8DCCBACEFCF97B48C2EE76A1BBA351CEFAD6"
     }
   ]
 }

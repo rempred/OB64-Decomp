@@ -1,9 +1,6 @@
 #include "game/combat_draw_commands.h"
-typedef unsigned char u8;
-typedef signed int s32;
-typedef unsigned int u32;
-extern u8 *D_801B81B0;
-void func_001D6148(u8 *o, s32 a, s32 b, s32 c);
+#include "game/descriptor_15_panel.h"
+s32 func_001D6148(Descriptor15Panel *data, s32 mode, s32 x, s32 y);
 static inline u8 *Panel1D4(u32 i) {
     u8 *r = ((void *)0);
     if (i < 13) {
@@ -33,7 +30,7 @@ void func_001D7324(void) {
     for (i = 0; i < 6; i++) {
         u8 *o = Panel1D4(i);
         if (o != ((void *)0)) {
-            func_001D6148(o, 1, 0, 0);
+            func_001D6148((Descriptor15Panel *)o, 1, 0, 0);
         }
     }
 }

@@ -19075,6 +19075,90 @@
     {
       "symbol": "func_000cd3e8",
       "source": "src/lib/func_000cd3e8.c"
+    },
+    {
+      "symbol": "text_draw_string",
+      "source": "src/boot/text_draw_string.c"
+    },
+    {
+      "symbol": "func_0028E13C",
+      "source": "src/lib/func_0028E13C.c"
+    },
+    {
+      "symbol": "func_001DAECC",
+      "source": "src/overlays/descriptor_15/func_001DAECC.c"
+    },
+    {
+      "symbol": "func_001D2AB4",
+      "source": "src/overlays/descriptor_15/func_001D2AB4.c"
+    },
+    {
+      "symbol": "func_001D6148",
+      "source": "src/overlays/descriptor_15/func_001D6148.c"
+    },
+    {
+      "symbol": "early_boot_resource_loader",
+      "source": "src/boot/early_boot_resource_loader.c"
+    },
+    {
+      "symbol": "boot_state_slot_queue_record_step",
+      "source": "src/boot/boot_state_slot_queue_record_step.c"
+    },
+    {
+      "symbol": "func_0001299c",
+      "source": "src/lib/func_0001299c.c"
+    },
+    {
+      "symbol": "func_000166c0",
+      "source": "src/lib/func_000166c0.c"
+    },
+    {
+      "symbol": "func_0014EBE0",
+      "source": "src/overlays/descriptor_09/func_0014EBE0.c"
+    },
+    {
+      "symbol": "func_00099f84",
+      "source": "src/lib/func_00099f84.c"
+    },
+    {
+      "symbol": "func_000b94b0",
+      "source": "src/lib/func_000b94b0.c"
+    },
+    {
+      "symbol": "func_000c132c",
+      "source": "src/lib/func_000c132c.c"
+    },
+    {
+      "symbol": "func_000C0EDC",
+      "source": "src/lib/func_000C0EDC.c"
+    },
+    {
+      "symbol": "func_000983ac",
+      "source": "src/lib/func_000983ac.c"
+    },
+    {
+      "symbol": "func_000bbdac",
+      "source": "src/lib/func_000bbdac.c"
+    },
+    {
+      "symbol": "func_000c4eb4",
+      "source": "src/lib/func_000c4eb4.c"
+    },
+    {
+      "symbol": "func_000a7d7c",
+      "source": "src/lib/func_000a7d7c.c"
+    },
+    {
+      "symbol": "func_000aa2ec",
+      "source": "src/lib/func_000aa2ec.c"
+    },
+    {
+      "symbol": "func_000ada74",
+      "source": "src/lib/func_000ada74.c"
+    },
+    {
+      "symbol": "func_000d98fc",
+      "source": "src/lib/func_000d98fc.c"
     }
   ]
 }

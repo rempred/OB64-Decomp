@@ -17,7 +17,7 @@ void *resource_load_decompressed(u32 key);
 void func_000cc460(void);
 void func_000BA2C0(s32 type, s32 mode);
 u16 func_000bc0bc(void);
-u8 func_000bbdac(u8 category);
+u16 func_000bbdac(u16 category);
 void func_0009bc80(s32 first, s32 window, u8 page);
 void func_0009b0f0(s32 first, s32 window, u8 page);
 void func_000b8a94(void);

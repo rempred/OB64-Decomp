@@ -16,16 +16,17 @@ typedef struct {
     u8 *image;
 } WindowImages;
 
-void func_000A0DAC(s32 unused, ArmyOrgWindow *window, u8 layer)
+void func_000A0DAC(s32 unused, s32 window_address, u8 layer)
 {
-    s16 alpha = *(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + layer * sizeof(s16));
+
+    s16 alpha = *(s16 *)((u8 *)((ArmyOrgWindow *)window_address) + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + layer * sizeof(s16));
     s32 x;
     s32 y;
     s32 squad;
     s32 page;
 
-    x = window->current[0];
-    y = window->current[1];
+    x = ((ArmyOrgWindow *)window_address)->current[0];
+    y = ((ArmyOrgWindow *)window_address)->current[1];
     if (alpha == 0) {
         return;
     }
@@ -69,7 +70,7 @@ void func_000A0DAC(s32 unused, ArmyOrgWindow *window, u8 layer)
     COMBAT_DRAW_PAIR(0xF5400800, 0);
     COMBAT_DRAW_PAIR(0xF2000000, 0xFC0FC);
     if (squad >= 0x80) {
-        func_0008acf0(x, y + 4, *(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + layer * sizeof(s16)), 0);
+        func_0008acf0(x, y + 4, *(s16 *)((u8 *)((ArmyOrgWindow *)window_address) + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + layer * sizeof(s16)), 0);
         func_0008d8ec(x + 0x6E, y + 4, ARMY_ORG_WORKSPACE->legions[MENU_HALF(0x18E)].field_07, MENU_HALF(0x19E));
         return;
     }
