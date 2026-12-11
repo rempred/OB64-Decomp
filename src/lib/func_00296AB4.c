@@ -3,7 +3,7 @@
 extern void *resource_alloc(u32 size);
 extern void bzero(void *dst, s32 size);
 extern void memcpy_aligned(void *dst, void *src, s32 size);
-extern void func_002950A0(PanelContent *content, u8 index, PanelSlot *slot);
+extern s16 func_002950A0(PanelContent *content, s32 section, PanelSlot *slot);
 extern void func_002956F8(PanelContent *content, u8 index, PanelSlot *slot);
 
 PanelContent *func_00296AB4(Panel *panel, s32 key, PanelSlot *slot) {

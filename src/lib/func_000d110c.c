@@ -16,7 +16,7 @@ void func_000b9234(s32 id);
 void func_000BA2C0(s32 type, s32 mode);
 void func_000bc7e4(s32 flags, s32 mode);
 s32 func_000c01dc(u8 member, u16 checks, u8 mode);
-void func_000c0a30(u8 member, s32 checks, s32 mode);
+u16 func_000c0a30(u8 list, u16 checks, u8 mode);
 void func_000c4a40(void *buffer, s32 flag);
 void army_org_load_class_sprite(s32 class_id, s32 gray);
 

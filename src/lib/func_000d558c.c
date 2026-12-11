@@ -16,7 +16,7 @@ s32 func_000b94b0(u16 kind, u8 mode, ArmyOrgWindowCallback draw, s16 x, s16 y, s
 void func_0009a8bc(s32 first, s32 window, u8 alternate);
 void func_000a0560(s32 first, s32 window, u8 alternate);
 void func_000b9234(s32 id);
-s32 func_000bfeec(u8 squad, u8 checks, u8 mode);
+s32 func_000bfeec(u8 squad, u16 checks, u8 mode);
 void func_000b1f24(u8 first, u8 second);
 void func_000bc828(s32 clear, s32 set);
 void func_000b876c(s16 x, s16 y, s8 enabled);

@@ -4,7 +4,7 @@ typedef struct PanelRect {
     s16 left, top, right, bottom;
 } PanelRect;
 
-extern void func_0028F918(s32);
+extern void func_0028F918(u8 mode);
 
 s32 cutscene_panel_commit_selection(Panel *panel)
 {

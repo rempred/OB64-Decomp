@@ -17,7 +17,7 @@ void func_000b8a94(void);
 s32 func_000b94b0(u16 kind, u8 mode, ArmyOrgWindowCallback draw, s16 x, s16 y, s16 w, s16 h);
 void func_0009a8bc(s32 first, s32 window, u8 alternate);
 void func_000b9234(s32 id);
-s32 func_000bfeec(u8 squad, u8 checks, u8 mode);
+s32 func_000bfeec(u8 squad, u16 checks, u8 mode);
 void func_000b1f24(u8 first, u8 second);
 void func_000b876c(s16 x, s16 y, s8 enabled);
 void func_000c8afc(s32 squad);
@@ -26,7 +26,7 @@ void func_000c8438(u8 squad);
 void func_000c4a40(void *buffer, s32 mode);
 void func_000b4bb8(void);
 
-void func_000c0a30(u8 mode, s32 position, s32 duration);
+u16 func_000c0a30(u8 list, u16 checks, u8 mode);
 s32 army_org_find_squad_legion(s32 squad);
 u16 func_000bacec(void);
 struct ListMenu;

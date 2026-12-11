@@ -463,7 +463,10 @@
     {"name":"D_800AE4B0","address":"0x800AE4B0"},
     {"name":"D_800AE4B8","address":"0x800AE4B8"},
     {"name":"D_800AE4C0","address":"0x800AE4C0"},
+    {"name":"D_800AE4C8","address":"0x800AE4C8"},
+    {"name":"D_800AE4D0","address":"0x800AE4D0"},
     {"name":"D_800AE4D8","address":"0x800AE4D8"},
+    {"name":"D_800AE5A0","address":"0x800AE5A0"},
     {"name":"D_800AE600","address":"0x800AE600"},
     {"name":"D_800AE608","address":"0x800AE608"},
     {"name":"D_800AE6B0","address":"0x800AE6B0"},
@@ -768,6 +771,7 @@
     {"name":"D_800E9C0C","address":"0x800E9C0C"},
     {"name":"D_800E9C0E","address":"0x800E9C0E"},
     {"name":"D_800E9C10","address":"0x800E9C10"},
+    {"name":"D_800E9C11","address":"0x800E9C11"},
     {"name":"D_800E9C12","address":"0x800E9C12"},
     {"name":"D_800E9C13","address":"0x800E9C13"},
     {"name":"D_800E9C14","address":"0x800E9C14"},
@@ -1800,6 +1804,8 @@
     {"name":"D_801B8098","address":"0x801B8098"},
     {"name":"D_801B80B0","address":"0x801B80B0"},
     {"name":"D_801B80C0","address":"0x801B80C0"},
+    {"name":"D_801B80C4","address":"0x801B80C4"},
+    {"name":"D_801B80D0","address":"0x801B80D0"},
     {"name":"D_801B80D8","address":"0x801B80D8"},
     {"name":"D_801B81B0","address":"0x801B81B0"},
     {"name":"D_801B81B4","address":"0x801B81B4"},
@@ -1810,12 +1816,16 @@
     {"name":"D_801B81C8","address":"0x801B81C8"},
     {"name":"D_801B81D8","address":"0x801B81D8"},
     {"name":"D_801B81E8","address":"0x801B81E8"},
+    {"name":"D_801B8218","address":"0x801B8218"},
+    {"name":"D_801B8268","address":"0x801B8268"},
     {"name":"D_801B82B0","address":"0x801B82B0"},
     {"name":"D_801B8368","address":"0x801B8368"},
     {"name":"D_801B8370","address":"0x801B8370"},
     {"name":"D_801B8378","address":"0x801B8378"},
     {"name":"D_801B8380","address":"0x801B8380"},
     {"name":"D_801B8388","address":"0x801B8388"},
+    {"name":"D_801B8430","address":"0x801B8430"},
+    {"name":"D_801B8458","address":"0x801B8458"},
     {"name":"D_801B8488","address":"0x801B8488"},
     {"name":"D_801B848C","address":"0x801B848C"},
     {"name":"D_801B8490","address":"0x801B8490"},
@@ -1905,7 +1915,12 @@
     {"name":"D_801BA4D0","address":"0x801BA4D0"},
     {"name":"D_801BA4D8","address":"0x801BA4D8"},
     {"name":"D_801BA4E0","address":"0x801BA4E0"},
+    {"name":"D_801BA530","address":"0x801BA530"},
+    {"name":"D_801BA534","address":"0x801BA534"},
+    {"name":"D_801BA538","address":"0x801BA538"},
     {"name":"D_801BA53C","address":"0x801BA53C"},
+    {"name":"D_801BA540","address":"0x801BA540"},
+    {"name":"D_801BA544","address":"0x801BA544"},
     {"name":"D_801BA545","address":"0x801BA545"},
     {"name":"D_801BA550","address":"0x801BA550"},
     {"name":"D_801BA554","address":"0x801BA554"},
@@ -2629,6 +2644,8 @@
     {"name":"D_801EEE38","address":"0x801EEE38"},
     {"name":"D_801EEE40","address":"0x801EEE40"},
     {"name":"D_801EEE44","address":"0x801EEE44"},
+    {"name":"D_801EEE48","address":"0x801EEE48"},
+    {"name":"D_801EEE58","address":"0x801EEE58"},
     {"name":"D_801EEF70","address":"0x801EEF70"},
     {"name":"D_801EEFB0","address":"0x801EEFB0"},
     {"name":"D_801EF018","address":"0x801EF018"},
@@ -2648,6 +2665,7 @@
     {"name":"D_801EF7C0","address":"0x801EF7C0"},
     {"name":"D_801EF870","address":"0x801EF870"},
     {"name":"D_801EF8A8","address":"0x801EF8A8"},
+    {"name":"D_801EF8E8","address":"0x801EF8E8"},
     {"name":"D_801EF900","address":"0x801EF900"},
     {"name":"D_801EF928","address":"0x801EF928"},
     {"name":"D_801EFA24","address":"0x801EFA24"},
@@ -3986,6 +4004,8 @@
     {"name":"D_8021E3E0","address":"0x8021E3E0"},
     {"name":"D_8021EB50","address":"0x8021EB50"},
     {"name":"D_8021ED50","address":"0x8021ED50"},
+    {"name":"D_8021EEB8","address":"0x8021EEB8"},
+    {"name":"D_8021EED8","address":"0x8021EED8"},
     {"name":"D_8021EEF4","address":"0x8021EEF4"},
     {"name":"D_8021EEF8","address":"0x8021EEF8"},
     {"name":"D_8021EEF9","address":"0x8021EEF9"},
@@ -4058,6 +4078,7 @@
     {"name":"D_80220D68","address":"0x80220D68"},
     {"name":"D_80220D6C","address":"0x80220D6C"},
     {"name":"D_80220D70","address":"0x80220D70"},
+    {"name":"D_80220D74","address":"0x80220D74"},
     {"name":"D_80220D80","address":"0x80220D80"},
     {"name":"D_80220D84","address":"0x80220D84"},
     {"name":"D_80220D88","address":"0x80220D88"},
@@ -4070,6 +4091,8 @@
     {"name":"D_80220DAC","address":"0x80220DAC"},
     {"name":"D_80220DB0","address":"0x80220DB0"},
     {"name":"D_80220DB8","address":"0x80220DB8"},
+    {"name":"D_80220DC0","address":"0x80220DC0"},
+    {"name":"D_80220DC8","address":"0x80220DC8"},
     {"name":"D_80220E08","address":"0x80220E08"},
     {"name":"D_80220E10","address":"0x80220E10"},
     {"name":"D_80220E14","address":"0x80220E14"},
@@ -4415,6 +4438,8 @@
     {"name":"D_80239378","address":"0x80239378"},
     {"name":"D_802393C8","address":"0x802393C8"},
     {"name":"D_802394A0","address":"0x802394A0"},
+    {"name":"D_802394F0","address":"0x802394F0"},
+    {"name":"D_802394FC","address":"0x802394FC"},
     {"name":"D_80239510","address":"0x80239510"},
     {"name":"D_80239568","address":"0x80239568"},
     {"name":"D_802395B0","address":"0x802395B0"},
@@ -4459,10 +4484,15 @@
     {"name":"D_8023E0B0","address":"0x8023E0B0"},
     {"name":"D_8023E0D8","address":"0x8023E0D8"},
     {"name":"D_8023E0DC","address":"0x8023E0DC"},
+    {"name":"D_8023E0F0","address":"0x8023E0F0"},
     {"name":"D_8023E178","address":"0x8023E178"},
     {"name":"D_8023E2E8","address":"0x8023E2E8"},
+    {"name":"D_8023E304","address":"0x8023E304"},
+    {"name":"D_8023E320","address":"0x8023E320"},
     {"name":"D_8023E338","address":"0x8023E338"},
     {"name":"D_8023E378","address":"0x8023E378"},
+    {"name":"D_8023E38C","address":"0x8023E38C"},
+    {"name":"D_8023E394","address":"0x8023E394"},
     {"name":"D_8023E580","address":"0x8023E580"},
     {"name":"D_8023E584","address":"0x8023E584"},
     {"name":"D_8023E588","address":"0x8023E588"},
@@ -4647,7 +4677,6 @@
     {"name":"func_00092F50","address":"0x80092F50"},
     {"name":"func_00093540","address":"0x80093540"},
     {"name":"func_000B0BFC","address":"0x801C419C"},
-    {"name":"func_000B8DE0","address":"0x801CC380"},
     {"name":"func_000BA2C0","address":"0x801CD860"},
     {"name":"func_000bedb8","address":"0x801D2358"},
     {"name":"func_000EA604","address":"0x800EA604"},
@@ -21820,24 +21849,25 @@
           "entries": 10,
           "expectedObjectSha256": "201889354D40EDB9078B19A89EEFCDD33726BC05EB5A3468EE92BA2D77C92D93",
           "expectedLinkedSha256": "175DC0D84956A46D0F45BB778768CD3965A5F25AC557548BF98750EFC046371E",
-          "preservedPrefix": {
-            "inputSection": ".ob64.r2908.prefix",
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@140 4:32:=@160 8:32:=@170 c:32:=@130 10:32:=@138 14:32:=@168 18:32:=@170 1c:32:=@150 20:32:=@148 24:32:=@158",
+          "preservedInteriorBefore": {
+            "inputSection": ".ob64.r2908.interior_00171E28",
             "sectionType": "SHT_PROGBITS",
             "sectionFlags": [
               "SHF_ALLOC"
             ],
             "alignment": 1,
-            "romStart": "0x00171E10",
+            "romStart": "0x00171E28",
             "romEndExclusive": "0x00171E30",
-            "vramStart": "0x80220DD0",
+            "vramStart": "0x80220DE8",
             "vramEndExclusive": "0x80220DF0",
-            "bytes": 32,
-            "expectedSha256": "8B0BD5997987D321B2257A23553AAC06E8210076B12FF183AA700E45ED502462",
+            "bytes": 8,
+            "expectedSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
             "ownerOriginalAssembly": "asm/original/rev0/lib/table_00171E10.s",
-            "ownerOriginalAssemblySha256": "7F026575FD2798240F89A5BCD4CF685E0269C5C5BBEC1C7A224F6BE913068A0D"
-          },
-          "preservedTail": null,
-          "expectedRelocations": "0:32:.text@140 4:32:=@160 8:32:=@170 c:32:=@130 10:32:=@138 14:32:=@168 18:32:=@170 1c:32:=@150 20:32:=@148 24:32:=@158"
+            "ownerOriginalAssemblySha256": "7F026575FD2798240F89A5BCD4CF685E0269C5C5BBEC1C7A224F6BE913068A0D",
+            "expectedRelocations": []
+          }
         }
       ]
     },
@@ -22434,23 +22464,6 @@
           ],
           "expectedObjectSha256": "D45CAD127B801BB7D7D5ECEF0229F90DFCB7844E2F02BF0D5C1791C689C50645",
           "expectedLinkedSha256": "6064ECA575744C759FA54657705DE49269EA1F58D31CF467DF99968891BCD742",
-          "preservedInteriorBefore": {
-            "inputSection": ".ob64.r5284.interior_0029A0E0",
-            "sectionType": "SHT_PROGBITS",
-            "sectionFlags": [
-              "SHF_ALLOC"
-            ],
-            "alignment": 1,
-            "romStart": "0x0029A0E0",
-            "romEndExclusive": "0x0029A160",
-            "vramStart": "0x8023E1A0",
-            "vramEndExclusive": "0x8023E220",
-            "bytes": 128,
-            "expectedSha256": "81F180F99FAABAA07AB446024CEA3DB565D50B1B93DF9F7E14FCAACA4CF1E4A2",
-            "ownerOriginalAssembly": "asm/original/rev0/lib/table_0029a0c0.s",
-            "ownerOriginalAssemblySha256": "D2E30303D709473E5EEF8A782170A92351BA5D77E3D80A92135B94BEA41F0974",
-            "expectedRelocations": []
-          },
           "preservedTail": null,
           "expectedRelocations": "0:32:.text@48 4:32:=@3c 8:32:=@2c c:32:=@54 10:32:=@54 14:32:=@34 18:32:=@3c 1c:32:=@48 20:32:=@80 24:32:=@8c 28:32:=@98 2c:32:=@b0 30:32:=@c0 34:32:=@d0 38:32:=@e4 3c:32:=@fc"
         }
@@ -23277,18 +23290,18 @@
           "preservedTail": null,
           "expectedRelocations": "0:32:.text@148 4:32:=@168 8:32:=@1c0 c:32:=@1e0 10:32:=@20c 14:32:=@22c 18:32:=@3f0 1c:32:=@410 20:32:=@410 24:32:=@418 28:32:=@444 2c:32:=@464",
           "preservedInteriorBefore": {
-            "inputSection": ".ob64.r1931.interior_000DC6C0",
+            "inputSection": ".ob64.r1931.interior_000DC748",
             "sectionType": "SHT_PROGBITS",
             "sectionFlags": [
               "SHF_ALLOC"
             ],
             "alignment": 1,
-            "romStart": "0x000DC6C0",
+            "romStart": "0x000DC748",
             "romEndExclusive": "0x000DC770",
-            "vramStart": "0x801EFC60",
+            "vramStart": "0x801EFCE8",
             "vramEndExclusive": "0x801EFD10",
-            "bytes": 176,
-            "expectedSha256": "F471F83819878B29C325D4EBCE3D45DBD648E12648E3030495C0EBA288F9B67E",
+            "bytes": 40,
+            "expectedSha256": "608560CC7B907C0F583CC90C3B0B227CF2C43520F313F8BE48FE0CEFC305C991",
             "ownerOriginalAssembly": "asm/original/rev0/lib/table_000dc630.s",
             "ownerOriginalAssemblySha256": "FEFC29F8E5507F98683886A9BDF35A641562DE5078DD04565569E30A973FE41C",
             "expectedRelocations": []
@@ -23814,6 +23827,227 @@
         }
       ]
     },
-    {"symbol":"func_00011170","expectedRelocations":"14:26:func_0002cb50 1c:H:D_800AE400 20:L:="}
+    {"symbol":"func_00011170","expectedRelocations":"14:26:func_0002cb50 1c:H:D_800AE400 20:L:="},
+    {"symbol":"func_001D17E0","expectedRelocations":"14:26:func_001CF960 1c:26:resource_alloc 28:H:D_801B80C0 2c:L:= 30:26:bzero 44:H:D_801B80C0 48:L:= 58:26:func_001CEAD0 60:26:.text 70:26:func_001CED40 98:H:D_801B80C0 9c:L:= b0:26:func_001CEAD0 b8:26:.text c8:26:func_001CED40 f0:H:D_801B80C0 f4:L:= 108:26:func_001CEAD0 110:26:.text 120:26:func_001CED40 144:H:D_801B80C0 148:L:= 14c:26:func_001CED40 15c:H:D_801B80C0 160:L:= 164:26:func_001CEAD0 174:H:D_801B80C0 178:L:= 17c:26:func_001CEAD0 18c:H:D_801B80C0 190:L:= 194:26:func_001CEAD0 1a4:H:D_801B80C0 1a8:L:= 1ac:26:func_001CEAD0 1bc:H:D_801B80C0 1c0:L:= 1c4:26:func_001CEAD0 1d4:H:D_801B80C0 1d8:L:= 1dc:26:func_001CEAD0 1ec:H:D_801B80C0 1f0:L:= 1f4:26:func_001CEAD0 1fc:H:D_801B80C0 200:L:= 208:H:D_801B80D0 20c:L:= 238:H:D_801B80C0 23c:L:= 274:26:.text 2a4:H:D_801B80C0 2a8:L:= 2c0:H:= 2c4:L:= 2e8:H:= 2ec:L:= 2f4:H:D_801B80C4 2f8:L:= 300:26:boot_resource_probe_dispatch_result_build 310:26:resource_free 368:H:D_801BA530 36c:L:= 38c:H:D_801BA538 390:L:= 394:H:D_801BA534 398:L:= 39c:H:D_801BA53C 3a0:L:= 3a4:H:D_801BA540 3a8:L:= 3ac:H:D_801BA544 3b0:L:= 3b4:H:D_801BA545 3b8:L:= 3bc:H:D_801BA6EC 3c0:L:= 3c4:H:D_801BA6E1 3c8:L:= 3cc:H:D_801BA6F0 3d0:L:= 3d4:26:func_00003564"},
+    {"symbol":"func_001D359C","expectedRelocations":"0:H:D_801B80C0 4:L:= 14:H:g_display_list_cursor 18:L:= 54:H:= 58:L:= 68:H:= 6c:L:= 88:26:func_001CE114 a0:H:g_display_list_cursor a4:L:= b8:H:= bc:L:= cc:H:= d0:L:= e0:H:= e4:L:= f4:H:= f8:L:= 108:H:= 10c:L:= 158:H:D_800E9C11 15c:L:= 180:26:.text 194:H:g_display_list_cursor 198:L:= 200:H:= 204:L:= 210:26:func_001CEE8C"},
+    {
+      "symbol": "func_001D4700",
+      "expectedRelocations": "0:H:D_801B81B0 4:L:= 68:26:.text 94:26:func_0000ABE0 9c:26:resource_alloc ac:26:boot_lzss_decompress b4:26:.text bc:26:resource_alloc d0:26:memcpy 118:26:.text 12c:26:= 144:H:g_display_list_cursor 148:L:= 15c:H:= 160:L:= 180:26:.text 19c:H:g_display_list_cursor 1a0:L:= 1b0:H:= 1b4:L:= 1c0:H:D_801B8218 1c4:L:= 1c8:26:.text 1e0:H:g_display_list_cursor 1e4:L:= 1f8:H:= 1fc:L:= 220:26:.text 24c:H:g_display_list_cursor 250:L:= 264:H:= 268:L:= 278:H:= 27c:L:= 288:H:D_801B8268 28c:L:= 294:26:.text 2ac:H:g_display_list_cursor 2b0:L:= 2c4:H:= 2c8:L:= 2ec:26:.text 314:H:g_display_list_cursor 318:L:= 32c:H:= 330:L:= 340:H:= 344:L:= 350:H:D_801B8268 354:L:=",
+      "compilerTextFunctions": [
+        {
+          "symbol": "func_001D4700",
+          "offset": "0x00000000",
+          "bytes": 248,
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        },
+        {
+          "symbol": "func_001D47F8",
+          "offset": "0x000000F8",
+          "bytes": 624,
+          "binding": "LOCAL",
+          "entryEvidence": "reviewed-local-body"
+        }
+      ]
+    },
+    {"symbol":"func_001D4DD4","expectedRelocations":"0:H:D_801B81B0 4:L:= 54:26:.text 5c:26:= 64:H:D_801B81B0 68:L:= 90:26:resource_free 98:26:.text b8:26:func_001CED40 c4:26:func_001D01F0 fc:26:resource_alloc 10c:26:bzero 13c:26:func_001D0348 150:26:func_001D4C90"},
+    {"symbol":"func_001D5AA8","expectedRelocations":"5c:H:D_801BA6F8 60:L:= 7c:26:.text 9c:26:equipment_get_element ac:H:D_801BA6F8 b0:L:= f4:H:= f8:L:= 138:26:func_001D5894"},
+    {"symbol":"func_001D5C60","expectedRelocations":"44:H:D_801BA6F8 48:L:= 88:26:.text 94:26:= ec:26:= fc:26:func_0002e348 138:26:func_001D10A4 15c:26:resource_free 164:26:.text"},
+    {"symbol":"func_001D84AC","expectedRelocations":"10:H:gCardMatrixCount 14:L:= 44:H:D_801969B0 48:L:= 4c:H:D_800E79E0 50:L:= 58:H:g_display_list_cursor 5c:L:= 6c:H:D_80197178 70:L:= 78:H:g_display_list_cursor 7c:L:= 84:H:= 88:L:= 90:H:= 94:L:= 9c:H:= a0:L:= a8:H:= ac:L:= b0:H:D_801B8458 b4:L:= dc:26:func_001D7D84 e4:H:D_801B81B0 e8:L:= ec:26:func_001D7650 f4:26:func_001D7324 fc:26:func_001D573C 104:H:D_801B81B0 108:L:= 188:H:= 18c:L:= 1a4:26:func_001D7D84 1ac:H:D_801B81B0 1b0:L:= 1b4:26:func_001D7650 1bc:H:D_801B81B0 1c0:L:= 1dc:26:func_001D7650 1e4:H:D_801B81B0 1e8:L:= 1ec:26:func_001D7650 1f4:26:func_001D741C 1fc:26:func_001D573C 204:26:func_001D54E8 20c:H:D_801B81B0 210:L:= 250:H:g_display_list_cursor 254:L:= 260:H:= 264:L:= 270:H:D_801B8430 274:L:= 280:H:g_display_list_cursor 284:L:= 2a4:H:= 2a8:L:= 2b0:H:= 2b4:L:= 2bc:H:= 2c0:L:= 2d0:H:= 2d4:L:= 2e4:H:= 2e8:L:= 310:H:= 314:L:= 320:H:gCardMatrixCount 324:L:= 32c:H:D_801969B0 330:L:= 348:H:gCardMatrixCount 34c:L:= 350:H:D_800E79E0 354:L:= 35c:H:D_80197178 360:L:= 378:H:D_800E79E0 37c:L:="},
+    {"symbol":"func_001D9338","expectedRelocations":"14:H:D_801B848C 18:L:= 28:H:D_801B8488 2c:L:= 50:26:.text 60:H:D_801B848C 64:L:="},
+    {"symbol":"func_001DAAB0","expectedRelocations":"18:26:func_00042c30 30:26:= 84:H:g_display_list_cursor 88:L:= 8c:H:g_panel_list 90:L:= ec:H:g_display_list_cursor f0:L:= f8:H:= fc:L:= 104:H:= 108:L:= 110:H:= 114:L:= 11c:H:= 120:L:= 128:H:= 12c:L:= 134:H:= 138:L:= 140:H:= 144:L:= 14c:H:= 150:L:= 17c:H:= 180:L:= 1a0:H:= 1a4:L:= 1b4:H:= 1b8:L:= 1c0:H:= 1c4:L:= 1d4:H:= 1d8:L:= 1e0:H:= 1e4:L:= 1f4:H:= 1f8:L:= 218:H:= 21c:L:= 2b8:H:= 2bc:L:= 2c0:H:= 2c4:L:= 318:26:.text 340:26:= 380:26:= 3b4:H:g_display_list_cursor 3b8:L:= 3c8:H:= 3cc:L:= 3ec:H:= 3f0:L:="},
+    {"symbol":"func_001DBF70","expectedRelocations":"4:H:D_801B8BE0 8:L:= 64:26:.text 90:26:func_0000ABE0 98:26:resource_alloc a8:26:boot_lzss_decompress b0:26:.text b8:26:resource_alloc cc:26:memcpy"},
+    {"symbol":"func_001DDCA4","expectedRelocations":"38:26:func_001CED40 c0:26:func_001CE070 f0:26:.text 118:26:= 140:26:func_001CE070 17c:26:.text 1a0:26:= 1c0:26:= 1d8:26:func_001CE070 218:26:.text 23c:26:= 25c:26:= 274:26:func_001CE070 2b0:26:.text 2d4:26:= 2f4:26:= 30c:26:func_001CE070 34c:26:.text 370:26:= 390:26:= 3f0:26:func_001CE114 41c:26:= 434:26:memcpy 458:26:func_001CE114 484:26:= 490:26:.text 4a4:26:memcpy 4b0:26:resource_free"},
+    {"symbol":"func_001E175C","expectedRelocations":"c:H:D_801B94B8 10:L:= 4c:H:g_display_list_cursor 50:L:= 80:H:= 84:L:= 8c:H:= 90:L:= 98:H:= 9c:L:= bc:H:= c0:L:= fc:H:= 100:L:= 108:H:= 10c:L:= 114:H:= 118:L:= 154:H:= 158:L:= 200:H:= 204:L:= 208:H:= 20c:L:= 258:26:.text 294:H:g_display_list_cursor 298:L:= 2a8:H:= 2ac:L:= 2c4:H:= 2c8:L:= 2d8:H:= 2dc:L:="},
+    {"symbol":"func_001DB800","expectedRelocations":"0:H:D_801BA554 4:L:= 18:H:D_801BA550 1c:L:= 34:H:D_800E8700 38:L:= 48:H:D_801BA550 4c:L:= 68:H:D_801BA554 6c:L:= 78:H:D_801BA550 7c:L:= 8c:H:g_func_0015DF10_default 90:L:= 94:26:func_0003fb94 9c:H:D_801BA550 a0:L:= c0:26:.text d0:H:D_801BA550 d4:L:= e4:H:D_801BA554 e8:L:= f4:H:D_801BA550 f8:L:= 108:H:g_func_0015DF10_default 10c:L:= 110:26:func_0003fb94 118:H:D_801BA550 11c:L:= 134:26:.text 144:H:D_801BA550 148:L:= 168:H:D_801BA554 16c:L:= 170:26:.text 180:H:D_801BA550 184:L:= 1b0:H:= 1b4:L:= 1b8:H:D_801BA554 1bc:L:= 1cc:H:D_801BA550 1d0:L:= 1e0:H:g_func_0015DF10_default 1e4:L:= 1e8:26:func_0003fb94 1f0:H:D_801BA550 1f4:L:= 218:26:.text 228:H:D_801BA550 22c:L:= 258:H:= 25c:L:= 268:H:D_801BA554 26c:L:= 280:H:D_801BA550 284:L:= 294:H:g_func_0015DF10_default 298:L:= 29c:26:func_0003fb94 2a4:H:D_801BA550 2a8:L:= 2c4:26:.text 2d4:H:D_801BA550 2d8:L:= 2e8:H:D_801BA554 2ec:L:= 2f8:H:D_801BA550 2fc:L:= 30c:H:g_func_0015DF10_default 310:L:= 314:26:func_0003fb94 31c:H:D_801BA550 320:L:= 33c:H:D_800E8100 340:L:= 350:H:g_func_0015DF10_match 354:L:= 358:26:func_0003fb94 360:H:D_801BA550 364:L:= 36c:H:D_801BA55C 370:L:= 380:H:g_bgm_sound_channel 384:26:func_0003fb94 388:L:g_bgm_sound_channel 38c:H:D_801BA550 390:L:= 3a0:26:.text 3a8:H:D_800E8100 3ac:L:= 3bc:H:g_func_0015DF10_match 3c0:L:= 3c4:26:func_0003fb94 3cc:H:g_bgm_sound_channel 3d0:L:= 3d4:26:func_0003fd74 3dc:H:D_801BA550 3e0:L:= 3f0:H:= 3f4:L:= 41c:H:= 420:L:= 438:26:.text"},
+    {"symbol":"func_00096eb4","expectedRelocations":"58:H:g_army_org_workspace 5c:L:= 64:H:g_display_list_cursor 68:L:= 78:H:= 7c:L:= 98:H:= 9c:L:= a8:H:= ac:L:= d4:26:.text f0:H:g_display_list_cursor f4:L:= 110:H:= 114:L:= 118:H:g_army_org_workspace 11c:L:= 120:H:D_06000180 124:L:= 138:H:D_060047F0 13c:L:= 15c:H:g_display_list_cursor 160:L:= 164:H:= 168:L:= 16c:26:func_00087b30 174:H:g_army_org_workspace 178:L:= 1a0:H:D_801939E9 1a8:L:= 1e0:26:func_00088304 20c:H:g_display_list_cursor 210:L:= 260:H:= 264:L:= 26c:H:= 270:L:= 278:H:= 27c:L:= 288:H:= 28c:L:= 290:H:= 294:L:= 298:26:func_00087b30 2ac:26:func_0008c19c 2d0:26:func_00087b30 2d8:H:g_display_list_cursor 2dc:L:= 2f4:H:= 2f8:L:= 2fc:H:= 300:L:= 338:26:.text 384:26:= 394:H:g_display_list_cursor 398:L:= 3b0:H:= 3b4:L:= 3bc:26:func_00087200 3cc:26:= 3d4:H:g_army_org_workspace 3d8:L:= 3ec:H:g_display_list_cursor 3f0:L:= 3fc:H:= 400:L:= 410:H:= 414:L:= 42c:H:= 430:L:= 434:H:= 438:L:= 474:26:.text 4f4:26:= 540:H:g_display_list_cursor 544:L:= 56c:H:= 570:L:= 57c:26:func_0008fa7c 59c:H:g_display_list_cursor 5a0:L:= 5b0:H:= 5b4:L:= 5d0:H:= 5d4:L:= 5dc:H:= 5e0:L:= 608:26:.text 624:H:g_display_list_cursor 628:L:= 63c:H:= 640:L:= 65c:H:= 660:L:= 670:H:g_army_org_workspace 674:L:= 688:26:func_00050604 698:H:g_display_list_cursor 69c:L:= 6ac:H:= 6b0:L:= 6bc:H:D_06000080 6c0:L:= 6cc:H:g_display_list_cursor 6d0:L:= 6e0:H:= 6e4:L:= 6f4:H:= 6f8:L:= 708:H:= 70c:L:= 71c:H:= 720:L:= 740:H:D_801EEE48 744:L:= 74c:26:func_0004ef34 754:26:func_00050614 784:26:func_0009046c 7a0:H:g_display_list_cursor 7a4:L:= 7d4:H:= 7d8:L:= 7e4:H:= 7e8:L:= 7ec:H:= 7f4:L:= 7f8:H:= 7fc:L:= 804:H:D_801EF8E8 808:L:= 864:H:g_army_org_workspace 868:L:= 870:H:g_display_list_cursor 874:L:= 880:H:D_060059E8 884:L:= 8cc:H:g_army_org_workspace 8d0:L:= 8e0:26:.text 8e8:H:g_display_list_cursor 8ec:L:= 8f0:H:g_army_org_workspace 8f4:L:= 8f8:H:D_801EF8E8 8fc:L:= 95c:H:g_display_list_cursor 960:L:= 96c:H:D_060059E8 970:L:= 99c:H:g_army_org_workspace 9a0:L:= 9b0:26:func_00087200 9c4:26:func_0008bc4c"},
+    {"symbol":"func_000978b0","expectedRelocations":"58:H:g_army_org_workspace 5c:L:= 64:H:g_display_list_cursor 68:L:= 78:H:= 7c:L:= 98:H:= 9c:L:= a8:H:= ac:L:= d4:26:.text f0:H:g_display_list_cursor f4:L:= 110:H:= 114:L:= 118:H:g_army_org_workspace 11c:L:= 120:H:D_06000180 124:L:= 138:H:D_060047F0 13c:L:= 15c:H:g_display_list_cursor 160:L:= 164:H:= 168:L:= 16c:26:func_00087b30 174:H:g_army_org_workspace 178:L:= 190:H:D_80193A51 198:L:= 1d0:26:func_00088304 1f4:H:g_display_list_cursor 1f8:L:= 1fc:H:g_army_org_workspace 200:L:= 20c:H:g_display_list_cursor 210:L:= 238:H:= 23c:L:= 26c:26:func_0008fa7c 290:26:= 2b0:H:g_display_list_cursor 2b4:L:= 2c4:H:= 2c8:L:= 2e4:H:= 2e8:L:= 2f0:H:= 2f4:L:= 31c:26:.text 338:H:g_display_list_cursor 33c:L:= 358:H:= 35c:L:= 380:H:= 384:L:= 38c:26:func_00087dec 394:H:g_army_org_workspace 398:L:= 410:H:g_display_list_cursor 414:L:= 420:H:= 424:L:= 43c:H:= 440:L:= 498:H:= 49c:L:= 4a0:H:= 4a4:L:= 504:26:.text 53c:H:g_display_list_cursor 540:L:= 550:H:= 554:L:= 568:H:= 56c:L:= 588:H:= 58c:L:= 594:H:= 598:L:= 5d0:H:g_army_org_workspace 5d4:L:= 5e8:26:func_00050604 5f8:H:g_display_list_cursor 5fc:L:= 60c:H:= 610:L:= 61c:H:D_06000080 620:L:= 62c:H:g_display_list_cursor 630:L:= 640:H:= 644:L:= 654:H:= 658:L:= 668:H:= 66c:L:= 67c:H:= 680:L:= 6a0:H:D_801EEE48 6a4:L:= 6ac:26:func_0004ef34 6b4:26:func_00050614 6cc:H:g_army_org_workspace 6d0:L:= 6e4:26:func_00050604 6f4:H:g_display_list_cursor 6f8:L:= 708:H:= 70c:L:= 718:H:D_06000080 71c:L:= 728:H:g_display_list_cursor 72c:L:= 73c:H:= 740:L:= 750:H:= 754:L:= 764:H:= 768:L:= 778:H:= 77c:L:= 79c:H:D_801EEE58 7a0:L:= 7a8:26:func_0004ef34 7b0:26:func_00050614 7e0:26:func_0009046c 7fc:H:g_display_list_cursor 800:L:= 838:H:= 83c:L:= 844:H:= 848:L:= 854:H:= 858:L:= 85c:H:= 864:L:= 868:H:= 86c:L:= 874:H:D_801EF8E8 878:L:= 8d4:H:g_army_org_workspace 8d8:L:= 8e0:H:g_display_list_cursor 8e4:L:= 8f0:H:D_060059E8 8f4:L:= 93c:H:g_army_org_workspace 940:L:= 950:26:.text 958:H:g_display_list_cursor 95c:L:= 960:H:D_801EF8E8 964:L:= 9c0:H:g_army_org_workspace 9c4:L:= 9cc:H:g_display_list_cursor 9d0:L:= 9dc:H:D_060059E8 9e0:L:= a24:H:g_army_org_workspace a28:L:= a38:26:func_00087200 a54:26:func_00087b30 a6c:26:func_0008c19c a90:26:func_00087b30 aa0:26:func_00087200 ab0:26:= ac4:26:func_0008bc4c"},
+    {"symbol":"func_0009db5c","expectedRelocations":"3c:26:func_000bbad0 44:H:D_06000180 48:L:= 54:H:g_display_list_cursor 58:L:= 5c:H:g_army_org_workspace 60:L:= 78:H:D_060047F0 7c:L:= 90:H:g_display_list_cursor 94:L:= 98:26:func_00087b30 a4:H:g_player_soldier_pool a8:L:= b4:26:func_00088304 bc:H:g_army_org_workspace c0:L:= d4:26:func_00088304 dc:H:g_army_org_workspace e0:L:= f0:26:func_00088304 100:H:g_army_org_workspace 104:L:= 110:26:func_00088304 11c:H:g_display_list_cursor 120:L:= 124:H:g_army_org_workspace 128:L:= 150:H:g_display_list_cursor 154:L:= 160:26:func_00087b30 174:26:func_00087200 184:26:= 18c:H:g_army_org_workspace 190:L:= 1ac:26:func_00087b30 1bc:26:func_00087200 1d0:26:= 1d8:H:g_army_org_workspace 1dc:L:= 1f8:26:func_00087b30 200:H:g_display_list_cursor 204:L:= 220:H:= 224:L:= 228:H:= 22c:L:= 268:26:.text 2b4:26:= 2c4:H:g_display_list_cursor 2c8:L:= 2e0:H:= 2e4:L:= 2f0:26:func_00087200 300:26:= 310:26:= 324:26:= 32c:H:g_army_org_workspace 330:L:= 350:26:func_00087b30 36c:H:g_display_list_cursor 370:L:= 3f0:H:= 3f4:L:= 3fc:H:= 400:L:= 404:H:= 408:L:= 470:26:.text 4b0:H:g_display_list_cursor 4b4:L:= 4c8:H:= 4cc:L:= 4dc:H:= 4e0:L:="},
+    {"symbol":"func_0009e580","expectedRelocations":"54:H:g_display_list_cursor 58:L:= 68:H:= 6c:L:= 88:H:= 8c:L:= 94:H:= 98:L:= c0:26:.text dc:H:g_display_list_cursor e0:L:= f8:H:= fc:L:= 100:H:g_army_org_workspace 104:L:= 110:H:g_display_list_cursor 114:L:= 170:H:= 174:L:= 178:H:D_060047A0 17c:L:= 1a0:H:g_display_list_cursor 1a4:L:= 1a8:H:= 1ac:L:= 1cc:26:func_00088fe0 1d4:26:func_00050604 1e4:H:g_display_list_cursor 1e8:L:= 1f8:H:= 1fc:L:= 204:H:D_06000080 208:L:= 214:H:g_display_list_cursor 218:L:= 228:H:= 22c:L:= 23c:H:= 240:L:= 250:H:= 254:L:= 278:H:= 27c:L:= 288:26:D_8016B070 29c:26:func_0004ef34 2a4:26:func_00050614 2bc:H:g_display_list_cursor 2c0:L:= 2c4:H:g_army_org_workspace 2c8:L:= 2d0:H:D_801EE868 2d4:L:= 2f8:H:g_display_list_cursor 2fc:L:= 308:26:func_00087b30 318:26:func_00087200 334:26:.text 354:26:func_0008acf0 35c:H:g_display_list_cursor 360:L:= 374:H:= 378:L:= 380:H:= 384:L:= 3ac:H:= 3b0:L:= 3b4:H:= 3b8:L:= 3bc:H:g_army_org_workspace 3c0:L:= 3c4:H:D_801EF8E8 3c8:L:= 428:H:g_display_list_cursor 42c:L:= 438:H:D_060059E8 43c:L:= 470:H:g_army_org_workspace 474:L:= 488:26:func_00087200"},
+    {"symbol":"func_0009fa70","expectedRelocations":"4c:H:g_display_list_cursor 50:L:= 60:H:= 64:L:= 80:H:= 84:L:= 8c:H:= 90:L:= b8:26:.text d4:H:g_display_list_cursor d8:L:= f4:H:= f8:L:= fc:H:g_army_org_workspace 100:L:= 11c:H:D_801EE868 120:L:= 13c:H:g_display_list_cursor 140:L:= 148:H:= 14c:L:= 158:26:func_00087b30 1a8:26:func_00087200 1c0:H:g_army_org_workspace 1c4:L:= 1d8:26:memset_00023780 20c:26:func_000bb3d8 228:26:army_org_get_character_equipment 260:H:g_army_org_workspace 264:L:= 26c:H:g_display_list_cursor 270:L:= 280:H:= 284:L:= 294:H:= 298:L:= 2a8:H:= 2ac:L:= 2bc:H:= 2c0:L:= 2d0:H:= 2d4:L:= 2e4:H:= 2e8:L:= 320:H:g_army_org_default_equipment_getters 324:L:= 3a4:H:g_display_list_cursor 3a8:L:= 3ac:H:g_army_org_workspace 3b0:L:= 3d8:H:g_display_list_cursor 3dc:L:= 3e4:H:= 3e8:L:= 400:H:= 404:L:= 414:H:= 418:L:= 428:H:= 42c:L:= 43c:H:= 440:L:= 448:H:= 44c:L:= 474:26:func_00087200 4b8:26:inventory_find_equipment_index 4d4:H:g_equipment_inventory 4dc:L:= 4e0:H:= 4e8:L:= 520:H:g_army_org_workspace 524:L:= 53c:26:func_000bf228 550:H:g_army_org_workspace 554:L:= 56c:26:func_00087b30 5bc:26:.text 5c4:26:= 5cc:H:g_army_org_workspace 5d0:L:= 5ec:26:func_00087b30 640:26:func_00087200"},
+    {"symbol":"func_000ab5ec","expectedRelocations":"0:H:g_army_org_workspace 4:L:= 44:H:g_display_list_cursor 48:L:= 58:H:data_000db980 5c:L:= 84:H:g_display_list_cursor 88:L:= 9c:26:func_00087b30 b8:26:.text cc:26:func_00087200"},
+    {"symbol":"func_000b3f38","expectedRelocations":"3c:26:.text 44:26:="},
+    {"symbol":"func_000b4084","expectedRelocations":"0:H:g_army_org_workspace 4:L:= 50:26:.text 58:26:="},
+    {"symbol":"func_000B8DE0","expectedRelocations":"8:H:g_army_org_workspace c:L:= 28:H:= 2c:L:="},
+    {"symbol":"func_000bc258","expectedRelocations":"0:H:g_army_org_workspace 4:L:= 4c:H:= 50:L:= a8:26:func_00040FF4 c0:H:D_80191010 c8:L:= e8:H:g_army_org_workspace ec:L:= 120:H:= 124:L:="},
+    {"symbol":"func_000bc8b0","expectedRelocations":"20:H:g_player_character_records 24:L:= 2c:H:g_army_org_workspace 30:L:= 54:26:class_get_leadership"},
+    {"symbol":"func_000bd36c","expectedRelocations":""},
+    {"symbol":"func_000bfd90","expectedRelocations":"a4:H:data_000dc600 a8:L:= ec:26:sqrtf"},
+    {"symbol":"func_000c0a30","expectedRelocations":"50:26:.text 60:26:= 70:H:g_army_org_workspace 74:L:= 80:26:func_000c01dc 98:26:.text d0:26:= e4:H:g_army_org_workspace e8:L:= f4:26:func_000bfeec 10c:26:.text 144:26:= 14c:H:g_army_org_workspace 150:L:= 198:H:= 19c:L:= 1a0:26:.text 1a8:H:g_army_org_workspace 1ac:L:= 1bc:26:func_000c01dc 1d4:26:.text"},
+    {"symbol":"func_000c4058","expectedRelocations":"38:H:g_army_org_workspace 3c:L:= 64:26:.text 78:H:g_player_character_records 80:L:= 84:H:= 8c:26:class_get_leadership 90:L:g_player_character_records a0:H:= a4:L:= a8:26:func_000bba9c"},
+    {"symbol":"func_000c415c","expectedRelocations":"20:H:g_player_character_records 24:L:= 38:H:g_army_org_workspace 3c:L:= 44:26:func_000bea90 74:26:.text 9c:26:func_000bba9c"},
+    {"symbol":"func_000c454c","expectedRelocations":"28:H:g_player_character_records 2c:L:= 3c:H:g_army_org_workspace 40:L:= 78:26:event_flag_test 90:26:.text b0:26:="},
+    {"symbol":"func_000c53a8","expectedRelocations":"0:H:g_army_org_workspace 4:L:= 24:26:.text 40:26:= 68:26:= 7c:26:= 88:26:= ac:26:= ec:26:="},
+    {
+      "symbol": "func_000c58b0",
+      "expectedRelocations": "30:H:.rodata 38:L:= 44:H:g_army_org_workspace 48:L:= 68:26:.text 78:H:g_player_character_records 80:L:= 84:26:.text 8c:H:g_army_org_workspace 90:L:= ac:26:army_org_get_character_equipment bc:26:.text c4:H:g_army_org_workspace c8:L:= f0:H:D_801939DC f4:L:= f8:26:.text 100:H:g_army_org_workspace 104:L:= 114:26:func_000bd3d0 120:26:class_get_leadership 14c:26:.text 154:H:g_army_org_workspace 158:L:= 198:H:D_801939DC 19c:L:= 1b0:H:= 1b4:L:= 1b8:26:.text 1c4:26:= 1cc:H:g_army_org_workspace 1d0:L:= 1e4:26:.text 1ec:26:= 1fc:H:g_army_org_workspace 200:L:= 20c:H:g_army_org_default_equipment_getters 210:L:= 258:26:.text 260:H:g_army_org_workspace 264:L:= 274:H:g_army_org_default_equipment_getters 27c:L:= 28c:H:D_801939DC 290:L:= 294:26:equipment_get_price 2a4:H:D_801939DC 2a8:L:= 2ac:H:g_equipment_table 2b4:L:= 2cc:H:D_801939DC 2d0:L:= 2d4:26:.text 2dc:H:g_army_org_workspace 2e0:L:= 304:26:.text 318:H:g_player_character_records 320:L:= 328:H:= 330:L:= 33c:26:class_get_movement_type 350:26:.text",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r1931",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x000DC6D0",
+          "romEndExclusive": "0x000DC748",
+          "vramStart": "0x801EFC70",
+          "vramEndExclusive": "0x801EFCE8",
+          "bytes": 120,
+          "entries": 29,
+          "trailingPaddingBytes": 4,
+          "expectedTrailingPaddingSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+          "expectedObjectSha256": "518BEDCBBB140D01B46A05230E60CD7FB12132D86432BE2927308A9B4155E06B",
+          "expectedLinkedSha256": "500587474DDA5C086049EC36A7FCD1BC79C4087B7CC034C855EEA85BE3551933",
+          "preservedInteriorBefore": {
+            "inputSection": ".ob64.r1931.interior_000DC6C0",
+            "sectionType": "SHT_PROGBITS",
+            "sectionFlags": [
+              "SHF_ALLOC"
+            ],
+            "alignment": 1,
+            "romStart": "0x000DC6C0",
+            "romEndExclusive": "0x000DC6D0",
+            "vramStart": "0x801EFC60",
+            "vramEndExclusive": "0x801EFC70",
+            "bytes": 16,
+            "expectedSha256": "679C03A8F4EC2B5360048BF92A592DFBB38DEC2B9D5FD82A8B5FD25414F971ED",
+            "ownerOriginalAssembly": "asm/original/rev0/lib/table_000dc630.s",
+            "ownerOriginalAssemblySha256": "FEFC29F8E5507F98683886A9BDF35A641562DE5078DD04565569E30A973FE41C",
+            "expectedRelocations": []
+          },
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@358 4:32:=@44 8:32:=@8c c:32:=@8c 10:32:=@8c 14:32:=@8c 18:32:=@c4 1c:32:=@358 20:32:=@100 24:32:=@154 28:32:=@154 2c:32:=@154 30:32:=@154 34:32:=@154 38:32:=@154 3c:32:=@154 40:32:=@154 44:32:=@154 48:32:=@154 4c:32:=@1cc 50:32:=@1f4 54:32:=@1f4 58:32:=@1f4 5c:32:=@1f4 60:32:=@260 64:32:=@260 68:32:=@260 6c:32:=@260 70:32:=@2dc"
+        }
+      ]
+    },
+    {"symbol":"func_000cb92c","expectedRelocations":"8:H:g_army_org_workspace c:L:= 60:26:.text 78:26:= 88:H:g_army_org_workspace 8c:L:= 98:H:= 9c:L:= a4:H:= a8:L:= e4:H:g_item_inventory ec:L:= f0:H:= f8:L:= fc:26:.text 104:H:g_equipment_inventory 10c:L:= 110:H:= 118:L:= 124:26:func_000b8e70 138:H:func_00098e08 13c:L:= 170:26:func_000b90e4 180:H:func_0009e084 184:L:= 1b8:26:func_000b93d4 1c0:H:g_army_org_workspace 1c4:L:= 1d0:H:= 1d4:L:= 1ec:26:func_000ae30c 1f4:26:.text 200:H:D_800E8700 204:L:= 224:26:func_000cc2ac 22c:26:.text 23c:26:func_000cc2ac 244:26:.text 24c:26:func_000c8d28 268:26:.text 270:H:g_army_org_workspace 274:L:= 2a0:H:g_item_inventory 2a8:L:= 2ac:H:= 2b4:L:= 2c0:26:.text 2c8:H:g_equipment_inventory 2d0:L:= 2d4:H:= 2dc:L:= 2e8:26:func_000b4a70 2f0:26:.text 2f8:26:army_org_play_sound_effect 308:26:func_000b8e70 320:H:g_army_org_workspace 324:L:= 330:H:= 334:L:= 344:26:.text 34c:26:army_org_play_sound_effect 354:H:g_army_org_workspace 358:L:= 364:H:= 368:L:= 370:26:.text 378:26:func_000c8f04 380:H:g_army_org_workspace 384:L:= 3b0:H:g_item_inventory 3b8:L:= 3bc:H:= 3c4:L:= 3c8:26:.text 3d0:H:g_equipment_inventory 3d8:L:= 3dc:H:= 3e4:L:= 3f4:H:g_army_org_workspace 3f8:L:= 434:H:g_item_inventory 43c:L:= 440:26:.text 448:H:g_equipment_inventory 450:L:= 458:26:func_000b4b08 460:26:.text 468:H:D_800E8100 46c:L:= 48c:26:.text 4a0:26:army_org_play_sound_effect 4a8:26:func_000b8e70 4c0:H:g_army_org_workspace 4c4:L:= 4d0:H:= 4d4:L:= 4e8:26:.text 4f0:26:func_000c905c 4f8:26:.text 528:H:g_equipment_inventory 52c:L:= 530:26:.text 538:H:g_item_inventory 53c:L:= 544:H:g_army_org_workspace 548:L:= 570:H:g_equipment_table 578:L:= 57c:26:.text 5a4:H:g_army_org_workspace 5a8:L:= 610:H:g_player_goth 614:L:= 640:H:g_army_org_workspace 644:L:= 664:26:army_org_play_sound_effect 684:H:g_army_org_workspace 688:L:= 69c:26:func_000bc464 6a4:H:g_army_org_workspace 6a8:L:= 6b0:H:= 6b4:L:= 6d0:H:= 6d4:L:= 714:H:= 718:L:= 738:H:= 73c:L:= 750:H:= 754:L:= 768:26:func_000bc464 770:H:g_army_org_workspace 774:L:= 77c:H:= 780:L:= 798:26:.text 7ec:H:g_army_org_workspace 7f0:L:= 81c:H:g_item_inventory 824:L:= 828:26:.text 830:H:g_equipment_inventory 838:L:= 840:26:func_000b4b08 848:H:g_army_org_workspace 84c:L:= 868:H:g_equipment_inventory 86c:L:= 870:26:.text 878:H:g_item_inventory 87c:L:= 88c:H:g_army_org_workspace 890:L:= 8b0:26:func_000b8e70 8c8:H:g_army_org_workspace 8cc:L:= 8d8:H:= 8dc:L:= 8e0:26:.text 8e8:26:func_000b8e70 8f8:26:func_000b9234 900:26:func_000b8e70 90c:H:func_00090E54 910:L:= 928:26:func_000b90e4 938:26:func_000ae30c 940:26:.text 948:H:g_army_org_workspace 94c:L:= 950:26:func_000b4bb8"},
+    {
+      "symbol": "func_0016C98C",
+      "expectedRelocations": "30:H:D_80220D74 34:L:= 58:H:D_80220D84 5c:L:= 84:H:D_80220D94 88:L:= c4:H:D_8021EEB8 c8:L:= d0:H:D_8021EED8 d4:L:= f8:H:g_display_list_cursor fc:L:= 100:H:D_8021EEF4 104:L:= 10c:H:g_display_list_cursor 110:L:= 130:H:D_80214F4C 134:L:= 17c:26:.text 184:H:D_8021EEF4 188:L:= 1b8:26:.text 1c0:H:D_8021EEF4 1c4:L:= 23c:26:func_0015F964 244:H:D_8021EEF4 248:L:= 25c:26:.text 268:26:= 270:H:D_8021EEF4 274:L:= 2c0:26:.text 2d4:H:D_8021EEF4 2d8:L:= 2f0:26:func_0015F964 300:26:func_000523b4 318:H:.rodata 320:L:= 32c:H:D_80220F02 330:L:= 344:26:func_0004ef34 34c:26:.text 35c:26:func_0004ef34 36c:26:= 374:26:.text 388:H:D_8021EEF4 38c:L:= 39c:H:D_80220DB8 3a0:26:func_0004fe04 3a4:L:D_80220DB8 3b0:26:func_0004ef34 3b8:H:D_8021EEF4 3bc:L:= 3cc:H:D_80220DC0 3d0:26:func_0004fe04 3d4:L:D_80220DC0 3e8:26:.text 404:H:D_8021EEF4 408:L:= 418:H:D_80220DB8 41c:26:.text 420:L:D_80220DB8 424:H:D_80220F00 428:L:= 434:H:D_80220DC8 438:L:= 43c:26:func_0004fe04 44c:26:func_0004ef34 454:H:D_8021EEF4 458:L:= 468:H:D_80220F00 46c:L:= 478:H:D_80220DC0 47c:L:= 480:26:func_0004fe04 4a4:H:D_8021EEF4 4a8:L:= 4b8:H:D_80220DB8 4bc:26:.text 4c0:L:D_80220DB8 4c4:H:D_80220F01 4c8:L:= 4d4:H:D_80220DC8 4d8:L:= 4dc:26:func_0004fe04 4e4:H:D_8021EEF4 4e8:L:= 4fc:26:.text 508:26:func_0004ef34 510:H:D_8021EEF4 514:L:= 524:H:D_80220F01 528:L:= 534:H:D_80220DC0 538:L:= 53c:26:func_0004fe04 554:26:.text 568:H:D_8021EEF4 56c:L:= 57c:H:D_80220DB8 580:26:func_0004fe04 584:L:D_80220DB8 588:H:D_8021EEF4 58c:L:= 5a0:26:.text 5ac:26:func_0004ef34 5b4:H:D_8021EEF4 5b8:L:= 5c8:H:D_80220DC0 5cc:26:func_0004fe04 5d0:L:D_80220DC0 5e4:26:.text 60c:26:func_0004ef34 620:H:g_panel_list 624:L:= 628:H:g_display_list_cursor 62c:L:= 640:H:D_80213648 644:L:= 65c:H:g_display_list_cursor 660:L:= 674:26:func_001520E0 688:H:g_display_list_cursor 68c:L:= 69c:H:= 6a0:L:= 760:H:= 764:L:= 768:H:= 76c:L:= 798:26:.text 7d4:H:g_display_list_cursor 7d8:L:= 7e8:H:= 7ec:L:= 7fc:H:= 800:L:= 818:26:func_0016D22C 820:H:D_8021EEF4 824:L:= 848:26:func_0005526c 860:26:func_001524F4 86c:26:func_000577a0",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r2908",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x00171E10",
+          "romEndExclusive": "0x00171E28",
+          "vramStart": "0x80220DD0",
+          "vramEndExclusive": "0x80220DE8",
+          "bytes": 24,
+          "entries": 5,
+          "trailingPaddingBytes": 4,
+          "expectedTrailingPaddingSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+          "expectedObjectSha256": "3BDF8DF35EECC79432022A19416941539092D08D10260B032379F9F7F80C5E89",
+          "expectedLinkedSha256": "992FBBADFF27C7B3403AA871E4B9DCA1CD4606B86830A9FD5B3DD7E39278EE0F",
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@32c 4:32:=@37c 8:32:=@3f0 c:32:=@55c 10:32:=@5ec"
+        }
+      ]
+    },
+    {
+      "symbol": "func_0028DE44",
+      "expectedRelocations": "20:H:.rodata 28:L:= 34:26:.text 3c:26:= 48:26:= 70:H:.rodata 78:L:= 84:26:.text 8c:26:= 98:26:= c0:H:.rodata c8:L:= d4:26:.text dc:26:= e4:26:= ec:26:= f4:26:= fc:26:= 104:26:= 124:H:.rodata 12c:L:= 138:26:.text 140:26:= 148:26:= 150:26:= 158:26:= 160:26:= 168:26:= 1a0:26:= 1a8:26:=",
+      "auxiliarySections": [
+        {
+          "kind": "switch-table",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r5284",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 8,
+          "romStart": "0x0029A0E0",
+          "romEndExclusive": "0x0029A160",
+          "vramStart": "0x8023E1A0",
+          "vramEndExclusive": "0x8023E220",
+          "bytes": 128,
+          "entries": 32,
+          "compilerOccurrences": [
+            {
+              "label": ".L20",
+              "offset": "0x00000000",
+              "bytes": 32,
+              "entries": 8,
+              "alignment": 8,
+              "alignmentDirectives": [
+                3,
+                2
+              ],
+              "expectedObjectSha256": "D3D988FD4D129A3F1D325D4A0D5211A5581742A236BBA9C4FB49D0B95E7F76C8",
+              "expectedLinkedSha256": "A39D3F541A0CDDCC218D71CC66B1522DC1B7646C39B4563AD96CE5A835B3EA98"
+            },
+            {
+              "label": ".L30",
+              "offset": "0x00000020",
+              "bytes": 32,
+              "entries": 8,
+              "alignment": 8,
+              "alignmentDirectives": [
+                3,
+                2
+              ],
+              "expectedObjectSha256": "A2AF67D2986F98CBF42C6373CBF9AAF27F1106111CB291D9B70DBBE6F280A719",
+              "expectedLinkedSha256": "6001035AA10841C1EB6C5018BDA4575EEA3A0205B0799419607B683B5537A713"
+            },
+            {
+              "label": ".L41",
+              "offset": "0x00000040",
+              "bytes": 32,
+              "entries": 8,
+              "alignment": 8,
+              "alignmentDirectives": [
+                3,
+                2
+              ],
+              "expectedObjectSha256": "6D4214D10851E5B1020E213640946EAE68166A9518673735F6BFBB00F9AB6A92",
+              "expectedLinkedSha256": "1F0445A1812D45508231565C6C662B46CE436B41E872D6ADF3FD549E1CAB59DB"
+            },
+            {
+              "label": ".L52",
+              "offset": "0x00000060",
+              "bytes": 32,
+              "entries": 8,
+              "alignment": 8,
+              "alignmentDirectives": [
+                3,
+                2
+              ],
+              "expectedObjectSha256": "9C5C5FC6365577FE6AD1048689B11715CF055B1B5887259A579209FE1E65694D",
+              "expectedLinkedSha256": "F017DEB83DA69DC5C388B701797658052BA617E2611C02C3E89752D96864E2B7"
+            }
+          ],
+          "expectedObjectSha256": "0B7C4FE60DEF85F441B42257030477F99BEEC885CAE56E9590E614E209323A06",
+          "expectedLinkedSha256": "81F180F99FAABAA07AB446024CEA3DB565D50B1B93DF9F7E14FCAACA4CF1E4A2",
+          "preservedTail": null,
+          "expectedRelocations": "0:32:.text@50 4:32:=@44 8:32:=@34 c:32:=@5c 10:32:=@5c 14:32:=@3c 18:32:=@44 1c:32:=@50 20:32:=@a0 24:32:=@94 28:32:=@84 2c:32:=@ac 30:32:=@ac 34:32:=@8c 38:32:=@94 3c:32:=@a0 40:32:=@d4 44:32:=@dc 48:32:=@e4 4c:32:=@ec 50:32:=@f4 54:32:=@fc 58:32:=@104 5c:32:=@10c 60:32:=@138 64:32:=@140 68:32:=@148 6c:32:=@150 70:32:=@158 74:32:=@160 78:32:=@168 7c:32:=@170"
+        }
+      ]
+    },
+    {"symbol":"func_0028F918","expectedRelocations":"10:H:g_cutscene_panel_position_state 14:L:= 1c:H:= 20:L:= 44:H:= 48:L:= 94:26:.text ec:H:g_cutscene_panel_position_state f0:L:= 124:26:.text 16c:H:g_cutscene_panel_position_state 170:L:= 1a8:26:.text 1e8:26:= 230:26:= 240:H:g_cutscene_panel_position_state 244:L:= 250:H:= 254:L:= 284:H:= 288:L:= 2b8:H:= 2bc:L:= 2d8:H:= 2dc:L:= 300:26:.text 308:H:g_cutscene_panel_position_state 30c:L:= 31c:H:= 320:L:= 34c:H:= 350:L:= 380:H:= 384:L:= 3a0:H:= 3a4:L:="},
+    {"symbol":"func_0028FCE8","expectedRelocations":"0:H:g_cutscene_panel_position_state 4:L:= 24:H:= 28:L:= a0:26:.text b8:H:g_cutscene_panel_position_state bc:L:= 14c:26:.text 16c:H:g_cutscene_panel_position_state 170:L:= 174:26:.text"},
+    {"symbol":"func_00290410","expectedRelocations":"0:H:g_cutscene_panel_position_state 4:L:= 8:H:D_800C47F0 c:L:= 34:H:g_cutscene_panel_position_state 38:L:= 50:H:= 54:L:= 68:H:D_800E79B0 6c:L:= a0:H:g_cutscene_panel_position_state a4:L:= c8:H:= cc:L:= f0:H:= f4:L:= 19c:H:= 1a0:L:= 1d0:H:= 1d4:L:= 204:H:= 208:L:= 238:H:= 23c:L:= 25c:H:= 260:L:= 2b0:H:= 2b4:L:= 308:H:= 30c:L:= 33c:H:= 340:L:= 388:26:func_0028FCE8 39c:H:g_cutscene_panel_position_state 3a0:L:= 3b0:26:.text 3b8:H:g_cutscene_panel_position_state 3bc:L:= 3c4:26:func_0028FFB8"},
+    {"symbol":"func_00294850","expectedRelocations":"28:26:cutscene_load_archive_entry 9c:26:bzero ac:26:memcpy_aligned b4:26:.text cc:26:resource_free"},
+    {"symbol":"func_00294C54","expectedRelocations":"40:26:cutscene_load_archive_entry 58:26:resource_alloc 64:26:= 74:26:bzero e0:26:memcpy_aligned e8:26:.text f8:26:= 178:26:resource_free"},
+    {"symbol":"func_002950A0","expectedRelocations":"60:26:bzero 6c:26:= 74:26:func_0028ab74 98:26:.text c0:26:= e8:26:func_0028ab74 104:26:bzero 110:26:func_0028ab74 138:H:D_8023E060 13c:L:= 150:H:D_8023E304 154:L:= 158:26:sprintf 160:26:.text 178:H:D_8023E060 17c:L:= 188:H:D_8023E320 18c:L:= 190:26:sprintf 1c4:26:strcpy_0002c950 1cc:26:strlen 1f4:26:memcpy_aligned"},
+    {"symbol":"func_00295B9C","expectedRelocations":"38:26:func_0028ab74 60:26:.text 9c:26:func_0028ab74 ac:26:bzero b8:26:= cc:H:D_8023E060 d4:L:= e4:H:D_8023E378 e8:L:= ec:H:D_8023E0A0 f0:L:= f4:26:sprintf 104:26:strcpy_0002c950 10c:26:strlen 11c:26:bzero 124:H:g_cutscene_panel_params 128:L:= 12c:26:func_0004f3c8 154:26:.text 15c:26:= 164:H:D_8023E38C 168:L:= 16c:26:sprintf 174:26:strlen 180:H:g_cutscene_panel_params 184:L:= 18c:H:D_8023E394 190:L:= 194:26:sprintf 1a4:26:strcpy_0002c950"},
+    {"symbol":"func_00296DB0","expectedRelocations":"0:H:g_cutscene_panel_position_state 4:L:= 38:26:resource_alloc 48:26:bzero a0:H:D_8023E0F0 a8:L:= ac:26:strcpy_0002c950 bc:H:D_8023E0F0 c4:L:= c8:26:strcpy_0002c950 100:26:cutscene_find_character_by_class 120:26:= 134:26:= 154:H:rodata_0029a070 158:L:= 15c:26:.text 16c:H:rodata_0029a070 170:L:= 174:26:strcpy_0002c950"},
+    {"symbol":"parse_decimal_inline","expectedRelocations":""},
+    {"symbol":"decode_glyph_to_ascii","expectedRelocations":"30:26:.text 44:26:= 5c:26:= 74:26:= 98:26:= b8:26:= d8:26:= e0:H:D_800AA050 e8:L:= ec:26:.text f4:H:D_800AA050 f8:L:= 108:H:= 10c:L:= 134:H:= 13c:L:="},
+    {"symbol":"func_00013b38","expectedRelocations":"30:H:D_800B1814 34:L:= d0:H:D_800B1828 d4:L:= 128:H:D_800B182C 12c:L:="},
+    {"symbol":"func_000146bc","expectedRelocations":"18:H:D_800AE4C8 1c:L:= 3c:H:D_800AE4D0 40:L:="},
+    {"symbol":"func_000177b0","expectedRelocations":"3c:26:func_00017090 78:26:.text 84:H:D_800AE5A0 88:L:= 128:26:func_00017090 14c:26:osVirtualToPhysical"},
+    {"symbol":"func_0029BEF4","expectedRelocations":"14:H:D_802394F0 18:L:= 38:26:func_0002CD70 40:H:D_802394FC 44:L:= 4c:26:func_0002CD70 5c:26:= 64:H:D_8018FC19 68:L:= 74:H:g_cutscene_scene_manager 78:L:= 98:H:= 9c:L:= ec:H:g_battle_scene_context f0:L:= 124:H:D_8018FC19 128:L:= 16c:26:func_0025FD00 174:26:.text 19c:H:D_8018FC19 1a0:L:= 1ac:H:D_8022A778 1b0:L:= 1b4:H:D_8022A78C 1b8:L:= 1bc:H:D_8022A790 1c0:L:= 1c4:H:D_8022A794 1c8:L:= 1cc:H:D_8022A798 1d0:L:= 1d4:H:D_8022A79C 1d8:L:= 1dc:H:D_8022A7A0 1e0:L:= 1e4:H:D_801D0710 1e8:L:= 1ec:H:D_801D0720 1f0:L:= 1f4:H:D_801D072C 1f8:L:= 1fc:H:D_801D0704 200:L:= 204:H:D_801D0730 208:L:= 20c:H:D_801D083C 210:L:= 214:H:D_801D0700 218:L:= 220:H:D_802394F0 224:L:= 238:H:D_800E9C12 23c:L:= 244:H:D_802394FC 248:L:= 258:H:D_802394F0 25c:L:= 264:H:D_802394FC 268:L:= 26c:26:func_0025FC94 274:H:D_801CFC70 278:L:="},
+    {"symbol":"func_0029F5E8","expectedRelocations":"7c:26:func_002A3030 a4:26:func_002A2718 b4:26:func_00201E38 bc:H:g_display_list_cursor c0:L:= c8:H:= cc:L:= 110:26:func_00201E38 158:26:.text 1a4:H:g_display_list_cursor 1a8:L:= 1e4:H:g_cutscene_scene_manager 1e8:L:= 210:H:D_80220E70 214:L:= 220:H:D_80220E72 224:L:= 24c:H:D_80220E74 250:L:= 268:H:g_display_list_cursor 26c:L:= 288:H:= 28c:L:= 2e0:26:.text 2e8:H:g_display_list_cursor 2ec:L:= 2f8:H:D_80220E70 2fc:L:= 304:H:g_display_list_cursor 308:L:= 30c:H:D_80220E72 310:L:= 314:H:D_80220E74 318:L:= 36c:26:.text 37c:H:D_801969B0 380:L:= 390:26:guScale 398:H:g_display_list_cursor 39c:L:= 3a0:H:D_801969B0 3a4:L:= 3b0:H:g_display_list_cursor 3b4:L:= 3c4:H:D_801969B0 3c8:L:= 44c:H:D_80197178 450:L:= 46c:26:func_002103EC 478:H:D_80197178 47c:L:= 48c:26:func_002103EC 4b0:H:D_80197178 4b4:L:= 4c0:26:.text 4d8:H:D_80197178 4dc:L:= 4fc:26:func_002103EC 508:H:D_80197178 50c:L:= 51c:26:func_002103EC 540:H:D_80197178 544:L:= 554:26:func_002103EC 560:H:D_80197178 564:L:= 574:26:func_002103EC 580:H:g_display_list_cursor 584:L:= 588:H:D_80197178 58c:L:= 5a0:H:g_display_list_cursor 5a4:L:= 5ac:H:D_80197178 5b4:L:= 5bc:26:func_00201E9C 5cc:26:= 620:26:func_001FCB28 628:26:.text 634:26:func_00201E9C 644:26:= 6c4:26:func_001FD56C 6cc:H:g_display_list_cursor 6d0:L:= 6dc:H:= 6e0:L:= 6e8:26:func_00201E9C 710:H:g_display_list_cursor 714:L:= 720:H:= 724:L:= 72c:26:func_00201E9C 744:H:g_display_list_cursor 748:L:= 768:H:= 76c:L:= 77c:H:= 780:L:= 79c:26:func_00201E9C 7b8:H:g_display_list_cursor 7bc:L:= 7d4:H:= 7d8:L:= 7ec:H:= 7f0:L:= 7f8:26:func_00201E9C 810:H:g_display_list_cursor 814:L:= 834:H:= 838:L:= 84c:26:func_00201E9C 880:H:g_display_list_cursor 884:L:= 898:H:= 89c:L:= 8c0:26:.text 8f4:26:= 908:H:g_display_list_cursor 90c:L:= 920:H:= 924:L:= 938:H:= 93c:L:="},
+    {"symbol":"func_002A47C0","expectedRelocations":"34:26:resource_alloc 44:26:bzero 50:26:= 90:26:cutscene_load_archive_entry 10c:26:resource_free 124:26:.text 130:26:bzero 140:26:memcpy_aligned 148:26:.text 154:26:bzero 164:26:memcpy_aligned 16c:26:.text 180:26:cutscene_load_archive_entry 200:26:resource_free 220:26:bcopy 2c8:26:.text 2d0:26:= 328:26:="},
+    {"symbol":"func_002B7B40","expectedRelocations":"f4:26:.text 1c4:26:="}
   ]
 }
