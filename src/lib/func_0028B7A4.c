@@ -15,8 +15,8 @@ extern u32 D_801969B0;
 void func_0028B7A4(void);
 void guTranslate(Mtx28 *m, f32 x, f32 y, f32 z);
 void func_000225d0(void *, float, float, float, float, float, float, float);
-void func_0028ED60();
-void func_0028C2A0(s32 a);
+void func_0028ED60(void);
+void func_0028C2A0(u8 mode);
 void func_0028D0F0(void);
 void func_0028F18C(void);
 void func_0028B7A4(void) {

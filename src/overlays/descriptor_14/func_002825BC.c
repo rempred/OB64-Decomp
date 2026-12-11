@@ -15,7 +15,7 @@ extern s16 D_800E7A36;
 extern s16 D_800E7A38;
 extern s16 D_800E7A3A;
 extern s16 D_800E7A3C;
-void func_00008A74(s32 a, s32 b, s32 c, s32 d);
+void func_00008A74(s16 a, s16 b, s16 c, s16 d);
 void func_002825BC(int slot) {
     u8 *f = g_cutscene_fade_state;
     if (f != ((void *)0)) {

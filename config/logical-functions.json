@@ -429,6 +429,12 @@
       "evidence": "Complete original return and delay slot end at ROM 0x000C54B4; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
     },
     {
+      "romStart": 815572,
+      "romEndExclusive": 815584,
+      "expectedBytesSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "evidence": "Complete original return and delay slot end at ROM 0x000C71D4; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+    },
+    {
       "romStart": 818424,
       "romEndExclusive": 818432,
       "expectedBytesSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
@@ -5513,6 +5519,34 @@
           "loadSlabId": "loader-dma-00087200",
           "file": "asm/original/rev0/lib/func_000c53a8.s",
           "sha256": "9E38B6C115075E21E1065EC0BDAB697B801DA3CD647874914506F5FD0AD31425"
+        }
+      ]
+    },
+    {
+      "romStart": 815080,
+      "romEndExclusive": 815572,
+      "symbol": "func_000c6fe8",
+      "aliases": [],
+      "expectedBytesSha256": "1CFB73D662188C8C0B61B48A83C94CFB91B371E16A51C205A2E1E8D0BC1AEEBA",
+      "evidence": {
+        "caseId": "routine-row1847-terminal",
+        "status": "known-entry-or-ownership",
+        "rationale": "Complete original return and delay slot end at ROM 0x000C71D4; 12 following zero bytes remain executable original ASM. No historical padding origin or numeric/runtime reference absence is claimed."
+      },
+      "fragments": [
+        {
+          "rowIndex": 1847,
+          "romStart": 815080,
+          "romEndExclusive": 815572,
+          "ownerOffset": 0,
+          "bytes": 492,
+          "vramStart": 2149426568,
+          "sectionName": ".ob64.r1847.s0",
+          "placementKind": "non-descriptor-load-slab",
+          "overlayDescriptorId": null,
+          "loadSlabId": "loader-dma-00087200",
+          "file": "asm/original/rev0/lib/func_000c6fe8.s",
+          "sha256": "0D0710B28ABD8A4DD4BDBF35DB39D610B3E1E8CD748608B1A3DBDAC2500D10F0"
         }
       ]
     },

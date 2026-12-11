@@ -2767,6 +2767,22 @@ function runTests(model = loadAcceptedModel()) {
           "entryEvidence": "owner"
         }
       ]
+    },
+    {
+      "id": "routine-row1847-terminal",
+      "rowIndex": 1847,
+      "romStart": 815572,
+      "romEndExclusive": 815584,
+      "edge": "terminal",
+      "sourceSha256": "0D0710B28ABD8A4DD4BDBF35DB39D610B3E1E8CD748608B1A3DBDAC2500D10F0",
+      "expectedSha256": "15EC7BF0B50732B49F8228E07D24365338F9E3AB994B00AF08E5A3BFFE55FD8B",
+      "compilerFunctions": [
+        {
+          "symbol": "func_000c6fe8",
+          "binding": "GLOBAL",
+          "entryEvidence": "owner"
+        }
+      ]
     }
   ];
   const testedCuts = [...e02Cuts, ...successorCuts, ...newSuccessorCuts, ...e09SuccessorCuts, ...acceptedWaveCuts, ...c01Cuts, ...laterAcceptedCuts];
@@ -3122,6 +3138,10 @@ function runSharedChunkTests() {
   const decoders = ['boot_command_stream_dispatch', 'boot_resource_tag_record_decode', 'boot_resource_op_dispatch'].map(symbol => {
     const source = context.targets.find(t => t.symbol === symbol);
     const contract = structuredClone(config.targets.find(t => t.symbol === symbol).auxiliarySections[0]);
+    if (symbol === 'boot_command_stream_dispatch') {
+      delete contract.preservedInteriorBefore;
+      contract.preservedPrefix = retained(row.romStart, 0x3E3A8, 'prefix');
+    }
     if (symbol === 'boot_resource_op_dispatch') contract.preservedTail = retained(0x3E70C, row.romEndExclusive, 'tail');
     return { ...source, auxiliarySections: resolve(source, contract) };
   }).sort((a, b) => a.auxiliarySections[0].romStartNumber - b.auxiliarySections[0].romStartNumber);

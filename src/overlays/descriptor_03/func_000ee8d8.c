@@ -50,7 +50,7 @@ extern void *resource_alloc(u32 size);
 extern void *resource_free(void *ptr);
 extern void boot_display_list_color_rect_packet_emit(u16, s16, s16, s16, s16);
 extern void boot_display_list_transform_record_emit(Camera *);
-extern void func_00008A74(s32, s32, s32, s32);
+extern void func_00008A74(s16, s16, s16, s16);
 extern float sinf(float);
 extern void func_000224a0(float m[4][4], float, float, float, float, float, float, float);
 extern void func_00022e90(float m[4][4], float, float, float);
