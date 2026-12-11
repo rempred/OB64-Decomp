@@ -1,3 +1,4 @@
+#include "game/army_org_draw_calls.h"
 #include "game/army_org.h"
 #include "game/combat_draw_commands.h"
 typedef struct {
@@ -6,13 +7,13 @@ typedef struct {
     u8 *pal;
 } Res87;
 extern u8 D_801EE868[];
-void func_00087200(void *a, s32 y, s32 k);
+
 void func_00087b30(void *pal, void *img, u16 w, u16 h, u16 mode);
 void func_0008d66c(u8 k, s32 x, s32 y) {
     s32 i = k - 1;
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xDE000000); _g->second = ((u32)D_801EE868); };
     func_00087b30(((Res87 *)g_army_org_workspace)->pal + 0x80, ((Res87 *)g_army_org_workspace)->img + 0x5D0, 0x10, 0xC, 2);
-    func_00087200((void *)x, y, 0x4F);
+    func_00087200(x, y, 0x4F);
     if (k == 0) {
         return;
     }

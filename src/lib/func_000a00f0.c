@@ -1,3 +1,4 @@
+#include "game/army_org_draw_calls.h"
 #include "game/army_org.h"
 #include "game/combat_draw_commands.h"
 
@@ -16,7 +17,7 @@ typedef struct {
 
 extern s32 g_player_goth[];
 extern u8 D_060047A0[];
-void func_00087200(void *x, s32 y, s32 index);
+
 void func_00087b30(void *palette, void *image, u16 width, u16 height, u16 mode);
 void func_00088b10(s32 x, s32 y, s32 value, s32 digits);
 
@@ -41,11 +42,11 @@ void func_000a00f0(void *unused, u8 *screen, s32 slot)
     func_00088b10(x + 4, y + 6, g_player_goth[0], 7);
     func_00087b30(((ScreenResources *)g_army_org_workspace)->palette + 0x320,
                   ((ScreenResources *)g_army_org_workspace)->image + 0x2828, 0x30, 0x10, 2);
-    func_00087200((void *)(x + 0x3A), y + 7, 0x1A);
+    func_00087200((x + 0x3A), y + 7, 0x1A);
 
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xED000000, 0x004FC3BC);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    func_00087200((void *)(x + 8), y - 6, 0x1E);
-    func_00087200((void *)(x + 0x20), y - 6, 0x1F);
+    func_00087200((x + 8), y - 6, 0x1E);
+    func_00087200((x + 0x20), y - 6, 0x1F);
 }

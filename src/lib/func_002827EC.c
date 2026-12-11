@@ -12,7 +12,7 @@ typedef double f64;
 void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
 void func_002836B0(signed char);
 s32 func_00283E14(s32);
-int func_80076F5C(unsigned short, void *, short, short, unsigned short, unsigned short, unsigned short);
+int func_80076F5C(unsigned short, void *, short, short, short, short, unsigned short);
 void func_8024026C(void);
 void memset_00023780(void *, s32);
 void os_inval_dcache(void *, s32);

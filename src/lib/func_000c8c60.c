@@ -7,7 +7,7 @@ typedef struct {
 } Moves7D;
 extern Moves7D D_801EFF58;
 void army_org_play_sound_effect(s32 se);
-void func_000c8c60(void) {
+void func_000c8c60(u16 legion) {
     Moves7D t = D_801EFF58;
     s32 d = func_000b246c();
     s32 to;

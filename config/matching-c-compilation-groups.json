@@ -18827,18 +18827,18 @@
             "expectedLinkedSha256": "E051D507C1A1E2BE774223ECF6607E0ACBB85E2FB24A1A7325F6D826999EE158",
             "preservedTail": null,
             "preservedInteriorBefore": {
-              "inputSection": ".ob64.r0789.interior_0003E70C",
+              "inputSection": ".ob64.r0789.interior_0003E9E0",
               "sectionType": "SHT_PROGBITS",
               "sectionFlags": [
                 "SHF_ALLOC"
               ],
               "alignment": 1,
-              "romStart": "0x0003E70C",
+              "romStart": "0x0003E9E0",
               "romEndExclusive": "0x0003EA90",
-              "vramStart": "0x800AE30C",
+              "vramStart": "0x800AE5E0",
               "vramEndExclusive": "0x800AE690",
-              "bytes": 900,
-              "expectedSha256": "7BFC7EE6A67A1E72B612AC4CD5656DFFF0339ED5D7E64603F6B71BF32C876815",
+              "bytes": 176,
+              "expectedSha256": "0EE3F46F2E2ECB925A83958C14B4BFD3DFF9B153D44270DC4A112881C63B5DC4",
               "ownerOriginalAssembly": "asm/original/rev0/lib/rsp_ucode_s2dexd.s",
               "ownerOriginalAssemblySha256": "F4D7201033C94E1B9F13109EE240E44DF73D3E9C745EEF7FC50289B34759552E",
               "expectedRelocations": []

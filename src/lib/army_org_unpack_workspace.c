@@ -1,14 +1,10 @@
+#include "game/army_org_menu_list.h"
 #include "game/army_org.h"
 #include "game/army_records.h"
 #include "game/character_equipment_preview.h"
 #include "game/character_record.h"
 #include "game/member_sprite_count.h"
 
-typedef struct MenuList {
-    u8 values[6];
-    u8 flags[6];
-    u8 last;
-} MenuList;
 
 enum {
     SAVED_FLAG_ACTIVE_MASK = 0x81,
@@ -18,8 +14,6 @@ enum {
     MENU_LIST_SENTINEL = 15
 };
 
-extern MenuList D_80193A51[];
-extern MenuList D_801939E9[];
 extern u8 D_80196AD7[];
 extern u8 D_80196AA7[];
 extern u16 g_player_soldier_hp_table[];

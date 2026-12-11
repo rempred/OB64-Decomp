@@ -1,3 +1,4 @@
+#include "game/army_org_draw_calls.h"
 #include "game/army_org.h"
 #include "game/combat_draw_commands.h"
 typedef struct {
@@ -6,7 +7,7 @@ typedef struct {
     u8 *pal;
 } Res87;
 void func_000881dc(s32 d);
-void func_000885a8(s32 x, s32 y, s32 v, s32 w);
+
 extern u8 D_801EE868[];
 extern u8 D_060047A0[];
 s32 func_000bbadc(u8 *a, u8 *b);
@@ -19,10 +20,10 @@ typedef struct {
     u8 pad1C[0xE0 - 0x1C];
     s16 alpha[1];
 } WinG87;
-void func_00087200(void *a, s32 y, s32 k);
+
 void func_00087b30(void *pal, void *img, u16 w, u16 h, u16 mode);
 void func_000881dc(s32 k);
-void func_000885a8(s32 x, s32 y, s32 v, s32 w);
+
 void func_000914fc(s32 unused, WinG87 *w, u8 k) {
     s16 alpha = w->alpha[k];
     s32 x;
@@ -62,7 +63,7 @@ void func_000914fc(s32 unused, WinG87 *w, u8 k) {
     }
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001001); _g->second = (0x8000); };
     func_00087b30(((Res87 *)g_army_org_workspace)->pal + 0x560, ((Res87 *)g_army_org_workspace)->img + 0x44F8, 0x30, 0x10, 2);
-    func_00087200((void *)(x + 8), y + 4, 0x74);
+    func_00087200((x + 8), y + 4, 0x74);
     func_00087b30(((Res87 *)g_army_org_workspace)->pal + 0x580, ((Res87 *)g_army_org_workspace)->img + 0x4678, 0x20, 0x10, 2);
-    func_00087200((void *)(x + 0x30), y + 4, 0x75);
+    func_00087200((x + 0x30), y + 4, 0x75);
 }

@@ -1,3 +1,4 @@
+#include "game/army_org_draw_calls.h"
 #include "game/army_org.h"
 #include "game/display_list_cursor.h"
 #include "game/character_record.h"
@@ -13,10 +14,9 @@ typedef struct StatPanelResources {
 /* The RSP consumes this display-list address in segment 6. */
 extern const CombatDrawCommand D_060047A0[];
 
-extern void func_00087b30(s32 palette, s32 image, s32 width, s32 height, s32 mode);
 extern void func_00087200(s32 x, s32 y, s32 label);
 extern void func_000881dc(s32 adjustment_delta);
-extern void func_000885a8(s32 x, s32 y, s32 value, s32 digits);
+
 extern s32 func_00090e40(s32 value, s32 limit);
 extern s16 army_org_sum_preview_stat_bonus(s32 table_mode, s32 character_index, s32 stat_index);
 extern s16 army_org_sum_class_equipment_stat_bonus(s32 table_mode, s32 character_index, s32 stat_index);
@@ -37,7 +37,7 @@ void func_0008e728(s32 x, s32 y, u8 table_mode, s32 character_index)
     CharacterRecord *record;
     s32 comparison_x;
 
-    func_00087b30(setup_resources->palette + 0x3A0, setup_resources->image + 0x2F48, 32, 48, 2);
+    func_00087b30((void *)(setup_resources->palette + 0x3A0), (void *)(setup_resources->image + 0x2F48), 32, 48, 2);
     func_00087200(x, y - 1, 14);
 
     load_block = 0x073FF200;

@@ -39,7 +39,7 @@ void boot_display_list_finalize_flip(void);
 void boot_state_slot_render_callback_walk(void);
 void D_80180BDC(void);
 void boot_table_mask_reconcile(void);
-void D_8007FD10(void);
+float D_8007FD10(void);
 void func_000071C8(void);
 void boot_state_slot_callback_dispatch(void);
 int D_8017F490(void);

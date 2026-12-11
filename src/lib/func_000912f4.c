@@ -1,10 +1,11 @@
+#include "game/army_org_draw_calls.h"
 #include "game/army_org.h"
 #include "game/combat_draw_commands.h"
 void D_80179034(void *, int, int);
 extern u8 D_801EE868[];
 void func_00087dec(void *pal, void *img, u16 w, u16 h);
 void func_0008db5c(s32 x0, s32 y0, s32 x1, s32 y1);
-void func_00087200(void *a, s32 y, s32 k);
+
 void func_00087dec(void *pal, void *img, u16 w, u16 h);
 typedef struct {
     u8 pad0[0x68];
@@ -13,7 +14,8 @@ typedef struct {
     u8 pad78[0x24EC - 0x78];
     u16 cur;
 } Port87;
-void func_000912f4(s32 unused, u8 *w, u8 k) {
+void func_000912f4(s32 unused, s32 window_address, u8 k) {
+    u8 *w = (u8 *)window_address;
     s16 alpha = (*(s16 *)((u8 *)(w + k * 2) + (0xE0)));
     s32 x;
     s32 y;
@@ -38,7 +40,7 @@ void func_000912f4(s32 unused, u8 *w, u8 k) {
         if (pt->mdl[0] != ((void *)0)) {
             { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xDE000000); _g->second = ((u32)D_801EE868); };
             func_00087dec(pt->pal[0], pt->mdl[0], 0x28, 0x30);
-            func_00087200((void *)(x + 4), y + 4, 0x1C);
+            func_00087200((x + 4), y + 4, 0x1C);
             func_0008db5c(x + 4, y + 4, x + 0x2C, y + 0x34);
         }
     }

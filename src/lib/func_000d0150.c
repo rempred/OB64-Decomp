@@ -25,7 +25,7 @@ typedef struct ClassChangeMenu {
 s32 func_000bbd50(s32);
 void army_org_build_class_change_list(void);
 void army_org_count_class_change_availability(void);
-void func_000c6e38(u8);
+void func_000c6e38(u16);
 void func_000cf62c(s32);
 
 /*

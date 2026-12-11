@@ -1,3 +1,4 @@
+#include "game/army_org_draw_calls.h"
 #include "game/army_org.h"
 #include "game/combat_draw_commands.h"
 
@@ -6,7 +7,7 @@ typedef struct {
     u8 *img;
     u8 *pal;
 } Res87;
-void func_000885a8(s32 x, s32 y, s32 v, s32 w);
+
 void D_80179034(void *, int, int);
 extern u8 D_060047A0[];
 typedef struct {
@@ -25,9 +26,9 @@ typedef struct {
     u16 col198;
 } Main87;
 extern u8 D_80193BC0_copy[];
-void func_0008acf0(s32 x, s32 y, s32 alpha, s32 f);
+
 u16 func_000bd0d8(u16 m);
-void func_00087200(void *a, s32 y, s32 k);
+
 void func_0008d66c(u8 k, s32 x, s32 y);
 void func_0008d8ec(s32 x, s32 y, u16 k, s32 sel);
 
@@ -67,8 +68,8 @@ void func_000a118c(s32 unused, WinG87 *w, u8 k) {
         func_0008d8ec(x + 0x6E, y + 4, ARMY_ORG_WORKSPACE->legions[((Main87 *)g_army_org_workspace)->row18E].field_07, ((Main87 *)g_army_org_workspace)->col198);
         return;
     }
-    func_00087200((void *)(x + 4), y + 4, 4);
-    func_00087200((void *)(x + 0x17), y + 4, 0);
+    func_00087200((x + 4), y + 4, 4);
+    func_00087200((x + 0x17), y + 4, 0);
     func_000885a8(x + 0x2C, y + 4, ARMY_ORG_WORKSPACE->squads[sq].number, 2);
     func_0008d66c(ARMY_ORG_WORKSPACE->legions[((Main87 *)g_army_org_workspace)->row18E].field_0A, x + 0x5C, y + 0x20);
     if (ARMY_ORG_WORKSPACE->squads[sq].legion != 0xFF) {

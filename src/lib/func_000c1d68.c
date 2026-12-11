@@ -1,12 +1,9 @@
+#include "game/army_org_menu_list.h"
 #include "game/army_org.h"
 #include "game/army_records.h"
 #include "game/character_record.h"
 
-typedef struct {
-    u8 values[6], flags[6], last;
-} MenuList;
 
-extern MenuList D_80193A51[], D_801939E9[];
 extern u8 D_80196AD7[][6], D_80196AA7[][3];
 u8 func_000bac44(u8 squad);
 void bzero(void *dest, s32 size);

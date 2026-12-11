@@ -19,7 +19,7 @@ extern void func_000c6fe8(u16);
 extern u16 func_000c8d28(s16 *);
 extern void func_000c8f04(s16 *);
 extern void func_000b1f00(void);
-extern void func_000b1f4c(s32,s32,s32);
+extern void func_000b1f4c(s32, u8, u8);
 extern void func_000b4a70(s32);
 extern void func_000b4b08(s32);
 extern void func_000b4bb8(void);
@@ -28,7 +28,7 @@ extern void func_000b8a94(void),func_000b8aec(void),func_000b8b60(void),func_000
 extern u8 *func_000b8e70(s32);
 extern void func_000b9234(s32);
 extern void func_000BA2C0(s32,s32);
-extern u8 func_000bc464(u16);
+extern u16 func_000bc464(u16);
 extern void func_000bc7e4(s32,s32),func_000bc828(s32,s32);
 #define B(p,o) (*(u8 *)((p)+(o)))
 #define H(p,o) (*(u16 *)((p)+(o)))

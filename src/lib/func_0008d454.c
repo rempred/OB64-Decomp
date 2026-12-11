@@ -1,3 +1,4 @@
+#include "game/army_org_draw_calls.h"
 #include "game/army_org.h"
 #include "game/combat_draw_commands.h"
 
@@ -10,7 +11,7 @@ typedef struct {
     u8 *p2C;
 } Main87;
 extern Gfx D_06004830[];
-void func_00087200(void *a, s32 y, s32 k);
+
 
 void func_0008d454(s32 x, s32 y, u8 a) {
     u16 f = a / (100.0f / 7.0f);
@@ -28,6 +29,6 @@ void func_0008d454(s32 x, s32 y, u8 a) {
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF5400400); _g->second = (0); };
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF2000000); _g->second = (0x7C03C); };
-    func_00087200((void *)x, y, 9);
+    func_00087200(x, y, 9);
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xD7000000); _g->second = (0x80008000); };
 }

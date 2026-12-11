@@ -1,15 +1,5 @@
+#include "game/army_org_icon_texture.h"
 #include "game/combat_draw_commands.h"
-typedef signed short s16;
-typedef unsigned short u16;
-typedef signed int s32;
-typedef unsigned int u32;
-typedef struct {
-    u16 w;
-    u16 h;
-    s16 s;
-    s16 t;
-} Icon151;
-extern Icon151 D_801EE888[];
 void func_0008754c(s32 x, s32 y, s32 x1, s32 k) {
     Icon151 *e = &D_801EE888[(u16)k];
     { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
