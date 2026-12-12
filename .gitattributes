@@ -21,16 +21,11 @@
 
 # Frozen matching-workbench inputs retain byte identity; only their exact paths
 # suppress blank-at-EOL diagnostics. Other whitespace checks remain enabled.
-docs/archive/matching-c-candidates/2026-08-31-func_00284288-e8eb93fecb.c whitespace=-blank-at-eol
-docs/archive/matching-c-candidates/2026-08-31-func_00284288-9ed0fdee46.c whitespace=-blank-at-eol
 
 # These paired authored sources include inherited mixed line endings. Their
 # authenticated archival identities require preserving every byte.
 
 # Actor research pairs retain raw line endings and EOF bytes bound by observations.
-docs/archive/matching-c-candidates/2026-10-03-func_002158E4-fe58db22c0.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-03-func_00215CF0-fd09bdd799.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-10-03-func_00217BA8-36e8f5b010.c -text whitespace=cr-at-eol,-blank-at-eof
 
 # CBDC source comparisons retain the authored line endings bound by their observations.
 
@@ -50,7 +45,6 @@ src/lib/func_002B4D58.c text eol=crlf
 
 # Shop's verified source and research pair retain their authenticated raw CRLF bytes.
 src/lib/func_001977E0.c -text whitespace=cr-at-eol
-docs/archive/matching-c-candidates/2026-10-04-func_001977E0-70a68c829e.c -text whitespace=cr-at-eol
 
 # These source-native Shop inputs retain their authenticated mixed final newline.
 src/lib/func_0019B1B0.c -text whitespace=cr-at-eol
@@ -59,11 +53,9 @@ src/lib/func_0019BCA0.c -text whitespace=cr-at-eol
 # Squad W3 accepted inputs and research captures retain their authenticated bytes.
 src/lib/func_00123458.c text eol=crlf
 src/lib/func_001237F0.c text eol=crlf
-docs/archive/matching-c-candidates/2026-10-07-func_001237F0-36f9f9d597.c -text whitespace=cr-at-eol
 
 # These already-committed research captures match their recorded raw identities.
 # Preserve those bytes rather than normalizing them on a later add or checkout.
-docs/archive/matching-c-candidates/2026-10-04-func_001237F0-69a987da95.c -text whitespace=cr-at-eol
 
 # Frozen native-projection fixture preserves its independently captured source identity.
 tests/fixtures/native_function_projection_131828.c -text whitespace=cr-at-eol
@@ -200,20 +192,11 @@ src/lib/pfsisplug_0002b790.c -text whitespace=cr-at-eol
 src/lib/func_002526CC.c -text whitespace=cr-at-eol
 
 # C02 authenticated comparison sources and accepted C retain exact authored bytes.
-docs/archive/matching-c-candidates/2026-11-03-func_001A9290-2f83c96715.c -text whitespace=cr-at-eol,-blank-at-eof
-docs/archive/matching-c-candidates/2026-11-03-func_001A9290-d73671b576.c -text whitespace=cr-at-eol,-blank-at-eof
 src/lib/func_001AD8CC.c -text whitespace=cr-at-eol,-blank-at-eof
 src/lib/func_001AD0E4.c -text whitespace=cr-at-eol,-blank-at-eof
 src/lib/func_001A9290.c -text whitespace=cr-at-eol,-blank-at-eof
 
 # C01 complete comparison sources retain authenticated authored bytes.
-docs/archive/matching-c-candidates/2026-11-04-func_000c4650-79bf6a264b.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-14fdf597db.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-612eb8fb37.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-bc62651082.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-5ca6316860.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-013fca8b72.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
-docs/archive/matching-c-candidates/2026-11-04-func_000c9850-4139c6fd25.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 src/lib/func_00041098.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 src/lib/func_00040FF4.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 src/lib/func_000c4650.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
@@ -221,10 +204,8 @@ src/lib/func_000c9850.c -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
 include/game/scenario_item_views.h -text whitespace=cr-at-eol
 
 # B02's curated counterexample retains the raw bytes authenticated by its observation.
-docs/archive/matching-c-candidates/2026-11-09-func_002AAC60-b390f0a1ac.c -text whitespace=cr-at-eol
 
 # B01 complete research controls retain their authenticated source bytes.
-docs/archive/matching-c-candidates/2026-11-09-func_002AB810-5ac620f538.c -text whitespace=cr-at-eol
 
 # Accepted compiler input bytes verified against the November 10 source manifest.
 # These Windows sources use CRLF consistently. Git can reproduce them from LF blobs.

@@ -3,7 +3,6 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { copyTree } = require('../tools/matching_studies/regalloc_oracle/patch_gcc');
 const { publishVerified, parseArgs } = require('../tools/verify_baserom');
 const ROOT = path.resolve(__dirname, '..');
 const base = fs.mkdtempSync(path.join(ROOT, 'build', 'safe-tool-outputs-'));
@@ -13,33 +12,9 @@ const dir = name => { const p = path.join(base, name); fs.mkdirSync(p); return p
 function reject(fn, pattern) { assert.throws(fn, pattern); checks++; }
 function unchanged(p, bytes = 'untouched') { assert.equal(fs.readFileSync(p).toString(), bytes); checks++; }
 const source = dir('source'); fs.writeFileSync(path.join(source, 'global.c'), 'pristine');
-const nested = path.join(source, 'nested'); fs.mkdirSync(nested); fs.writeFileSync(path.join(nested, 'object.obj'), 'object');
-const copied = path.join(base, 'copied'); copyTree(source, copied);
-unchanged(path.join(copied, 'global.c'), 'pristine'); unchanged(path.join(copied, 'nested', 'object.obj'), 'object');
-fs.symlinkSync(base, path.join(source, '.git'), process.platform === 'win32' ? 'junction' : 'dir');
-const skipGit = path.join(base, 'skip-git'); copyTree(source, skipGit);
-assert(!fs.existsSync(path.join(skipGit, '.git'))); checks++;
-reject(() => copyTree(source, copied), /already exists/);
-reject(() => copyTree(source, source), /overlap/);
-reject(() => copyTree(source, path.join(source, 'output')), /overlap/);
-reject(() => copyTree(source, base), /overlap/);
-const sentinel = file('sentinel'); reject(() => copyTree(source, sentinel), /already exists/); unchanged(sentinel);
+const sentinel = file('sentinel');
 const linked = path.join(base, 'hardlink'); fs.linkSync(sentinel, linked);
-reject(() => copyTree(source, linked), /multiply linked/); unchanged(sentinel);
 const junction = path.join(base, 'junction'); fs.symlinkSync(source, junction, process.platform === 'win32' ? 'junction' : 'dir');
-reject(() => copyTree(junction, path.join(base, 'linked-source-output')), /redirected/);
-reject(() => copyTree(source, path.join(junction, 'output')), /redirected/);
-const treeWithLink = dir('tree-with-link'); fs.symlinkSync(source, path.join(treeWithLink, 'link'), process.platform === 'win32' ? 'junction' : 'dir');
-reject(() => copyTree(treeWithLink, path.join(base, 'rejected-link-tree')), /redirected/);
-assert(!fs.existsSync(path.join(base, 'rejected-link-tree')));
-const treeWithHardlink = dir('tree-with-hardlink'); fs.linkSync(sentinel, path.join(treeWithHardlink, 'file'));
-reject(() => copyTree(treeWithHardlink, path.join(base, 'rejected-hardlink-tree')), /multiply linked/);
-const originalCopy = fs.copyFileSync;
-try {
-  fs.copyFileSync = () => { throw new Error('injected copy failure'); };
-  reject(() => copyTree(source, path.join(base, 'failed-copy')), /injected copy failure/);
-} finally { fs.copyFileSync = originalCopy; }
-unchanged(path.join(source, 'global.c'), 'pristine'); assert(fs.existsSync(path.join(base, 'failed-copy')));
 
 // These small records exercise publication mechanics, not the real ROM verifier.
 const input = file('input', 'verified fixture');

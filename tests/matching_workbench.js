@@ -1358,55 +1358,6 @@ async function acceptedModelTests() {
   assert(straddlerAssembly.includes(`nop # m2c analysis guard: keep an IDO likely-branch rewrite out of a call delay slot\n${guardedLabel}`),
     'm2c likely-branch/call-delay guard is missing');
   const cutsceneParser = resolveTarget(workbench, 'func_00284288');
-  const cutsceneEvidenceRoot = path.join(ROOT, 'docs', 'audit', 'evidence',
-    '2026-08-31-func-00284288-preparatory');
-  const cutsceneCaseMap = JSON.parse(fs.readFileSync(path.join(cutsceneEvidenceRoot, 'case-cfg-map.json'), 'utf8'));
-  const archivedContract = resolveCandidateComparisonContract(
-    cutsceneCaseMap, '9ED0FDEE460C920DC9A3906DE125591A33055CC4F0175249790959EFBB8FFD16');
-  assert(archivedContract.actualDispatch.dispatchOffset === '0x80'
-    && archivedContract.actualDispatch.bodyOffset === '0x8A0'
-    && archivedContract.actualTails.length === 1
-    && archivedContract.actualTails[0].name === 'post-command'
-    && archivedContract.actualTails[0].offset === '0x1EC8',
-  'func_00284288 tracked actual case-CFG inputs drifted');
-  assert(archivedContract.expectedResultDigest
-    === '164228EC18C985EBD8C9E03ACD53F6E1B515A00D12C26DF0418EA5A54EF256B7',
-  'func_00284288 tracked case-CFG result digest drifted');
-  const archivedSource = fs.readFileSync(path.resolve(ROOT, archivedContract.source), 'utf8');
-  const archivedSha256 = crypto.createHash('sha256').update(archivedSource).digest('hex').toUpperCase();
-  assert(archivedSha256 === archivedContract.sourceSha256,
-    'func_00284288 archived successor source bytes changed without a new identity');
-  const replayedCandidate = candidateRecord(cutsceneParser, archivedSource);
-  assert(replayedCandidate.targetId === cutsceneParser.targetId
-      && replayedCandidate.sourceSha256 === archivedContract.sourceSha256
-      && replayedCandidate.candidateId === digest({
-        schemaVersion: 2,
-        targetId: cutsceneParser.targetId,
-        sourceSha256: archivedContract.sourceSha256,
-        sourceText: archivedSource,
-      }),
-  'func_00284288 current candidate identity no longer derives from the current target and frozen source bytes');
-  const attributes = fs.readFileSync(path.join(ROOT, '.gitattributes'), 'utf8');
-  assert(attributes.includes(`${archivedContract.source} whitespace=-blank-at-eol`),
-    'func_00284288 archived successor lacks its exact-path whitespace policy');
-  const predecessorPath = 'docs/archive/matching-c-candidates/2026-08-31-func_00284288-e8eb93fecb.c';
-  const predecessorSha256 = crypto.createHash('sha256')
-    .update(fs.readFileSync(path.join(ROOT, predecessorPath))).digest('hex').toUpperCase();
-  assert(predecessorSha256 === 'CC7F0E0DBF8C69C61DDFEE85947B3F13FBB736AC738CBF26BF0C345B8F04F24C'
-    && attributes.includes(`${predecessorPath} whitespace=-blank-at-eol`),
-  'func_00284288 archived predecessor identity or exact-path whitespace policy drifted');
-  const cutsceneCoverage = JSON.parse(fs.readFileSync(path.join(cutsceneEvidenceRoot, 'coverage-summary.json'), 'utf8'));
-  assert(cutsceneCoverage.schemaVersion === 2
-    && cutsceneCoverage.caseComparison.candidate.candidateId === archivedContract.candidateId
-    && cutsceneCoverage.caseComparison.actualInputs.dispatchOffset === '0x0080'
-    && cutsceneCoverage.caseComparison.actualInputs.commandBodyOffset === '0x08A0'
-    && cutsceneCoverage.caseComparison.actualInputs.sharedTails[0] === 'post-command=0x1EC8'
-    && cutsceneCoverage.caseComparison.resultDigest === archivedContract.expectedResultDigest,
-  'func_00284288 compact case-CFG evidence lost its reproducible comparison contract');
-  const cutsceneResearchReport = fs.readFileSync(path.join(ROOT, 'docs', 'audit',
-    '2026-08-31-func-00284288-preparatory-reconstruction.md'), 'utf8');
-  assert(cutsceneResearchReport.includes(archivedContract.candidateId),
-    'func_00284288 preparatory research report lost its archived candidate identity');
   const cutsceneAssembly = emitM2cAssembly(cutsceneParser, workbench);
   const cutsceneGuards = [...cutsceneAssembly.matchAll(/nop # m2c analysis guard:[^\n]+\n(\.L_[0-9A-F]+):/g)]
     .map((match) => match[1]);

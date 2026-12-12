@@ -233,7 +233,7 @@ async function main() {
   assert.equal(session.tool.workbenchCompilerContract, 12);
   assert.deepEqual(session.tool.scratchAssembly, SCRATCH_ASSEMBLY_POLICY);
   const workbench = loadWorkbenchModel(), target = resolveTarget(workbench, 'func_00128050');
-  const sourceFile = path.join(p7.ROOT, 'docs/archive/matching-c-candidates/2026-09-30-func_00128050-d0d3bc890f.c');
+  const sourceFile = path.join(p7.ROOT, 'tests/fixtures/matching/scratch-cop1-func_00128050.c');
   const classification = policy.classifySource(relative(sourceFile), { preprocessor: session.preprocessor });
   assert.equal(classification.class, 'PURE_C');
   const runId = digest({ fixture: 'scratch-cop1', root });

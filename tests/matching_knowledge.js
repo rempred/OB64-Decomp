@@ -65,49 +65,23 @@ function run() {
       assert.deepEqual(bounded.lessons.map(row=>row.id),['fixture-stack-1','fixture-stack-2','fixture-stack-3']);
       assert.equal(bounded.lessonsOmitted,1);
     });
-    const ALLOWED_HISTORICAL_DRIFT_REASONS = new Set([
-      'research source/expanded/dependency identity drift',
-      'source identity drift',
-      'research report reference identity drift',
-      'research path is missing or not regular',
-    ]);
-    const RETIRED_HEADER_DRIFT_RE = /game\/scenario_source_record\.h: No such file or directory/;
-    function assertCuratedReferences(index){
-      assert.equal(index.status,'available');let count=0,fresh=0;
+    function assertCuratedReferences(index, model = w){
+      assert.equal(index.status,'available');let count=0;
       for(const lesson of index.lessons)for(const ref of lesson.observations){
-        const target=resolveTarget(real,ref.symbol),record={origin:'archive',metadataPath:ref.path,envelope:JSON.parse(fs.readFileSync(path.join(ROOT,ref.path),'utf8'))};
-        // Historical IDs bind the model and headers at observation time. Authenticate the
-        // closure independently without rewriting history: intact observations must bind
-        // as reference-only/valid/target-mismatch, while observations whose tracked live
-        // headers or loose sources were later renamed, retired, or merged into TUs must
-        // report explicit drift (never malformed errors).
+        const target=resolveTarget(model,ref.symbol),record={origin:'archive',metadataPath:ref.path,envelope:JSON.parse(fs.readFileSync(path.join(ROOT,ref.path),'utf8'))};
         const closure=assess({...target,expectedBytes:null,expectedBytesSha256:null},record);
-        if(closure.validity==='stale'&&ALLOWED_HISTORICAL_DRIFT_REASONS.has(closure.reason)){
-          const current=assess(target,record);
-          assert(['stale','target-mismatch'].includes(current.validity),`${lesson.id}: ${current.reason||current.validity}`);
-          if(!['source identity drift','research path is missing or not regular'].includes(closure.reason))assert.equal(current.targetBinding,'exact');
-          count++;
-          continue;
-        }
-        if(closure.validity==='unavailable'&&RETIRED_HEADER_DRIFT_RE.test(closure.reason||'')){
-          const current=assess(target,record);
-          assert(['unavailable','target-mismatch'].includes(current.validity),`${lesson.id}: ${current.reason||current.validity}`);
-          count++;
-          continue;
-        }
         assert.equal(closure.validity,'reference-only',`${lesson.id}: ${closure.reason||closure.validity}`);
         const current=assess(target,record);
         assert(['valid','target-mismatch'].includes(current.validity),`${lesson.id}: ${current.reason||current.validity}`);
         assert.equal(current.targetBinding,'exact');
         if(current.validity==='target-mismatch')assert.equal(current.reason,'candidate identity does not bind to current accepted target and exact source');
-        fresh++;
         count++;
       }
-      assert(fresh>=10,`expected at least 10 fresh curated references, got ${fresh}/${count}`);
       return count;
     }
-    check('curated closure authenticates; historical candidate IDs retain explicit CURRENT binding status',()=>{assert(assertCuratedReferences(k.loadLessons())>=1);});
-    check('current curated-reference check rejects a wrong-target index entry',()=>{const index=structuredClone(k.loadLessons()),lesson=index.lessons.find(x=>x.observations.length);lesson.observations[0].symbol=own.symbol;assert.throws(()=>assertCuratedReferences(index),/malformed research envelope identity/);});
+    const curatedIndex={status:'available',lessons:[{...k.loadLessons().lessons[0],id:'curated-fixture',observations:[{symbol:donor.symbol,path:rel(metadata)}]}]};
+    check('curated closure authenticates; historical candidate IDs retain explicit CURRENT binding status',()=>{assert.equal(assertCuratedReferences(curatedIndex),1);});
+    check('current curated-reference check rejects a wrong-target index entry',()=>{const index=structuredClone(curatedIndex);index.lessons[0].observations[0].symbol=own.symbol;assert.throws(()=>assertCuratedReferences(index),/malformed research envelope identity/);});
     check('genuine model drift stays target-mismatch in knowledge JSON and human output',()=>{
       const {expectedBytesSha256,...targetMetadata}=targetRecord(donor).metadata;
       const original={...donor,targetId:digest({modelId:donor.modelId,metadata:targetMetadata,expectedBytesSha256})};

@@ -504,11 +504,10 @@ external jump relocations are normalized for this comparison. A case-CFG report
 does not establish semantics, exact bytes, linked ownership, or full-ROM
 identity.
 
-The archived `func_00284288` case-CFG evidence and m2c delay-slot fixture remain
-in `docs/audit/evidence/2026-08-31-func-00284288-preparatory/` and
-`tests/fixtures/matching/func_00284288-m2c-delay-slot.json` as historical
-target-specific research evidence (the one-off `func_00284288` driver scripts
-were retired from `tools/` once no longer needed).
+The historical `func_00284288` m2c delay-slot fixture remains in
+`tests/fixtures/matching/func_00284288-m2c-delay-slot.json` (the earlier
+target-specific preparatory evidence and driver scripts were retired to Git
+history once `func_00284288` matched).
 
 ## Compiler probes
 
@@ -572,35 +571,14 @@ See [the KMC matching notes](KMC_GCC_MATCHING_NOTES.md) for reproduced,
 scope-limited source-shape observations. Treat those observations as experiment
 ideas, not universal register-allocation recipes.
 
-### Allocator owner-order study
+### Allocator owner-order study (historical)
 
-The bounded allocator scheduling study is reproducible but is not a general
-candidate generator. It requires a clean `mips-gcc-2.7.2` source checkout at
-commit `43d1cdb67ed135879869b5266f01efaaada5e35a`:
-
-```powershell
-node tests/matching_studies.js
-node tools/matching_studies/allocator_owner_order.js run --compiler-source 'C:\path\to\mips-gcc-2.7.2'
-```
-
-`OB64_KMC_GCC_SOURCE` can select the checkout instead. Generated output stays
-under ignored `build/matching-studies/allocator-owner-order/` and does not use
-the shared `build/matching/` cache.
-
-The completed run reproduced four archived `PURE_C` baselines and all five of
-their declared 12-byte scheduling residual sites, plus two exact `PURE_C`
-controls. Three bounded variants remained non-exact and produced two distinct
-final object-plus-relocation states. Their earlier compiler-pass states remain
-distinct and recorded even when final emission converges.
-
-At the decisive scheduler choice, the return save's anti-dependence cost is
-zeroed and then normalized to cost 1, leaving both candidates in class 3;
-original LUID decides the backward-scheduling order. This result falsifies only
-the three tested source hypotheses. It does not prove that matching `PURE_C` is
-impossible, produce a candidate ready for promotion, or make the isolated links
-acceptance evidence. See
-[the complete study note](matching-c/allocator-owner-order-study.md) for the
-contract, results, limits, and next discriminating experiment.
+The bounded allocator scheduling study (`tools/matching_studies/allocator_owner_order.js`
+and `docs/matching-c/allocator-owner-order-study.md`, retired to Git history
+after matching completed) established that at the decisive scheduler choice,
+the return save's anti-dependence cost is zeroed and then normalized to cost 1,
+leaving both candidates in class 3 where original LUID decides the
+backward-scheduling order.
 
 ## Preserve a blocked candidate
 
@@ -662,12 +640,11 @@ Use [the group workflow](WORKFLOW.md#compilation-group-workflow) for admission a
 
 The earlier capabilities were consolidated at canonical `497181d`; compilation groups were added at `45904b5` and accepted by review `31dc838`.
 A capability does not activate another target or accept an incomplete wave.
-The [frozen-family restart index](RESUMING_FROZEN_FAMILIES.md) identifies retained candidates and their remaining blockers.
 
 | Observed shape or failure | Accepted mechanism | Implementation / correction | Focused reference |
 |---|---|---|---|
 | Art function plus four native text bytes | Target-specific `nativeTextTail`; untouched compiler assembly, complete owner and allocation proof | `3abe047` + `6b83756` | `tools/lib/text_contract.js`, `tests/native_text_tail.js`; only `func_00204A70` |
-| Contiguous single-function owners requiring shared native section context | One authenticated compilation-group producer, existing public entries/owners, optional terminal padding only in the final owner | `45904b5`; Accepted review `31dc838` | [Group contract](SOURCE_POLICY.md#compilation-groups), [implementation review](Plans/task-logs/compilation-groups-implementation-review-r1.md), `tests/compilation_groups.js` |
+| Contiguous single-function owners requiring shared native section context | One authenticated compilation-group producer, existing public entries/owners, optional terminal padding only in the final owner | `45904b5`; Accepted review `31dc838` | [Group contract](SOURCE_POLICY.md#compilation-groups), `tests/compilation_groups.js` |
 | Original data before/after compiler tables | `preservedPrefix` / `preservedTail` | `8fb0097` | `tests/func_0021B438_0021B894_switch_tables.js` |
 | Repeated compiler table sections | Ordered `compilerOccurrences` with grammar and real relocations | `8fb0097` | Same switch-table suite |
 | Table prefix of an aligned source section | `sourceObjectPrefix`, with authenticated producer grammar | `a4c46b6` + `4b017ff` | Same switch-table suite; explicit extra words are not padding |

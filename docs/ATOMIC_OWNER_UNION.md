@@ -72,12 +72,6 @@ asm-differ comparisons, source-policy proof, cold/warm cache and malformed,
 self-compared and stale controls. A changed source must stay nonexact. Generated
 artifacts stay in `build/tests`. Structural acceptance additionally requires
 independent review and one changed-input audit; no unfinished source wave is
-accepted by this capability.
-
-The optional `node tests/atomic_owner_union_real.js` requires the preserved W8
-source pair and the separate original-body review under `build/audit`. It binds
-that reviewed body privately without modifying the registry. The complete EBBC
-candidate and genuine no-step-loop control are both compiled and linked through
-the new representation; the control retains its 33 differing instruction words.
-These source-bound diagnostics are separate from the registered independent test
-and from production matching acceptance.
+accepted by this capability. (The earlier optional W8 replay script
+`tests/atomic_owner_union_real.js` was retired to Git history once matching
+completed.)

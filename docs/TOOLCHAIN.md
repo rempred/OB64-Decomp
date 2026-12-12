@@ -101,10 +101,9 @@ The regression covers filename/comment offsets, LF/CRLF, single/double multiplie
 and relocations, and malformed registers. See the
 the recovery note (`docs/Plans/task-logs/astra-gnu-as-input-recovery-20260930.md`, in Git history) for acceptance evidence.
 
-The concluded `tools/matching_studies/allocator_source_probe.js` experiment remains bound to its
-historical pre-fix assembler and retained artifacts. It is not a production or routine-test entry
-point; its manual replay will reject the replacement assembler. A new experiment must establish
-successor evidence rather than change that historical pin alone.
+The concluded `allocator_source_probe.js` experiment (retired to Git history)
+remained bound to its historical pre-fix assembler and retained artifacts. It
+was not a production or routine-test entry point.
 
 GNU ld 2.6 predates the modern `PHDRS` path used by the former linker. The production linker script
 therefore uses GNU 2.6 syntax, and the patched BFD backend emits and verifies one load segment per

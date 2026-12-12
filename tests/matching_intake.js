@@ -11,7 +11,7 @@ function run(){
  const start=Date.now(),base=path.join(ROOT,'build/research-intake-rollout-r1');fs.mkdirSync(base,{recursive:true});const root=fs.mkdtempSync(path.join(base,'tests-')),archive=path.join(root,'archives'),database=path.join(root,'absent','store.sqlite');fs.mkdirSync(archive);
  const w=loadWorkbenchModel(),a=resolveTarget(w,'resource_arena_init'),b=resolveTarget(w,'battle_actor_is_side_one');
  const source=path.join(root,'authored.c');fs.writeFileSync(source,'#include "game/combat_types.h"\nu32 fixture(u32 v) { return v+1; }\n');
- const claims={schemaVersion:1,label:'fixture',role:'effect-example',context:'Independent research context.',sourceChange:'Authored fixture.',effects:['fixture-effect'],observedEffect:'An authored claim.',remainingFailure:'No matching acceptance.',selectedBest:false,parentCandidateId:null,relatedCandidateIds:[],references:[{path:'docs/Plans/task-logs/combat-draw-wave8-r7.md'}]};
+ const claims={schemaVersion:1,label:'fixture',role:'effect-example',context:'Independent research context.',sourceChange:'Authored fixture.',effects:['fixture-effect'],observedEffect:'An authored claim.',remainingFailure:'No matching acceptance.',selectedBest:false,parentCandidateId:null,relatedCandidateIds:[],references:[{path:'docs/WORKFLOW.md'}]};
  const observation=captureIdentities(source,claims),c=policy.classifySource(source),authenticated={sourceSha256:c.sourceSha256,expanded:c.compilationInput,dependencies:c.dependencies,sourceClass:c.class,preprocessor:c.preprocessor};
  const envelope=t=>({schemaVersion:1,symbol:t.symbol,candidateId:candidateRecord(t,fs.readFileSync(source,'utf8')).candidateId,observationId:'A'.repeat(64),source:path.relative(ROOT,source).replace(/\\/g,'/'),authored:observation,authenticated});
  const first=envelope(a),second=envelope(b),options={archiveDirectory:archive,database};
@@ -41,16 +41,24 @@ function run(){
   check('nonempty WAL or journal unavailable without writes',()=>{for(const suffix of ['-wal','-journal']){const file=path.join(root,suffix.slice(1)+'.sqlite');fs.copyFileSync(db,file);fs.writeFileSync(file+suffix,'pending transaction');const before=census(file),r=intake(w,a,{...options,database:file});assert.equal(r.store.status,'error');assert.match(r.store.reason,/nonempty WAL or rollback journal/);assert.equal(r.counts.valid,1);assert.deepEqual(census(file),before);}});
   check('concurrent writable handle unavailable without writes',()=>{const before=census(db),handle=fs.openSync(db,'r+');try{const r=intake(w,a,{...options,database:db});assert.equal(r.store.status,'error');assert.match(r.store.reason,/quiescent read guard/);}finally{fs.closeSync(handle);}assert.deepEqual(census(db),before);});
   check('corrupt store visible even without observations',()=>{const bad=path.join(root,'broken.sqlite');fs.writeFileSync(bad,'broken');assert.equal(intake(w,a,{...options,database:bad}).store.status,'error');assert.equal(intake(w,resolveTarget(w,'resource_arena_register'),{...options,database:bad}).status,'unavailable');});
-  check('tracked W8 records retain old model identity without deduplicating stale observations',()=>{const r=intake(w,resolveTarget(w,'func_001F3C00'),{database});assert.equal(r.counts['target-mismatch'],13);assert.equal(r.counts.valid,undefined);assert.equal(r.store.status,'missing');});
+  const staleArchive=path.join(root,'stale-archives');fs.mkdirSync(staleArchive);
+  for(const tag of ['first','second']){
+   const staleObs=clone(first);
+   staleObs.candidateId=second.candidateId;
+   staleObs.observationId=(tag==='first'?'C':'D').repeat(64);
+   staleObs.authored.expected.expandedSha256='0'.repeat(64);
+   fs.writeFileSync(path.join(staleArchive,`${a.symbol}-${tag}.observation.json`),JSON.stringify(staleObs));
+  }
+  check('stale archived records retain old model identity without deduplicating stale observations',()=>{const r=intake(w,a,{archiveDirectory:staleArchive,database});assert.equal(r.counts['target-mismatch'],2);assert.equal(r.counts.valid,undefined);assert.equal(r.store.status,'missing');});
   check('no-ROM intake distinguishes current reference evidence from stale archives',()=>{
    const noRom=loadWorkbenchModel({requireBaserom:false});
    const current=intake(noRom,resolveTarget(noRom,b.symbol),options);
    assert.equal(current.targetId,null);
    assert.equal(current.counts['reference-only'],1);
    assert(!current.counts['target-mismatch']);
-   const archived=intake(noRom,resolveTarget(noRom,'func_001F3C00'),{database,limit:13});
+   const archived=intake(noRom,resolveTarget(noRom,a.symbol),{archiveDirectory:staleArchive,database,limit:2});
    assert.equal(archived.targetId,null);
-   assert.equal(archived.counts.stale,13);
+   assert.equal(archived.counts.stale,2);
    assert(!archived.counts['target-mismatch']);
    assert(archived.observations.every(row=>row.reason==='research source/expanded/dependency identity drift'));
   });

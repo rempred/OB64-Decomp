@@ -267,7 +267,7 @@ try {
   };
   prepared = active.loadActiveTargetModelForContext();
   const targets = [prepared.targets[0], prepared.targets.find(t => !/^func_/i.test(t.symbol) && !t.ownerSymbol), prepared.targets.find(t => t.multiOwner)].filter(Boolean);
-  const selected = targets.map(t => ({ symbol: t.symbol, row: active.resolveAcceptedRow(prepared.model, t.symbol).index }));
+  const selected = targets.map(t => ({ symbol: t.ownerSymbol || t.symbol, row: active.resolveAcceptedRow(prepared.model, t.ownerSymbol || t.symbol).index }));
   // Target source overrides are intentionally outside the assembly model seal.
   const targetSource = prepared.targets[0].source; prepared.targets[0].source = 'isolated-test-source.c';
   const identities = active.finishActiveTargetModelSources(prepared); prepared.targets[0].source = targetSource;
