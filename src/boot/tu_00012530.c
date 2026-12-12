@@ -98,7 +98,7 @@ static void func_00012f64(MusChannel *cp, s32 voice);
 static void func_000130b8(MusChannel *channel, s32 voice, f32 offset);
 static void func_000131c4(MusChannel *cp);
 static void func_00013234(MusChannel *cp);
-static void func_00013410(void *arg0);
+static void func_00013410(MusChannel *channel);
 static void func_0001342c(MusChannel *cp);
 static f32 func_000134e4(MusChannel *cp);
 static f32 func_0001353c(MusChannel *cp);
@@ -161,14 +161,14 @@ s32 func_000126ac(void *player) {
         if (cp->unk00 & 1) {
             continue;
         }
-        if (cp->pdata != ((void *)0)) {
+        if (cp->pdata != 0) {
             func_00012ee8(cp, i);
         }
         cp->unk0C += cp->unk9C;
         if (cp->unk9A != 0x7FFF) {
             while (cp->unk3C - cp->unk0C < 0) {
                 if (cp->unk04 == 0) {
-                    goto next;
+                    break;
                 }
                 func_0001299c(cp, i);
             }
@@ -176,19 +176,19 @@ s32 func_000126ac(void *player) {
                 continue;
             }
         }
-        if (cp->pvolume != ((void *)0) && cp->unk14 - cp->unk0C < 0) {
+        if (cp->pvolume != 0 && cp->unk14 - cp->unk0C < 0) {
             func_000135a0(cp);
         }
-        if (cp->ppitchbend != ((void *)0) && cp->unk18 - cp->unk0C < 0) {
+        if (cp->ppitchbend != 0 && cp->unk18 - cp->unk0C < 0) {
             func_00013664(cp);
         }
         if (cp->unk10 != -1 && --cp->unk10 == -1) {
-            cp->pvolume = ((void *)0);
-            cp->ppitchbend = ((void *)0);
-            cp->unk74 = ((void *)0);
-            cp->unk78 = ((void *)0);
+            cp->pvolume = 0;
+            cp->ppitchbend = 0;
+            cp->unk74 = 0;
+            cp->unk78 = 0;
             cp->handle = 0;
-            cp->pdata = ((void *)0);
+            cp->pdata = 0;
             cp->unk04 = 0;
             if (cp->unkC9 != 0) {
                 cp->unkC9 = 0;
@@ -209,13 +209,12 @@ s32 func_000126ac(void *player) {
             if (cp->wobble != 0) {
                 pitch += func_000134e4(cp);
             }
-            if (cp->pdata == ((void *)0)) {
+            if (cp->pdata == 0) {
                 func_000130b8(cp, i, pitch);
                 func_00012f64(cp, i);
             }
         }
         cp->unkAA = (u32)(cp->unk0C - cp->unk40) >> 8;
-    next:;
     }
     return D_800B1818;
 }
@@ -373,7 +372,7 @@ static void func_00012ee8(MusChannel *cp, s32 voice) {
     }
     cp->unkC9 = 1;
     func_000188c0(&D_800B1808[voice], cp->pdata);
-    cp->pdata = ((void *)0);
+    cp->pdata = 0;
 }
 
 static void func_00012f64(MusChannel *cp, s32 voice) {
@@ -477,10 +476,10 @@ static void func_00013234(MusChannel *cp) {
     }
 }
 
-static void func_00013410(void *arg0) {
-    (*(signed char *)((signed char *)(arg0) + (0xD9))) = 0;
-    (*(int *)((signed char *)(arg0) + (0x94))) = (int) (*(int *)((signed char *)(arg0) + (0x40)));
-    (*(signed char *)((signed char *)(arg0) + (0xDA))) = (signed char) ((*(unsigned char *)((signed char *)(arg0) + (0xBD))) & 0x40);
+static void func_00013410(MusChannel *channel) {
+    channel->sweep_timer = 0;
+    channel->unk94 = channel->unk40;
+    channel->unkDA = channel->unkBD & 0x40;
 }
 
 static void func_0001342c(MusChannel *cp) {
@@ -534,7 +533,7 @@ static f32 func_0001353c(MusChannel *cp) {
     return r;
 }
 
-void func_000135a0(MusChannel *arg0)
+void func_000135a0(MusChannel *channel)
 {
     s32 wait_one;
     u16 wait_count;
@@ -547,36 +546,36 @@ void func_000135a0(MusChannel *arg0)
 
     wait_one = 1;
     while (1) {
-        elapsed = arg0->unk14 + 0x100;
-        wait_count = arg0->unkA2 - 1;
-        arg0->unk14 = elapsed;
-        arg0->unkA2 = wait_count;
+        elapsed = channel->unk14 + 0x100;
+        wait_count = channel->unkA2 - 1;
+        channel->unk14 = elapsed;
+        channel->unkA2 = wait_count;
         if ((u16)wait_count == 0) {
-            cursor_1 = arg0->pvolume;
-            arg0->pvolume = cursor_1 + 1;
+            cursor_1 = channel->pvolume;
+            channel->pvolume = cursor_1 + 1;
             opcode_byte = *cursor_1;
             if ((u32)opcode_byte >= 0x80) {
-                arg0->unkBC = opcode_byte & 0x7F;
-                cursor_2 = arg0->pvolume;
-                arg0->pvolume = cursor_2 + 1;
+                channel->unkBC = opcode_byte & 0x7F;
+                cursor_2 = channel->pvolume;
+                channel->pvolume = cursor_2 + 1;
                 opcode_byte = *cursor_2;
                 if ((u32)opcode_byte >= 0x80) {
                     high_bits = (opcode_byte & 0x7F) << 8;
-                    arg0->unkA2 = high_bits;
-                    cursor_3 = arg0->pvolume;
-                    arg0->pvolume = cursor_3 + 1;
+                    channel->unkA2 = high_bits;
+                    cursor_3 = channel->pvolume;
+                    channel->pvolume = cursor_3 + 1;
                     opcode_byte = *cursor_3;
                     high_bits = high_bits + 2;
-                    arg0->unkA2 = opcode_byte + high_bits;
+                    channel->unkA2 = opcode_byte + high_bits;
                 } else {
-                    arg0->unkA2 = opcode_byte + 2;
+                    channel->unkA2 = opcode_byte + 2;
                 }
             } else {
-                arg0->unkBC = opcode_byte;
-                arg0->unkA2 = wait_one;
+                channel->unkBC = opcode_byte;
+                channel->unkA2 = wait_one;
             }
         }
-        if (arg0->unk14 - arg0->unk0C >= 0) {
+        if (channel->unk14 - channel->unk0C >= 0) {
             return;
         }
     }
@@ -867,7 +866,7 @@ inline s32 func_00013e74(MusChannel *cp, MusFxBank *bank, s32 number, s32 volume
     cp->unkB0 = pan;
     cp->handle = D_800B1820++;
     cp->unk48 = priority;
-    if (bank->ptrbank != ((void *)0)) {
+    if (bank->ptrbank != 0) {
         cp->unk7C = (s32)bank->ptrbank;
     }
     cp->unk04 = (s32)(cp->pbase = (u8 *)bank->entries[number].ptr);
@@ -957,13 +956,15 @@ static void func_00014338(s32 handle, s32 and, s32 or) {
     }
 }
 
-int func_0001438c(void *arg0) {
-    (*(int *)((signed char *)(arg0) + (0x38))) = 0;
-    (*(int *)((signed char *)(arg0) + (0x34))) = 0;
-    (*(int *)((signed char *)(arg0) + (0x74))) = 0;
-    (*(int *)((signed char *)(arg0) + (0x78))) = 0;
-    (*(int *)((signed char *)(arg0) + (0x44))) = 0;
-    (*(int *)((signed char *)(arg0) + (8))) = 0;
+int func_0001438c(void *state) {
+    MusChannel *channel = state;
+
+    channel->pvolume = 0;
+    channel->ppitchbend = 0;
+    channel->unk74 = 0;
+    channel->unk78 = 0;
+    channel->handle = 0;
+    channel->pdata = 0;
     return 0;
 }
 
@@ -976,21 +977,22 @@ u8 *func_000143ac(MusChannel *cp, u8 *ptr) {
     return ptr;
 }
 
-void *func_000143dc(void *arg0, unsigned char *arg1) {
-    unsigned char value;
+void *func_000143dc(void *state, unsigned char *cursor) {
+    MusChannel *channel = state;
+    u8 value = *cursor++;
 
-    value = *arg1;
-    arg1 += 1;
-    (*(unsigned char *)((signed char *)(arg0) + 0xB8)) = value;
+    channel->porta = value;
     if (value != 0) {
-        (*(float *)((signed char *)(arg0) + 0x50)) = (*(float *)((signed char *)(arg0) + 0x2C));
+        channel->unk50 = channel->unk2C;
     }
-    return arg1;
+    return cursor;
 }
 
 int func_000143fc(void *state, int value)
 {
-    *(signed char *)((unsigned char *)state + 0xB8) = 0;
+    MusChannel *channel = state;
+
+    channel->porta = 0;
     return value;
 }
 

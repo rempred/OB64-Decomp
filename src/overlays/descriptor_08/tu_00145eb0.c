@@ -113,13 +113,13 @@ s32 func_00145EB0(float angle)
     return 0;
 }
 
-int func_00146094(void *arg0) {
+int func_00146094(void *record) {
     int masked_value;
     int result;
 
     result = 0;
-    if ((*(int *)((signed char *)(arg0) + 0x70)) == 1) {
-        masked_value = (*(int *)((signed char *)(arg0) + 0)) & 0x40;
+    if (((MapUnit *)record)->unit_kind == 1) {
+        masked_value = ((MapUnit *)record)->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER;
         result = masked_value == 0;
     }
     return result;
@@ -131,7 +131,7 @@ s32 func_001460B8(MapUnit *unit, s32 mode)
     u8 member = D_801971F2[group].members[0];
     u8 primary, fallback, alternate;
     s32 selected;
-    if (unit->flags & 8) {
+    if (unit->flags & MAP_UNIT_FLAG_PLAYER) {
         if (group >= 30)
             goto other;
         primary = g_player_character_records[member].record.primary_class_id;
@@ -170,29 +170,9 @@ s32 func_001461D4(Ovl08UnitArg *u) {
     }
 }
 
-void func_0014621C(u8 *a, u8 *b, u8 *t) {
-    s32 size;
-    if (t[0xC] != t[0x12]) {
-        for (;;) {
-        }
-    }
-    switch (t[0xC]) {
-        case 0:
-            size = 0x400;
-            break;
-        case 1:
-            size = 0x780;
-            break;
-        default:
-            for (;;) {
-            }
-    }
-    func_00145C4C(a, b, t[0xB], (*(u16 * *)((u8 *)(t) + (0))), size);
-    func_00145C14(a, (*(u8 * *)((u8 *)(t) + (4))), size);
-    (*(u16 *)((u8 *)(t) + (0xE))) = (*(u16 *)((u8 *)(t) + (8)));
-    t[0x10] = t[0xA];
-    t[0x11] = t[0xB];
-    t[0x12] = t[0xC];
+void func_0014621C(u8 *source, u8 *image, u8 *record)
+{
+    ovl08_copy_frame(source, image, (MapFrameBuffer *)record);
 }
 
 static __inline__ MapFrameBuffer *pending_buffer(MapAnimation *anim)
@@ -446,113 +426,62 @@ void func_001469B0(MapAnimation *anim, u8 state)
     }
 }
 
-void func_00146CB0(void *unit, void *src) {
-    s32 table;
+typedef struct {
+    u8 pad_00[8];
+    u16 *colors;
+    u8 *indices;
+    s8 mode;
+    u8 flags;
+    s8 size;
+    u8 red, green, blue, alpha;
+} MarkerDrawData;
+
+void func_00146CB0(void *animationView, void *markerView)
+{
+    MapAnimation *animation = animationView;
+    Ovl08Marker *marker = markerView;
+    u8 *table;
     u16 flags;
     u8 bits;
-    void *sub;
-    if ((*(u8 *)((u8 *)(unit) + (1))) & 1) {
-        flags = (*(u16 *)((u8 *)(src) + (4)));
-        sub = unit + 0x38;
+    MarkerDrawData *draw;
+
+    if (animation->header.fields.flags & 1) {
+        flags = marker->flags;
+        draw = (MarkerDrawData *)animation->callback;
         if (flags & 8) {
             if (flags & 0x10) {
-                (*(s8 *)((u8 *)(unit) + (0x48))) = 3;
+                draw->mode = 3;
             } else {
-                (*(s8 *)((u8 *)(unit) + (0x48))) = 2;
+                draw->mode = 2;
             }
         } else if (flags & 0x8000) {
-            (*(s8 *)((u8 *)(unit) + (0x48))) = 1;
+            draw->mode = 1;
         } else {
-            (*(s8 *)((u8 *)(unit) + (0x48))) = 0;
+            draw->mode = 0;
         }
-        if (!((*(u16 *)((u8 *)(src) + (4))) & 0x4000)) {
-            (*(u8 *)((u8 *)(sub) + (0x13))) = (u8) (*(u8 *)((u8 *)(src) + (8)));
-            (*(u8 *)((u8 *)(sub) + (0x14))) = (u8) (*(u8 *)((u8 *)(src) + (9)));
-            (*(u8 *)((u8 *)(sub) + (0x15))) = (u8) (*(u8 *)((u8 *)(src) + (0xA)));
-            (*(u8 *)((u8 *)(sub) + (0x16))) = (u8) (*(u8 *)((u8 *)(src) + (0xB)));
+        if (!(marker->flags & 0x4000)) {
+            draw->red = marker->red;
+            draw->green = marker->green;
+            draw->blue = marker->blue;
+            draw->alpha = marker->alpha;
         }
-        {
-            u8 *r = (u8 *)unit + (*(u8 *)((u8 *)(unit) + (0xC))) * 0x14;
-            (*(s32 *)((u8 *)(sub) + (8))) = (*(s32 *)((u8 *)(r) + (0x10)));
+        draw->colors = animation->buffers[animation->active].colors;
+        draw->indices = animation->buffers[animation->active].indices;
+        draw->size = func_00145280(animation->header.fields.class_id);
+        table = D_801FCD2C[animation->header.fields.direction];
+        bits = draw->flags & 0xF8;
+        draw->flags = bits;
+        if (table[animation->header.fields.step * 2 + 1] & 0x80) {
+            draw->flags = bits | 1;
         }
-        {
-            u8 *r = (u8 *)unit + (*(u8 *)((u8 *)(unit) + (0xC))) * 0x14;
-            (*(s32 *)((u8 *)(sub) + (0xC))) = (*(s32 *)((u8 *)(r) + (0x14)));
+        if (table[animation->header.fields.step * 2 + 1] & 0x40) {
+            draw->flags |= 2;
         }
-        (*(s8 *)((u8 *)(sub) + (0x12))) = func_00145280((*(u8 *)((u8 *)(unit) + (2))));
-        table = (s32)D_801FCD2C[(*(u8 *)((u8 *)(unit) + (5)))];
-        bits = (*(u8 *)((u8 *)(sub) + (0x11))) & 0xF8;
-        (*(u8 *)((u8 *)(sub) + (0x11))) = bits;
-        if ((*(u8 *)((u8 *)((((*(u8 *)((u8 *)(unit) + (6))) * 2) + table)) + (1))) & 0x80) {
-            (*(u8 *)((u8 *)(sub) + (0x11))) = (u8) (bits | 1);
+        if (D_801F3658 != -1 && marker->unit == g_map_unit_ptrs[D_801F3658]) {
+            draw->flags |= 4;
         }
-        if ((*(u8 *)((u8 *)((((*(u8 *)((u8 *)(unit) + (6))) * 2) + table)) + (1))) & 0x40) {
-            (*(u8 *)((u8 *)(sub) + (0x11))) = (u8) ((*(u8 *)((u8 *)(sub) + (0x11))) | 2);
-        }
-        if ((D_801F3658 != -1) && ((*(s32 *)((u8 *)(src) + (0))) == ((s32 *)g_map_unit_ptrs)[D_801F3658])) {
-            (*(u8 *)((u8 *)(sub) + (0x11))) = (u8) ((*(u8 *)((u8 *)(sub) + (0x11))) | 4);
-        }
-        func_00145D9C((s32) sub);
+        func_00145D9C((s32)draw);
     }
-}
-
-void func_00146E54(u8 *o) {
-    s32 lo;
-    s32 hi;
-    s32 mid;
-    if (++o[5] >= 12) {
-        o[5] = 0;
-    }
-    lo = 0;
-    hi = 2;
-    while (lo < hi) {
-        mid = (lo + hi) / 2;
-        if (o[5] < D_801FCFC0[mid + 1][0]) {
-            hi = mid;
-        } else {
-            lo = mid + 1;
-        }
-    }
-    (*(s32 *)((u8 *)(o) + (0x10))) = (*(s32 * *)((u8 *)(o) + (0)))[D_801FCFC0[lo][1]];
-    (*(s32 *)((u8 *)(o) + (0x14))) = (*(s32 * *)((u8 *)(o) + (0)))[D_801FCFC0[lo][1] + 3];
-}
-
-s32 func_00146F08(u8 *o, Key145 *k, u8 n, u8 end) {
-    u8 t = ++o[6];
-    s32 lo = 0;
-    s32 hi = n - 1;
-    s32 done = t >= end;
-    while (lo < hi) {
-        s32 mid = (lo + hi) / 2;
-        s32 m1 = mid + 1;
-        if (t < k[m1].t) {
-            hi = mid;
-        } else {
-            lo = m1;
-        }
-    }
-    hi = lo + 1;
-    if (lo == n - 1) {
-        (*(float *)((u8 *)(o) + (0x20))) = k[lo].x;
-        (*(float *)((u8 *)(o) + (0x24))) = k[lo].y;
-    } else {
-        (*(float *)((u8 *)(o) + (0x20))) = k[lo].x + (k[hi].x - k[lo].x) * (float)(o[6] - k[lo].t) / (float)(k[hi].t - k[lo].t);
-        (*(float *)((u8 *)(o) + (0x24))) = k[lo].y + (k[hi].y - k[lo].y) * (float)(o[6] - k[lo].t) / (float)(k[hi].t - k[lo].t);
-    }
-    return done;
-}
-
-static __inline__ void init_effect(Ovl08Marker *marker)
-{
-    MarkerEffect *effect = (MarkerEffect *)marker->pad_8c;
-    effect->frame = 0;
-    marker->flags |= 0x4002;
-    effect->palette = !(marker->unit->flags & 8);
-    effect->frames = (void **)func_001459A4(effect->palette);
-    func_00145DC8(effect->callback, (s32)func_0014B8D0);
-    func_00145DD0(effect->callback, (s32)marker->transform);
-    effect->red = effect->green = effect->blue = effect->alpha = 255;
-    effect->scale_x = effect->scale_y = 1;
 }
 
 static __inline__ void advance_effect(MarkerEffect *effect)
@@ -571,6 +500,49 @@ static __inline__ void advance_effect(MarkerEffect *effect)
     }
     effect->colors = effect->frames[D_801FCFC0[lo][1]];
     effect->indices = effect->frames[D_801FCFC0[lo][1] + 3];
+}
+
+void func_00146E54(u8 *record)
+{
+    advance_effect((MarkerEffect *)record);
+}
+
+s32 func_00146F08(u8 *record, Key145 *keys, u8 count, u8 endTime) {
+    u8 time = ++((MarkerEffect *)record)->timer;
+    s32 lo = 0;
+    s32 hi = count - 1;
+    s32 done = time >= endTime;
+    while (lo < hi) {
+        s32 mid = (lo + hi) / 2;
+        s32 next = mid + 1;
+        if (time < keys[next].t) {
+            hi = mid;
+        } else {
+            lo = next;
+        }
+    }
+    hi = lo + 1;
+    if (lo == count - 1) {
+        ((MarkerEffect *)record)->scale_x = keys[lo].x;
+        ((MarkerEffect *)record)->scale_y = keys[lo].y;
+    } else {
+        ((MarkerEffect *)record)->scale_x = keys[lo].x + (keys[hi].x - keys[lo].x) * (float)(((MarkerEffect *)record)->timer - keys[lo].t) / (float)(keys[hi].t - keys[lo].t);
+        ((MarkerEffect *)record)->scale_y = keys[lo].y + (keys[hi].y - keys[lo].y) * (float)(((MarkerEffect *)record)->timer - keys[lo].t) / (float)(keys[hi].t - keys[lo].t);
+    }
+    return done;
+}
+
+static __inline__ void init_effect(Ovl08Marker *marker)
+{
+    MarkerEffect *effect = (MarkerEffect *)marker->pad_8c;
+    effect->frame = 0;
+    marker->flags |= 0x4002;
+    effect->palette = !(marker->unit->flags & MAP_UNIT_FLAG_PLAYER);
+    effect->frames = (void **)func_001459A4(effect->palette);
+    func_00145DC8(effect->callback, (s32)func_0014B8D0);
+    func_00145DD0(effect->callback, (s32)marker->transform);
+    effect->red = effect->green = effect->blue = effect->alpha = 255;
+    effect->scale_x = effect->scale_y = 1;
 }
 
 void func_00147074(Ovl08Marker *marker)
@@ -675,7 +647,7 @@ void func_0014750C(Ovl08Marker *marker)
     case 4: {
         s32 mode = 0;
         if (marker->unit->unit_kind == 1) {
-            u32 bits = marker->unit->flags & 0x40;
+            u32 bits = marker->unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER;
             mode = bits == 0;
         }
         anim->header.fields.mode = mode;
@@ -722,7 +694,7 @@ void func_00147720(Ovl08Marker *marker)
     anim = &marker->animation;
     mode = 0;
     if (marker->unit->unit_kind == 1) {
-        u32 bits = marker->unit->flags & 0x40;
+        u32 bits = marker->unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER;
         mode = bits == 0;
     }
     marker->animation.header.fields.mode = mode;
@@ -839,10 +811,10 @@ void func_001479D0(MapUnit *unit)
             break;
     }
     mode = 0;
-    palette = !(unit->flags & 8);
-    direction = func_00145EB0(*(float *)((u8 *)unit + 0x18));
+    palette = !(unit->flags & MAP_UNIT_FLAG_PLAYER);
+    direction = func_00145EB0(unit->angle);
     if (unit->unit_kind == 1) {
-        u32 bits = unit->flags & 0x40;
+        u32 bits = unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER;
         mode = bits == 0;
     }
     func_00146730(&marker->animation, marker->transform, palette, func_001460B8(unit, mode), direction,

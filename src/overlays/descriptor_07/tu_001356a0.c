@@ -5,6 +5,7 @@
 #include "game/combat_draw_commands.h"
 #include "game/map_unit.h"
 #include "game/member_sprite_count.h"
+#include "game/scenario_panel_rect.h"
 #include "game/stage_map_display.h"
 
 typedef struct { int x, y; } FormationOrigin;
@@ -84,10 +85,9 @@ extern int func_0005c110(int);
 extern void func_00023780(void *destination, u32 bytes);
 extern s32 func_00043e18(s32 primary_class_id, s32 secondary_class_id);
 
-static void func_001356A0(s32 x0, s32 y0, s32 x1, s32 y1, s32 s, s32 t) {
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x1 << 2)) > (0) ? ((s16)(x1 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y1 << 2)) > (0) ? ((s16)(y1 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->second = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x0 << 2)) > (0) ? ((s16)(x0 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y0 << 2)) > (0) ? ((s16)(y0 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)(((s << 5) - (((s16)(x0 << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(((t << 5) - (((y0 << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (0))))); }; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
+static void func_001356A0(s32 x0, s32 y0, s32 x1, s32 y1, s32 s, s32 t)
+{
+    PANEL_RECT(x0, y0, x1, y1, s, t);
 }
 
 static inline unsigned half_rgb(unsigned color)
@@ -864,17 +864,15 @@ draw_side:
                             }
                             occupancy_entry = &D_8021B4F0[formation_pool_offset + slot_index];
                             base_palette_state = 2;
-                            if (*occupancy_entry != 0) {
-                                goto select_base_palette;
+                            if (*occupancy_entry == 0) {
+                                base_palette_state = slot_index == *side_selection_slot;
                             }
-                            base_palette_state = slot_index == *side_selection_slot;
                         } else {
                             occupancy_entry = &D_8021B4F0[formation_pool_offset + slot_index];
                             base_palette_state = 2;
-                            if (*occupancy_entry != 0) {
-                                goto select_base_palette;
+                            if (*occupancy_entry == 0) {
+                                base_palette_state = slot_index == *side_selection_slot;
                             }
-                            base_palette_state = slot_index == *side_selection_slot;
                         }
                     } else {
                         base_palette_state = slot_index == *side_selection_slot;
@@ -892,10 +890,9 @@ draw_side:
                             base_palette_state = 2;
                         } else {
                             base_palette_state = 2;
-                            if (D_8021B330[slot_index] != 0) {
-                                goto select_base_palette;
+                            if (D_8021B330[slot_index] == 0) {
+                                base_palette_state = slot_index == base_selected_slot;
                             }
-                            base_palette_state = slot_index == base_selected_slot;
                         }
                     } else if (slot_index == base_palette_state) {
                         base_palette_state = 2;
@@ -982,10 +979,9 @@ select_base_palette:
                         if (formation_comparison_slot != -1) {
                             formation_palette_state = 2;
                             if (slot_index != formation_comparison_slot) {
-                                if (D_8021B4F0[slot_index + formation_pool_offset] != 0) {
-                                    goto select_formation_palette;
+                                if (D_8021B4F0[slot_index + formation_pool_offset] == 0) {
+                                    formation_palette_state = slot_index == *side_selection_slot;
                                 }
-                                formation_palette_state = slot_index == *side_selection_slot;
                             }
                         } else {
                             formation_palette_state = D_8021B4F0[slot_index + formation_pool_offset] != 0 ? 2 : (slot_index == *side_selection_slot);
@@ -1008,10 +1004,9 @@ select_base_palette:
                             formation_palette_state = 2;
                         } else {
                             formation_palette_state = 2;
-                            if (D_8021B330[slot_index] != 0) {
-                                goto select_formation_palette;
+                            if (D_8021B330[slot_index] == 0) {
+                                formation_palette_state = slot_index == formation_selected_slot;
                             }
-                            formation_palette_state = slot_index == formation_selected_slot;
                         }
                     } else if (slot_index == formation_palette_state) {
                         formation_palette_state = 2;
@@ -1020,7 +1015,6 @@ select_base_palette:
                     }
                 }
             }
-select_formation_palette:
             switch (formation_palette_state) {
             case 0:
                 palette_bank = slot_index & 1;
@@ -1104,10 +1098,9 @@ draw_full_cell:
             func_00023780(D_801F0B84, 9);
             func_00023780(D_801F3998, 5);
             for (slot_index = 0; slot_index < 5; ++slot_index) {
-                u8 *member_slot_address = (u8 *)squad + slot_index;
-                member_position = member_slot_address[2];
+                member_position = squad->members[slot_index];
                 if (member_position != 0) {
-                    member_position = member_slot_address[7];
+                    member_position = squad->positions[slot_index];
                     position = 0;
                     do {
                         if (position_order.positions[position] == member_position) {
@@ -1278,12 +1271,12 @@ record_position_order:
                         if (current_hp == 0) {
                             unit_atlas_address = (const u8 *)D_801ED5B8;
                             alternate_texture_flag = D_8018ECE4[primary_class_id][0] & 0x80;
-                            goto block_152;
-                        }
-                        if (status_flags != 0) {
+                            if (alternate_texture_flag != 0) {
+                                unit_atlas_address += 0x400;
+                            }
+                        } else if (status_flags != 0) {
                             unit_atlas_address = (const u8 *)D_801ED5BC;
                             alternate_texture_flag = D_8018ECE4[primary_class_id][0] & 0x80;
-block_152:
                             if (alternate_texture_flag != 0) {
                                 unit_atlas_address += 0x400;
                             }
@@ -1459,10 +1452,10 @@ block_152:
                         if (squad_flags & 8) {
                             display_pool_flag = 1;
                         }
-                        goto block_181;
+                        goto draw_member_values;
                     }
                 } else {
-block_181:
+draw_member_values:
                     {
                     FormationOrigin *value_origin = (FormationOrigin *)formation_origin;
                     u32 value_palette_tile = 0xF5000100;
@@ -1547,16 +1540,13 @@ block_181:
                                     has_display_value = display_value != 0;
                                 }
                                 draw_member_value &= -has_display_value;
-                                goto block_192;
-                            }
-                            if (display_pool_variant != 0) {
+                            } else if (display_pool_variant != 0) {
                                 display_value = g_scenario_character_records[value_member_id].hp;
                                 display_limit = g_scenario_character_records[value_member_id].max_hp;
                             } else {
                                 display_value = g_player_character_records[value_member_id].record.hp;
                                 display_limit = g_player_character_records[value_member_id].record.max_hp;
                             }
-block_192:
                             {
                                 s32 layer_quotient;
                                 s32 within_layer;

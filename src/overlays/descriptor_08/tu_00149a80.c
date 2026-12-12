@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/boot_euler_matrix.h"
 #include "game/ovl08_effect_record.h"
 #include "game/ovl08_map_effect.h"
 #include "game/ovl08_matrix_sprite.h"
@@ -31,12 +32,12 @@ typedef struct {
     s32 callback[2];
     u8 *image, *palette;
     float x, y, scale_x, scale_y;
-    u8 *layer;
+    Ovl08EffectLayer *layer;
 } ScaleEffect;
 
 typedef struct {
     u8 next, kind, state, pad;
-    u8 *owner;
+    Ovl08EffectOwner *owner;
     ScaleEffect animation;
 } ScaleEffectSlot;
 
@@ -50,12 +51,6 @@ typedef struct {
     u8 b0F;
 } Fade149;
 
-typedef struct {
-    u8 next;
-    u8 kind;
-    u8 payload[0x8A];
-} MapEffectSlot;
-
 extern ParticleStart D_801FD1B0[];
 extern u8 D_801FD190[];
 
@@ -64,8 +59,6 @@ static u8 D_801FDA42;
 static void *D_801FDA44;
 
 s32 rand(void);
-float sinf(float angle);
-float func_00020bf0(float angle);
 void func_0014C004(Ovl08PointSprite *sprite);
 void func_0014BCE4(struct Ovl08ScaledSprite *sprite);
 void bzero(void *p, s32 n);
@@ -182,14 +175,14 @@ void func_00149DB0(Rec149 *entry)
     switch (slot->state) {
     case 2:
         func_00145DC8(anim->callback, (s32)func_0014BCE4);
-        func_00145DD0(anim->callback, (s32)(slot->owner + 0x10));
+        func_00145DD0(anim->callback, (s32)slot->owner + 0x10);
         anim->palette = D_801FD190;
         anim->x = anim->scale_x = anim->scale_y = 0;
         anim->y = 13;
         anim->image = func_001457B0(0x0216BBE2, 0, 0);
-        *(s32 **)(slot->owner + 0x2C) = anim->callback;
-        anim->layer = slot->owner + 0x68;
-        anim->layer[0x13] = anim->layer[0x14] = anim->layer[0x15] = 0;
+        *(s32 **)((u8 *)slot->owner + 0x2C) = anim->callback;
+        anim->layer = &slot->owner->layer;
+        anim->layer->padding[0x13] = anim->layer->padding[0x14] = anim->layer->padding[0x15] = 0;
         anim->timer = 0;
         slot->state = 3;
         /* fall through */
@@ -205,29 +198,29 @@ void func_00149DB0(Rec149 *entry)
             anim->scale_y = 1.5f;
             count++;
         }
-        if (anim->layer[0x16] < 24)
-            anim->layer[0x16] = 0;
+        if (anim->layer->alpha < 24)
+            anim->layer->alpha = 0;
         else
-            anim->layer[0x16] -= 24;
-        if (anim->layer[0x13] >= 232)
-            anim->layer[0x13] = 255;
+            anim->layer->alpha -= 24;
+        if (anim->layer->padding[0x13] >= 232)
+            anim->layer->padding[0x13] = 255;
         else
-            anim->layer[0x13] += 24;
-        anim->layer[0x14] = anim->layer[0x15] = anim->layer[0x13];
+            anim->layer->padding[0x13] += 24;
+        anim->layer->padding[0x14] = anim->layer->padding[0x15] = anim->layer->padding[0x13];
         if ((anim->timer == 0) | (anim->timer == 6))
             func_0014A7D8(2, (s32)slot->owner);
         anim->timer++;
         if (count == 2) {
-            anim->layer[0x16] = 0;
-            anim->layer[0x13] = anim->layer[0x14] = anim->layer[0x15] = 255;
+            anim->layer->alpha = 0;
+            anim->layer->padding[0x13] = anim->layer->padding[0x14] = anim->layer->padding[0x15] = 255;
             anim->timer = 0;
             slot->state = 4;
         }
         break;
     case 4:
         if (++anim->timer >= 4) {
-            *(u16 *)(slot->owner + 4) |= 0x10;
-            anim->layer[0x16] = 255;
+            slot->owner->flags |= 0x10;
+            anim->layer->alpha = 255;
             anim->timer = 0;
             slot->state = 5;
         }
@@ -245,22 +238,22 @@ void func_00149DB0(Rec149 *entry)
             anim->scale_y = 0;
             finished++;
         }
-        if (anim->layer[0x16] < 24)
-            anim->layer[0x16] = 0;
+        if (anim->layer->alpha < 24)
+            anim->layer->alpha = 0;
         else
-            anim->layer[0x16] -= 24;
+            anim->layer->alpha -= 24;
         if (finished) {
             anim->timer = 0;
             anim->scale_x = anim->scale_y = 0;
-            if (*(s32 **)(slot->owner + 0x2C) == anim->callback)
-                *(s32 **)(slot->owner + 0x2C) = 0;
+            if (*(s32 **)((u8 *)slot->owner + 0x2C) == anim->callback)
+                *(s32 **)((u8 *)slot->owner + 0x2C) = 0;
             slot->state = 6;
         }
         break;
     }
     case 6:
         if (++anim->timer >= 4) {
-            *(u16 *)(slot->owner + 4) |= 4;
+            slot->owner->flags |= 4;
             func_00145290(anim->image);
             slot->state = 1;
         }
@@ -398,53 +391,54 @@ void func_0014A368(Rec149 *entry)
     }
 }
 
-void func_0014A5EC(Rec149 *e) {
-    Fade149 *f = (Fade149 *)e->data;
-    switch (e->state) {
+void func_0014A5EC(Rec149 *entry) {
+    Fade149 *fade = (Fade149 *)entry->data;
+    switch (entry->state) {
         case 2:
-            func_00145DC8(f->cb, (s32)func_0014DB78);
-            func_00145DD0(f->cb, e->key + 0x10);
-            (*(s32 * *)((u8 *)(e->key) + (0xB4))) = f->cb;
-            f->dy = 0;
-            f->alpha = 0;
-            f->frame = 0;
-            f->t = 0;
-            e->state = 3;
-            f->b0F = (u16)(f->kind - 6) < 2 ? 3 : 0;
+            func_00145DC8(fade->cb, (s32)func_0014DB78);
+            func_00145DD0(fade->cb, entry->key + 0x10);
+            ((Ovl08EffectOwner *)entry->key)->callback = fade->cb;
+            fade->dy = 0;
+            fade->alpha = 0;
+            fade->frame = 0;
+            fade->t = 0;
+            entry->state = 3;
+            fade->b0F = (u16)(fade->kind - 6) < 2 ? 3 : 0;
+            /* fall through */
         case 3: {
-            s32 a = f->alpha;
-            s16 q;
-            if (f->t < 16) {
-                a += 16;
-                if (a >= 255) {
-                    a = 255;
+            s32 alpha = fade->alpha;
+            s16 frame_index;
+            if (fade->t < 16) {
+                alpha += 16;
+                if (alpha >= 255) {
+                    alpha = 255;
                 }
-            } else if (f->t >= 40) {
-                a -= 16;
-                if (a <= 0) {
-                    a = 0;
+            } else if (fade->t >= 40) {
+                alpha -= 16;
+                if (alpha <= 0) {
+                    alpha = 0;
                 }
             }
-            f->alpha = a;
-            q = f->t / 3;
-            f->frame = q % 4;
-            if (f->t < 36) {
-                f->dy = -f->t / 3;
+            fade->alpha = alpha;
+            frame_index = fade->t / 3;
+            fade->frame = frame_index % 4;
+            if (fade->t < 36) {
+                fade->dy = -fade->t / 3;
             } else {
-                f->dy = -12;
+                fade->dy = -12;
             }
-            f->t++;
-            if (f->t >= 56) {
-                e->state = 4;
+            fade->t++;
+            if (fade->t >= 56) {
+                entry->state = 4;
             }
             break;
         }
         case 4:
-            (*(u32 *)((u8 *)((*(u32 * *)((u8 *)(e->key) + (0)))) + (0))) &= ~0x4000000;
-            if ((*(s32 * *)((u8 *)(e->key) + (0xB4))) == f->cb) {
-                (*(s32 * *)((u8 *)(e->key) + (0xB4))) = ((void *)0);
+            *(u32 *)((Ovl08EffectOwner *)entry->key)->unit &= ~0x4000000;
+            if (((Ovl08EffectOwner *)entry->key)->callback == fade->cb) {
+                ((Ovl08EffectOwner *)entry->key)->callback = ((void *)0);
             }
-            e->state = 1;
+            entry->state = 1;
             break;
     }
 }
@@ -516,12 +510,12 @@ void func_0014AA6C(void)
 {
     s32 index;
     D_801FDA40 = 16;
-    D_801FDA44 = resource_alloc(16 * sizeof(MapEffectSlot));
+    D_801FDA44 = resource_alloc(16 * sizeof(Rec149));
     for (index = 0; index < D_801FDA40 - 1; index++) {
-        ((MapEffectSlot *)D_801FDA44)[index].kind = 0;
-        ((MapEffectSlot *)D_801FDA44)[index].next = index + 1;
+        ((Rec149 *)D_801FDA44)[index].kind = 0;
+        ((Rec149 *)D_801FDA44)[index].next = index + 1;
     }
-    ((MapEffectSlot *)D_801FDA44)[index].kind = 0;
-    ((MapEffectSlot *)D_801FDA44)[index].next = 0xFF;
+    ((Rec149 *)D_801FDA44)[index].kind = 0;
+    ((Rec149 *)D_801FDA44)[index].next = 0xFF;
     D_801FDA42 = 0;
 }

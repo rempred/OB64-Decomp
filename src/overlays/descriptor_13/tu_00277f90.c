@@ -10,8 +10,6 @@ typedef struct P01Vec3 {
     float x, y, z;
 } P01Vec3;
 
-typedef struct P06Vec78560 { float x, y, z; } P06Vec78560;
-
 typedef struct P06Object78560 {
     u8 unknown_00[0xA];
     u16 value_0A;
@@ -24,20 +22,16 @@ typedef struct P06Object78560 {
 typedef struct P06State78560 {
     u8 *value_00;
     u8 value_04, unknown_05[7];
-    P06Vec78560 value_0C;
+    P01Vec3 value_0C;
     float value_18;
     u8 unknown_1C, value_1D, value_1E, value_1F;
     u8 unknown_20[4];
     P06Object78560 *value_24[8];
 } P06State78560;
 
+/* Scalar accesses keep the shared pointer loads and stores in retail order. */
 typedef struct P06State78B00 { u8 *value_00, *value_04; } P06State78B00;
-
-typedef struct P06Vec78B00 { float x, y, z; } P06Vec78B00;
-
 typedef struct P06State78D5C { u8 *value_00, *value_04; } P06State78D5C;
-
-typedef struct P06Vec78D5C { float x, y, z; } P06Vec78D5C;
 
 extern u8 *p01_context_80220F68;
 extern u8 *p01_pointer_80220F6C;
@@ -190,10 +184,10 @@ s32 func_00278278(u16 message, P05State77F90 *state)
 
 s32 func_00278560(u16 message, P06State78560 *state)
 {
-    P06Vec78560 first, second;
+    P01Vec3 first, second;
     /* Two matrix arguments are committed to the observed local pair. */
     float (*pair[2])[4];
-    P06Vec78560 position;
+    P01Vec3 position;
     s16 neighbor, offset, i;
     s16 flags;
 
@@ -218,8 +212,8 @@ s32 func_00278560(u16 message, P06State78560 *state)
         if ((u32)((s16)neighbor + (s16)offset - 20) >= 27) {
             for (;;) {}
         }
-        func_0024C204(state->value_00, (struct P01Vec3 *)(&first), 0x20);
-        func_0024BF04(neighbor + offset, (struct P01Vec3 *)(&second), 0x10);
+        func_0024C204(state->value_00, &first, 0x20);
+        func_0024BF04(neighbor + offset, &second, 0x10);
         func_0024C7A4(&state->value_0C, &second, &first);
         state->value_18 = func_0025EF78(&state->value_0C) / 30.0f - p06_double_80225870;
         state->value_1E = 0;
@@ -231,7 +225,7 @@ s32 func_00278560(u16 message, P06State78560 *state)
         flags = state->value_1F >= 7 ? 8 : 0;
         if (state->value_18 <= state->value_1F)
             flags |= 4;
-        func_0024C204(state->value_00, (struct P01Vec3 *)(&position), 0x20);
+        func_0024C204(state->value_00, &position, 0x20);
         /* Only bits 2 and 3 are constructed above. Test those bits before
          * promoting the short flag value for the combined case below. */
         if ((flags & 0xC) == 0) {
@@ -301,8 +295,8 @@ s32 func_00278560(u16 message, P06State78560 *state)
 
 s32 func_00278B00(u16 message, P06State78B00 *state)
 {
-    P06Vec78B00 position;
-    s32 first;
+    P01Vec3 position;
+    s32 firstValue;
 
     switch (message) {
     case 0x101:
@@ -319,7 +313,7 @@ s32 func_00278B00(u16 message, P06State78B00 *state)
         break;
     case 0x1002:
         func_0024E9BC(0, state->value_00[0], 0x68);
-        func_0024C204(state->value_00, (struct P01Vec3 *)&position, 0x20);
+        func_0024C204(state->value_00, &position, 0x20);
         func_0024D180(&position, p06_data_802257E0);
         func_00262C64(12, 0x1004);
         break;
@@ -336,8 +330,8 @@ s32 func_00278B00(u16 message, P06State78B00 *state)
         break;
     case 0x1005:
         func_0024E9BC(0, state->value_00[0], 0x69);
-        first = func_00279920(state->value_00[0]);
-        if (func_00279920(state->value_04[0]) < first)
+        firstValue = func_00279920(state->value_00[0]);
+        if (func_00279920(state->value_04[0]) < firstValue)
             func_0024DA10(state->value_04[0], p06_data_802257EC);
         else
             func_0024DA10(state->value_04[0], p06_data_802257F2);
@@ -354,8 +348,8 @@ s32 func_00278B00(u16 message, P06State78B00 *state)
 
 s32 func_00278D5C(u16 message, P06State78D5C *state)
 {
-    P06Vec78D5C position;
-    s32 first;
+    P01Vec3 position;
+    s32 firstValue;
 
     switch (message) {
     case 0x101:
@@ -372,7 +366,7 @@ s32 func_00278D5C(u16 message, P06State78D5C *state)
         break;
     case 0x1002:
         func_0024E9BC(0, state->value_00[0], 0x6A);
-        func_0024C204(state->value_00, (struct P01Vec3 *)&position, 0x20);
+        func_0024C204(state->value_00, &position, 0x20);
         func_0024D180(&position, p06_data_802257E0);
         func_00262C64(12, 0x1004);
         break;
@@ -389,8 +383,8 @@ s32 func_00278D5C(u16 message, P06State78D5C *state)
         break;
     case 0x1005:
         func_0024E9BC(0, state->value_00[0], 0x6B);
-        first = func_00279920(state->value_00[0]);
-        if (func_00279920(state->value_04[0]) < first)
+        firstValue = func_00279920(state->value_00[0]);
+        if (func_00279920(state->value_04[0]) < firstValue)
             func_0024DA10(state->value_04[0], p06_data_802257F8);
         else
             func_0024DA10(state->value_04[0], p06_data_802257FE);

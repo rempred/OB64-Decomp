@@ -5,6 +5,7 @@
 #include "game/battle_scene.h"
 #include "game/boot_command_stream.h"
 #include "game/class_field_lookups.h"
+#include "game/combat_draw_commands.h"
 #include "game/combat_selector.h"
 #include "game/ovl04_window_records.h"
 #include "game/ovl16_callbacks.h"
@@ -42,11 +43,6 @@ typedef struct {
     u8 unk0[8];
     u8 unk8;
 } Flags27A;
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
 
 typedef struct {
     s32 m[16];
@@ -95,6 +91,34 @@ typedef struct {
 } Effect;
 
 typedef struct {
+    Ovl16State base;
+    u8 saved_14;
+    u8 pad_15[3];
+    f32 x, y, z;
+    u8 pad_24[4];
+    Effect effect;
+} Ovl16Context;
+
+typedef struct {
+    u8 pad_00[0x1C];
+    u16 field_1C;
+    u8 pad_1E[0x16];
+    s16 alpha;
+    u8 pad_36[0x5E];
+    s32 alphaStep;
+} EffectChild;
+
+typedef struct {
+    u8 pad_00[0x84];
+    s32 duration;
+    u8 pad_88[4];
+    s32 counter;
+    u8 pad_90[8];
+    s32 x, y;
+} EffectActor;
+
+
+typedef struct {
     u8 prefix[0x1C4];
     BattleRosterRecord first;
     BattleRosterRecord members[5];
@@ -129,7 +153,7 @@ extern f32 D_801CE8EC;
 extern f32 D_801CE8F0;
 extern f32 D_801CE8F4;
 extern s32 D_801CEAB0;
-extern Gfx *gTitleCardDisplayListCursor;
+extern CombatDrawCommand *gTitleCardDisplayListCursor;
 extern Battle27 D_801D0770;
 extern u16 gCardMatrixCount;
 extern u16 D_800E79E0;
@@ -229,7 +253,6 @@ static void func_0027CD40(void);
 static void func_0027CDE0(void);
 static void func_0027CE10(void);
 
-#define CHILD_FIELD(type, child, offset) (*(type *)((u8 *)(child) + (offset)))
 
 inline s32 func_0027a020(s16 slot) {
     SquadRecord *sq = &g_squad_records[g_battle_side0_source.squad_index];
@@ -564,47 +587,47 @@ void func_0027A488(void)
 }
 
 static void func_0027AC44(void) {
-    s32 i;
-    u32 k;
-    u8 **u;
-    for (i = 0; i < 20; i++) {
-        u = D_801C8FE8(i);
-        if (u == ((void *)0)) {
+    s32 slot;
+    u32 index;
+    u8 **children;
+    for (slot = 0; slot < 20; slot++) {
+        children = D_801C8FE8(slot);
+        if (children == 0) {
             continue;
         }
-        if (i == 0) {
-            for (k = 0; k < 3; k++) {
-                if (u[k] != ((void *)0)) {
-                    D_801AD9D4(u[k] + 0x44, 0);
+        if (slot == 0) {
+            for (index = 0; index < 3; index++) {
+                if (children[index] != 0) {
+                    D_801AD9D4(children[index] + 0x44, 0);
                 }
             }
-        } else if ((*(s32 *)((u8 *)(u) + (0x40))) & 2) {
-            for (k = 0; k < 3; k++) {
-                if (u[k] != ((void *)0)) {
-                    D_801AD9D4(u[k] + 0x44, 0x26);
+        } else if (((BattleRosterRecord *)children)->battle_flags & 2) {
+            for (index = 0; index < 3; index++) {
+                if (children[index] != 0) {
+                    D_801AD9D4(children[index] + 0x44, 0x26);
                 }
             }
-        } else if ((*(u16 *)((u8 *)(u) + (0x20))) == 0) {
-            for (k = 0; k < 3; k++) {
-                if (u[k] != ((void *)0)) {
-                    D_801AD9D4(u[k] + 0x44, 0x20);
-                    (*(s16 *)((u8 *)(u[k]) + (0x34))) = 0;
+        } else if (((BattleRosterRecord *)children)->hp == 0) {
+            for (index = 0; index < 3; index++) {
+                if (children[index] != 0) {
+                    D_801AD9D4(children[index] + 0x44, 0x20);
+                    ((EffectChild *)children[index])->alpha = 0;
                 }
-                if (u[k + 3] != ((void *)0)) {
-                    (*(s16 *)((u8 *)(u[k + 3]) + (0x34))) = 0;
+                if (children[index + 3] != 0) {
+                    ((EffectChild *)children[index + 3])->alpha = 0;
                 }
             }
-        } else if (D_801C8E30(u) == 0) {
-            for (k = 0; k < 3; k++) {
-                if (u[k] != ((void *)0)) {
-                    D_801AD9D4(u[k] + 0x44, 8);
-                    if (i == 1) {
-                        (*(u16 *)((u8 *)(u[k]) + (0x1C))) -= 50;
+        } else if (D_801C8E30(children) == 0) {
+            for (index = 0; index < 3; index++) {
+                if (children[index] != 0) {
+                    D_801AD9D4(children[index] + 0x44, 8);
+                    if (slot == 1) {
+                        ((EffectChild *)children[index])->field_1C -= 50;
                     }
                 }
-                if (u[k + 3] != ((void *)0)) {
-                    if (i == 1) {
-                        (*(u16 *)((u8 *)(u[k + 3]) + (0x1C))) -= 50;
+                if (children[index + 3] != 0) {
+                    if (slot == 1) {
+                        ((EffectChild *)children[index + 3])->field_1C -= 50;
                     }
                 }
             }
@@ -652,19 +675,19 @@ s32 func_0027ADD4(u8 windowId, u16 text, u16 x, u16 y,
     return slot;
 }
 
-static void func_0027AF88(s16 k, s16 *r) {
-    u8 *u = (u8 *)D_8022D130[k];
-    f32 *sx = &D_801D0774.x;
-    if (*sx > 0.0f) {
-        r[0] = (*(s32 *)((u8 *)(u) + (0x98))) + *sx + 5.0f;
-        r[1] = (*(s32 *)((u8 *)(u) + (0x9C))) - D_801D0774.y - 12.0f;
-        r[2] = (*(s32 *)((u8 *)(u) + (0x98))) + *sx + 5.0f;
-        r[3] = (*(s32 *)((u8 *)(u) + (0x9C))) - D_801D0774.y - 60.0f;
+static void func_0027AF88(s16 slot, s16 *bounds) {
+    EffectActor *actor = (EffectActor *)D_8022D130[slot];
+    f32 *scrollX = &D_801D0774.x;
+    if (*scrollX > 0.0f) {
+        bounds[0] = actor->x + *scrollX + 5.0f;
+        bounds[1] = actor->y - D_801D0774.y - 12.0f;
+        bounds[2] = actor->x + *scrollX + 5.0f;
+        bounds[3] = actor->y - D_801D0774.y - 60.0f;
     } else {
-        r[0] = (*(s32 *)((u8 *)(u) + (0x98))) + *sx;
-        r[1] = (*(s32 *)((u8 *)(u) + (0x9C))) - D_801D0774.y + 16.0f;
-        r[2] = (*(s32 *)((u8 *)(u) + (0x98))) + *sx + 55.0f;
-        r[3] = (*(s32 *)((u8 *)(u) + (0x9C))) - D_801D0774.y + 55.0f;
+        bounds[0] = actor->x + *scrollX;
+        bounds[1] = actor->y - D_801D0774.y + 16.0f;
+        bounds[2] = actor->x + *scrollX + 55.0f;
+        bounds[3] = actor->y - D_801D0774.y + 55.0f;
     }
 }
 
@@ -682,11 +705,11 @@ static void func_0027B110(void) {
 }
 
 static s32 func_0027B1B4(void) {
-    s16 *cur = (*(s16 * *)((u8 *)(D_8022C5C0) + (0xC)));
-    s16 target = (*(s16 *)((u8 *)(D_8022C5C0) + (0x10)));
-    s16 step = (*(s16 *)((u8 *)(D_8022C5C0) + (0x12)));
+    s16 *cur = D_8022C5C0->current;
+    s16 target = D_8022C5C0->target;
+    s16 step = D_8022C5C0->step;
     s16 delta;
-    if (cur != ((void *)0)) {
+    if (cur != 0) {
         s16 d = target - *cur;
         if (d == 0) {
             return 1;
@@ -755,15 +778,15 @@ void func_0027B2EC(void) {
     func_0027A488();
     D_80179018();
     func_0027AC44();
-    (*(s32 *)((u8 *)(D_8022C5C0) + (0))) = 0;
+    D_8022C5C0->state = 0;
 }
 
 void func_0027B450(void) {
-    if (g_battle_scene_context != ((void *)0)) {
+    if (g_battle_scene_context != 0) {
         D_801BE894();
         func_0027FCF0();
         func_0027CDE0();
-        if (D_8022C5C0 != ((void *)0)) {
+        if (D_8022C5C0 != 0) {
             f32 x, y, z;
             D_801976DA = ((u8 *)D_8022C5C0)[0x14];
             x = *(f32 *)((u8 *)D_8022C5C0 + 0x18);
@@ -774,7 +797,7 @@ void func_0027B450(void) {
             D_801CE8F0 = y;
             D_801CE8F4 = z;
             func_000016C4(D_8022C5C0);
-            D_8022C5C0 = ((void *)0);
+            D_8022C5C0 = 0;
         }
         D_800EA76C();
         D_80079618(-0x11);
@@ -785,19 +808,25 @@ void func_0027B450(void) {
         D_801C1A9C();
         D_801C234C();
         func_000016C4(g_battle_scene_context);
-        g_battle_scene_context = ((void *)0);
+        g_battle_scene_context = 0;
     }
+}
+
+#define EMIT_TITLE_COMMAND(a, b) { \
+    CombatDrawCommand *command = gTitleCardDisplayListCursor++; \
+    command->first = (a); \
+    command->second = (b); \
 }
 
 void func_0027B538(FbSet27 *fb) {
     D_801969B0 = fb->mtx + gCardMatrixCount;
     D_80197178 = fb->vtx + D_800E79E0;
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
+    EMIT_TITLE_COMMAND(0xE7000000, 0);
     D_8022C860.vtrans[0] = D_801D0770.transX + 0x280;
     D_8022C860.vtrans[1] = D_801D0770.transY + 0x1E0;
     D_8022C860.vscale[0] = D_801D0770.scaleX + 0x280;
     D_8022C860.vscale[1] = D_801D0770.scaleY + 0x1E0;
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDC080008); _g->w1 = ((u32)&D_8022C870); };
+    EMIT_TITLE_COMMAND(0xDC080008, (u32)&D_8022C870);
     if (D_801B5934()) {
         D_801B8F2C((u8 *)&D_801D0770.spr);
         D_801BB58C((u8 *)&D_801D0770.spr);
@@ -806,10 +835,10 @@ void func_0027B538(FbSet27 *fb) {
     D_8020E3A0(1);
     D_801B574C(D_801CEAA8);
     D_8022BF68();
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE3000A01); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
+    EMIT_TITLE_COMMAND(0xE7000000, 0);
+    EMIT_TITLE_COMMAND(0xE7000000, 0);
+    EMIT_TITLE_COMMAND(0xE3000A01, 0);
+    EMIT_TITLE_COMMAND(0xE7000000, 0);
     D_801B0300();
     D_801B574C(D_801CEAA9);
     if (D_801B5940()) {
@@ -818,20 +847,22 @@ void func_0027B538(FbSet27 *fb) {
     }
     D_8020E3A0(2);
     D_801B574C(D_801CEAAA);
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDC080008); _g->w1 = ((u32)&D_8022C870); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xFCFFFFFF); _g->w1 = (0xFFFDF6FB); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE200001C); _g->w1 = (0x00504240); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xFA000000); _g->w1 = (((u8 *)D_8022C5C0)[5]); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE44FC3BC); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE1000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF1000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
+    EMIT_TITLE_COMMAND(0xDC080008, (u32)&D_8022C870);
+    EMIT_TITLE_COMMAND(0xE7000000, 0);
+    EMIT_TITLE_COMMAND(0xFCFFFFFF, 0xFFFDF6FB);
+    EMIT_TITLE_COMMAND(0xE200001C, 0x00504240);
+    EMIT_TITLE_COMMAND(0xFA000000, ((u8 *)D_8022C5C0)[5]);
+    EMIT_TITLE_COMMAND(0xE7000000, 0);
+    EMIT_TITLE_COMMAND(0xE44FC3BC, 0);
+    EMIT_TITLE_COMMAND(0xE1000000, 0);
+    EMIT_TITLE_COMMAND(0xF1000000, 0);
+    EMIT_TITLE_COMMAND(0xE7000000, 0);
+    EMIT_TITLE_COMMAND(0xE7000000, 0);
     gCardMatrixCount += D_801969B0 - (fb->mtx + gCardMatrixCount);
     D_800E79E0 += D_80197178 - (fb->vtx + D_800E79E0);
 }
+
+#undef EMIT_TITLE_COMMAND
 
 static inline s16 menu_message(Task27 *task)
 {
@@ -917,12 +948,12 @@ static inline void init_alpha_steps(Effect *effect)
     BattleRosterRecord *actor;
     {
         BattleRosterRecord *target = effect->target;
-        CHILD_FIELD(s32, target, 0x8C) = CHILD_FIELD(s32, target, 0x84);
+        ((EffectActor *)target)->counter = ((EffectActor *)target)->duration;
     }
     actor = effect->target;
     for (index = 0; index < 3; index++) {
         if (actor->primary_children[index]) {
-            CHILD_FIELD(s32, actor->primary_children[index], 0x94) = 255 / CHILD_FIELD(s32, actor, 0x84);
+            ((EffectChild *)actor->primary_children[index])->alphaStep = 255 / ((EffectActor *)actor)->duration;
         }
     }
 }
@@ -941,19 +972,19 @@ static inline void start_effect(Effect *effect, Task27 *menu, Task27 *task)
     effect->target = (BattleRosterRecord *)((u32)((s16)slot * (s32)sizeof(BattleRosterRecord)) + (u32)scene + 0x2BC);
     if ((s16)func_0027A23C(slot) == 2) {
         effect->code = 0x85;
-        CHILD_FIELD(s32, effect->target, 0x84) = 5;
+        ((EffectActor *)effect->target)->duration = 5;
         task->state = 0x12D;
     } else {
         effect->code = 0x86;
-        CHILD_FIELD(s32, effect->target, 0x84) = 50;
+        ((EffectActor *)effect->target)->duration = 50;
         task->state = 0x12C;
     }
     init_alpha_steps(effect);
     actor = effect->base;
     for (index = 0; index < 3; index++) {
-        if (actor->primary_children[index] && CHILD_FIELD(s16, actor->primary_children[index], 0x34) != 255) {
-            CHILD_FIELD(s16, actor->primary_children[index], 0x34) = 255;
-            CHILD_FIELD(s16, actor->secondary_children[index], 0x34) = 63;
+        if (actor->primary_children[index] && ((EffectChild *)actor->primary_children[index])->alpha != 255) {
+            ((EffectChild *)actor->primary_children[index])->alpha = 255;
+            ((EffectChild *)actor->secondary_children[index])->alpha = 63;
         }
     }
     func_0025FC94(effect->code, effect->source, effect->destination, 0);
@@ -963,22 +994,22 @@ static inline s16 advance_effect(BattleRosterRecord *actor)
 {
     u32 index;
     for (index = 0; index < 3U; index++) {
-        u8 *child = actor->primary_children[index];
-        u8 *peer = actor->secondary_children[index];
+        EffectChild *child = actor->primary_children[index];
+        EffectChild *peer = actor->secondary_children[index];
         if (child) {
-            s16 alpha = CHILD_FIELD(s16, child, 0x34);
+            s16 alpha = child->alpha;
             if (alpha != 255) {
-                alpha += CHILD_FIELD(s32, child, 0x94);
-                CHILD_FIELD(s16, child, 0x34) = alpha;
-                CHILD_FIELD(s16, peer, 0x34) = (s16)alpha / 4;
-                if (CHILD_FIELD(s16, child, 0x34) > 255) {
-                    CHILD_FIELD(s16, child, 0x34) = 255;
-                    CHILD_FIELD(s16, peer, 0x34) = 63;
+                alpha += child->alphaStep;
+                child->alpha = alpha;
+                peer->alpha = (s16)alpha / 4;
+                if (child->alpha > 255) {
+                    child->alpha = 255;
+                    peer->alpha = 63;
                 }
             }
         }
     }
-    if (--CHILD_FIELD(s32, actor, 0x84) <= 0) return 1;
+    if (--((EffectActor *)actor)->duration <= 0) return 1;
     return 0;
 }
 
@@ -1193,13 +1224,13 @@ s32 func_0027B8C0(u16 message, Task27 *task)
         wait_for(task, 24, 0x12B);
         break;
     case 0x12B:
-        effect = (Effect *)((u8 *)D_8022C5C0 + 0x28);
+        effect = &((Ovl16Context *)D_8022C5C0)->effect;
         start_effect(effect, children->menu, task);
         break;
     case 0x12C: wait_for(task, 75, 0x12E); break;
     case 0x12D: wait_for(task, 48, 0x12E); break;
     case 0x12E:
-        effect = (Effect *)((u8 *)D_8022C5C0 + 0x28);
+        effect = &((Ovl16Context *)D_8022C5C0)->effect;
         slot = func_002803B8(children->menu);
         if (advance_effect(effect->target)) {
             func_0027A320(slot);
@@ -1295,7 +1326,7 @@ static void func_0027CD40(void) {
     D_8022C890 = func_00001330(0x118);
     D_8022D148 = D_8022C890;
     for (i = 0; i < D_8022D0F2; i++) {
-        D_8022D148[i].fn = ((void *)0);
+        D_8022D148[i].fn = 0;
     }
     p = D_8022D148;
     for (i = 1; i < D_8022D0F2; i++) {
@@ -1306,9 +1337,9 @@ static void func_0027CD40(void) {
 }
 
 static void func_0027CDE0(void) {
-    if (D_8022C890 != ((void *)0)) {
+    if (D_8022C890 != 0) {
         func_000016C4(D_8022C890);
-        D_8022C890 = ((void *)0);
+        D_8022C890 = 0;
     }
 }
 
@@ -1317,7 +1348,7 @@ static void func_0027CE10(void) {
     s32 i;
     for (i = 0; i < D_8022D0F2; i++) {
         Task27 *p = t;
-        if (p->fn != ((void *)0)) {
+        if (p->fn != 0) {
             if (p->state >= 0x10) {
                 p->fn(p->state, t);
             } else if (p->state == 0 && p->hE != -1) {
@@ -1331,12 +1362,12 @@ static void func_0027CE10(void) {
 }
 
 Task27 *func_0027CEDC(s32 (*fn)(u16, Task27 *)) {
-    Task27 *t = ((void *)0);
+    Task27 *t = 0;
     if (D_8022D0F0 != 0xFFFF) {
         t = &D_8022D148[D_8022D0F0];
         D_8022D0F0 = t->next;
     }
-    if (t != ((void *)0)) {
+    if (t != 0) {
         t->fn = fn;
         t->h10 = 0;
         fn(0x10, t);
@@ -1345,28 +1376,28 @@ Task27 *func_0027CEDC(s32 (*fn)(u16, Task27 *)) {
 }
 
 void func_0027CF50(Task27 *t) {
-    t->fn = ((void *)0);
+    t->fn = 0;
     t->h10 = 0;
     t->next = D_8022D0F0;
     D_8022D0F0 = t - D_8022D148;
 }
 
-void func_0027CFAC(void *arg0, signed short arg1) {
-    (*(signed short *)((signed char *)(arg0) + (0xE))) = -1;
-    (*(signed short *)((signed char *)(arg0) + (0xC))) = arg1;
-    (*(signed short *)((signed char *)(arg0) + (4))) = 0;
-    (*(signed short *)((signed char *)(arg0) + (0x10))) = 1;
+void func_0027CFAC(void *taskView, signed short value) {
+    ((Task27 *)taskView)->hE = -1;
+    ((Task27 *)taskView)->hC = value;
+    ((Task27 *)taskView)->state = 0;
+    ((Task27 *)taskView)->h10 = 1;
 }
 
 void func_0027CFC8(void *state)
 {
-    *(short *)((unsigned char *)state + 0xE) = 0;
-    *(short *)((unsigned char *)state + 0x10) = 0;
+    ((Task27 *)state)->hE = 0;
+    ((Task27 *)state)->h10 = 0;
 }
 
 s16 func_0027CFD4(Find27 *f) {
     s16 i;
-    if (f == ((void *)0) || f->list == ((void *)0)) {
+    if (f == 0 || f->list == 0) {
         return 0;
     }
     for (i = 0; f->list[i] != 0; i++) {

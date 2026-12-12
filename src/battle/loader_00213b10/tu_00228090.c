@@ -1,13 +1,14 @@
 #include "common/types.h"
 #include "game/battle_effect_updates.h"
+#include "game/battle_roster_types.h"
 #include "game/combat_draw_commands.h"
 
 typedef float f32;
 
 typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
+    u8 reserved_00[0x98];
+    s32 x, y;
+} EffectPosition;
 
 typedef struct {
     u16 link;
@@ -15,12 +16,12 @@ typedef struct {
     u16 prev;
     u16 unk06;
     s32 kind;
-    s32 group;
+    BattleRosterRecord *group;
     s32 unk10;
     s32 y;
     s32 floor;
     s32 speed;
-    s16 state;
+    u16 state;
     u8 unk22[0x62];
 } Fx224;
 
@@ -30,7 +31,7 @@ typedef struct {
     s32 b;
     f32 sx;
     f32 sy;
-    u32 k;
+    u32 step;
 } Anim224;
 
 typedef struct {
@@ -87,7 +88,7 @@ extern s32 *D_801D0708;
 extern s16 D_801D07F4[4];
 
 static u32 D_801E659C = 0;
-static Gfx D_801E65A0[12] = {
+static CombatDrawCommand D_801E65A0[12] = {
     { 0xE7000000, 0x00000000 },
     { 0xE7000000, 0x00000000 },
     { 0xE3000A01, 0x00000000 },
@@ -116,256 +117,250 @@ void func_00227870(u8 *p, s32 a, s32 b);
 
 void battle_effect_draw_all(void) {
     s32 i;
-    Fx224 *o;
+    Fx224 *effect;
     D_801D06F8 = 0;
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xDE000000;
-        _g->second = (u32)D_801E65A0;
-    }
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801E65A0);
     for (i = 0; i < 20; i++) {
-        u8 *u = D_801C8FE8(i);
-        s32 *p;
-        if (u == ((void *)0)) {
+        EffectPosition *position = (EffectPosition *)D_801C8FE8(i);
+        s32 *screen;
+        if (position == 0) {
             continue;
         }
-        p = (s32 *)(i * 8 + (s32)D_801D0708);
-        p[0] = (*(s32 *)((u8 *)(u) + (0x98))) + D_801D07F4[0] / 4;
-        p[1] = (*(s32 *)((u8 *)(u) + (0x9C))) + D_801D07F4[1] / 4 - 30;
-        p[0] += (160 - (*(s32 *)((u8 *)(u) + (0x98)))) * -D_801D07F4[2] / 1280;
-        p[1] += (120 - (*(s32 *)((u8 *)(u) + (0x9C)))) * -D_801D07F4[3] / 960;
-        if (p[1] < 20) {
-            p[1] = 20;
+        screen = (s32 *)(i * 8 + (s32)D_801D0708);
+        screen[0] = position->x + D_801D07F4[0] / 4;
+        screen[1] = position->y + D_801D07F4[1] / 4 - 30;
+        screen[0] += (160 - position->x) * -D_801D07F4[2] / 1280;
+        screen[1] += (120 - position->y) * -D_801D07F4[3] / 960;
+        if (screen[1] < 20) {
+            screen[1] = 20;
         }
     }
-    for (o = (Fx224 *)(u32)g_battle_effect_active_head; (u32)o != 0xFFFF; o = (Fx224 *)(u32)o->next) {
-        s32 s;
-        o = &g_battle_effect_pool[(u32)o];
-        s = D_801CA29C(o->group);
-        if (s == -1) {
+    for (effect = (Fx224 *)(u32)g_battle_effect_active_head; (u32)effect != 0xFFFF; effect = (Fx224 *)(u32)effect->next) {
+        s32 slot;
+        effect = &g_battle_effect_pool[(u32)effect];
+        slot = D_801CA29C((s32)effect->group);
+        if (slot == -1) {
             continue;
         }
-        if ((*(s32 *)((u8 *)(o->group) + (0x48))) == 0) {
+        if (effect->group->primary_class_id.word == 0) {
             continue;
         }
-        D_801E6550[o->kind]((u8 *)o, D_801D0708[s * 2], D_801D0708[s * 2 + 1] + o->y);
+        D_801E6550[effect->kind]((u8 *)effect, D_801D0708[slot * 2], D_801D0708[slot * 2 + 1] + effect->y);
     }
 }
 
 void func_002282A4(u16 cmd, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-#define st ((Anim224 *)animation_data)
+    Fx224 *effect = effect_data;
+#define animation ((Anim224 *)animation_data)
     switch (cmd) {
         case 0:
-            st->b = 0;
-            st->a = 0;
-            st->sx = st->sy = 0.0f;
-            if (D_801BE0F4((*(s32 *)((u8 *)((*(u8 * *)((u8 *)(o) + (0xC)))) + (0x48))), (*(s32 *)((u8 *)((*(u8 * *)((u8 *)(o) + (0xC)))) + (0x4C))))) {
-                st->state = 0;
+            animation->b = 0;
+            animation->a = 0;
+            animation->sx = animation->sy = 0.0f;
+            if (D_801BE0F4(effect->group->primary_class_id.word, effect->group->secondary_class_id.word)) {
+                animation->state = 0;
             } else {
-                st->state = 1;
+                animation->state = 1;
             }
-            st->k = 0;
+            animation->step = 0;
             break;
         case 0x80:
-            st->sx = D_801E60E0[st->k].x;
-            st->sy = D_801E60E0[st->k].y;
-            st->k++;
-            if (st->k >= 10) {
-                st->k = 20;
-                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            animation->sx = D_801E60E0[animation->step].x;
+            animation->sy = D_801E60E0[animation->step].y;
+            animation->step++;
+            if (animation->step >= 10) {
+                animation->step = 20;
+                effect->state = 0x8A;
             }
             break;
         case 0x8A:
-            if ((s32)--st->k < 0) {
-                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            if ((s32)--animation->step < 0) {
+                effect->state = 1;
             }
             break;
     }
+#undef animation
 }
 
-#undef st
-
 void func_002283A8(u16 cmd, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-    Anim224 *st = animation_data;
+    Fx224 *effect = effect_data;
+    Anim224 *animation = animation_data;
     switch (cmd) {
         case 0:
-            st->b = 0;
-            st->a = 0;
-            st->sy = 0.0f;
-            st->sx = 0.0f;
-            if (D_801BE0F4((*(s32 *)((u8 *)((*(u8 * *)((u8 *)(o) + (0xC)))) + (0x48))), (*(s32 *)((u8 *)((*(u8 * *)((u8 *)(o) + (0xC)))) + (0x4C))))) {
-                st->state = 0;
+            animation->b = 0;
+            animation->a = 0;
+            animation->sy = 0.0f;
+            animation->sx = 0.0f;
+            if (D_801BE0F4(effect->group->primary_class_id.word, effect->group->secondary_class_id.word)) {
+                animation->state = 0;
             } else {
-                st->state = 1;
+                animation->state = 1;
             }
-            st->k = 0;
+            animation->step = 0;
             break;
         case 0x80:
-            st->sx = D_801E60E0[st->k].x;
-            st->sy = D_801E60E0[st->k].y;
-            st->k++;
-            if (st->k >= 10) {
-                st->k = 20;
-                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            animation->sx = D_801E60E0[animation->step].x;
+            animation->sy = D_801E60E0[animation->step].y;
+            animation->step++;
+            if (animation->step >= 10) {
+                animation->step = 20;
+                effect->state = 0x8A;
             }
             break;
         case 0x8A:
-            if ((s32)--st->k < 0) {
-                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            if ((s32)--animation->step < 0) {
+                effect->state = 1;
             }
             break;
     }
-    st->state = 10;
+    animation->state = 10;
 }
 
 void func_002284B0(u16 cmd, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-    Anim224 *st = animation_data;
+    Fx224 *effect = effect_data;
+    Anim224 *animation = animation_data;
     switch (cmd) {
         case 0:
-            st->b = 0;
-            st->a = 0;
-            st->sy = 0.0f;
-            st->sx = 0.0f;
-            if (D_801BE0F4((*(s32 *)((u8 *)((*(u8 * *)((u8 *)(o) + (0xC)))) + (0x48))), (*(s32 *)((u8 *)((*(u8 * *)((u8 *)(o) + (0xC)))) + (0x4C))))) {
-                st->state = 0;
+            animation->b = 0;
+            animation->a = 0;
+            animation->sy = 0.0f;
+            animation->sx = 0.0f;
+            if (D_801BE0F4(effect->group->primary_class_id.word, effect->group->secondary_class_id.word)) {
+                animation->state = 0;
             } else {
-                st->state = 1;
+                animation->state = 1;
             }
-            st->k = 0;
+            animation->step = 0;
             break;
         case 0x80:
-            st->sx = D_801E60E0[st->k].x;
-            st->sy = D_801E60E0[st->k].y;
-            st->k++;
-            if (st->k >= 10) {
-                st->k = 20;
-                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            animation->sx = D_801E60E0[animation->step].x;
+            animation->sy = D_801E60E0[animation->step].y;
+            animation->step++;
+            if (animation->step >= 10) {
+                animation->step = 20;
+                effect->state = 0x8A;
             }
             break;
         case 0x8A:
-            if ((s32)--st->k < 0) {
-                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            if ((s32)--animation->step < 0) {
+                effect->state = 1;
             }
             break;
     }
-    st->state = 0x12;
+    animation->state = 0x12;
 }
 
 void func_002285B8(u16 msg, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-    Walk224 *a = animation_data;
+    Fx224 *effect = effect_data;
+    Walk224 *animation = animation_data;
     switch (msg) {
         case 0:
-            a->mode = 3;
-            a->dy = 0;
-            a->dx = 0;
-            a->step = 0;
-            a->x = a->y = 0.0f;
+            animation->mode = 3;
+            animation->dy = 0;
+            animation->dx = 0;
+            animation->step = 0;
+            animation->x = animation->y = 0.0f;
             break;
         case 0x80:
-            (*(u16 *)((u8 *)(o) + (0x20))) = 0x81;
-            a->x = D_801E614C[a->step].x;
-            a->y = D_801E614C[a->step].y;
-            a->dx = D_801E614C[a->step].dx;
-            a->dy = D_801E614C[a->step].dy;
-            if (++a->step >= 13) {
-                a->step = 10;
-                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            effect->state = 0x81;
+            animation->x = D_801E614C[animation->step].x;
+            animation->y = D_801E614C[animation->step].y;
+            animation->dx = D_801E614C[animation->step].dx;
+            animation->dy = D_801E614C[animation->step].dy;
+            if (++animation->step >= 13) {
+                animation->step = 10;
+                effect->state = 0x8A;
             }
             break;
         case 0x81:
-            (*(u16 *)((u8 *)(o) + (0x20))) = 0x80;
+            effect->state = 0x80;
             break;
         case 0x8A:
-            if ((s32)--a->step < 0) {
-                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            if ((s32)--animation->step < 0) {
+                effect->state = 1;
             }
             break;
     }
 }
 
 void func_002286EC(u16 cmd, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-    Anim224 *st = animation_data;
+    Fx224 *effect = effect_data;
+    Anim224 *animation = animation_data;
     switch (cmd) {
         case 0:
-            st->state = 2;
-            st->b = 0;
-            st->a = 0;
-            st->k = 0;
-            st->sy = 1.0f;
-            st->sx = 1.0f;
+            animation->state = 2;
+            animation->b = 0;
+            animation->a = 0;
+            animation->step = 0;
+            animation->sy = 1.0f;
+            animation->sx = 1.0f;
             break;
         case 0x80:
         case 0x81:
-            st->a = D_801E61E8[st->k].a;
-            st->b = D_801E61E8[st->k].b;
-            st->k++;
-            if (st->k >= 8) {
+            animation->a = D_801E61E8[animation->step].a;
+            animation->b = D_801E61E8[animation->step].b;
+            animation->step++;
+            if (animation->step >= 8) {
                 if (cmd == 0x81) {
-                    st->k = 10;
-                    (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+                    animation->step = 10;
+                    effect->state = 0x8A;
                 } else {
-                    st->k = 0;
-                    (*(u16 *)((u8 *)(o) + (0x20)))++;
+                    animation->step = 0;
+                    effect->state++;
                 }
             }
             break;
         case 0x8A:
-            if ((s32)--st->k < 0) {
-                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            if ((s32)--animation->step < 0) {
+                effect->state = 1;
             }
             break;
     }
 }
 
 void func_002287D8(u16 msg, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-#define a ((Glow224 *)animation_data)
+    Fx224 *effect = effect_data;
+#define animation ((Glow224 *)animation_data)
     u32 i;
     switch (msg) {
         case 0:
-            bzero(a, 0x4C);
+            bzero(animation, 0x4C);
             for (i = 0; i < 5; i++) {
-                ((s32 *)a)[i * 3] = -1;
+                ((s32 *)animation)[i * 3] = -1;
             }
-            a->mode = 5;
-            a->bA = 0x38;
-            a->b8 = 0;
-            a->b9 = 0;
-            a->bB = 8;
-            a->step = 0;
+            animation->mode = 5;
+            animation->bA = 0x38;
+            animation->b8 = 0;
+            animation->b9 = 0;
+            animation->bB = 8;
+            animation->step = 0;
             break;
         case 0x80:
-            a->c[0] = D_801E6228[a->step].c[0];
-            a->c[1] = D_801E6228[a->step].c[1];
-            a->c[2] = D_801E6228[a->step].c[2];
-            a->c[3] = D_801E6228[a->step].c[3];
-            if (++a->step >= 29) {
-                a->step = 10;
-                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            animation->c[0] = D_801E6228[animation->step].c[0];
+            animation->c[1] = D_801E6228[animation->step].c[1];
+            animation->c[2] = D_801E6228[animation->step].c[2];
+            animation->c[3] = D_801E6228[animation->step].c[3];
+            if (++animation->step >= 29) {
+                animation->step = 10;
+                effect->state = 0x8A;
             }
             break;
         case 0x8A:
-            if ((s32)--a->step < 0) {
-                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            if ((s32)--animation->step < 0) {
+                effect->state = 1;
             }
             break;
     }
+#undef animation
 }
 
-#undef a
-
 void func_0022891C(u16 k, void *effect_data, void *animation_data) {
-    Fx224 *o = effect_data;
+    Fx224 *effect = effect_data;
     FxCtl224 *s = animation_data;
     s32 t;
     switch (k) {
         case 0:
-            t = o->unk10;
+            t = effect->unk10;
             s->timer = 0;
             s->alpha = 0xFF;
             s->unk0 = t;
@@ -373,7 +368,7 @@ void func_0022891C(u16 k, void *effect_data, void *animation_data) {
         case 0x80:
             if (s->timer++ >= 20) {
                 s->timer = 10;
-                o->state = 0x8A;
+                effect->state = 0x8A;
             }
             break;
         case 0x8A:
@@ -381,7 +376,7 @@ void func_0022891C(u16 k, void *effect_data, void *animation_data) {
             s->alpha -= 25;
             if (s->timer < 0) {
                 s->alpha = 0;
-                o->state = 1;
+                effect->state = 1;
             }
             break;
     }

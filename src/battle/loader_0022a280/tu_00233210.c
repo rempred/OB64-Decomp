@@ -7,6 +7,7 @@
 #include "game/battle_roster_types.h"
 #include "game/battle_scene.h"
 #include "game/character_display_records.h"
+#include "game/character_record.h"
 #include "game/class_field_lookups.h"
 #include "game/equipment_data.h"
 
@@ -18,40 +19,6 @@ typedef struct BattleObj {
     u8 unk1C[0x28];
     s32 unk44;
 } BattleObj;
-
-typedef struct {
-    u8 unk00[0x11];
-    u8 cls;
-    u8 baseCls;
-    u8 level;
-    u8 gender;
-    u16 maxHp;
-    u16 hp;
-    u8 element;
-    u8 alignment;
-    u16 str;
-    u16 vit;
-    u16 intl;
-    u16 men;
-    u16 agi;
-    u16 dex;
-    u8 luck;
-    u16 items[4];
-    u8 fatigue;
-    u8 status;
-} Character;
-
-typedef struct {
-    Character c;
-    u8 unk34[4];
-} PlayerChar;
-
-typedef struct BattleChild {
-    u8 unknown00[0x18];
-    s32 resource_18;
-    u8 unknown1C[0x28];
-    s32 resource_44;
-} BattleChild;
 
 typedef struct BattleUnit {
     struct BattleObj *obj;
@@ -101,8 +68,8 @@ extern s8 D_801F69E8[11][2];
 extern s8 D_801F6A00[];
 extern s8 D_801F6A04[7][2];
 extern const double D_801F6CD0;
-extern PlayerChar D_80193BC0_copy[];
-extern Character D_80195560_copy[];
+extern CharacterRecord56 D_80193BC0_copy[];
+extern CharacterRecord D_80195560_copy[];
 extern signed char g_battle_element_affinity_table[][5];
 extern const double D_801F6D10;
 extern const double D_801F6D18;
@@ -162,13 +129,14 @@ BattleRosterRecord *D_801C9380(void);
 BattleRosterRecord *D_801C92F8(void);
 unsigned short battle_actor_find_weapon(void *);
 
-s32 battle_compute_alignment_delta(BattleRosterRecord *a, BattleRosterRecord *b) {
+s32 battle_compute_alignment_delta(BattleRosterRecord *a, BattleRosterRecord *b)
+{
     s32 da;
     s32 dl;
     u32 i;
     u32 j;
     s32 v;
-    if ((a == ((void *)0)) | (b == ((void *)0))) {
+    if ((a == 0) | (b == 0)) {
         return 0;
     }
     if (D_801C8AEC() != 0 || D_801C8AFC() != 0 || (u32)(a->primary_class_id.word - 0x51) < 3 || D_801C8B68(a) != 0 ||
@@ -192,7 +160,7 @@ s32 battle_compute_alignment_delta(BattleRosterRecord *a, BattleRosterRecord *b)
             break;
         }
     }
-    da += dl + D_801F6A00[(*(s32 *)((u8 *)(g_battle_scene_context) + (0x1C0)))];
+    da += dl + D_801F6A00[*(s32 *)&g_battle_scene_context->field_01B4[0xC]];
     if (da > 5) {
         da = 5;
     }
@@ -209,7 +177,8 @@ s32 battle_compute_alignment_delta(BattleRosterRecord *a, BattleRosterRecord *b)
     return v - a->alignment;
 }
 
-void battle_adjust_side_zero_alignments(void) {
+void battle_adjust_side_zero_alignments(void)
+{
     BattleRosterRecord *u;
     s32 n;
     s32 sum;
@@ -223,7 +192,7 @@ void battle_adjust_side_zero_alignments(void) {
             sum = 0;
             for (i = 0; i < 20; i++) {
                 u = D_801C8FE8(i);
-                if (u != ((void *)0) && D_801C8B68(u) == 0 && D_801C8C74(u) == 0) {
+                if (u != 0 && D_801C8B68(u) == 0 && D_801C8C74(u) == 0) {
                     n++;
                     sum += u->alignment;
                 }
@@ -255,7 +224,8 @@ void battle_adjust_side_zero_alignments(void) {
     }
 }
 
-int func_00233568(void *record) {
+int func_00233568(void *record)
+{
     BattleRosterRecord *u = record;
     s32 r;
     s32 k;
@@ -317,19 +287,21 @@ int battle_count_legion_support_soldiers(int side)
 }
 
 /* Compare the first members' intelligence, favoring the side with a record when only one exists. */
-s32 battle_choose_legion_support_first_side(void) {
+s32 battle_choose_legion_support_first_side(void)
+{
     u8 *first_source = D_801E14C0(0);
     u8 *second_source = D_801E14C0(1);
-    if (first_source != ((void *)0) && second_source == ((void *)0)) {
+    if (first_source != 0 && second_source == 0) {
         return 0;
     }
-    if (first_source == ((void *)0) && second_source != ((void *)0)) {
+    if (first_source == 0 && second_source != 0) {
         return 1;
     }
-    return D_80193BC0_copy[g_squad_records[first_source[2]].members[0]].c.intl < D_80195560_copy[g_squad_records[second_source[2]].members[0]].intl;
+    return D_80193BC0_copy[g_squad_records[first_source[2]].members[0]].record.intelligence < D_80195560_copy[g_squad_records[second_source[2]].members[0]].intelligence;
 }
 
-s32 func_002337E4(BattleRosterRecord **out, s32 start, s32 lane) {
+s32 func_002337E4(BattleRosterRecord **out, s32 start, s32 lane)
+{
     BattleRosterRecord **p;
     BattleRosterRecord *c;
     BattleRosterRecord *r;
@@ -338,32 +310,32 @@ s32 func_002337E4(BattleRosterRecord **out, s32 start, s32 lane) {
     s32 row;
     s32 far;
     n = 0;
-    l = ((void *)0);
-    r = ((void *)0);
-    c = ((void *)0);
+    l = 0;
+    r = 0;
+    c = 0;
     row = start;
     p = out;
     for (;;) {
-        if (c == ((void *)0)) {
+        if (c == 0) {
             c = D_801CA2E0(lane, row);
             if (D_801C8E30(c) || D_801C8C3C(c)) {
-                c = ((void *)0);
+                c = 0;
             }
-            if (c != ((void *)0)) {
+            if (c != 0) {
                 *p++ = c;
                 n++;
             }
         }
-        if (r == ((void *)0) && l == ((void *)0)) {
+        if (r == 0 && l == 0) {
             r = D_801CA2E0(lane + 1, row);
             l = D_801CA2E0(lane - 1, row);
             if (D_801C8E30(r) || D_801C8C3C(r)) {
-                r = ((void *)0);
+                r = 0;
             }
             if (D_801C8E30(l) || D_801C8C3C(l)) {
-                l = ((void *)0);
+                l = 0;
             }
-            if (r != ((void *)0) && l != ((void *)0)) {
+            if (r != 0 && l != 0) {
                 if (func_0002CBCC() & 1) {
                     *p++ = r;
                     *p++ = l;
@@ -372,33 +344,33 @@ s32 func_002337E4(BattleRosterRecord **out, s32 start, s32 lane) {
                     *p++ = r;
                 }
                 n += 2;
-            } else if (r != ((void *)0)) {
+            } else if (r != 0) {
                 *p++ = r;
                 n++;
-            } else if (l != ((void *)0)) {
+            } else if (l != 0) {
                 *p++ = l;
                 n++;
             }
-        } else if (r == ((void *)0)) {
+        } else if (r == 0) {
             r = D_801CA2E0(lane + 1, row);
             if (D_801C8E30(r) || D_801C8C3C(r)) {
-                r = ((void *)0);
+                r = 0;
             }
-            if (r != ((void *)0)) {
+            if (r != 0) {
                 *p++ = r;
                 n++;
             }
-        } else if (l == ((void *)0)) {
+        } else if (l == 0) {
             l = D_801CA2E0(lane - 1, row);
             if (D_801C8E30(l) || D_801C8C3C(l)) {
-                l = ((void *)0);
+                l = 0;
             }
-            if (l != ((void *)0)) {
+            if (l != 0) {
                 *p++ = l;
                 n++;
             }
         }
-        if (c != ((void *)0) && r != ((void *)0) && l != ((void *)0)) {
+        if (c != 0 && r != 0 && l != 0) {
             break;
         }
         if (start == 0) {
@@ -423,9 +395,9 @@ s32 func_002337E4(BattleRosterRecord **out, s32 start, s32 lane) {
         for (;;) {
             c = D_801CA2E0(far, row);
             if (D_801C8E30(c) || D_801C8C3C(c)) {
-                c = ((void *)0);
+                c = 0;
             }
-            if (c != ((void *)0)) {
+            if (c != 0) {
                 out[n] = c;
                 n++;
                 break;
@@ -450,14 +422,15 @@ s32 func_002337E4(BattleRosterRecord **out, s32 start, s32 lane) {
     return n;
 }
 
-BattleRosterRecord *battle_select_highest_threat_candidate(BattleRosterRecord *self, BattleRosterRecord **candidates, s32 candidate_count, u8 mode) {
+BattleRosterRecord *battle_select_highest_threat_candidate(BattleRosterRecord *self, BattleRosterRecord **candidates, s32 candidate_count, u8 mode)
+{
     s32 best_score = -9999;
     s32 best_index = -1;
     s32 candidate_index;
     s32 score;
     for (candidate_index = 0; candidate_index < candidate_count; candidate_index++) {
-        score = battle_compute_physical_attack_power(candidates[candidate_index], ((void *)0)) + battle_compute_magic_attack_power(candidates[candidate_index], ((void *)0)) +
-            battle_compute_dexterity_attack_power(candidates[candidate_index], ((void *)0));
+        score = battle_compute_physical_attack_power(candidates[candidate_index], 0) + battle_compute_magic_attack_power(candidates[candidate_index], 0) +
+            battle_compute_dexterity_attack_power(candidates[candidate_index], 0);
         score *= candidates[candidate_index]->action_limit - candidates[candidate_index]->actions_used;
         score++;
         if (mode != 0 && battle_actor_has_flag_1(candidates[candidate_index])) {
@@ -478,7 +451,7 @@ BattleRosterRecord *battle_select_highest_threat_candidate(BattleRosterRecord *s
         }
     }
     if (best_index < 0) {
-        return ((void *)0);
+        return 0;
     }
     return candidates[best_index];
 }
@@ -549,7 +522,8 @@ BattleRosterRecord *func_00233D0C(BattleRosterRecord *source, BattleRosterRecord
 }
 
 /* Return the selected candidate's roster index, or -1 if there are no candidates. */
-int func_00233ED4(BattleRosterRecord *actor) {
+int func_00233ED4(BattleRosterRecord *actor)
+{
     BattleRosterRecord *candidates[6];
     int candidate_count = func_002337E4(candidates, (-(battle_actor_is_side_zero(actor) == 0) & 6) | 2, actor->formation_column);
     if (candidate_count != 0) {
@@ -559,7 +533,8 @@ int func_00233ED4(BattleRosterRecord *actor) {
 }
 
 /* Pick a candidate from the actor's column and return its roster index. */
-int func_00233F38(BattleRosterRecord *actor) {
+int func_00233F38(BattleRosterRecord *actor)
+{
     BattleRosterRecord *candidates[6];
     int candidate_count = func_002337E4(candidates, (battle_actor_is_side_zero(actor) == 0) << 3, actor->formation_column);
     if (candidate_count != 0) {
@@ -569,7 +544,8 @@ int func_00233F38(BattleRosterRecord *actor) {
 }
 
 /* Pick a candidate from the actor's column and return its roster index. */
-int func_00233F94(BattleRosterRecord *actor) {
+int func_00233F94(BattleRosterRecord *actor)
+{
     BattleRosterRecord *candidates[6];
     int candidate_count = func_002337E4(candidates, (battle_actor_is_side_zero(actor) == 0) << 3, actor->formation_column);
     if (candidate_count == 0) {
@@ -616,7 +592,8 @@ int func_00233FF4(BattleRosterRecord *actor, unsigned char mode)
     return battle_roster_find_actor_index(choose_candidate(actor, rows, count, mode));
 }
 
-s32 func_002340EC(void *record) {
+s32 func_002340EC(void *record)
+{
     BattleRosterRecord *actor = record;
     s32 actor_index = battle_roster_find_actor_index(actor);
     s32 best_score = -1;
@@ -626,7 +603,7 @@ s32 func_002340EC(void *record) {
     s32 score;
     for (candidate_index = 0; candidate_index < 20; candidate_index++) {
         candidate = battle_roster_lookup_actor(candidate_index);
-        if (candidate == ((void *)0)) {
+        if (candidate == 0) {
             continue;
         }
         if (battle_actor_is_absent_or_has_flag_0(candidate)) {
@@ -655,7 +632,8 @@ s32 func_002340EC(void *record) {
 }
 
 /* Update an actor's class, default equipment, action limit and body resource. */
-inline void battle_roster_change_actor_secondary_class(void *actor_record, s32 new_secondary_class_id) {
+inline void battle_roster_change_actor_secondary_class(void *actor_record, s32 new_secondary_class_id)
+{
     BattleRosterRecord *actor = actor_record;
     BattleObj *primary_child;
     s32 body_resource_key;
@@ -680,7 +658,7 @@ inline void battle_roster_change_actor_secondary_class(void *actor_record, s32 n
 
 static inline void change_secondary_class(BattleRosterRecord *actor, int new_class)
 {
-    BattleChild *child;
+    BattleObj *child;
     int resource_flag;
     int resource_key;
 
@@ -700,8 +678,8 @@ static inline void change_secondary_class(BattleRosterRecord *actor, int new_cla
                               resource_flag, battle_actor_has_flag_10(actor));
     child = actor->primary_children[0];
     actor->body_resource_key = resource_key;
-    child->resource_44 = resource_key;
-    child->resource_18 = resource_key;
+    child->unk44 = resource_key;
+    child->unk18 = resource_key;
     func_002248B0((u8 *)actor, new_class);
 }
 
@@ -724,7 +702,8 @@ void func_0023431C(BattleRosterRecord *actor, int time, int new_class)
     actor->scheduled_time = time + 35;
 }
 
-s32 battle_actor_scaled_distance_from_center_row(BattleRosterRecord *actor, s32 divisor) {
+s32 battle_actor_scaled_distance_from_center_row(BattleRosterRecord *actor, s32 divisor)
+{
     f32 center_position[3];
     f32 actor_position[3];
     center_position[0] = D_801C8AC0(4);
@@ -767,12 +746,14 @@ float func_00234544(unsigned int element, BattleRosterRecord *actor)
     return g_battle_element_affinity_table[element][actor->element];
 }
 
-s8 func_00234614(BattleUnit *actor) {
+s8 func_00234614(BattleUnit *actor)
+{
     u8 formation_group = D_801C9FA4(actor->unk58);
     return g_battle_attack_row_modifiers[(u8)D_8016E458(((u8 *)actor)[0x7F])][formation_group];
 }
 
-s32 func_0023466C(BattleUnit *actor, BattleUnit *target) {
+s32 func_0023466C(BattleUnit *actor, BattleUnit *target)
+{
     s32 result = 0;
     if (D_801C8D84((BattleRosterRecord *)target)) {
         if (actor->cls == 20) {
@@ -790,7 +771,8 @@ s32 func_0023466C(BattleUnit *actor, BattleUnit *target) {
     return result;
 }
 
-s32 func_00234714(BattleUnit *actor, BattleUnit *target) {
+s32 func_00234714(BattleUnit *actor, BattleUnit *target)
+{
     s32 result = 0;
     if (D_801C8D84((BattleRosterRecord *)actor)) {
         if (target->cls == 20) {
@@ -803,7 +785,8 @@ s32 func_00234714(BattleUnit *actor, BattleUnit *target) {
     return result;
 }
 
-s32 battle_compute_leader_class_bonus(BattleRosterRecord *u) {
+s32 battle_compute_leader_class_bonus(BattleRosterRecord *u)
+{
     BattleRosterRecord *o;
     if (D_801C8B84(u)) {
         o = D_801C9380();
@@ -821,36 +804,36 @@ s32 battle_compute_leader_class_bonus(BattleRosterRecord *u) {
             if ((u32)(u->secondary_class_id.word - 0x45) < 8) {
                 return 10;
             }
-            goto b;
+            goto check_class_4E;
         case 0x18:
         case 0x5A:
             if ((u32)(u->secondary_class_id.word - 0x45) < 8) {
                 return 15;
             }
         case 0x0A:
-        b:
+        check_class_4E:
             if ((u32)(u->secondary_class_id.word - 0x4E) < 3) {
                 return 10;
             }
-            goto c;
+            goto check_class_38;
         case 0x19:
         case 0x7B:
             if ((u32)(u->secondary_class_id.word - 0x4E) < 3) {
                 return 15;
             }
         case 0x0E:
-        c:
+        check_class_38:
             if ((u32)(u->secondary_class_id.word - 0x38) < 13) {
                 return 10;
             }
-            goto d;
+            goto check_class_list;
         case 0x1D:
             if ((u32)(u->secondary_class_id.word - 0x38) < 13) {
                 return 15;
             }
         case 0x2B:
         case 0x36:
-        d:
+        check_class_list:
             switch ((u32)u->secondary_class_id.word) {
                 case 0x31:
                 case 0x34:

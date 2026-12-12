@@ -1,13 +1,13 @@
+#include "common/bcopy.h"
 #include "common/types.h"
 #include "game/boot_memory_copy.h"
-#include "common/bcopy.h"
-#include "game/cutscene_panels.h"
-#include "game/loader_scene.h"
-#include "game/cutscene_scene.h"
-#include "game/ovl14_names.h"
 #include "game/combat_draw_commands.h"
-#include "game/scenario_panel_rect.h"
+#include "game/cutscene_panels.h"
+#include "game/cutscene_scene.h"
+#include "game/loader_scene.h"
+#include "game/ovl14_names.h"
 #include "game/panel_constructor.h"
+#include "game/scenario_panel_rect.h"
 #include "game/sound_channel.h"
 #include "game/sound_channel_services.h"
 
@@ -159,22 +159,19 @@ PanelContent *func_002A47C0(Panel *panel, s32 key)
         if (cr == 13 && (lf = cursor[1]) == 10 && cursor[2] == cr && cursor[3] == lf) {
             section_count++;
             if (first_section == section_count) {
-                goto copy_first;
+                copy_panel_section(first_buffer, first_archive, first_start, offset);
+                break;
             }
             first_start = offset + 4;
         }
     } while (++offset <= 0x0FFFFFFE);
 
-release_first:
     resource_free(first_archive);
     if ((panel_kind << 16) == 0x20000) {
         goto scan_second;
     }
     goto split_rows;
 
-copy_first:
-    copy_panel_section(first_buffer, first_archive, first_start, offset);
-    goto release_first;
 copy_second:
     copy_panel_section(second_buffer, second_archive, second_start, offset);
     goto release_second;
@@ -203,7 +200,6 @@ release_second:
     resource_free(second_archive);
     content->field5F0 = 6;
     content->field5F6 = 16;
-    goto split_rows;
 
 split_rows:
     bcopy(scratch, content->text, sizeof(scratch));
@@ -452,7 +448,7 @@ void func_002A5370(u8 alternate)
     resources[1] = resource_load_decompressed(0x01DCB92C);
 }
 
-static inline void LoadMenuChunks2A4(u8 k) {
+static inline void load_menu_chunks(u8 k) {
     void **p = func_00001330(12);
     g_cutscene_scene_manager->field_0014 = (u32)p;
     if (k == 0) {
@@ -464,15 +460,15 @@ static inline void LoadMenuChunks2A4(u8 k) {
     p[1] = D_8009DD38(0x1DCB92C);
 }
 
-void func_002A53F8(u16 *o) {
-    o[0] = D_8019715E;
-    if (o[0] & 0x200) {
-        LoadMenuChunks2A4(1);
+void func_002A53F8(u16 *choices) {
+    choices[0] = D_8019715E;
+    if (choices[0] & 0x200) {
+        load_menu_chunks(1);
     } else {
-        LoadMenuChunks2A4(0);
+        load_menu_chunks(0);
     }
-    o[1] = 0xFFFF;
-    o[0xE] = 0;
+    choices[1] = 0xFFFF;
+    choices[0xE] = 0;
 }
 
 #define PAIR COMBAT_DRAW_PAIR
@@ -543,7 +539,7 @@ void func_002A54A8(u16 *choices, Panel *panel)
 
 void func_002A5CA0(void) {
     void **p = (void **)g_cutscene_scene_manager->field_0014;
-    if (p != ((void *)0)) {
+    if (p != 0) {
         func_000016C4(p[0]);
         func_000016C4(p[2]);
         func_000016C4(p[1]);
@@ -631,7 +627,7 @@ void func_002A5CFC(Panel *panel, s32 index)
 s32 func_002A6118(Panel *n) {
     Panel *p = g_panel_list->link04;
     s32 r = 0;
-    while (p != ((void *)0)) {
+    while (p != 0) {
         if (p == n) {
             r = 1;
             break;
@@ -834,23 +830,23 @@ s32 func_002A68C0(Panel *panel, PanelSlot *slot)
     return result;
 }
 
-s32 func_002A6B44(struct Panel *o) {
-    u8 *w = (*(u8 * *)((u8 *)(o) + (0xD0)));
-    s32 r = -1;
-    switch (w[0x5F0]) {
+s32 func_002A6B44(struct Panel *panel) {
+    PanelContent *content = panel->content;
+    s32 result = -1;
+    switch (content->field5F0) {
         case 0:
-            if ((*(s16 *)((u8 *)(o) + (0x18))) == 0xFF && (D_800C4B28 & 0xFF3F)) {
+            if (panel->field18 == 0xFF && (D_800C4B28 & 0xFF3F)) {
                 D_800EA604(&D_800EB1F0, 3);
-                r = 0;
-                w[0x5F0] = 3;
+                result = 0;
+                content->field5F0 = 3;
             }
             break;
         case 3:
-            D_8017C384(o);
-            w[0x5F0]++;
+            D_8017C384(panel);
+            content->field5F0++;
             break;
     }
-    return r;
+    return result;
 }
 
 s32 func_002A6BE4(Panel *panel)

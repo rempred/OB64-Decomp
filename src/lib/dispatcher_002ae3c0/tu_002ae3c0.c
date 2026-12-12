@@ -1,42 +1,29 @@
-#include "game/combat_draw_commands.h"
-#include "game/battle_scene.h"
-#include "game/camera_f63_view.h"
 #include "game/actor_queries.h"
-#include "game/scene_projection.h"
+#include "game/battle_scene.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/boot_memory_copy.h"
-#include "game/loader_scene.h"
-#include "game/resource_dispatcher.h"
-#include "game/dispatch_view.h"
+#include "game/camera_f63_view.h"
+#include "game/combat_draw.h"
+#include "game/combat_draw_commands.h"
 #include "game/cutscene_panels.h"
 #include "game/cutscene_scene.h"
+#include "game/dispatch_view.h"
+#include "game/loader_scene.h"
+#include "game/resource_dispatcher.h"
+#include "game/scene_projection.h"
 
 typedef float f32;
 
-typedef struct {
-    f32 fovy;
-    f32 aspect;
-    f32 near;
-    f32 far;
-    f32 scale;
-    f32 eye[3];
-    f32 at[3];
-    f32 up[3];
-} View2AE;
-
 typedef struct { float x, y; } ScreenPoint;
-
-typedef SceneVec3f ProjectionVector;
-
-typedef struct { s32 words[4][4]; } ProjectionMatrix;
 
 typedef struct {
     u8 prefix[0x20];
-    ProjectionMatrix matrix, copy, screen_matrix;
+    DispatchMatrix matrix, copy, screen_matrix;
     u8 fieldsE0[0x1C];
     ScreenPoint screen;
-    ProjectionVector scale;
+    SceneVec3f scale;
     u8 fields110[0xC];
-    ProjectionVector position;
+    SceneVec3f position;
     float alternate_y, angle, height_scale;
     u8 fields134[10];
     u8 transform_index, angle_index;
@@ -45,7 +32,7 @@ typedef struct {
 } ProjectedActor;
 
 typedef struct {
-    ProjectionMatrix matrix;
+    DispatchMatrix matrix;
     float position[2], offset_x, offset_y;
 } ProjectionTransform;
 
@@ -56,12 +43,6 @@ typedef struct {
 
 typedef struct { s16 angles[10]; } ActorAngleOffsets;
 
-typedef struct { short words[8]; } Vertex;
-
-typedef struct {
-    void *pad00[2]; DispatchMatrix *matrices; void *pad0C; Vertex *vertices;
-} FrameBuffers;
-
 extern int D_801CEAB0;
 extern float D_801CE8E4;
 extern float D_801D06FC;
@@ -71,18 +52,17 @@ extern float D_8022A98C;
 extern const double D_80243BF0;
 extern const double D_80243BF8;
 extern CamF63 D_8022A778;
-extern ProjectionVector D_80243C00;
-extern ProjectionVector D_80243C0C;
-extern ProjectionVector D_80243C18;
+extern SceneVec3f D_80243C00;
+extern SceneVec3f D_80243C0C;
+extern SceneVec3f D_80243C18;
 extern const double D_80243C28;
 extern const double D_80243C30;
 extern const double D_80243C38;
 extern ActorAngleOffsets D_80243C40;
 extern const double D_80243C58;
-extern FrameBuffers *g_active_frame_buffers;
 extern u16 gCardMatrixCount;
 extern u16 D_800E79E0;
-extern Vertex *D_80197178;
+extern CombatDrawVertex *D_80197178;
 extern u8 D_800A81F0;
 extern u8 D_8022A996;
 extern u8 D_801CEAA8;
@@ -116,25 +96,9 @@ s16 func_0029D634(void);
 void func_001F8BDC(u8 value);
 void func_0029B660(void), func_002A2AD0(void);
 
-void func_002AE3C0(View2AE *c) {
-    u16 perspNorm;
-    func_000228d0(D_801969B0, &perspNorm, c->fovy, c->aspect, c->near, c->far, c->scale);
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xDB0E0000;
-        _g->second = perspNorm;
-    }
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xDA380007;
-        _g->second = (u32)D_801969B0++;
-    }
-    func_000210c0(D_801969B0, c->eye[0], c->eye[1], c->eye[2], c->at[0], c->at[1], c->at[2], c->up[0], c->up[1], c->up[2]);
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xDA380005;
-        _g->second = (u32)D_801969B0++;
-    }
+void func_002AE3C0(DispatchView *view)
+{
+    dispatch_emit_view(view);
 }
 
 void func_002AE4DC(void)
@@ -150,7 +114,7 @@ void func_002AE510(void) {
     D_801C1A9C();
     D_801C234C();
     func_000016C4(g_battle_scene_context);
-    g_battle_scene_context = ((void *)0);
+    g_battle_scene_context = 0;
 }
 
 void func_002AE558(CamF63 *camera)
@@ -181,10 +145,10 @@ static inline void set_view_angles(CamF63 *camera)
     D_8022A988 = (float)(func_0002d3e0(dx, dz) * 180.0f / pi) + -180.0f;
 }
 
-static inline void project_center(u32 i, ProjectionMatrix *composed)
+static inline void project_center(u32 i, DispatchMatrix *composed)
 {
     float matrix[4][4];
-    ProjectionVector origin = D_80243C00;
+    SceneVec3f origin = D_80243C00;
     ScreenPoint center;
     ProjectedActor *destination = (ProjectedActor *)g_cutscene_scene_manager->actors[i];
     guMtxL2F(matrix, composed);
@@ -201,11 +165,11 @@ static inline float view_yaw(CamF63 *camera)
                          camera->eye[0] - camera->at[0]) * 180.0f / D_80243C38;
 }
 
-static float func_002AE654(ScreenPoint *scales, ScreenPoint *positions, ProjectionMatrix *camera_matrix)
+static float func_002AE654(ScreenPoint *scales, ScreenPoint *positions, DispatchMatrix *camera_matrix)
 {
-    ProjectionMatrix scale, translation, composed, rotation, scene_scale;
+    DispatchMatrix scale, translation, composed, rotation, scene_scale;
     ScreenPoint sample;
-    ProjectionVector horizontal = D_80243C0C, vertical = D_80243C18;
+    SceneVec3f horizontal = D_80243C0C, vertical = D_80243C18;
     u32 i;
     set_view_angles(&D_8022A778);
     guScale(&scene_scale, D_801D06FC, D_801D06FC, D_801D06FC);
@@ -239,9 +203,12 @@ static float func_002AE654(ScreenPoint *scales, ScreenPoint *positions, Projecti
     return view_yaw(&D_8022A778);
 }
 
-void func_002AEAA8(u8 *o, f32 d) {
-    ActorAngleOffsets t = D_80243C40;
-    D_8022F280(t.angles[o[0x13F]] + (*(f32 *)((u8 *)(o) + (0x12C))) + d);
+void func_002AEAA8(u8 *record, f32 delta)
+{
+    ActorAngleOffsets offsets = D_80243C40;
+    ProjectedActor *actor = (ProjectedActor *)record;
+
+    D_8022F280(offsets.angles[actor->angle_index] + actor->angle + delta);
 }
 
 #define SCENE ((ProjectionScene *)g_cutscene_scene_manager)
@@ -254,7 +221,7 @@ static inline float actor_angle_offset(ProjectedActor *actor)
 
 static void func_002AEB48(void)
 {
-    ProjectionMatrix combined, height, camera, facing, scale, translation, screen, pivot;
+    DispatchMatrix combined, height, camera, facing, scale, translation, screen, pivot;
     ScreenPoint scales[28], positions[28];
     float view_angle = func_002AE654(scales, positions, &camera);
     u32 i;
@@ -307,14 +274,14 @@ static void func_002AEB48(void)
 
 static inline void begin_buffers(void)
 {
-    D_801969B0 = g_active_frame_buffers->matrices + gCardMatrixCount;
-    D_80197178 = g_active_frame_buffers->vertices + D_800E79E0;
+    D_801969B0 = (DispatchMatrix *)g_active_frame_buffers->matrix_slots + gCardMatrixCount;
+    D_80197178 = (CombatDrawVertex *)g_active_frame_buffers->slot4 + D_800E79E0;
 }
 
 static inline void finish_buffers(void)
 {
-    gCardMatrixCount += D_801969B0 - (g_active_frame_buffers->matrices + gCardMatrixCount);
-    D_800E79E0 += D_80197178 - (g_active_frame_buffers->vertices + D_800E79E0);
+    gCardMatrixCount += D_801969B0 - ((DispatchMatrix *)g_active_frame_buffers->matrix_slots + gCardMatrixCount);
+    D_800E79E0 += D_80197178 - ((CombatDrawVertex *)g_active_frame_buffers->slot4 + D_800E79E0);
 }
 
 void func_002AEFB8(void)
@@ -338,8 +305,8 @@ void func_002AEFB8(void)
     func_001F8BDC(D_801CEAAA);
     func_001F8BDC(D_801CEAAB);
     cutscene_edges_update();
-    if (*(void **)((u8 *)g_cutscene_scene_manager + 0x1C54)) {
-        memcpy_aligned(D_801969B0, ((void **)((u8 *)g_cutscene_scene_manager + 0x1C54))[D_8022A997], 64);
+    if (SCENE->transforms[0]) {
+        memcpy_aligned(D_801969B0, SCENE->transforms[D_8022A997], 64);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         COMBAT_DRAW_PAIR(0xDA380003, (u32)D_801969B0++);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
@@ -368,7 +335,7 @@ void func_002AF3EC(s32 idx, s32 v) {
     }
     for (i = s; i < end; i++) {
         u8 *u = (u8 *)g_cutscene_scene_manager->actors[i];
-        if (u != ((void *)0)) {
+        if (u != 0) {
             u[0x13E] = v;
         }
     }

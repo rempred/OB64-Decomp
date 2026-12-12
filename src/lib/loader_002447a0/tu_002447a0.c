@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/combat_draw.h"
 #include "game/combat_draw_commands.h"
 #include "game/combat_pose_record.h"
 #include "game/image_pixel_write.h"
@@ -60,9 +61,7 @@ void func_00208DC8(void *channel, int value);
 void *func_0002CD70(void *destination, int value, unsigned size);
 void *resource_free(void *pointer);
 void func_002073CC(int key, int value);
-s32 func_00201E08(s32 size, s32 width, s32 height);
 u32 func_00202A2C(u8 *image, u8 *palette, u32 format, u32 size, u32 width, u32 height, u32 x, u32 y);
-s32 D_801BE978(s32, s32, s32);
 s32 D_801C2178(s32 handle, s32 directoryIndex, u32 selected, CombatPoseRecord *record);
 void *D_801C33F8(s32 handle, CombatPoseIndexedRecord *request, u32 selected, u8 *valueOut);
 u32 D_801BE9A8(s32 siz, u32 w);
@@ -643,57 +642,67 @@ void func_0024660C(u8 *image, u8 *palette, s32 s, s32 t, s32 width, s32 height, 
 
 static void func_00246E34(u8 *img, f32 x, f32 y) {
     if (img[2] == 2) {
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001001); _g->second = (0x8000); };
+        COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
         if (img[3] == 0) {
-            { CombatDrawCommand *_p = g_display_list_cursor++; _p->first = 0xFD100000; _p->second = (u32)((img) + (D_801BE978((img)[3], (*(u16 *)((u8 *)(img) + (4))), (*(u16 *)((u8 *)(img) + (6)))) + 8)); { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE8000000); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF5000100); _g->second = (0x7000000); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE6000000); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF0000000); _g->second = (0x703C000); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); }; };
+            COMBAT_DRAW_PAIR(0xFD100000, (u32)(img + (D_801BE978(img[3], IMG_WIDTH(img), IMG_HEIGHT(img)) + 8)));
+            COMBAT_DRAW_PAIR(0xE8000000, 0);
+            COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF0000000, 0x0703C000);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
         } else if (img[3] == 1) {
-            { CombatDrawCommand *_p = g_display_list_cursor++; _p->first = 0xFD100000; _p->second = (u32)((img) + (D_801BE978((img)[3], (*(u16 *)((u8 *)(img) + (4))), (*(u16 *)((u8 *)(img) + (6)))) + 8)); { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE8000000); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF5000100); _g->second = (0x7000000); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE6000000); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF0000000); _g->second = (0x73FC000); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); }; };
+            COMBAT_DRAW_PAIR(0xFD100000, (u32)(img + (D_801BE978(img[3], IMG_WIDTH(img), IMG_HEIGHT(img)) + 8)));
+            COMBAT_DRAW_PAIR(0xE8000000, 0);
+            COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF0000000, 0x073FC000);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
         }
     }
-    func_00246270(img, 0, 0, (*(u16 *)((u8 *)(img) + (4))), (*(u16 *)((u8 *)(img) + (6))), x, y);
+    func_00246270(img, 0, 0, IMG_WIDTH(img), IMG_HEIGHT(img), x, y);
 }
 
 static void func_00246FDC(void) {
     if (D_801D87BC[0] < 0xFF) {
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3000A01); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xD9000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFA000000); _g->second = (~D_801D87BC[0] & 0xFF); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFCFFFFFF); _g->second = (0xFFFDF6FB); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0x504240); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE44FC3BC); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE1000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF1000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xE3000A01, 0);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xD9000000, 0);
+        COMBAT_DRAW_PAIR(0xFA000000, ~D_801D87BC[0] & 0xFF);
+        COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFDF6FB);
+        COMBAT_DRAW_PAIR(0xE200001C, 0x504240);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xE44FC3BC, 0);
+        COMBAT_DRAW_PAIR(0xE1000000, 0);
+        COMBAT_DRAW_PAIR(0xF1000000, 0);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
     }
 }
 
-static void func_00247154(u8 *a, s16 ox, s16 oy) {
-    s32 i = 0;
-    for (;; i++) {
+static void func_00247154(Loader244Pose *state, s16 origin_x, s16 origin_y) {
+    s32 index = 0;
+    for (;; index++) {
         CombatPoseScratch pose;
-        u8 *img;
-        u8 *img2;
-        s32 sz;
-        if ((a + i)[0x16] == 0) {
+        u8 *image;
+        u8 *image_base;
+        s32 stride;
+        if (state->levels[index] == 0) {
             continue;
         }
-        if (!D_801C2178((*(s32 *)((u8 *)(a) + (0))), (*(s16 *)((u8 *)(a) + (0xE))), i, &pose.indexed.record)) {
+        if (!D_801C2178(state->handle, state->frame, index, &pose.indexed.record)) {
             return;
         }
-        img = D_801C33F8((*(s32 *)((u8 *)(a) + (0))), &pose.indexed, (*(u32 *)((u8 *)(a) + (4))), 0);
-        img2 = img;
-        sz = D_801BE9A8(img[3], (*(u16 *)((u8 *)(img) + (4))));
-        if ((*(u16 *)((u8 *)(img) + (2))) == 2) {
-            u8 *pal = img + (sz * (*(u16 *)((u8 *)(img) + (6))) + 8);
-            { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFC2197FF); _g->second = (0xFFFFFE38); };
-            func_0024660C(img, pal, 0, 0, pose.indexed.record.field_0C, pose.indexed.record.field_10, ox + pose.indexed.record.field_04, oy + pose.indexed.record.field_08);
+        image = D_801C33F8(state->handle, &pose.indexed, (u32)state->field04, 0);
+        image_base = image;
+        stride = D_801BE9A8(image[3], IMG_WIDTH(image));
+        if (*(u16 *)&image[2] == 2) {
+            u8 *palette = image + (stride * IMG_HEIGHT(image) + 8);
+            COMBAT_DRAW_PAIR(0xFC2197FF, 0xFFFFFE38);
+            func_0024660C(image, palette, 0, 0, pose.indexed.record.field_0C, pose.indexed.record.field_10, origin_x + pose.indexed.record.field_04, origin_y + pose.indexed.record.field_08);
         } else {
-            { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFC1197FF); _g->second = (0xFFFFFE38); };
-            func_00246270(img2, 0, 0, pose.indexed.record.field_0C, pose.indexed.record.field_10, ox + pose.indexed.record.field_04, oy + pose.indexed.record.field_08);
+            COMBAT_DRAW_PAIR(0xFC1197FF, 0xFFFFFE38);
+            func_00246270(image_base, 0, 0, pose.indexed.record.field_0C, pose.indexed.record.field_10, origin_x + pose.indexed.record.field_04, origin_y + pose.indexed.record.field_08);
         }
     }
 }
@@ -732,12 +741,12 @@ void func_00247320(void)
                 s32 i;
                 for (i = 0; i < slot->count; i++) {
                     Loader244Point *positions = slot->positions;
-                    func_00247154((u8 *)&slot->field14,
+                    func_00247154((Loader244Pose *)&slot->field14,
                                 D_801D7EF4[0] + positions[i].x + ((Loader244Pose *)&slot->field14)->x,
                                 D_801D7EF4[1] + positions[i].y + ((Loader244Pose *)&slot->field14)->y);
                 }
             } else {
-                func_00247154((u8 *)&slot->field14,
+                func_00247154((Loader244Pose *)&slot->field14,
                                 D_801D7EF4[0] + slot->x + ((Loader244Pose *)&slot->field14)->x,
                                 D_801D7EF4[1] + slot->y + ((Loader244Pose *)&slot->field14)->y);
             }

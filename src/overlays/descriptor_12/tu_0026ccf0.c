@@ -6,13 +6,9 @@
 #include "game/effect_presentation_p06_internal.h"
 #include "game/effect_task_700b0.h"
 
-typedef struct P02Vec3 {
-    float x, y, z;
-} P02Vec3;
-
 typedef struct P02MotionState {
-    P02Vec3 value_00;
-    P02Vec3 value_0C;
+    P06Vec3 value_00;
+    P06Vec3 value_0C;
     float value_18;
     float value_1C;
     float value_20;
@@ -24,7 +20,7 @@ typedef struct P02MotionState {
 
 typedef struct P02Object {
     u8 unknown_00[0xC];
-    P02Vec3 value_0C;
+    P06Vec3 value_0C;
     u8 unknown_18[0x10];
     void *value_28;
     u8 unknown_2C[0x10];
@@ -41,7 +37,7 @@ typedef struct P02RenderObject {
 } P02RenderObject;
 
 typedef struct P02ChildState {
-    P02Vec3 value_00, value_0C, value_18;
+    P06Vec3 value_00, value_0C, value_18;
     u8 unknown_24[3];
     u8 value_27;
     u32 value_28;
@@ -104,7 +100,7 @@ void func_0026cd1c(void *stateView)
     /* This helper uses the documented offset view of its caller's payload. */
     P02Object *object = stateView;
     P02MotionState *state = object->value_3C;
-    P02Vec3 position;
+    P06Vec3 position;
 
     state->value_00.x = object->value_0C.x;
     state->value_00.y = object->value_0C.y;
@@ -134,7 +130,7 @@ void func_0026cd1c(void *stateView)
 static __inline__ void p02_message_1004(P02ChildState *state)
 {
     s32 value;
-    P02Vec3 target;
+    P06Vec3 target;
     void *ptr;
     P02RenderObject *object;
     func_002623C4(state->value_30);
@@ -172,8 +168,8 @@ s32 func_0026ce74(u32 command, void *payload)
 {
     u16 message = (u16)command;
     s32 result = 0;
-    void *tempPtr;
-    P02Vec3 position;
+    void *transform_data;
+    P06Vec3 position;
     float height;
     float zero;
     s32 value;
@@ -207,10 +203,10 @@ s32 func_0026ce74(u32 command, void *payload)
         state->value_18.y = 1.0f;
         state->value_18.z = zero;
         func_0026cd1c(state);
-        tempPtr = state->value_30;
-        tempPtr = ((P02RenderObject *)tempPtr)->value_1C;
-        func_0025F530(&state->value_00, &state->value_18, tempPtr);
-        func_0025F150(tempPtr, &state->value_0C);
+        transform_data = state->value_30;
+        transform_data = ((P02RenderObject *)transform_data)->value_1C;
+        func_0025F530(&state->value_00, &state->value_18, transform_data);
+        func_0025F150(transform_data, &state->value_0C);
         value = 0xD9;
         switch (state->value_2C) {
         case 6: value = 0xDB; break;
@@ -237,13 +233,13 @@ s32 func_0026ce74(u32 command, void *payload)
         state->value_00.x = position.x - state->value_0C.x;
         state->value_00.y = position.y - state->value_0C.y;
         state->value_00.z = position.z - state->value_0C.z;
-        tempPtr = state->value_30;
+        transform_data = state->value_30;
         state->value_0C.x = position.x;
         state->value_0C.y = position.y;
         state->value_0C.z = position.z;
-        tempPtr = ((P02RenderObject *)tempPtr)->value_1C;
-        func_0025F530(&state->value_00, &state->value_18, tempPtr);
-        func_0025F150(tempPtr, &state->value_0C);
+        transform_data = ((P02RenderObject *)transform_data)->value_1C;
+        func_0025F530(&state->value_00, &state->value_18, transform_data);
+        func_0025F150(transform_data, &state->value_0C);
         if (++state->value_34 >= 4) {
             state->value_34 = 0;
             p01_context_80220F68 = (u8 *)state->value_30->value_10;

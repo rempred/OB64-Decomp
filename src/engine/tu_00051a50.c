@@ -25,17 +25,6 @@ typedef struct {
     u8 *palette;
 } PanelSheet;
 
-typedef struct {
-    u8 unk00[0x2C];
-    s32 x;
-    s32 y;
-} WinLabel514;
-
-typedef struct {
-    u8 unk000[0x600];
-    u32 status;
-} UnitLabel514;
-
 extern u8 g_high_res_mode;
 extern void (*D_8018FE18[])(u8 *s, s32 x, s32 y);
 extern u8 D_8018FE10[];
@@ -56,6 +45,11 @@ void func_000566f4(Panel *n, u32 a);
 void func_00052ae8(Panel *w, PanelContent *o);
 void func_00054164(void *w, u8 cur, u8 max, s32 x, s32 y0, s32 y1);
 Panel *func_00055308(void);
+
+static inline s16 panel_alpha(Panel *panel, s32 index)
+{
+    return *(s16 *)((u8 *)panel + 0x18 + index * 2);
+}
 
 #define SHEET ((PanelSheet *)g_panel_list)
 #define SYNC() COMBAT_DRAW_PAIR(0xE7000000, 0)
@@ -94,11 +88,11 @@ inline void func_00051c48(void) {
 
 void func_00051cc0(void) {
     PanelList *n;
-    if (g_panel_list == ((void *)0)) {
+    if (g_panel_list == 0) {
         n = resource_alloc_mode1_wrapper(0xD8);
         g_panel_list = n;
         n->count = 0;
-        n->link04 = ((void *)0);
+        n->link04 = 0;
         SHEET->image = D_8009DE40(0x01DFA632);
         SHEET->palette = D_8009DE40(0x01DFB536);
         func_000225d0((u8 *)g_panel_list + 8, -160.0f, 160.0f, -120.0f, 120.0f, -10.0f, 100.0f, 1.0f);
@@ -111,11 +105,11 @@ void func_00051cc0(void) {
 
 void panel_destroy_all(void) {
     Panel *n = panel_list_get_tail();
-    if (n != ((void *)0)) {
+    if (n != 0) {
         do {
             panel_destroy(n);
             n = panel_list_get_tail();
-        } while (n != ((void *)0));
+        } while (n != 0);
     }
 }
 
@@ -123,13 +117,13 @@ void func_00051e10(void) {
     Panel *n;
     Panel *t;
     PanelList *h;
-    if (g_panel_list == ((void *)0)) {
+    if (g_panel_list == 0) {
         return;
     }
     n = g_panel_list->link04;
-    while (n != ((void *)0)) {
+    while (n != 0) {
         t = n;
-        if (n->content != ((void *)0)) {
+        if (n->content != 0) {
             func_000016C4(n->content);
         }
         n = n->link04;
@@ -139,20 +133,20 @@ void func_00051e10(void) {
     func_000016C4(SHEET->image);
     h = g_panel_list;
     h->count = 0;
-    h->link04 = ((void *)0);
+    h->link04 = 0;
     func_000016C4(h);
-    g_panel_list = ((void *)0);
+    g_panel_list = 0;
 }
 
 Panel *func_00051eb0(u16 kind, u8 b, PanelCallback fn, s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, s16 w2, s16 h2) {
     Panel *n = panel_create(kind, b, fn, x, y, w, h);
-    (*(s16 *)((u8 *)(n) + (0x18))) = 0;
-    (*(s32 *)((u8 *)(n) + (0x3C))) = x2;
-    (*(s32 *)((u8 *)(n) + (0x40))) = y2;
-    (*(s32 *)((u8 *)(n) + (0x44))) = w2;
-    (*(s32 *)((u8 *)(n) + (0x48))) = h2;
-    (*(s16 *)((u8 *)(n) + (0x28))) = 1;
-    (*(u16 *)((u8 *)(n) + (0x26))) = 0x8000;
+    n->field18 = 0;
+    n->field3C = x2;
+    n->field40 = y2;
+    n->field44 = w2;
+    n->field48 = h2;
+    n->field28 = 1;
+    n->field26 = 0x8000;
     return n;
 }
 
@@ -216,7 +210,7 @@ Panel *panel_create(u16 kind, u8 flags, PanelCallback callback,
     func_00056a1c(panel, x0, y0, x1, y1);
     head = g_panel_list;
     panel->content = 0;
-    *(void **)((u8 *)panel + 0xe0) = 0;
+    *(void **)&panel->padD4[0xC] = 0;
     head->count++;
     return panel;
 }
@@ -249,12 +243,12 @@ Panel *func_0005219c(Panel *w, s16 x0, s16 y0, s16 x1, s16 y1) {
 void panel_destroy(Panel *n) {
     Panel *next;
     Panel *prev;
-    if (n->content != ((void *)0)) {
+    if (n->content != 0) {
         func_000016C4(n->content);
     }
     next = n->link04;
     prev = n->link00;
-    if (next != ((void *)0)) {
+    if (next != 0) {
         next->link00 = prev;
     }
     if (g_panel_list->link04 == n) {
@@ -263,7 +257,7 @@ void panel_destroy(Panel *n) {
         prev->link04 = n->link04;
     }
     g_panel_list->count--;
-    if (n != ((void *)0)) {
+    if (n != 0) {
         func_000016C4(n);
     }
 }
@@ -363,7 +357,7 @@ static __inline__ void drawScrollMarker(s32 left, s32 top, s32 right, s32 bottom
 
 void func_00052484(Panel *panel, s32 index)
 {
-    s32 alpha = *(s16 *)((u8 *)panel + index * 2 + 0x18);
+    s32 alpha = panel_alpha(panel, index);
     s32 x, y, row;
     PanelContent *content;
     if (alpha == 0) {
@@ -609,14 +603,14 @@ void func_0005470c(s32 x0, s32 y, s32 x1) {
 }
 
 void func_000549e8(Panel *n, s32 k) {
-    s32 a = (*(s16 *)((u8 *)(n) + (0x18 + k * 2)));
+    s32 a = panel_alpha(n, k);
     s32 x;
     s32 y;
     s32 dy;
     if (a != 0) {
-        x = (*(s32 *)((u8 *)(n) + (0x2C)));
-        y = (*(s32 *)((u8 *)(n) + (0x30)));
-        dy = ((*(u8 *)((u8 *)(n) + (0x22))) & 1) * 14 + 4;
+        x = n->field2C;
+        y = n->field30;
+        dy = (n->field22 & 1) * 14 + 4;
         COMBAT_DRAW_PAIR(0xFA000000, a | ~0xFF);
         COMBAT_DRAW_PAIR(0xE3000C00, 0);
         COMBAT_DRAW_PAIR(0xE3001201, 0);
@@ -635,17 +629,17 @@ void func_000549e8(Panel *n, s32 k) {
 }
 
 void func_00054b84(Panel *n, s32 k) {
-    s32 a = (*(s16 *)((u8 *)(n) + (0x18 + k * 2)));
+    s32 a = panel_alpha(n, k);
     s32 x;
     s32 y;
     PanelContent *s;
     s32 dy;
     s32 i;
     if (a != 0) {
-        x = (*(s32 *)((u8 *)(n) + (0x2C)));
-        y = (*(s32 *)((u8 *)(n) + (0x30)));
+        x = n->field2C;
+        y = n->field30;
         s = n->content;
-        dy = (*(s8 *)((u8 *)(n) + (0x22))) * s->field5F6 + 6;
+        dy = (s8) n->field22 * s->field5F6 + 6;
         COMBAT_DRAW_PAIR(0xFA000000, a | ~0xFF);
         COMBAT_DRAW_PAIR(0xE3000C00, 0);
         COMBAT_DRAW_PAIR(0xE3001201, 0);
@@ -668,79 +662,79 @@ void func_00054b84(Panel *n, s32 k) {
 
 void func_00054d64(s32 a, u16 kind, s16 x, s16 y, s16 w, s16 h) {
     Panel *n = panel_create(kind | 0x100, 0, func_00052484, x, y, w, h);
-    (*(s16 *)((u8 *)(n) + (0x28))) = 1;
-    (*(s16 *)((u8 *)(n) + (0x18))) = 0;
-    (*(s32 *)((u8 *)(n) + (0x3C))) = x;
-    (*(s32 *)((u8 *)(n) + (0x40))) = y;
-    (*(s32 *)((u8 *)(n) + (0x44))) = w;
-    (*(s32 *)((u8 *)(n) + (0x48))) = h;
-    (*(u16 *)((u8 *)(n) + (0x26))) = 0x8000;
+    n->field28 = 1;
+    n->field18 = 0;
+    n->field3C = x;
+    n->field40 = y;
+    n->field44 = w;
+    n->field48 = h;
+    n->field26 = 0x8000;
     func_000566f4(n, a);
 }
 
 void func_00054e24(s32 a, u16 kind, s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, s16 w2, s16 h2) {
     Panel *n = panel_create(kind | 0x100, 0, func_00052484, x, y, w, h);
-    (*(s16 *)((u8 *)(n) + (0x18))) = 0;
-    (*(s32 *)((u8 *)(n) + (0x3C))) = x2;
-    (*(s32 *)((u8 *)(n) + (0x40))) = y2;
-    (*(s32 *)((u8 *)(n) + (0x44))) = w2;
-    (*(s32 *)((u8 *)(n) + (0x48))) = h2;
-    (*(s16 *)((u8 *)(n) + (0x28))) = 1;
-    (*(u16 *)((u8 *)(n) + (0x26))) = 0x8000;
+    n->field18 = 0;
+    n->field3C = x2;
+    n->field40 = y2;
+    n->field44 = w2;
+    n->field48 = h2;
+    n->field28 = 1;
+    n->field26 = 0x8000;
     func_000566f4(n, a);
 }
 
 Panel *func_00054f10(void *data, u16 kind, s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, s16 w2, s16 h2) {
     Panel *n = panel_create(kind | 0x100, 0, func_00052484, x, y, w, h);
-    (*(s16 *)((u8 *)(n) + (0x18))) = 0;
-    (*(s32 *)((u8 *)(n) + (0x3C))) = x2;
-    (*(s32 *)((u8 *)(n) + (0x40))) = y2;
-    (*(s32 *)((u8 *)(n) + (0x44))) = w2;
-    (*(s32 *)((u8 *)(n) + (0x48))) = h2;
-    (*(s16 *)((u8 *)(n) + (0x28))) = 1;
-    (*(u16 *)((u8 *)(n) + (0x26))) = 0x8000;
-    (*(void * *)((u8 *)(n) + (0xE0))) = data;
+    n->field18 = 0;
+    n->field3C = x2;
+    n->field40 = y2;
+    n->field44 = w2;
+    n->field48 = h2;
+    n->field28 = 1;
+    n->field26 = 0x8000;
+    *(void **)&n->padD4[0xC] = data;
     func_000566f4(n, 0x52057);
     return n;
 }
 
 static inline Panel *create_panel_box(u16 kind, PanelCallback fn, s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, s16 w2, s16 h2) {
     Panel *n = panel_create(kind, 0, fn, x, y, w, h);
-    (*(s16 *)((u8 *)(n) + (0x18))) = 0;
-    (*(s32 *)((u8 *)(n) + (0x3C))) = x2;
-    (*(s32 *)((u8 *)(n) + (0x40))) = y2;
-    (*(s32 *)((u8 *)(n) + (0x44))) = w2;
-    (*(s32 *)((u8 *)(n) + (0x48))) = h2;
-    (*(s16 *)((u8 *)(n) + (0x28))) = 1;
-    (*(u16 *)((u8 *)(n) + (0x26))) = 0x8000;
+    n->field18 = 0;
+    n->field3C = x2;
+    n->field40 = y2;
+    n->field44 = w2;
+    n->field48 = h2;
+    n->field28 = 1;
+    n->field26 = 0x8000;
     return n;
 }
 
 void func_00055014(Panel *o) {
-    s32 x = (*(s32 *)((u8 *)(o) + (0x44)));
-    s32 y = (*(s32 *)((u8 *)(o) + (0x48)));
+    s32 x = o->field44;
+    s32 y = o->field48;
     s16 bottom = y + 0x10;
     Panel *n = create_panel_box(4, func_000549e8, x - 12, y - 8, x - 4, y + 8, x - 0x3E, y - 0x10, x - 4, bottom);
-    (*(u8 *)((u8 *)(n) + (0x22))) = (*(u8 *)((u8 *)(o) + (0x22)));
-    (*(u8 *)((u8 *)(n) + (0x23))) = (*(u8 *)((u8 *)(o) + (0x22)));
-    (*(u8 *)((u8 *)(n) + (0x24))) = 1;
-    (*(u8 *)((u8 *)(n) + (0x25))) = 2;
+    n->field22 = o->field22;
+    n->field23 = o->field22;
+    n->field24 = 1;
+    n->field25 = 2;
 }
 
 Panel *func_00055114(s32 a, u16 kind, s32 c, s32 d, s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, s16 w2,
                               s16 h2) {
     Panel *n = create_panel_box(kind | 0x1000, func_00054b84, x, y, w, h, x2, y2, w2, h2);
     func_000566f4(n, a | 0x20000);
-    (*(u8 *)((u8 *)(n) + (0x23))) = c;
-    (*(u8 *)((u8 *)(n) + (0x22))) = c;
-    (*(u8 *)((u8 *)(n) + (0x24))) = d;
+    n->field23 = c;
+    n->field22 = c;
+    n->field24 = d;
     return n;
 }
 
 Panel *panel_find_by_id(u16 id) {
-    Panel *found = ((void *)0);
+    Panel *found = 0;
     Panel *n;
-    for (n = g_panel_list->link04; n != ((void *)0); n = n->link04) {
+    for (n = g_panel_list->link04; n != 0; n = n->link04) {
         if (n->field16 == id) {
             found = n;
         }
@@ -750,8 +744,8 @@ Panel *panel_find_by_id(u16 id) {
 
 Panel *func_0005526c(u16 id) {
     Panel *n;
-    Panel *r = ((void *)0);
-    for (n = g_panel_list->link04; n != ((void *)0); n = n->link04) {
+    Panel *r = 0;
+    for (n = g_panel_list->link04; n != 0; n = n->link04) {
         if (!(n->field16 & 0xFF00) && (n->field16 & 0xFF) == id) {
             r = n;
         } else if ((n->field16 & 0xFF00) == id) {
@@ -763,14 +757,14 @@ Panel *func_0005526c(u16 id) {
 
 static inline Panel *panel_list_tail(void) {
     Panel *n;
-    if (g_panel_list == ((void *)0)) {
-        return ((void *)0);
+    if (g_panel_list == 0) {
+        return 0;
     }
     n = g_panel_list->link04;
-    if (n != ((void *)0) && n->link04 != ((void *)0)) {
+    if (n != 0 && n->link04 != 0) {
         do {
             n = n->link04;
-        } while (n->link04 != ((void *)0));
+        } while (n->link04 != 0);
     }
     return n;
 }
@@ -782,18 +776,18 @@ Panel *panel_list_get_tail(void)
 
 Panel *func_00055308(void) {
     Panel *n;
-    if (g_panel_list == ((void *)0)) {
-        return ((void *)0);
+    if (g_panel_list == 0) {
+        return 0;
     }
-    if (g_panel_list->link04 == ((void *)0)) {
-        return ((void *)0);
+    if (g_panel_list->link04 == 0) {
+        return 0;
     }
     n = panel_list_tail();
-    while (n != ((void *)0)) {
-        if (!((*(u8 *)((u8 *)(n) + (0x14))) & 0x10)) {
+    while (n != 0) {
+        if (!(n->flags & 0x10)) {
             return n;
         }
-        n = (n->link00 != g_panel_list->link04) ? n->link00 : ((void *)0);
+        n = (n->link00 != g_panel_list->link04) ? n->link00 : 0;
     }
     return n;
 }

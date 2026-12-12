@@ -8,11 +8,9 @@
 #include "game/dialogue_text.h"
 #include "game/display_list_cursor.h"
 #include "game/map_unit.h"
+#include "game/ovl04_window_records.h"
 #include "game/ovl09_draw.h"
 #include "game/ovl09_legion_list.h"
-#ifndef OB64_GAME_OVL09_LEGION_SLOT_H
-#include "game/ovl09_legion_slot.h"
-#endif
 #include "game/panel_constructor.h"
 /* Keep the unused scenario views separate from the character and display records. */
 #define g_player_character_records D_80193BC0
@@ -29,99 +27,30 @@
 struct ShopCategoryRow;
 
 typedef struct {
-    u16 flags;
-    u8 flags2;
-    u8 flags3;
-    u8 unk04[2];
-    s16 x;
-    s16 y;
-    s16 x2;
-    s16 y2;
-    u16 unk0E;
-    void *owner;
-    u8 unk14[0x14];
-    s16 unk28;
-    s16 unk2A;
-    u8 unk2C[0xC];
-    void *slotsA[10];
-    void *slotsB[10];
-    u8 unk88;
-    u8 unk89;
-    u8 unk8A;
-    u8 unk8B;
-    u8 unk8C;
-    u8 unk8D;
-    u8 unk8E;
-    u8 unk8F;
-    u8 unk90[4];
-    u8 unk94;
-    u8 unk95;
-    u8 unk96;
-    u8 unk97;
-    u8 unk98[0xA];
-    s16 parent;
-    u8 unkA4[4];
-} Scene;
+    s16 slot;
+    u8 reserved_02[0x5C - 2];
+    u8 first_page, last_page;
+    s8 page;
+    u8 reserved_5F[0x5D8 - 0x5F];
+    u8 row_count;
+    u8 indices[0x5F3 - 0x5D9];
+    u8 field_5F3, field_5F4, field_5F5;
+    s8 focus;
+    u8 first_pool_count, second_pool_end;
+    s8 field_5F9;
+    u8 reserved_5FA[2];
+    Panel *panel;
+    Panel *subpanel;
+    ScenarioCursor pages[5];
+    u8 previous_selection;
+    u8 field_637;
+    u8 step;
+    u8 reserved_639[3];
+    u8 *header_icon_data;
+    u8 phase;
+} SelectionMenu;
 
-typedef struct {
-    u8 data[0x5F7];
-    u8 units, all;
-    u8 pad[0xB];
-    struct {
-        s16 selected, first, shown, last;
-        u16 flags;
-    } pages[4];
-} LegionMenu;
-
-typedef struct {
-    u8 from_start[0x622];
-    ScenarioCursor cursor;
-} SavedMenuState;
-
-typedef struct {
-    u8 pad0[0x3DC];
-    struct {
-        u8 flag;
-        u8 pad[7];
-    } entries[64];
-} State3DCView;
-
-typedef struct {
-    s32 w0;
-    u8 b[4];
-    s32 w8;
-    s32 wC;
-} Rec151_16;
-
-typedef struct {
-    u8 unk0[8];
-    u8 count;
-    u8 members[7];
-} Set151;
-
-typedef struct {
-    u8 unk0[3];
-    u8 flags;
-    s32 unk4;
-    s32 unk8;
-} Item151;
-
-typedef struct {
-    u8 unk0[0x5D9];
-    u8 idx[1];
-} List151;
-
-typedef struct {
-    void *record;
-    u8 status;
-    u8 field05[3];
-} SelectionModeOneRow;
-
-typedef struct {
-    u8 field_00[3];
-    u8 flags;
-    u8 field_04[8];
-} SelectionMarkerFlagRow;
+#define SELECTION_MENU ((SelectionMenu *)D_80213778)
 
 typedef struct { s32 value[4]; } FourValues;
 
@@ -136,12 +65,6 @@ typedef struct {
     FourValues row_icon_tiles;
 } SelectionDrawWork;
 
-/* The four halfwords used here are initialized at state + 0x62C by func_00157F2C. */
-typedef struct {
-    s16 selected, first, shown, last;
-} PageRange;
-
-extern Scene g_state_slot_records[];
 extern u8 D_80213780;
 extern u8 D_80213781;
 extern const char D_80214D10[];
@@ -258,15 +181,14 @@ static void func_001581D8(s8 mode, void *page_data, void *record_data,
                    void *unused, void *row_data);
 static void func_00159A90(SortRec *list, s16 n);
 static void func_00159BAC(u8 *a, s16 n);
-static void func_00159C4C(Rec151_16 *a, s16 n);
-static void func_00159D54(Set151 *sets, s32 nsets, Item151 *items, s32 n);
+static void func_00159C4C(LegionListEntry *a, s16 n);
+static void func_00159D54(LegionListEntry *sets, s32 nsets, LegionListItem *items, s32 n);
 void func_00159FD4(Panel *panel, s32 slot);
 void func_0015D3F4(Panel *panel, s32 slot);
 
-#define FIELD(base, type, offset) (*(type)((u8 *)(base) + (offset)))
 #define UNIT_GROUP(unit) ((unit)->squad_index)
-#define FIRST_POOL_COUNT (STATE_BYTES[0x5F7])
-#define SECOND_POOL_END (STATE_BYTES[0x5F8])
+#define FIRST_POOL_COUNT (SELECTION_MENU->first_pool_count)
+#define SECOND_POOL_END (SELECTION_MENU->second_pool_end)
 #define ENTRY_BYTE(entry, offset) (((u8 *)&(entry).a)[offset])
 #define RECORD_GROUP(unit) (((u8 *)(unit))[4])
 #define LIST_VALUE(list, slot) ((list)[slot])
@@ -342,7 +264,7 @@ s32 func_00156F38(void *arg, s32 *list, s32 v) {
 }
 
 static inline u8 build_legions(s32 limit, LegionRecord *groups, u8 *entries, s32 count) {
-    count = FIELD(D_80213778, s16 *, 0x60A) = count;
+    SELECTION_MENU->pages[0].field06 = count;
     return func_00158E04(groups, limit, (LegionListEntry *)entries, (LegionListItem *)(STATE_BYTES + 0x60),
                          count);
 }
@@ -350,7 +272,7 @@ static inline u8 build_legions(s32 limit, LegionRecord *groups, u8 *entries, s32
 static inline u8 build_other_groups(s32 group_count, s32 legion_count, s32 unit_count, u8 *entries, u8 *state,
                                     u8 *groups) {
 
-    FIELD(state, s16 *, 0x61E) = legion_count;
+    ((SelectionMenu *)state)->pages[2].field06 = legion_count;
     return func_001591FC((Group151 *)groups, group_count, (GroupOut151 *)entries, (Ref151 *)(state + 0x60),
                          unit_count);
 }
@@ -366,7 +288,7 @@ static inline void initialize_limits(u8 second_page_count, u16 *second_page_last
     first_last = first_page_count - 1;
     total_count = state[0x5f8];
     *second_page_last = second_page_count;
-    FIELD(state, s16 *, 0x60a) = first_last;
+    *(s16 *)(state + 0x60A) = first_last;
     current_first_count = state[0x5f7];
     third_last = total_count - current_first_count - 1;
     *third_page_last = third_last;
@@ -395,20 +317,20 @@ static inline void init_page(const u8 *bounds) {
 }
 
 static inline void set_restored_count(u8 count, u8 *after, u8 *before) {
-    FIELD(before, s16 *, 0x628) = (s16)((u8)count - 1);
+    ((SelectionMenu *)before)->pages[3].field06 = (s16)((u8)count - 1);
     after[0x5D] = 3;
 }
 
 static inline void reset_list_panels(u8 *current, u8 *next) {
-    FIELD(current, void **, 0x5fc) = 0;
-    FIELD(current, void **, 0x600) = 0;
+    ((SelectionMenu *)current)->panel = 0;
+    ((SelectionMenu *)current)->subpanel = 0;
     D_80214E74 = 0;
     next[0x638] = 0;
 }
 
 static inline u16 last_available_page(void) {
     s32 value;
-    value = (s32)((LegionMenu *)D_80213778)->pages[2].last + 1;
+    value = (s32)D_80213778->pages[2].last_drawn_row + 1;
     if (!(value))
         value = 1;
     else
@@ -426,16 +348,14 @@ static inline void restore_window(s16 last, u8 checked_index, u8 saved_index) {
         first_visible = last - 5;
     else
         first_visible = saved_index - 5;
-    FIELD(state, s16 *, 0x624) = first_visible;
+    ((SelectionMenu *)state)->pages[3].field02 = first_visible;
 }
 
-void func_0015709C(s32 slot) {
-
+void func_0015709C(s32 slot)
+{
     s32 entry_count;
-
     s32 legion_count;
     u8 other_count;
-
     u8 *entries;
     u8 restored_count;
 
@@ -447,35 +367,35 @@ void func_0015709C(s32 slot) {
     D_800E7A48 = (s32)D_80206C70;
     D_800E7A50 = 0x644;
     D_800E7A54 = 0;
-    FIELD(D_800E91D0, s16 *, 0) = (s16)slot;
-    FIELD(D_80213778, u8 *, 0x5F7) = 0U;
-    FIELD(D_80213778, u8 *, 0x5F8) = 0U;
-    FIELD(D_80213778, s8 *, 0x5F9) = 0;
+    ((SelectionMenu *)D_800E91D0)->slot = (s16)slot;
+    SELECTION_MENU->first_pool_count = 0U;
+    SELECTION_MENU->second_pool_end = 0U;
+    SELECTION_MENU->field_5F9 = 0;
     entries = D_800E91D0 + 0x60;
     entry_count = func_001587DC(g_map_unit_ptrs, D_801F367C, (SortRec *)entries);
     legion_count = build_legions(10, g_legion_records, D_800E91D0 + 0x2b8, entry_count);
-    other_count = build_other_groups(D_801F1070, legion_count, FIELD(D_80213778, s16 *, 0x60A),
+    other_count = build_other_groups(D_801F1070, legion_count, SELECTION_MENU->pages[0].field06,
                                      D_800E91D0 + 0x358, STATE_BYTES, D_801951B0);
     initialize_limits(other_count, (u16 *)(STATE_BYTES + 0x614), (s16 *)(STATE_BYTES + 0x61e),
-                      STATE_BYTES[0x5f7], STATE_BYTES);
+                      SELECTION_MENU->first_pool_count, STATE_BYTES);
     if (D_80213781 == 3) {
-        restored_count = func_00159474((SortRec *)entries, FIELD(D_80213778, s16 *, 0x60A) + 1,
+        restored_count = func_00159474((SortRec *)entries, SELECTION_MENU->pages[0].field06 + 1,
                                        (CompactSelectionEntry *)(D_800E91D0 + 0x3D8), g_map_unit_ptrs);
         {
             u8 *before = STATE_BYTES;
-            FIELD(before, u8 *, 0x5C) = 3;
+            ((SelectionMenu *)before)->first_page = 3;
             set_restored_count(restored_count, STATE_BYTES, before);
         }
     } else {
-        FIELD(D_80213778, s16 *, 0x628) = 0;
-        if ((FIELD(D_80213778, s16 *, 0x60A) + 1) != 0) {
-            FIELD(D_80213778, u8 *, 0x5C) = 0U;
+        SELECTION_MENU->pages[3].field06 = 0;
+        if ((SELECTION_MENU->pages[0].field06 + 1) != 0) {
+            SELECTION_MENU->first_page = 0U;
         } else {
-            FIELD(D_80213778, u8 *, 0x5C) = 1U;
+            SELECTION_MENU->first_page = 1U;
         }
         {
             u8 *menu = STATE_BYTES;
-            FIELD(menu, u8 *, 0x5d) = last_available_page();
+            ((SelectionMenu *)menu)->last_page = last_available_page();
         }
     }
     init_page(STATE_BYTES);
@@ -485,64 +405,65 @@ void func_0015709C(s32 slot) {
     D_800E97D6 = 0;
     D_800E97E0 = 0;
     D_800E97EA = 0;
-    FIELD(D_80213778, s16 *, 0x608) = 6;
-    FIELD(D_80213778, s16 *, 0x612) = 6;
-    FIELD(D_80213778, s16 *, 0x61C) = 6;
+    /* KMC schedules these three page stores together with byte-based addresses. */
+    *(s16 *)(STATE_BYTES + 0x608) = 6;
+    *(s16 *)(STATE_BYTES + 0x612) = 6;
+    *(s16 *)(STATE_BYTES + 0x61C) = 6;
     D_800E97DC = 0xFF;
     D_800E97E6 = 0xFF;
     D_800E97F0 = 0xFF;
     D_800E97C3 = 0;
-    FIELD(D_80213778, u8 *, 0x5F4) = 0x90;
-    FIELD(D_80213778, s8 *, 0x5F5) = 0;
-    FIELD(D_80213778, s8 *, 0x5F6) = 1;
+    SELECTION_MENU->field_5F4 = 0x90;
+    SELECTION_MENU->field_5F5 = 0;
+    SELECTION_MENU->focus = 1;
     {
         u8 *current = STATE_BYTES;
         current[0x636] = 0;
         reset_list_panels(current, STATE_BYTES);
     }
     {
-        SavedMenuState *out;
+        SelectionMenu *out;
         u8 *menu;
         s32 raw = D_800E7AB8;
         u8 index = (u8)raw;
         s16 confirmed;
-        out = ((SavedMenuState *)D_800E91D0);
-        if (index == 255 || FIELD((menu = STATE_BYTES), s16 *, 0x628) < index) {
+        out = ((SelectionMenu *)D_800E91D0);
+        if (index == 255 || ((SelectionMenu *)(menu = STATE_BYTES))->pages[3].field06 < index) {
             D_800E97F2 = 0;
         } else {
             confirmed = index;
-            out->cursor.field00 = confirmed;
+            out->pages[3].field00 = confirmed;
             if ((u32)index >= 6) {
-                restore_window(FIELD(menu, s16 *, 0x628), index, (u8)raw);
+                restore_window(((SelectionMenu *)menu)->pages[3].field06, index, (u8)raw);
                 goto restored_selection;
             }
         }
-        FIELD(D_800E91D0, s16 *, 0x624) = 0;
+        ((SelectionMenu *)D_800E91D0)->pages[3].field02 = 0;
     restored_selection:;
     }
     D_800E97F6 = 6;
-    ((SavedMenuState *)(void *)D_800E91D0)->cursor.field08 = 0xFF;
+    ((SelectionMenu *)D_800E91D0)->pages[3].field08 = 0xFF;
     func_00157EE8();
-    func_00157F2C(FIELD(D_80213778, u8 *, 0x5D8), STATE_BYTES + 0x62C, 1);
-    FIELD(D_80213778, s8 *, 0x640) = 0;
+    func_00157F2C(SELECTION_MENU->row_count, &SELECTION_MENU->pages[4], 1);
+    SELECTION_MENU->phase = 0;
     if (D_800E79B0 & 0x2020) {
-        FIELD(D_80213778, s8 *, 0x637) = 1;
+        SELECTION_MENU->field_637 = 1;
         return;
     }
-    FIELD(D_80213778, s8 *, 0x637) = 0;
+    SELECTION_MENU->field_637 = 0;
 }
 
 void func_001574B0(s32 slot) {
-    u8 *state_entry = STATE_BYTES;
-    u8 phase = FIELD(state_entry, u8 *, 0x640);
-    ScenarioCursor *active_page = (ScenarioCursor *)(STATE_BYTES + ((FIELD(D_80213778, s8 *, 0x5E) * 0xA) + 0x604));
+    SelectionMenu *state_entry = SELECTION_MENU;
+    u8 phase = state_entry->phase;
+    ScenarioCursor *active_page = &SELECTION_MENU->pages[SELECTION_MENU->page];
     u8 rows;
     /* KMC frame gap above the outgoing arguments. The original locals are unknown. */
     u8 unused_frame[16];
 
     switch (phase) {
     case 0: {
-        u8 step = FIELD(D_80213778, u8 *, 0x638);
+        u8 step = SELECTION_MENU->step;
         if (step == 0) {
             s32 *mode = &D_801F0DE0;
             u32 width = ((*mode != 12) ? 0x9E : 0x80);
@@ -557,16 +478,16 @@ void func_001574B0(s32 slot) {
                 x = D_8021377C;
                 center = x + (width >> 1);
                 y = D_8021377E;
-                FIELD(owner, void **, 0x63C) = data;
+                ((SelectionMenu *)owner)->header_icon_data = data;
                 panel = func_00051eb0(0x400, 0, func_00159FD4, center - 4, y + 53, center + 4, y + 61, x, y,
                                       x + width, y + 114);
             }
-            FIELD(D_80213778, void **, 0x5FC) = panel;
-            FIELD(panel, u8 *, 0x14) |= 8;
-            FIELD(D_80213778, u8 *, 0x638)++;
+            SELECTION_MENU->panel = panel;
+            ((Panel *)panel)->flags |= 8;
+            SELECTION_MENU->step++;
             if (*mode == 0xC) {
                 s32 selection_id;
-                func_001581D8(FIELD(D_80213778, s8 *, 0x5E), STATE_BYTES + 0x604, STATE_BYTES + 0x60,
+                func_001581D8(SELECTION_MENU->page, STATE_BYTES + 0x604, STATE_BYTES + 0x60,
                               STATE_BYTES + 0x2B8, STATE_BYTES + 0x358);
                 D_801ED5B0 = -1;
                 D_801F0B94 = 0xAF;
@@ -580,32 +501,32 @@ void func_001574B0(s32 slot) {
             return;
         }
         if (step == 6) {
-            FIELD(state_entry, u8 *, 0x640) = 1;
-            FIELD(D_80213778, u8 *, 0x638) = 0;
+            state_entry->phase = 1;
+            SELECTION_MENU->step = 0;
             return;
         }
-        FIELD(state_entry, u8 *, 0x638) = step + 1;
+        state_entry->step = step + 1;
         return;
     }
     case 1:
         if (D_80214E74 != 0) {
-            void *sub = FIELD(D_80213778, void **, 0x600);
+            void *sub = SELECTION_MENU->subpanel;
             if (sub != 0) {
-                if (FIELD(D_80213778, u8 *, 0x636) != active_page->field00) {
+                if (SELECTION_MENU->previous_selection != active_page->field00) {
                     panel_destroy(sub);
-                    FIELD(D_80213778, void **, 0x600) = 0;
+                    SELECTION_MENU->subpanel = 0;
                     goto open_sub;
                 }
             } else {
             open_sub:
                 func_00157EE8();
-                func_00157F2C(FIELD(D_80213778, u8 *, 0x5D8), STATE_BYTES + 0x62C, 0);
-                rows = FIELD(D_80213778, u8 *, 0x5D8);
+                func_00157F2C(SELECTION_MENU->row_count, &SELECTION_MENU->pages[4], 0);
+                rows = SELECTION_MENU->row_count;
                 if (rows >= 5U) {
                     rows = 4;
                 }
-                FIELD(D_80213778, u8 *, 0x636) = (u8)(u16)active_page->field00;
-                FIELD(D_80213778, void **, 0x600) = panel_create(
+                SELECTION_MENU->previous_selection = (u8)(u16)active_page->field00;
+                SELECTION_MENU->subpanel = panel_create(
                     0x400U, 0U, func_0015D3F4, (s16)((u16)D_8021377C + 0xAA),
                     (s16)(s32)(s16)((u16)D_8021377E +
                                     (((active_page->field00 - active_page->field02) * 0x10) + 6)),
@@ -619,25 +540,25 @@ void func_001574B0(s32 slot) {
             }
         } else {
         close_sub:
-            if (FIELD(D_80213778, void **, 0x600) != 0) {
-                panel_destroy(FIELD(D_80213778, void **, 0x600));
-                FIELD(D_80213778, void **, 0x600) = 0;
+            if (SELECTION_MENU->subpanel != 0) {
+                panel_destroy(SELECTION_MENU->subpanel);
+                SELECTION_MENU->subpanel = 0;
             }
         }
         goto handle_keys;
     case 2: {
-        u8 step = FIELD(D_80213778, u8 *, 0x638);
+        u8 step = SELECTION_MENU->step;
         if (step == 0) {
             Panel *sub;
-            FIELD(FIELD(D_80213778, void **, 0x5FC), s32 *, 0x4C) = D_8021377C + 0x4B;
-            FIELD(FIELD(D_80213778, void **, 0x5FC), s32 *, 0x50) = D_8021377E + 0x35;
-            FIELD(FIELD(D_80213778, void **, 0x5FC), s32 *, 0x54) = D_8021377C + 0x53;
-            FIELD(FIELD(D_80213778, void **, 0x5FC), s32 *, 0x58) = D_8021377E + 0x3D;
-            func_00052284(FIELD(D_80213778, void **, 0x5FC));
-            sub = FIELD(D_80213778, void **, 0x600);
+            SELECTION_MENU->panel->field4C = D_8021377C + 0x4B;
+            SELECTION_MENU->panel->field50 = D_8021377E + 0x35;
+            SELECTION_MENU->panel->field54 = D_8021377C + 0x53;
+            SELECTION_MENU->panel->field58 = D_8021377E + 0x3D;
+            func_00052284(SELECTION_MENU->panel);
+            sub = SELECTION_MENU->subpanel;
             if (sub != 0) {
                 s32 height, base_y;
-                rows = FIELD(D_80213778, u8 *, 0x5D8);
+                rows = SELECTION_MENU->row_count;
                 if (rows >= 5U) {
                     rows = 4;
                 }
@@ -646,22 +567,22 @@ void func_001574B0(s32 slot) {
                 height += 12;
                 sub->field4C = D_8021377C + 213;
                 {
-                    Panel *p = FIELD(D_80213778, void **, 0x600);
+                    Panel *p = SELECTION_MENU->subpanel;
                     base_y = D_8021377E;
                     {
                         s32 off = ((active_page->field00 - active_page->field02) * 16) + 20;
                         p->field50 = (((base_y + off) * 2 + height) >> 1) - 4;
                     }
                 }
-                ((Panel *)FIELD(D_80213778, void **, 0x600))->field54 = D_8021377C + 221;
+                SELECTION_MENU->subpanel->field54 = D_8021377C + 221;
                 {
-                    Panel *p = FIELD(D_80213778, void **, 0x600);
+                    Panel *p = SELECTION_MENU->subpanel;
                     s32 off = ((active_page->field00 - active_page->field02) * 16) + 20;
                     p->field58 = (((base_y + off) * 2 + height) >> 1) + 4;
                 }
-                func_00052284(FIELD(D_80213778, void **, 0x600));
+                func_00052284(SELECTION_MENU->subpanel);
             }
-            FIELD(D_80213778, u8 *, 0x638)++;
+            SELECTION_MENU->step++;
             if (D_801F0DE0 == 0xC) {
                 func_0014EBE0(0, D_80214E90);
                 D_801F3618 = -1;
@@ -670,16 +591,20 @@ void func_001574B0(s32 slot) {
             return;
         }
         if (step == 6) {
-            FIELD(state_entry, u8 *, 0x640) = 3;
-            FIELD(D_80213778, u8 *, 0x638) = 0;
+            state_entry->phase = 3;
+            SELECTION_MENU->step = 0;
             return;
         }
-        FIELD(state_entry, u8 *, 0x638) = step + 1;
+        state_entry->step = step + 1;
         return;
     }
     case 3:
         D_80213780 = 1;
-        { void *buf = FIELD(D_80213778, void **, 0x63C); D_80213783 = 0; resource_free(buf); }
+        {
+            void *buf = *(void **)(STATE_BYTES + 0x63C);
+            D_80213783 = 0;
+            resource_free(buf);
+        }
         *D_800E7A32 |= 2;
         return;
     default:
@@ -687,36 +612,36 @@ void func_001574B0(s32 slot) {
         u16 btn = *D_800C4BDC;
         s8 focus;
         if (btn & 0x8000) {
-            func_00158024(FIELD(D_80213778, s8 *, 0x5E), STATE_BYTES + 0x604, STATE_BYTES + 0x60,
+            func_00158024(SELECTION_MENU->page, STATE_BYTES + 0x604, STATE_BYTES + 0x60,
                           STATE_BYTES + 0x2B8, STATE_BYTES + 0x358);
-            FIELD(D_80213778, u8 *, 0x640) = 2U;
+            SELECTION_MENU->phase = 2U;
             func_0015DF10(6U);
             return;
         }
         if (btn & 0x4000) {
-            if (FIELD(D_80213778, s8 *, 0x5F6) == 1) {
+            if (SELECTION_MENU->focus == 1) {
                 D_80213781 = 0xFF;
                 D_80213782 = 0xFF;
-                FIELD(D_80213778, u8 *, 0x640) = 2U;
+                SELECTION_MENU->phase = 2U;
             } else {
-                FIELD(D_80213778, s8 *, 0x5F6) = 1;
+                SELECTION_MENU->focus = 1;
             }
             func_0015DF10(1U);
             return;
         }
-        FIELD(D_80213778, s8 *, 0x5F6) =
-            func_00157F54(FIELD(D_80213778, s8 *, 0x5F6), FIELD(D_80213778, s8 *, 0x5E));
-        focus = FIELD(D_80213778, s8 *, 0x5F6);
+        SELECTION_MENU->focus =
+            func_00157F54(SELECTION_MENU->focus, SELECTION_MENU->page);
+        focus = SELECTION_MENU->focus;
         if (focus == 1) {
-            s8 page = FIELD(D_80213778, s8 *, 0x5E);
+            s8 page = SELECTION_MENU->page;
             if (page == 3) {
-                s16 prev_sel = FIELD(D_80213778, s16 *, 0x622);
+                s16 prev_sel = SELECTION_MENU->pages[3].field00;
                 ScenarioCursor *cur;
                 s16 sel;
                 func_0015EF40((struct ShopCategoryRow *)(STATE_BYTES + 0x622));
-                cur = (ScenarioCursor *)(STATE_BYTES + ((FIELD(D_80213778, s8 *, 0x5E) * 0xA) + 0x604));
+                cur = &SELECTION_MENU->pages[SELECTION_MENU->page];
                 sel = cur->field00;
-                if (((State3DCView *)STATE_BYTES)->entries[sel].flag == 0xFE) {
+                if (D_80213778->mode_three_rows[sel].source_index == 0xFE) {
                     if (prev_sel < sel) {
                         if (sel == (cur->field04 - 1) + cur->field02) {
                             if (cur->field02 < cur->field06 - (cur->field04 - 1)) {
@@ -739,28 +664,28 @@ void func_001574B0(s32 slot) {
             {
                 u16 rep = *D_800C4C4C;
                 if (rep & 0x10) {
-                    u8 old_page = ((s8 *)STATE_BYTES)[94];
-                    STATE_BYTES[94] = (STATE_BYTES[92] < ((s8 *)STATE_BYTES)[94]) ? (((s8 *)STATE_BYTES)[94] - 1) : STATE_BYTES[93];
-                    if (((s8 *)STATE_BYTES)[94] != old_page) {
+                    u8 old_page = SELECTION_MENU->page;
+                    SELECTION_MENU->page = (SELECTION_MENU->first_page < SELECTION_MENU->page) ? (SELECTION_MENU->page - 1) : SELECTION_MENU->last_page;
+                    if (SELECTION_MENU->page != old_page) {
                         func_0015DF10(2U);
-                        if (FIELD(D_80213778, void **, 0x600) != 0) {
-                            panel_destroy(FIELD(D_80213778, void **, 0x600));
-                            FIELD(D_80213778, void **, 0x600) = 0;
+                        if (SELECTION_MENU->subpanel != 0) {
+                            panel_destroy(SELECTION_MENU->subpanel);
+                            SELECTION_MENU->subpanel = 0;
                         }
                     }
-                } else if (!STATE_BYTES[0x637] && (rep & 0x2020)) {
-                    u8 old_page = ((s8 *)STATE_BYTES)[94];
-                    STATE_BYTES[94] = (((s8 *)STATE_BYTES)[94] < STATE_BYTES[93]) ? (((s8 *)STATE_BYTES)[94] + 1) : STATE_BYTES[92];
-                    if (((s8 *)STATE_BYTES)[94] != old_page) {
+                } else if (!SELECTION_MENU->field_637 && (rep & 0x2020)) {
+                    u8 old_page = SELECTION_MENU->page;
+                    SELECTION_MENU->page = (SELECTION_MENU->page < SELECTION_MENU->last_page) ? (SELECTION_MENU->page + 1) : SELECTION_MENU->first_page;
+                    if (SELECTION_MENU->page != old_page) {
                         func_0015DF10(2U);
-                        if (FIELD(D_80213778, void **, 0x600) != 0) {
-                            panel_destroy(FIELD(D_80213778, void **, 0x600));
-                            FIELD(D_80213778, void **, 0x600) = 0;
+                        if (SELECTION_MENU->subpanel != 0) {
+                            panel_destroy(SELECTION_MENU->subpanel);
+                            SELECTION_MENU->subpanel = 0;
                         }
                     }
-                } else if ((*D_800C4BDC & 0x1000) && ((FIELD(D_80213778, s8 *, 0x5E) == 0 ||
-                                                       FIELD(D_80213778, s8 *, 0x5E) == 2) ||
-                                                      (FIELD(D_80213778, s8 *, 0x5E) == 3 && D_801F0DE0 != 0xC))) {
+                } else if ((*D_800C4BDC & 0x1000) && ((SELECTION_MENU->page == 0 ||
+                                                       SELECTION_MENU->page == 2) ||
+                                                      (SELECTION_MENU->page == 3 && D_801F0DE0 != 0xC))) {
                     if (func_0005c110(35) != 0) {
                         func_0005c090(35, 0);
                     } else {
@@ -769,15 +694,15 @@ void func_001574B0(s32 slot) {
                     func_0015DF10(0U);
                 }
             }
-            if ((FIELD(D_80213778, u8 *, 0x637) != 0) && (!(D_800E79B0 & 0x2020) || (D_800E79B0 & 0x10))) {
-                FIELD(D_80213778, u8 *, 0x637) = 0U;
+            if ((SELECTION_MENU->field_637 != 0) && (!(D_800E79B0 & 0x2020) || (D_800E79B0 & 0x10))) {
+                SELECTION_MENU->field_637 = 0U;
             }
             func_00157EE8();
         } else if (focus == 2) {
-            func_0015EF40((struct ShopCategoryRow *)(STATE_BYTES + 0x62C));
+            func_0015EF40((struct ShopCategoryRow *)(&SELECTION_MENU->pages[4]));
         }
         D_80213780 = 0;
-        func_001581D8(FIELD(D_80213778, s8 *, 0x5E), STATE_BYTES + 0x604, STATE_BYTES + 0x60,
+        func_001581D8(SELECTION_MENU->page, STATE_BYTES + 0x604, STATE_BYTES + 0x60,
                       STATE_BYTES + 0x2B8, STATE_BYTES + 0x358);
         if (D_801F0DE0 == 0xC) {
             s32 val = D_80213783 & 0x3F;
@@ -791,30 +716,30 @@ void func_001574B0(s32 slot) {
 
 void func_00157DE0(void) {
     u8 v;
-    v = STATE_BYTES[0x5F3];
+    v = SELECTION_MENU->field_5F3;
     if ((s8)(v & 0x7F) >= 0x10) {
-        STATE_BYTES[0x5F3] = v & 0x80;
-        STATE_BYTES[0x5F3] ^= 0x80;
+        SELECTION_MENU->field_5F3 = v & 0x80;
+        SELECTION_MENU->field_5F3 ^= 0x80;
     }
-    STATE_BYTES[0x5F3]++;
-    if (STATE_BYTES[0x5F3] & 0x80) {
-        STATE_BYTES[0x5F4] += 2;
+    SELECTION_MENU->field_5F3++;
+    if (SELECTION_MENU->field_5F3 & 0x80) {
+        SELECTION_MENU->field_5F4 += 2;
     } else {
-        STATE_BYTES[0x5F4] -= 2;
+        SELECTION_MENU->field_5F4 -= 2;
     }
-    v = STATE_BYTES[0x5F5];
+    v = SELECTION_MENU->field_5F5;
     if (v & 0x80) {
         if (v & 0xF) {
-            STATE_BYTES[0x5F5] = v - 1;
-            STATE_BYTES[0x5F5] |= 0x80;
+            SELECTION_MENU->field_5F5 = v - 1;
+            SELECTION_MENU->field_5F5 |= 0x80;
         } else {
-            STATE_BYTES[0x5F5] = 0;
+            SELECTION_MENU->field_5F5 = 0;
         }
     } else if ((v & 0xF) < 4) {
-        STATE_BYTES[0x5F5] = v + 1;
-        STATE_BYTES[0x5F5] &= 0x7F;
+        SELECTION_MENU->field_5F5 = v + 1;
+        SELECTION_MENU->field_5F5 &= 0x7F;
     } else {
-        STATE_BYTES[0x5F5] = 0x84;
+        SELECTION_MENU->field_5F5 = 0x84;
     }
     D_80179018();
 }
@@ -836,18 +761,21 @@ static void func_00157EE8(void)
   }
 }
 
-void func_00157F2C(int arg0, void *arg1, s32 unused_arg) {
-    (*(signed short *)((signed char *)(arg1) + (4))) = 4;
-    (*(signed short *)((signed char *)(arg1) + (0))) = 0;
-    (*(signed short *)((signed char *)(arg1) + (2))) = 0;
-    (*(signed short *)((signed char *)(arg1) + (6))) = (signed short) ((arg0 & 0xFF) - 1);
-    (*(signed short *)((signed char *)(arg1) + (8))) = 0xFF;
+void func_00157F2C(int count, void *cursor, s32 unused_arg)
+{
+    ScenarioCursor *page = cursor;
+
+    page->field04 = 4;
+    page->field00 = 0;
+    page->field02 = 0;
+    page->field06 = (s16)((count & 0xFF) - 1);
+    page->field08 = 0xFF;
 }
 
 static s8 func_00157F54(s8 cur, s8 page) {
     u16 b = *D_800C4C4C;
     if (b & 0x100) {
-        if (cur != 1 || STATE_BYTES[0x5D8] != 0) {
+        if (cur != 1 || SELECTION_MENU->row_count != 0) {
             if (++cur == 2) {
                 func_0015DF10(2);
             }
@@ -881,7 +809,7 @@ static void func_00158024(s8 mode, void *page_data, void *record_data,
         D_80213782 = records[(u8)selected].key;
         break;
     case 1:
-        if ((s8)D_80213778->pad5F6[0] == 2) {
+        if (SELECTION_MENU->focus == 2) {
             u8 base;
             *output_mode = 0;
             base = D_80213778->mode_one_page_offset;
@@ -894,7 +822,7 @@ static void func_00158024(s8 mode, void *page_data, void *record_data,
         break;
     case 2:
         *output_mode = 0;
-        selected = (u8)selected + D_80213778->pad5F6[1];
+        selected = (u8)selected + SELECTION_MENU->first_pool_count;
         D_80213782 = records[selected].key;
         break;
     case 3:
@@ -937,7 +865,7 @@ static void func_001581D8(s8 mode, void *page_data, void *record_data,
         D_80213783 = records[(u8)selected].key | 0x40;
         break;
     case 1:
-        if ((s8)D_80213778->pad5F6[0] == 2) {
+        if (SELECTION_MENU->focus == 2) {
             u8 base = D_80213778->mode_one_page_offset;
             base += rows[(u8)selected].source_index;
             record_index = D_80213778->pad5D8[1 + base];
@@ -947,7 +875,7 @@ static void func_001581D8(s8 mode, void *page_data, void *record_data,
         }
         break;
     case 2:
-        selected = (u8)selected + D_80213778->pad5F6[1];
+        selected = (u8)selected + SELECTION_MENU->first_pool_count;
         D_80213783 = records[selected].key | 0x40;
         break;
     case 3:
@@ -984,7 +912,7 @@ s32 func_00158380(s8 mode, s32 line, void *pages, void *records, void *unused, v
         result = ((SelectionUnitRow *)records)[entry].key;
         break;
     case 1:
-        if ((s8)D_80213778->pad5F6[0] == 2) {
+        if (SELECTION_MENU->focus == 2) {
             u8 base = D_80213778->mode_one_page_offset;
             base += ((SelectionDisplayRow *)rows)[entry].source_index;
             record = *((u8 *)D_80213778 + base + 0x5D9);
@@ -995,7 +923,7 @@ s32 func_00158380(s8 mode, s32 line, void *pages, void *records, void *unused, v
         break;
     case 2:
         record = entry;
-        record += D_80213778->pad5F6[1];
+        record += SELECTION_MENU->first_pool_count;
         result = ((SelectionUnitRow *)records)[record].key;
         break;
     case 3:
@@ -1036,7 +964,7 @@ u8 func_001584F0(SelectionDisplayRow *rows, u8 first, u8 count)
 u8 func_001585DC(SelectionDisplayRow *rows, u8 first, u8 count, u8 selected)
 {
     u8 i;
-    first += D_80213778->pad5F6[1];
+    first += SELECTION_MENU->first_pool_count;
     for (i = 0; i < count; i++, first++) {
         rows[i].record = D_80213778->list.units[first].record;
         rows[i].field04 = D_80213778->list.units[first].flags & 0x80;
@@ -1253,14 +1181,14 @@ u8 func_00158E04(LegionRecord *groups, s32 count, LegionListEntry *entries,
         }
     }
 
-    func_00159C4C((Rec151_16 *)entries, first_count);
-    func_00159C4C((Rec151_16 *)(entries + 6), second_end - 6);
+    func_00159C4C(entries, first_count);
+    func_00159C4C(entries + 6, second_end - 6);
     for (slot = first_count, group = 6; group < second_end; ++group) {
         entries[slot] = entries[group];
         ++slot;
     }
-    STATE_BYTES[0x5F9] = first_count;
-    func_00159D54((Set151 *)entries, slot, (Item151 *)items, item_count);
+    SELECTION_MENU->field_5F9 = first_count;
+    func_00159D54(entries, slot, items, item_count);
     return slot;
 }
 
@@ -1294,14 +1222,14 @@ u8 func_001591FC(Group151 *g, s32 n, GroupOut151 *out, Ref151 *r, s32 m) {
                 }
             }
             if (x != m) {
-                ((List151 *)D_80213778)->idx[k++] = x;
+                SELECTION_MENU->indices[k++] = x;
             }
         }
         out[cnt].count = k - start;
         cnt++;
         func_00159BAC(&STATE_BYTES[0x5D9 + start], (u8)(k - start));
     }
-    ((List151 *)D_80213778)->idx[k] = 0xFF;
+    SELECTION_MENU->indices[k] = 0xFF;
     return cnt;
 }
 
@@ -1493,29 +1421,29 @@ static void func_00159BAC(u8 *a, s16 n) {
     }
 }
 
-static void func_00159C4C(Rec151_16 *a, s16 n) {
+static void func_00159C4C(LegionListEntry *a, s16 n) {
     s16 i;
     s16 j;
-    Rec151_16 t;
+    LegionListEntry t;
     u8 k;
     for (i = 1; i < n; i++) {
-        k = a[i].b[3];
+        k = a[i].sort_key;
         t = a[i];
-        for (j = i - 1; j >= 0 && a[j].b[3] > k; j--) {
+        for (j = i - 1; j >= 0 && a[j].sort_key > k; j--) {
             a[j + 1] = a[j];
         }
         a[j + 1] = t;
     }
 }
 
-static void func_00159D54(Set151 *sets, s32 nsets, Item151 *items, s32 n) {
-    Item151 *tmp;
+static void func_00159D54(LegionListEntry *sets, s32 nsets, LegionListItem *items, s32 n) {
+    LegionListItem *tmp;
     s32 *used;
     u8 out;
     u8 i;
     u8 j;
     u8 k;
-    tmp = func_00001330(n * sizeof(Item151));
+    tmp = func_00001330(n * sizeof(LegionListItem));
     used = func_00001330(nsets * 4);
     bzero(used, nsets * 4);
     out = 0;
@@ -1545,7 +1473,7 @@ static void func_00159D54(Set151 *sets, s32 nsets, Item151 *items, s32 n) {
             tmp[out++] = items[i];
         }
     }
-    memcpy_00023884(items, tmp, out * sizeof(Item151));
+    memcpy_00023884(items, tmp, out * sizeof(LegionListItem));
     func_000016C4(used);
     func_000016C4(tmp);
 }
@@ -1588,22 +1516,22 @@ static __inline__ u8 build_mode_one_rows(SelectionDisplayRow *rows,
             u32 source_number;
             u32 source_offset;
             u32 output_offset;
-            SelectionModeOneRow *source_rows;
+            SelectionDisplayRow *source_rows;
             SelectionDisplayRow *output;
             void *record;
             u8 *status_address;
             row_number = current_row;
             /* KMC barrier: capture state and source ordinal before forming row addresses. */
             do {
-                source_rows = (SelectionModeOneRow *)((u8 *)D_80213778 + 0x358);
+                source_rows = (SelectionDisplayRow *)((u8 *)D_80213778 + 0x358);
                 source_number = source_index;
             } while (0);
             /* KMC barrier: keep source and output stride multiplies together. */
             do {
-                source_offset = source_number * sizeof(SelectionModeOneRow);
+                source_offset = source_number * sizeof(SelectionDisplayRow);
                 output_offset = row_number * sizeof(SelectionDisplayRow);
             } while (0);
-            record = ((SelectionModeOneRow *)(source_offset + (u8 *)source_rows))->record;
+            record = ((SelectionDisplayRow *)(source_offset + (u8 *)source_rows))->record;
             /* Integer addition keeps the offset first in the target address instruction. */
             output = (SelectionDisplayRow *)(output_offset + (u32)rows);
             /* KMC barrier: preserve store ordering for source_index and field04. */
@@ -1620,14 +1548,14 @@ static __inline__ u8 build_mode_one_rows(SelectionDisplayRow *rows,
                 status_address += source_offset;
             } while (0);
             output->record = record;
-            if (((SelectionModeOneRow *)(status_address + 0x358))->status != 0) {
+            if (((SelectionDisplayRow *)(status_address + 0x358))->field04 != 0) {
                 output->flags = 0x80;
             }
             output->source_index |= 0x80;
             if (row_number == selected_row) {
                 status_address = (u8 *)D_80213778;
                 status_address += source_offset;
-                selected_status = ((SelectionModeOneRow *)(status_address + 0x358))->status;
+                selected_status = ((SelectionDisplayRow *)(status_address + 0x358))->field04;
             }
             current_row++;
         } while (current_row < row_count);
@@ -1717,7 +1645,13 @@ static __inline__ void draw_full_highlight_at_row(s32 left_x, s32 row_y,
 }
 
 /* Draw the army selection panel for the current page. */
-void func_00159FD4(Panel *panel, s32 slot) {
+static inline s16 panel_slot_fade(Panel *panel, s32 slot)
+{
+    return *(s16 *)((u8 *)panel + slot * sizeof(s16) + 0x18);
+}
+
+void func_00159FD4(Panel *panel, s32 slot)
+{
     SelectionDrawWork draw_work;
     s8 site_texture_index;
     u8 site_texture_kind;
@@ -1811,7 +1745,7 @@ void func_00159FD4(Panel *panel, s32 slot) {
     draw_work.digit_tiles = D_80214DE4;
     draw_work.row_icon_tiles = D_80214E0C;
 
-    if (FIELD(((u8 *)draw_panel + panel_slot * 2), s16 *, 0x18) != 0) {
+    if (panel_slot_fade(draw_panel, panel_slot) != 0) {
         panel_mode = D_80213778->mode;
         page_ptr = &D_80213778->pages[panel_mode];
         selected_page = page_ptr;
@@ -1841,7 +1775,7 @@ store_row_status:
             D_80214E74 = row_status;
             break;
         }
-        if ((s8) D_80213778->pad5F6[0] != 1) {
+        if (SELECTION_MENU->focus != 1) {
             header_arrow_flags = 0x80;
         } else if (D_80213778->pad00[0x5C] == D_80213778->pad00[0x5D]) {
             header_arrow_flags |= 0x80;
@@ -1853,7 +1787,7 @@ store_row_status:
                 CombatDrawCommand *_g = g_display_list_cursor;
                 _g->first = 0xE7000000;
                 _g->second = 0;
-                initial_fade = FIELD(((u8 *)draw_panel + panel_slot * 2), s16 *, 0x18);
+                initial_fade = panel_slot_fade(draw_panel, panel_slot);
                 g_display_list_cursor = _g + 1;
             }
             display_row_index = 0;
@@ -1891,9 +1825,9 @@ store_row_status:
                     }
                     next_marker_row = marker_row_index + 1;
                     marker_row_address = (u8 *)D_80213778;
-                    marker_row_address += next_marker_row * (s32)sizeof(SelectionMarkerFlagRow);
+                    marker_row_address += next_marker_row * (s32)sizeof(SelectionUnitRow);
 read_marker_flag:
-                    if (((SelectionMarkerFlagRow *)(marker_row_address + 0x60))->flags & 1) {
+                    if (((SelectionUnitRow *)(marker_row_address + 0x60))->flags & 1) {
                         row_selected = 0;
                         marker_row_index = 0;
                         break;
@@ -1909,7 +1843,7 @@ read_marker_flag:
                     if ((mode_two_first_row + display_row_index) != selected_page->last_drawn_row) {
                         marker_row_address = (u8 *)D_80213778;
                         mode_two_row_bias = ((SelectionState *)marker_row_address)->pad5F6[1];
-                        marker_row_address += (mode_two_row_bias + mode_two_first_row + display_row_index + 1) * (s32)sizeof(SelectionMarkerFlagRow);
+                        marker_row_address += (mode_two_row_bias + mode_two_first_row + display_row_index + 1) * (s32)sizeof(SelectionUnitRow);
                         goto read_marker_flag;
                     }
                     break;
@@ -1947,7 +1881,7 @@ select_marker:
         COMBAT_DRAW_PAIR(0xE2001E01, 0);
         COMBAT_DRAW_PAIR(0xE200001C, 0x504240);
         }
-        if ((s8) D_80213778->pad5F6[0] == 1) {
+        if (SELECTION_MENU->focus == 1) {
             COMBAT_DRAW_PAIR(0xFA000000, 0x1236FF90);
         } else {
             COMBAT_DRAW_PAIR(0xFA000000, 0x50505090);
@@ -1973,11 +1907,11 @@ select_marker:
         COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFCF279);
         COMBAT_DRAW_PAIR(0xE200001C, 0x0F0A4000);
         COMBAT_DRAW_PAIR(0xE2001E01, 1);
-        func_000523b4((s32) FIELD(((u8 *)draw_panel + panel_slot * 2), s16 *, 0x18));
+        func_000523b4((s32) panel_slot_fade(draw_panel, panel_slot));
         {
         s32 label_left = panel_left_anchor;
         saved_label_base_y = saved_panel_y;
-        if ((s8) D_80213778->pad5F6[0] == 1) {
+        if (SELECTION_MENU->focus == 1) {
             u8 *source_bytes = (u8 *)&draw_work.rows + 5;
             s32 row_offset = (selected_page->indices.words.selected_index - (s16)selected_page->indices.words.first_index) * (s32)sizeof(SelectionDisplayRow);
             u8 source_index = source_bytes[row_offset];
@@ -2017,7 +1951,7 @@ select_marker:
         plain_label_rows = display_row_count;
         while (display_row_index < plain_label_rows) {
             SelectionDisplayRow *plain_row = &draw_work.rows[display_row_index];
-            if (((selected_page->indices.words.selected_index - (s16) selected_page->indices.words.first_index) != display_row_index) || ((s8) D_80213778->pad5F6[0] != 1)) {
+            if (((selected_page->indices.words.selected_index - (s16) selected_page->indices.words.first_index) != display_row_index) || (SELECTION_MENU->focus != 1)) {
                 plain_source_index = ((const volatile SelectionDisplayRow *)plain_row)->source_index;
                 if (plain_source_index != 0xFE) {
                     plain_label_palette = (u8 *)D_80214E34;
@@ -2042,7 +1976,7 @@ select_marker:
         COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
         func_000E4BE0(0x02093576U, 2, 6);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
-        if ((s8) D_80213778->pad5F6[0] == 1) {
+        if (SELECTION_MENU->focus == 1) {
             if (draw_work.rows[selected_page->indices.words.selected_index - (s16)selected_page->indices.words.first_index].source_index & 0x80) {
                 COMBAT_DRAW_PAIR(0xFD100000, (u32)D_80213784);
                 COMBAT_DRAW_PAIR(0xE8000000, 0);
@@ -2171,7 +2105,7 @@ select_marker:
                     } else {
                         func_00152448((u32)D_8021378C);
                         if (((selected_page->indices.words.selected_index - (s16)selected_page->indices.words.first_index) != display_row_index) ||
-                            ((s8)D_80213778->pad5F6[0] != mode_one)) {
+                            (SELECTION_MENU->focus != mode_one)) {
                             digit_selected = 0;
                         } else {
                             digit_selected = 1;
@@ -2498,7 +2432,7 @@ select_marker:
             }
         }
         COMBAT_DRAW_PAIR(0xE7000000, 0);
-        func_001524F4(draw_panel->field2C - 0x10, FIELD(draw_panel, s32 *, 0x80) - 2, draw_panel->field34, FIELD(draw_panel, s32 *, 0x88) + 8);
+        func_001524F4(draw_panel->field2C - 0x10, *(s32 *)&draw_panel->pad5C[0x24] - 2, draw_panel->field34, *(s32 *)&draw_panel->pad5C[0x2C] + 8);
         status_panel_mode = (s8) D_80213778->mode;
         if ((status_panel_mode != 1) && (D_801F0DE0 != 0xC)) {
             if ((((status_panel_mode == 0) | (status_panel_mode == 2)) != 0) || (status_panel_mode == 3)) {
@@ -2682,8 +2616,8 @@ select_marker:
         }
         }
         }
-        func_001524F4(draw_panel->field2C - 0x10, FIELD(draw_panel, s32 *, 0x80) - 2, draw_panel->field34 + 8, FIELD(draw_panel, s32 *, 0x88) + 8);
-        if ((s8) D_80213778->pad5F6[0] == 1) {
+        func_001524F4(draw_panel->field2C - 0x10, *(s32 *)&draw_panel->pad5C[0x24] - 2, draw_panel->field34 + 8, *(s32 *)&draw_panel->pad5C[0x2C] + 8);
+        if (SELECTION_MENU->focus == 1) {
             if (!(header_arrow_flags & 0x80)) {
                 if (!(D_80213778->flag5F3 & 0x80)) {
                     row_draw_x = panel_left_anchor + 0x28;
@@ -2693,7 +2627,7 @@ select_marker:
                     func_0004cb6c(row_draw_x, draw_y, panel_left_anchor + 0x2F, header_arrow_bottom_y, 0, 0, 0);
                     func_0004cb6c(panel_left_anchor + 0x83, draw_y, panel_left_anchor + 0x89, header_arrow_bottom_y, 8, 0, 0);
                 }
-                header_icon_data = FIELD(D_80213778, u8 **, 0x63C);
+                header_icon_data = SELECTION_MENU->header_icon_data;
                 row_draw_x = panel_left_anchor + 0x2F;
                 draw_y = saved_panel_y - 1;
                 func_001520E0(header_icon_data + 0x20, header_icon_data + 0x2E0, 0x30, 8, 2);
@@ -2784,15 +2718,15 @@ void func_0015D3F4(Panel *panel, s32 slot) {
     s32 row;
     s32 draw_x, draw_y;
     u8 visible;
-    PageRange *page;
+    ScenarioCursor *page;
     s32 count;
 
     if (!PANEL_ALPHA(panel, slot)) {
         return;
     }
 
-    page = (PageRange *)(STATE_BYTES + 0x62C);
-    count = page->last + 1;
+    page = &SELECTION_MENU->pages[4];
+    count = page->field06 + 1;
     group = 0;
     legion = 0;
     visible = count < 5 ? count : 4;
@@ -2801,7 +2735,7 @@ void func_0015D3F4(Panel *panel, s32 slot) {
 
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     func_000523b4(PANEL_ALPHA(panel, slot));
-    if ((s8)D_80213778->pad5F6[0] == 2) {
+    if (SELECTION_MENU->focus == 2) {
         COMBAT_DRAW_PAIR(0xE2001E01, 0);
         COMBAT_DRAW_PAIR(0xE200001C, 0x00504240);
         COMBAT_DRAW_PAIR(0xFA000000, 0x1236FF90);
@@ -2810,10 +2744,10 @@ void func_0015D3F4(Panel *panel, s32 slot) {
 
         /* Keep draw_x distinct from the saved panel X through KMC's CSE passes.
          * Combine cancels both XORs, leaving one reload for the rectangle. */
-        draw_x = x ^ page->selected;
-        draw_x ^= page->selected;
+        draw_x = x ^ page->field00;
+        draw_x ^= page->field00;
         draw_y = y + 6;
-        draw_y += (page->selected - page->first) * 16;
+        draw_y += (page->field00 - page->field02) * 16;
 
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         COMBAT_DRAW_PAIR(0xE4000000 | COMBAT_DRAW_FIELD((draw_x + 91) * 4, 12, 12) |
@@ -2830,9 +2764,9 @@ void func_0015D3F4(Panel *panel, s32 slot) {
 
     func_000523b4(PANEL_ALPHA(panel, slot));
     if ((s8)D_80213778->mode == 1) {
-        group = &((GroupOut151 *)(STATE_BYTES + 0x358))[STATE_BYTES[0x636]];
+        group = &((GroupOut151 *)(STATE_BYTES + 0x358))[SELECTION_MENU->previous_selection];
     } else {
-        legion = &((LegionListEntry *)(STATE_BYTES + 0x2B8))[STATE_BYTES[0x636]];
+        legion = &((LegionListEntry *)(STATE_BYTES + 0x2B8))[SELECTION_MENU->previous_selection];
     }
 
     draw_x = x + 2;
@@ -2842,13 +2776,13 @@ void func_0015D3F4(Panel *panel, s32 slot) {
         u8 *style;
 
         if ((s8)D_80213778->mode == 1) {
-            index = group->start + page->first + row;
+            index = group->start + page->field02 + row;
             index = D_80213778->pad5D8[1 + index];
         } else {
             index = legion->members[row + 1];
         }
 
-        if ((s8)D_80213778->pad5F6[0] == 2 && page->selected - page->first == row) {
+        if (SELECTION_MENU->focus == 2 && page->field00 - page->field02 == row) {
             style = unit_index_flag(index) ? (u8 *)D_80214E1C : (u8 *)D_80214E24;
         } else {
             style = unit_index_flag(index) ? (u8 *)D_80214E2C : (u8 *)D_80214E34;
@@ -2861,20 +2795,20 @@ void func_0015D3F4(Panel *panel, s32 slot) {
     func_0004fe04((u8 *)D_80214E2C);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
     func_001524F4(panel->field2C - 16, PANEL_RECT(panel, 1), panel->field34 + 8, PANEL_RECT(panel, 3));
-    if ((s8)D_80213778->pad5F6[0] == 2) {
+    if (SELECTION_MENU->focus == 2) {
         s32 distance;
 
         func_000E4DC8(0x02093576, 2, 5);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         distance = (D_80213778->field5F5 & 0x7F) + 12;
-        func_00151F40(x - distance, y + (page->selected - page->first) * 16 + 9, 0x6C);
+        func_00151F40(x - distance, y + (page->field00 - page->field02) * 16 + 9, 0x6C);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
     }
 
     {
-        s16 shown = page->shown;
-        if (shown <= page->last) {
-            func_000535d0(panel, (u8)page->first, (u8)shown, (u8)page->last,
+        s16 shown = page->field04;
+        if (shown <= page->field06) {
+            func_000535d0(panel, (u8)page->field02, (u8)shown, (u8)page->field06,
                           panel->field34 - 4, panel->field30 + 6, panel->field38 - 12);
         }
     }

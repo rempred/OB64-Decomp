@@ -6,10 +6,7 @@
 #include "game/effect_math_e04.h"
 #include "game/effect_presentation_p04.h"
 #include "game/effect_presentation_p05.h"
-
-typedef struct P05Vec3CDB4 {
-    float x, y, z;
-} P05Vec3CDB4;
+#include "game/effect_runtime_e03.h"
 
 typedef struct P05EntryCDB4 {
     struct P05PairActor *actor;
@@ -21,7 +18,7 @@ typedef struct P05EntryCDB4 {
 /* The five entries establish the counter offsets. The list bound remains unknown. */
 typedef struct P05StateCDB4 {
     u8 *values;
-    P05Vec3CDB4 value_04;
+    P05Vec3 value_04;
     P05EntryCDB4 entries[5];
     s16 value_4C;
     s16 value_4E;
@@ -30,7 +27,7 @@ typedef struct P05StateCDB4 {
 
 /* Command paths reuse this address for three distinct numeric views. */
 typedef union P05WorkspaceCDB4 {
-    P05Vec3CDB4 vector;
+    P05Vec3 vector;
     u8 bytes[12];
     P05IntegerTriplet integers;
 } P05WorkspaceCDB4;
@@ -39,10 +36,6 @@ typedef struct E09StateD3CC {
     u8 value_00, value_01, value_02, value_03, value_04, value_05;
     s16 value_06;
 } E09StateD3CC;
-
-typedef struct E09RecordD6C8 {
-    u16 value_00, value_02, value_04, value_06, value_08;
-} E09RecordD6C8;
 
 typedef struct E09StateD6C8 {
     u16 value_00, value_02, value_04, value_06, value_08;
@@ -81,11 +74,9 @@ extern volatile u8 g_func_0025CAF0_value_68;
 extern volatile u8 g_func_0025CAF0_value_70;
 extern volatile u8 g_func_0025CAF0_value_71;
 
-extern void func_00262B68(void);
 extern void *battle_roster_lookup_actor(unsigned int);
 extern float sinf(float);
 extern float func_00020bf0(float);
-extern float sqrtf(float);
 extern void func_002600E8(u16, u16 *);
 extern void func_00260094(s32, u16 *);
 extern void func_0020BDCC(s16, s32);
@@ -105,7 +96,7 @@ static __inline__ s32 p05_angleCDB4(u8 base, s16 value)
 s32 func_0025CDB4(u16 message, P05StateCDB4 *state)
 {
     P05WorkspaceCDB4 work;
-    P05Vec3CDB4 base;
+    P05Vec3 base;
 
     switch (message) {
     case 0x101:
@@ -308,7 +299,7 @@ void func_0025D678(u8 *input)
 
 s32 func_0025D6C8(u16 command, E09StateD6C8 *state)
 {
-    E09RecordD6C8 record;
+    u16 record[5];
     s16 next;
     volatile E09StateD6C8 *initial;
     switch (command) {
@@ -335,10 +326,10 @@ s32 func_0025D6C8(u16 command, E09StateD6C8 *state)
         func_00262C64(state->value_18[0], 0x1001);
         break;
     case 0x1001:
-        record.value_00 = state->value_14[state->value_1C];
-        record.value_02 = record.value_04 = record.value_06 = 255;
-        record.value_08 = 200;
-        func_002600E8(4, (u16 *)&record);
+        record[0] = state->value_14[state->value_1C];
+        record[1] = record[2] = record[3] = 255;
+        record[4] = 200;
+        func_002600E8(4, record);
         state->value_1C++;
         func_00262C64(state->value_18[state->value_1C], 0x1002);
         break;

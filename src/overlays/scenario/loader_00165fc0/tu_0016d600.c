@@ -1,15 +1,17 @@
-#include "game/scenario_loader_165fc0.h"
+#include "common/bcopy.h"
+#include "common/matrix_float.h"
 #include "common/types.h"
+#include "game/boot_display_frame_buffers.h"
+#include "game/boot_euler_matrix.h"
+#include "game/camera_f63_view.h"
+#include "game/combat_draw_commands.h"
+#include "game/map_unit.h"
 #include "game/ovl04_window_records.h"
 #include "game/ovl14_slot_callbacks.h"
-#include "game/combat_draw_commands.h"
-#include "common/matrix_float.h"
-#include "game/camera_f63_view.h"
-#include "game/map_unit.h"
-#include "common/bcopy.h"
-#include "game/unit_record_lookup.h"
 #include "game/runtime_unit_source.h"
+#include "game/scenario_loader_165fc0.h"
 #include "game/unit_cleanup.h"
+#include "game/unit_record_lookup.h"
 
 typedef struct {
     u8 pad[0x5C];
@@ -17,11 +19,6 @@ typedef struct {
     void *value;
     u8 tick, field65, field66, field67, field68, field69;
 } Selection;
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
 
 typedef struct {
     s32 state;
@@ -54,13 +51,9 @@ extern u16 *D_800C4BAC;
 extern u16 *D_800E8108;
 extern u16 *D_800C4C0C;
 extern u8 D_8018F480;
-extern Gfx D_80186BD0[];
-extern Gfx D_80186D90[];
+extern CombatDrawCommand D_80186BD0[];
+extern CombatDrawCommand D_80186D90[];
 extern u16 gCardMatrixCount;
-extern struct MatrixBuffers {
-    u8 pad0[8];
-    u8 (*matrices)[64];
-} *g_active_frame_buffers;
 extern CamF63 *D_8018F58C;
 extern u8 D_8021F058[];
 extern u8 D_8021F0C0[];
@@ -92,7 +85,6 @@ void guMtxCatF(float first[4][4], float second[4][4], float result[4][4]);
 void guTranslateF(float matrix[4][4], float x, float y, float z);
 void guMtxF2L(float matrix[4][4], void *fixed);
 float sinf(float radians);
-float func_00020bf0(float radians);
 void func_000225d0(void *matrix, float left, float right, float bottom, float top,
                    float near_plane, float far_plane, float scale);
 float func_0002d3e0(float y, float x);
@@ -133,7 +125,8 @@ void func_0016D6A4(s32 slot)
     D_8021EF00->field66 = 0;
     D_8021EF00->field67 = 15;
     D_8021EF00->field69 = D_8021EF00->choice;
-    byte_offset = D_800E7AD2 * 0xA8;
+    /* Byte offsets keep the individual coordinate loads in order on KMC. */
+    byte_offset = D_800E7AD2 * sizeof(Scene);
     D_800E7A36 = *(s16 *)((u8 *)&g_state_slot_records[0].x + byte_offset);
     D_800E7A3A = *(s16 *)((u8 *)&g_state_slot_records[0].x2 + byte_offset);
     D_800E7A38 = *(s16 *)((u8 *)&g_state_slot_records[0].y + byte_offset);
@@ -297,7 +290,7 @@ void func_0016DCE4(void)
     height = (float) viewport_height;
     offset_x = (float) ((s32) ((((s32) (D_800E7A3A + D_800E7A36) / 2) - 0xA0) * 0x140) / viewport_width) - (160.0f - screen_x);
     offset_y = (float) ((s32) ((0x78 - ((s32) (D_800E7A3C + D_800E7A38) / 2)) * 0xF0) / (s32) viewport_height) + (120.0f - screen_y);
-    func_000225d0(g_active_frame_buffers->matrices[gCardMatrixCount],
+    func_000225d0(g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix,
                   (((-half_width * 320.0f) / width) * 320.0f) / width,
                   (((half_width * 320.0f) / width) * 320.0f) / width,
                   (((-half_height * 240.0f) / height) * 240.0f) / height,
@@ -305,7 +298,7 @@ void func_0016DCE4(void)
 
     packet = g_display_list_cursor++;
     packet->first = 0xDA380007;
-    packet->second = (u32)g_active_frame_buffers->matrices[gCardMatrixCount++] - 0x80000000;
+    packet->second = (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount++].matrix - 0x80000000;
     packet = g_display_list_cursor;
     packet->first = 0xDE000000;
     packet->second = (u32)D_8021F058;
@@ -327,8 +320,8 @@ void func_0016DCE4(void)
             guMtxCatF(translation, view_matrix, translation);
             func_00028900(rotation, angle - 180.0f, 0.0f, 1.0f, 0.0f);
             guMtxCatF(rotation, translation, translation);
-            guMtxF2L(translation, g_active_frame_buffers->matrices[gCardMatrixCount]);
-            COMBAT_DRAW_PAIR(0xDA380003, (u32)g_active_frame_buffers->matrices[gCardMatrixCount++] - 0x80000000);
+            guMtxF2L(translation, g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix);
+            COMBAT_DRAW_PAIR(0xDA380003, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount++].matrix - 0x80000000);
             COMBAT_DRAW_PAIR(0xDE000000, (u32)D_8021F0C0);
         }
         index += 1;
@@ -394,8 +387,8 @@ void func_0016E548(float matrix[4][4], float x, float z, float angle)
     guMtxCatF(translation, matrix, matrix);
     func_00028900(rotation, spin, 0.0f, 0.0f, 1.0f);
     guMtxCatF(rotation, matrix, matrix);
-    guMtxF2L(matrix, g_active_frame_buffers->matrices[D_800C4BE4]);
-    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_active_frame_buffers->matrices[D_800C4BE4++] - 0x80000000);
+    guMtxF2L(matrix, g_active_frame_buffers->matrix_slots[D_800C4BE4].matrix);
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_active_frame_buffers->matrix_slots[D_800C4BE4++].matrix - 0x80000000);
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_8021F108);
 }
 

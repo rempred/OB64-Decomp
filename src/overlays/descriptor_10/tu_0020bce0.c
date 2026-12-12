@@ -27,39 +27,37 @@ typedef union DrawMatrix {
     double alignment;
 } DrawMatrix;
 
-typedef struct Fx20B {
-    BattleChildCallback fn;
-    u8 unk04[0x10];
-    u8 b14;
-    u8 unk15[0x1F];
-    s16 h34;
-    u8 unk36[0xA];
-    u8 *owner;
-    s32 w44;
-    u8 unk48[0x48];
-    struct Fx20B *head;
-} Fx20B;
-
 typedef struct SupplementActor SupplementActor;
 
 typedef struct SupplementChild SupplementChild;
 
+typedef union {
+    s16 halves[4];
+    u8 bytes[8];
+} Tint20B;
+
 struct SupplementChild {
     BattleChildCallback callback;
-    unsigned char field_04[0x10];
-    unsigned char field_14, field_15[0x1F];
-    short field_34;
-    unsigned char field_36[10];
+    s32 scaled_x, scaled_y, scaled_z;
+    u8 unk10[4];
+    u8 field_14, unk15[3];
+    s32 handle;
+    s16 x, y, z;
+    u8 unk22[6];
+    s16 x_28, y_2A, z_2C;
+    u8 unk2E[6];
+    s16 field_34;
+    Tint20B tint;
+    u8 unk3E[2];
     SupplementActor *actor;
-    int resource;
-    unsigned char field_48[0x44];
-    unsigned char field_8C, field_8D[3];
+    Func001F0E64Record record;
     SupplementChild *primary;
+    u8 unk94[0x2C];
 };
 
 struct SupplementActor {
     SupplementChild *child0, *child1, *child2, *child3, *child4, *child5;
-    unsigned char field_18[8];
+    SupplementChild *child_18, *child_1C;
     u16 hp, max_hp, field_24[9];
     u16 equipment_slot_0, equipment_slot_1, equipment_slot_2, equipment_slot_3;
     unsigned char field_3E[2];
@@ -93,10 +91,6 @@ typedef struct {
 typedef struct {
     int words[20];
 } Func0020F3D4Block;
-
-typedef struct {
-    s16 b[4];
-} Tint20B;
 
 extern BattleCallbacks D_801CFC74;
 extern s8 D_801CFC70;
@@ -163,7 +157,7 @@ u32 func_0000A510(u8 *dst, const u8 *src);
 unsigned char battle_formation_row_to_rank(int index);
 unsigned short battle_actor_find_weapon(void *object);
 void *battle_roster_lookup_actor(unsigned int actor_index);
-static inline u8 *func_0020F2A8(s32 a, s32 x, s32 y, s32 z);
+static inline SupplementChild *func_0020F2A8(s32 handle, s32 x, s32 y, s32 z);
 s32 func_0020D444(s32 a, s32 b);
 void func_0020FC7C(BattleRosterRecord *actor);
 
@@ -235,12 +229,12 @@ s32 func_0020BDFC(BattleRosterRecord *u) {
     return D_8016E470(a, u->equipment_slot_0, u->equipment_slot_1, u->equipment_slot_2, u->equipment_slot_3);
 }
 
-int battle_formation_column_to_world_z(int arg0) {
-    return (arg0 - 1) * 0x26;
+int battle_formation_column_to_world_z(int column) {
+    return (column - 1) * 0x26;
 }
 
-int battle_formation_row_to_world_x(int arg0) {
-    return (arg0 - 4) * 0x26;
+int battle_formation_row_to_world_x(int row) {
+    return (row - 4) * 0x26;
 }
 
 int func_0020BF6C(void)
@@ -521,9 +515,10 @@ s32 func_0020C3B4(void *u) {
 
 unsigned short battle_actor_find_weapon(void *object)
 {
-    unsigned short *fields = (unsigned short *)object;
+    BattleRosterRecord *actor = object;
 
-    return equipment_find_weapon(fields[0x1B], fields[0x1C], fields[0x1D], fields[0x1E]);
+    return equipment_find_weapon(actor->equipment_slot_0, actor->equipment_slot_1,
+                                 actor->equipment_slot_2, actor->equipment_slot_3);
 }
 
 /* Look up one of the 20 scene roster slots with a nonzero primary class word. */
@@ -537,7 +532,7 @@ void *battle_roster_lookup_actor(unsigned int actor_index)
     }
 
     scene_bytes = (unsigned char *)g_battle_scene_context;
-    roster_byte_offset = actor_index * 0xF8;
+    roster_byte_offset = actor_index * sizeof(BattleRosterRecord);
     if (((BattleRosterRecord *)(scene_bytes + roster_byte_offset + 0x1C4))->primary_class_id.word == 0) {
         goto fail;
     }
@@ -620,12 +615,12 @@ static inline BattleRosterRecord *battle_roster_lookup_actor_inline(u32 actor_in
     u8 *scene_bytes = (u8 *)g_battle_scene_context;
     s32 roster_byte_offset;
     if (actor_index < 20) {
-        roster_byte_offset = actor_index * 0xF8;
+        roster_byte_offset = actor_index * sizeof(BattleRosterRecord);
         if (((BattleRosterRecord *)(scene_bytes + roster_byte_offset + 0x1C4))->primary_class_id.word != 0) {
             return (BattleRosterRecord *)(scene_bytes + (roster_byte_offset + 0x1C4));
         }
     }
-    return ((void *)0);
+    return 0;
 }
 
 BattleRosterRecord *battle_roster_find_first_side_one_with_flag_9(void) {
@@ -714,26 +709,26 @@ void battle_roster_init_actor_from_scenario_member(BattleRosterRecord *actor, in
     actor->battle_flags |= 0x500;
 }
 
-void func_0020CA68(u8 *o, s32 k, s32 dx, s32 dy, s32 dz) {
-    Fx20B *a;
-    Fx20B *b;
-    a = (Fx20B *)func_0020F2A8(((BattleRosterRecord *)o)->body_resource_key, (*(s32 *)((u8 *)(o) + (0x5C))) + dx, (*(s32 *)((u8 *)(o) + (0x60))) + dy,
-                                          (*(s32 *)((u8 *)(o) + (0x64))) + dz);
-    a->b14 = 0;
-    ((BattleRosterRecord *)o)->primary_children[k] = a;
-    b = (Fx20B *)func_0020F2A8(((BattleRosterRecord *)o)->body_resource_key, (*(s32 *)((u8 *)(o) + (0x5C))) + dx, (*(s32 *)((u8 *)(o) + (0x60))) + dy,
-                                          (*(s32 *)((u8 *)(o) + (0x64))) + dz);
-    b->b14 = 0;
-    ((BattleRosterRecord *)o)->secondary_children[k] = b;
-    b->owner = o;
-    a->fn = func_001F7148;
-    a->owner = o;
-    b->fn = func_001F89B4;
-    a->h34 = 0xFF;
-    b->h34 = D_801CE8FC;
-    a->w44 = b->w44 = ((BattleRosterRecord *)o)->body_resource_key;
-    b->head = a;
-    a->head = a;
+void func_0020CA68(u8 *record, s32 slot, s32 dx, s32 dy, s32 dz) {
+    SupplementActor *actor = (SupplementActor *)record;
+    SupplementChild *primary;
+    SupplementChild *secondary;
+
+    primary = func_0020F2A8(actor->resource, actor->x + dx, actor->y + dy, actor->z + dz);
+    primary->field_14 = 0;
+    ((BattleRosterRecord *)record)->primary_children[slot] = primary;
+    secondary = func_0020F2A8(actor->resource, actor->x + dx, actor->y + dy, actor->z + dz);
+    secondary->field_14 = 0;
+    ((BattleRosterRecord *)record)->secondary_children[slot] = secondary;
+    secondary->actor = actor;
+    primary->callback = func_001F7148;
+    primary->actor = actor;
+    secondary->callback = func_001F89B4;
+    primary->field_34 = 0xFF;
+    secondary->field_34 = D_801CE8FC;
+    primary->record.field_00 = secondary->record.field_00 = actor->resource;
+    secondary->primary = primary;
+    primary->primary = primary;
 }
 
 void func_0020CB64(BattleUnit *u, BattleUnit *t) {
@@ -790,8 +785,8 @@ static __inline__ int offset_kind(SupplementActor *actor)
     SupplementChild *first = (slots)->child0; \
     SupplementChild *second = (slots)->child3; \
     int value = (number); \
-    second->field_8C = value; \
-    first->field_8C = value; \
+    second->record.field_48 = value; \
+    first->record.field_48 = value; \
 }
 
 /* Coordinate additions retain the low 32 bits before the signed call ABI. */
@@ -799,7 +794,7 @@ static __inline__ int offset_kind(SupplementActor *actor)
 
 static __inline__ SupplementChild *allocate_child(int resource, int x, int y, int z)
 {
-    SupplementChild *child = (SupplementChild *)func_0020F2A8(resource, x, y, z);
+    SupplementChild *child = func_0020F2A8(resource, x, y, z);
     child->field_14 = 0;
     return child;
 }
@@ -815,8 +810,8 @@ static __inline__ void finish_pair(SupplementActor *actor,
     secondary->callback = secondary_callback;
     primary->field_34 = primary_effect_factor;
     secondary->field_34 = secondary_effect_factor;
-    secondary->resource = actor->resource;
-    primary->resource = secondary->resource;
+    secondary->record.field_00 = actor->resource;
+    primary->record.field_00 = secondary->record.field_00;
     secondary->primary = primary;
     primary->primary = primary;
 }
@@ -834,8 +829,8 @@ static __inline__ void finish_loop_pair(SupplementActor *actor,
     secondary->callback = func_001F89B4;
     primary->field_34 = 255;
     secondary->field_34 = secondary_effect_factor;
-    secondary->resource = actor->resource;
-    primary->resource = secondary->resource;
+    secondary->record.field_00 = actor->resource;
+    primary->record.field_00 = secondary->record.field_00;
     secondary->primary = primary;
     primary->primary = primary;
 }
@@ -875,7 +870,7 @@ void func_0020CBDC(BattleRosterRecord *record, int mode)
     actor->field_AC = 255;
     actor->field_AB = 255;
     actor->z = (int)(((u32)formation_column - 1u) * 38u);
-    actor->y = (int)func_001BC35C(*(short *)((unsigned char *)actor + 0x5E),
+    actor->y = (int)func_001BC35C((short)actor->x,
                                  (short)actor->z);
     actor->resource = func_002015C8(primary_class_id, secondary_class_id, flag8(actor), flag8(actor));
     if (!actor->equipment_slot_0) actor->equipment_slot_0 = class_get_default_equipment_slot_0((unsigned char)primary_class_id, (unsigned char)secondary_class_id);
@@ -928,9 +923,9 @@ void func_0020CBDC(BattleRosterRecord *record, int mode)
             secondary_effect_factor = D_801CE8FC;
             actor->child3 = secondary;
             FINISH_PAIR();
-            actor->child0->field_8C = 1;
+            actor->child0->record.field_48 = 1;
             ALLOC_PAIR(1, 1, 57, -38);
-            actor->child1->field_8C = 1;
+            actor->child1->record.field_48 = 1;
             actor->flags |= 0x1000;
         }
         actor->flags |= 0x800;
@@ -941,7 +936,7 @@ void func_0020CBDC(BattleRosterRecord *record, int mode)
 shifted_pair:
         ALLOC_PAIR(0, 0, 0, 0);
         ALLOC_PAIR(1, -38, 0, 0);
-        actor->child1->field_8C = 1;
+        actor->child1->record.field_48 = 1;
         actor->flags |= 0x800;
         goto children_done;
 base_pair:
@@ -955,7 +950,7 @@ children_done:
     do {
         if (*cursor) {
             int selected = flag1(actor);
-            func_001F0E64((struct Func001F0E64Record *)((unsigned char *)*cursor + 0x44),
+            func_001F0E64(&(*cursor)->record,
                            selected ? 38u : 0u);
         }
         cursor++;
@@ -1813,33 +1808,34 @@ void *func_0020F1FC(EffectPosition *effect, int kind, int x, int y, int z)
     return effect;
 }
 
-static inline u8 *func_0020F2A8(s32 a, s32 x, s32 y, s32 z) {
+static inline SupplementChild *func_0020F2A8(s32 handle, s32 x, s32 y, s32 z) {
     u32 i;
-    u8 *p;
+    SupplementChild *child;
+
     for (i = 0; i < 80; i++) {
-        if ((*(s32 *)(((u8 *)g_battle_scene_context + i * 0xC0) + (0x153C))) == 0) {
+        if (((SupplementChild *)g_battle_scene_context->field_1524)[i].handle == 0) {
             break;
         }
     }
     while (i >= 80) {
     }
-    p = (u8 *)g_battle_scene_context + ((i * 0xC0) + 0x1524);
-    bzero(p, 0xC0);
-    (*(s32 *)((u8 *)(p) + (0x18))) = a;
-    (*(s16 *)((u8 *)(p) + (0x1C))) = (*(s16 *)((u8 *)(p) + (0x28))) = x;
-    (*(s16 *)((u8 *)(p) + (0x20))) = (*(s16 *)((u8 *)(p) + (0x2C))) = z;
-    (*(s16 *)((u8 *)(p) + (0x1E))) = (*(s16 *)((u8 *)(p) + (0x2A))) = y;
-    (*(s32 *)((u8 *)(p) + (4))) = x * 0x1E;
-    (*(s32 *)((u8 *)(p) + (0xC))) = z * 0x1E;
-    (*(s32 *)((u8 *)(p) + (8))) = y * 0x1E;
-    (*(u8 *)((u8 *)(p) + (0x38))) = func_001FFBFC();
-    (*(u8 *)((u8 *)(p) + (0x39))) = func_001FFCC8();
-    (*(u8 *)((u8 *)(p) + (0x3A))) = func_001FFDA4();
-    (*(u8 *)((u8 *)(p) + (0x3D))) = 0xFF;
-    (*(u8 *)((u8 *)(p) + (0x3C))) = 0xFF;
-    (*(u8 *)((u8 *)(p) + (0x3B))) = 0xFF;
-    (*(u8 *)((u8 *)(p) + (0x37))) = 0;
-    return p;
+    child = &((SupplementChild *)g_battle_scene_context->field_1524)[i];
+    bzero(child, sizeof(SupplementChild));
+    child->handle = handle;
+    child->x = child->x_28 = x;
+    child->z = child->z_2C = z;
+    child->y = child->y_2A = y;
+    child->scaled_x = x * 0x1E;
+    child->scaled_z = z * 0x1E;
+    child->scaled_y = y * 0x1E;
+    child->tint.bytes[2] = func_001FFBFC();
+    child->tint.bytes[3] = func_001FFCC8();
+    child->tint.bytes[4] = func_001FFDA4();
+    child->tint.bytes[7] = 0xFF;
+    child->tint.bytes[6] = 0xFF;
+    child->tint.bytes[5] = 0xFF;
+    child->tint.bytes[1] = 0;
+    return child;
 }
 
 void func_0020F3D4(void)
@@ -2053,37 +2049,40 @@ s32 func_0020F9AC(s32 id) {
 }
 
 void func_0020FA04(void *unit, s32 kind) {
-    u8 *u = unit;
-    u8 *p;
-    if ((*(u8 * *)((u8 *)(u) + (0x18))) != ((void *)0)) {
-        (*(s32 *)((u8 *)((*(u8 * *)((u8 *)(u) + (0x18)))) + (0x18))) = 0;
+    SupplementActor *actor = unit;
+    SupplementChild *child;
+
+    if (actor->child_18) {
+        actor->child_18->handle = 0;
     }
-    if ((*(u8 * *)((u8 *)(u) + (0x1C))) != ((void *)0)) {
-        (*(s32 *)((u8 *)((*(u8 * *)((u8 *)(u) + (0x1C)))) + (0x18))) = 0;
+    if (actor->child_1C) {
+        actor->child_1C->handle = 0;
     }
-    if ((unsigned char)D_8016DE1C((unsigned char)(u[0x4B]),(unsigned char)(u[0x4F])) == 2) {
+    if ((u8)D_8016DE1C((u8)actor->primary_class_id, (u8)actor->secondary_class_id) == 2) {
         kind += 12;
     }
-    p = func_0020F2A8(5, 0, 0, 0);
-    p[0x14] = 0;
-    (*(s16 *)((u8 *)(p) + (0x34))) = 0xFF;
-    (*(u8 * *)((u8 *)(p) + (0x40))) = u;
-    p[0x8C] = 0;
-    (*(u8 * *)((u8 *)(p) + (0x90))) = p;
-    (*(s32 *)((u8 *)(p) + (0x44))) = (*(s32 *)((u8 *)(p) + (0x18)));
-    *(Tint20B *)(p + 0x36) = *(Tint20B *)((*(u8 * *)((u8 *)(u) + (0))) + 0x36);
-    (*(u8 * *)((u8 *)(u) + (0x18))) = p;
-    func_001F0E64((Func001F0E64Record *)(p + 0x44), kind);
-    p = func_0020F2A8(5, 0, 0, 0);
-    p[0x14] = 0;
-    (*(s16 *)((u8 *)(p) + (0x34))) = 0xFF;
-    (*(u8 * *)((u8 *)(p) + (0x40))) = u;
-    p[0x8C] = 0;
-    (*(u8 * *)((u8 *)(p) + (0x90))) = p;
-    (*(s32 *)((u8 *)(p) + (0x44))) = (*(s32 *)((u8 *)(p) + (0x18)));
-    *(Tint20B *)(p + 0x36) = *(Tint20B *)((*(u8 * *)((u8 *)(u) + (0))) + 0x36);
-    (*(u8 * *)((u8 *)(u) + (0x1C))) = p;
-    func_001F0E64((Func001F0E64Record *)(p + 0x44), kind + 1);
+
+    child = func_0020F2A8(5, 0, 0, 0);
+    child->field_14 = 0;
+    child->field_34 = 0xFF;
+    child->actor = actor;
+    child->record.field_48 = 0;
+    child->primary = child;
+    child->record.field_00 = child->handle;
+    child->tint = actor->child0->tint;
+    actor->child_18 = child;
+    func_001F0E64(&child->record, kind);
+
+    child = func_0020F2A8(5, 0, 0, 0);
+    child->field_14 = 0;
+    child->field_34 = 0xFF;
+    child->actor = actor;
+    child->record.field_48 = 0;
+    child->primary = child;
+    child->record.field_00 = child->handle;
+    child->tint = actor->child0->tint;
+    actor->child_1C = child;
+    func_001F0E64(&child->record, kind + 1);
 }
 
 static __inline__ int roster_flag(BattleRosterRecord *actor, int bit)

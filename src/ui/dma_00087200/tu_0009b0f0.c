@@ -1,32 +1,17 @@
-#include "game/army_org_class_panel_draw.h"
-#include "game/character_record.h"
-#include "game/scenario_panel_rect.h"
-#include "game/army_org_menu_panel.h"
-#include "game/character_equipment_preview.h"
-#include "game/equipment_data.h"
-#include "game/army_org_panel_draw.h"
-#include "game/battle_clash.h"
-#include "game/army_org_draw_calls.h"
 #include "game/army_org.h"
-#include "game/combat_draw_commands.h"
+#include "game/army_org_class_panel_draw.h"
+#include "game/army_org_draw_calls.h"
 #include "game/army_org_list_cursor.h"
+#include "game/army_org_menu_panel.h"
+#include "game/army_org_panel_draw.h"
 #include "game/army_org_selection_list.h"
-
-typedef struct {
-    u8 pad0[4];
-    u8 *img;
-    u8 *pal;
-} Res87;
-
-typedef struct {
-    u8 pad0[0xC];
-    s32 x;
-    s32 y;
-    s32 w;
-    s32 h;
-    u8 pad1C[0xE0 - 0x1C];
-    s16 alpha[1];
-} WinG87;
+#include "game/army_org_window.h"
+#include "game/battle_clash.h"
+#include "game/character_equipment_preview.h"
+#include "game/character_record.h"
+#include "game/combat_draw_commands.h"
+#include "game/equipment_data.h"
+#include "game/scenario_panel_rect.h"
 
 typedef struct {
     u8 pad0[4];
@@ -58,15 +43,6 @@ typedef struct {
 } Main87;
 
 typedef struct {
-    u8 pad00[0x0C];
-    s32 x;
-    s32 y;
-    s32 right;
-    u8 pad18[0xE0 - 0x18];
-    s16 alpha[0];
-} ScreenWindow;
-
-typedef struct {
     u8 pad00[4];
     u8 *image;
     u8 *palette;
@@ -81,6 +57,8 @@ typedef struct {
     u8 pad1bf8[2];
     u16 second_value;
 } ScreenResources;
+
+#define SCREEN_RES ((ScreenResources *)g_army_org_workspace)
 
 enum { EQUIPMENT_SLOTS = 4 };
 
@@ -528,7 +506,7 @@ void func_0009db5c(s32 unused, s32 window_address, u8 layer)
     ArmyOrgWindow *window = (ArmyOrgWindow *)window_address;
     s32 x, y, show_legions, index;
 
-    if (*(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + layer * 2) == 0) {
+    if (PANEL_ALPHA(window, layer) == 0) {
         return;
     }
     show_legions = func_000bbad0() != 0;
@@ -581,64 +559,64 @@ void func_0009db5c(s32 unused, s32 window_address, u8 layer)
 }
 
 void func_0009e084(s32 unused, s32 window_address, u8 k) {
-    WinG87 *w = (WinG87 *)window_address;
-    s16 alpha = w->alpha[k];
-    s32 x = w->x;
-    s32 y = w->y;
+    ArmyOrgWindow *w = (ArmyOrgWindow *)window_address;
+    s16 alpha = PANEL_ALPHA(w, k);
+    s32 x = w->current[0];
+    s32 y = w->current[1];
     if (alpha == 0) {
         return;
     }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFA000000); _g->second = (alpha | 0xFFFFFF00); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3000C00); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001201); _g->second = (0); };
+    COMBAT_DRAW_PAIR(0xFA000000, alpha | 0xFFFFFF00);
+    COMBAT_DRAW_PAIR(0xE3000C00, 0);
+    COMBAT_DRAW_PAIR(0xE3001201, 0);
     if (alpha == 0xFF) {
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0xF0A7008); };
+        COMBAT_DRAW_PAIR(0xE200001C, 0xF0A7008);
     } else {
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0x504240); };
+        COMBAT_DRAW_PAIR(0xE200001C, 0x504240);
     }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFC119623); _g->second = (0xFF2FFFFF); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xDE000000); _g->second = ((u32)D_060047A0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFD500000); _g->second = ((u32)(((Res87 *)g_army_org_workspace)->img + 0x948)); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF5500000); _g->second = (0x7000000); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE6000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF3000000); _g->second = (0x73FF200); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF5400800); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF2000000); _g->second = (0xFC0FC); };
+    COMBAT_DRAW_PAIR(0xFC119623, 0xFF2FFFFF);
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_060047A0);
+    COMBAT_DRAW_PAIR(0xFD500000, (u32)(SCREEN_RES->image + 0x948));
+    COMBAT_DRAW_PAIR(0xF5500000, 0x7000000);
+    COMBAT_DRAW_PAIR(0xE6000000, 0);
+    COMBAT_DRAW_PAIR(0xF3000000, 0x73FF200);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xF5400800, 0);
+    COMBAT_DRAW_PAIR(0xF2000000, 0xFC0FC);
     func_00088b10(x + 8, y + 8, (s32)g_player_goth[0], 7);
-    func_00087b30(((Res87 *)g_army_org_workspace)->pal + 0x320, ((Res87 *)g_army_org_workspace)->img + 0x2828, 0x30, 0x10, 2);
+    func_00087b30(SCREEN_RES->palette + 0x320, SCREEN_RES->image + 0x2828, 0x30, 0x10, 2);
     func_00087200((x + 0x3C), y + 0xA, 0x1A);
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xED000000); _g->second = (0x4FC3BC); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xED000000, 0x4FC3BC);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
     func_00087200((x + 8), y - 6, 0x1E);
     func_00087200((x + 0x20), y - 6, 0x1F);
 }
 
 void func_0009e35c(s32 unused, s32 window_address, u8 k) {
-    u8 *w = (u8 *)window_address;
-    s16 alpha = (*(s16 *)((u8 *)(w + k * 2) + (0xE0)));
-    s32 x = (*(s32 *)((u8 *)(w) + (0x14)));
-    s32 y = (*(s32 *)((u8 *)(w) + (0x10)));
+    ArmyOrgWindow *window = (ArmyOrgWindow *)window_address;
+    s16 alpha = PANEL_ALPHA(window, k);
+    s32 x = window->current[2];
+    s32 y = window->current[1];
     s32 n;
     if (alpha == 0) {
         return;
     }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFA000000); _g->second = (alpha | 0xFFFFFF00); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3000C00); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001201); _g->second = (0); };
+    COMBAT_DRAW_PAIR(0xFA000000, alpha | 0xFFFFFF00);
+    COMBAT_DRAW_PAIR(0xE3000C00, 0);
+    COMBAT_DRAW_PAIR(0xE3001201, 0);
     if (alpha == 0xFF) {
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0xF0A7008); };
+        COMBAT_DRAW_PAIR(0xE200001C, 0xF0A7008);
     } else {
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0x504240); };
+        COMBAT_DRAW_PAIR(0xE200001C, 0x504240);
     }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFC119623); _g->second = (0xFF2FFFFF); };
+    COMBAT_DRAW_PAIR(0xFC119623, 0xFF2FFFFF);
     n = D_8017B58C(D_80196A58);
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xED000000); _g->second = (0x4FC3BC); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xDE000000); _g->second = ((u32)D_06005B78); };
-    func_00087b30(((Res87 *)g_army_org_workspace)->pal + 0x520, ((Res87 *)g_army_org_workspace)->img + 0x3E28, 0x20, 0x2D,
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xED000000, 0x4FC3BC);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_06005B78);
+    func_00087b30(SCREEN_RES->palette + 0x520, SCREEN_RES->image + 0x3E28, 0x20, 0x2D,
                              10);
     {
         s32 w = n + 0x20;
@@ -663,7 +641,7 @@ void func_0009e580(s32 unused, s32 window_address, u8 layer)
     s16 alpha;
     u8 *workspace;
 
-    alpha = *(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + layer * 2);
+    alpha = PANEL_ALPHA(window, layer);
     if (alpha == 0) {
         return;
     }
@@ -683,7 +661,7 @@ void func_0009e580(s32 unused, s32 window_address, u8 layer)
             COMBAT_DRAW_PAIR(0xE7000000, 0);
             selected_row = selected->position;
             if (selected_row == index) {
-                func_00088fe0(x, row_y + 4, window->current[2], row_y + 20, *(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + layer * 2));
+                func_00088fe0(x, row_y + 4, window->current[2], row_y + 20, PANEL_ALPHA(window, layer));
                 func_00050604();
                 {
                     CombatDrawCommand *load = g_display_list_cursor;
@@ -718,7 +696,7 @@ void func_0009e580(s32 unused, s32 window_address, u8 layer)
             }
         }
     } else {
-        func_0008acf0(x + 4, y + 16, *(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + layer * 2), 1);
+        func_0008acf0(x + 4, y + 16, PANEL_ALPHA(window, layer), 1);
     }
 
     army_org_panel_reset_scissor();
@@ -727,32 +705,32 @@ void func_0009e580(s32 unused, s32 window_address, u8 layer)
 }
 
 void func_0009ea40(s32 unused, s32 window_address, u8 k) {
-    WinG87 *w = (WinG87 *)window_address;
-    s16 alpha = w->alpha[k];
-    s32 x = w->x;
-    s32 y = w->y;
+    ArmyOrgWindow *w = (ArmyOrgWindow *)window_address;
+    s16 alpha = PANEL_ALPHA(w, k);
+    s32 x = w->current[0];
+    s32 y = w->current[1];
     Slot87 *sl;
     if (alpha == 0) {
         return;
     }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFA000000); _g->second = (alpha | 0xFFFFFF00); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3000C00); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001201); _g->second = (0); };
+    COMBAT_DRAW_PAIR(0xFA000000, alpha | 0xFFFFFF00);
+    COMBAT_DRAW_PAIR(0xE3000C00, 0);
+    COMBAT_DRAW_PAIR(0xE3001201, 0);
     if (alpha == 0xFF) {
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0xF0A7008); };
+        COMBAT_DRAW_PAIR(0xE200001C, 0xF0A7008);
     } else {
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0x504240); };
+        COMBAT_DRAW_PAIR(0xE200001C, 0x504240);
     }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFC119623); _g->second = (0xFF2FFFFF); };
+    COMBAT_DRAW_PAIR(0xFC119623, 0xFF2FFFFF);
     sl = &((Main87 *)g_army_org_workspace)->slot[((Main87 *)g_army_org_workspace)->slotSel];
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xED000000); _g->second = (0x4FC3BC); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001001); _g->second = (0x8000); };
-    func_00087b30(((Res87 *)g_army_org_workspace)->pal + 0x5A0, ((Res87 *)g_army_org_workspace)->img + 0x4778, 0x20, 0x1B, 2);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xED000000, 0x4FC3BC);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
+    func_00087b30(SCREEN_RES->palette + 0x5A0, SCREEN_RES->image + 0x4778, 0x20, 0x1B, 2);
     func_00087200(x, y, 0x77);
     func_00087200((x + 0x56), y, 0x78);
-    func_00087b30(((Res87 *)g_army_org_workspace)->pal + 0x5A0, ((Res87 *)g_army_org_workspace)->img + 0x4928, 0x10, 0x1B, 0xC);
+    func_00087b30(SCREEN_RES->palette + 0x5A0, SCREEN_RES->image + 0x4928, 0x10, 0x1B, 0xC);
     func_00087200((x + 0x1A), y, 0x79);
     func_00087b30(((Main87 *)g_army_org_workspace)->p3C, ((Main87 *)g_army_org_workspace)->p54 + sl->e[((Main87 *)g_army_org_workspace)->cur78].f * 0x1A0, 0x40, 0xD, 2);
     func_00087200((x + 0x18), y + 6, 0x58);
@@ -760,12 +738,10 @@ void func_0009ea40(s32 unused, s32 window_address, u8 k) {
     func_00087200((x + 5), y + 5, 0x1B);
 }
 
-#define SCREEN_RES ((ScreenResources *)g_army_org_workspace)
-
 void func_0009ed1c(void *unused, u8 *screen, s32 slot)
 {
-    ScreenWindow *window = (ScreenWindow *)screen;
-    s32 alpha = window->alpha[slot & 0xFF];
+    ArmyOrgWindow *window = (ArmyOrgWindow *)screen;
+    s32 alpha = PANEL_ALPHA(window, slot & 0xFF);
     s32 x;
     s32 y;
     CombatDrawCommand *command;
@@ -773,8 +749,8 @@ void func_0009ed1c(void *unused, u8 *screen, s32 slot)
     if (alpha == 0) {
         return;
     }
-    x = window->x;
-    y = window->y;
+    x = window->current[0];
+    y = window->current[1];
     COMBAT_DRAW_PAIR(0xFA000000, alpha | 0xFFFFFF00);
     COMBAT_DRAW_PAIR(0xE3000C00, 0);
     COMBAT_DRAW_PAIR(0xE3001201, 0);
@@ -810,10 +786,10 @@ void func_0009ed1c(void *unused, u8 *screen, s32 slot)
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     command = g_display_list_cursor++;
     command->first = 0xED000000 |
-        (window->x < 0 ? 0 :
-         COMBAT_DRAW_FIELD((s32)(window->x * 4.0f), 12, 12));
-    command->second = window->right == 320 ? 0x004FC3BC :
-        COMBAT_DRAW_FIELD((s32)(window->right * 4.0f), 12, 12) | 0x3BC;
+        (window->current[0] < 0 ? 0 :
+         COMBAT_DRAW_FIELD((s32)(window->current[0] * 4.0f), 12, 12));
+    command->second = window->current[2] == 320 ? 0x004FC3BC :
+        COMBAT_DRAW_FIELD((s32)(window->current[2] * 4.0f), 12, 12) | 0x3BC;
     COMBAT_DRAW_PAIR(0xE7000000, 0);
 
     func_00087200(x + 8, y - 6, 0x22);
@@ -1076,7 +1052,7 @@ void func_0009fa70(s32 unused, s32 window_address, u8 layer)
             if ((u8)available == 0
                     && (*(u16 *)(g_army_org_workspace + 0x12C) & 0x10)) {
                 if (func_000bf228(*slot) & 0xFF) {
-                    u8 *icon = *(u8 **)(g_army_org_workspace + 0x64);
+                    u8 *icon = SCREEN_RES->image64;
                     func_00087b30(icon + 0x240,
                                   icon + 0xB8D8,
                                   0x10, 9, 2);
@@ -1084,7 +1060,7 @@ void func_0009fa70(s32 unused, s32 window_address, u8 layer)
                                   (y + 0x12) + ((slot_index / 2) * 0x16),
                                   0x65);
                 } else {
-                    u8 *icon = *(u8 **)(g_army_org_workspace + 0x64);
+                    u8 *icon = SCREEN_RES->image64;
                     func_00087b30(icon + 0x220,
                                   icon + 0xB868,
                                   0x20, 7, 2);

@@ -1,24 +1,27 @@
 #include "common/bcopy.h"
 #include "common/types.h"
+#include "game/battle_roster_types.h"
 #include "game/boot_archive_record.h"
 #include "game/combat_draw.h"
+#include "game/combat_draw_commands.h"
 #include "game/image_pixel_write.h"
 
 typedef float f32;
 
 typedef struct {
-    u8 header[4];
+    u8 magic[2], format, size;
     u16 width, height;
-} Image;
+} ImageHeader;
 
 typedef struct {
-    Image *image;
-    u8 reserved[0x10];
+    ImageHeader *image;
+    s32 offset[2];
+    u8 reserved[8];
     s16 x, y;
 } Layer;
 
 typedef struct {
-    Image *img;
+    ImageHeader *img;
     u8 unk1C[4];
     f32 mf[4][4];
     u16 flags;
@@ -81,11 +84,6 @@ typedef struct {
 } Pos23;
 
 typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
-
-typedef struct {
     s32 x0;
     s32 y0;
     s32 x1;
@@ -97,17 +95,12 @@ typedef struct {
     u8 vertical, tile, count, reserved;
 } TileRun;
 
-typedef struct {
-    u8 magic[2], format, size;
-    u16 width, height;
-} ImageHeader;
-
 extern ResourceArchiveTemplate D_801F0490;
 extern Ctx23 *D_801EFE48;
 extern Pos23 D_801EFFF8[];
 extern Pos23 D_801F0010[];
-extern Gfx *gTitleCardDisplayListCursor;
-extern Gfx D_801F0028[];
+extern CombatDrawCommand *gTitleCardDisplayListCursor;
+extern CombatDrawCommand D_801F0028[];
 extern CombatDrawVertex *D_80197178;
 static const double D_801F04A0;
 static const double D_801F04A8;
@@ -116,7 +109,7 @@ static const double D_801F04B8;
 static const double D_801F04C0;
 static const double D_801F04C8;
 extern u8 *D_801969B0;
-extern Gfx D_801F0090[];
+extern CombatDrawCommand D_801F0090[];
 extern void *D_801EFE4C;
 extern TileRun D_801F0170[];
 extern Rect23 D_801F00F0[];
@@ -184,43 +177,49 @@ void *func_0023D090(s32 id) {
     return out;
 }
 
-static void func_0023D200(s32 i, s32 k) {
-    u8 *e = (u8 *)D_801EFE48 + (i * 0x18 + 0x1AC);
-    u8 *u = D_801C8FE8(1);
-    s32 *xy;
-    Spr23 s;
-    xy = (s32 *)(e + 4);
-    s = *(Spr23 *)(((u8 **)u)[i] + 0x44);
-    s.w0 = (*(s32 *)((u8 *)(u) + (0x50)));
-    s.owner = ((u8 **)u)[i];
-    D_801AD9D4(&s, 0);
-    D_801ADD88(&s, (*(s32 *)((u8 *)(u) + (0x48))), (*(s32 *)((u8 *)(u) + (0x4C))), D_801C8B68(u), D_801C8BA4(u));
-    (*(s32 *)((u8 *)(e) + (0))) = D_801C49A0((*(s32 *)((u8 *)(u) + (0x48))), (*(s32 *)((u8 *)(u) + (0x4C))), s.hA, D_801C8B68(u),
-                                     D_801C8BA4(u), D_801C8FB8(u), xy);
-    (*(u16 *)((u8 *)(e) + (0x14))) = D_801EFFF8[k].x + 0x5A;
-    (*(u16 *)((u8 *)(e) + (0x16))) = D_801EFFF8[k].y + 0x40;
-    (*(u16 *)((u8 *)(e) + (0x14))) += (*(s32 *)((u8 *)(e) + (4)));
-    (*(u16 *)((u8 *)(e) + (0x16))) += (*(s32 *)((u8 *)(e) + (8)));
+static void func_0023D200(s32 layer_index, s32 position) {
+    Layer *layer = &D_801EFE48->layers[layer_index];
+    BattleRosterRecord *actor = D_801C8FE8(1);
+    s32 *offset;
+    Spr23 sprite;
+
+    offset = layer->offset;
+    sprite = *(Spr23 *)((u8 *)actor->primary_children[layer_index] + 0x44);
+    sprite.w0 = actor->body_resource_key;
+    sprite.owner = actor->primary_children[layer_index];
+    D_801AD9D4(&sprite, 0);
+    D_801ADD88(&sprite, actor->primary_class_id.word, actor->secondary_class_id.word,
+               D_801C8B68((u8 *)actor), D_801C8BA4((u8 *)actor));
+    layer->image = (ImageHeader *)D_801C49A0(actor->primary_class_id.word, actor->secondary_class_id.word,
+                                             sprite.hA, D_801C8B68((u8 *)actor), D_801C8BA4((u8 *)actor),
+                                             D_801C8FB8((u8 *)actor), offset);
+    layer->x = D_801EFFF8[position].x + 0x5A;
+    layer->y = D_801EFFF8[position].y + 0x40;
+    layer->x += layer->offset[0];
+    layer->y += layer->offset[1];
 }
 
-static void func_0023D3A0(s32 i, s32 k) {
-    u8 *e = (u8 *)D_801EFE48 + (i * 0x18 + 0x1AC);
-    u8 *u = D_801C8FE8(2);
-    s32 j = i - 3;
-    s32 *xy;
-    Spr23 s;
-    xy = (s32 *)(e + 4);
-    s = *(Spr23 *)(((u8 **)u)[j] + 0x44);
-    s.w0 = (*(s32 *)((u8 *)(u) + (0x50)));
-    s.owner = ((u8 **)u)[j];
-    D_801AD9D4(&s, 0);
-    D_801ADD88(&s, (*(s32 *)((u8 *)(u) + (0x48))), (*(s32 *)((u8 *)(u) + (0x4C))), D_801C8B68(u), D_801C8BA4(u));
-    (*(s32 *)((u8 *)(e) + (0))) = D_801C49A0((*(s32 *)((u8 *)(u) + (0x48))), (*(s32 *)((u8 *)(u) + (0x4C))), s.hA, D_801C8B68(u),
-                                     D_801C8BA4(u), D_801C8FB8(u), xy);
-    (*(u16 *)((u8 *)(e) + (0x14))) = D_801F0010[k].x + 0x38;
-    (*(u16 *)((u8 *)(e) + (0x16))) = D_801F0010[k].y + 0x44;
-    (*(u16 *)((u8 *)(e) + (0x14))) += (*(s32 *)((u8 *)(e) + (4)));
-    (*(u16 *)((u8 *)(e) + (0x16))) += (*(s32 *)((u8 *)(e) + (8)));
+static void func_0023D3A0(s32 layer_index, s32 position) {
+    Layer *layer = &D_801EFE48->layers[layer_index];
+    BattleRosterRecord *actor = D_801C8FE8(2);
+    s32 child = layer_index - 3;
+    s32 *offset;
+    Spr23 sprite;
+
+    offset = layer->offset;
+    sprite = *(Spr23 *)((u8 *)actor->primary_children[child] + 0x44);
+    sprite.w0 = actor->body_resource_key;
+    sprite.owner = actor->primary_children[child];
+    D_801AD9D4(&sprite, 0);
+    D_801ADD88(&sprite, actor->primary_class_id.word, actor->secondary_class_id.word,
+               D_801C8B68((u8 *)actor), D_801C8BA4((u8 *)actor));
+    layer->image = (ImageHeader *)D_801C49A0(actor->primary_class_id.word, actor->secondary_class_id.word,
+                                             sprite.hA, D_801C8B68((u8 *)actor), D_801C8BA4((u8 *)actor),
+                                             D_801C8FB8((u8 *)actor), offset);
+    layer->x = D_801F0010[position].x + 0x38;
+    layer->y = D_801F0010[position].y + 0x44;
+    layer->x += layer->offset[0];
+    layer->y += layer->offset[1];
 }
 
 #define RED(p) (((p) >> 8) & 0xF8)
@@ -249,13 +248,13 @@ static void func_0023D544(s32 layer_index, s32 entity_index)
 {
     Layer *layer = &D_801EFE48->layers[layer_index];
     Ent23 *entity = &D_801EFE48->ent[entity_index];
-    Image *source = layer->image;
+    ImageHeader *source = layer->image;
     s32 x = layer->x;
-    Image *destination = entity->panel.img;
+    ImageHeader *destination = entity->panel.img;
     s32 y = layer->y;
     s32 source_stride = func_00201E38(2, source->width);
     s32 destination_stride = func_00201E38(2, destination->width);
-    Image *mask = (Image *)((u8 *)source + source_stride * source->height);
+    ImageHeader *mask = (ImageHeader *)((u8 *)source + source_stride * source->height);
     s32 mask_stride = func_00201E38(1, (mask + 1)->width);
     u8 *source_row = (u8 *)(layer->image + 1);
     u8 *mask_row = (u8 *)(mask + 2);
@@ -284,7 +283,7 @@ void func_0023D888(void) {
         s32 n, k, i;
         u8 *img;
         Ctx23 *s;
-        void **pp;
+        ImageHeader **image_slot;
         if (D_801C8C74(u)) {
             n = 3;
             k = 1;
@@ -297,16 +296,17 @@ void func_0023D888(void) {
         }
         s = D_801EFE48;
         img = D_801CC234(0x36EA02, 0);
-        bcopy(img + 8, (*(u8 * *)((u8 *)(s) + (0x150))) + 8, D_801BE978(2, (*(u16 *)((u8 *)((*(u8 * *)((u8 *)(s) + (0x150)))) + (4))), (*(u16 *)((u8 *)((*(u8 * *)((u8 *)(s) + (0x150)))) + (6)))));
+        bcopy(img + 8, s->ent[3].panel.img + 1,
+              D_801BE978(2, s->ent[3].panel.img->width, s->ent[3].panel.img->height));
         func_000016C4(img);
         for (i = 0; i < n; i++) {
             func_0023D200(i, k);
             func_0023D544(i, 3);
-            pp = &(*(void * *)((u8 *)(D_801EFE48) + (0x1AC + i * 0x18)));
+            image_slot = &D_801EFE48->layers[i].image;
             k++;
-            if (*pp != ((void *)0)) {
-                func_000016C4(*pp);
-                *pp = ((void *)0);
+            if (*image_slot != 0) {
+                func_000016C4(*image_slot);
+                *image_slot = 0;
             }
         }
     }
@@ -315,7 +315,7 @@ void func_0023D888(void) {
         s32 n, k, i;
         u8 *img;
         Ctx23 *s;
-        void **pp;
+        ImageHeader **image_slot;
         if (D_801C8C74(u)) {
             n = 3;
             k = 1;
@@ -328,16 +328,17 @@ void func_0023D888(void) {
         }
         s = D_801EFE48;
         img = D_801CC234(0x36EA02, 1);
-        bcopy(img + 8, (*(u8 * *)((u8 *)(s) + (0xE8))) + 8, D_801BE978(2, (*(u16 *)((u8 *)((*(u8 * *)((u8 *)(s) + (0xE8)))) + (4))), (*(u16 *)((u8 *)((*(u8 * *)((u8 *)(s) + (0xE8)))) + (6)))));
+        bcopy(img + 8, s->ent[2].panel.img + 1,
+              D_801BE978(2, s->ent[2].panel.img->width, s->ent[2].panel.img->height));
         func_000016C4(img);
         for (i = 3; i < n + 3; i++) {
             func_0023D3A0(i, k);
             func_0023D544(i, 2);
-            pp = &(*(void * *)((u8 *)(D_801EFE48) + (0x1AC + i * 0x18)));
+            image_slot = &D_801EFE48->layers[i].image;
             k++;
-            if (*pp != ((void *)0)) {
-                func_000016C4(*pp);
-                *pp = ((void *)0);
+            if (*image_slot != 0) {
+                func_000016C4(*image_slot);
+                *image_slot = 0;
             }
         }
     }
@@ -345,21 +346,21 @@ void func_0023D888(void) {
 
 void func_0023DAA4(void) {
     Ctx23 *s = D_801EFE48;
-    Gfx *g;
+    CombatDrawCommand *g;
     if (s->flags & 1) {
         g = gTitleCardDisplayListCursor++;
-        g->w0 = 0xDE000000;
-        g->w1 = (u32)D_801F0028;
-        D_801B5CAC((*(s32 *)((u8 *)(s) + (0x1A0))), 0, 0);
+        g->first = 0xDE000000;
+        g->second = (u32)D_801F0028;
+        D_801B5CAC((s32)s->logo, 0, 0);
         g = gTitleCardDisplayListCursor++;
-        g->w0 = 0xE7000000;
-        g->w1 = 0;
+        g->first = 0xE7000000;
+        g->second = 0;
     }
 }
 
 static void func_0023DB24(s32 id) {
     Ent23 *e = &D_801EFE48->ent[id];
-    u8 *m = (u8 *)e + 0x18;
+    Panel *panel = &e->panel;
     if (e->panel.flags & 0x20) {
         e->panel.angle -= 3;
         if (e->panel.angle == 0x42) {
@@ -386,7 +387,7 @@ static void func_0023DB24(s32 id) {
                     o = &D_801EFE48->ent[3];
                 }
                 o->panel.angle = 90;
-                (*(s16 *)((u8 *)(m) + (0x4C))) = 90;
+                panel->angle = 90;
                 o->sx = o->sy = o->sz = -10000;
                 e->sx = e->sy = e->sz = -12000;
             }
@@ -473,6 +474,12 @@ static void func_0023DCC0(s32 id)
     }
 }
 
+#define EMIT_PAIR(a, b) { \
+    CombatDrawCommand *command = gTitleCardDisplayListCursor++; \
+    command->first = (a); \
+    command->second = (b); \
+}
+
 static void func_0023E06C(s32 id, u8 *img) {
     if (D_801EFE48->flags & 1) {
         CombatDrawVertex *v = D_80197178;
@@ -481,8 +488,8 @@ static void func_0023E06C(s32 id, u8 *img) {
         s32 i;
         s32 s;
         bzero(v, 0x400);
-        h = (*(u16 *)((u8 *)(img) + (6)));
-        w = (*(u16 *)((u8 *)(img) + (4)));
+        h = ((ImageHeader *)img)->height;
+        w = ((ImageHeader *)img)->width;
         D_80197178[0].field_04 = -h / 2;
         D_80197178[1].field_04 = (u32)h / 2;
         for (i = 2; i < 64; i += 2) {
@@ -517,39 +524,27 @@ static void func_0023E06C(s32 id, u8 *img) {
         }
         D_80197178 += 64;
         D_801BA0DC(img + 8, 0, 0, 0, 2, w, h, 0, 0, 4, h - 1, 0, 0, 0, 0, 0, 0, 0);
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0x01) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((4)) & ((0x01 << (8)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((0) + (4)) & ((0x01 << (7)) - 1)) << (1))); _g->w1 = (unsigned int)(v); };
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0x06) & ((0x01 << (8)) - 1)) << (24))) | (((unsigned int)(((unsigned int)((0) * 2) & ((0x01 << (8)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1) * 2) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) * 2) & ((0x01 << (8)) - 1)) << (0)))); _g->w1 = (((unsigned int)(((unsigned int)((0) * 2) & ((0x01 << (8)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((2) * 2) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((3) * 2) & ((0x01 << (8)) - 1)) << (0)))); };
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
+        EMIT_PAIR(0x01004008, (u32)v);
+        EMIT_PAIR(0x06000204, 0x00000406);
+        EMIT_PAIR(0xE7000000, 0);
         s = 4;
         for (i = 2; i < 62; i += 2) {
             D_801BA0DC(img + 8, 0, 0, 0, 2, w, h, s, 0, s + 4, h - 1, 0, 0, 0, 0, 0, 0, 0);
             s += 4;
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0x01) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((4)) & ((0x01 << (8)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((0) + (4)) & ((0x01 << (7)) - 1)) << (1))); _g->w1 = (unsigned int)(&v[i]); };
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0x06) & ((0x01 << (8)) - 1)) << (24))) | (((unsigned int)(((unsigned int)((1) * 2) & ((0x01 << (8)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((0) * 2) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) * 2) & ((0x01 << (8)) - 1)) << (0)))); _g->w1 = (((unsigned int)(((unsigned int)((1) * 2) & ((0x01 << (8)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((2) * 2) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((3) * 2) & ((0x01 << (8)) - 1)) << (0)))); };
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
+            EMIT_PAIR(0x01004008, (u32)&v[i]);
+            EMIT_PAIR(0x06020004, 0x00020406);
+            EMIT_PAIR(0xE7000000, 0);
         }
     }
 }
 
 s32 func_0023E3C8(u8 *o) {
     Ent23 *e = (Ent23 *)o;
-    {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xDE000000;
-        _g->w1 = (u32)D_801F0090;
-    }
+    EMIT_PAIR(0xDE000000, (u32)D_801F0090);
     guMtxF2L(e->panel.mf, D_801969B0);
-    {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xDA380000;
-        _g->w1 = (u32)D_801969B0;
-    }
+    EMIT_PAIR(0xDA380000, (u32)D_801969B0);
     func_0023E06C(e->panel.id, (u8 *)e->panel.img);
-    {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xD8380002;
-        _g->w1 = 0x40;
-    }
+    EMIT_PAIR(0xD8380002, 0x40);
     D_801969B0 += 0x40;
     return 0;
 }
@@ -610,21 +605,20 @@ void func_0023E674(void) {
     i = 0;
     m = ~0x10;
     for (; i < 4; i++) {
-        if ((*(u16 *)((u8 *)(s) + (0x23C))) & 1) {
+        if (s->unk23C & 1) {
             /* Not || or &&: retail ORs the two equality results (sltiu, or) and
              * tests the sum, and KMC turns either logical form into an AND of !=. */
             if (((s->ent[i].panel.id == 0) | (s->ent[i].panel.id == 3)) == 0) {
                 continue;
             }
-            goto set;
-        } else if ((u16)(s->ent[i].panel.id - 1) < 2) {
-        set:
-            if (s->ent[i].panel.flags & 0x10) {
-                s->ent[i].panel.flags = (s->ent[i].panel.flags & m) | 0x20;
-            }
+        } else if ((u16)(s->ent[i].panel.id - 1) >= 2) {
+            continue;
+        }
+        if (s->ent[i].panel.flags & 0x10) {
+            s->ent[i].panel.flags = (s->ent[i].panel.flags & m) | 0x20;
         }
     }
-    (*(u16 *)((u8 *)(s) + (0x23C)))++;
+    s->unk23C++;
 }
 
 s32 func_0023E708(void) {
@@ -642,13 +636,13 @@ s32 func_0023E708(void) {
 static inline void BlitRect23(u8 *dst, s32 dx, s32 dy, u8 *src, Rect23 r) {
     u8 *sImg = src + 8;
     u8 *dImg = dst + 8;
-    u8 *sPal = sImg + D_801BE978(src[3], (*(u16 *)((u8 *)(src) + (4))), (*(u16 *)((u8 *)(src) + (6))));
-    u8 *dPal = dImg + D_801BE978(dst[3], (*(u16 *)((u8 *)(dst) + (4))), (*(u16 *)((u8 *)(dst) + (6))));
+    u8 *sPal = sImg + D_801BE978(((ImageHeader *)src)->size, ((ImageHeader *)src)->width, ((ImageHeader *)src)->height);
+    u8 *dPal = dImg + D_801BE978(((ImageHeader *)dst)->size, ((ImageHeader *)dst)->width, ((ImageHeader *)dst)->height);
     s32 i, j;
     for (j = 0; j < r.y1 - r.y0; j++) {
         for (i = 0; i < r.x1 - r.x0; i++) {
-            D_801BEF14(dImg, (u16 *)dPal, dst[2], dst[3], (*(u16 *)((u8 *)(dst) + (4))), (*(u16 *)((u8 *)(dst) + (6))), dx + i, dy + j,
-                          D_801BF59C(sImg, sPal, src[2], src[3], (*(u16 *)((u8 *)(src) + (4))), (*(u16 *)((u8 *)(src) + (6))),
+            D_801BEF14(dImg, (u16 *)dPal, ((ImageHeader *)dst)->format, ((ImageHeader *)dst)->size, ((ImageHeader *)dst)->width, ((ImageHeader *)dst)->height, dx + i, dy + j,
+                          D_801BF59C(sImg, sPal, ((ImageHeader *)src)->format, ((ImageHeader *)src)->size, ((ImageHeader *)src)->width, ((ImageHeader *)src)->height,
                                         r.x0 + i, r.y0 + j));
         }
     }

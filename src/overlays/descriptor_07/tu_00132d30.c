@@ -1,52 +1,18 @@
 #include "common/types.h"
 #include "game/army_records.h"
+#include "game/character_record.h"
 #include "game/map_unit.h"
-#include "game/unit_record_lookup.h"
+#include "game/stage_map_command_data.h"
 #include "game/stage_site.h"
-
-typedef struct {
-    u8 unk00[0x11];
-    u8 cls;
-    u8 baseCls;
-    u8 level;
-    u8 gender;
-    u16 maxHp;
-    u16 hp;
-    u8 element;
-    u8 alignment;
-    u16 str;
-    u16 vit;
-    u16 intl;
-    u16 men;
-    u16 agi;
-    u16 dex;
-    u8 luck;
-    u16 items[4];
-    u8 fatigue;
-    u8 status;
-} Character;
-
-typedef struct {
-    Character c;
-    u8 unk34[4];
-} Player132;
-
-typedef struct {
-    u32 flags;
-    u8 index, pad05[0x6B];
-    s32 kind;
-    u8 pad74[0x42];
-    u16 counter;
-} MapCounterUnit;
+#include "game/unit_record_lookup.h"
 
 extern u8 D_801969BA[][11];
-extern Player132 D_80193BC0_copy[];
-extern Character D_80195560_copy[];
+extern CharacterRecord56 D_80193BC0_copy[];
+extern CharacterRecord D_80195560_copy[];
 extern s32 D_801EB2E0;
 extern u8 D_801F0C3C[];
 extern u8 D_800E7AC3;
 extern u8 D_801F0E0A;
-extern u8 D_801951B0[][0x24];
 extern s32 D_801F0DE0;
 extern u8 D_8018F481_check1;
 extern u16 g_player_soldier_hp_table[];
@@ -78,8 +44,8 @@ s32 stage_unit_has_fatigue_at_least_10(u8 *u) {
             if (id != 0) {
                 if (id < 100) {
                     if (unit->squad_index < 30) {
-                        if (D_80193BC0_copy[id].c.hp != 0 && max < D_80193BC0_copy[id].c.fatigue) {
-                            max = D_80193BC0_copy[id].c.fatigue;
+                        if (D_80193BC0_copy[id].record.hp != 0 && max < D_80193BC0_copy[id].record.fatigue) {
+                            max = D_80193BC0_copy[id].record.fatigue;
                         }
                     } else {
                         if (D_80195560_copy[id].hp != 0 && max < D_80195560_copy[id].fatigue) {
@@ -98,8 +64,8 @@ s32 stage_unit_has_fatigue_at_least_10(u8 *u) {
                     if (id != 0) {
                         if (id < 100) {
                             if (unit->squad_index < 30) {
-                                if (D_80193BC0_copy[id].c.hp != 0 && max < D_80193BC0_copy[id].c.fatigue) {
-                                    max = D_80193BC0_copy[id].c.fatigue;
+                                if (D_80193BC0_copy[id].record.hp != 0 && max < D_80193BC0_copy[id].record.fatigue) {
+                                    max = D_80193BC0_copy[id].record.fatigue;
                                 }
                             } else {
                                 if (D_80195560_copy[id].hp != 0 && max < D_80195560_copy[id].fatigue) {
@@ -118,10 +84,10 @@ s32 stage_unit_has_fatigue_at_least_10(u8 *u) {
 s32 stage_unit_is_at_liberated_site(u8 *u) {
     s32 r = 0;
     MapUnit *l;
-    if (!((*(u32 *)((u8 *)(u) + (0))) & 0x40)) {
-        if (!((*(u32 *)((u8 *)(u) + (0))) & 0x40000)) {
-            if ((*(s32 *)((u8 *)(u) + (0x74))) != -1) {
-                if (g_stage_site_records[*(s32 *)((u8 *)(u) + (0x74))].flags & 2) {
+    if (!(((MapUnit *)u)->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
+        if (!(((MapUnit *)u)->flags & MAP_UNIT_FLAG_MOVING)) {
+            if (((MapUnit *)u)->location != -1) {
+                if (g_stage_site_records[((MapUnit *)u)->location].flags & 2) {
                     r = 1;
                 }
             }
@@ -151,8 +117,8 @@ s32 stage_unit_fatigue_below_90(u8 *u) {
             if (id != 0) {
                 if (id < 100) {
                     if (unit->squad_index < 30) {
-                        if (D_80193BC0_copy[id].c.hp != 0 && max < D_80193BC0_copy[id].c.fatigue) {
-                            max = D_80193BC0_copy[id].c.fatigue;
+                        if (D_80193BC0_copy[id].record.hp != 0 && max < D_80193BC0_copy[id].record.fatigue) {
+                            max = D_80193BC0_copy[id].record.fatigue;
                         }
                     } else {
                         if (D_80195560_copy[id].hp != 0 && max < D_80195560_copy[id].fatigue) {
@@ -171,8 +137,8 @@ s32 stage_unit_fatigue_below_90(u8 *u) {
                     if (id != 0) {
                         if (id < 100) {
                             if (unit->squad_index < 30) {
-                                if (D_80193BC0_copy[id].c.hp != 0 && max < D_80193BC0_copy[id].c.fatigue) {
-                                    max = D_80193BC0_copy[id].c.fatigue;
+                                if (D_80193BC0_copy[id].record.hp != 0 && max < D_80193BC0_copy[id].record.fatigue) {
+                                    max = D_80193BC0_copy[id].record.fatigue;
                                 }
                             } else {
                                 if (D_80195560_copy[id].hp != 0 && max < D_80195560_copy[id].fatigue) {
@@ -198,15 +164,15 @@ void stage_update_units_fatigue_and_recovery(void) {
         }
         if (D_801F0C3C[i - 100] == 0) {
             if (i < 100) {
-                if (D_80193BC0_copy[i].c.fatigue >= 4) {
-                    D_80193BC0_copy[i].c.fatigue -= 4;
+                if (D_80193BC0_copy[i].record.fatigue >= 4) {
+                    D_80193BC0_copy[i].record.fatigue -= 4;
                 } else {
-                    D_80193BC0_copy[i].c.fatigue = 0;
+                    D_80193BC0_copy[i].record.fatigue = 0;
                 }
-                if (D_80193BC0_copy[i].c.maxHp >= D_80193BC0_copy[i].c.hp + 4) {
-                    D_80193BC0_copy[i].c.hp += 4;
+                if (D_80193BC0_copy[i].record.max_hp >= D_80193BC0_copy[i].record.hp + 4) {
+                    D_80193BC0_copy[i].record.hp += 4;
                 } else {
-                    D_80193BC0_copy[i].c.hp = D_80193BC0_copy[i].c.maxHp;
+                    D_80193BC0_copy[i].record.hp = D_80193BC0_copy[i].record.max_hp;
                 }
             } else {
                 if (D_80195560_copy[i - 100].fatigue >= 4) {
@@ -214,10 +180,10 @@ void stage_update_units_fatigue_and_recovery(void) {
                 } else {
                     D_80195560_copy[i - 100].fatigue = 0;
                 }
-                if (D_80195560_copy[i - 100].maxHp >= D_80195560_copy[i - 100].hp + 4) {
+                if (D_80195560_copy[i - 100].max_hp >= D_80195560_copy[i - 100].hp + 4) {
                     D_80195560_copy[i - 100].hp += 4;
                 } else {
-                    D_80195560_copy[i - 100].hp = D_80195560_copy[i - 100].maxHp;
+                    D_80195560_copy[i - 100].hp = D_80195560_copy[i - 100].max_hp;
                 }
             }
         }
@@ -252,7 +218,7 @@ static void stage_unit_apply_fatigue_state(u8 *unit, s32 mode)
         return;
     if (mode == 0) {
         flags = *(u32 *)unit;
-        if (flags & 0x20000) {
+        if (flags & MAP_UNIT_FLAG_CLASH_ALT) {
             if ((flags & 8) && unit[4] < 30) {
                 *(u32 *)(unit + 0x78) |= 0x4000;
             } else {
@@ -264,13 +230,13 @@ static void stage_unit_apply_fatigue_state(u8 *unit, s32 mode)
         flags = *(u32 *)unit;
         if (!(flags & 0x21000)) {
             if ((flags & 8) && unit[4] < 30) {
-                if (flags & 0x40) {
+                if (flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
                     members = D_801969BA[func_0012E968(unit)];
                     for (i = 0; i < 5; ++i) {
                         s32 id = members[i];
                         if (id != 255) {
                             MapUnit *member = g_map_unit_ptrs[id];
-                            if (member->flags & 0x20000) {
+                            if (member->flags & MAP_UNIT_FLAG_CLASH_ALT) {
                                 *(u32 *)(unit + 0x78) |= 0x2000;
                                 break;
                             }
@@ -309,42 +275,42 @@ static void stage_unit_apply_fatigue_state(u8 *unit, s32 mode)
 
 static s32 stage_unit_tick_rest_recovery(u8 *u) {
     u8 rest = 0;
-    s32 r = -1;
+    s32 best = -1;
     u8 step;
-    s32 t;
-    u8 *loc;
-    MapUnit *l;
-    s32 m;
-    if (!((*(u32 *)((u8 *)(u) + (0))) & 1)) {
-        goto yes;
+    s32 recovered;
+    MapLocation *location;
+    MapUnit *leader;
+    s32 rest_flags;
+    if (!(((MapUnit *)u)->flags & MAP_UNIT_FLAG_ACTIVE)) {
+        goto recover;
     }
-    if ((*(u32 *)((u8 *)(u) + (0))) & 0x20000) {
-        goto yes;
+    if (((MapUnit *)u)->flags & MAP_UNIT_FLAG_CLASH_ALT) {
+        goto recover;
     }
-    if ((((*(u32 *)((u8 *)(u) + (0))) & 0x40000) || (*(s32 *)((u8 *)(u) + (0x74))) == -1) && u[4] != 30) {
+    if (((((MapUnit *)u)->flags & MAP_UNIT_FLAG_MOVING) || ((MapUnit *)u)->location == -1) && ((MapUnit *)u)->squad_index != 30) {
     } else {
-        loc = D_801951B0[(*(s32 *)((u8 *)(u) + (0x74)))];
-        if (((*(u32 *)((u8 *)(u) + (0))) & 8) && ((*(u16 *)((u8 *)(loc) + (0x1C))) & 2)) {
-            goto yes;
+        location = &D_801951B0[((MapUnit *)u)->location];
+        if ((((MapUnit *)u)->flags & MAP_UNIT_FLAG_PLAYER) && (location->flags & 2)) {
+            goto recover;
         }
-        if ((*(u16 *)((u8 *)(loc) + (0x1C))) & 4) {
-            goto yes;
+        if (location->flags & 4) {
+            goto recover;
         }
         if (func_00131984() != 0) {
-            goto yes;
+            goto recover;
         }
     }
-    if (((*(u32 *)((u8 *)(u) + (0))) & 0x40040) == 0x40) {
-        l = g_map_unit_ptrs[D_801969BA[func_0012E968(u)][0]];
-        if (!(l->flags & MAP_UNIT_FLAG_MOVING) && l->location != -1) {
-            loc = D_801951B0[l->location];
-            if ((*(u32 *)((u8 *)(u) + (0))) & 8) {
-                m = (*(u16 *)((u8 *)(loc) + (0x1C))) & 2;
+    if ((((MapUnit *)u)->flags & (MAP_UNIT_FLAG_MOVING | MAP_UNIT_FLAG_LEGION_FOLLOWER)) == MAP_UNIT_FLAG_LEGION_FOLLOWER) {
+        leader = g_map_unit_ptrs[D_801969BA[func_0012E968(u)][0]];
+        if (!(leader->flags & MAP_UNIT_FLAG_MOVING) && leader->location != -1) {
+            location = &D_801951B0[leader->location];
+            if (((MapUnit *)u)->flags & MAP_UNIT_FLAG_PLAYER) {
+                rest_flags = location->flags & 2;
             } else {
-                m = (*(u16 *)((u8 *)(loc) + (0x1C))) & 4;
+                rest_flags = location->flags & 4;
             }
-            if (m != 0) {
-            yes:
+            if (rest_flags != 0) {
+            recover:
                 rest = 1;
             }
         }
@@ -354,33 +320,33 @@ static s32 stage_unit_tick_rest_recovery(u8 *u) {
         if (map_unit_squad_has_item(u, 0x1B) != 0) {
             step = 6;
         }
-        if ((*(u16 *)((u8 *)(u) + (0xB6))) >= step) {
-            (*(u16 *)((u8 *)(u) + (0xB6))) -= step;
+        if (((MapUnit *)u)->half_b6 >= step) {
+            ((MapUnit *)u)->half_b6 -= step;
         } else {
-            (*(u16 *)((u8 *)(u) + (0xB6))) = 180;
-            t = stage_unit_recover_fatigue_and_hp(u);
-            if (r < t) {
-                r = t;
+            ((MapUnit *)u)->half_b6 = 180;
+            recovered = stage_unit_recover_fatigue_and_hp(u);
+            if (best < recovered) {
+                best = recovered;
             }
         }
         if ((u32)(D_801F0E0A - 6) >= 12) {
-            if ((*(u16 *)((u8 *)(u) + (0xB6))) >= 2) {
-                (*(u16 *)((u8 *)(u) + (0xB6))) -= 2;
+            if (((MapUnit *)u)->half_b6 >= 2) {
+                ((MapUnit *)u)->half_b6 -= 2;
             } else {
-                (*(u16 *)((u8 *)(u) + (0xB6))) = 180;
-                t = stage_unit_recover_fatigue_and_hp(u);
-                if (r < t) {
-                    r = t;
+                ((MapUnit *)u)->half_b6 = 180;
+                recovered = stage_unit_recover_fatigue_and_hp(u);
+                if (best < recovered) {
+                    best = recovered;
                 }
             }
         }
     }
-    return r;
+    return best;
 }
 
 static s32 stage_unit_tick_fatigue(void *unit)
 {
-    MapCounterUnit *record = unit;
+    MapUnit *record = unit;
     u32 flags = record->flags;
 
     u32 step;
@@ -388,29 +354,29 @@ static s32 stage_unit_tick_fatigue(void *unit)
     s32 value;
 
     if (!(flags & 1)) return -1;
-    if (flags & 0x20000) return -1;
+    if (flags & MAP_UNIT_FLAG_CLASH_ALT) return -1;
     if (D_801F0DE0) return -1;
-    if (!(flags & 0x40000) || record->index == 0x1E)
+    if (!(flags & MAP_UNIT_FLAG_MOVING) || record->squad_index == 0x1E)
         return -1;
     step = 2;
-    if (!(flags & 0x40))
-        step = record->kind == 1 ? 3 : 2;
+    if (!(flags & MAP_UNIT_FLAG_LEGION_FOLLOWER))
+        step = record->unit_kind == 1 ? 3 : 2;
     if (map_unit_squad_has_item(record, 0x1A))
         step >>= 1;
     {
-        s32 previous = record->counter;
-        record->counter = step + previous;
+        s32 previous = record->half_b6;
+        record->half_b6 = step + previous;
     }
-    if (record->counter > 180) {
-        record->counter -= 180;
+    if (record->half_b6 > 180) {
+        record->half_b6 -= 180;
         value = stage_unit_increment_fatigue((u8 *)record);
         if (best < value)
             best = value;
     }
     if (D_801F0E0A < 6 || D_801F0E0A >= 18) {
-        ++record->counter;
-        if (record->counter > 180) {
-            record->counter -= 180;
+        ++record->half_b6;
+        if (record->half_b6 > 180) {
+            record->half_b6 -= 180;
             value = stage_unit_increment_fatigue((u8 *)record);
             if (best < value)
                 best = value;
@@ -423,20 +389,20 @@ static u8 stage_unit_increment_fatigue(u8 *u) {
     u8 max = 0;
     s32 i;
     for (i = 0; i < 5; i++) {
-        s32 id = g_squad_records[u[4]].members[i];
+        s32 id = g_squad_records[((MapUnit *)u)->squad_index].members[i];
         if (id != 0) {
             if (id < 100) {
-                u8 *f;
+                u8 *fatigue;
                 u16 *hp;
-                if (u[4] < 30) {
-                    if (D_80193BC0_copy[id].c.hp != 0 && !(D_80193BC0_copy[id].c.status & 4)) {
-                        f = &D_80193BC0_copy[id].c.fatigue;
-                        hp = &D_80193BC0_copy[id].c.hp;
+                if (((MapUnit *)u)->squad_index < 30) {
+                    if (D_80193BC0_copy[id].record.hp != 0 && !(D_80193BC0_copy[id].record.status_flags & CHARACTER_STATUS_PETRIFIED)) {
+                        fatigue = &D_80193BC0_copy[id].record.fatigue;
+                        hp = &D_80193BC0_copy[id].record.hp;
                         goto tire;
                     }
                 } else {
-                    if (D_80195560_copy[id].hp != 0 && !(D_80195560_copy[id].status & 4)) {
-                        f = &D_80195560_copy[id].fatigue;
+                    if (D_80195560_copy[id].hp != 0 && !(D_80195560_copy[id].status_flags & CHARACTER_STATUS_PETRIFIED)) {
+                        fatigue = &D_80195560_copy[id].fatigue;
                         hp = &D_80195560_copy[id].hp;
                     tire:
                         if (*hp != 0) {
@@ -444,11 +410,11 @@ static u8 stage_unit_increment_fatigue(u8 *u) {
                             if ((u32)(D_8018F481_check1 - 0x3F) < 2) {
                                 cap = 50;
                             }
-                            if (*f < cap) {
-                                (*f)++;
+                            if (*fatigue < cap) {
+                                (*fatigue)++;
                             }
-                            if (max < *f) {
-                                max = *f;
+                            if (max < *fatigue) {
+                                max = *fatigue;
                             }
                         }
                     }
@@ -467,7 +433,7 @@ static u8 stage_unit_recover_fatigue_and_hp(u8 *u) {
     u16 *cap;
     u8 *f;
     for (k = 0; k < 5; k++) {
-        c = g_squad_records[u[4]].members[k];
+        c = g_squad_records[((MapUnit *)u)->squad_index].members[k];
         if (c == 0) {
             continue;
         }
@@ -475,7 +441,7 @@ static u8 stage_unit_recover_fatigue_and_hp(u8 *u) {
             u16 m;
             u16 t;
             u16 v;
-            if ((*(u32 *)((u8 *)(u) + (0))) & 8) {
+            if (((MapUnit *)u)->flags & MAP_UNIT_FLAG_PLAYER) {
                 if (D_80191010[c] & 4) {
                     continue;
                 }
@@ -514,20 +480,20 @@ static u8 stage_unit_recover_fatigue_and_hp(u8 *u) {
             }
             continue;
         }
-        if (u[4] < 30) {
-            if (D_80193BC0_copy[c].c.baseCls == 0 || D_80193BC0_copy[c].c.hp == 0 || (D_80193BC0_copy[c].c.status & 4)) {
+        if (((MapUnit *)u)->squad_index < 30) {
+            if (D_80193BC0_copy[c].record.secondary_class_id == 0 || D_80193BC0_copy[c].record.hp == 0 || (D_80193BC0_copy[c].record.status_flags & CHARACTER_STATUS_PETRIFIED)) {
                 continue;
             }
-            f = &D_80193BC0_copy[c].c.fatigue;
-            p = &D_80193BC0_copy[c].c.hp;
-            cap = &D_80193BC0_copy[c].c.maxHp;
+            f = &D_80193BC0_copy[c].record.fatigue;
+            p = &D_80193BC0_copy[c].record.hp;
+            cap = &D_80193BC0_copy[c].record.max_hp;
         } else {
-            if (D_80195560_copy[c].baseCls == 0 || D_80195560_copy[c].hp == 0 || (D_80195560_copy[c].status & 4)) {
+            if (D_80195560_copy[c].secondary_class_id == 0 || D_80195560_copy[c].hp == 0 || (D_80195560_copy[c].status_flags & CHARACTER_STATUS_PETRIFIED)) {
                 continue;
             }
             f = &D_80195560_copy[c].fatigue;
             p = &D_80195560_copy[c].hp;
-            cap = &D_80195560_copy[c].maxHp;
+            cap = &D_80195560_copy[c].max_hp;
         }
         if (*p == 0) {
             continue;

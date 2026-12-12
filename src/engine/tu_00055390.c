@@ -1,6 +1,8 @@
 #include "common/bcopy.h"
 #include "common/types.h"
 #include "game/army_org.h"
+#include "game/army_org_list_cursor.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/character_record.h"
 #include "game/class_field_lookups.h"
 #include "game/combat_draw_commands.h"
@@ -17,23 +19,26 @@ typedef struct TextBanks { s32 key[21]; } TextBanks;
 
 typedef struct { u8 pad[0xC8]; u8 *image, *palette; } PanelSheet;
 
-typedef struct { u8 pad[0x10]; CombatDrawVertex *vertices; } FrameBuffers;
-
-typedef struct { u8 pad[0x7C]; s32 left, top, right, bottom; } ClipRect;
+typedef struct {
+    s32 left, top, right, bottom;
+} ClipRect;
 
 typedef struct {
-    u8 prefix[0x5C];
+    u8 pad00[8];
+    PanelCallback draw, pending, alternate;
+    u8 pad14[6];
+    s16 second_alpha, alpha_step;
+    u16 move_time, fade_time;
+    u8 pad22[0x5C - 0x22];
     float left, top, right, bottom;
     float dx0, dy0, dx1, dy1;
+    ClipRect clip;
 } PanelMotion;
 
 extern u8 D_801936E0;
 extern u8 D_80196AEC;
 extern SoundChannel D_800EB1F0;
 extern u16 D_800C4B28;
-extern u16 D_800E8100;
-extern u16 D_800E79B0;
-extern u16 D_800E8700;
 extern TextRecordSelection D_801939D3;
 extern u8 D_801939D4;
 extern u8 D_801939D5;
@@ -62,7 +67,6 @@ extern const char D_80193A78[];
 extern s32 D_801939DC[];
 extern u8 g_high_res_mode;
 extern u8 D_8018FE20[];
-extern FrameBuffers *g_active_frame_buffers;
 extern u16 D_800E79E0;
 
 void D_80221354(void);
@@ -96,34 +100,34 @@ static void func_00058478(u16 selector, s32 left, s32 top, s32 right, s32 bottom
 
 static inline Panel *panel_list_tail(void) {
     Panel *n;
-    if (g_panel_list == ((void *)0)) {
-        return ((void *)0);
+    if (g_panel_list == 0) {
+        return 0;
     }
     n = g_panel_list->link04;
-    if (n != ((void *)0) && n->link04 != ((void *)0)) {
+    if (n != 0 && n->link04 != 0) {
         do {
             n = n->link04;
-        } while (n->link04 != ((void *)0));
+        } while (n->link04 != 0);
     }
     return n;
 }
 
 static inline Panel *func_00055308(void) {
     Panel *n;
-    if (g_panel_list == ((void *)0)) {
-        return ((void *)0);
+    if (g_panel_list == 0) {
+        return 0;
     }
-    if (g_panel_list->link04 == ((void *)0)) {
-        return ((void *)0);
+    if (g_panel_list->link04 == 0) {
+        return 0;
     }
     n = panel_list_tail();
-    while (n != ((void *)0)) {
-        if (!((*(u8 *)((u8 *)(n) + (0x14))) & 0x10)) {
+    while (n != 0) {
+        if (!(n->flags & 0x10)) {
             return n;
         }
         n = n->link00;
         if (n == g_panel_list->link04) {
-            n = ((void *)0);
+            n = 0;
         }
     }
     return n;
@@ -167,7 +171,7 @@ static s32 func_00055454(Panel *panel)
     u32 frame_slots[4];
 
     if (!panel || !g_panel_list || !g_panel_list->link04) {
-        goto missing;
+        return result;
     }
     if (g_panel_list->fieldD2) {
         return -1;
@@ -181,16 +185,13 @@ static s32 func_00055454(Panel *panel)
         linked = 0;
     }
     if (!panel) {
-        goto missing;
+        return result;
     }
     content = panel->content;
-    if (content) {
-        goto dispatch;
+    if (!content) {
+        return result;
     }
-missing:
-    return result;
 
-dispatch:
     switch (content->field5F0) {
     case 0:
         if ((panel->flags & 4) && content->field5FC < content->field5F4) {
@@ -561,7 +562,7 @@ next_equipment_slot:
                 break;
             case 0x3139: {
                 u16 class_id = *(u16 *)(g_army_org_workspace + 0x5E8);
-                text = *(const u8 *const *)&g_class_records[class_id];
+                text = g_class_records[class_id].name_ptr;
                 goto append_text;
             }
             case 0x3230:
@@ -836,8 +837,8 @@ void func_00056a1c(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1) {
 }
 
 #define SCISSOR(bounds) { SYNC(); COMBAT_DRAW_PAIR(0xED000000, bounds); SYNC(); }
-#define PANEL_CALLBACK(p, off) (*(PanelCallback *)((u8 *)(p)+(off)))
-#define PANEL_CLIP(p) ((ClipRect *)(p))
+#define PANEL_MOTION(p) ((PanelMotion *)(p))
+#define PANEL_CLIP(p) (&PANEL_MOTION(p)->clip)
 #define SET_EDGE(field, value, limit, bias) { \
     if ((value) < 0) PANEL_CLIP(panel)->field = 0; \
     else if ((value) >= (limit)) PANEL_CLIP(panel)->field = (limit); \
@@ -907,8 +908,8 @@ void panel_list_draw(void)
             load_panel_palette(SHEET->palette);
             COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
             func_00051a50(SHEET->image, 64, 64, 0, 0, 6, 6);
-            bcopy(panel->vertices, g_active_frame_buffers->vertices + D_800E79E0, 64);
-            COMBAT_DRAW_PAIR(0x01004008, (u32)(g_active_frame_buffers->vertices + D_800E79E0));
+            bcopy(panel->vertices, (CombatDrawVertex *)g_active_frame_buffers->slot4 + D_800E79E0, 64);
+            COMBAT_DRAW_PAIR(0x01004008, (u32)((CombatDrawVertex *)g_active_frame_buffers->slot4 + D_800E79E0));
             COMBAT_DRAW_PAIR(0x06000204, 0x406);
             SYNC();
             D_800E79E0 += 4;
@@ -916,16 +917,16 @@ void panel_list_draw(void)
         if (!(panel->flags & 1)) {
             func_00058478(panel->field16, panel->field2C, panel->field30, panel->field34, panel->field38);
         }
-        if (PANEL_CALLBACK(panel, 8)) {
+        if (PANEL_MOTION(panel)->draw) {
             SET_EDGE(left, panel->field2C, 320, 1);
             SET_EDGE(right, panel->field34, 320, -2);
             SET_EDGE(top, panel->field30, 240, 1);
             SET_EDGE(bottom, panel->field38, 240, -2);
             if (g_high_res_mode) { PANEL_SCISSOR(2); }
             else { PANEL_SCISSOR(1); }
-            PANEL_CALLBACK(panel, 8)(panel, 0);
-            if (PANEL_CALLBACK(panel, 0x10)) {
-                PANEL_CALLBACK(panel, 0x10)(panel, 1);
+            PANEL_MOTION(panel)->draw(panel, 0);
+            if (PANEL_MOTION(panel)->alternate) {
+                PANEL_MOTION(panel)->alternate(panel, 1);
             }
             if (g_high_res_mode) { SCISSOR(0xA00780); }
             else { SCISSOR(0x4FC3BC); }
@@ -933,15 +934,18 @@ void panel_list_draw(void)
     }
 }
 
-s32 func_00057398(u8 *p, s32 i) {
-    return (*(s32 *)((u8 *)((*(u8 * *)((u8 *)(p) + (0xD0))) + i * 4) + (0x530)));
+s32 func_00057398(u8 *record, s32 row) {
+    Panel *panel = (Panel *)record;
+
+    return (s32)panel->content->rows[row];
 }
 
-void func_000573ac(u8 *obj, s32 i, u8 *dst, u8 n) {
-    s32 pad;
-    u8 *src = (*(u8 * *)((u8 *)((*(u8 * *)((u8 *)(obj) + (0xD0))) + i * 4) + (0x530)));
-    s32 k;
-    for (k = 0; k < n; k++) {
+void func_000573ac(u8 *record, s32 row, u8 *dst, u8 count) {
+    Panel *panel = (Panel *)record;
+    u8 *src = panel->content->rows[row];
+    s32 i;
+
+    for (i = 0; i < count; i++) {
         *dst++ = *src++;
         *dst++ = *src++;
     }
@@ -1176,12 +1180,7 @@ void func_0005a030(void *state) {
     *(float *)(base + 0x78) = (float)(*(int *)(base + 0x48) - *(int *)(base + 0x38)) / duration;
 }
 
-#define MOTION ((PanelMotion *)panel)
-#define CALLBACK(off) (*(PanelCallback *)((u8 *)panel + (off)))
-#define SECOND_ALPHA (*(s16 *)((u8 *)panel + 0x1A))
-#define ALPHA_STEP (*(s16 *)((u8 *)panel + 0x1C))
-#define MOVE_TIME (*(u16 *)((u8 *)panel + 0x1E))
-#define FADE_TIME (*(u16 *)((u8 *)panel + 0x20))
+#define MOTION PANEL_MOTION(panel)
 
 static __inline__ s16 increaseAlpha(s16 level, s16 step)
 {
@@ -1201,7 +1200,7 @@ static __inline__ s16 decreaseAlpha(s16 level, s16 step)
 
 static __inline__ void beginMotion(Panel *panel)
 {
-    float frames = MOVE_TIME;
+    float frames = MOTION->move_time;
     MOTION->left = panel->field2C;
     MOTION->top = panel->field30;
     MOTION->right = panel->field34;
@@ -1271,145 +1270,145 @@ void func_0005a0f4(void)
         switch ((u16)panel->field28) {
         case 1:
             if (panel->field26 & 0x8000) {
-                MOVE_TIME = 8;
+                MOTION->move_time = 8;
                 beginMotion(panel);
                 panel->field18 = 0;
-                ALPHA_STEP = 32;
-                FADE_TIME = 8;
+                MOTION->alpha_step = 32;
+                MOTION->fade_time = 8;
                 panel->field26 |= 1;
             }
-            if (MOVE_TIME < 4) {
-                if (FADE_TIME) {
-                    panel->field18 = increaseAlpha(panel->field18, ALPHA_STEP);
+            if (MOTION->move_time < 4) {
+                if (MOTION->fade_time) {
+                    panel->field18 = increaseAlpha(panel->field18, MOTION->alpha_step);
                 } else {
                     panel->field18 = 255;
                     panel->field28 = 0;
                 }
-                FADE_TIME--;
+                MOTION->fade_time--;
             }
             break;
 
         case 2:
             if (panel->field26 & 0x8000) {
-                MOVE_TIME = 8;
+                MOTION->move_time = 8;
                 beginMotion(panel);
                 panel->field18 = 255;
-                ALPHA_STEP = 32;
-                FADE_TIME = 8;
+                MOTION->alpha_step = 32;
+                MOTION->fade_time = 8;
             }
-            if (FADE_TIME) {
-                if (FADE_TIME == 4) {
+            if (MOTION->fade_time) {
+                if (MOTION->fade_time == 4) {
                     panel->field26 |= 0x4001;
                 }
-                panel->field18 = decreaseAlpha(panel->field18, ALPHA_STEP);
+                panel->field18 = decreaseAlpha(panel->field18, MOTION->alpha_step);
             } else {
                 panel->field18 = 0;
             }
-            FADE_TIME--;
+            MOTION->fade_time--;
             break;
 
         case 3:
             if (panel->field26 & 0x8000) {
-                MOVE_TIME = 8;
+                MOTION->move_time = 8;
                 beginMotion(panel);
                 panel->field18 = 255;
-                SECOND_ALPHA = 0;
-                ALPHA_STEP = 32;
-                FADE_TIME = 14;
+                MOTION->second_alpha = 0;
+                MOTION->alpha_step = 32;
+                MOTION->fade_time = 14;
             }
-            if (FADE_TIME) {
-                if (FADE_TIME == 10) {
-                    MOVE_TIME = 8;
+            if (MOTION->fade_time) {
+                if (MOTION->fade_time == 10) {
+                    MOTION->move_time = 8;
                     panel->field26 |= 1;
                 }
-                panel->field18 = decreaseAlpha(panel->field18, ALPHA_STEP);
-                if (FADE_TIME <= 10) {
-                    SECOND_ALPHA = increaseAlpha(SECOND_ALPHA, ALPHA_STEP);
+                panel->field18 = decreaseAlpha(panel->field18, MOTION->alpha_step);
+                if (MOTION->fade_time <= 10) {
+                    MOTION->second_alpha = increaseAlpha(MOTION->second_alpha, MOTION->alpha_step);
                 }
             } else {
-                CALLBACK(8) = CALLBACK(0x10);
-                CALLBACK(0x10) = 0;
+                MOTION->draw = MOTION->alternate;
+                MOTION->alternate = 0;
                 panel->field18 = 255;
                 panel->field28 = 0;
             }
-            FADE_TIME--;
+            MOTION->fade_time--;
             break;
 
         case 4:
             if (panel->field26 & 0x8000) {
-                MOVE_TIME = 8;
+                MOTION->move_time = 8;
                 beginMotion(panel);
                 panel->field18 = 255;
-                SECOND_ALPHA = 0;
-                ALPHA_STEP = 32;
-                FADE_TIME = 8;
+                MOTION->second_alpha = 0;
+                MOTION->alpha_step = 32;
+                MOTION->fade_time = 8;
                 panel->field26 |= 1;
             }
-            if (MOVE_TIME < 4) {
-                if (FADE_TIME) {
-                    SECOND_ALPHA = increaseAlpha(SECOND_ALPHA, ALPHA_STEP);
+            if (MOTION->move_time < 4) {
+                if (MOTION->fade_time) {
+                    MOTION->second_alpha = increaseAlpha(MOTION->second_alpha, MOTION->alpha_step);
                 } else {
-                    CALLBACK(8) = CALLBACK(0xC);
-                    CALLBACK(0x10) = 0;
-                    CALLBACK(0xC) = 0;
+                    MOTION->draw = MOTION->pending;
+                    MOTION->alternate = 0;
+                    MOTION->pending = 0;
                     panel->field28 = 0;
                 }
-                FADE_TIME--;
+                MOTION->fade_time--;
             }
             break;
 
         case 5:
             if (panel->field26 & 0x8000) {
-                MOVE_TIME = 8;
+                MOTION->move_time = 8;
                 beginMotion(panel);
                 panel->field18 = 255;
-                SECOND_ALPHA = 255;
-                ALPHA_STEP = 32;
-                FADE_TIME = 14;
+                MOTION->second_alpha = 255;
+                MOTION->alpha_step = 32;
+                MOTION->fade_time = 14;
             }
-            if (FADE_TIME) {
-                if (FADE_TIME == 10) {
-                    MOVE_TIME = 8;
+            if (MOTION->fade_time) {
+                if (MOTION->fade_time == 10) {
+                    MOTION->move_time = 8;
                     panel->field26 |= 1;
                 }
-                SECOND_ALPHA = decreaseAlpha(SECOND_ALPHA, ALPHA_STEP);
+                MOTION->second_alpha = decreaseAlpha(MOTION->second_alpha, MOTION->alpha_step);
             } else {
-                CALLBACK(0x10) = 0;
+                MOTION->alternate = 0;
                 panel->field28 = 0;
             }
-            FADE_TIME--;
+            MOTION->fade_time--;
             break;
 
         case 6:
             if (panel->field26 & 0x8000) {
-                MOVE_TIME = 8;
+                MOTION->move_time = 8;
                 beginMotion(panel);
                 panel->field18 = 0;
-                SECOND_ALPHA = 255;
-                ALPHA_STEP = 32;
-                FADE_TIME = 14;
+                MOTION->second_alpha = 255;
+                MOTION->alpha_step = 32;
+                MOTION->fade_time = 14;
             }
-            if (FADE_TIME) {
-                if (FADE_TIME == 10) {
-                    MOVE_TIME = 8;
+            if (MOTION->fade_time) {
+                if (MOTION->fade_time == 10) {
+                    MOTION->move_time = 8;
                     panel->field26 |= 1;
                 }
-                SECOND_ALPHA = decreaseAlpha(SECOND_ALPHA, ALPHA_STEP);
-                if (FADE_TIME < 8) {
-                    panel->field18 = increaseAlpha(panel->field18, ALPHA_STEP);
+                MOTION->second_alpha = decreaseAlpha(MOTION->second_alpha, MOTION->alpha_step);
+                if (MOTION->fade_time < 8) {
+                    panel->field18 = increaseAlpha(panel->field18, MOTION->alpha_step);
                 }
             } else {
-                CALLBACK(0x10) = 0;
+                MOTION->alternate = 0;
                 panel->field28 = 0;
                 panel->field26 &= ~2;
             }
-            FADE_TIME--;
+            MOTION->fade_time--;
             break;
         }
 
         if (panel->field26) {
             if (panel->field26 & 1) {
-                if (MOVE_TIME) {
+                if (MOTION->move_time) {
                     MOTION->left += MOTION->dx0;
                     MOTION->top += MOTION->dy0;
                     MOTION->right += MOTION->dx1;
@@ -1433,8 +1432,8 @@ void func_0005a0f4(void)
             if (panel->field26 & 0x8000) {
                 panel->field26 &= ~0x8000;
             }
-            if (MOVE_TIME) {
-                MOVE_TIME--;
+            if (MOTION->move_time) {
+                MOTION->move_time--;
             }
             if (panel->field26 == 0x4000) {
                 removePanel(panel);

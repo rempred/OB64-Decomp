@@ -36,123 +36,141 @@ s32 event_flag_test(s16 flag);
 
 u8 army_org_validate_member_move(void);
 
+typedef struct {
+    u8 reserved_00[0x182];
+    u16 list_mode;
+    u8 reserved_184[0xC];
+    u16 source_squad;
+    u8 reserved_192;
+    u8 field_193;
+    u8 reserved_194;
+    u8 field_195;
+    u8 reserved_196;
+    u8 moving_member;
+    u8 reserved_198[4];
+    u16 second_slot;
+} MemberMoveMenu;
+
 #define SELECTION ((ArmyOrgSelection *)g_army_org_workspace)
-#define LIST_MODE (*(u16 *)(g_army_org_workspace + 0x182))
-#define SECOND_SLOT (*(u16 *)(g_army_org_workspace + 0x19C))
+#define MOVE_MENU ((MemberMoveMenu *)g_army_org_workspace)
 #define SELECTED_SQUAD (ARMY_ORG_WORKSPACE->squads[SELECTION->squad])
-#define MENU_BYTE(offset) g_army_org_workspace[offset]
-#define MENU_HALF(offset) (*(u16 *)(g_army_org_workspace + (offset)))
 
-u8 func_000c2330(u16 sq, u8 m, u8 pos) {
-    s32 n = 0;
-    if (pos < 9) {
-        s32 k;
-        u8 mask = D_801EF474[pos];
-        ArmyOrgSquad *q = &ARMY_ORG_WORKSPACE->squads[sq];
-        for (k = 0; k < 8; k++) {
-            if ((mask >> k) & 1) {
-                u8 c = q->members[pos + D_801EF480[k]];
-                if ((c != 0xFF) & (c != m)) {
-                    n++;
+u8 func_000c2330(u16 squad_index, u8 member, u8 slot)
+{
+    s32 found = 0;
+    if (slot < ARMY_ORG_SQUAD_FORMATION_SLOTS) {
+        s32 direction;
+        u8 mask = D_801EF474[slot];
+        ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[squad_index];
+        for (direction = 0; direction < 8; direction++) {
+            if ((mask >> direction) & 1) {
+                u8 neighbor = squad->members[slot + D_801EF480[direction]];
+                if ((neighbor != ARMY_ORG_EMPTY_SLOT) & (neighbor != member)) {
+                    found++;
                     break;
                 }
             }
         }
     }
-    return n;
+    return found;
 }
 
-u8 func_000c23dc(u8 m) {
-    u8 *st = g_army_org_workspace;
-    s32 n = 0;
-    u8 pos = st[0x19B];
-    u16 sq = (*(u16 *)((u8 *)(st) + (0x18C)));
-    if (pos < 9) {
-        s32 k;
-        ArmyOrgSquad *q = &((ArmyOrgWorkspace *)st)->squads[sq];
-        u8 mask = D_801EF474[pos];
-        for (k = 0; k < 8; k++) {
-            if ((mask >> k) & 1) {
-                u8 c = q->members[pos + D_801EF480[k]];
-                if ((c != 0xFF) & (c != m)) {
-                    n++;
+u8 func_000c23dc(u8 member)
+{
+    u8 *workspace = g_army_org_workspace;
+    s32 found = 0;
+    u8 slot = (u8)((ArmyOrgSelection *)workspace)->formation_slot;
+    u16 squad_index = ((ArmyOrgSelection *)workspace)->squad;
+    if (slot < ARMY_ORG_SQUAD_FORMATION_SLOTS) {
+        s32 direction;
+        ArmyOrgSquad *squad = &((ArmyOrgWorkspace *)workspace)->squads[squad_index];
+        u8 mask = D_801EF474[slot];
+        for (direction = 0; direction < 8; direction++) {
+            if ((mask >> direction) & 1) {
+                u8 neighbor = squad->members[slot + D_801EF480[direction]];
+                if ((neighbor != ARMY_ORG_EMPTY_SLOT) & (neighbor != member)) {
+                    found++;
                     break;
                 }
             }
         }
     }
-    return n;
+    return found;
 }
 
-u8 func_000c248c(u8 m) {
-    u8 *st = g_army_org_workspace;
-    s32 n = 0;
-    s32 k;
-    ArmyOrgSquad *q;
-    s32 pos;
+u8 func_000c248c(u8 member)
+{
+    u8 *workspace = g_army_org_workspace;
+    s32 found = 0;
+    s32 direction;
+    ArmyOrgSquad *squad;
+    s32 slot;
     u8 mask;
-    u8 c;
-    q = &((ArmyOrgWorkspace *)st)->squads[*(u16 *)((u8 *)(st) + (0x18C))];
-    pos = (*(u16 *)((u8 *)(st) + (0x19C)));
-    mask = D_801EF474[pos];
-    for (k = 0; k < 8; k++) {
-        if ((mask >> k) & 1) {
-            c = q->members[pos + D_801EF480[k]];
-            if (c != 0xFF && c != m) {
-                n++;
+    u8 neighbor;
+    squad = &((ArmyOrgWorkspace *)workspace)->squads[((ArmyOrgSelection *)workspace)->squad];
+    slot = ((MemberMoveMenu *)workspace)->second_slot;
+    mask = D_801EF474[slot];
+    for (direction = 0; direction < 8; direction++) {
+        if ((mask >> direction) & 1) {
+            neighbor = squad->members[slot + D_801EF480[direction]];
+            if (neighbor != ARMY_ORG_EMPTY_SLOT && neighbor != member) {
+                found++;
                 break;
             }
         }
     }
-    return n;
+    return found;
 }
 
-u8 func_000c2530(u16 sq, u8 m, u8 pos) {
-    s32 n = 0;
-    s32 k;
-    ArmyOrgSquad *q = &ARMY_ORG_WORKSPACE->squads[sq];
-    for (k = 0; k < 8; k++) {
-        if ((D_801EF474[pos] >> k) & 1) {
-            u8 c = q->members[pos + D_801EF480[k]];
-            if ((c != 0xFF) & (c != m)) {
-                CharacterRecord *u = &D_80193BC0_copy[0].record;
-                if (c < 100) {
-                    u = &D_80193BC0_copy[c].record;
+u8 func_000c2530(u16 squad_index, u8 member, u8 slot)
+{
+    s32 found = 0;
+    s32 direction;
+    ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[squad_index];
+    for (direction = 0; direction < 8; direction++) {
+        if ((D_801EF474[slot] >> direction) & 1) {
+            u8 neighbor = squad->members[slot + D_801EF480[direction]];
+            if ((neighbor != ARMY_ORG_EMPTY_SLOT) & (neighbor != member)) {
+                CharacterRecord *character = &D_80193BC0_copy[0].record;
+                if (neighbor < 100) {
+                    character = &D_80193BC0_copy[neighbor].record;
                 }
-                if ((unsigned char)D_8016DE1C(u->primary_class_id, u->secondary_class_id) == 2) {
-                    n++;
+                if ((unsigned char)D_8016DE1C(character->primary_class_id, character->secondary_class_id) == 2) {
+                    found++;
                     break;
                 }
             }
         }
     }
-    return n;
+    return found;
 }
 
-u8 func_000c2650(u8 m) {
-    s32 n = 0;
-    s32 k;
-    u8 pos = g_army_org_workspace[0x19B];
-    ArmyOrgSquad *q = &ARMY_ORG_WORKSPACE->squads[*(u16 *)((u8 *)(g_army_org_workspace) + (0x18C))];
-    for (k = 0; k < 8; k++) {
-        if ((D_801EF474[pos] >> k) & 1) {
-            u8 c = q->members[pos + D_801EF480[k]];
-            if ((c != 0xFF) & (c != m)) {
-                CharacterRecord *u = &D_80193BC0_copy[0].record;
-                if (c < 100) {
-                    u = &D_80193BC0_copy[c].record;
+u8 func_000c2650(u8 member)
+{
+    s32 found = 0;
+    s32 direction;
+    u8 slot = (u8)SELECTION->formation_slot;
+    ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[SELECTION->squad];
+    for (direction = 0; direction < 8; direction++) {
+        if ((D_801EF474[slot] >> direction) & 1) {
+            u8 neighbor = squad->members[slot + D_801EF480[direction]];
+            if ((neighbor != ARMY_ORG_EMPTY_SLOT) & (neighbor != member)) {
+                CharacterRecord *character = &D_80193BC0_copy[0].record;
+                if (neighbor < 100) {
+                    character = &D_80193BC0_copy[neighbor].record;
                 }
-                if ((unsigned char)D_8016DE1C(u->primary_class_id, u->secondary_class_id) == 2) {
-                    n++;
+                if ((unsigned char)D_8016DE1C(character->primary_class_id, character->secondary_class_id) == 2) {
+                    found++;
                     break;
                 }
             }
         }
     }
-    return n;
+    return found;
 }
 
-s32 func_000c2770(u8 *out) {
+s32 func_000c2770(u8 *out)
+{
     u8 r;
     u8 none;
     *out = 0;
@@ -201,7 +219,7 @@ static inline s32 has_second_slot_neighbor(s32 member)
     u8 neighbor;
 
     squad = &((ArmyOrgWorkspace *)menu)->squads[((ArmyOrgSelection *)menu)->squad];
-    slot = *(u16 *)(menu + 0x19C);
+    slot = ((MemberMoveMenu *)menu)->second_slot;
     mask = D_801EF474[slot];
     for (direction = 0; direction < 8; direction++) {
         if ((mask >> direction) & 1) {
@@ -227,8 +245,8 @@ u8 func_000c27bc(u8 *message)
     *message = 0;
     g_army_org_workspace[0xA2] = 0;
     member = SELECTED_SQUAD.members[SELECTION->formation_slot];
-    mode = LIST_MODE;
-    other_member = SELECTED_SQUAD.members[SECOND_SLOT];
+    mode = MOVE_MENU->list_mode;
+    other_member = SELECTED_SQUAD.members[MOVE_MENU->second_slot];
 
     if ((u32)(mode - 1) < 2) {
         s16 selected = (s16)SELECTION->member;
@@ -241,12 +259,12 @@ u8 func_000c27bc(u8 *message)
         size = class_get_unit_size(primary, secondary);
         result = 1;
         if (func_000bf728((u8)SELECTION->squad, (u8)SELECTION->member, (u8)SELECTION->formation_slot)
-            && LIST_MODE == 2) {
+            && MOVE_MENU->list_mode == 2) {
             *message = 0x52;
             result = 0;
             goto done;
         }
-        if ((s16)SELECTION->member == 0 && !g_player_soldier_pool.reserve_count && LIST_MODE == 2) {
+        if ((s16)SELECTION->member == 0 && !g_player_soldier_pool.reserve_count && MOVE_MENU->list_mode == 2) {
             *message = 0x73;
             result = 0;
             goto done;
@@ -262,7 +280,7 @@ u8 func_000c27bc(u8 *message)
             goto done;
         }
         if (member != ARMY_ORG_EMPTY_SLOT) {
-            if (LIST_MODE == 1 && ((g_army_org_workspace[0x9A] == 1) & (member < PLAYER_CHARACTER_TABLE_COUNT))) {
+            if (MOVE_MENU->list_mode == 1 && ((g_army_org_workspace[0x9A] == 1) & (member < PLAYER_CHARACTER_TABLE_COUNT))) {
                 if (class_get_unit_size(g_player_character_records[(u8)member].record.primary_class_id,
                                         g_player_character_records[(u8)member].record.secondary_class_id) == 2
                     && (u8)has_second_slot_neighbor(other_member)) {
@@ -273,27 +291,27 @@ u8 func_000c27bc(u8 *message)
             }
         }
         if (member != ARMY_ORG_EMPTY_SLOT) {
-            if (LIST_MODE == 2 && (u8)func_000bea34(member)) {
+            if (MOVE_MENU->list_mode == 2 && (u8)func_000bea34(member)) {
                 *message = 0x25;
                 result = 0;
                 goto done;
             }
         }
         if (member != ARMY_ORG_EMPTY_SLOT) {
-            if (LIST_MODE == 2 && SELECTED_SQUAD.leader == SELECTION->formation_slot
+            if (MOVE_MENU->list_mode == 2 && SELECTED_SQUAD.leader == SELECTION->formation_slot
                 && !class_get_leadership(primary, secondary)) {
                 *message = 0x24;
                 result = 0;
                 goto done;
             }
         }
-        if (member < PLAYER_CHARACTER_TABLE_COUNT && LIST_MODE == 2
+        if (member < PLAYER_CHARACTER_TABLE_COUNT && MOVE_MENU->list_mode == 2
             && SELECTED_SQUAD.leader == SELECTION->formation_slot && !(u8)func_000bba9c(record)) {
             *message = 0x78;
             result = 0;
             goto done;
         }
-        if (member != ARMY_ORG_EMPTY_SLOT && LIST_MODE == 2) {
+        if (member != ARMY_ORG_EMPTY_SLOT && MOVE_MENU->list_mode == 2) {
             u8 leads_legion = 0;
             u8 old_squad = func_000ba8a8(member);
             if (old_squad != ARMY_ORG_EMPTY_SLOT && (u8)army_org_find_squad_legion(old_squad) != ARMY_ORG_EMPTY_SLOT) {
@@ -311,7 +329,7 @@ u8 func_000c27bc(u8 *message)
                 goto done;
             }
         }
-        if (LIST_MODE != 1) {
+        if (MOVE_MENU->list_mode != 1) {
             u8 cost = army_org_get_squad_slot_cost(SELECTION->squad) + (size == 2 ? 2 : 1);
             if (member != ARMY_ORG_EMPTY_SLOT) {
                 cost -= class_get_unit_size(g_player_character_records[(u8)member].record.primary_class_id,
@@ -412,8 +430,8 @@ static inline u8 has_large_neighbor(u8 moving_id)
     u32 slot, moving;
     u32 squad;
     /* KMC barrier: preserves register allocation for slot in the neighbor scan. */
-    do { slot = (u8)MENU_HALF(0x19A); } while (0);
-    squad = MENU_HALF(0x18C);
+    do { slot = (u8)SELECTION->formation_slot; } while (0);
+    squad = SELECTION->squad;
     direction = 0;
     moving = moving_id;
     /* KMC barrier: preserves register allocation for row in the neighbor scan. */
@@ -440,58 +458,58 @@ u8 army_org_validate_member_move(void)
     u8 source_squad, destination_squad, moving, displaced, moving_size, displaced_size;
     ArmyOrgLegion *legion_row;
     u32 first_count, second_count;
-    if ((u32)(MENU_HALF(0x19A) - 9) < 4 && (u32)(MENU_HALF(0x19C) - 9) < 4) return 0;
+    if ((u32)(SELECTION->formation_slot - 9) < 4 && (u32)(MOVE_MENU->second_slot - 9) < 4) return 0;
     {
         u8 *menu = g_army_org_workspace;
         menu[0xA2] = 0;
-        moving = MENU_BYTE(0x197);
-        displaced = func_000c1578(MENU_HALF(0x18C), *(u16 *)(menu + 0x19A));
+        moving = MOVE_MENU->moving_member;
+        displaced = func_000c1578(SELECTION->squad, ((ArmyOrgSelection *)menu)->formation_slot);
     }
     moving_size = member_size(moving);
     moving_size = nonzero_size(moving_size);
-    source_squad = MENU_HALF(0x190) == 30 ? MENU_BYTE(0x193) : MENU_BYTE(0x195);
+    source_squad = MOVE_MENU->source_squad == 30 ? MOVE_MENU->field_193 : MOVE_MENU->field_195;
     displaced_size = member_size(displaced);
     displaced_size = nonzero_size(displaced_size);
-    destination_squad = MENU_HALF(0x18C) == 30 ? MENU_BYTE(0x193) : MENU_BYTE(0x195);
-    if (moving_size == 2 && neighbor_occupied(MENU_BYTE(0x18B), MENU_HALF(0x18C), MENU_BYTE(0x19B))) result = 1;
-    else if (displaced_size == 2 && neighbor_occupied(moving, MENU_HALF(0x190), MENU_BYTE(0x19D))) result = 2;
-    else if (MENU_HALF(0x19A) < 9 && has_large_neighbor(moving)) result = 3;
-    else if (MENU_HALF(0x19C) < 9 && (u8)func_000bea34(moving) &&
-             (MENU_HALF(0x19A) >= 9 || MENU_HALF(0x18C) != MENU_HALF(0x190))) result = 4;
-    else if (MENU_HALF(0x19C) < 9 && (u8)army_org_is_squad_leader(MENU_BYTE(0x18B)) &&
-             (MENU_HALF(0x19A) >= 9 || MENU_HALF(0x18C) != MENU_HALF(0x190))) result = 5;
-    else if (((MENU_HALF(0x19A) < 9) & (displaced != 255)) && (u8)army_org_is_squad_leader(displaced) &&
-             (MENU_HALF(0x19C) >= 9 || MENU_HALF(0x18C) != MENU_HALF(0x190))) result = 6;
+    destination_squad = SELECTION->squad == 30 ? MOVE_MENU->field_193 : MOVE_MENU->field_195;
+    if (moving_size == 2 && neighbor_occupied((u8)SELECTION->member, SELECTION->squad, (u8)SELECTION->formation_slot)) result = 1;
+    else if (displaced_size == 2 && neighbor_occupied(moving, MOVE_MENU->source_squad, (u8)MOVE_MENU->second_slot)) result = 2;
+    else if (SELECTION->formation_slot < 9 && has_large_neighbor(moving)) result = 3;
+    else if (MOVE_MENU->second_slot < 9 && (u8)func_000bea34(moving) &&
+             (SELECTION->formation_slot >= 9 || SELECTION->squad != MOVE_MENU->source_squad)) result = 4;
+    else if (MOVE_MENU->second_slot < 9 && (u8)army_org_is_squad_leader((u8)SELECTION->member) &&
+             (SELECTION->formation_slot >= 9 || SELECTION->squad != MOVE_MENU->source_squad)) result = 5;
+    else if (((SELECTION->formation_slot < 9) & (displaced != 255)) && (u8)army_org_is_squad_leader(displaced) &&
+             (MOVE_MENU->second_slot >= 9 || SELECTION->squad != MOVE_MENU->source_squad)) result = 6;
     if (result) return result;
-    if (MENU_HALF(0x19C) < 9 && (u8)army_org_is_legion_commander_squad(source_squad) && moving >= 100 &&
-        (displaced < 100 || displaced == 255) && (MENU_HALF(0x19A) >= 9 || MENU_HALF(0x18C) != MENU_HALF(0x190))) {
+    if (MOVE_MENU->second_slot < 9 && (u8)army_org_is_legion_commander_squad(source_squad) && moving >= 100 &&
+        (displaced < 100 || displaced == 255) && (SELECTION->formation_slot >= 9 || SELECTION->squad != MOVE_MENU->source_squad)) {
         u8 legion = army_org_find_squad_legion(source_squad);
         legion_row = &ARMY_ORG_WORKSPACE->legions[legion];
-        if (army_org_count_squad_soldier_slots(MENU_HALF(0x190)) + 1 == legion_row->count) result = 7;
+        if (army_org_count_squad_soldier_slots(MOVE_MENU->source_squad) + 1 == legion_row->count) result = 7;
     }
     if (result) return result;
-    if (MENU_HALF(0x19A) < 9 && (u8)army_org_is_legion_commander_squad(destination_squad) && (displaced >= 100 && displaced != 255) &&
-        moving < 100 && (MENU_HALF(0x19C) >= 9 || MENU_HALF(0x18C) != MENU_HALF(0x190))) {
+    if (SELECTION->formation_slot < 9 && (u8)army_org_is_legion_commander_squad(destination_squad) && (displaced >= 100 && displaced != 255) &&
+        moving < 100 && (MOVE_MENU->second_slot >= 9 || SELECTION->squad != MOVE_MENU->source_squad)) {
         u8 legion = army_org_find_squad_legion(destination_squad);
         legion_row = &ARMY_ORG_WORKSPACE->legions[legion];
-        if (army_org_count_squad_soldier_slots(MENU_HALF(0x18C)) + 1 == legion_row->count) result = 8;
+        if (army_org_count_squad_soldier_slots(SELECTION->squad) + 1 == legion_row->count) result = 8;
     }
     if (result) return result;
     first_count = second_count = 0;
-    if (MENU_HALF(0x19A) >= 9) {
-        first_count = army_org_get_squad_slot_cost(MENU_HALF(0x190));
+    if (SELECTION->formation_slot >= 9) {
+        first_count = army_org_get_squad_slot_cost(MOVE_MENU->source_squad);
         if (moving != 255) first_count -= moving_size == 2 ? 2 : 1;
         if (displaced != 255) first_count += displaced_size == 2 ? 2 : 1;
-    } else if (MENU_HALF(0x19C) >= 9) {
-        int prior = army_org_get_squad_slot_cost(MENU_HALF(0x18C));
+    } else if (MOVE_MENU->second_slot >= 9) {
+        int prior = army_org_get_squad_slot_cost(SELECTION->squad);
         if (moving_size == 2) first_count = prior + 2;
         else first_count = prior + 1;
         if (displaced != 255) first_count -= displaced_size == 2 ? 2 : 1;
-    } else if (MENU_HALF(0x18C) != MENU_HALF(0x190)) {
-        first_count = army_org_get_squad_slot_cost(MENU_HALF(0x190));
+    } else if (SELECTION->squad != MOVE_MENU->source_squad) {
+        first_count = army_org_get_squad_slot_cost(MOVE_MENU->source_squad);
         if (displaced != 255) first_count += displaced_size == 2 ? 2 : 1;
         if (moving != 255) first_count -= moving_size == 2 ? 2 : 1;
-        second_count = army_org_get_squad_slot_cost(MENU_HALF(0x18C));
+        second_count = army_org_get_squad_slot_cost(SELECTION->squad);
         second_count += moving_size == 2 ? 2 : 1;
         if (displaced != 255) second_count -= displaced_size == 2 ? 2 : 1;
     }
@@ -693,39 +711,36 @@ static u8 func_000c3900(u8 member, u8 new_class)
         g_class_records[new_class].body_code != entry->record.gender) {
         valid = 0;
     }
-    if (!valid)
-        goto equipment_checks;
-    CHECK_STAT_MINIMUM(0, strength);
-    if (!valid)
-        goto equipment_checks;
-    CHECK_STAT_MINIMUM(1, vitality);
-    if (!valid)
-        goto equipment_checks;
-    CHECK_STAT_MINIMUM(2, intelligence);
-    if (!valid)
-        goto equipment_checks;
-    CHECK_STAT_MINIMUM(3, mentality);
-    if (!valid)
-        goto equipment_checks;
-    CHECK_STAT_MINIMUM(4, agility);
-    if (!valid)
-        goto equipment_checks;
-    CHECK_STAT_MINIMUM(5, dexterity);
-    if (!valid)
-        goto equipment_checks;
-    CHECK_ALIGNMENT_LIMIT(6, <);
-    if (!valid)
-        goto equipment_checks;
-    CHECK_ALIGNMENT_LIMIT(7, >);
-    if (!(u8)valid)
-        goto equipment_checks;
-    if ((u8)(new_class - 0x22) <= 1) {
+    if (valid) {
+        CHECK_STAT_MINIMUM(0, strength);
+    }
+    if (valid) {
+        CHECK_STAT_MINIMUM(1, vitality);
+    }
+    if (valid) {
+        CHECK_STAT_MINIMUM(2, intelligence);
+    }
+    if (valid) {
+        CHECK_STAT_MINIMUM(3, mentality);
+    }
+    if (valid) {
+        CHECK_STAT_MINIMUM(4, agility);
+    }
+    if (valid) {
+        CHECK_STAT_MINIMUM(5, dexterity);
+    }
+    if (valid) {
+        CHECK_ALIGNMENT_LIMIT(6, <);
+    }
+    if (valid) {
+        CHECK_ALIGNMENT_LIMIT(7, >);
+    }
+    if ((u8)valid && (u8)(new_class - 0x22) <= 1) {
         if (!event_flag_test(3))
             valid = 0;
         if (entry->field_36 != 99)
             valid = 0;
     }
-equipment_checks:
     if ((((u8)valid != 0) & (new_class >= 2)) && new_class < 0x51) {
         for (slot = 0; slot < 4; slot++) {
             u16 id = g_army_org_default_equipment_getters[slot](new_class, new_class);

@@ -15,11 +15,6 @@ typedef struct P06Object4C {
     P06Vec3 value_4C;
 } P06Object4C;
 
-typedef struct P06Payload30 {
-    u8 unknown_00[0x30];
-    P06Vec3 value_30;
-} P06Payload30;
-
 typedef struct P06State56410 {
     u8 value_00, value_01;
     u16 unknown_02;
@@ -100,12 +95,6 @@ typedef struct P04Value0CState {
     u8 unknown_08[4];
     u8 value_0C;
 } P04Value0CState;
-
-typedef struct P04Vec3 {
-    float x;
-    float y;
-    float z;
-} P04Vec3;
 
 typedef struct P04Pointers0CState {
     u8 *context;
@@ -193,12 +182,6 @@ typedef struct P05ChoreographyState {
 } P05ChoreographyState;
 
 /* Only this returned-object prefix is used here. */
-typedef struct P01ChildPrefix {
-    u8 unknown_00[0xA];
-    u16 flags_0A;
-    s32 value_0C;
-} P01ChildPrefix;
-
 /* Observed state prefix. No allocation extent is asserted. */
 typedef struct P05ChoreographyRootState {
     u8 *context;
@@ -383,11 +366,11 @@ s32 func_00256410(u16 message, P06State56410 *state)
         break;
     }
     case 0x1000: {
-        P06Payload30 *payload;
+        P01PlacementObject *payload;
         P06Object4C *object;
 
         payload = func_0024CDD8(p06_data_80209E00);
-        func_0024C7D8((struct P01Vec3 *)(&state->value_1C), (struct P01PlacementObject *)(payload));
+        func_0024C7D8((struct P01Vec3 *)(&state->value_1C), payload);
         payload->value_30.x = state->value_04.x + (state->value_2C * state->value_2E) * state->value_1C.x;
         payload->value_30.y = state->value_04.y + (state->value_2C * state->value_2E) * state->value_1C.y;
         payload->value_30.z = state->value_04.z + (state->value_2C * state->value_2E) * state->value_1C.z;
@@ -400,12 +383,12 @@ s32 func_00256410(u16 message, P06State56410 *state)
     }
     case 0x1001: {
         P06Object4C *object = state->value_34;
-        P06Payload30 *previous;
+        P01PlacementObject *previous;
 
         object->value_4C.x += state->value_2C * state->value_1C.x;
         object->value_4C.y += state->value_2C * state->value_1C.y;
         object->value_4C.z += state->value_2C * state->value_1C.z;
-        previous = (P06Payload30 *)((u8 *)object + 0x1C);
+        previous = (P01PlacementObject *)((u8 *)object + 0x1C);
         state->value_28 -= state->value_2C;
         if (state->value_28 >= state->value_2C && state->value_28 < state->value_2C * 2) {
             func_0024DA10(state->value_01, p06_data_80209E18);
@@ -418,7 +401,7 @@ s32 func_00256410(u16 message, P06State56410 *state)
         } else {
             state->value_2E++;
             if (state->value_2E & 1) {
-                P06Payload30 *payload;
+                P01PlacementObject *payload;
 
                 payload = func_0024CDD8(p06_data_80209E06);
                 func_0025F058(previous, payload);
@@ -430,10 +413,10 @@ s32 func_00256410(u16 message, P06State56410 *state)
         break;
     }
     case 0x1002: {
-        P06Payload30 *payload;
+        P01PlacementObject *payload;
 
         payload = func_0024CDD8(p06_data_80209E0C);
-        func_0024C7D8((struct P01Vec3 *)(&state->value_1C), (struct P01PlacementObject *)(payload));
+        func_0024C7D8((struct P01Vec3 *)(&state->value_1C), payload);
         func_0025F150(payload, state->value_10);
         func_0025CAF0(state->value_01, 3, 0);
         func_00262C64(3, 0x1003);
@@ -527,12 +510,12 @@ s32 func_00256AC8(u16 message, P06State56AC8 *state)
     }
     case 0x1000: {
         u8 *records = p06_data_80209E2A;
-        P06Payload30 *first = func_0024CDD8(records);
-        P06Payload30 *second = func_0024CDD8(records + 6);
+        P01PlacementObject *first = func_0024CDD8(records);
+        P01PlacementObject *second = func_0024CDD8(records + 6);
         P06Object4C *firstObject;
         P06Object4C *secondObject;
 
-        func_0024C7D8((struct P01Vec3 *)(&state->value_1C), (struct P01PlacementObject *)(first));
+        func_0024C7D8((struct P01Vec3 *)(&state->value_1C), first);
         first->value_30.x = state->value_04.x + state->value_2C * state->value_1C.x;
         first->value_30.y = state->value_04.y + state->value_2C * state->value_1C.y;
         first->value_30.z = state->value_04.z + state->value_2C * state->value_1C.z;
@@ -551,12 +534,12 @@ s32 func_00256AC8(u16 message, P06State56AC8 *state)
     case 0x1001: {
         P06Object4C *first = state->value_34;
         P06Object4C *second = state->value_38;
-        P06Payload30 *firstPayload;
+        P01PlacementObject *firstPayload;
 
         first->value_4C.x += state->value_2C * state->value_1C.x;
         first->value_4C.y += state->value_2C * state->value_1C.y;
         first->value_4C.z += state->value_2C * state->value_1C.z;
-        firstPayload = (P06Payload30 *)((u8 *)first + 0x1C);
+        firstPayload = (P01PlacementObject *)((u8 *)first + 0x1C);
         func_0025F058(firstPayload, (u8 *)second + 0x1C);
         second->value_4C.y = func_001FF7EC((s16)second->value_4C.x, (s16)second->value_4C.z);
         state->value_28 -= state->value_2C;
@@ -613,7 +596,7 @@ s32 func_00256F58(u16 message, P06State56F58 *state)
         p06_data_80220F68 = state->value_00[0];
         p06_data_80220F69 = state->value_0C;
         /* Keep the shared byte store before this observed halfword read. */
-        p06_data_80220F6A = *(u16 *)((u8 *)state + 0xE);
+        p06_data_80220F6A = *(u16 *)&state->value_0E;
         func_00262AB0(func_00256AC8);
         if (state->value_0E == 2) {
             func_00262C64(-1, 0x1003);
@@ -808,8 +791,8 @@ s32 func_00257718(u16 message, P04Value0CState *state)
 
 s32 func_0025786C(u16 message, P04Pointers0CState *state)
 {
-    P04Vec3 position;
-    P04Vec3 offset;
+    P01Vec3 position;
+    P01Vec3 offset;
     u8 *extra;
     u8 *pointer;
     s16 count;
@@ -841,7 +824,7 @@ s32 func_0025786C(u16 message, P04Pointers0CState *state)
             offset.y = 5.0f;
             offset.z = -15.0f;
         }
-        func_0024C0DC(state->context[0], (struct P01Vec3 *)&position, offset.x, offset.y, offset.z);
+        func_0024C0DC(state->context[0], &position, offset.x, offset.y, offset.z);
         func_0024D41C(&position, D_80209E84);
         func_0024E9BC(0, state->context[0], 0x98);
         func_00262C64(0x13, 0x1001);
@@ -989,7 +972,7 @@ s32 func_00257F54(u16 message, P05CopyState *state)
         /* Scalar stores retain each write before the next shared load. */
         *(u16 *)((u8 *)state + 0x40) = p05_halfword_80220FA8;
         *(u16 *)((u8 *)state + 0x42) = p05_halfword_80220FAA;
-        *(u16 *)((u8 *)state + 0x44) = p05_halfword_80220FAC;
+        state->value_44 = (s16)p05_halfword_80220FAC;
         func_00262830(0x1000);
         break;
     case 0x1000: {
@@ -1096,7 +1079,7 @@ s32 func_00258178(u16 message, P05ChoreographyState *state)
         func_002101DC(values, count, 1, func_002580DC);
         for (i = 0; state->values_04[i] != 0xFF; i++) {
             /* Observed byte-list view. Its capacity is not established here. */
-            ((u8 *)state + i)[0x32] = state->values_04[i];
+            state->unknown_32[i] = state->values_04[i];
         }
         func_00262830(0x1000);
         break;
@@ -1142,7 +1125,7 @@ s32 func_00258178(u16 message, P05ChoreographyState *state)
 
             func_0025F058(view->value_00, p02_f32_80220F68);
             /* Scalar address views keep the snapshot copy sequence explicit. */
-            p05_halfword_80220FA8 = *(u16 *)((u8 *)object + 0x5C);
+            p05_halfword_80220FA8 = (u16)view->value_44;
             p05_halfword_80220FAA = *(u16 *)((u8 *)object + 0x5E);
             previous = (*(u16 *)((u8 *)state + 0x2C))++;
             p05_halfword_80220FAC = previous;
@@ -1156,7 +1139,7 @@ s32 func_00258178(u16 message, P05ChoreographyState *state)
         state->value_20 += state->value_28;
         view->value_44 = 250;
         for (i = 0; state->values_04[i] != 0xFF; i++) {
-            if (((u8 *)state + i)[0x32] != 0xFF) {
+            if (state->unknown_32[i] != 0xFF) {
                 s16 status = func_0024C964((float *)&state->value_08,
                                          state->values_04[i], state->value_20);
 
@@ -1171,7 +1154,7 @@ s32 func_00258178(u16 message, P05ChoreographyState *state)
                     }
                     break;
                 } else if (status == 2) {
-                    ((u8 *)state + i)[0x32] = 0xFF;
+                    state->unknown_32[i] = 0xFF;
                 }
             }
         }
@@ -1229,7 +1212,7 @@ s32 func_002587EC(u16 message, P05ChoreographyRootState *state)
         func_00262C64(0x23, 0x1001);
         break;
     case 0x1001: {
-        P01ChildPrefix *object;
+        P01ChildObject *object;
 
         if (func_0024BCE8(state->context[0]) != 0) {
             offset.x = -5.0f;
@@ -1321,10 +1304,9 @@ advance:
         }
         /* Read the mode again after the additional factory calls. */
         nextMessage = 0x1001;
-        if (state->value_14 == 0) {
-            goto advance;
+        if (state->value_14 != 0) {
+            nextMessage = 0x1002;
         }
-        nextMessage = 0x1002;
         goto advance;
     }
     case 0x1001: {

@@ -1,6 +1,8 @@
 #include "common/types.h"
 #include "game/boot_command_stream.h"
 #include "game/cutscene_panels.h"
+#include "game/ovl18_table_panels.h"
+#include "game/ovl18_table_script.h"
 #include "game/panel_list_aliases.h"
 #include "overlays/descriptor_18_panels.h"
 #include "overlays/descriptor_18_script_records.h"
@@ -12,21 +14,6 @@ typedef struct {
 } ScriptSlot;
 
 typedef struct { s32 order; Panel *panel; } Entry;
-
-typedef struct {
-    u8 unk00;
-    u8 state;
-    u8 unk02[2];
-    u8 *base;
-    u8 *volatile pc;
-    u16 depth;
-    u8 unk0E[2];
-    u8 *stack[4];
-    u16 loopDepth;
-    u16 loopCount[4];
-    u8 unk2A[2];
-    u16 cond;
-} ScriptCtx;
 
 typedef struct {
     u8 opcode, slot;
@@ -143,11 +130,13 @@ s32 func_001C2150(s32 i);
 void func_001BD430(u8 *o, u16 a);
 void func_001C2714(s16 *list);
 
-void func_001BA050(void) {
+void func_001BA050(void)
+{
     bzero(D_8022A1F0, 0x20);
 }
 
-inline void func_001BA074(u16 id, u8 v) {
+inline void func_001BA074(u16 id, u8 v)
+{
     s32 i;
     for (i = 0; i < 8; i++) {
         if (D_8022A1F0[i].used == 0) {
@@ -163,7 +152,8 @@ inline void func_001BA074(u16 id, u8 v) {
     D_8022A1F0[i].used = 1;
 }
 
-void func_001BA0E0(u16 id) {
+void func_001BA0E0(u16 id)
+{
     s32 i;
     for (i = 0; i < 8; i++) {
         if (D_8022A1F0[i].used != 0 && D_8022A1F0[i].id == id) {
@@ -175,7 +165,8 @@ void func_001BA0E0(u16 id) {
     }
 }
 
-static __inline__ void detach(Panel *panel) {
+static __inline__ void detach(Panel *panel)
+{
     Panel *previous = panel->link00;
     if (!previous) previous = (Panel *)g_panel_list;
     previous->link04 = panel->link04;
@@ -184,7 +175,8 @@ static __inline__ void detach(Panel *panel) {
     panel->link00 = 0;
 }
 
-static __inline__ void append_sorted(Entry **entries, s32 count) {
+static __inline__ void append_sorted(Entry **entries, s32 count)
+{
     s32 left, right;
     s32 next;
     Panel *tail;
@@ -214,7 +206,8 @@ static __inline__ void append_sorted(Entry **entries, s32 count) {
     }
 }
 
-static __inline__ s32 collect(Entry *pool, Entry **entries) {
+static __inline__ s32 collect(Entry *pool, Entry **entries)
+{
     s32 count = 0, slot;
     for (slot = 0; slot < 8; slot++) {
         if (D_8022A1F0[slot].used) {
@@ -234,7 +227,8 @@ static __inline__ s32 collect(Entry *pool, Entry **entries) {
     return count;
 }
 
-void func_001BA140(void) {
+void func_001BA140(void)
+{
     Entry *pool = resource_alloc(9 * sizeof(*pool));
     Entry **entries = resource_alloc(9 * sizeof(*entries));
     s32 count = collect(pool, entries);
@@ -243,22 +237,25 @@ void func_001BA140(void) {
     resource_free(pool);
 }
 
-inline void func_001BA37C(void) {
-    if (D_8022A248 != ((void *)0) && D_8022A24C != 0) {
+inline void func_001BA37C(void)
+{
+    if (D_8022A248 != 0 && D_8022A24C != 0) {
         bzero(D_8022A248, D_8022A24C);
     }
     D_8022A250 = 0;
 }
 
-u8 *func_001BA3BC(s32 i) {
-    if (D_8022A214 == ((void *)0)) {
+u8 *func_001BA3BC(s32 i)
+{
+    if (D_8022A214 == 0) {
         for (;;) {
         }
     }
     return (u8 *)((s32)D_8022A214 + D_8022A214[i]);
 }
 
-void func_001BA3EC(s32 id) {
+void func_001BA3EC(s32 id)
+{
     if (D_8022A210 != id) {
         if (D_8022A210 != -1) {
             D_80079618(0x21C3C38, D_8022A210, -0x11);
@@ -268,18 +265,20 @@ void func_001BA3EC(s32 id) {
     if (id != -1) {
         D_8022A214 = func_0000978C(0x21C3C38, id, -4, 0);
     } else {
-        D_8022A214 = ((void *)0);
+        D_8022A214 = 0;
     }
 }
 
-void func_001BA464(void) {
+void func_001BA464(void)
+{
     u32 i;
     for (i = 0; i < 12; i++) {
         *D_80229CB0[i] = D_8022A218[i] & ~D_8022A822;
     }
 }
 
-void func_001BA4B0(u16 bits) {
+void func_001BA4B0(u16 bits)
+{
     s32 i;
     s32 j;
     for (i = 0; i < 3; i++) {
@@ -290,7 +289,8 @@ void func_001BA4B0(u16 bits) {
     }
 }
 
-void func_001BA4FC(u16 bits) {
+void func_001BA4FC(u16 bits)
+{
     s32 i;
     s32 j;
     for (i = 0; i < 3; i++) {
@@ -301,7 +301,8 @@ void func_001BA4FC(u16 bits) {
     }
 }
 
-void func_001BA548(u16 bits) {
+void func_001BA548(u16 bits)
+{
     s32 i;
     s32 j;
     for (i = 0; i < 3; i++) {
@@ -312,7 +313,8 @@ void func_001BA548(u16 bits) {
     }
 }
 
-void func_001BA594(u16 bits) {
+void func_001BA594(u16 bits)
+{
     s32 i;
     s32 j;
     for (i = 0; i < 3; i++) {
@@ -323,7 +325,8 @@ void func_001BA594(u16 bits) {
     }
 }
 
-static __inline__ void clear_flags(u16 **slots, u16 bits) {
+static __inline__ void clear_flags(u16 **slots, u16 bits)
+{
     s32 slot, pass;
     for (slot = 0; slot < 3; slot++) {
         u16 *flags = slots[slot];
@@ -333,7 +336,8 @@ static __inline__ void clear_flags(u16 **slots, u16 bits) {
     }
 }
 
-void func_001BA5E8(void) {
+void func_001BA5E8(void)
+{
     u32 index;
     u32 mask_slot;
     u32 enable_slot;
@@ -369,11 +373,13 @@ void func_001BA5E8(void) {
     }
 }
 
-void func_001BA860(ScriptCtx *ctx) {
+void func_001BA860(ScriptCtx *ctx)
+{
     bzero(ctx, 0x38);
 }
 
-s32 func_001BA87C(ScriptCommandContext *context) {
+s32 func_001BA87C(ScriptCommandContext *context)
+{
     ScriptCommand *initial = context->pc;
     ScriptCommand *command;
     s32 id = initial->id;
@@ -414,14 +420,15 @@ s32 func_001BA87C(ScriptCommandContext *context) {
     return 0;
 }
 
-s32 func_001BA9F4(u8 *ctx) {
+s32 func_001BA9F4(u8 *ctx)
+{
     s32 k = *(s32 *)(*(u8 **)(ctx + 8) + 8);
     u8 *cmd;
     u8 *text;
     s32 i;
     u16 id;
     u8 v;
-    if (D_8022A214 == ((void *)0)) {
+    if (D_8022A214 == 0) {
         for (;;);
     }
     text = (u8 *)D_8022A214 + D_8022A214[k];
@@ -446,7 +453,8 @@ s32 func_001BA9F4(u8 *ctx) {
     return 0;
 }
 
-ScriptCtx *func_001BAAF0(u8 *base, s32 off, s32 idx) {
+ScriptCtx *func_001BAAF0(u8 *base, s32 off, s32 idx)
+{
     ScriptCtx *c;
     if (idx < 0 || idx >= D_8022A230) {
         for (;;) {
@@ -460,13 +468,14 @@ ScriptCtx *func_001BAAF0(u8 *base, s32 off, s32 idx) {
     return c;
 }
 
-ScriptCtx *func_001BAB84(u8 *base, s32 off) {
+ScriptCtx *func_001BAB84(u8 *base, s32 off)
+{
     ScriptCtx *ctx;
     s32 i;
     if (!D_801936E0) {
-        return ((void *)0);
+        return 0;
     }
-    if (D_8022A234 == ((void *)0)) {
+    if (D_8022A234 == 0) {
         for (;;) {
         }
     }
@@ -487,7 +496,8 @@ ScriptCtx *func_001BAB84(u8 *base, s32 off) {
     return ctx;
 }
 
-void func_001BAC6C(void) {
+void func_001BAC6C(void)
+{
     s32 i;
     if (D_801936E0 != 0) {
         D_8022A828 = 0;
@@ -531,7 +541,8 @@ void func_001BAC6C(void) {
     }
 }
 
-void func_001BADD0(void) {
+void func_001BADD0(void)
+{
     if (D_801936E0) {
         func_000016C4(D_8022A234);
         func_001C2A40();
@@ -544,7 +555,8 @@ void func_001BADD0(void) {
     }
 }
 
-void func_001BAE48(void) {
+void func_001BAE48(void)
+{
     OvlDesc *o;
     EvSetup *e;
     if (D_801936E0 == 0) {
@@ -562,9 +574,9 @@ void func_001BAE48(void) {
     D_8022A822 = 0;
     bzero(D_8022A1F0, 0x20);
     o = &D_80229DBC[D_801936E0];
-    D_8022A214 = ((void *)0);
+    D_8022A214 = 0;
     D_8022A210 = -1;
-    if (o->vram != ((void *)0)) {
+    if (o->vram != 0) {
         os_inval_icache(o->textStart, o->textEnd - o->textStart);
         osInvalDCache(o->dataStart, o->dataEnd - o->dataStart);
         D_8009DA50(o->romStart, o->vram, o->romEnd - o->romStart);
@@ -575,7 +587,7 @@ void func_001BAE48(void) {
     e = &D_80229E68[D_801936E0];
     D_8022A238 = e->a;
     D_8022A23C = e->b;
-    if (e->init != ((void *)0)) {
+    if (e->init != 0) {
         e->init();
     }
     D_8022A240 = e->c;
@@ -593,17 +605,20 @@ void func_001BAE48(void) {
     D_80196AEC |= 0x80;
 }
 
-int func_001BB11C(void *arg0) {
-    (*(int *)((signed char *)(arg0) + (8))) = (int) ((*(int *)((signed char *)(arg0) + (8))) + 4);
+int func_001BB11C(void *context)
+{
+    ((ScriptCtx *)context)->pc += 4;
     return 0;
 }
 
-s32 func_001BB130(ScriptCtx *ctx) {
+s32 func_001BB130(ScriptCtx *ctx)
+{
     bzero(ctx, 0x38);
     return 1;
 }
 
-s32 func_001BB154(ScriptCtx *ctx) {
+s32 func_001BB154(ScriptCtx *ctx)
+{
     s32 r = 0;
     s16 n;
     if (ctx->state == 0) {
@@ -623,7 +638,8 @@ s32 func_001BB154(ScriptCtx *ctx) {
     return r;
 }
 
-s32 func_001BB1C4(ScriptCtx *ctx) {
+s32 func_001BB1C4(ScriptCtx *ctx)
+{
     u8 *ret;
     if (ctx->loopDepth >= 4) {
         for (;;) {
@@ -640,7 +656,8 @@ s32 func_001BB1C4(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BB23C(ScriptCtx *ctx) {
+s32 func_001BB23C(ScriptCtx *ctx)
+{
     s16 n;
     u16 *p;
     u8 *start;
@@ -665,7 +682,8 @@ s32 func_001BB23C(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BB2E0(ScriptCtx *ctx) {
+s32 func_001BB2E0(ScriptCtx *ctx)
+{
     u8 *ret = ctx->pc + 8;
     if (ctx->depth >= 4) {
         for (;;) {
@@ -676,7 +694,8 @@ s32 func_001BB2E0(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BB330(ScriptCtx *ctx) {
+s32 func_001BB330(ScriptCtx *ctx)
+{
     if (ctx->depth == 0) {
         for (;;) {
         }
@@ -686,22 +705,26 @@ s32 func_001BB330(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BB36C(ScriptCtx *ctx) {
+s32 func_001BB36C(ScriptCtx *ctx)
+{
     ctx->pc = (u8 *)(*(s32 *)(ctx->pc + 4) + (s32)ctx->base);
     return 0;
 }
 
-s32 func_001BB388(ScriptCtx *ctx) {
+s32 func_001BB388(ScriptCtx *ctx)
+{
     ctx->pc = ctx->cond ? (u8 *)(*(s32 *)(ctx->pc + 4) + (s32)ctx->base) : ctx->pc + 8;
     return 0;
 }
 
-s32 func_001BB3BC(ScriptCtx *ctx) {
+s32 func_001BB3BC(ScriptCtx *ctx)
+{
     ctx->pc = !ctx->cond ? (u8 *)(*(s32 *)(ctx->pc + 4) + (s32)ctx->base) : ctx->pc + 8;
     return 0;
 }
 
-s32 func_001BB3F0(ScriptCtx *ctx) {
+s32 func_001BB3F0(ScriptCtx *ctx)
+{
     u16 n = ctx->cond;
     if (n != 0) {
         ctx->pc = (u8 *)(((s32 *)(*(s32 *)(ctx->pc + 4) + (s32)ctx->base))[n - 1] + (s32)ctx->base);
@@ -711,7 +734,8 @@ s32 func_001BB3F0(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BB438(ScriptContext *context) {
+s32 func_001BB438(ScriptContext *context)
+{
     s32 pending = 1;
     switch (context->state) {
         case 0:
@@ -728,9 +752,10 @@ s32 func_001BB438(ScriptContext *context) {
     return pending;
 }
 
-s32 func_001BB4AC(ScriptCtx *c) {
+s32 func_001BB4AC(ScriptCtx *c)
+{
     void *o = D_8017F334(c->pc[3] | 0x5200);
-    if (o == ((void *)0)) {
+    if (o == 0) {
         for (;;) {
         }
     }
@@ -743,21 +768,24 @@ s32 func_001BB4AC(ScriptCtx *c) {
     return 0;
 }
 
-s32 func_001BB528(ScriptCtx *ctx) {
+s32 func_001BB528(ScriptCtx *ctx)
+{
     u8 *o = (u8 *)func_001BF274(ctx->pc[3]);
     o[0x10] |= ctx->pc[2];
     ctx->pc += 4;
     return 0;
 }
 
-s32 func_001BB578(ScriptCtx *ctx) {
+s32 func_001BB578(ScriptCtx *ctx)
+{
     u8 *o = (u8 *)func_001BF274(ctx->pc[3]);
     o[0x10] &= ~ctx->pc[2];
     ctx->pc += 4;
     return 0;
 }
 
-s32 func_001BB5CC(ScriptCtx *ctx) {
+s32 func_001BB5CC(ScriptCtx *ctx)
+{
     u8 *pc = ctx->pc;
     u8 id = pc[3];
     s32 r = 1;
@@ -782,14 +810,16 @@ s32 func_001BB5CC(ScriptCtx *ctx) {
     return r;
 }
 
-s32 func_001BB674(ScriptCtx *ctx) {
+s32 func_001BB674(ScriptCtx *ctx)
+{
     s32 v = *(s32 *)(ctx->pc + 4);
     ctx->pc = ctx->pc + 8;
     D_8022A82C = v;
     return 0;
 }
 
-s32 func_001BB698(ScriptCtx *ctx) {
+s32 func_001BB698(ScriptCtx *ctx)
+{
     s32 r = 0;
     if (D_8022A82C == *(s32 *)(ctx->pc + 4)) {
         D_8022A82C = 0;
@@ -800,9 +830,10 @@ s32 func_001BB698(ScriptCtx *ctx) {
     return r;
 }
 
-s32 func_001BB6D4(ScriptCtx *ctx) {
-    u16 a = D_8022A830 | *(u16 *)(ctx->pc + 2);
-    u16 b = D_8022A822 | *(u16 *)(ctx->pc + 2);
+s32 func_001BB6D4(ScriptCtx *ctx)
+{
+    u16 a = D_8022A830 | ((ScriptCommand *)ctx->pc)->id;
+    u16 b = D_8022A822 | ((ScriptCommand *)ctx->pc)->id;
     ctx->pc += 4;
     D_8022A830 = a;
     D_8022A822 = b;
@@ -819,13 +850,15 @@ s32 func_001BB720(ScriptCtx *ctx)
   return 0;
 }
 
-s32 func_001BB774(ScriptCtx *ctx) {
+s32 func_001BB774(ScriptCtx *ctx)
+{
     D_8022A254 |= 1;
     ctx->pc += 4;
     return 0;
 }
 
-s32 func_001BB79C(ScriptCtx *ctx) {
+s32 func_001BB79C(ScriptCtx *ctx)
+{
     D_8022A254 &= ~1;
     ctx->pc += 4;
     return 0;
@@ -842,28 +875,32 @@ s32 func_001BB7C4(ScriptCtx *ctx)
   return 0;
 }
 
-s32 func_001BB808(ScriptCtx *ctx) {
-    D_8022A256 |= *(u16 *)(ctx->pc + 2);
+s32 func_001BB808(ScriptCtx *ctx)
+{
+    D_8022A256 |= ((ScriptCommand *)ctx->pc)->id;
     ctx->pc += 4;
     return 0;
 }
 
-s32 func_001BB838(ScriptCtx *ctx) {
-    u16 bits = *(u16 *)(ctx->pc + 2);
+s32 func_001BB838(ScriptCtx *ctx)
+{
+    u16 bits = ((ScriptCommand *)ctx->pc)->id;
     ctx->pc += 4;
     D_8022A256 &= ~bits;
     return 0;
 }
 
-s32 func_001BB86C(ScriptCtx *ctx) {
+s32 func_001BB86C(ScriptCtx *ctx)
+{
     u8 *pc = ctx->pc;
     func_001BAAF0(*(u8 **)(pc + 4), *(s32 *)(pc + 8), *(u16 *)(pc + 2));
     ctx->pc += 12;
     return 0;
 }
 
-s32 func_001BB8B0(ScriptCtx *ctx) {
-    u8 *p = D_8022A234 + *(u16 *)(ctx->pc + 2) * 0x38;
+s32 func_001BB8B0(ScriptCtx *ctx)
+{
+    u8 *p = D_8022A234 + ((ScriptCommand *)ctx->pc)->id * 0x38;
     if (p[0] == 0) {
         for (;;) {
         }
@@ -873,77 +910,92 @@ s32 func_001BB8B0(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BB91C(ScriptCtx *ctx) {
-    *func_001BBFFC(*(u16 *)(ctx->pc + 2)) = 0;
+s32 func_001BB91C(ScriptCtx *ctx)
+{
+    *func_001BBFFC(((ScriptCommand *)ctx->pc)->id) = 0;
     ctx->pc += 4;
     return 0;
 }
 
-s32 func_001BB95C(ScriptCtx *c) {
-    u8 *o = func_001BBFB0(c->pc[1]);
-    o[0] = 1;
-    (*(u16 *)((u8 *)(o) + (2))) = (*(u16 *)((u8 *)(c->pc) + (4)));
-    (*(u16 *)((u8 *)(o) + (4))) = (*(u16 *)((u8 *)(c->pc) + (6)));
-    (*(u16 *)((u8 *)(o) + (0x10))) = 0;
-    (*(u16 *)((u8 *)(o) + (0xE))) = 0;
-    (*(u16 *)((u8 *)(o) + (6))) = (*(u16 *)((u8 *)(o) + (0xA))) = (*(u16 *)((u8 *)(o) + (2)));
-    (*(u16 *)((u8 *)(o) + (8))) = (*(u16 *)((u8 *)(o) + (0xC))) = (*(u16 *)((u8 *)(o) + (4)));
-    func_001BD378(o, (*(u16 *)((u8 *)(c->pc) + (2))), 1);
-    c->pc += 8;
+typedef struct {
+    u8 type, field_01;
+    u16 x, y;
+    u16 start_x, start_y;
+    u16 end_x, end_y;
+    u16 field_0E, field_10;
+} ScriptPosition;
+
+s32 func_001BB95C(ScriptCtx *context)
+{
+    ScriptPosition *position = (ScriptPosition *)func_001BBFB0(context->pc[1]);
+    position->type = 1;
+    position->x = ((ScriptCommand *)context->pc)->left;
+    position->y = ((ScriptCommand *)context->pc)->top;
+    position->field_10 = 0;
+    position->field_0E = 0;
+    position->start_x = position->end_x = position->x;
+    position->start_y = position->end_y = position->y;
+    func_001BD378((u8 *)position, ((ScriptCommand *)context->pc)->id, 1);
+    context->pc += 8;
     return 0;
 }
 
-s32 func_001BB9EC(ScriptCtx *c) {
-    u8 *o = func_001BBFFC(c->pc[1]);
-    if (o[0] != 1) {
+s32 func_001BB9EC(ScriptCtx *context)
+{
+    ScriptPosition *position = (ScriptPosition *)func_001BBFFC(context->pc[1]);
+    if (position->type != 1) {
         for (;;) {
         }
     }
-    (*(u16 *)((u8 *)(o) + (6))) = (*(u16 *)((u8 *)(o) + (2)));
-    (*(u16 *)((u8 *)(o) + (8))) = (*(u16 *)((u8 *)(o) + (4)));
-    (*(u16 *)((u8 *)(o) + (0xA))) = (*(u16 *)((u8 *)(c->pc) + (4)));
-    (*(u16 *)((u8 *)(o) + (0xC))) = (*(u16 *)((u8 *)(c->pc) + (6)));
-    (*(u16 *)((u8 *)(o) + (0xE))) = (*(u16 *)((u8 *)(c->pc) + (2)));
-    (*(u16 *)((u8 *)(o) + (0x10))) = 0;
-    c->pc += 8;
+    position->start_x = position->x;
+    position->start_y = position->y;
+    position->end_x = ((ScriptCommand *)context->pc)->left;
+    position->end_y = ((ScriptCommand *)context->pc)->top;
+    position->field_0E = ((ScriptCommand *)context->pc)->id;
+    position->field_10 = 0;
+    context->pc += 8;
     return 0;
 }
 
-s32 func_001BBA7C(ScriptCtx *ctx) {
-    u8 *o = func_001BBFFC(ctx->pc[1]);
+s32 func_001BBA7C(ScriptCtx *ctx)
+{
+    u8 *o = func_001BBFFC(((ScriptCommand *)ctx->pc)->slot);
     if (*o != 1) {
         for (;;) {
         }
     }
-    func_001BD378(o, *(u16 *)(ctx->pc + 2), 1);
+    func_001BD378(o, ((ScriptCommand *)ctx->pc)->id, 1);
     ctx->pc += 4;
     return 0;
 }
 
-s32 func_001BBAE4(ScriptCtx *ctx) {
-    u8 *o = func_001BBFFC(ctx->pc[1]);
+s32 func_001BBAE4(ScriptCtx *ctx)
+{
+    u8 *o = func_001BBFFC(((ScriptCommand *)ctx->pc)->slot);
     if (*o != 1) {
         for (;;) {
         }
     }
-    func_001BD430(o, *(u16 *)(ctx->pc + 2));
+    func_001BD430(o, ((ScriptCommand *)ctx->pc)->id);
     ctx->pc += 4;
     return 0;
 }
 
-s32 func_001BBB48(ScriptCtx *ctx) {
-    u8 *o = func_001BBFFC(ctx->pc[1]);
+s32 func_001BBB48(ScriptCtx *ctx)
+{
+    u8 *o = func_001BBFFC(((ScriptCommand *)ctx->pc)->slot);
     if (*o != 1) {
         for (;;) {
         }
     }
-    func_001BD378(o, *(u16 *)(ctx->pc + 2), 0);
+    func_001BD378(o, ((ScriptCommand *)ctx->pc)->id, 0);
     ctx->pc += 4;
     return 0;
 }
 
-s32 func_001BBBB0(ScriptCtx *ctx) {
-    u8 *o = func_001BBFB0(*(u16 *)(ctx->pc + 2));
+s32 func_001BBBB0(ScriptCtx *ctx)
+{
+    u8 *o = func_001BBFB0(((ScriptCommand *)ctx->pc)->id);
     o[0] = 2;
     *(u16 *)(o + 2) = *(u16 *)(ctx->pc + 4);
     *(u16 *)(o + 4) = *(u16 *)(ctx->pc + 6);
@@ -960,8 +1012,9 @@ s32 func_001BBBB0(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BBC44(ScriptCtx *ctx) {
-    u8 *o = func_001BBFFC(ctx->pc[1]);
+s32 func_001BBC44(ScriptCtx *ctx)
+{
+    u8 *o = func_001BBFFC(((ScriptCommand *)ctx->pc)->slot);
     u8 *p;
     s16 x0;
     s16 x1;
@@ -971,7 +1024,7 @@ s32 func_001BBC44(ScriptCtx *ctx) {
         for (;;) {
         }
     }
-    o[0x16] = *(u16 *)(ctx->pc + 2);
+    o[0x16] = ((ScriptCommand *)ctx->pc)->id;
     p = ctx->pc;
     x0 = *(u16 *)(p + 4);
     x1 = *(u16 *)(p + 6);
@@ -989,13 +1042,14 @@ s32 func_001BBC44(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BBCEC(ScriptCtx *ctx) {
-    u8 *o = func_001BBFFC(ctx->pc[1]);
+s32 func_001BBCEC(ScriptCtx *ctx)
+{
+    u8 *o = func_001BBFFC(((ScriptCommand *)ctx->pc)->slot);
     if (o[0] != 2) {
         for (;;) {
         }
     }
-    o[0x16] = *(u16 *)(ctx->pc + 2);
+    o[0x16] = ((ScriptCommand *)ctx->pc)->id;
     *(s16 *)(o + 6) = *(u16 *)(ctx->pc + 4);
     *(s16 *)(o + 8) = *(u16 *)(ctx->pc + 6);
     *(s16 *)(o + 0xA) = *(u16 *)(ctx->pc + 8);
@@ -1008,27 +1062,30 @@ s32 func_001BBCEC(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BBDB0(ScriptCtx *ctx) {
-    *func_001BBFB0(*(u16 *)(ctx->pc + 2)) = 3;
+s32 func_001BBDB0(ScriptCtx *ctx)
+{
+    *func_001BBFB0(((ScriptCommand *)ctx->pc)->id) = 3;
     ctx->pc += 4;
     return 0;
 }
 
-static inline void func_80222CE4_clear(void) {
-    if (D_8022A248 != ((void *)0) && D_8022A24C != 0) {
+static inline void func_80222CE4_clear(void)
+{
+    if (D_8022A248 != 0 && D_8022A24C != 0) {
         bzero(D_8022A248, D_8022A24C);
     }
     D_8022A250 = 0;
 }
 
-s32 func_001BBDF4(ScriptCtx *ctx) {
-    switch (ctx->pc[1]) {
+s32 func_001BBDF4(ScriptCtx *ctx)
+{
+    switch (((ScriptCommand *)ctx->pc)->slot) {
         case 0: {
             s32 v;
-            if (D_8022A248 != ((void *)0) && D_8022A24C != 0) {
+            if (D_8022A248 != 0 && D_8022A24C != 0) {
                 bzero(D_8022A248, D_8022A24C);
             }
-            v = ((s32 *)D_8022A244)[*(u16 *)(ctx->pc + 2)];
+            v = ((s32 *)D_8022A244)[((ScriptCommand *)ctx->pc)->id];
             D_8022A250 = 0;
             D_8022A250 = v;
             break;
@@ -1041,7 +1098,8 @@ s32 func_001BBDF4(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BBECC(ScriptCtx *ctx) {
+s32 func_001BBECC(ScriptCtx *ctx)
+{
     u8 *pc = ctx->pc;
     s32 v = *(s16 *)(pc + 2);
     switch (pc[1]) {
@@ -1056,7 +1114,8 @@ s32 func_001BBECC(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BBF18(ScriptCtx *ctx) {
+s32 func_001BBF18(ScriptCtx *ctx)
+{
     switch (ctx->pc[3]) {
         case 0:
             D_8022A821 = 2;
@@ -1069,13 +1128,15 @@ s32 func_001BBF18(ScriptCtx *ctx) {
     return 0;
 }
 
-s32 func_001BBF58(ScriptCtx *ctx) {
+s32 func_001BBF58(ScriptCtx *ctx)
+{
     func_001C2714(*(s16 **)(ctx->pc + 4));
     ctx->pc += 8;
     return 0;
 }
 
-int func_001BBF94(void *arg0) {
-    (*(int *)((signed char *)(arg0) + (8))) = (int) ((*(int *)((signed char *)(arg0) + (8))) + 8);
+int func_001BBF94(void *context)
+{
+    ((ScriptCtx *)context)->pc += 8;
     return 0;
 }

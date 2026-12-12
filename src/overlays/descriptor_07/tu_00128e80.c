@@ -19,11 +19,6 @@ typedef struct {
     u32 b0 : 1;
 } UnitFlagBits;
 
-typedef struct {
-    u8 unk0[4];
-    u8 squad;
-} MapUnit12;
-
 /* Word-aligned copy extents observed in this body; no field meanings implied. */
 typedef struct { MapUnit units[50]; } Q7Copy2580;
 
@@ -277,13 +272,11 @@ static void func_00129268(void)
     } while (row_index < 10);
 }
 
-#define WORD(p, o) (*(u32 *)((p) + (o)))
-
 /* Seed a runtime unit from its source record and check its members' HP. */
 void map_unit_init_from_squad(int squad_source_index)
 {
     SquadRecord *source_record;
-    u8 *object;
+    MapUnit *object;
     u32 flags = 0;
     int has_member_with_hp;
     int first_member_unavailable;
@@ -294,8 +287,8 @@ void map_unit_init_from_squad(int squad_source_index)
 
     source_record = &g_squad_records[squad_source_index];
     source_record->flags &= 0xFB;
-    object = (u8 *)&g_map_unit_pool.units[squad_source_index];
-    func_80093380(object, 192);
+    object = &g_map_unit_pool.units[squad_source_index];
+    func_80093380(object, sizeof(*object));
     has_member_with_hp = 0;
     first_member_unavailable = 0;
     uses_scenario_roster = squad_source_index >= 30;
@@ -336,75 +329,75 @@ void map_unit_init_from_squad(int squad_source_index)
     else
         flags &= ~0x20;
     /* Retail performs these ordered field resets after clearing the full object. */
-    WORD(object, 0) = flags;
-    object[4] = squad_source_index;
-    WORD(object, 0x8) = 0;
-    WORD(object, 0xc) = 0;
-    WORD(object, 0x10) = 0;
-    WORD(object, 0x14) = 0;
-    WORD(object, 0x18) = 0;
-    WORD(object, 0x1c) = 0;
-    object[0x20] = 0;
-    WORD(object, 0x24) = 0;
-    WORD(object, 0x28) = 0;
-    WORD(object, 0x2c) = 0;
-    WORD(object, 0x30) = 0;
-    WORD(object, 0x34) = 0;
-    WORD(object, 0x38) = 0;
-    WORD(object, 0x3c) = 0;
-    WORD(object, 0x40) = 0;
-    WORD(object, 0x44) = 0;
-    WORD(object, 0x48) = 0;
-    WORD(object, 0x4c) = 0;
-    WORD(object, 0x50) = 0;
-    WORD(object, 0x54) = 0;
-    WORD(object, 0x58) = 0;
-    WORD(object, 0x5c) = 0;
-    WORD(object, 0x60) = 0;
-    WORD(object, 0x64) = 0;
-    WORD(object, 0x68) = 0;
-    WORD(object, 0x6c) = 0;
-    WORD(object, 0x70) = stage_squad_get_movement_type((u8 *)source_record);
-    WORD(object, 0x74) = -1;
-    WORD(object, 0x78) = 0;
-    WORD(object, 0x7C) = -1;
-    WORD(object, 0x80) = -1;
-    WORD(object, 0x84) = -1;
-    WORD(object, 0x88) = 0;
-    WORD(object, 0x8C) = 0;
-    object[0x90] = 0;
-    object[0x91] = 0;
-    object[0x92] = 0;
-    WORD(object, 0x94) = 0;
-    object[0x98] = 0;
-    *(float *)(object + 0x9C) = -1.0f;
-    WORD(object, 0xa0) = 0;
-    WORD(object, 0xa4) = 0;
-    WORD(object, 0xa8) = 0;
-    WORD(object, 0xac) = 0;
-    WORD(object, 0xb0) = 0;
-    object[0xB4] = 0;
-    object[0xB5] = 0xFF;
-    *(u16 *)(object + 0xB6) = 0;
-    object[0xb8] = 0;
-    object[0xb9] = 0;
-    object[0xba] = 0;
-    object[0xbb] = 0;
-    object[0xbc] = 0;
-    object[0xbd] = 0;
-    object[0xbe] = 0;
-    object[0xbf] = 0;
+    object->flags = flags;
+    object->squad_index = squad_source_index;
+    object->pos[0] = 0;
+    object->pos[1] = 0;
+    object->pos[2] = 0;
+    object->map_cell = 0;
+    object->angle = 0;
+    object->target_angle = 0;
+    object->field_20 = 0;
+    object->word_24 = 0;
+    object->waypoint_pos[0] = 0;
+    object->waypoint_pos[1] = 0;
+    object->waypoint_pos[2] = 0;
+    object->floats_34[0] = 0;
+    object->floats_34[1] = 0;
+    object->floats_34[2] = 0;
+    object->floats_34[3] = 0;
+    object->floats_34[4] = 0;
+    object->floats_34[5] = 0;
+    object->dest_pos[0] = 0;
+    object->dest_pos[1] = 0;
+    object->dest_pos[2] = 0;
+    object->words_58[0] = 0;
+    object->words_58[1] = 0;
+    object->words_58[2] = 0;
+    object->home_tile = 0;
+    object->runtime_68 = 0;
+    object->word_6c = 0;
+    object->unit_kind = stage_squad_get_movement_type((u8 *)source_record);
+    object->location = -1;
+    object->word_78 = 0;
+    object->words_7c[0] = -1;
+    object->words_7c[1] = -1;
+    object->words_7c[2] = -1;
+    object->words_7c[3] = 0;
+    object->words_7c[4] = 0;
+    object->bytes_90[0] = 0;
+    object->bytes_90[1] = 0;
+    object->bytes_90[2] = 0;
+    object->float_94 = 0;
+    object->byte_98 = 0;
+    object->float_9c = -1.0f;
+    object->runtime_a0[0] = 0;
+    object->runtime_a0[1] = 0;
+    object->runtime_a0[2] = 0;
+    object->floats_ac[0] = 0;
+    object->floats_ac[1] = 0;
+    object->bytes_b4[0] = 0;
+    object->bytes_b4[1] = 0xFF;
+    object->half_b6 = 0;
+    object->bytes_b8[0] = 0;
+    object->bytes_b8[1] = 0;
+    object->eset_node_id = 0;
+    object->bytes_bb[0] = 0;
+    object->bytes_bb[1] = 0;
+    object->bytes_bb[2] = 0;
+    object->bytes_bb[3] = 0;
+    object->bytes_bb[4] = 0;
 }
 
 void func_00129918(void *unit) {
-    MapUnit12 *u = unit;
-    SquadRecord *s = &g_squad_records[u->squad];
+    MapUnit *mapUnit = unit;
+    SquadRecord *s = &g_squad_records[mapUnit->squad_index];
     s->flags &= ~4;
 }
 
 void map_unit_set_squad_deployed_flag(const void *unit) {
-    const u8 *bytes = unit;
-    SquadRecord *s = &g_squad_records[bytes[4]];
+    const MapUnit *mapUnit = unit;
+    SquadRecord *s = &g_squad_records[mapUnit->squad_index];
     s->flags |= 4;
 }
 
@@ -458,39 +451,33 @@ void stage_init_or_restore_map_units(s32 mode)
         for (index = 0; index < 50; ++index)
             map_unit_init_from_squad(index);
         g_map_unit_active_count = index;
-        goto finish_restore;
-    }
-    if (mode == 1) {
+    } else if (mode == 1) {
         restore_first_blocks();
         restore_last_block();
         select_records();
-        goto finish_restore;
-    }
-    if ((mode == 2) | (mode == 5)) {
+    } else if ((mode == 2) | (mode == 5)) {
         restore_first_blocks();
         restore_last_block();
         select_records();
         func_00128E80();
         update_flag();
         goto finalize;
-    }
-    if (mode == 3) {
+    } else if (mode == 3) {
         restore_first_blocks();
         restore_last_block();
         select_records();
         func_00128E80();
         update_flag();
         goto finalize;
-    }
-    if (mode != -1)
+    } else if (mode == -1) {
+        restore_first_blocks();
+        g_map_unit_active_count = D_801951A8;
+        if (D_801F1038 == 0)
+            *D_8018F58C = D_80193B60;
+        select_records();
+    } else {
         goto finalize;
-    restore_first_blocks();
-    g_map_unit_active_count = D_801951A8;
-    if (D_801F1038 == 0)
-        *D_8018F58C = D_80193B60;
-    select_records();
-
-finish_restore:
+    }
     func_00128E80();
 
 finalize:
@@ -551,14 +538,14 @@ void stage_cleanup_runtime_units_and_enemies(void)
 
     for (index = 0; index < g_map_unit_active_count; index++) {
         MapUnit *unit = g_map_unit_ptrs[index];
-        void *fieldA8;
+        void *allocation;
 
         func_0010746C(unit);
-        fieldA8 = *(void **)((u8 *)unit + 0xA8);
-        if (fieldA8 != 0) {
-            resource_free(fieldA8);
+        allocation = ((StageUnit *)unit)->allocation;
+        if (allocation != 0) {
+            resource_free(allocation);
         }
-        memset_00023780(unit, 0xC0);
+        memset_00023780(unit, sizeof(*unit));
     }
 
     index = 1;
@@ -814,7 +801,7 @@ void stage_clear_scenario_squad(s32 source_index)
                 }
             }
         }
-        func_80093380(source_record, 25);
+        func_80093380(source_record, sizeof(*source_record));
     }
     source_record->flags = 0x80;
     func_0010746C(unit);
@@ -822,8 +809,6 @@ void stage_clear_scenario_squad(s32 source_index)
     unit->flags &= ~0x10;
     unit->flags &= ~8;
 }
-
-#define FIELD(p, type, offset) (*(type *)((u8 *)(p) + (offset)))
 
 void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
 {
@@ -834,23 +819,22 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
      * Separate locals rotate the pinned compiler's first-loop temporaries. */
     s32 value;
 
-    if ((FIELD(unit, u32, 0) & 0x00020000) != 0)
-        FIELD(unit, u32, 0) &= ~0x00020000U;
-    source_record = &g_squad_records[FIELD(unit, u8, 4)];
+    if ((((MapUnit *)unit)->flags & MAP_UNIT_FLAG_CLASH_ALT) != 0)
+        ((MapUnit *)unit)->flags &= ~MAP_UNIT_FLAG_CLASH_ALT;
+    source_record = &g_squad_records[((MapUnit *)unit)->squad_index];
     source_record->flags &= ~4;
     for (slot = 0; slot < 5; ++slot) {
-        u8 *entry = (u8 *)source_record + slot;
-        value = entry[2];
+        value = source_record->members[slot];
         if (value == 0)
             continue;
         if (value >= 100) {
-            entry[2] = 0;
-            if (FIELD(unit, u8, 4) >= 30)
+            source_record->members[slot] = 0;
+            if (((MapUnit *)unit)->squad_index >= 30)
                 D_8019532C[value] = 0;
             else
                 g_player_soldier_hp_table[value] = 0;
         } else {
-            if (FIELD(unit, u8, 4) >= 30) {
+            if (((MapUnit *)unit)->squad_index >= 30) {
                 u8 *class_row = (u8 *)0x80190000 + value * 52;
                 *(u16 *)(class_row + 0x5578) = 0;
             } else {
@@ -859,11 +843,10 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
             }
         }
     }
-    if (FIELD(unit, u8, 4) < 30) {
-        s32 count = (u16)func_0014F300(FIELD(unit, u8, 4));
+    if (((MapUnit *)unit)->squad_index < 30) {
+        s32 count = (u16)func_0014F300(((MapUnit *)unit)->squad_index);
         for (slot = 0; slot < count; ++slot) {
-            u8 *carried = (u8 *)source_record + slot;
-            s32 item = carried[13];
+            s32 item = source_record->items[slot];
             if (item != 0) {
                 u8 *inventory, *end;
                 s32 offset;
@@ -882,22 +865,19 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
                     inventory += 4;
                     offset += 4;
                 } while ((s32)inventory < (s32)end);
-                {
-                    u8 *clear_entry = (u8 *)source_record + slot;
-                    clear_entry[13] = 0;
-                }
+                source_record->items[slot] = 0;
             }
         }
     }
-    if ((FIELD(unit, u32, 0) & 0x40) != 0) {
+    if ((((MapUnit *)unit)->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) != 0) {
         s32 row_index = func_0012E968(unit);
         s32 selector = map_unit_find_legion_slot(unit);
         LegionRecord *row = &g_legion_records[row_index];
-        if ((FIELD(unit, u32, 0) & 0x80) != 0) {
+        if ((((MapUnit *)unit)->flags & MAP_UNIT_FLAG_LEGION_ANCHOR) != 0) {
             row->flags &= ~5;
-            g_squad_records[FIELD(unit, u8, 4)].flags &= ~2;
+            g_squad_records[((MapUnit *)unit)->squad_index].flags &= ~2;
             for (slot = 0; slot < 5; ++slot) {
-                s32 source = *(u8 *)((u32)row + slot + 2);
+                s32 source = row->squads[slot];
                 MapUnit *other;
                 if (source == 0xFF)
                     continue;
@@ -936,14 +916,13 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
                 row->squads[4] = 0xFF;
                 break;
             }
-            FIELD(unit, u32, 0) &= ~0x40U;
-            FIELD(unit, u32, 0) &= ~0x4000U;
-            FIELD(unit, u32, 0) &= ~0x8000U;
-            FIELD(unit, u32, 0) &= ~0x10000U;
+            ((MapUnit *)unit)->flags &= ~0x40U;
+            ((MapUnit *)unit)->flags &= ~0x4000U;
+            ((MapUnit *)unit)->flags &= ~0x8000U;
+            ((MapUnit *)unit)->flags &= ~0x10000U;
             /* The classifier consumes five scratch bytes, not rewritten row IDs. */
             for (slot = 0; slot < 5; ++slot) {
-                u8 *entry = (u8 *)((u32)row + slot);
-                s32 source = entry[2];
+                s32 source = row->squads[slot];
                 if (source == 0xFF)
                     values[slot] = 0;
                 else
@@ -953,11 +932,11 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
             row->field_0A = 11 - func_0012E8EC(g_map_unit_ptrs[row->squads[0]]);
         }
     } else {
-        FIELD(unit, u8, 0x91) = 0;
-        FIELD(unit, u8, 0x92) = 0;
-        FIELD(unit, u8, 0x90) = 0;
-        FIELD(unit, u8, 0x98) = 0;
-        FIELD(unit, f32, 0x9C) = -1.0f;
+        ((MapUnit *)unit)->bytes_90[1] = 0;
+        ((MapUnit *)unit)->bytes_90[2] = 0;
+        ((MapUnit *)unit)->bytes_90[0] = 0;
+        ((MapUnit *)unit)->byte_98 = 0;
+        ((MapUnit *)unit)->float_9c = -1.0f;
     }
     func_00128E80();
 }

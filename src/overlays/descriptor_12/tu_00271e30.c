@@ -6,10 +6,8 @@
 #include "game/effect_presentation_p06_internal.h"
 #include "game/effect_task_700b0.h"
 
-typedef struct P02Vec271E5C { float x, y, z; } P02Vec271E5C;
-
 typedef struct P02Motion271E5C {
-    P02Vec271E5C value_00, value_0C;
+    P06Vec3 value_00, value_0C;
     float value_18, value_1C, value_20;
 } P02Motion271E5C;
 
@@ -22,7 +20,7 @@ typedef struct P02Render271E5C {
 } P02Render271E5C;
 
 typedef struct P02State271E5C {
-    P02Vec271E5C value_00;
+    P06Vec3 value_00;
     u8 unknown_0C[3], value_0F;
     u32 value_10, value_14;
     s32 value_18;
@@ -80,7 +78,7 @@ void func_00271E30(s32 a)
 
 /* Complete phase scopes make the pinned compiler rematerialize the shared
  * matrix address and preserve the retail saved-register and scheduling shape. */
-static __inline__ void p02_update_271E5C(P02State271E5C *state, P02Vec271E5C *position)
+static __inline__ void p02_update_271E5C(P02State271E5C *state, P06Vec3 *position)
 {
     void *matrix;
     s32 i;
@@ -154,7 +152,7 @@ s32 func_00271E5C(u32 command, void *payload)
 {
     u16 message = (u16)command;
     s32 result = 0;
-    P02Vec271E5C target, position;
+    P06Vec3 target, position;
     void *matrix;
     s32 value;
 
@@ -246,7 +244,7 @@ s32 func_00272374(u16 message, P02RootState *state)
     case 0x100:
         /* Explicit word copies retain the retail global-load/store order. */
         *(u8 **)((u8 *)state + 4) = p01_context_80220F68;
-        *(u8 **)((u8 *)state + 8) = p01_pointer_80220F6C;
+        state->value_08 = p01_pointer_80220F6C;
         func_00262830(0x1000);
         break;
     case 0x1000:
@@ -288,7 +286,7 @@ s32 func_00272374(u16 message, P02RootState *state)
     case 0x1004: {
         u8 byte = state->value_04[0];
         ((u8 *)&p01_context_80220F68)[2] = byte;
-        p01_pointer_80220F6C = *(u8 **)((u8 *)state + 8);
+        p01_pointer_80220F6C = state->value_08;
         p01_pointer_80220F70 = (void *)func_0027271C;
         state->value_1C = func_00262AB0((void *)func_0026F578);
         func_00262830(0x1005);

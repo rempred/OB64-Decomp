@@ -1,6 +1,7 @@
 #include "common/types.h"
 #include "game/battle_record_flag.h"
 #include "game/effect_adapters_e08.h"
+#include "game/effect_callbacks_p02.h"
 #include "game/effect_dispatch_e07.h"
 #include "game/effect_math_e04.h"
 #include "game/effect_presentation_p04.h"
@@ -13,8 +14,6 @@ typedef struct P01Vec3 {
 } P01Vec3;
 
 typedef s32 (*E08ScalarCallback)(u8 value);
-
-struct SupplementBoundsRecord;
 
 /* Only these two word offsets are established by this consumer. */
 typedef struct C3ecRecordView {
@@ -45,25 +44,11 @@ typedef struct P01CurveState {
     float *value_40;
 } P01CurveState;
 
-typedef struct Cd40PointerFields {
-    u8 unknown_00[0x38];
-    float *value_38;
-    float *value_3C;
-    float *value_40;
-} Cd40PointerFields;
-
 typedef struct Cd84Header {
     u8 unknown_00[0xA];
     u16 flags_0A;
     s32 value_0C;
 } Cd84Header;
-
-typedef struct EffectInputRecord {
-    u16 value_00;
-    u8 value_02;
-    u8 unknown_03;
-    u16 flags_04;
-} EffectInputRecord;
 
 typedef void *(*EffectFactory)(s32 argument);
 
@@ -73,19 +58,6 @@ typedef struct Ce74InputRecord {
     u8 unknown_03;
     u16 flags_04;
 } Ce74InputRecord;
-
-typedef struct EffectFactoryNode {
-    u8 unknown_00[0xA];
-    u16 flags_0A;
-    s32 value_0C;
-    u8 unknown_10[0xC];
-} EffectFactoryNode;
-
-typedef struct P01Record {
-    u16 value_00;
-    u16 unknown_02;
-    u16 flags_04;
-} P01Record;
 
 typedef struct {
     u16 id;
@@ -97,14 +69,6 @@ typedef struct {
 typedef struct P04Vec3 {
     float x, y, z;
 } P04Vec3;
-
-typedef struct EffectVectorHeader {
-    u8 unknown_00[0xA];
-    u16 flags_0A;
-    s32 value_0C;
-    u8 unknown_10[0xC];
-    P04Vec3 value_1C;
-} EffectVectorHeader;
 
 typedef struct Dc20InputRecord {
     u16 value_00;
@@ -147,11 +111,6 @@ typedef struct DfccMatrixPayload {
 } DfccMatrixPayload;
 
 typedef void *(*EffectCountFactory)(u32 value, u32 count);
-
-typedef struct P05FlagObject {
-    u8 unknown_00[0xA];
-    u16 flags_0A;
-} P05FlagObject;
 
 /* Observed prefix and matrix view. The remaining object layout is unresolved. */
 typedef struct P05ScaledObject {
@@ -198,12 +157,10 @@ extern u32 D_8020A2D4;
 extern void *D_80209770[];
 extern u16 D_801CEF10[];
 
-extern s32 func_0020D590(struct SupplementBoundsRecord *record);
 extern float func_001FF7EC(s16 first, s16 second);
 extern void func_00023780(void *destination, u32 bytes);
 extern s32 battle_roster_find_actor_index_at_position(u32 lane, s32 row);
 extern void func_00028C40(float matrix[4][4]);
-extern float sqrtf(float);
 extern float func_0002d300(float);
 extern void *func_00001330(u32);
 extern u32 func_00022e60(void);
@@ -489,10 +446,11 @@ void func_0024C57C(u8 value, P01Vec3 *output, s32 mode)
     }
 }
 
-void func_0024C7A4(void *arg0, void *arg1, void *arg2) {
-    (*(float *)((signed char *)(arg0) + (0))) = (float) ((*(float *)((signed char *)(arg1) + (0))) - (*(float *)((signed char *)(arg2) + (0))));
-    (*(float *)((signed char *)(arg0) + (4))) = (float) ((*(float *)((signed char *)(arg1) + (4))) - (*(float *)((signed char *)(arg2) + (4))));
-    (*(float *)((signed char *)(arg0) + (8))) = (float) ((*(float *)((signed char *)(arg1) + (8))) - (*(float *)((signed char *)(arg2) + (8))));
+void func_0024C7A4(void *output, void *first, void *second)
+{
+    ((P06Vec3 *)output)->x = ((P06Vec3 *)first)->x - ((P06Vec3 *)second)->x;
+    ((P06Vec3 *)output)->y = ((P06Vec3 *)first)->y - ((P06Vec3 *)second)->y;
+    ((P06Vec3 *)output)->z = ((P06Vec3 *)first)->z - ((P06Vec3 *)second)->z;
 }
 
 void func_0024C7D8(P01Vec3 *input, P01PlacementObject *object)
@@ -599,7 +557,7 @@ void func_0024CBC8(void *stateMemory, s16 count, float scale, s32 flags)
 
 void func_0024CD40(void *stateView)
 {
-    Cd40PointerFields *fields = (Cd40PointerFields *)stateView;
+    P01CurveState *fields = (P01CurveState *)stateView;
 
     resource_free((u8 *)fields->value_38);
     fields->value_38 = 0;
@@ -626,7 +584,7 @@ void func_0024CD84(Cd84Header *object, u32 flags)
 
 void *func_0024CDD8(void *recordView)
 {
-    EffectInputRecord *record = (EffectInputRecord *)recordView;
+    Ce74InputRecord *record = (Ce74InputRecord *)recordView;
     Cd84Header *object;
     u16 flags;
 
@@ -672,7 +630,7 @@ void *func_0024CE74(Ce74InputRecord *record)
 /* Descriptor 11 maps this dispatch subtable to original ROM 0x25E2F4. */
 struct P01PlacementObject *func_0024CF10(P05FactoryRecord *record)
 {
-    EffectFactoryNode *node = D_80209734[record->selector_02 & 3](record->value_00);
+    Cd84Header *node = D_80209734[record->selector_02 & 3](record->value_00);
     u16 flags = record->flags_04;
 
     node->flags_0A |= flags & 0xD000;
@@ -691,8 +649,8 @@ struct P01PlacementObject *func_0024CF10(P05FactoryRecord *record)
 
 struct P01PlacementObject *func_0024CFAC(void *argument, s32 index)
 {
-    P01Record *record = argument;
-    EffectFactoryNode *node = func_002698A0(record->value_00, p01_table_8020A170[index]);
+    P05FactoryRecord *record = argument;
+    Cd84Header *node = func_002698A0(record->value_00, p01_table_8020A170[index]);
     u16 flags = record->flags_04;
 
     node->flags_0A |= flags & 0xD000;
@@ -724,19 +682,19 @@ u8 *func_0024D0D8(AnimReq *r, s32 x) {
 void *func_0024D180(void *vectorView, void *recordView)
 {
     P04Vec3 *vector = (P04Vec3 *)vectorView;
-    EffectInputRecord *record = (EffectInputRecord *)recordView;
+    Ce74InputRecord *record = (Ce74InputRecord *)recordView;
     s32 mode = record->value_02 & 3;
     P04Vec3 basis;
 
     switch (mode) {
     case 0: {
-        EffectVectorHeader *object;
+        P04PresentationObject *object;
         u16 flags;
         s16 selected;
 
         object = g_func_0024CDD8_callbacks[mode](record->value_00);
         flags = record->flags_04;
-        object->flags_0A |= flags & 0xD000;
+        object->value_0A |= flags & 0xD000;
         if (flags & 0x1000) {
             if (flags & 0x400) {
                 selected = (flags & 0x800) ? 10000 : -10000;
@@ -745,13 +703,13 @@ void *func_0024D180(void *vectorView, void *recordView)
             }
             object->value_0C = selected;
         }
-        object->value_1C.x = vector->x;
-        object->value_1C.y = vector->y;
-        object->value_1C.z = vector->z;
+        object->position.x = vector->x;
+        object->position.y = vector->y;
+        object->position.z = vector->z;
         return object;
     }
     case 1: {
-        EffectVectorHeader *object;
+        P04PresentationObject *object;
         u16 flags;
         s16 selected;
         u8 attributes;
@@ -759,7 +717,7 @@ void *func_0024D180(void *vectorView, void *recordView)
 
         object = g_func_0024CDD8_callbacks[mode](record->value_00);
         flags = record->flags_04;
-        object->flags_0A |= flags & 0xD000;
+        object->value_0A |= flags & 0xD000;
         if (flags & 0x1000) {
             if (flags & 0x400) {
                 selected = (flags & 0x800) ? 10000 : -10000;
@@ -770,7 +728,7 @@ void *func_0024D180(void *vectorView, void *recordView)
         }
         attributes = record->value_02;
         basis = D_8020A230;
-        payload = &object->value_1C;
+        payload = &object->position;
         if (attributes & 0x40) {
             func_0025F058(D_80220EE0, payload);
         } else {
@@ -783,7 +741,7 @@ void *func_0024D180(void *vectorView, void *recordView)
         return (u8 *)payload - 0x1C;
     }
     case 2: {
-        EffectVectorHeader *object;
+        P04PresentationObject *object;
         u16 flags;
         s16 selected;
         u8 attributes;
@@ -791,7 +749,7 @@ void *func_0024D180(void *vectorView, void *recordView)
 
         object = g_func_0024CDD8_callbacks[mode](record->value_00);
         flags = record->flags_04;
-        object->flags_0A |= flags & 0xD000;
+        object->value_0A |= flags & 0xD000;
         if (flags & 0x1000) {
             if (flags & 0x400) {
                 selected = (flags & 0x800) ? 10000 : -10000;
@@ -802,7 +760,7 @@ void *func_0024D180(void *vectorView, void *recordView)
         }
         attributes = record->value_02;
         basis = D_8020A230;
-        payload = &object->value_1C;
+        payload = &object->position;
         if (attributes & 0x40) {
             func_0025F058(D_80220EE0, payload);
         } else {
@@ -821,19 +779,19 @@ void *func_0024D180(void *vectorView, void *recordView)
 void *func_0024D41C(void *vectorView, void *recordView)
 {
     P04Vec3 *vector = (P04Vec3 *)vectorView;
-    EffectInputRecord *record = (EffectInputRecord *)recordView;
+    Ce74InputRecord *record = (Ce74InputRecord *)recordView;
     s32 mode = record->value_02 & 3;
     P04Vec3 basis;
 
     switch (mode) {
     case 0: {
-        EffectVectorHeader *object;
+        P04PresentationObject *object;
         u16 flags;
         s16 selected;
 
         object = g_func_0024D41C_callbacks[mode](record->value_00);
         flags = record->flags_04;
-        object->flags_0A |= flags & 0xD000;
+        object->value_0A |= flags & 0xD000;
         if (flags & 0x1000) {
             if (flags & 0x400) {
                 selected = (flags & 0x800) ? 10000 : -10000;
@@ -842,13 +800,13 @@ void *func_0024D41C(void *vectorView, void *recordView)
             }
             object->value_0C = selected;
         }
-        object->value_1C.x = vector->x;
-        object->value_1C.y = vector->y;
-        object->value_1C.z = vector->z;
+        object->position.x = vector->x;
+        object->position.y = vector->y;
+        object->position.z = vector->z;
         return object;
     }
     case 1: {
-        EffectVectorHeader *object;
+        P04PresentationObject *object;
         u16 flags;
         s16 selected;
         u8 attributes;
@@ -856,7 +814,7 @@ void *func_0024D41C(void *vectorView, void *recordView)
 
         object = g_func_0024D41C_callbacks[mode](record->value_00);
         flags = record->flags_04;
-        object->flags_0A |= flags & 0xD000;
+        object->value_0A |= flags & 0xD000;
         if (flags & 0x1000) {
             if (flags & 0x400) {
                 selected = (flags & 0x800) ? 10000 : -10000;
@@ -867,7 +825,7 @@ void *func_0024D41C(void *vectorView, void *recordView)
         }
         attributes = record->value_02;
         basis = D_8020A230;
-        payload = &object->value_1C;
+        payload = &object->position;
         if (attributes & 0x40) {
             func_0025F058(D_80220EE0, payload);
         } else {
@@ -880,7 +838,7 @@ void *func_0024D41C(void *vectorView, void *recordView)
         return (u8 *)payload - 0x1C;
     }
     case 2: {
-        EffectVectorHeader *object;
+        P04PresentationObject *object;
         u16 flags;
         s16 selected;
         u8 attributes;
@@ -888,7 +846,7 @@ void *func_0024D41C(void *vectorView, void *recordView)
 
         object = g_func_0024D41C_callbacks[mode](record->value_00);
         flags = record->flags_04;
-        object->flags_0A |= flags & 0xD000;
+        object->value_0A |= flags & 0xD000;
         if (flags & 0x1000) {
             if (flags & 0x400) {
                 selected = (flags & 0x800) ? 10000 : -10000;
@@ -899,7 +857,7 @@ void *func_0024D41C(void *vectorView, void *recordView)
         }
         attributes = record->value_02;
         basis = D_8020A230;
-        payload = &object->value_1C;
+        payload = &object->position;
         if (attributes & 0x40) {
             func_0025F058(D_80220EE0, payload);
         } else {
@@ -1033,17 +991,17 @@ P05BuilderObject *func_0024DA90(u8 index, P05BuilderSpec *spec, float scale)
 void *func_0024DAE4(void *vectorView, void *recordView, s32 index)
 {
     P04Vec3 *vector = (P04Vec3 *)vectorView;
-    EffectInputRecord *record = (EffectInputRecord *)recordView;
-    EffectVectorHeader *object;
+    Ce74InputRecord *record = (Ce74InputRecord *)recordView;
+    P04PresentationObject *object;
     u16 flags;
     s16 selected;
     u8 attributes;
     P04Vec3 basis;
     P04Vec3 *payload;
 
-    object = (EffectVectorHeader *)func_002698A0(record->value_00, p01_table_8020A170[index]);
+    object = (P04PresentationObject *)func_002698A0(record->value_00, p01_table_8020A170[index]);
     flags = record->flags_04;
-    object->flags_0A |= flags & 0xD000;
+    object->value_0A |= flags & 0xD000;
     if (flags & 0x1000) {
         if (flags & 0x400) {
             selected = (flags & 0x800) ? 10000 : -10000;
@@ -1054,7 +1012,7 @@ void *func_0024DAE4(void *vectorView, void *recordView, s32 index)
     }
     attributes = record->value_02;
     basis = D_8020A230;
-    payload = &object->value_1C;
+    payload = &object->position;
     if (attributes & 0x40) {
         func_0025F058(D_80220EE0, payload);
     } else {
@@ -1071,7 +1029,7 @@ void *func_0024DC20(u8 value, Dc20InputRecord *record, s32 index)
 {
     P01Vec3 position;
     P04Vec3 basis;
-    EffectVectorHeader *object;
+    P04PresentationObject *object;
     P01Vec3 *vector;
     u16 flags;
     s16 selected;
@@ -1079,9 +1037,9 @@ void *func_0024DC20(u8 value, Dc20InputRecord *record, s32 index)
     P04Vec3 *payload;
 
     func_0024BF04(value, &position, record->value_02 & 0xF0);
-    object = (EffectVectorHeader *)func_002698A0(record->value_00, p01_table_8020A170[index]);
+    object = (P04PresentationObject *)func_002698A0(record->value_00, p01_table_8020A170[index]);
     flags = record->flags_04;
-    object->flags_0A |= flags & 0xD000;
+    object->value_0A |= flags & 0xD000;
     vector = &position;
     if (flags & 0x1000) {
         if (flags & 0x400) {
@@ -1093,7 +1051,7 @@ void *func_0024DC20(u8 value, Dc20InputRecord *record, s32 index)
     }
     attributes = record->value_02;
     basis = D_8020A230;
-    payload = &object->value_1C;
+    payload = &object->position;
     if (attributes & 0x40) {
         func_0025F058(D_80220EE0, payload);
     } else {
@@ -1180,14 +1138,14 @@ P04PresentationObject *func_0024DF7C(u8 index, P04PresentationSpec *spec, void *
 
 void *func_0024DFCC(P01Vec3 *vectors, void *recordView, s32 count)
 {
-    EffectInputRecord *record = (EffectInputRecord *)recordView;
+    Ce74InputRecord *record = (Ce74InputRecord *)recordView;
     s32 mode = record->value_02 & 3;
     P04Vec3 basis;
     s16 i;
 
     switch (mode) {
     case 0: {
-        EffectFactoryNode *object;
+        Cd84Header *object;
         DfccPositionPayload *payload;
         u16 flags;
         s16 selected;
@@ -1212,7 +1170,7 @@ void *func_0024DFCC(P01Vec3 *vectors, void *recordView, s32 count)
         return (u8 *)payload - 0x1C;
     }
     case 1: {
-        EffectFactoryNode *object;
+        Cd84Header *object;
         DfccMatrixPayload *payload;
         u16 flags;
         s16 selected;
@@ -1254,7 +1212,7 @@ void *func_0024DFCC(P01Vec3 *vectors, void *recordView, s32 count)
         return (u8 *)payload - 0x1C;
     }
     case 2: {
-        EffectFactoryNode *object;
+        Cd84Header *object;
         DfccMatrixPayload *payload;
         u16 flags;
         s16 selected;
@@ -1301,7 +1259,7 @@ void *func_0024DFCC(P01Vec3 *vectors, void *recordView, s32 count)
 
 void func_0024E408(u16 value)
 {
-    P05FlagObject *object = func_0026C070(value);
+    Cd84Header *object = func_0026C070(value);
 
     object->flags_0A |= 0x8000;
 }
@@ -1338,19 +1296,19 @@ void func_0024E490(u32 value, const u8 *records, u32 count)
 void *func_0024E510(void *vectorView, void *recordView)
 {
     P04Vec3 *vector = (P04Vec3 *)vectorView;
-    EffectInputRecord *record = (EffectInputRecord *)recordView;
+    Ce74InputRecord *record = (Ce74InputRecord *)recordView;
     s32 mode = record->value_02 & 3;
     P04Vec3 basis;
 
     switch (mode) {
     case 0: {
-        EffectVectorHeader *object;
+        P04PresentationObject *object;
         u16 flags;
         s16 selected;
 
-        object = (EffectVectorHeader *)D_80209734[mode](record->value_00);
+        object = (P04PresentationObject *)D_80209734[mode](record->value_00);
         flags = record->flags_04;
-        object->flags_0A |= flags & 0xD000;
+        object->value_0A |= flags & 0xD000;
         if (flags & 0x1000) {
             if (flags & 0x400) {
                 selected = (flags & 0x800) ? 10000 : -10000;
@@ -1359,21 +1317,21 @@ void *func_0024E510(void *vectorView, void *recordView)
             }
             object->value_0C = selected;
         }
-        object->value_1C.x = vector->x;
-        object->value_1C.y = vector->y;
-        object->value_1C.z = vector->z;
+        object->position.x = vector->x;
+        object->position.y = vector->y;
+        object->position.z = vector->z;
         return object;
     }
     case 1: {
-        EffectVectorHeader *object;
+        P04PresentationObject *object;
         u16 flags;
         s16 selected;
         u8 attributes;
         P04Vec3 *payload;
 
-        object = (EffectVectorHeader *)D_80209734[mode](record->value_00);
+        object = (P04PresentationObject *)D_80209734[mode](record->value_00);
         flags = record->flags_04;
-        object->flags_0A |= flags & 0xD000;
+        object->value_0A |= flags & 0xD000;
         if (flags & 0x1000) {
             if (flags & 0x400) {
                 selected = (flags & 0x800) ? 10000 : -10000;
@@ -1384,7 +1342,7 @@ void *func_0024E510(void *vectorView, void *recordView)
         }
         attributes = record->value_02;
         basis = D_8020A230;
-        payload = &object->value_1C;
+        payload = &object->position;
         if (attributes & 0x40) {
             func_0025F058(D_80220EE0, payload);
         } else {
@@ -1397,15 +1355,15 @@ void *func_0024E510(void *vectorView, void *recordView)
         return (u8 *)payload - 0x1C;
     }
     case 2: {
-        EffectVectorHeader *object;
+        P04PresentationObject *object;
         u16 flags;
         s16 selected;
         u8 attributes;
         P04Vec3 *payload;
 
-        object = (EffectVectorHeader *)D_80209734[mode](record->value_00);
+        object = (P04PresentationObject *)D_80209734[mode](record->value_00);
         flags = record->flags_04;
-        object->flags_0A |= flags & 0xD000;
+        object->value_0A |= flags & 0xD000;
         if (flags & 0x1000) {
             if (flags & 0x400) {
                 selected = (flags & 0x800) ? 10000 : -10000;
@@ -1416,7 +1374,7 @@ void *func_0024E510(void *vectorView, void *recordView)
         }
         attributes = record->value_02;
         basis = D_8020A230;
-        payload = &object->value_1C;
+        payload = &object->position;
         if (attributes & 0x40) {
             func_0025F058(D_80220EE0, payload);
         } else {

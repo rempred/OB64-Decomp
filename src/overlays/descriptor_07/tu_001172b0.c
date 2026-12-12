@@ -4,9 +4,10 @@
 #include "game/character_record.h"
 #include "game/map_unit.h"
 #include "game/runtime_unit_source.h"
-#include "game/sound_channel_services.h"
 #include "game/sound_channel.h"
+#include "game/sound_channel_services.h"
 #include "game/stage_map_camera.h"
+#include "game/stage_map_command_data.h"
 #include "game/stage_map_overlay_load.h"
 #include "game/stage_map_requests.h"
 #include "game/stage_map_site.h"
@@ -32,22 +33,12 @@ typedef struct Q7Unit {
     u8 field90, field91, field92;
 } RequestUnit;
 
-typedef struct { u8 pad00[0x1C]; u16 flags; u8 pad1E[6]; } MapSite;
-
 typedef struct { s32 active, unit_index, target; } MapRequest;
 
 typedef struct { s32 state; s32 pad04[6]; MapRequest request; } MapState;
 
-typedef struct {
-    u8 pad00[8];
-    float x, y, z;
-    s32 field14;
-    float heading;
-} HeadingPoint;
-
 typedef struct RuntimeUnit RuntimeUnit;
 
-extern MapSite D_801951B0[];
 extern MapState D_801F0DE0;
 extern s32 D_801F3658;
 extern void *D_8018F58C;
@@ -56,7 +47,7 @@ extern u8 D_801F365D;
 extern u8 D_801F3674;
 extern s8 D_801F3680;
 extern s16 D_801F36D0;
-extern struct { void *primary; MapSite *secondary; } D_8018F500;
+extern struct { void *primary; MapLocation *secondary; } D_8018F500;
 extern f32 D_801F3A38;
 extern const double D_801EE3A0;
 extern const double D_801EE3A8;
@@ -654,10 +645,10 @@ void func_001172B0(void)
 
 float func_00118500(void *origin, void *destination)
 {
-    HeadingPoint *from = origin;
-    HeadingPoint *to = destination;
-    float dx = to->x - from->x;
-    float dz = -(to->z - from->z);
+    MapUnit *from = origin;
+    MapUnit *to = destination;
+    float dx = to->pos[0] - from->pos[0];
+    float dz = -(to->pos[2] - from->pos[2]);
     float heading;
 
     if (dx == 0.0f)
@@ -666,7 +657,7 @@ float func_00118500(void *origin, void *destination)
         heading = dx >= 0.0f ? 0.0f : 0.5f;
     else
         heading = func_0002d3e0(dz, dx) / D_801EE3B0;
-    heading -= from->heading;
+    heading -= from->angle;
     if (heading < 0.0f) {
         do { heading += 1.0f; } while (heading < 0.0f);
     }
@@ -864,15 +855,13 @@ void stage_prepare_battle_clash(s32 first_index, s32 second_index)
     func_80093380(&D_80193670, 4);
 }
 
-#define FIELD(p, type, offset) (*(type *)((u8 *)(p) + (offset)))
-
 void func_00118D0C(RuntimeUnit *unit)
 {
     s32 first = 0;
     s32 index;
     /* Selecting both bounds retains the observed register loop limit. */
     s32 limit;
-    if (FIELD(unit, u32, 0x00) & 8) {
+    if (((MapUnit *)unit)->flags & 8) {
         first = 30;
         limit = 50;
     } else {
@@ -887,15 +876,15 @@ void func_00118D0C(RuntimeUnit *unit)
         } else if (!(other->flags & MAP_UNIT_FLAG_PLAYER)) {
             continue;
         }
-        if (FIELD(other, s32, 0x84) == FIELD(unit, u8, 0x04)) {
-            FIELD(other, s32, 0x84) = -1;
+        if ((s32)other->words_7c[2] == ((MapUnit *)unit)->squad_index) {
+            other->words_7c[2] = -1;
             func_001072B8(other);
         }
     }
 
     /* The signed entry comparison preserves the observed -1 sentinel. */
     for (index = 0; index < 8; index++) {
-        if (D_801F1039[index] == FIELD(unit, u8, 0x04))
+        if (D_801F1039[index] == ((MapUnit *)unit)->squad_index)
             break;
     }
     if (index != 8) {
@@ -912,24 +901,24 @@ static void func_00118E44(RuntimeUnit *first, RuntimeUnit *second)
 
     func_801B2D2C(second);
     mask = ~0x10;
-    FIELD(second, u32, 0) &= mask;
+    ((MapUnit *)second)->flags &= mask;
     func_800EA604(&D_800EB1F0, 0x289);
     func_801C45CC(second);
     func_801D6218(second);
-    if (FIELD(first, u32, 0x78) & 0x10) {
-        FIELD(first, u32, 0x78) &= mask;
-        FIELD(second, u32, 0x78) &= mask;
+    if (((MapUnit *)first)->word_78 & 0x10) {
+        ((MapUnit *)first)->word_78 &= mask;
+        ((MapUnit *)second)->word_78 &= mask;
     }
-    if (!(FIELD(first, u32, 0) & 0x40)) {
-        if ((FIELD(first, u32, 0) & 0x204) == 4 &&
-            FIELD(first, s32, 0x24) == FIELD(first, u8, 0x20) &&
-            FIELD(first, s32, 0x80) == D_801F0E04) {
-            FIELD(first, u32, 0x78) |= 0x80;
+    if (!(((MapUnit *)first)->flags & 0x40)) {
+        if ((((MapUnit *)first)->flags & 0x204) == 4 &&
+            (s32)((MapUnit *)first)->word_24 == ((MapUnit *)first)->field_20 &&
+            (s32)((MapUnit *)first)->words_7c[1] == D_801F0E04) {
+            ((MapUnit *)first)->word_78 |= 0x80;
             func_801B2D2C(first);
         }
-        else if (FIELD(first, u8, 0x91) == 1) {
+        else if (((MapUnit *)first)->bytes_90[1] == 1) {
             func_801B2B78(first);
-            FIELD(first, s32, 0x84) = -1;
+            ((MapUnit *)first)->words_7c[2] = -1;
         }
     } else {
         selected = g_map_unit_ptrs[D_801969BA[func_801DA228(first)][0]];
@@ -942,11 +931,13 @@ static void func_00118E44(RuntimeUnit *first, RuntimeUnit *second)
     }
 }
 
-void func_00118FBC(void) {
+void func_00118FBC(void)
+{
     D_801D2A14(D_801F0E00, D_801F0E04, 0);
 }
 
-void func_00118FE8(struct RuntimeUnit *u) {
+void func_00118FE8(struct RuntimeUnit *u)
+{
     D_801B2D2C(u);
     *(u32 *)u &= ~0x10;
     D_800EA604(&D_800EB1F0, 0x289);
@@ -954,15 +945,18 @@ void func_00118FE8(struct RuntimeUnit *u) {
     map_unit_defeat_and_cleanup(u);
 }
 
-void func_0011903C(void) {
+void func_0011903C(void)
+{
     D_801D2A14(D_801F0E04, D_801F0E00, 0);
 }
 
-void func_00119068(void) {
+void func_00119068(void)
+{
     D_801D2A14(D_801F0E00, D_801F0E04, 1);
 }
 
-void func_00119094(struct RuntimeUnit *a, struct RuntimeUnit *b) {
+void func_00119094(struct RuntimeUnit *a, struct RuntimeUnit *b)
+{
     D_801B2D2C(a);
     *(u32 *)a &= ~0x10;
     func_00118D0C(a);
@@ -974,7 +968,8 @@ void func_00119094(struct RuntimeUnit *a, struct RuntimeUnit *b) {
     map_unit_defeat_and_cleanup(b);
 }
 
-s32 func_00119120(s32 id, u8 side) {
+s32 func_00119120(s32 id, u8 side)
+{
     s32 c = D_801971F2[id][0];
     s32 r;
     u8 f;
@@ -1024,7 +1019,7 @@ static void func_001191CC(s32 source_index)
                 if (*(u16 *)((u32)table + scaled_member - 0xC4) == 0) {
                     *cursor = 0;
                     unit = *owner;
-                    if (FIELD(unit, u32, 0) & 0x80) {
+                    if (((MapUnit *)unit)->flags & 0x80) {
                         s32 row = func_0012E968(unit);
                         s32 present = 0;
                         s32 high_members = 0;
@@ -1038,10 +1033,10 @@ static void func_001191CC(s32 source_index)
                             ++slot;
                         } while ((s32)other < (s32)limit);
                         if (high_members < present) {
-                            if (FIELD(unit, u32, 0) & 8) {
-                                u32 flags = FIELD(unit, u32, 0x78);
+                            if (((MapUnit *)unit)->flags & 8) {
+                                u32 flags = ((MapUnit *)unit)->word_78;
                                 if (!(flags & 0x8000))
-                                    FIELD(unit, u32, 0x78) = flags | 0x40000;
+                                    ((MapUnit *)unit)->word_78 = flags | 0x40000;
                             } else {
                                 map_unit_trim_legion_to_soldier_capacity((struct DeploymentUnit *)unit);
                             }
@@ -1091,12 +1086,9 @@ next_item:
     }
 }
 
-#undef FIELD
-#define FIELD(p, type, offset) (*(type *)((u32)(p) + (offset)))
-
 static __inline__ void clear_field_20000(RuntimeUnit *unit)
 {
-    if (FIELD(unit, u32, 0) & 0x40) {
+    if (((MapUnit *)unit)->flags & 0x40) {
         s32 row = func_0012E968(unit);
         u32 sentinel = 0xFF;
         RuntimeUnit **owners = (RuntimeUnit **)g_map_unit_ptrs;
@@ -1107,24 +1099,24 @@ static __inline__ void clear_field_20000(RuntimeUnit *unit)
             u32 source_index = *cursor;
             if (source_index != sentinel) {
                 RuntimeUnit *member = owners[source_index];
-                FIELD(member, u32, 0) &= mask;
+                ((MapUnit *)member)->flags &= mask;
             }
             ++cursor;
             if ((s32)cursor >= (s32)end)
                 break;
         }
     } else {
-        FIELD(unit, u32, 0) &= ~0x20000U;
+        ((MapUnit *)unit)->flags &= ~0x20000U;
     }
 }
 
 static __inline__ void refresh_metadata(RuntimeUnit *unit)
 {
-    u8 value = stage_squad_get_movement_type((u8 *)&g_squad_records[FIELD(unit, u8, 4)]);
-    D_80197208[FIELD(unit, u8, 4)][0] = value;
-    value = D_80197208[FIELD(unit, u8, 4)][0];
-    FIELD(unit, u32, 0x70) = value;
-    if (FIELD(unit, u32, 0) & 0x40) {
+    u8 value = stage_squad_get_movement_type((u8 *)&g_squad_records[((MapUnit *)unit)->squad_index]);
+    D_80197208[((MapUnit *)unit)->squad_index][0] = value;
+    value = D_80197208[((MapUnit *)unit)->squad_index][0];
+    ((MapUnit *)unit)->unit_kind = value;
+    if (((MapUnit *)unit)->flags & 0x40) {
         s32 row = func_0012E968(unit);
         D_801969C1[row][0] = stage_legion_get_movement_type((u8 *)&g_legion_records[row]);
         D_801969C2[row][0] = 11 - func_0012E8EC(unit);
@@ -1190,33 +1182,33 @@ s32 func_00119454(void)
             second_index = 0x1E;
             D_801F0E04 = second_index;
             func_0010746C(D_801F0D2C);
-            FIELD(D_801F0D2C, u32, 0) &= ~1U;
+            *(u32 *)D_801F0D2C &= ~1U;
             func_801F69FC(D_801F0D2C);
             func_00118D0C(D_801F0D2C);
             for (index = 0; index < 30; ++index) {
                 RuntimeUnit *unit = (RuntimeUnit *)g_map_unit_ptrs[index];
-                if ((FIELD(unit, u32, 0) & 0x215) == 0x15) {
-                    if (FIELD(unit, s32, 0x80) == 0x1F) {
+                if ((((MapUnit *)unit)->flags & 0x215) == 0x15) {
+                    if ((s32)((MapUnit *)unit)->words_7c[1] == 0x1F) {
                         s32 byte_index;
-                        FIELD(unit, s32, 0x80) = 0x1E;
+                        ((MapUnit *)unit)->words_7c[1] = 0x1E;
                         for (byte_index = 0; byte_index < 3; ++byte_index) {
-                            if (FIELD(unit, u8, 0xBD + byte_index) == 0x5F)
-                                FIELD(unit, u8, 0xBD + byte_index) = 0x5E;
+                            if (((MapUnit *)unit)->bytes_bb[2 + byte_index] == 0x5F)
+                                ((MapUnit *)unit)->bytes_bb[2 + byte_index] = 0x5E;
                         }
                     }
                 }
             }
             map_unit_defeat_and_cleanup(D_801F0D2C);
-            FIELD(second_unit, u32, 0) |= 1;
+            *(u32 *)second_unit |= 1;
             {
                 u8 *flags = &D_801974DF;
                 *flags |= 4;
             }
-            FIELD(second_unit, u8, 0xBA) = 1;
+            ((MapUnit *)second_unit)->eset_node_id = 1;
             if (D_80195578[D_801971F2[second_index][0]][0]) {
                 u8 *state = &D_80193672;
-                FIELD(second_unit, u32, 0) |= 0x01000000;
-                FIELD(second_unit, u32, 0) |= 0x80000000;
+                *(u32 *)second_unit |= 0x01000000;
+                *(u32 *)second_unit |= 0x80000000;
                 *state &= 0xFE;
                 D_80193673 = (D_80193673 | 1) & 0xFD;
             } else {
@@ -1266,10 +1258,10 @@ s32 func_00119454(void)
             }
         }
     }
-    FIELD(first_unit, u16, 0xB6) += 90;
+    ((MapUnit *)first_unit)->half_b6 += 90;
     clear_field_20000(first_unit);
     if (!separate_mode) {
-        FIELD(second_unit, u16, 0xB6) += 90;
+        ((MapUnit *)second_unit)->half_b6 += 90;
         clear_field_20000(second_unit);
     }
     primary_filter = func_0012F010(first_index);
@@ -1280,7 +1272,7 @@ s32 func_00119454(void)
     if (primary_filter) {
         if (first_index < 30) {
             if (first_index != 0)
-                FIELD(first_unit, u32, 0) |= 0x00200000;
+                ((MapUnit *)first_unit)->flags |= 0x00200000;
         } else {
             primary_filter = 0;
             primary_result = 0;
@@ -1290,14 +1282,13 @@ s32 func_00119454(void)
     if (separate_mode) {
         if (primary_result == 0) {
             func_0010746C(first_unit);
-            FIELD(first_unit, u32, 0) &= ~0x10U;
+            ((MapUnit *)first_unit)->flags &= ~0x10U;
             func_800EA604(&D_800EB1F0, 0x289);
             func_00118D0C(first_unit);
             map_unit_defeat_and_cleanup(first_unit);
-            goto after_actions;
         } else if (primary_filter) {
             if (first_index != 0)
-                FIELD(first_unit, u32, 0) |= 0x00200000;
+                ((MapUnit *)first_unit)->flags |= 0x00200000;
         }
     } else {
         if (first_state & 1) {
@@ -1308,7 +1299,7 @@ s32 func_00119454(void)
                     goto transfer_pair;
                 if (secondary_result) {
                     func_0010746C(first_unit);
-            FIELD(first_unit, u32, 0) &= ~0x10U;
+            ((MapUnit *)first_unit)->flags &= ~0x10U;
             func_800EA604(&D_800EB1F0, 0x289);
             func_00118D0C(first_unit);
                     map_unit_defeat_and_cleanup(first_unit);
@@ -1326,7 +1317,7 @@ s32 func_00119454(void)
                     goto transfer_pair;
                 if (secondary_result) {
                     func_0010746C(first_unit);
-            FIELD(first_unit, u32, 0) &= ~0x10U;
+            ((MapUnit *)first_unit)->flags &= ~0x10U;
             func_800EA604(&D_800EB1F0, 0x289);
             func_00118D0C(first_unit);
                     map_unit_defeat_and_cleanup(first_unit);
@@ -1343,7 +1334,7 @@ s32 func_00119454(void)
                 goto transfer_pair;
             if (secondary_result) {
                 func_0010746C(first_unit);
-            FIELD(first_unit, u32, 0) &= ~0x10U;
+            ((MapUnit *)first_unit)->flags &= ~0x10U;
             func_800EA604(&D_800EB1F0, 0x289);
             func_00118D0C(first_unit);
                 map_unit_defeat_and_cleanup(first_unit);
@@ -1363,7 +1354,7 @@ transfer_pair:
             }
             if (secondary_result) {
                 func_0010746C(first_unit);
-            FIELD(first_unit, u32, 0) &= ~0x10U;
+            ((MapUnit *)first_unit)->flags &= ~0x10U;
             func_800EA604(&D_800EB1F0, 0x289);
             func_00118D0C(first_unit);
                 map_unit_defeat_and_cleanup(first_unit);
@@ -1373,11 +1364,11 @@ reset_both:
             {
                 u32 mask = ~0x10U;
                 func_0010746C(first_unit);
-                FIELD(first_unit, u32, 0) &= mask;
+                ((MapUnit *)first_unit)->flags &= mask;
                 func_00118D0C(first_unit);
                 map_unit_defeat_and_cleanup(first_unit);
                 func_0010746C(second_unit);
-                FIELD(second_unit, u32, 0) &= mask;
+                *(u32 *)second_unit &= mask;
                 func_800EA604(&D_800EB1F0, 0x289);
                 func_00118D0C(second_unit);
                 map_unit_defeat_and_cleanup(second_unit);
@@ -1396,17 +1387,17 @@ after_actions:
             missing &= -((D_80193672 & 2) != 0);
             if (missing) {
                 result = 1;
-                if (FIELD(first_unit, u32, 0) & 0x40) {
-                result = 0;
-                FIELD(first_unit, u32, 0x78) |= 0x8000;
+                if (((MapUnit *)first_unit)->flags & 0x40) {
+                    result = 0;
+                    ((MapUnit *)first_unit)->word_78 |= 0x8000;
                 } else if (first_index == 0) {
-                result = 0;
+                    result = 0;
                 } else if (D_8018F481 == 4) {
-                result = func_801DD2B0(first_unit) == 0;
+                    result = func_801DD2B0(first_unit) == 0;
                 }
                 for (index = 0; index < 8; ++index) {
-                if (D_801F1039[index] == FIELD(first_unit, u8, 4))
-                break;
+                    if (D_801F1039[index] == ((MapUnit *)first_unit)->squad_index)
+                        break;
                 }
                 if (index != 8) {
                     D_801F1039[index] = -1;
@@ -1420,17 +1411,17 @@ after_actions:
     if (primary_result) {
         if (func_0012DA9C(g_map_unit_ptrs[first_index]) && !primary_filter && (first_state & 4)) {
             result = 1;
-            if (FIELD(first_unit, u32, 0) & 0x40) {
-            result = 0;
-            FIELD(first_unit, u32, 0x78) |= 0x8000;
+            if (((MapUnit *)first_unit)->flags & 0x40) {
+                result = 0;
+                ((MapUnit *)first_unit)->word_78 |= 0x8000;
             } else if (first_index == 0) {
-            result = 0;
+                result = 0;
             } else if (D_8018F481 == 4) {
-            result = func_801DD2B0(first_unit) == 0;
+                result = func_801DD2B0(first_unit) == 0;
             }
             for (index = 0; index < 8; ++index) {
-            if (D_801F1039[index] == FIELD(first_unit, u8, 4))
-            break;
+                if (D_801F1039[index] == ((MapUnit *)first_unit)->squad_index)
+                    break;
             }
             if (index != 8) {
                 D_801F1039[index] = -1;
@@ -1451,20 +1442,20 @@ after_actions:
                     f32 x, y, z;
                     s32 value;
                     func_0010746C(unit);
-                    flags = FIELD(unit, u32, 0);
-                    x = FIELD(unit, f32, 8);
-                    y = FIELD(unit, f32, 0xC);
-                    z = FIELD(unit, f32, 0x10);
-                    value = FIELD(unit, s32, 0x14);
-                    FIELD(unit, s32, 0x80) = -1;
-                    FIELD(unit, s32, 0x84) = -1;
-                    FIELD(unit, u8, 0x92) = 0;
-                    FIELD(unit, u8, 0x91) = 0;
-                    FIELD(unit, u32, 0) = (flags | 0x800000) & ~0x2000U;
-                    FIELD(unit, f32, 0x4C) = x;
-                    FIELD(unit, f32, 0x50) = y;
-                    FIELD(unit, f32, 0x54) = z;
-                    FIELD(unit, s32, 0x64) = value;
+                    flags = ((MapUnit *)unit)->flags;
+                    x = ((MapUnit *)unit)->pos[0];
+                    y = ((MapUnit *)unit)->pos[1];
+                    z = ((MapUnit *)unit)->pos[2];
+                    value = ((MapUnit *)unit)->map_cell;
+                    ((MapUnit *)unit)->words_7c[1] = -1;
+                    ((MapUnit *)unit)->words_7c[2] = -1;
+                    ((MapUnit *)unit)->bytes_90[2] = 0;
+                    ((MapUnit *)unit)->bytes_90[1] = 0;
+                    ((MapUnit *)unit)->flags = (flags | 0x800000) & ~0x2000U;
+                    ((MapUnit *)unit)->dest_pos[0] = x;
+                    ((MapUnit *)unit)->dest_pos[1] = y;
+                    ((MapUnit *)unit)->dest_pos[2] = z;
+                    ((MapUnit *)unit)->home_tile = value;
                 }
             }
         }
@@ -1481,7 +1472,7 @@ after_primary_adjustment:
             missing &= -((D_80193673 & 2) != 0);
         if (missing || func_0012DA9C(second_unit)) {
             map_unit_leave_or_disband_legion(second_unit);
-            if (!(FIELD(second_unit, u32, 0) & 0x1000))
+            if (!(*(u32 *)second_unit & 0x1000))
                 func_001305B4(second_unit);
         }
     }
@@ -1503,10 +1494,10 @@ after_primary_adjustment:
     func_001191CC(first_index);
     if (!separate_mode)
         func_001191CC(second_index);
-    if ((FIELD(first_unit, u32, 0) & 0x11) == 0x11)
+    if ((((MapUnit *)first_unit)->flags & 0x11) == 0x11)
         refresh_metadata(first_unit);
     if (!separate_mode) {
-        u32 flags = FIELD(second_unit, u32, 0);
+        u32 flags = *(u32 *)second_unit;
         if (flags & 1) {
             if (flags & 0x10)
                 refresh_metadata(second_unit);
@@ -1514,12 +1505,12 @@ after_primary_adjustment:
     }
     if ((u32)(D_8018F481 - 45) < 2) {
         s32 selector = 0;
-        if (!separate_mode && !(FIELD(second_unit, u32, 0) & 0x10) &&
-            FIELD(second_unit, u8, 4) == 30) {
-            selector = -((FIELD(D_801F0D2C, u32, 0) & 0x11) == 0) & 5;
-        } else if (!separate_mode && !(FIELD(second_unit, u32, 0) & 0x10) &&
-                   FIELD(second_unit, u8, 4) == 31) {
-            if (!(FIELD(D_801F0D28, u32, 0) & 0x11))
+        if (!separate_mode && !(*(u32 *)second_unit & 0x10) &&
+            ((MapUnit *)second_unit)->squad_index == 30) {
+            selector = -((*(u32 *)D_801F0D2C & 0x11) == 0) & 5;
+        } else if (!separate_mode && !(*(u32 *)second_unit & 0x10) &&
+                   ((MapUnit *)second_unit)->squad_index == 31) {
+            if (!(D_801F0D28->flags & 0x11))
                 selector = 6;
         }
         if (selector) {
@@ -1529,8 +1520,8 @@ after_primary_adjustment:
             g_stage_site_records[selector].flags = (flags & 0xFFFB) | 2;
             func_0012FBB8(first_index, selector);
         }
-    } else if (!separate_mode && !(FIELD(second_unit, u32, 0) & 0x10) &&
-               FIELD(second_unit, u8, 4) == 30) {
+    } else if (!separate_mode && !(*(u32 *)second_unit & 0x10) &&
+               ((MapUnit *)second_unit)->squad_index == 30) {
         D_801F365D &= 0xFD;
     }
     /* KMC barrier: preserves register allocation weight for separate_mode. */
@@ -1540,8 +1531,8 @@ after_primary_adjustment:
         s32 context_matches = D_8018F481 == 0xD;
         context_matches &= mode_matches;
         if (context_matches) {
-            if (FIELD(second_unit, u8, 4) == 0x24) {
-                if (FIELD(second_unit, u32, 0) & 0x01000000) {
+            if (((MapUnit *)second_unit)->squad_index == 0x24) {
+                if (*(u32 *)second_unit & 0x01000000) {
                     func_80186190(0x26, 1);
                     func_80186190(0x25, 1);
                 }

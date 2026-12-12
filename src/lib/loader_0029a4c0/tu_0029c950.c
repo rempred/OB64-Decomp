@@ -1,13 +1,14 @@
-#include "game/cutscene_scene.h"
-#include "game/scene_projection.h"
-#include "game/loader_scene.h"
 #include "common/types.h"
-#include "game/loader_actor_point_slope.h"
+#include "game/battle_clash.h"
 #include "game/battle_scene.h"
+#include "game/boot_command_stream.h"
+#include "game/cold_boot_task.h"
+#include "game/cutscene_scene.h"
+#include "game/loader_actor_point_slope.h"
+#include "game/loader_scene.h"
 #include "game/ovl04_window.h"
 #include "game/ovl14_scene.h"
-#include "game/boot_command_stream.h"
-#include "game/battle_clash.h"
+#include "game/scene_projection.h"
 
 typedef float f32;
 
@@ -52,25 +53,6 @@ struct SceneActor {
     u8 color[3], flags, selector, unitIndex;
 };
 
-typedef struct {
-    u8 unk000[0xE8];
-    s32 wE8;
-    s32 wEC;
-    s32 wF0;
-    s32 wF4;
-    u8 unk0F8[0x30];
-    f32 field128;
-    u8 unk12C[8];
-    s16 h134;
-    u8 unk136[4];
-    s16 h13A;
-    u8 unk13C;
-    u8 b13D;
-    u8 unk13E[7];
-    u8 b145;
-    u8 b146;
-} BUnit;
-
 typedef struct PoseSource {
     u8 pad00[0x44];
     u8 state;
@@ -101,34 +83,6 @@ typedef struct PoseActor {
     u8 pad148;
     u8 sourceIndex;
 } PoseActor;
-
-typedef struct {
-    u8 unk000[0xE8];
-    s32 wE8;
-    s32 wEC;
-    s32 wF0;
-    s32 wF4;
-    s32 wF8;
-    u8 unk0FC[0x20];
-    f32 f11C;
-    f32 f120;
-    f32 f124;
-    s32 w128;
-    f32 f12C;
-    f32 f130;
-    s16 h134;
-    s16 h136;
-    u8 unk138[2];
-    s16 h13A;
-    u8 unk13C;
-    u8 b13D;
-    u8 unk13E[7];
-    u8 b145;
-    u8 b146;
-    u8 b147;
-    u8 unk148;
-    u8 b149;
-} ActorEntry;
 
 typedef struct {
     u8 channels[16], deltas[16];
@@ -253,9 +207,10 @@ static void func_0029DC0C(void **record, int sourceArt, int animation, int facin
                    float x, float y, float z, int field141Arg, int selectorArg,
                    int keepScaleArg, int slotArg, int flagsArg);
 
-void func_0029C950(void) {
+void func_0029C950(void)
+{
     u8 *tmp;
-    if (D_8022A97C != ((void *)0)) {
+    if (D_8022A97C != 0) {
         func_000016C4(D_8022A97C);
     }
     tmp = func_00001330(D_8009DAF4(0x109EEB0));
@@ -266,7 +221,8 @@ void func_0029C950(void) {
     func_002A21E0();
 }
 
-void func_0029C9DC(void) {
+void func_0029C9DC(void)
+{
     void *raw;
     g_cutscene_scene_manager = func_00001330(0x1CB8);
     bzero(g_cutscene_scene_manager, 0x1CB8);
@@ -277,7 +233,7 @@ void func_0029C9DC(void) {
         D_8022A997 = 0;
         D_8023A98C();
     }
-    if (D_8022A97C != ((void *)0)) {
+    if (D_8022A97C != 0) {
         func_000016C4(D_8022A97C);
     }
     raw = func_00001330(D_8009DAF4(0x109EEB0));
@@ -289,7 +245,8 @@ void func_0029C9DC(void) {
     D_80227010();
 }
 
-void func_0029CAD8(Mtx29 m, s32 *x, s32 *y) {
+void func_0029CAD8(Mtx29 m, s32 *x, s32 *y)
+{
     f32 mf[4][4];
     f32 out[3];
     guMtxL2F(mf, &m);
@@ -404,7 +361,8 @@ void func_0029D2B4(void)
     }
 }
 
-void func_0029D468(u16 *p, s16 a, s16 b, s32 c) {
+void func_0029D468(u16 *p, s16 a, s16 b, s32 c)
+{
     bzero(p, 0x10);
     p[0] = a;
     p[1] = b;
@@ -485,22 +443,23 @@ short func_0029D634(void)
     return count;
 }
 
-void func_0029D790(s32 arg0, s32 arg1, s32 arg2, s32 arg3,
-                   f32 arg4, f32 arg5, f32 arg6, u8 arg7, u8 arg8)
+void func_0029D790(s32 slot, s32 sourceArt, s32 animation, s32 facing,
+                   f32 x, f32 y, f32 z, u8 field141, u8 selector)
 {
     void *record;
-    if (g_cutscene_scene_manager->actors[arg0] == 0) {
-        g_cutscene_scene_manager->actors[arg0] = func_00001330(0x150);
+    if (g_cutscene_scene_manager->actors[slot] == 0) {
+        g_cutscene_scene_manager->actors[slot] = func_00001330(0x150);
     }
-    record = g_cutscene_scene_manager->actors[arg0];
+    record = g_cutscene_scene_manager->actors[slot];
     func_00023780(record, 0x150);
     *((s8 *)record + 0x13C) = D_801CE8FC;
-    func_0029DC0C(&record, arg1, arg2, arg3, arg4, arg5, arg6,
-                  arg7, arg8, 0, arg0 & 0xFF, 1);
+    func_0029DC0C(&record, sourceArt, animation, facing, x, y, z,
+                  field141, selector, 0, slot & 0xFF, 1);
     func_8022E9E8(record);
 }
 
-static void func_0029D8BC(void) {
+static void func_0029D8BC(void)
+{
     u8 i;
     for (i = 0; i < 0x1C; i++) {
         func_000016C4(g_cutscene_scene_manager->actors[i]);
@@ -523,7 +482,8 @@ static void func_0029D8BC(void) {
     D_8019F3CC();
 }
 
-void func_0029DA44(int unused) {
+void func_0029DA44(int unused)
+{
     D_8017BED4();
     func_002A4680();
     func_0029D8BC();
@@ -531,15 +491,15 @@ void func_0029DA44(int unused) {
     func_0029B82C();
     D_802281B4();
     func_000016C4(D_80238A90);
-    D_80238A90 = ((void *)0);
+    D_80238A90 = 0;
     if (D_8018FC19 != 2) {
-        if (g_cutscene_scene_manager->field_1B38[30] != ((void *)0)) {
-            func_000016C4((*(void * *)((u8 *)(g_cutscene_scene_manager->field_1B38[30]) + (4))));
+        if (g_cutscene_scene_manager->field_1B38[30] != 0) {
+            func_000016C4(((void **)g_cutscene_scene_manager->field_1B38[30])[1]);
             func_000016C4(g_cutscene_scene_manager->field_1B38[30]);
         }
     }
     func_000016C4(D_8022A97C);
-    D_8022A97C = ((void *)0);
+    D_8022A97C = 0;
     D_80079618(0x02093576, 0, -0x11);
     D_80079618(-0x11);
     D_80179058();
@@ -568,7 +528,7 @@ void func_0029DA44(int unused) {
     }
     D_8022767C();
     func_000016C4(g_cutscene_scene_manager);
-    g_cutscene_scene_manager = ((void *)0);
+    g_cutscene_scene_manager = 0;
     g_panel_list[0xD2] = 0;
     D_8018F1A0 = 0;
 }
@@ -624,41 +584,45 @@ static void func_0029DC0C(void **record, int sourceArt, int animation, int facin
     func_00023780(actor->deltas, 16);
 }
 
-void func_0029DEC8(s32 i, f32 v, s32 flag) {
-    BUnit *u = (BUnit *)g_cutscene_scene_manager->actors[i];
-    u->field128 = v;
-    u->b145 |= 2;
+void func_0029DEC8(s32 i, f32 v, s32 flag)
+{
+    SceneActor *u = g_cutscene_scene_manager->actors[i];
+    *(f32 *)&u->field128 = v;
+    u->flags |= 2;
     if (flag) {
-        u->b145 = 4;
+        u->flags = 4;
     } else {
-        u->b145 = 2;
+        u->flags = 2;
     }
 }
 
 /* The dispatcher consumes a word result. Narrow here, where retail does so. */
 int cutscene_actor_get_pose_opcode(int slot)
 {
-    char *actor = (char *)g_cutscene_scene_manager->actors[slot];
+    SceneActor *actor = g_cutscene_scene_manager->actors[slot];
     u8 value0;
     u8 value1;
     u8 value2;
 
-    return (u8)func_80233968(*(int *)(actor + 0xE8),
-                         *(s16 *)(actor + 0x134),
-                         *(int *)(actor + 0xF0),
-                         *(u8 *)(actor + 0x146),
+    return (u8)func_80233968(actor->sourceArt,
+                         actor->state,
+                         actor->record,
+                         actor->selector,
                          &value0, &value1, &value2);
 }
 
-static void func_0029DF5C(u8 *a, s32 cls, s32 kind, u8 hi, u8 lo, u8 bank) {
+#define SOURCE_MOTION(source) (*(TerminalMotionState **)((source) + 0x4C))
+
+static void func_0029DF5C(u8 *a, s32 cls, s32 kind, u8 hi, u8 lo, u8 bank)
+{
     s32 sx;
     s32 id;
     u8 *b;
     s32 g;
-    if ((*(u8 * *)((u8 *)(a) + (0x4C))) != ((void *)0)) {
-        D_801C9028((*(s16 *)((u8 *)((*(u8 * *)((u8 *)(a) + (0x4C)))) + (0x1C))), (*(s16 *)((u8 *)((*(u8 * *)((u8 *)(a) + (0x4C)))) + (0x1E))),
-                      (*(s16 *)((u8 *)((*(u8 * *)((u8 *)(a) + (0x4C)))) + (0x20))), &sx, ((void *)0));
-        if ((u32)((*(u16 *)((u8 *)(a) + (4))) - 0x1D) < 2) {
+    if (SOURCE_MOTION(a) != 0) {
+        D_801C9028(SOURCE_MOTION(a)->currentX, SOURCE_MOTION(a)->currentY,
+                      SOURCE_MOTION(a)->currentZ, &sx, 0);
+        if ((u32)(((u16 *)a)[2] - 0x1D) < 2) {
             hi = 0;
             if (kind == 0x33) {
                 lo = 6;
@@ -673,15 +637,15 @@ static void func_0029DF5C(u8 *a, s32 cls, s32 kind, u8 hi, u8 lo, u8 bank) {
                     case 0:
                     case 1:
                     case 4:
-                        if (D_801C8B84((*(u8 * *)((u8 *)((*(u8 * *)((u8 *)(a) + (0x4C)))) + (0x40))))) {
+                        if (D_801C8B84(SOURCE_MOTION(a)->actor)) {
                             g = (u32)g_battle_side0_source.squad_index < 30;
                         } else {
                             g = (u32)g_battle_side1_source.squad_index < 30;
                         }
                         if (g) {
-                            g = D_80193BD4[(*(u8 * *)((u8 *)((*(u8 * *)((u8 *)(a) + (0x4C)))) + (0x40)))[0xF6] * 0x38] != 0;
+                            g = D_80193BD4[SOURCE_MOTION(a)->actor->member_index * 0x38] != 0;
                         } else {
-                            g = D_80195574[(*(u8 * *)((u8 *)((*(u8 * *)((u8 *)(a) + (0x4C)))) + (0x40)))[0xF6] * 0x34] != 0;
+                            g = D_80195574[SOURCE_MOTION(a)->actor->member_index * 0x34] != 0;
                         }
                         lo = g ? 5 : 4;
                         break;
@@ -914,20 +878,21 @@ specialArt:
     return code & 0xFF;
 }
 
-s32 func_0029E70C(void *actor) {
-    ActorEntry *u = actor;
-    u8 c[3];
-    u8 r;
-    u->wF4 = 0;
+s32 func_0029E70C(void *actor)
+{
+    SceneActor *entry = actor;
+    u8 operands[3];
+    u8 opcode;
+    entry->delay = 0;
     while (1) {
-        u->wF0++;
-        if (u->b13D == 0) {
-            r = func_002a3198(u->wE8, u->h134, u->wF0, u->b146, &c[0], &c[1], &c[2]);
+        entry->record++;
+        if (entry->alternate == 0) {
+            opcode = func_002a3198(entry->sourceArt, entry->state, entry->record, entry->selector, &operands[0], &operands[1], &operands[2]);
         } else {
-            r = D_801C1AA4(u->wE8, u->wEC, u->b146, u->h13A, u->h134, u->wF0, &c[0], &c[1], &c[2]);
+            opcode = D_801C1AA4(entry->sourceArt, entry->ownerContext, entry->selector, entry->field13A, entry->state, entry->record, &operands[0], &operands[1], &operands[2]);
         }
-        if (r == 4) {
-            u->wF0 -= 2;
+        if (opcode == 4) {
+            entry->record -= 2;
             break;
         }
     }

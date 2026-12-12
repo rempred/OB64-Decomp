@@ -4,16 +4,11 @@
 #include "game/descriptor_15_frame.h"
 #include "game/descriptor_15_image.h"
 #include "game/descriptor_15_image_slots.h"
+#include "game/descriptor_15_palettes.h"
 #include "game/descriptor_15_tasks.h"
 #include "game/display_list_cursor.h"
 #include "game/loader_2447a0_texture.h"
 #include "game/sound_channel_services.h"
-
-typedef struct {
-    u8 *text;
-    s16 x, y;
-    u8 field08, alpha, kind, flags;
-} Descriptor15CaptionEntry;
 
 typedef struct {
     s16 index;
@@ -54,7 +49,6 @@ extern u8 D_801B93F0[];
 extern SoundChannel g_bgm_sound_channel;
 extern u8 D_801B9508[];
 
-u32 func_001CE114(s32 size, u32 width, s32 height);
 void func_001E920C(s32 index);
 void func_001E9138(void);
 void func_001E9170(void);
@@ -300,14 +294,14 @@ void func_001E1C50(s32 kind, s32 x, s32 y)
 
 void func_001E1E78(Descriptor15Task *task)
 {
-    struct { u8 pad[8]; Descriptor15CaptionEntry *entries; } *draw = (void *)((u8 *)task + 0x18);
+    Descriptor15Sequence *sequence = (Descriptor15Sequence *)((u8 *)task + 0x18);
     s16 index;
     if (task != 0) {
         COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801B94C0);
         for (index = 0; index < 20; index++) {
-            Descriptor15CaptionEntry *entry = &draw->entries[index];
+            Descriptor15Caption *entry = &sequence->captions[index];
             if (entry->flags & 1) {
-                COMBAT_DRAW_PAIR(0xFB000000, 0xFFFFFF00 | entry->alpha);
+                COMBAT_DRAW_PAIR(0xFB000000, 0xFFFFFF00 | (u8)entry->alpha);
                 if (entry->kind == 1) {
                     func_001E1A48(entry->text, entry->x, entry->y);
                 } else if (entry->kind == 2) {
@@ -318,6 +312,14 @@ void func_001E1E78(Descriptor15Task *task)
             }
         }
     }
+}
+
+static inline void release_task_slot(Descriptor15Task *task)
+{
+    task->callback = 0;
+    task->waiting = 0;
+    task->next = D_801BA5D8;
+    D_801BA5D8 = task - D_801BA6E4;
 }
 
 s32 func_001E1FA0(u16 state, Descriptor15Task *task)
@@ -351,10 +353,7 @@ s32 func_001E1FA0(u16 state, Descriptor15Task *task)
     return 0;
 
 release_task:
-    task->callback = 0;
-    task->waiting = 0;
-    task->next = D_801BA5D8;
-    D_801BA5D8 = task - D_801BA6E4;
+    release_task_slot(task);
     scene->secondary = 0;
     goto done;
 
@@ -483,10 +482,7 @@ s32 func_001E21D4(u16 state, Descriptor15Task *task)
     switch (state) {
     case 0x11:
         resource_free(sequence->captions);
-        task->callback = 0;
-        task->waiting = 0;
-        task->next = D_801BA5D8;
-        D_801BA5D8 = task - D_801BA6E4;
+        release_task_slot(task);
         D_801B94B8->task = 0;
         break;
     case 0x10:

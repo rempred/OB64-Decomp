@@ -124,7 +124,8 @@ float func_0002d3b0(float slope);
 
 void cutscene_camera_init_transform(void);
 
-void func_002A8D20(void) {
+void func_002A8D20(void)
+{
     g_cutscene_scene_manager = func_00001330(0x1CB8);
     bzero(g_cutscene_scene_manager, 0x1CB8);
     D_801C22D0(2);
@@ -141,19 +142,20 @@ void func_002A8D20(void) {
     D_80227010();
 }
 
-s32 func_002A8DBC(u8 *body) {
+s32 func_002A8DBC(u8 *body)
+{
     BattleRosterRecord *actor;
     s32 result;
-    if (body == ((void *)0) || body[0x147] == 0xFF) {
+    if (body == 0 || ((Actor *)body)->unitIndex == 0xFF) {
         return 0;
     }
-    actor = &g_battle_scene_context->roster[body[0x147]];
+    actor = &g_battle_scene_context->roster[((Actor *)body)->unitIndex];
     if (actor->primary_class_id.word == 0) {
         return 0;
     }
     result = D_801C8C90((u8 *)actor);
     if (result == 1) {
-        if (body[0x149] == result) {
+        if (((Actor *)body)->sourceIndex == result) {
             return 2;
         }
         return 1;
@@ -163,48 +165,44 @@ s32 func_002A8DBC(u8 *body) {
 
 s32 func_002A8E44(u8 *body, u8 *other_body)
 {
-  BattleRosterRecord *actor;
-  s32 result;
-  if (body == ((void *) 0))
-  {
-    return 0;
-  }
-  if (body[0x147] == 0xFF)
-  {
-    return 0;
-  }
-  if (body[0x147] != other_body[0x147])
-  {
-    return 0;
-  }
-  actor = &g_battle_scene_context->roster[body[0x147]];
-  if (actor->primary_class_id.word == 0)
-  {
-    return 0;
-  }
-  result = D_801C8C90((u8 *)actor);
-  if (result == 1)
-  {
-    if (body[0x149] != result)
-    {
-      return 1;
+    BattleRosterRecord *actor;
+    s32 result;
+    if (body == 0) {
+        return 0;
     }
-    return result = 2;
-  }
-  return 0;
+    if (((Actor *)body)->unitIndex == 0xFF) {
+        return 0;
+    }
+    if (((Actor *)body)->unitIndex != ((Actor *)other_body)->unitIndex) {
+        return 0;
+    }
+    actor = &g_battle_scene_context->roster[((Actor *)body)->unitIndex];
+    if (actor->primary_class_id.word == 0) {
+        return 0;
+    }
+    result = D_801C8C90((u8 *)actor);
+    if (result == 1) {
+        if (((Actor *)body)->sourceIndex != result) {
+            return 1;
+        }
+        result = 2;
+        return result;
+    }
+    return 0;
 }
 
-inline void func_002A8EDC(u8 a, u8 b) {
+inline void func_002A8EDC(u8 a, u8 b)
+{
     CutsceneSceneManager *ctx = g_cutscene_scene_manager;
-    u8 *pa = (u8 *)ctx->actors[a];
-    u8 *pb = (u8 *)ctx->actors[b];
+    Actor *pa = ctx->actors[a];
+    Actor *pb = ctx->actors[b];
     ctx->actors[a] = pb;
     ctx->actors[b] = pa;
-    if (pa != ((void *)0)) {
-        (*(s32 *)((u8 *)(pa) + (0xE4))) = b;
+    if (pa != 0) {
+        pa->slot = b;
     }
-    if (pb != ((void *)0)) {
-        (*(s32 *)((u8 *)(pb) + (0xE4))) = a;
+    if (pb != 0) {
+        pb->slot = a;
     }
 }
 
@@ -226,7 +224,8 @@ void cutscene_camera_emit_view(void)
     COMBAT_DRAW_PAIR(0xDA380005, (unsigned int)D_801969B0++);
 }
 
-void cutscene_camera_init_transform(void) {
+void cutscene_camera_init_transform(void)
+{
     f32 *t;
     D_8022A720.fov = D_801CE8E8;
     D_8022A734 = D_801CE8CC;
@@ -249,7 +248,8 @@ void cutscene_camera_init_transform(void) {
     *(s16 *)&t[18] = 0;
 }
 
-void func_002A91E4(float targetX, float targetY, float targetZ, float targetW, int steps) {
+void func_002A91E4(float targetX, float targetY, float targetZ, float targetW, int steps)
+{
     unsigned char *state = *(unsigned char **)(*(unsigned char **)0x8022A974 + 0x19F0);
     float divisor = (float)steps;
 
@@ -260,35 +260,41 @@ void func_002A91E4(float targetX, float targetY, float targetZ, float targetW, i
     *(float *)(state + 4) = (targetW - *(float *)(state + 0x28)) / divisor;
 }
 
-void cutscene_camera_update_transform(void) {
-    s32 pad;
-    u8 *o = (u8 *)g_cutscene_scene_manager->transform;
-    if (o != ((void *)0) && (*(s16 *)((u8 *)(o) + (0x48))) != 0) {
-        (*(s16 *)((u8 *)(o) + (0x48)))--;
-        (*(f32 *)((u8 *)(o) + (0x30))) += (*(f32 *)((u8 *)(o) + (0xC)));
-        (*(f32 *)((u8 *)(o) + (0x34))) += (*(f32 *)((u8 *)(o) + (0x10)));
-        (*(f32 *)((u8 *)(o) + (0x24))) += (*(f32 *)((u8 *)(o) + (0x0)));
-        (*(f32 *)((u8 *)(o) + (0x28))) += (*(f32 *)((u8 *)(o) + (0x4)));
+void cutscene_camera_update_transform(void)
+{
+    DispatchTransform *transform = g_cutscene_scene_manager->transform;
+
+    if (transform && transform->duration != 0) {
+        transform->duration--;
+        transform->offset_x += transform->offset_step_x;
+        transform->offset_y += transform->offset_step_y;
+        transform->scale_x += transform->scale_step_x;
+        transform->scale_y += transform->scale_step_y;
     }
 }
 
-s32 cutscene_camera_get_transform_remaining(void) {
-    s16 v = (*(s16 *)((u8 *)(g_cutscene_scene_manager->transform) + (0x48)));
-    s32 r = 0;
-    if (v != 0) {
-        r = v;
+s32 cutscene_camera_get_transform_remaining(void)
+{
+    DispatchTransform *transform = g_cutscene_scene_manager->transform;
+
+    s16 duration = transform->duration;
+    s32 remaining = 0;
+
+    if (duration != 0) {
+        remaining = duration;
     }
-    return r;
+    return remaining;
 }
 
-u8 func_002A92E8(void) {
+u8 func_002A92E8(void)
+{
     u8 id;
     u8 j;
-    u8 *o;
+    Actor *other;
     for (id = 0; id < 28; id++) {
         for (j = 0; j < 28; j++) {
-            o = (u8 *)g_cutscene_scene_manager->actors[j];
-            if (o != ((void *)0) && o[0x147] == id) {
+            other = g_cutscene_scene_manager->actors[j];
+            if (other != 0 && other->unitIndex == id) {
                 break;
             }
         }
@@ -463,11 +469,14 @@ done:
     return slot;
 }
 
-u8 func_002A985C(s32 i) {
+u8 func_002A985C(s32 i)
+{
     u8 b[3];
-    u8 *o = (u8 *)g_cutscene_scene_manager->actors[i];
-    return D_801C1AA4((*(s32 *)((u8 *)(o) + (0xE8))), (*(s32 *)((u8 *)(o) + (0xEC))), o[0x146], (*(s16 *)((u8 *)(o) + (0x13A))), (*(s16 *)((u8 *)(o) + (0x134))),
-                         (*(s32 *)((u8 *)(o) + (0xF0))), &b[0], &b[1], &b[2]);
+    PoseActor *actor = g_cutscene_scene_manager->actors[i];
+
+    return D_801C1AA4(actor->sourceArt, actor->ownerContext, actor->field_146,
+                      actor->field_13A, actor->pose, (s32)actor->recordIndex,
+                      &b[0], &b[1], &b[2]);
 }
 
 s32 func_002A98C4(s32 slot)

@@ -4,6 +4,7 @@
 #include "game/effect_commands_e09.h"
 #include "game/effect_presentation_p04.h"
 #include "game/effect_presentation_p05.h"
+#include "game/effect_runtime_e03.h"
 
 typedef struct P05LoopState {
     u8 *context;
@@ -46,42 +47,34 @@ typedef struct P05IndexedByteState {
 
 extern u8 *p01_context_80220F68;
 extern u8 *p01_pointer_80220F6C;
-/* Descriptor 11 retains these views inside original data_0025e318. */
+/* Descriptor 11 tables in data_0025e318. */
 extern P05SixByteRecord D_80209970[];
 extern u8 D_802099D8[];
 extern u8 D_802099E4[];
 extern u8 D_802099EC[];
-/* The two signed halfwords remain in data_0025e318. */
 extern s16 D_802099F0[];
 extern u8 p01_byte_80220F69;
-/* Descriptor 11 views remain inside original data_0025e318. */
 extern P05SixByteRecord D_802099AC[];
 extern u8 D_802099FC[];
 extern u8 D_80209A04[];
 extern u8 D_80209A08[];
 extern u8 D_80209A0C[];
 extern s16 D_80209A10[];
-/* Descriptor 11 views remain inside original data_0025e318. */
 extern P05SixByteRecord D_802099BE[];
 extern u8 D_80209A14[];
 extern u8 D_80209A1C[];
 extern u8 D_80209A20[];
 extern u8 D_80209A24[];
-/* Descriptor 11 views remain inside original data_0025e318. */
 extern u8 D_80209A2C[];
 extern u8 D_80209A38[];
 extern u8 D_80209A40[];
 extern u8 p01_byte_80220F68;
 extern u8 p03_data_802098A6[];
-/* Descriptor 11 view remains inside original data_0025e318. */
 extern P05SixByteRecord D_80209994[];
-/* Descriptor 11 views remain inside original data_0025e318. */
 extern u16 D_802099F4[];
 extern P05SixByteRecord D_802099A0[];
 
-extern void func_00262B68(void);
-extern void func_00262C80(void);
-
+/* Scalar accesses keep the store and reload order across the shared parameter views. */
 s32 func_002510E0(u16 message, P05LoopState *state)
 {
     switch (message) {
@@ -89,7 +82,6 @@ s32 func_002510E0(u16 message, P05LoopState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Scalar view preserves the observed first store/global-read order. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->first = state->values[0];
@@ -217,7 +209,6 @@ s32 func_002515B4(u16 message, P05LoopState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the observed first store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->first = state->values[0];
@@ -267,7 +258,6 @@ s32 func_002515B4(u16 message, P05LoopState *state)
         /* fall through */
     case 0x1008:
         p01_byte_80220F69 = state->first;
-        /* Scalar view retains the observed byte-store/halfword-load order. */
         p05_halfword_80220F6A = *(s16 *)((u8 *)state + 0xA);
         func_00262AB0((void *)func_00252198);
         if (state->index == 2) {
@@ -333,7 +323,6 @@ s32 func_00251A64(u16 message, P05PointerState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the observed first store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->first = state->values[0];
@@ -398,7 +387,6 @@ s32 func_00251D5C(u16 message, P05PointerState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the observed first store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->first = state->values[0];
@@ -505,8 +493,7 @@ s32 func_00252198(u16 message, P05IndexedByteState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Scalar view preserves the first byte store before the shared read. */
-        ((u8 *)state)[1] = p01_byte_80220F69;
+        state->value_01 = p01_byte_80220F69;
         state->index_02 = p05_halfword_80220F6A;
         state->value_00 = D_802099F4[state->index_02];
         if (func_0024BCE8(state->value_01) != 0) {

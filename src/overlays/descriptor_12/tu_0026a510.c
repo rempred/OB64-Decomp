@@ -1,5 +1,8 @@
+#include "common/matrix_float.h"
+#include "game/boot_euler_matrix.h"
 #include "game/effect_dispatch_e07.h"
-#include "game/effect_model_e06.h"
+#include "game/effect_math_e04.h"
+#include "game/effect_model_e06_internal.h"
 
 typedef struct Func0026A510Record {
     u8 unknown_00[0x30];
@@ -23,8 +26,6 @@ typedef struct Func0026A630Record {
     float matrix_00[4][4];
     u32 unknown_40;
 } Func0026A630Record;
-
-typedef void (*Func00269470Callback)(u32 reason, void *fields, void *argument);
 
 typedef union Func0026A6E4Word {
     float as_float;
@@ -96,15 +97,10 @@ extern void *g_func_00269470_value_3C;
 extern volatile u32 g_func_0026B360_value_38;
 extern volatile u32 g_func_0026B360_count;
 
-extern void func_0025F058(void *source, void *result);
-extern void mtx_apply_vec3(float matrix[4][4], float x, float y, float z,
-                           float *out_x, float *out_y, float *out_z);
-extern void guMtxCatF(float left[4][4], float right[4][4], float result[4][4]);
 extern void func_00028F60(float matrix[4][4], float first, float second, float third);
 extern void func_00023780(void *target, u32 bytes);
 extern void *func_00001330(u32 bytes);
 extern void *func_000016C4(void *allocation);
-extern void guMtxIdentF(float matrix[4][4]);
 extern void func_001F0F90(void *slot);
 
 void func_0026a510(float first, float second, float third, s32 count,

@@ -1,15 +1,17 @@
+#include "common/types.h"
 #include "game/battle_roster_types.h"
 #include "game/battle_scene.h"
+#include "game/boot_euler_matrix.h"
 #include "game/combat_draw.h"
 #include "game/combat_draw_commands.h"
 #include "game/combat_pose_record.h"
-#include "common/types.h"
-#include "game/loader_scene.h"
-#include "game/cutscene_scene.h"
-#include "game/loader_2447a0_texture.h"
-#include "game/dispatch_view.h"
 #include "game/cutscene_dialogue_handlers.h"
+#include "game/cutscene_scene.h"
+#include "game/dispatch_view.h"
+#include "game/loader_2447a0_texture.h"
+#include "game/loader_scene.h"
 #include "game/ovl04_window.h"
+#include "game/ovl04_window_records.h"
 #include "game/resource_dispatcher.h"
 #include "game/scene_projection.h"
 
@@ -66,71 +68,13 @@ typedef union {
 } SpriteImage;
 
 typedef struct {
-    u8 unk000[0xE8];
-    s32 wE8;
-    s32 wEC;
-    s32 wF0;
-    s32 wF4;
-    s32 wF8;
-    u8 unk0FC[0x20];
-    f32 f11C;
-    f32 f120;
-    f32 f124;
-    s32 w128;
-    f32 f12C;
-    f32 f130;
-    s16 h134;
-    s16 h136;
-    u8 unk138[2];
-    s16 h13A;
-    u8 unk13C;
-    u8 b13D;
-    u8 unk13E[7];
-    u8 b145;
-    u8 b146;
-    u8 b147;
-    u8 unk148;
-    u8 b149;
-} BUnit;
+    u8 pad_000[0x12C];
+    f32 field_12C;
+} ActorFloatView;
 
 typedef struct { u8 value, padding[0xA7]; } Cell;
 
 typedef struct Vec3f { f32 x, y, z; } Vec3f;
-
-typedef struct {
-    u16 flags;
-    u8 flags2;
-    u8 flags3;
-    u8 unk04[2];
-    s16 x;
-    s16 y;
-    s16 x2;
-    s16 y2;
-    u16 unk0E;
-    void *owner;
-    u8 unk14[0x14];
-    s16 unk28;
-    s16 unk2A;
-    u8 unk2C[0xC];
-    void *slotsA[10];
-    void *slotsB[10];
-    u8 unk88;
-    u8 unk89;
-    u8 unk8A;
-    u8 unk8B;
-    u8 unk8C;
-    u8 unk8D;
-    u8 unk8E;
-    u8 unk8F;
-    u8 unk90[4];
-    u8 unk94;
-    u8 unk95;
-    u8 unk96;
-    u8 unk97;
-    u8 unk98[0xA];
-    s16 parent;
-    u8 unkA4[4];
-} Scene;
 
 typedef struct DialogueTrackingEntry {
     u8 pad00[2];
@@ -167,20 +111,11 @@ struct PoseActor;
 typedef struct BodyActor BodyActor;
 
 typedef struct {
-    u8 reserved_000[0x11C];
-    float x;
-    float height;
-    float z;
-    u8 reserved_128[0x1D];
-    u8 flags;
-} MotionActor;
-
-typedef struct {
     float delta_x;
     float field_04;
     float delta_z;
     s16 steps;
-    s8 flags;
+    u8 paused;
     u8 reserved_0F;
 } ActorMotion;
 
@@ -192,21 +127,9 @@ typedef struct {
 } ProximityActor;
 
 typedef struct {
-    float dx, dy, dz;
-    s16 remaining;
-    u8 paused;
-} Motion;
-
-typedef struct {
     s16 separation;
     u8 field2, otherSlot;
 } Proximity;
-
-typedef struct {
-    u8 unk0[0xC];
-    s16 hC;
-    u8 bE;
-} BObj;
 
 typedef struct {
     double pi, fullTurn, aspect, centerX;
@@ -244,7 +167,6 @@ extern void *D_8018F504;
 extern void *D_8018F508;
 extern void *D_8018F50C;
 extern Vec3f D_80239240;
-extern Scene g_state_slot_records[];
 extern s8 D_801CFC70;
 extern const double D_80239308;
 extern const double D_80239310;
@@ -300,8 +222,6 @@ extern void *func_00001330(unsigned int);
 extern void func_00020d40(Matrix, float, float, float, float, float, float, float, float, float);
 extern void guMtxCatF(Matrix, Matrix, Matrix);
 extern void func_002a3310(float, float, float, void *, void *);
-extern float sinf(float);
-extern float func_00020bf0(float);
 extern void guMtxL2F(Matrix, void *);
 extern float __builtin_sqrtf(float value);
 
@@ -323,9 +243,9 @@ f32 func_0029EAB0(f32 a) {
     return a;
 }
 
-#define ACTOR_WIDTH(img) func_00201E9C((img)->spec.fields.format, (img)->width)
 #define FIELD COMBAT_DRAW_FIELD
 #define PAIR COMBAT_DRAW_PAIR
+#define ACTOR_WIDTH(img) func_00201E9C((img)->spec.fields.format, (img)->width)
 
 int func_0029EAFC(SceneActor *actor, u8 alpha, u8 useOpacity)
 {
@@ -482,12 +402,7 @@ int func_0029EAFC(SceneActor *actor, u8 alpha, u8 useOpacity)
 }
 
 #undef ACTOR_WIDTH
-#undef FIELD
-#undef PAIR
-
 #define SPRITE_WIDTH(img) func_00201E9C((img)->texture.format, (img)->texture.width)
-#define FIELD COMBAT_DRAW_FIELD
-#define PAIR COMBAT_DRAW_PAIR
 
 int func_0029F5E8(SpriteEntry *entry, u8 alpha, u8 slot)
 {
@@ -650,36 +565,37 @@ int func_0029F5E8(SpriteEntry *entry, u8 alpha, u8 slot)
 #undef FIELD
 #undef PAIR
 
-s32 func_0029FF74(s32 k) {
-    BUnit *u = (BUnit *)g_cutscene_scene_manager->actors[k];
-    s32 v;
-    if (u == ((void *)0)) {
+s32 func_0029FF74(s32 slot) {
+    SceneActor *actor = g_cutscene_scene_manager->actors[slot];
+    s32 class_id;
+    if (actor == 0) {
         return -1;
     }
-    if ((*(u8 *)((u8 *)(u) + (0x147))) == 0xFF) {
-        u16 r = 0;
-        u16 *t = D_8009DBB8(((void *)0), 0x01A8E7AE);
-        s16 i = 0;
-        if (t[0] != 0xFFFF) {
-            s32 n = u->wE8 - 1;
+    if (actor->unitIndex == 0xFF) {
+        u16 result = 0;
+        u16 *table = D_8009DBB8(0, 0x01A8E7AE);
+        s16 index = 0;
+        if (table[0] != 0xFFFF) {
+            s32 source_index = actor->sourceArt - 1;
             while (1) {
-                if (n == i) {
-                    r = t[t[n] + u->b146];
+                if (source_index == index) {
+                    result = table[table[source_index] + actor->selector];
                     break;
                 }
-                i++;
-                if (t[i] == 0xFFFF) {
+                index++;
+                if (table[index] == 0xFFFF) {
                     break;
                 }
             }
         }
-        func_000016C4(t);
-        return (s16)r;
+        func_000016C4(table);
+        return (s16)result;
     }
-    if ((v = (*(s32 *)((u8 *)((u8 *)g_battle_scene_context + (*(u8 *)((u8 *)(u) + (0x147))) * 0xF8) + (0x20C)))) == 0) {
+    class_id = *(s32 *)(actor->unitIndex * sizeof(BattleRosterRecord) + (u8 *)g_battle_scene_context + 0x20C);
+    if (class_id == 0) {
         return -1;
     }
-    return (s16)v;
+    return (s16)class_id;
 }
 
 void func_002A0088(s32 id, s32 value, s32 x, s32 y, s32 flag, s32 slot, u8 bits,
@@ -750,7 +666,7 @@ static void func_002A0390(void) {
     for (i = 0; i < 0x1C; i++) {
         s16 *o = (s16 *)(&g_cutscene_scene_manager->field_0168[28])[i];
         u32 y;
-        if (o != ((void *)0) && (y = (u32)g_cutscene_scene_manager->actors[i]) != 0) {
+        if (o != 0 && (y = (u32)g_cutscene_scene_manager->actors[i]) != 0) {
             s16 n = o[0];
             if (!(g_state_slot_records[n].unk8A & 0x40) && (g_state_slot_records[n].flags & 0x8000)) {
                 func_0029CD64(&p, out, (void *)(y + 0xA0));
@@ -1004,11 +920,11 @@ void cutscene_start_actor_motion(s32 slot, float start_x, float start_z, float t
     s32 scene_state;
     s32 x_is_default;
     s32 z_is_default;
-    MotionActor *actor;
+    ProximityActor *actor;
     ActorMotion *motion;
     s16 reached;
 
-    actor = (MotionActor *)g_cutscene_scene_manager->actors[slot];
+    actor = (ProximityActor *)g_cutscene_scene_manager->actors[slot];
     if (actor == 0) {
         return;
     }
@@ -1034,7 +950,7 @@ void cutscene_start_actor_motion(s32 slot, float start_x, float start_z, float t
         if ((actor->flags & 1) == 0) {
             return;
         }
-        actor->height = func_001BC35C(
+        actor->y = func_001BC35C(
             (s16)(s32)actor->x,
             (s16)(s32)target_z);
         return;
@@ -1100,7 +1016,7 @@ void cutscene_start_actor_motion(s32 slot, float start_x, float start_z, float t
         motion->delta_x = (target_x - current_x) / duration_float;
         motion->delta_z = (target_z - current_z) / duration_float;
     }
-    motion->flags = 0;
+    motion->paused = 0;
 }
 
 s16 func_002A0E2C(ProximityActor *actor)
@@ -1153,7 +1069,7 @@ static void func_002A0EF0(void)
     s16 slot = 0;
     const int combatMode = 2;
     for (; (unsigned short)slot < 28; slot++) {
-        Motion *motion = (Motion *)g_cutscene_scene_manager->motions[slot];
+        ActorMotion *motion = (ActorMotion *)g_cutscene_scene_manager->motions[slot];
         ProximityActor *actor;
         if (!motion) continue;
         actor = (ProximityActor *)g_cutscene_scene_manager->actors[slot];
@@ -1166,16 +1082,16 @@ static void func_002A0EF0(void)
             }
         }
         if (!motion->paused) {
-            actor->x += motion->dx;
-            actor->z += motion->dz;
+            actor->x += motion->delta_x;
+            actor->z += motion->delta_z;
             if (D_8018FC19 == combatMode && (actor->flags & 1)) {
                 actor->y = func_001FF7EC((s16)actor->x, (s16)actor->z);
             } else if (D_8018FC19 == 0 && (actor->flags & 1)) {
                 actor->y = func_002B1F78(actor->x, actor->z);
             }
-            motion->remaining--;
+            motion->steps--;
         }
-        if (!motion->remaining) {
+        if (!motion->steps) {
             func_000016C4(motion);
             g_cutscene_scene_manager->motions[slot] = 0;
         }
@@ -1190,7 +1106,7 @@ static void func_002A0EF0(void)
         /* This KMC barrier preserves register allocation for slot, combatMode, and offset. */
         do {
             offset = (int)slot * sizeof(scene->actors[0]);
-            pair = *(Proximity **)((u8 *)&scene->actors[28] + offset);
+            pair = *(Proximity **)(scene->actors + 28 + slot);
         } while (0);
         if (pair) {
             ProximityActor *actor, *other;
@@ -1198,7 +1114,7 @@ static void func_002A0EF0(void)
             /* This KMC barrier preserves register allocation for pair and actor pointers. */
             do {
                 otherSlot = pair->otherSlot;
-                actor = *(ProximityActor **)((u8 *)scene->actors + offset);
+                actor = scene->actors[slot];
                 other = (ProximityActor *)scene->actors[otherSlot];
             } while (0);
 
@@ -1227,22 +1143,22 @@ clear_pair:
     }
 }
 
-void cutscene_actor_set_motion_paused(s32 i, u8 v) {
-    if (g_cutscene_scene_manager->motions[i] != ((void *)0)) {
-        ((BObj *)g_cutscene_scene_manager->motions[i])->bE = v;
+void cutscene_actor_set_motion_paused(s32 slot, u8 paused) {
+    if (g_cutscene_scene_manager->motions[slot] != 0) {
+        ((ActorMotion *)g_cutscene_scene_manager->motions[slot])->paused = paused;
     }
 }
 
-void cutscene_actor_clear_motion(s32 i) {
-    func_000016C4(g_cutscene_scene_manager->motions[i]);
-    g_cutscene_scene_manager->motions[i] = ((void *)0);
+void cutscene_actor_clear_motion(s32 slot) {
+    func_000016C4(g_cutscene_scene_manager->motions[slot]);
+    g_cutscene_scene_manager->motions[slot] = 0;
 }
 
-s32 cutscene_actor_get_motion_remaining(s32 i) {
-    if (g_cutscene_scene_manager->motions[i] == ((void *)0)) {
+s32 cutscene_actor_get_motion_remaining(s32 slot) {
+    if (g_cutscene_scene_manager->motions[slot] == 0) {
         return 0;
     }
-    return ((BObj *)g_cutscene_scene_manager->motions[i])->hC;
+    return ((ActorMotion *)g_cutscene_scene_manager->motions[slot])->steps;
 }
 
 int func_002A13EC(int source, int animation, int facing, int suppress_match)
@@ -1311,21 +1227,21 @@ void cutscene_camera_project_point_fixed(SceneVec3f *point, float *screen, void 
     }
 }
 
-void func_002A1610(s32 i, f32 unused1, f32 v, f32 unused3) {
-    s16 k;
+void func_002A1610(s32 slot, f32 unused1, f32 value, f32 unused3) {
+    s16 index;
     s32 end;
     s16 start;
-    if (i == -1) {
+    if (slot == -1) {
         start = 0;
         end = 28;
     } else {
-        start = i;
-        end = i;
+        start = slot;
+        end = slot;
         end++;
     }
-    for (k = start; k < (s16)end; k++) {
-        if (g_cutscene_scene_manager->actors[k] != ((void *)0)) {
-            ((BUnit *)g_cutscene_scene_manager->actors[k])->f12C = v;
+    for (index = start; index < (s16)end; index++) {
+        if (g_cutscene_scene_manager->actors[index] != 0) {
+            ((ActorFloatView *)g_cutscene_scene_manager->actors[index])->field_12C = value;
         }
     }
 }

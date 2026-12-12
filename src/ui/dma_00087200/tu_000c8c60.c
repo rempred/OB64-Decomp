@@ -30,22 +30,8 @@ typedef struct {
 } Steps5FC;
 
 enum {
-    MENU_FLAGS_OFFSET = 0x130,
-    SELECTED_CLASS_OFFSET = 0x5E8,
-    POSITION_OFFSET = 0x5EA,
-    CLASS_COUNT_OFFSET = 0x1BFC,
     CLASS_LIST_OFFSET = 0x1C0E
 };
-
-typedef struct ArmyOrgPanelSelection {
-    u16 mode;
-    u8 reserved_02[4];
-    u16 position;
-    u16 saved_position;
-    u16 saved_mode;
-    u8 reserved_0C[13];
-    u8 submode;
-} ArmyOrgPanelSelection;
 
 typedef struct {
     s16 position;
@@ -61,6 +47,51 @@ typedef struct {
 typedef struct {
     u8 offsets[6];
 } SortHelpOffsets;
+
+typedef struct {
+    ArmyOrgListCursor cursor;
+    s16 saved_row;
+} SortCursor;
+
+typedef struct {
+    void *source;
+    u8 pad_04[8];
+    u8 item, pad_0D[2], field_0F;
+} InventoryEffect;
+
+typedef struct {
+    u8 pad_00[0xA4];
+    u16 field_A4;
+    u8 pad_A6[0x120 - 0xA6];
+    u16 field_120, phase, field_124;
+    u8 pad_126[6];
+    u16 field_12C, timer, menu_flags;
+    u8 pad_132[0x5E8 - 0x132];
+    u16 selected_class, class_position;
+    u8 pad_5EC[0x10A9 - 0x5EC];
+    u8 field_10A9;
+    u8 pad_10AA[2];
+    s32 field_10AC;
+    u8 pad_10B0[0x14];
+    u16 preview_open;
+    u8 pad_10C6[0x1BDA - 0x10C6];
+    SortCursor list, sort_list;
+    u8 pad_1BEE[0x1BFC - 0x1BEE];
+    u16 class_count;
+    u8 pad_1BFE[0x1DEE - 0x1BFE];
+    u8 first_visible[8], saved_row[8];
+    u8 field_1DFE, category_count;
+    u8 categories[8];
+    u8 pad_1E08[0x1E24 - 0x1E08];
+    SortMenu *sort;
+    void **resources;
+    u8 field_1E2C, effects_active, pad_1E2E[2];
+    InventoryEffect effects[18];
+    u8 pad_1F50[0x24FC - 0x1F50];
+    s32 results[18];
+} InventoryMenu;
+
+#define INVENTORY(base) ((InventoryMenu *)(base))
 
 extern Moves7D D_801EFF58;
 extern Steps5FC D_801EFF6C;
@@ -110,36 +141,32 @@ void func_000b90e4(u8 *window, ArmyOrgWindowCallback draw, s32 left, s32 top, s3
 void func_00098e08(s32 first, s32 window, u8 mode);
 void func_0009e084(s32 first, s32 window, u8 mode);
 
-#define MENU_U16(base, offset) (*(u16 *)((base) + (offset)))
-#define SELECTED_MEMBER MENU_U16(g_army_org_workspace, 0x18A)
-#define SELECTED_SQUAD MENU_U16(g_army_org_workspace, 0x18C)
-#define SELECTED_LEGION MENU_U16(g_army_org_workspace, 0x18E)
-#define SELECTED_SLOT MENU_U16(g_army_org_workspace, 0x19A)
-#define LEGION_SLOT MENU_U16(g_army_org_workspace, 0x198)
-#define PREVIEW_OPEN MENU_U16(g_army_org_workspace, 0x10C4)
-#define B(p,o) (*(u8 *)((p)+(o)))
-#define SH(p,o) (*(s16 *)((p)+(o)))
-#define W(p,o) (*(s32 *)((p)+(o)))
-#define PTR(p,o) (*(void **)((p)+(o)))
+#define SELECTED_MEMBER ((ArmyOrgSelection *)g_army_org_workspace)->member
+#define SELECTED_SQUAD ((ArmyOrgSelection *)g_army_org_workspace)->squad
+#define SELECTED_LEGION ((ArmyOrgSelection *)g_army_org_workspace)->legion
+#define SELECTED_SLOT ((ArmyOrgSelection *)g_army_org_workspace)->formation_slot
+#define LEGION_SLOT ((ArmyOrgSelection *)g_army_org_workspace)->legion_slot
+#define PREVIEW_OPEN INVENTORY(g_army_org_workspace)->preview_open
 #define WORK g_army_org_workspace
-#define SAVED_ROW(cursor) (*(s16 *)((u8 *)(cursor) + sizeof(ArmyOrgListCursor)))
-#define CURSOR(base) ((ArmyOrgListCursor *)((base) + 0x1BE4))
-#define SORT_MENU(base) (*(SortMenu **)((base) + 0x1E24))
+#define SAVED_ROW(cursor) (((SortCursor *)(cursor))->saved_row)
+#define CURSOR(base) (&INVENTORY(base)->sort_list.cursor)
+#define SORT_MENU(base) (INVENTORY(base)->sort)
 #define PHASE(base) (*(s16 *)((base) + 0x122))
 
-void func_000c8c60(u16 legion) {
-    Moves7D t = D_801EFF58;
-    s32 d = func_000b246c();
-    s32 to;
-    u16 cur;
-    if (d >= 0) {
-        cur = (*(u16 *)((u8 *)(g_army_org_workspace) + (0x198)));
-        to = t.v[cur][d];
-        if (to >= 0) {
-            if (cur != to) {
+void func_000c8c60(u16 legion)
+{
+    Moves7D moves = D_801EFF58;
+    s32 direction = func_000b246c();
+    s32 destination;
+    u16 current;
+    if (direction >= 0) {
+        current = LEGION_SLOT;
+        destination = moves.v[current][direction];
+        if (destination >= 0) {
+            if (current != destination) {
                 army_org_play_sound_effect(2);
             }
-            (*(u16 *)((u8 *)(g_army_org_workspace) + (0x198))) = to;
+            LEGION_SLOT = destination;
         }
     }
 }
@@ -253,36 +280,37 @@ void func_000c8f04(s16 *selection)
     }
 }
 
-void func_000c905c(Spin5FC *c) {
-    Steps5FC t = D_801EFF6C;
-    s32 step = t.step[c->speed];
-    s32 d = func_000b246c();
-    s32 old = c->pos;
-    s32 v = old;
-    switch (d) {
-        case 1:
-            v = old - step;
-            break;
-        case 0:
-            v = old + step;
-            break;
-        case 2:
-            if (c->max >= (u32)t.step[c->speed + 1]) {
-                c->speed++;
-            }
-            break;
-        case 3:
-            c->speed = (c->speed != 0) ? c->speed - 1 : 0;
-            break;
+void func_000c905c(Spin5FC *quantity)
+{
+    Steps5FC steps = D_801EFF6C;
+    s32 step = steps.step[quantity->speed];
+    s32 direction = func_000b246c();
+    s32 previous = quantity->pos;
+    s32 value = previous;
+    switch (direction) {
+    case 1:
+        value = previous - step;
+        break;
+    case 0:
+        value = previous + step;
+        break;
+    case 2:
+        if (quantity->max >= (u32)steps.step[quantity->speed + 1]) {
+            quantity->speed++;
+        }
+        break;
+    case 3:
+        quantity->speed = (quantity->speed != 0) ? quantity->speed - 1 : 0;
+        break;
     }
-    if (c->max < v) {
-        c->pos = c->max;
-    } else if (v < c->min) {
-        c->pos = c->min;
+    if (quantity->max < value) {
+        quantity->pos = quantity->max;
+    } else if (value < quantity->min) {
+        quantity->pos = quantity->min;
     } else {
-        c->pos = v;
+        quantity->pos = value;
     }
-    if (old != c->pos) {
+    if (previous != quantity->pos) {
         army_org_play_sound_effect(2);
     }
 }
@@ -291,7 +319,7 @@ s32 func_000c91a0(void)
 {
     u8 *menu = g_army_org_workspace;
     u16 buttons = D_800E8100;
-    u16 selected = MENU_U16(menu, POSITION_OFFSET);
+    u16 selected = INVENTORY(menu)->class_position;
     u8 previous = selected;
     s32 action = 0;
 
@@ -305,29 +333,34 @@ s32 func_000c91a0(void)
     } else {
         buttons = D_800E8700;
         if (buttons & 0x0800) {
-            if (selected & 3) MENU_U16(menu, POSITION_OFFSET) = selected - 1;
+            if (selected & 3)
+                INVENTORY(menu)->class_position = selected - 1;
         } else if (buttons & 0x0400) {
-            if ((selected & 3) != 3) MENU_U16(menu, POSITION_OFFSET) = selected + 1;
+            if ((selected & 3) != 3)
+                INVENTORY(menu)->class_position = selected + 1;
         } else if (buttons & 0x0200) {
-            if (selected - 4 >= 0) MENU_U16(menu, POSITION_OFFSET) = selected - 4;
+            if (selected - 4 >= 0)
+                INVENTORY(menu)->class_position = selected - 4;
         } else if (buttons & 0x0100) {
-            if (selected / 4 < (MENU_U16(menu, CLASS_COUNT_OFFSET) - 1) / 4)
-                MENU_U16(menu, POSITION_OFFSET) = selected + 4;
+            if (selected / 4 < (INVENTORY(menu)->class_count - 1) / 4)
+                INVENTORY(menu)->class_position = selected + 4;
         }
     }
     {
         u8 *changed = g_army_org_workspace;
-        if (previous != MENU_U16(changed, POSITION_OFFSET)) {
-            if (MENU_U16(changed, POSITION_OFFSET) >= MENU_U16(changed, CLASS_COUNT_OFFSET)) {
-                MENU_U16(changed, POSITION_OFFSET) = MENU_U16(changed, CLASS_COUNT_OFFSET) - 1;
+        if (previous != INVENTORY(changed)->class_position) {
+            if (INVENTORY(changed)->class_position >= INVENTORY(changed)->class_count) {
+                INVENTORY(changed)->class_position = INVENTORY(changed)->class_count - 1;
             }
             changed = g_army_org_workspace;
             {
-                s32 offset = MENU_U16(changed, POSITION_OFFSET) * 2;
-                MENU_U16(changed, SELECTED_CLASS_OFFSET) = *(u16 *)((u32)changed + offset + CLASS_LIST_OFFSET) & 0x7F;
+                s32 offset = INVENTORY(changed)->class_position * 2;
+                INVENTORY(changed)->selected_class =
+                    *(u16 *)((u32)changed + offset + CLASS_LIST_OFFSET) & 0x7F;
             }
             func_000bc684();
-            if (MENU_U16(g_army_org_workspace, MENU_FLAGS_OFFSET) & 0x200) army_org_build_purchasable_class_list();
+            if (INVENTORY(g_army_org_workspace)->menu_flags & 0x200)
+                army_org_build_purchasable_class_list();
         }
     }
     return action;
@@ -344,49 +377,49 @@ u8 func_000c9324(void)
     u8 selection_changed = 0;
     u8 *panel = func_000b8e70(0);
 
-    if (panel != 0 && MENU_U16(panel, 0xEA) == 0) {
+    if (panel != 0 && ((ArmyOrgWindow *)panel)->type == 0) {
         if (D_800E8100 & 0x8000) {
             u8 *state, *active_state;
-            ArmyOrgPanelSelection *selection;
+            ArmyOrgSelectionCursor *selection;
             u8 previous_preview;
 
             army_org_play_sound_effect(6);
             state = g_army_org_workspace;
-            selection = (ArmyOrgPanelSelection *)(state + 0x134);
+            selection = &((ArmyOrgSelection *)state)->lists[0];
             state[0x609] = 0;
             active_state = g_army_org_workspace;
-            MENU_U16(state, 0xA4) |= 0x800;
+            INVENTORY(state)->field_A4 |= 0x800;
             previous_preview = active_state[0x99];
-            selection->saved_mode = selection->mode;
-            selection->saved_position = selection->position;
+            selection->previous_page = selection->page;
+            selection->previous_cursor = selection->cursor;
 
-            switch (selection->mode) {
+            switch (selection->page) {
             case 2:
                 active_state[0x99] ^= 1;
-                selection->submode = g_army_org_workspace[0x99] != 0;
+                selection->mode = g_army_org_workspace[0x99] != 0;
                 break;
             case 3:
                 active_state[0x99] ^= 1;
-                selection->submode = g_army_org_workspace[0x99] != 0;
+                selection->mode = g_army_org_workspace[0x99] != 0;
                 if (g_army_org_workspace[0x99]) {
-                    u16 squad = (g_army_org_workspace + selection->position)[0x1A92];
+                    u16 squad = ((ArmyOrgSelection *)g_army_org_workspace)->squad_indices[selection->cursor];
                     SELECTED_SQUAD = squad;
                     SELECTED_SLOT = ARMY_ORG_WORKSPACE->squads[SELECTED_SQUAD].leader;
                     SELECTED_MEMBER = ARMY_ORG_WORKSPACE->squads[SELECTED_SQUAD].members[SELECTED_SLOT];
                 }
                 break;
             case 4:
-                switch (selection->submode) {
+                switch (selection->mode) {
                 case 0:
-                    selection->submode = 2;
+                    selection->mode = 2;
                     selection_changed++;
                     break;
                 case 2:
                     active_state[0x99] ^= 1;
-                    selection->submode = 1;
+                    selection->mode = 1;
                     if (g_army_org_workspace[0x99]) {
                         u8 squad;
-                        SELECTED_LEGION = (g_army_org_workspace + selection->position)[0x1AB0];
+                        SELECTED_LEGION = ((ArmyOrgSelection *)g_army_org_workspace)->legion_indices[selection->cursor];
                         squad = ARMY_ORG_WORKSPACE->legions[SELECTED_LEGION].squads[LEGION_SLOT];
                         if (squad == ARMY_ORG_EMPTY_SLOT) {
                             SELECTED_SLOT = 4;
@@ -400,7 +433,7 @@ u8 func_000c9324(void)
                     }
                     break;
                 case 1:
-                    selection->submode = 2;
+                    selection->mode = 2;
                     g_army_org_workspace[0x99] ^= 1;
                     close_member_preview();
                     break;
@@ -419,30 +452,30 @@ u8 func_000c9324(void)
         } else if (D_800E8100 & 0x4000) {
             u8 *state = g_army_org_workspace;
             u8 previous_preview = g_army_org_workspace[0x99];
-            ArmyOrgPanelSelection *selection = (ArmyOrgPanelSelection *)(state + 0x134);
+            ArmyOrgSelectionCursor *selection = &((ArmyOrgSelection *)state)->lists[0];
 
             army_org_play_sound_effect(1);
             g_army_org_workspace[0x609] = 0;
             if (!g_army_org_workspace[0x99]) {
-                if (!selection->submode) {
-                    MENU_U16(g_army_org_workspace, 0x120) = 2;
-                    MENU_U16(g_army_org_workspace, 0x122) = 2;
+                if (!selection->mode) {
+                    INVENTORY(g_army_org_workspace)->field_120 = 2;
+                    MENU_PHASE = 2;
                     func_000b9234(0);
                     func_000ae30c(10, 0, 0);
                     goto finished;
                 }
-            } else if (!selection->submode) {
+            } else if (!selection->mode) {
                 goto finished;
             }
             if (g_army_org_workspace[0x99]) {
                 g_army_org_workspace[0x99] ^= 1;
             }
-            switch (selection->mode) {
+            switch (selection->page) {
             case 2: case 3:
-                selection->submode = 0;
+                selection->mode = 0;
                 break;
             case 4:
-                selection->submode = selection->submode == 1 ? 2 : 0;
+                selection->mode = selection->mode == 1 ? 2 : 0;
                 break;
             }
             if (previous_preview != g_army_org_workspace[0x99]) {
@@ -457,468 +490,550 @@ finished:
     return selection_changed;
 }
 
-void func_000c9708(s32 n, u8 *src) {
+typedef struct {
+    u8 values[4];
+    u16 field_04;
+} MenuRow;
+
+void func_000c9708(s32 count, u8 *source)
+{
     s32 i;
-    for (i = 0; i < n; i++) {
-        u8 *d = g_army_org_workspace + 0x1E08 + i * 6;
-        d[0] = *src++;
-        d[1] = *src++;
-        d[2] = *src++;
-        d[3] = *src++;
-        (*(u16 *)((u8 *)(d) + (4))) = *src++;
+    for (i = 0; i < count; i++) {
+        MenuRow *entry = &((MenuRow *)(g_army_org_workspace + 0x1E08))[i];
+        entry->values[0] = *source++;
+        entry->values[1] = *source++;
+        entry->values[2] = *source++;
+        entry->values[3] = *source++;
+        entry->field_04 = *source++;
     }
 }
 
-s32 func_000c977c(u8 *tbl, u16 *cur, u8 alt) {
-    s32 r = 0;
-    u16 b = D_800E8100;
-    u16 v = *cur;
-    if (b & 0x1000) {
-        r = 3;
-    } else if (b & 0x8000) {
-        r = 1;
-    } else if (b & 0x4000) {
+s32 func_000c977c(u8 *moves, u16 *selection, u8 alternate)
+{
+    s32 action = 0;
+    u16 buttons = D_800E8100;
+    u16 value = *selection;
+    if (buttons & 0x1000) {
+        action = 3;
+    } else if (buttons & 0x8000) {
+        action = 1;
+    } else if (buttons & 0x4000) {
         army_org_play_sound_effect(1);
-        r = 2;
+        action = 2;
     } else {
-        s32 d;
-        if (alt) {
-            d = func_000b31c0();
+        s32 direction;
+        if (alternate) {
+            direction = func_000b31c0();
         } else {
-            d = func_000b246c();
+            direction = func_000b246c();
         }
-        if (d >= 0) {
-            v = (tbl + v * 6 + d)[-6];
+        if (direction >= 0) {
+            value = (moves + value * 6 + direction)[-6];
         }
     }
-    if (v != 0) {
-        *cur = v;
+    if (value != 0) {
+        *selection = value;
     }
-    return r;
+    return action;
 }
 
 void func_000c9850(void)
 {
     u8 *state = g_army_org_workspace;
-    s16 *selection = (s16 *)(state + 0x1BDA);
-    s32 index, output, active, value, next_state, slot_index;
-    /* Item remains shared across selection and consumption states; state 5 has its own item lifetime. */
+    ArmyOrgListCursor *selection = &INVENTORY(state)->list.cursor;
+    s32 output, active, value, next_state, slot_index;
+    /* KMC shares the item across selection and consumption, with a separate lifetime in case 5. */
     u16 item, entry, buttons, action;
     u8 old_entry;
-    u8 *base, *other, *squad;
     void **resources;
     ScenarioInventory *record;
-    switch (SH(state,0x122)) {
+    switch (PHASE(state)) {
     case 0: {
 
-        u8 *base1, *base2, *base3, *base4, *base5;
+        u8 *row_state, *scroll_state, *category_state, *entry_state, *list_state;
 
-        PTR(g_army_org_workspace,0x1E28) = 0;
-        for(slot_index=0;slot_index<7;slot_index++) if(B((u32)g_army_org_workspace + (u32)slot_index,0x1E00)==7) break;
-        if(slot_index==7) {
-            MENU_U16(g_army_org_workspace,0x122)=99;
+        INVENTORY(g_army_org_workspace)->resources = 0;
+        for (slot_index = 0; slot_index < 7; slot_index++)
+            if (INVENTORY(g_army_org_workspace)->categories[slot_index] == 7)
+                break;
+        if (slot_index == 7) {
+            INVENTORY(g_army_org_workspace)->phase = 99;
             func_000b4a70(0x40016);
             break;
         }
-        B(g_army_org_workspace,0x1DFE)=3;
-        base1=g_army_org_workspace;
-        B((u32)base1 + (u32)B(base1,0x9D),0x1DF6)=selection[0];
-        base2=g_army_org_workspace;
-        B((u32)base2 + (u32)B(base2,0x9D),0x1DEE)=selection[1];
-        B(g_army_org_workspace,0x9D)=slot_index;
-        resources=func_00001330(0xD0);
-        PTR(g_army_org_workspace,0x1E28)=resources;
-        resources[0]=resource_load_decompressed(0x1DE9BC0);
-        resources[1]=resource_load_decompressed(0x1DE9FA4);
-        base3=g_army_org_workspace;
-        selection[0]=B((u32)base3 + (u32)B(base3,0x9D),0x1DF6);
-        selection[1]=B((u32)base3 + (u32)B(base3,0x9D),0x1DEE);
-        value=func_000bc464((u16)(B((u32)base3 + (u32)B(base3,0x9D),0x1E00)-1));
-        ARMY_ORG_WORKSPACE->field_1DED=value;
-        base4=g_army_org_workspace;
-        func_000b4b08(g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)base4)->list_entries[selection[0]]].field00|0x140000);
-        B(g_army_org_workspace,0x9C)=1;
-        base5=g_army_org_workspace;
-        selection[3]=((ArmyOrgWorkspace *)base5)->field_1DED-1;
-        B(base5,0x1E2C)=1;
-        B(g_army_org_workspace,0x9A)=1;
-        { u8 *next = g_army_org_workspace; MENU_U16(next,0x122)++; break; }
+        INVENTORY(g_army_org_workspace)->field_1DFE = 3;
+        row_state = g_army_org_workspace;
+        INVENTORY(row_state)->saved_row[row_state[0x9D]] = selection->position;
+        scroll_state = g_army_org_workspace;
+        INVENTORY(scroll_state)->first_visible[scroll_state[0x9D]] = selection->first_visible;
+        g_army_org_workspace[0x9D] = slot_index;
+        resources = func_00001330(0xD0);
+        INVENTORY(g_army_org_workspace)->resources = resources;
+        resources[0] = resource_load_decompressed(0x1DE9BC0);
+        resources[1] = resource_load_decompressed(0x1DE9FA4);
+        category_state = g_army_org_workspace;
+        selection->position = INVENTORY(category_state)->saved_row[category_state[0x9D]];
+        selection->first_visible = INVENTORY(category_state)->first_visible[category_state[0x9D]];
+        value = func_000bc464((u16)(CATEGORY(category_state) - 1));
+        ARMY_ORG_WORKSPACE->field_1DED = value;
+        entry_state = g_army_org_workspace;
+        func_000b4b08(g_item_inventory[ROW_INDEX(entry_state, selection->position)].field00 | 0x140000);
+        g_army_org_workspace[0x9C] = 1;
+        list_state = g_army_org_workspace;
+        selection->last_index = ((ArmyOrgWorkspace *)list_state)->field_1DED - 1;
+        INVENTORY(list_state)->field_1E2C = 1;
+        g_army_org_workspace[0x9A] = 1;
+        MENU_PHASE++;
+        break;
     }
     case 1: {
 
-        u8 target_mode, group_mode;
-        u8 *base, *other, *state, *squad;
-        u8 *selection_state;
+        u8 target_mode;
+        u8 *base, *selection_state;
         s32 entry;
-        selection_state=g_army_org_workspace;
-        selection=(s16 *)(selection_state+0x1BDA);
-        old_entry=((ArmyOrgWorkspace *)(selection_state + selection[0]*2))->list_entries[0].value;
-        action=func_000c8d28(selection);
+        selection_state = g_army_org_workspace;
+        selection = &INVENTORY(selection_state)->list.cursor;
+        old_entry =
+            ((ArmyOrgWorkspace *)(selection_state + selection->position * 2))->list_entries[0].value;
+        action = func_000c8d28(&selection->position);
         switch (action) {
         case 1: {
-            entry=*(u16 *)&ARMY_ORG_WORKSPACE->list_entries[SH(selection_state,0x1BDA)];
-            if(!(func_00045460(g_item_inventory[entry].field00)&1)) func_000b4a70(0x40018);
-            else if(g_item_inventory[entry].field03==g_item_inventory[entry].field02) func_000b4a70(0x40017);
+            entry = ROW_INDEX(g_army_org_workspace, SELECTION(selection_state));
+            if (!(func_00045460(g_item_inventory[entry].field00) & 1))
+                func_000b4a70(0x40018);
+            else if (g_item_inventory[entry].field03 == g_item_inventory[entry].field02)
+                func_000b4a70(0x40017);
             else {
                 army_org_play_sound_effect(6);
-                B(g_army_org_workspace,0x9A)=2;
-                MENU_U16(selection_state,0x1BE2)=MENU_U16(selection_state,0x1BDA);
+                g_army_org_workspace[0x9A] = 2;
+                SAVED_SELECTION(selection_state) = SELECTION(selection_state);
                 func_000b6b70();
-                item=g_item_inventory[entry].field00;
-                slot_index=0;
+                item = g_item_inventory[entry].field00;
+                slot_index = 0;
                 func_000c4650(item);
-                for(;slot_index<10;slot_index++) {
-                    u8 *clear_state=g_army_org_workspace;
-                    W(clear_state,0x24FC + slot_index*4)=0;
-                    /* Stage the record address to preserve the legacy local-register allocation. */
-                    clear_state+=slot_index*16; B(clear_state,0x1E3F)=0;
+                for (; slot_index < 10; slot_index++) {
+                    u8 *clear_state = g_army_org_workspace;
+                    INVENTORY(clear_state)->results[slot_index] = 0;
+                    INVENTORY(clear_state)->effects[slot_index].field_0F = 0;
                 }
-                target_mode=func_00045440(item);
-                group_mode=2;
-                if(target_mode==1) {
+                target_mode = func_00045440(item);
+                if (target_mode == 1) {
                     u8 *single_state, *single_current;
-                    next_state=2;
-                    single_state=g_army_org_workspace;
-                    B(single_state,0x14D)=1;
-                    single_current=g_army_org_workspace;
-                    MENU_U16(single_state,0x136)=14;
-                    MENU_U16(single_current,0x130)=14;
-                    W(single_current,0x10AC)=777;
-                    MENU_U16(single_current,0x10C4)=1;
-                    B(single_current,0x10A9)=3;
-                    func_000b1f4c(0,0,2);
+                    next_state = 2;
+                    single_state = g_army_org_workspace;
+                    ((ArmyOrgSelection *)single_state)->lists[0].mode = 1;
+                    single_current = g_army_org_workspace;
+                    ((ArmyOrgSelection *)single_state)->lists[0].active = 14;
+                    INVENTORY(single_current)->menu_flags = 14;
+                    INVENTORY(single_current)->field_10AC = 777;
+                    INVENTORY(single_current)->preview_open = 1;
+                    INVENTORY(single_current)->field_10A9 = 3;
+                    func_000b1f4c(0, 0, 2);
                 } else {
                     u8 *group_state, *group_current;
-                    group_state=g_army_org_workspace;
-                    B(group_state,0x14D)=2;
-                    group_current=g_army_org_workspace;
-                    next_state=3;
-                    MENU_U16(group_state,0x136)=12;
-                    MENU_U16(group_current,0x130)=12;
+                    group_state = g_army_org_workspace;
+                    ((ArmyOrgSelection *)group_state)->lists[0].mode = 2;
+                    group_current = g_army_org_workspace;
+                    next_state = 3;
+                    ((ArmyOrgSelection *)group_state)->lists[0].active = 12;
+                    INVENTORY(group_current)->menu_flags = 12;
                 }
-                func_000BA2C0(0,next_state);
+                func_000BA2C0(0, next_state);
                 func_000b8a94();
                 func_000b8d70();
-                B(g_army_org_workspace,0x9C)=0;
-                base=g_army_org_workspace;
-                MENU_U16(base,0x122)++;
-                func_000ae30c(10,0,0);
+                g_army_org_workspace[0x9C] = 0;
+                base = g_army_org_workspace;
+                INVENTORY(base)->phase++;
+                func_000ae30c(10, 0, 0);
             }
             break;
         }
         case 2:
             army_org_play_sound_effect(8);
-            MENU_U16(g_army_org_workspace,0x122)=99;
+            INVENTORY(g_army_org_workspace)->phase = 99;
             break;
-        default: func_000c8f04(selection); break;
+        default:
+            func_000c8f04(&selection->position);
+            break;
         }
-        base=g_army_org_workspace;
-        entry=*(u16 *)&((ArmyOrgWorkspace *)base)->list_entries[selection[0]];
-        if(entry!=old_entry) func_000b4b08(g_item_inventory[entry].field00|0x140000);
+        base = g_army_org_workspace;
+        entry = ROW_INDEX(base, selection->position);
+        if (entry != old_entry)
+            func_000b4b08(g_item_inventory[entry].field00 | 0x140000);
         break;
     }
     case 2: {
-        u8 *details_base, *confirm_base, *cancel_base, *other, *state, *squad;
-        buttons=D_800E8100;
-        if(buttons&0x1000) {
-            details_base=g_army_org_workspace;
-            if(B(details_base,0x14D)==1) {
+        u8 *details_base, *confirm_base, *cancel_base;
+        buttons = D_800E8100;
+        if (buttons & 0x1000) {
+            details_base = g_army_org_workspace;
+            if (((ArmyOrgSelection *)details_base)->lists[0].mode == 1) {
                 /* Keep the loaded character narrow: this also preserves the retail compiler frame. */
-                s16 selected_character=SH(details_base,0x18A);
-                if(selected_character==255) { army_org_play_sound_effect(7); break; }
-                D_801939D4=selected_character;
-                func_000c4a40(details_base+0x610,0); func_000ae30c(13,1,0); break;
+                s16 selected_character = (s16)((ArmyOrgSelection *)details_base)->member;
+                if (selected_character == 255) {
+                    army_org_play_sound_effect(7);
+                    break;
+                }
+                D_801939D4 = selected_character;
+                func_000c4a40(details_base + 0x610, 0);
+                func_000ae30c(13, 1, 0);
+                break;
             } else {
-                entry=MENU_U16(details_base,0x18C);
-                if(entry>=128) { army_org_play_sound_effect(7); break; }
-                D_801939D5=entry;
-                func_000c4a40(details_base+0x610,2); func_000ae30c(13,1,0); break;
+                entry = ((ArmyOrgSelection *)details_base)->squad;
+                if (entry >= 128) {
+                    army_org_play_sound_effect(7);
+                    break;
+                }
+                D_801939D5 = entry;
+                func_000c4a40(details_base + 0x610, 2);
+                func_000ae30c(13, 1, 0);
+                break;
             }
 
-        } else if(buttons&0x8000) {
-            confirm_base=g_army_org_workspace;
-            if(B(confirm_base,0x14D)==1) {
-                s32 confirmed_character=SH(confirm_base,0x18A);
-                if(confirmed_character==255) { army_org_play_sound_effect(7); break; }
-                buttons=((ArmyOrgWorkspace *)confirm_base)->members[confirmed_character].flags;
-                if(buttons&0x10) { func_000b4a70(0x4001F); break; }
-                if(buttons&0x80) { func_000b4a70(0x4001E); break; }
+        } else if (buttons & 0x8000) {
+            confirm_base = g_army_org_workspace;
+            if (((ArmyOrgSelection *)confirm_base)->lists[0].mode == 1) {
+                s32 confirmed_character = (s16)((ArmyOrgSelection *)confirm_base)->member;
+                if (confirmed_character == 255) {
+                    army_org_play_sound_effect(7);
+                    break;
+                }
+                buttons = ((ArmyOrgWorkspace *)confirm_base)->members[confirmed_character].flags;
+                if (buttons & 0x10) {
+                    func_000b4a70(0x4001F);
+                    break;
+                }
+                if (buttons & 0x80) {
+                    func_000b4a70(0x4001E);
+                    break;
+                }
                 army_org_play_sound_effect(6);
-                B(g_army_org_workspace,0x99)=1;
-                func_000c6fe8(MENU_U16(g_army_org_workspace,0x18A));
-                B(g_army_org_workspace,0x609)=0;
+                g_army_org_workspace[0x99] = 1;
+                func_000c6fe8(((ArmyOrgSelection *)g_army_org_workspace)->member);
+                g_army_org_workspace[0x609] = 0;
                 func_000b8aec();
-                { u8 *next = g_army_org_workspace; MENU_U16(next,0x122)++; break; }
+                MENU_PHASE++;
+                break;
             } else {
-                entry=MENU_U16(confirm_base,0x18C);
-                if(entry&0x80) { army_org_play_sound_effect(7); break; }
-                if(((ArmyOrgWorkspace *)confirm_base)->squads[entry].flags&0x10) { func_000b4a70(0x4001F); break; }
+                entry = ((ArmyOrgSelection *)confirm_base)->squad;
+                if (entry & 0x80) {
+                    army_org_play_sound_effect(7);
+                    break;
+                }
+                if (((ArmyOrgWorkspace *)confirm_base)->squads[entry].flags & 0x10) {
+                    func_000b4a70(0x4001F);
+                    break;
+                }
                 army_org_play_sound_effect(6);
-                B(g_army_org_workspace,0x9C)=1;
-                { u8 *next = g_army_org_workspace; MENU_U16(next,0x122)+=2; }
+                g_army_org_workspace[0x9C] = 1;
+                MENU_PHASE += 2;
             }
-        } else if(buttons&0x4000) {
+        } else if (buttons & 0x4000) {
             army_org_play_sound_effect(1);
-            func_000bc828(128,2);
-            func_000bc7e4(128,2);
-            B(g_army_org_workspace,0x10A9)=0;
-            cancel_base=g_army_org_workspace;
-            MENU_U16(cancel_base,0x10C4)=0;
-            B(cancel_base,0x9A)=1;
+            func_000bc828(128, 2);
+            func_000bc7e4(128, 2);
+            INVENTORY(g_army_org_workspace)->field_10A9 = 0;
+            cancel_base = g_army_org_workspace;
+            INVENTORY(cancel_base)->preview_open = 0;
+            cancel_base[0x9A] = 1;
             func_000b9234(0);
             func_000b6ba8();
             func_000b9234(17);
-            B(g_army_org_workspace,0x9C)=1;
-            { u8 *next = g_army_org_workspace; MENU_U16(next,0x122)--; }
-            func_000ae30c(10,0,0);
-        } else func_000b1f00();
+            g_army_org_workspace[0x9C] = 1;
+            MENU_PHASE--;
+            func_000ae30c(10, 0, 0);
+        } else
+            func_000b1f00();
         break;
-
     }
     case 3: {
-        s32 result, effect;
+        s32 result;
         u8 *cancel_next;
-        u8 *phase0, *phase1, *phase2, *phase3, *phase4, *phase5, *phase6, *phase7, *other, *state, *squad;
-        buttons=D_800E8100;
-        if(buttons&0x1000) {
-            phase0=g_army_org_workspace;
-            D_801939D4=MENU_U16(phase0,0x18A);
-            func_000c4a40(phase0+0x610,5);
-            { func_000ae30c(13,1,0); break; }
-        } else if(buttons&0x8000) {
-            B(g_army_org_workspace,0x10A9)=0;
-            phase1=g_army_org_workspace;
-            MENU_U16(phase1,0x10C4)=0;
-            g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)phase1)->list_entries[selection[0]]].field03--;
-            func_000bc7e4(128,2);
-            phase2=g_army_org_workspace;
-            item=g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)phase2)->list_entries[selection[0]]].field00;
-            result=func_00041098(0,0,item,B(phase2,0x18B));
-            phase3=g_army_org_workspace;
-            W(phase3,0x24FC)=result;
-            W(phase3,0x2500)=result;
-            other=D_8019A41C;
-            PTR(phase3,0x1E30)=D_8019A384;
-            if(W(phase3,0x24FC)>0) other=D_8019A3DC;
-            B(phase3,0x1E3F)=128;
-            state=g_army_org_workspace;
-            PTR(phase3,0x1E40)=other;
-            B(state,0x1E4F)=128;
-            phase4=g_army_org_workspace;
-            B(phase4,0x1E4C)=g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)phase4)->list_entries[selection[0]]].field00;
-            if(item<6) army_org_play_sound_effect(19); else if(item>=8) army_org_play_sound_effect(21); else army_org_play_sound_effect(20);
-            phase5=g_army_org_workspace;
-            B(phase5,0xA0)|=128;
-            phase6=g_army_org_workspace;
-            MENU_U16(phase6,0x12E)=10;
-            MENU_U16(phase6,0x122)=5;
-        } else if(buttons&0x4000) {
+        u8 *details, *inventory, *item_state, *effects, *effect_item, *flags, *timer, *preview,
+            *result_image, *secondary_effect;
+        buttons = D_800E8100;
+        if (buttons & 0x1000) {
+            details = g_army_org_workspace;
+            D_801939D4 = ((ArmyOrgSelection *)details)->member;
+            func_000c4a40(details + 0x610, 5);
+            {
+                func_000ae30c(13, 1, 0);
+                break;
+            }
+        } else if (buttons & 0x8000) {
+            INVENTORY(g_army_org_workspace)->field_10A9 = 0;
+            inventory = g_army_org_workspace;
+            INVENTORY(inventory)->preview_open = 0;
+            g_item_inventory[ROW_INDEX(inventory, selection->position)].field03--;
+            func_000bc7e4(128, 2);
+            item_state = g_army_org_workspace;
+            item = g_item_inventory[ROW_INDEX(item_state, selection->position)].field00;
+            result = func_00041098(0, 0, item, item_state[0x18B]);
+            effects = g_army_org_workspace;
+            INVENTORY(effects)->results[0] = result;
+            INVENTORY(effects)->results[1] = result;
+            result_image = D_8019A41C;
+            INVENTORY(effects)->effects[0].source = D_8019A384;
+            if (INVENTORY(effects)->results[0] > 0)
+                result_image = D_8019A3DC;
+            INVENTORY(effects)->effects[0].field_0F = 128;
+            secondary_effect = g_army_org_workspace;
+            INVENTORY(effects)->effects[1].source = result_image;
+            INVENTORY(secondary_effect)->effects[1].field_0F = 128;
+            effect_item = g_army_org_workspace;
+            INVENTORY(effect_item)->effects[1].item =
+                g_item_inventory[ROW_INDEX(effect_item, selection->position)].field00;
+            if (item < 6)
+                army_org_play_sound_effect(19);
+            else if (item >= 8)
+                army_org_play_sound_effect(21);
+            else
+                army_org_play_sound_effect(20);
+            flags = g_army_org_workspace;
+            flags[0xA0] |= 128;
+            timer = g_army_org_workspace;
+            INVENTORY(timer)->timer = 10;
+            INVENTORY(timer)->phase = 5;
+        } else if (buttons & 0x4000) {
             army_org_play_sound_effect(1);
             func_000b8b60();
-            B(g_army_org_workspace,0x99)=0;
-            phase7=g_army_org_workspace;
-            B(phase7,0x10A9)=3;
-            cancel_next=g_army_org_workspace;
-            W(phase7,0x10AC)=777;
-            MENU_U16(phase7,0x10C4)=1;
-            MENU_U16(cancel_next,0x122)--;
+            g_army_org_workspace[0x99] = 0;
+            preview = g_army_org_workspace;
+            INVENTORY(preview)->field_10A9 = 3;
+            cancel_next = g_army_org_workspace;
+            INVENTORY(preview)->field_10AC = 777;
+            INVENTORY(preview)->preview_open = 1;
+            INVENTORY(cancel_next)->phase--;
         }
         break;
     }
     case 4: {
         u8 *initial, *members, *effect, *flags, *duration;
         army_org_play_sound_effect(19);
-        initial=g_army_org_workspace;
-        entry=*(u16 *)&((ArmyOrgWorkspace *)initial)->list_entries[selection[0]];
+        initial = g_army_org_workspace;
+        entry = ROW_INDEX(initial, selection->position);
 
-        item=g_item_inventory[entry].field00;
+        item = g_item_inventory[entry].field00;
 
         g_item_inventory[entry].field03--;
-        func_000bc7e4(128,2);
-        func_000bc828(128,2);
-        output=0;
-        for(value=0;value<9;value++) {
-            members=g_army_org_workspace;
-            { u8 *group_members=members+MENU_U16(members,0x18C)*(s32)sizeof(ArmyOrgSquad);
-            if(((ArmyOrgWorkspace *)((u32)group_members+(u32)value))->squads[0].members[0]!=255) {
-                if(item==20 && output==0) {
-                    s32 random=rand();
-                    u8 *result_base=g_army_org_workspace;
-                    s32 result=random%5+1;
-                    W(result_base,0x24FC + output*4)=result;
-                    W(result_base,0x2500 + output*4)=result;
-                } else {
-                    s32 result=func_00041098(0,0,item,B(members,0x18B));
-                    u8 *result_base=g_army_org_workspace;
-                    W(result_base,0x24FC + output*4)=result;
-                    W(result_base,0x2500 + output*4)=result;
+        func_000bc7e4(128, 2);
+        func_000bc828(128, 2);
+        output = 0;
+        for (value = 0; value < 9; value++) {
+            members = g_army_org_workspace;
+            {
+                u8 *group_members =
+                    members + ((ArmyOrgSelection *)members)->squad * (s32)sizeof(ArmyOrgSquad);
+                if (((ArmyOrgWorkspace *)group_members)->squads[0].members[value] != 255) {
+                    if (item == 20 && output == 0) {
+                        s32 random = rand();
+                        u8 *result_base = g_army_org_workspace;
+                        s32 result = random % 5 + 1;
+                        INVENTORY(result_base)->results[output] = result;
+                        INVENTORY(result_base)->results[output + 1] = result;
+                    } else {
+                        s32 result = func_00041098(0, 0, item, members[0x18B]);
+                        u8 *result_base = g_army_org_workspace;
+                        INVENTORY(result_base)->results[output] = result;
+                        INVENTORY(result_base)->results[output + 1] = result;
+                    }
+                    effect = g_army_org_workspace;
+                    INVENTORY(effect)->effects[output].source = D_8019A384;
+                    INVENTORY(effect)->effects[output].field_0F = 128;
+                    output += 2;
                 }
-                /* Form the complete record base before either store. */
-                effect=g_army_org_workspace + output*16;
-                PTR(effect,0x1E30)=D_8019A384;
-                B(effect,0x1E3F)=128;
-                output+=2;
             }
         }
-        }
-        flags=g_army_org_workspace;
-        B(flags,0xA0)|=128;
-        duration=g_army_org_workspace;
-        MENU_U16(duration,0x12E)=10;
-        MENU_U16(duration,0x122)++;
+        flags = g_army_org_workspace;
+        flags[0xA0] |= 128;
+        duration = g_army_org_workspace;
+        INVENTORY(duration)->timer = 10;
+        INVENTORY(duration)->phase++;
         break;
     }
     case 5: {
         u16 item;
         s32 timer;
-        s32 effect_offset;
-        u8 *other, *state, *squad;
+        u8 *squad;
 
-        active=0;
-        slot_index=0;
-        effect_offset=0x1E30;
-        for(;slot_index<10;slot_index++,effect_offset+=16) if(func_00066e10(g_army_org_workspace+effect_offset)) active++;
+        active = 0;
+        for (slot_index = 0; slot_index < 10; slot_index++) {
+            if (func_00066e10((u8 *)&INVENTORY(g_army_org_workspace)->effects[slot_index]))
+                active++;
+        }
 
-        timer=MENU_U16(g_army_org_workspace,0x12E);
-        if(timer==1) {
-            item=g_item_inventory[*(u16 *)&ARMY_ORG_WORKSPACE->list_entries[selection[0]]].field00;
-            if(func_00045440(item)==timer) {
+        timer = INVENTORY(g_army_org_workspace)->timer;
+        if (timer == 1) {
+            item = g_item_inventory[ROW_INDEX(g_army_org_workspace, selection->position)].field00;
+            if (func_00045440(item) == timer) {
                 s32 value;
-                if(W(g_army_org_workspace,0x24FC)<0) value=W(g_army_org_workspace,0x24FC);
-                else { value=0; if(W(g_army_org_workspace,0x24FC)>0) value=W(g_army_org_workspace,0x24FC); }
-                func_00041098(1,value,item,B(g_army_org_workspace,0x18B));
-            } else if(item==20) {
+                if (INVENTORY(g_army_org_workspace)->results[0] < 0)
+                    value = INVENTORY(g_army_org_workspace)->results[0];
+                else {
+                    value = 0;
+                    if (INVENTORY(g_army_org_workspace)->results[0] > 0)
+                        value = INVENTORY(g_army_org_workspace)->results[0];
+                }
+                func_00041098(1, value, item, g_army_org_workspace[0x18B]);
+            } else if (item == 20) {
                 s32 value;
 
-                squad=g_army_org_workspace; value=W(squad,0x24FC);
-                if(value!=0) {
-                    squad+=MENU_U16(squad,0x18C)*(s32)sizeof(ArmyOrgSquad);
-                    if(((ArmyOrgWorkspace *)squad)->squads[0].field_1F+value>100) ((ArmyOrgWorkspace *)squad)->squads[0].field_1F=100;
-                    else ((ArmyOrgWorkspace *)squad)->squads[0].field_1F+=value;
-                    W(g_army_org_workspace,0x24FC)=0;
+                squad = g_army_org_workspace;
+                value = INVENTORY(squad)->results[0];
+                if (value != 0) {
+                    squad += ((ArmyOrgSelection *)squad)->squad * (s32)sizeof(ArmyOrgSquad);
+                    if (((ArmyOrgWorkspace *)squad)->squads[0].field_1F + value > 100)
+                        ((ArmyOrgWorkspace *)squad)->squads[0].field_1F = 100;
+                    else
+                        ((ArmyOrgWorkspace *)squad)->squads[0].field_1F += value;
+                    INVENTORY(g_army_org_workspace)->results[0] = 0;
                 }
             } else {
                 /* Separate the group-use lifetime so the legacy allocator can reuse the timer register. */
-                u16 group_item=item;
-                output=0;
-                for(slot_index=0;slot_index<9;slot_index++) {
+                u16 group_item = item;
+                output = 0;
+                for (slot_index = 0; slot_index < 9; slot_index++) {
 
-                    u8 *member_state=g_army_org_workspace;
-                    u8 *member_group=member_state+MENU_U16(member_state,0x18C)*(s32)sizeof(ArmyOrgSquad);
-                    if(((ArmyOrgWorkspace *)((u32)member_group+(u32)slot_index))->squads[0].members[0]!=255) {
+                    u8 *member_state = g_army_org_workspace;
+                    u8 *member_group = member_state + ((ArmyOrgSelection *)member_state)->squad *
+                                                          (s32)sizeof(ArmyOrgSquad);
+                    if (((ArmyOrgWorkspace *)member_group)->squads[0].members[slot_index] != 255) {
                         s32 value;
-                        if(W(g_army_org_workspace,0x24FC + output*4)<0) { value=W(g_army_org_workspace,0x24FC + output*4); goto apply_group_value; }
-                        value=W(g_army_org_workspace,0x24FC + output*4);
-                        { s32 positive=0; if(value>0) positive=value; value=positive; }
-apply_group_value:
+                        if (INVENTORY(g_army_org_workspace)->results[output] < 0) {
+                            value = INVENTORY(g_army_org_workspace)->results[output];
+                        } else {
+                            value = INVENTORY(g_army_org_workspace)->results[output];
+                            {
+                                s32 positive = 0;
+                                if (value > 0)
+                                    positive = value;
+                                value = positive;
+                            }
+                        }
 
-                        { u8 *apply_state=g_army_org_workspace; apply_state+=MENU_U16(apply_state,0x18C)*(s32)sizeof(ArmyOrgSquad); func_00041098(1,value,group_item,((ArmyOrgWorkspace *)((u32)apply_state+(u32)slot_index))->squads[0].members[0]); }
-                        output+=2;
+                        {
+                            u8 *apply_state = g_army_org_workspace;
+                            apply_state +=
+                                ((ArmyOrgSelection *)apply_state)->squad * (s32)sizeof(ArmyOrgSquad);
+                            func_00041098(1, value, group_item,
+                                          ((ArmyOrgWorkspace *)apply_state)->squads[0].members[slot_index]);
+                        }
+                        output += 2;
                     }
                 }
             }
         }
-        if(active) B(g_army_org_workspace,0x1E2D)=1;
-        else { B(g_army_org_workspace,0x1E2D)=0; { u8 *next = g_army_org_workspace; MENU_U16(next,0x122)++; break; } }
+        if (active)
+            INVENTORY(g_army_org_workspace)->effects_active = 1;
+        else {
+            INVENTORY(g_army_org_workspace)->effects_active = 0;
+            MENU_PHASE++;
+        }
         break;
     }
     case 6: {
-        u8 *base, *other, *state, *squad;
-        B(g_army_org_workspace,0x1E2D)=0;
-        base=g_army_org_workspace;
-        MENU_U16(base,0x12E)=16;
-        MENU_U16(base,0x122)++;
+        u8 *base;
+        INVENTORY(g_army_org_workspace)->effects_active = 0;
+        base = g_army_org_workspace;
+        INVENTORY(base)->timer = 16;
+        INVENTORY(base)->phase++;
         break;
     }
     case 7: {
-        u8 *base, *other, *state, *squad;
-        base=g_army_org_workspace;
-        if(MENU_U16(base,0x12E)==0) MENU_U16(base,0x122)++;
+        u8 *base;
+        base = g_army_org_workspace;
+        if (INVENTORY(base)->timer == 0)
+            INVENTORY(base)->phase++;
         break;
     }
     case 8: {
         u16 last_entry;
         u8 remaining;
-        u8 *phase0, *phase1, *phase2, *phase3, *phase4, *phase5, *phase6, *phase7, *other, *state, *squad;
+        u8 *preview, *inventory, *list, *cycle, *category_state, *new_list, *help, *flags;
         army_org_play_sound_effect(1);
         func_000b9234(0);
-        B(g_army_org_workspace,0x10A9)=0;
-        phase0=g_army_org_workspace;
-        MENU_U16(phase0,0x10C4)=0;
-        B(phase0,0x9A)=1;
+        INVENTORY(g_army_org_workspace)->field_10A9 = 0;
+        preview = g_army_org_workspace;
+        INVENTORY(preview)->preview_open = 0;
+        preview[0x9A] = 1;
         func_000b6ba8();
-        B(g_army_org_workspace,0x99)=0;
-        phase1=g_army_org_workspace;
-        record=&g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)phase1)->list_entries[selection[0]]];
-        if(record->field03==0) {
-            record->field00=0;
-            { u8 *slots=phase1+0x1E00; value=func_000bc464((u16)(slots[B(phase1,0x9D)]-1)); }
-            ARMY_ORG_WORKSPACE->field_1DED=value;
-            phase2=g_army_org_workspace;
-            remaining=((ArmyOrgWorkspace *)phase2)->field_1DED;
+        g_army_org_workspace[0x99] = 0;
+        inventory = g_army_org_workspace;
+        record = &g_item_inventory[ROW_INDEX(inventory, selection->position)];
+        if (record->field03 == 0) {
+            record->field00 = 0;
+            {
+                u8 *slots = inventory + 0x1E00;
+                value = func_000bc464((u16)(slots[inventory[0x9D]] - 1));
+            }
+            ARMY_ORG_WORKSPACE->field_1DED = value;
+            list = g_army_org_workspace;
+            remaining = ((ArmyOrgWorkspace *)list)->field_1DED;
 
-            if(remaining==0) {
-                B((u32)phase2 + (u32)B(phase2,0x9D),0x1E00)=0;
+            if (remaining == 0) {
+                CATEGORY(list) = 0;
                 do {
-                    phase3=g_army_org_workspace;
-                    B(phase3,0x9D)=(B(phase3,0x9D)+1)%B(phase3,0x1DFF);
-                    phase4=g_army_org_workspace;
-                } while(B((u32)phase4 + (u32)B(phase4,0x9D),0x1E00)==0);
-                selection[0]=B((u32)phase4 + (u32)B(phase4,0x9D),0x1DF6);
-                selection[1]=B((u32)phase4 + (u32)B(phase4,0x9D),0x1DEE);
-                value=func_000bc464((u16)(B((u32)phase4 + (u32)B(phase4,0x9D),0x1E00)-1));
-                ARMY_ORG_WORKSPACE->field_1DED=value;
-                phase5=g_army_org_workspace;
-                selection[3]=((ArmyOrgWorkspace *)phase5)->field_1DED-1;
-                B(phase5,0x1DFF)--;
-                MENU_U16(g_army_org_workspace,0x122)=99;
+                    cycle = g_army_org_workspace;
+                    cycle[0x9D] = (cycle[0x9D] + 1) % INVENTORY(cycle)->category_count;
+                    category_state = g_army_org_workspace;
+                } while (CATEGORY(category_state) == 0);
+                selection->position = INVENTORY(category_state)->saved_row[category_state[0x9D]];
+                selection->first_visible = INVENTORY(category_state)->first_visible[category_state[0x9D]];
+                value = func_000bc464((u16)(CATEGORY(category_state) - 1));
+                ARMY_ORG_WORKSPACE->field_1DED = value;
+                new_list = g_army_org_workspace;
+                selection->last_index = ((ArmyOrgWorkspace *)new_list)->field_1DED - 1;
+                INVENTORY(new_list)->category_count--;
+                INVENTORY(g_army_org_workspace)->phase = 99;
             } else {
                 u16 first_entry;
                 s32 first_index;
-                last_entry=remaining-1;
-                first_entry=selection[1];
-                selection[3]=last_entry;
-                first_index=first_entry & 0xFFFF;
-                if(first_index+(u16)selection[2]-1>(last_entry & 0xFFFF)) {
+                last_entry = remaining - 1;
+                first_entry = selection->first_visible;
+                selection->last_index = last_entry;
+                first_index = first_entry & 0xFFFF;
+                if (first_index + (u16)selection->visible_count - 1 > (last_entry & 0xFFFF)) {
                     u16 adjusted;
-                    if(first_index==0) adjusted=0; else adjusted=first_entry-1;
-                    selection[1]=adjusted;
+                    if (first_index == 0)
+                        adjusted = 0;
+                    else
+                        adjusted = first_entry - 1;
+                    selection->first_visible = adjusted;
                 }
-                if(selection[0]>(u16)selection[3]) selection[0]=(u16)selection[3];
-                MENU_U16(g_army_org_workspace,0x122)=1;
+                if (selection->position > (u16)selection->last_index)
+                    selection->position = (u16)selection->last_index;
+                INVENTORY(g_army_org_workspace)->phase = 1;
             }
-        } else MENU_U16(phase1,0x122)=1;
-        phase6=g_army_org_workspace;
-        if(SH(phase6,0x122)==1) {
-            func_000b4b08(g_item_inventory[*(u16 *)&((ArmyOrgWorkspace *)phase6)->list_entries[selection[0]]].field00|0x140000);
+        } else
+            INVENTORY(inventory)->phase = 1;
+        help = g_army_org_workspace;
+        if (PHASE(help) == 1) {
+            func_000b4b08(g_item_inventory[ROW_INDEX(help, selection->position)].field00 | 0x140000);
             func_000b9234(17);
         }
-        phase7=g_army_org_workspace;
-        B(phase7,0xA0)&=127;
-        func_000ae30c(10,0,0);
+        flags = g_army_org_workspace;
+        flags[0xA0] &= 127;
+        func_000ae30c(10, 0, 0);
         break;
     }
     case 99: {
-        u8 *base, *other, *state, *squad;
-        if(!func_000b8e70(0x400)) {
+        if (!func_000b8e70(0x400)) {
             func_000b6ba8();
-            func_000ae30c(10,0,0);
+            func_000ae30c(10, 0, 0);
         } else {
-            resources=PTR(g_army_org_workspace,0x1E28);
-            if(resources) {
+            resources = INVENTORY(g_army_org_workspace)->resources;
+            if (resources) {
                 func_000016C4(resources[0]);
                 func_000016C4(resources[1]);
-                func_000016C4(PTR(g_army_org_workspace,0x1E28));
-                PTR(g_army_org_workspace,0x1E28)=0;
+                func_000016C4(INVENTORY(g_army_org_workspace)->resources);
+                INVENTORY(g_army_org_workspace)->resources = 0;
             }
-            B(g_army_org_workspace,0x1E2C)=0;
+            INVENTORY(g_army_org_workspace)->field_1E2C = 0;
             func_000b4bb8();
         }
         break;
     }
     }
-    return;
-
 }
 
 static inline u16 check_inventory(u8 remove, u16 index)
@@ -936,7 +1051,7 @@ void func_000ca7e8(void)
     u8 previous_category, previous_index;
     u16 action, current, removable, equipped, buttons;
 
-    switch (*(s16 *)(menu + 0x122)) {
+    switch (PHASE(menu)) {
     case 0:
         menu[0x9A] = 1;
         g_army_org_workspace[0x1DFE] = 8;
@@ -1196,7 +1311,7 @@ void func_000caff8(void)
                         u8 *view = WORK;
                         s32 mode = view[0x9A];
                         if (mode == 3) {
-                            *(s16 *)(menu + 0x1BEC) = previous;
+                            INVENTORY(menu)->sort_list.saved_row = previous;
                             WORK[0x9A] = 5;
                         } else if (mode == 4) {
                             WORK[0x9A] = 0;
@@ -1261,7 +1376,7 @@ void func_000caff8(void)
                         u8 *view = WORK;
                         s32 mode = view[0x9A];
                         if (mode == 3) {
-                            *(s16 *)((u8 *)cursor + 8) = previous;
+                            SAVED_ROW(cursor) = previous;
                             WORK[0x9A] = 5;
                         } else if (mode == 4) {
                             WORK[0x9A] = 0;
@@ -1329,23 +1444,18 @@ void func_000caff8(void)
                 }
             }
             func_000b4b08(sort_help_message(changed));
-            goto finish_help;
         } else if (changed == 2 && cursor->position < 0) {
             message = 0x190020;
-        } else {
-            goto finish_help;
+            func_000b4b08(message);
         }
-        func_000b4b08(message);
-    finish_help:
-        if (!refresh)
-            return;
-        goto transition;
+        if (refresh)
+            func_000ae30c(10, 0, 0);
+        return;
     case 99:
         menu[0x9A] = 0;
         if (func_000b8e70(0x800)) {
             func_000b9234(0x800);
             func_000b93d4(3, 10, D_801A7940, 288, 24, 296, 32, 188, 24, 296, 174);
-        transition:
             func_000ae30c(10, 0, 0);
         } else {
             SortMenu *sort;
@@ -1386,7 +1496,7 @@ void func_000cb92c(void)
 {
     u8 *menu = WORK;
     Spin5FC *quantity = (Spin5FC *)(menu + 0x174);
-    ArmyOrgListCursor *cursor = (ArmyOrgListCursor *)(menu + 0x1BDA);
+    ArmyOrgListCursor *cursor = &INVENTORY(menu)->list.cursor;
     s16 phase = PHASE(menu);
     u8 *window;
     u8 category, previous_row;
@@ -1440,9 +1550,9 @@ void func_000cb92c(void)
                     func_000b4a70(0x40014);
                 } else {
                     army_org_play_sound_effect(6);
-                    MENU_U16((u8 *)cursor, 8) = cursor->position;
+                    SAVED_ROW(cursor) = cursor->position;
                     window = func_000b8e70(0x400);
-                    window[0xE6] &= ~4;
+                    ((ArmyOrgWindow *)window)->flags &= ~4;
                     WORK[0x9A] = 2;
                     quantity->speed = 0;
                     MENU_PHASE++;
@@ -1468,12 +1578,12 @@ void func_000cb92c(void)
     case 2:
         if (D_800E8100 & 0x8000) {
             PHASE(menu)++;
-            MENU_U16(menu, 0x124) = 0;
+            INVENTORY(menu)->field_124 = 0;
             menu[0xA0] |= 0x80;
         } else if (D_800E8100 & 0x4000) {
             army_org_play_sound_effect(1);
             window = func_000b8e70(0x400);
-            window[0xE6] |= 4;
+            ((ArmyOrgWindow *)window)->flags |= 4;
             WORK[0x9A] = 1;
             quantity->pos = 1;
             MENU_PHASE--;
@@ -1490,7 +1600,7 @@ void func_000cb92c(void)
         } else {
             price = ITEM_TABLE[entry->equipment_id].price >> 2;
         }
-        if ((u16)(MENU_U16(WORK, 0x12C) % 3) == 0) {
+        if ((u16)(INVENTORY(WORK)->field_12C % 3) == 0) {
             s32 step;
             u32 goth, credited;
             u32 *funds;
@@ -1504,7 +1614,7 @@ void func_000cb92c(void)
             *funds = goth;
         }
         if (!(*(s16 *)(WORK + 0x124)) || previous_quantity != quantity->pos) {
-            MENU_U16(WORK, 0x124) = 1;
+            INVENTORY(WORK)->field_124 = 1;
             army_org_play_sound_effect(18);
         }
         if (!quantity->pos) {
@@ -1556,7 +1666,7 @@ void func_000cb92c(void)
             }
             WORK[0xA0] &= ~0x80;
             window = func_000b8e70(0x400);
-            window[0xE6] |= 4;
+            ((ArmyOrgWindow *)window)->flags |= 4;
             WORK[0x9A] = 1;
             MENU_PHASE = 1;
         }
@@ -1585,7 +1695,7 @@ static inline void save_category_cursor(ArmyOrgListCursor *cursor)
 
 void func_000cc2ac(s32 direction)
 {
-    ArmyOrgListCursor *cursor = (ArmyOrgListCursor *)(g_army_org_workspace + 0x1BDA);
+    ArmyOrgListCursor *cursor = &INVENTORY(g_army_org_workspace)->list.cursor;
     u8 *category_state;
     u8 *workspace;
 

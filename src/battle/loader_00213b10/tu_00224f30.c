@@ -2,7 +2,9 @@
 #include "game/battle_effect_updates.h"
 #include "game/battle_image_record.h"
 #include "game/battle_roster_types.h"
+#include "game/combat_draw.h"
 #include "game/combat_draw_commands.h"
+#include "game/equipment_data.h"
 #include "game/image_1f_view.h"
 
 typedef float f32;
@@ -12,7 +14,7 @@ typedef struct {
     u32 value;
     u8 pad14[0xC];
     u16 phase;
-} NumberEffect;
+} EffectState;
 
 typedef struct {
     s16 digit, left, top, right, bottom;
@@ -43,43 +45,27 @@ typedef struct {
 } RectangleAnimation;
 
 typedef struct {
-    u8 pad00[0x20];
-    u16 phase;
-} EffectState;
-
-typedef struct {
     f32 x;
     f32 y;
 } Scale224;
 
 typedef struct {
     s32 state;
-    s32 a;
-    s32 b;
-    f32 sx;
-    f32 sy;
-    s32 state2;
-    s32 a2;
-    s32 b2;
-    f32 sx2;
-    f32 sy2;
-    u32 k;
-    u32 k2;
+    s32 x;
+    s32 y;
+    f32 scale_x;
+    f32 scale_y;
+    s32 second_state;
+    s32 second_x;
+    s32 second_y;
+    f32 second_scale_x;
+    f32 second_scale_y;
+    u32 frame;
+    u32 second_frame;
 } AnimPair224;
 
 typedef struct {
-    s32 state;
-    s32 a;
-    s32 b;
-    f32 sx;
-    f32 sy;
-    s32 state2;
-    s32 a2;
-    s32 b2;
-    f32 sx2;
-    f32 sy2;
-    u32 k;
-    u32 k2;
+    AnimPair224 pair;
     u8 pad30[0x2A];
     s16 alpha;
 } AnimFade224;
@@ -154,9 +140,7 @@ extern CombatDrawCommand D_801E6518[];
 
 void bzero(void *, u32);
 void *func_001F0A9C(s32);
-s32 func_00201E08(s32, s32, s32);
 u32 func_00201E38(s32, u32);
-u8 attack_get_effective_element(s32, s32, s32, s32, u16);
 s32 func_00201B18(u32);
 u8 *func_001F0C24(u32);
 void func_001F913C(Size1F *, s32, s32);
@@ -197,7 +181,7 @@ static __inline__ int split_digits(u32 value, u8 *digits)
 
 void func_00224F30(u16 command, void *effect_data, void *animation_data)
 {
-#define effect ((NumberEffect *)effect_data)
+#define effect ((EffectState *)effect_data)
 #define anim ((DigitReveal *)animation_data)
     int i, x, finished;
     DigitRectangle *rect;
@@ -260,7 +244,7 @@ void func_00224F30(u16 command, void *effect_data, void *animation_data)
 
 void func_00225214(u16 command, void *effect_data, void *animation_data)
 {
-#define effect ((NumberEffect *)effect_data)
+#define effect ((EffectState *)effect_data)
 #define anim ((DigitMotion *)animation_data)
     u8 digits[5];
     int i, x, y;
@@ -425,147 +409,247 @@ void func_002256CC(u16 command, void *effect_data, void *animation_data)
 #undef effect
 #undef anim
 
-void func_002258CC(u16 cmd, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-    AnimPair224 *st = animation_data;
-    switch (cmd) {
+void func_002258CC(u16 command, void *effect_data, void *animation_data) {
+    EffectState *effect = effect_data;
+    AnimPair224 *pair = animation_data;
+    switch (command) {
         case 0:
-            st->state = 7;
-            st->a = 0;
-            st->b = -4;
-            st->sx = st->sy = 0.0f;
-            st->state2 = -1;
-            st->a2 = 0;
-            st->b2 = 4;
-            st->sx2 = st->sy2 = 0.0f;
-            st->k2 = 0;
-            st->k = 0;
+            pair->state = 7;
+            pair->x = 0;
+            pair->y = -4;
+            pair->scale_x = pair->scale_y = 0.0f;
+            pair->second_state = -1;
+            pair->second_x = 0;
+            pair->second_y = 4;
+            pair->second_scale_x = pair->second_scale_y = 0.0f;
+            pair->second_frame = 0;
+            pair->frame = 0;
             break;
         case 0x80:
-            st->sx = D_801E63D0[st->k].x;
-            st->sy = D_801E63D0[st->k].y;
-            st->k++;
-            if (st->k >= 8) {
-                st->k = 0;
-                (*(u16 *)((u8 *)(o) + (0x20)))++;
+            pair->scale_x = D_801E63D0[pair->frame].x;
+            pair->scale_y = D_801E63D0[pair->frame].y;
+            pair->frame++;
+            if (pair->frame >= 8) {
+                pair->frame = 0;
+                effect->phase++;
             }
             break;
         case 0x81:
-            st->state2 = 8;
-            st->sx2 = D_801E63D0[st->k2].x;
-            st->sy2 = D_801E63D0[st->k2].y;
-            st->k2++;
-            if (st->k2 >= 8) {
-                st->k = 10;
-                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            pair->second_state = 8;
+            pair->second_scale_x = D_801E63D0[pair->second_frame].x;
+            pair->second_scale_y = D_801E63D0[pair->second_frame].y;
+            pair->second_frame++;
+            if (pair->second_frame >= 8) {
+                pair->frame = 10;
+                effect->phase = 0x8A;
             }
             break;
         case 0x8A:
-            if ((s32)--st->k < 0) {
-                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            if ((s32)--pair->frame < 0) {
+                effect->phase = 1;
             }
             break;
     }
 }
 
-void func_00225A20(u16 cmd, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-    AnimPair224 *st = animation_data;
-    switch (cmd) {
+void func_00225A20(u16 command, void *effect_data, void *animation_data) {
+    EffectState *effect = effect_data;
+    AnimPair224 *pair = animation_data;
+    switch (command) {
         case 0:
-            st->state = 7;
-            st->a = 0;
-            st->b = -4;
-            st->sx = st->sy = 0.0f;
-            st->state2 = -1;
-            st->a2 = 0;
-            st->b2 = 4;
-            st->sx2 = st->sy2 = 0.0f;
-            st->k = 0;
+            pair->state = 7;
+            pair->x = 0;
+            pair->y = -4;
+            pair->scale_x = pair->scale_y = 0.0f;
+            pair->second_state = -1;
+            pair->second_x = 0;
+            pair->second_y = 4;
+            pair->second_scale_x = pair->second_scale_y = 0.0f;
+            pair->frame = 0;
             break;
         case 0x80:
-            st->sx = D_801E6410[st->k].x;
-            st->sy = D_801E6410[st->k].y;
-            st->k++;
-            if (st->k >= 5) {
-                st->k2 = 0;
-                (*(u16 *)((u8 *)(o) + (0x20)))++;
+            pair->scale_x = D_801E6410[pair->frame].x;
+            pair->scale_y = D_801E6410[pair->frame].y;
+            pair->frame++;
+            if (pair->frame >= 5) {
+                pair->second_frame = 0;
+                effect->phase++;
             }
             break;
         case 0x81:
-            st->state2 = 9;
-            st->sx2 = D_801E6410[st->k2].x;
-            st->sy2 = D_801E6410[st->k2].y;
-            st->k2++;
-            if (st->k2 >= 5) {
-                st->k = 10;
-                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            pair->second_state = 9;
+            pair->second_scale_x = D_801E6410[pair->second_frame].x;
+            pair->second_scale_y = D_801E6410[pair->second_frame].y;
+            pair->second_frame++;
+            if (pair->second_frame >= 5) {
+                pair->frame = 10;
+                effect->phase = 0x8A;
             }
             break;
         case 0x8A:
-            if ((s32)--st->k < 0) {
-                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            if ((s32)--pair->frame < 0) {
+                effect->phase = 1;
             }
             break;
     }
 }
 
-void func_00225B70(u16 cmd, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-    AnimPair224 *st = animation_data;
-    switch (cmd) {
+void func_00225B70(u16 command, void *effect_data, void *animation_data) {
+    EffectState *effect = effect_data;
+    AnimPair224 *pair = animation_data;
+    switch (command) {
         case 0:
-            st->state = 6;
-            st->a = 0;
-            st->b = -4;
-            st->state2 = 8;
-            st->a2 = 0;
-            st->b2 = 4;
-            st->sx2 = st->sy2 = 0.0f;
-            st->sx = st->sy = 1.0f;
-            st->k2 = 0;
-            st->k = 0;
+            pair->state = 6;
+            pair->x = 0;
+            pair->y = -4;
+            pair->second_state = 8;
+            pair->second_x = 0;
+            pair->second_y = 4;
+            pair->second_scale_x = pair->second_scale_y = 0.0f;
+            pair->scale_x = pair->scale_y = 1.0f;
+            pair->second_frame = 0;
+            pair->frame = 0;
             break;
         case 0x80:
-            st->sx = D_801E6438[st->k].x;
-            st->sy = D_801E6438[st->k].y;
-            st->k++;
-            if (st->k >= 10) {
-                (*(u16 *)((u8 *)(o) + (0x20)))++;
+            pair->scale_x = D_801E6438[pair->frame].x;
+            pair->scale_y = D_801E6438[pair->frame].y;
+            pair->frame++;
+            if (pair->frame >= 10) {
+                effect->phase++;
             }
             break;
         case 0x81:
-            st->sx2 = D_801E6488[st->k2].x;
-            st->sy2 = D_801E6488[st->k2].y;
-            st->k2++;
-            if (st->k2 >= 8) {
-                st->k = 10;
-                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            pair->second_scale_x = D_801E6488[pair->second_frame].x;
+            pair->second_scale_y = D_801E6488[pair->second_frame].y;
+            pair->second_frame++;
+            if (pair->second_frame >= 8) {
+                pair->frame = 10;
+                effect->phase = 0x8A;
             }
             break;
         case 0x8A:
-            if ((s32)--st->k < 0) {
-                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            if ((s32)--pair->frame < 0) {
+                effect->phase = 1;
             }
             break;
     }
 }
 
-void func_00225CC0(u16 cmd, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-    AnimFade224 *st = animation_data;
-    switch (cmd) { case 0: bzero(st, sizeof(AnimFade224)); st->state = 0xD; st->a = 0; st->b = -4; st->sx = st->sy = 0.0f; st->state2 = 0xE; st->a2 = 0; st->b2 = 4; st->sx2 = st->sy2 = 0.0f; st->k2 = 0; st->k = 0; st->alpha = 0xFF; break; case 0x80: st->sx = D_801E6438[st->k].x; st->sy = D_801E6438[st->k].y; st->k++; if (st->k >= 10) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x81; st->k2 = 0; st->k = 0; } break; case 0x81: st->sx2 = D_801E6438[st->k].x; st->sy2 = D_801E6438[st->k].y; st->k++; if (st->k >= 10) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x82; st->k2 = 0; st->k = 0; } break; case 0x82: if ((s32)st->k++ >= 11) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x83; st->k2 = 0; st->k = 0; } break; case 0x83: st->alpha = 0xFF - (s32)(st->k * 0xFF) / 10; if ((s32)++st->k >= 11) { (*(u16 *)((u8 *)(o) + (0x20))) = 1; } break; };
+void func_00225CC0(u16 command, void *effect_data, void *animation_data) {
+    EffectState *effect = effect_data;
+    AnimFade224 *fade = animation_data;
+    AnimPair224 *pair = &fade->pair;
+
+    switch (command) {
+        case 0:
+            bzero(fade, sizeof(*fade));
+            pair->state = 0xD;
+            pair->x = 0;
+            pair->y = -4;
+            pair->scale_x = pair->scale_y = 0.0f;
+            pair->second_state = 0xE;
+            pair->second_x = 0;
+            pair->second_y = 4;
+            pair->second_scale_x = pair->second_scale_y = 0.0f;
+            pair->second_frame = 0;
+            pair->frame = 0;
+            fade->alpha = 0xFF;
+            break;
+        case 0x80:
+            pair->scale_x = D_801E6438[pair->frame].x;
+            pair->scale_y = D_801E6438[pair->frame].y;
+            pair->frame++;
+            if (pair->frame >= 10) {
+                effect->phase = 0x81;
+                pair->second_frame = 0;
+                pair->frame = 0;
+            }
+            break;
+        case 0x81:
+            pair->second_scale_x = D_801E6438[pair->frame].x;
+            pair->second_scale_y = D_801E6438[pair->frame].y;
+            pair->frame++;
+            if (pair->frame >= 10) {
+                effect->phase = 0x82;
+                pair->second_frame = 0;
+                pair->frame = 0;
+            }
+            break;
+        case 0x82:
+            if ((s32)pair->frame++ >= 11) {
+                effect->phase = 0x83;
+                pair->second_frame = 0;
+                pair->frame = 0;
+            }
+            break;
+        case 0x83:
+            fade->alpha = 0xFF - (s32)(pair->frame * 0xFF) / 10;
+            if ((s32)++pair->frame >= 11) {
+                effect->phase = 1;
+            }
+            break;
+    }
 }
 
-void func_00225E90(u16 cmd, void *effect_data, void *animation_data) {
-    u8 *o = effect_data;
-    AnimFade224 *st = animation_data;
-    switch (cmd) { case 0: bzero(st, sizeof(AnimFade224)); st->state = 0xF; st->a = 0; st->b = -4; st->sx = st->sy = 0.0f; st->state2 = 0x10; st->a2 = 0; st->b2 = 4; st->sx2 = st->sy2 = 0.0f; st->k2 = 0; st->k = 0; st->alpha = 0xFF; break; case 0x80: st->sx = D_801E6438[st->k].x; st->sy = D_801E6438[st->k].y; st->k++; if (st->k >= 10) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x81; st->k2 = 0; st->k = 0; } break; case 0x81: st->sx2 = D_801E6438[st->k].x; st->sy2 = D_801E6438[st->k].y; st->k++; if (st->k >= 10) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x82; st->k2 = 0; st->k = 0; } break; case 0x82: if ((s32)st->k++ >= 11) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x83; st->k2 = 0; st->k = 0; } break; case 0x83: st->alpha = 0xFF - (s32)(st->k * 0xFF) / 10; if ((s32)++st->k >= 11) { (*(u16 *)((u8 *)(o) + (0x20))) = 1; } break; };
+void func_00225E90(u16 command, void *effect_data, void *animation_data) {
+    EffectState *effect = effect_data;
+    AnimFade224 *fade = animation_data;
+    AnimPair224 *pair = &fade->pair;
+
+    switch (command) {
+        case 0:
+            bzero(fade, sizeof(*fade));
+            pair->state = 0xF;
+            pair->x = 0;
+            pair->y = -4;
+            pair->scale_x = pair->scale_y = 0.0f;
+            pair->second_state = 0x10;
+            pair->second_x = 0;
+            pair->second_y = 4;
+            pair->second_scale_x = pair->second_scale_y = 0.0f;
+            pair->second_frame = 0;
+            pair->frame = 0;
+            fade->alpha = 0xFF;
+            break;
+        case 0x80:
+            pair->scale_x = D_801E6438[pair->frame].x;
+            pair->scale_y = D_801E6438[pair->frame].y;
+            pair->frame++;
+            if (pair->frame >= 10) {
+                effect->phase = 0x81;
+                pair->second_frame = 0;
+                pair->frame = 0;
+            }
+            break;
+        case 0x81:
+            pair->second_scale_x = D_801E6438[pair->frame].x;
+            pair->second_scale_y = D_801E6438[pair->frame].y;
+            pair->frame++;
+            if (pair->frame >= 10) {
+                effect->phase = 0x82;
+                pair->second_frame = 0;
+                pair->frame = 0;
+            }
+            break;
+        case 0x82:
+            if ((s32)pair->frame++ >= 11) {
+                effect->phase = 0x83;
+                pair->second_frame = 0;
+                pair->frame = 0;
+            }
+            break;
+        case 0x83:
+            fade->alpha = 0xFF - (s32)(pair->frame * 0xFF) / 10;
+            if ((s32)++pair->frame >= 11) {
+                effect->phase = 1;
+            }
+            break;
+    }
 }
 
 void func_00226060(u16 command, void *effect_data, void *animation_data)
 {
-#define effect ((NumberEffect *)effect_data)
+#define effect ((EffectState *)effect_data)
 #define anim ((ScaledDigits *)animation_data)
     u8 digits[5];
     int i, left;
@@ -905,6 +989,7 @@ void func_00226D18(u8 *rectangles, s32 x, s32 y)
 
 /* Subtracting the unsigned negation preserves KMC's ADDU operand order. */
 #define ADD_OFFSET(origin, delta) ((u32)(origin) - (0u - (u32)(delta)))
+
 #define SCALED_RECTANGLE_AT(p) ((ScaledRectangle *)(p))
 
 void func_002272F8(u8 *data, s32 x, s32 y)

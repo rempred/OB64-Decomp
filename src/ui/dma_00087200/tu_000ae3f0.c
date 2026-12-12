@@ -1,9 +1,9 @@
 #include "game/army_org.h"
-#include "game/ovl01_sprite.h"
-#include "game/army_org_selection_list.h"
-#include "game/army_org_window.h"
 #include "game/army_org_inventory_menu.h"
+#include "game/army_org_selection_list.h"
 #include "game/army_org_selection_message.h"
+#include "game/army_org_window.h"
+#include "game/ovl01_sprite.h"
 
 typedef struct BootSlot {
     struct BootSlot *parent;
@@ -27,22 +27,8 @@ typedef struct {
 } ArmyMenu;
 
 typedef struct {
-    u8 reserved[0x1AB8];
-    ArmyMenu menus[3];
-    s16 field_1BCC, field_1BCE;
-    s32 index, action;
-} ArmyMenuWork;
-
-typedef struct {
-    u16 mode, phase, step;
+    s16 mode, phase, step;
 } MenuState;
-
-typedef struct {
-    u8 pad[0xA6];
-    u16 depth;
-    MenuState saved[20];
-    MenuState current;
-} MenuStack;
 
 typedef struct {
     s16 x, y, field_04;
@@ -54,6 +40,103 @@ typedef struct {
     u8 disabled[48];
     s32 count, selected;
 } MenuPointList;
+
+typedef struct {
+    void *resources[25];
+    u8 pad_064[0x4];
+    void *resources_68[2];
+    u8 pad_070[0x8];
+    s32 field_78;
+    u8 pad_07C[0x4];
+    void *resource_80;
+    u8 pad_084[0x4];
+    s8 field_88;
+    u8 pad_089[0x7];
+    u16 field_90;
+    u8 pad_092[0x6];
+    s8 field_98;
+    u8 field_99;
+    u8 field_9A;
+    u8 field_9B;
+    s8 field_9C;
+    u8 pad_09D[0x1];
+    s8 field_9E;
+    u8 field_9F;
+    u8 field_A0;
+    u8 field_A1;
+    u8 field_A2;
+    u8 pad_0A3[0x1];
+    u16 field_A4;
+    u16 depth;
+    MenuState saved[20];
+    MenuState current;
+    u8 pad_126[0x2];
+    s32 field_128;
+    u16 field_12C;
+    u16 field_12E;
+    u16 field_130;
+    u8 pad_132[0x2];
+    u16 field_134;
+    u8 pad_136[0x2];
+    u16 field_138;
+    u16 field_13A;
+    u8 pad_13C[0x8];
+    u32 field_144;
+    u32 field_148;
+    u8 pad_14C[0x1];
+    s8 field_14D;
+    u8 pad_14E[0x34];
+    u16 field_182;
+    u8 pad_184[0x6];
+    u16 field_18A;
+    u16 squad_index;
+    u16 legion_index;
+    u16 field_190;
+    u8 pad_192[0x8];
+    u16 field_19A;
+    u8 pad_19C[0x8];
+    u16 saved_18A;
+    u8 pad_1A6[0x2];
+    u16 field_1A8;
+    u16 field_1AA;
+    u8 pad_1AC[0x10C];
+    s32 field_2B8;
+    s32 field_2BC;
+    u8 pad_2C0[0x326];
+    u8 level_5E6;
+    u8 pad_5E7[0x21];
+    u8 field_608;
+    s8 field_609;
+    u8 field_60A;
+    u8 pad_60B[0x2];
+    s8 field_60D;
+    u8 pad_60E[0x2];
+    MenuPointList point_list;
+    u8 pad_650[0xA5C];
+    s32 field_10AC;
+    u8 pad_10B0[0xC];
+    s32 field_10BC;
+    u8 pad_10C0[0x4];
+    s16 field_10C4;
+    u16 field_10C6;
+    u8 pad_10C8[0x966];
+    u8 field_1A2E;
+    u8 pad_1A2F[0x89];
+    ArmyMenu menus[3];
+    s16 field_1BCC, field_1BCE;
+    s32 index, action;
+    u8 field_1BD8;
+    u8 pad_1BD9[0x253];
+    u8 field_1E2C;
+    u8 field_1E2D;
+    u8 pad_1E2E[0x6BE];
+    u16 field_24EC;
+    u8 pad_24EE[0x2];
+    void *resources_24F0[2];
+} ArmyMenuWork;
+
+#define MENUS(base) ((ArmyMenuWork *)(base))
+#define MENU_WORK MENUS(g_army_org_workspace)
 
 extern u8 D_801939D0;
 extern u8 D_801939D3;
@@ -132,10 +215,6 @@ void func_000c71e0(void);
 #define ARMY_ORG_ARCHIVE_END (data_000e44bc + sizeof(data_000e44bc))
 #define ARMY_ORG_ARCHIVE_SIZE ((u32)ARMY_ORG_ARCHIVE_END - (u32)cold_087200_rom_end)
 
-#define BYTE_AT(offset) (g_army_org_workspace[(offset)])
-#define HALF_AT(offset) (*(u16 *)(g_army_org_workspace + (offset)))
-#define WORD_AT(offset) (*(s32 *)(g_army_org_workspace + (offset)))
-
 void func_000ae3f0(void)
 {
     s32 index;
@@ -150,25 +229,25 @@ void func_000ae3f0(void)
         u8 *next_workspace;
         workspace[0x60B] = 0;
         next_workspace = g_army_org_workspace;
-        *(void **)workspace = archive;
-        *(u16 *)(workspace + 0x12E) = 0;
+        MENUS(workspace)->resources[0] = archive;
+        MENUS(workspace)->field_12E = 0;
         next_workspace[0x88] = 1;
     }
-    BYTE_AT(0x1BD8) = 0;
-    WORD_AT(0x34) = WORD_AT(0x38) = 0;
-    HALF_AT(0x24EC) = 0;
-    WORD_AT(0x24F0) = WORD_AT(0x24F4) = 0;
-    WORD_AT(0x68) = WORD_AT(0x6C) = 0;
+    MENU_WORK->field_1BD8 = 0;
+    MENU_WORK->resources[13] = MENU_WORK->resources[14] = 0;
+    MENU_WORK->field_24EC = 0;
+    MENU_WORK->resources_24F0[0] = MENU_WORK->resources_24F0[1] = 0;
+    MENU_WORK->resources_68[0] = MENU_WORK->resources_68[1] = 0;
     func_0006e810();
     {
         u8 *motion, *selection, *flags, *cursor;
         motion = g_army_org_workspace;
         motion[0x609] = 3;
         selection = g_army_org_workspace;
-        *(u16 *)(motion + 0xA6) = 0;
-        *(u16 *)(motion + 0x120) = 0;
-        *(u16 *)(motion + 0x122) = 0;
-        *(u16 *)(motion + 0x124) = 0;
+        MENUS(motion)->depth = 0;
+        MENUS(motion)->current.mode = 0;
+        MENUS(motion)->current.phase = 0;
+        MENUS(motion)->current.step = 0;
         *(float *)(motion + 0x5F0) = *(float *)(motion + 0x5F4) = 0.0f;
         *(float *)(motion + 0x5F8) = *(float *)(motion + 0x5FC) = *(float *)(motion + 0x600) = *(float *)(motion + 0x604) = 0.0f;
         selection[0x9E] = 1;
@@ -182,7 +261,7 @@ void func_000ae3f0(void)
     }
     D_801939D3 = 0;
     D_801939D8 = 0;
-    BYTE_AT(0x99) = 0;
+    MENU_WORK->field_99 = 0;
     {
         u8 *lists, *slots, *indices;
         s32 offset;
@@ -212,12 +291,12 @@ void func_000ae3f0(void)
         indices[0x98] = 0;
     }
     func_000b3438();
-    BYTE_AT(0x9A) = 0;
-    HALF_AT(0x190) = 30;
-    HALF_AT(0x1A8) = 0;
+    MENU_WORK->field_9A = 0;
+    MENU_WORK->field_190 = 30;
+    MENU_WORK->field_1A8 = 0;
     func_000b34a0(1, 2, 3, 0, 4);
-    WORD_AT(0x2B8) = 0;
-    WORD_AT(0x2BC) = 0;
+    MENU_WORK->field_2B8 = 0;
+    MENU_WORK->field_2BC = 0;
     ARMY_ORG_WORKSPACE->independent_squads = 0;
     ARMY_ORG_WORKSPACE->legion_count = 0;
     for (index = 0; index < ARMY_ORG_PLAYER_SQUAD_LIMIT; index++) {
@@ -262,22 +341,22 @@ void func_000ae3f0(void)
     func_000baad4();
     func_000bacec();
     func_000badd4();
-    HALF_AT(0x13A) = 0;
-    HALF_AT(0x18A) = BYTE_AT(0x1A2E);
-    HALF_AT(0x18C) = (g_army_org_workspace + HALF_AT(0x13A))[0x1A92];
-    HALF_AT(0x18E) = (g_army_org_workspace + HALF_AT(0x13A))[0x1AB0];
-    HALF_AT(0x1A4) = HALF_AT(0x18A);
+    MENU_WORK->field_13A = 0;
+    MENU_WORK->field_18A = g_army_org_workspace[0x1A2E];
+    *(u16 *)(g_army_org_workspace + 0x18C) = (g_army_org_workspace + MENU_WORK->field_13A)[0x1A92];
+    *(u16 *)(g_army_org_workspace + 0x18E) = (g_army_org_workspace + MENU_WORK->field_13A)[0x1AB0];
+    *(u16 *)(g_army_org_workspace + 0x1A4) = MENU_WORK->field_18A;
     if (D_801939D0 == 1) {
         func_000c132c();
     } else {
         if (ARMY_ORG_WORKSPACE->independent_squads) {
-            HALF_AT(0x182) = 3;
-            HALF_AT(0x134) = 3;
-            HALF_AT(0x138) = 3;
+            MENU_WORK->field_182 = 3;
+            MENU_WORK->field_134 = 3;
+            MENU_WORK->field_138 = 3;
         }
-        HALF_AT(0x19A) = ARMY_ORG_WORKSPACE->squads[HALF_AT(0x18C)].leader;
+        MENU_WORK->field_19A = ARMY_ORG_WORKSPACE->squads[*(u16 *)(g_army_org_workspace + 0x18C)].leader;
     }
-    BYTE_AT(0x9F) = 0;
+    MENU_WORK->field_9F = 0;
     {
         u8 *first, *second;
 
@@ -287,23 +366,23 @@ void func_000ae3f0(void)
         *(s32 *)(first + 0x10A4) = *(s32 *)(first + 0x10B4) = 0;
         second[0x10A9] = second[0x10B9] = 0;
     }
-    BYTE_AT(0x1E2C) = 0;
-    HALF_AT(0x130) = 1;
+    MENU_WORK->field_1E2C = 0;
+    MENU_WORK->field_130 = 1;
     func_000B8DE0();
-    BYTE_AT(0x1E2D) = 0;
+    MENU_WORK->field_1E2D = 0;
     for (index = 0; index < 10; index++) {
         u8 *entry = g_army_org_workspace + index * 16;
         entry[0x1E3F] = 0;
     }
-    BYTE_AT(0x608) = BYTE_AT(0x60A) = 0;
-    BYTE_AT(0xA2) = 0;
-    HALF_AT(0x10C4) = 0;
-    HALF_AT(0x10C6) = 0;
+    MENU_WORK->field_608 = MENU_WORK->field_60A = 0;
+    MENU_WORK->field_A2 = 0;
+    MENU_WORK->field_10C4 = 0;
+    MENU_WORK->field_10C6 = 0;
     func_000ad6a0();
     {
         u8 mode = D_801936E0;
 
-        WORD_AT(0x128) = 0;
+        MENU_WORK->field_128 = 0;
         if (mode) {
             func_001BAE48();
             func_001C9074();
@@ -314,52 +393,53 @@ void func_000ae3f0(void)
 static void func_000ae908(void) {
     func_00019e10();
     D_801939D8 = 0;
-    *(s16 *)(g_army_org_workspace + 0x120) = -1;
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x58))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x4C))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x48))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x28))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x24))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x20))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x60))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x5C))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x1C))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x18))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x14))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x10))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x2C))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0xC))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x30))));
-    if ((*(void * *)((u8 *)(g_army_org_workspace) + (0x34))) != ((void *)0)) {
-        func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x34))));
+    MENU_WORK->current.mode = -1;
+    /* This scalar load keeps the preceding clear before the first release. */
+    func_000016C4(*(void **)(g_army_org_workspace + 0x58));
+    func_000016C4(MENU_WORK->resources[19]);
+    func_000016C4(MENU_WORK->resources[18]);
+    func_000016C4(MENU_WORK->resources[10]);
+    func_000016C4(MENU_WORK->resources[9]);
+    func_000016C4(MENU_WORK->resources[8]);
+    func_000016C4(MENU_WORK->resources[24]);
+    func_000016C4(MENU_WORK->resources[23]);
+    func_000016C4(MENU_WORK->resources[7]);
+    func_000016C4(MENU_WORK->resources[6]);
+    func_000016C4(MENU_WORK->resources[5]);
+    func_000016C4(MENU_WORK->resources[4]);
+    func_000016C4(MENU_WORK->resources[11]);
+    func_000016C4(MENU_WORK->resources[3]);
+    func_000016C4(MENU_WORK->resources[12]);
+    if (MENU_WORK->resources[13] != 0) {
+        func_000016C4(MENU_WORK->resources[13]);
     }
-    if ((*(void * *)((u8 *)(g_army_org_workspace) + (0x38))) != ((void *)0)) {
-        func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x38))));
+    if (MENU_WORK->resources[14] != 0) {
+        func_000016C4(MENU_WORK->resources[14]);
     }
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x3C))));
-    if ((*(void * *)((u8 *)(g_army_org_workspace) + (0x40))) != ((void *)0)) {
-        func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x40))));
+    func_000016C4(MENU_WORK->resources[15]);
+    if (MENU_WORK->resources[16] != 0) {
+        func_000016C4(MENU_WORK->resources[16]);
     }
-    if ((*(void * *)((u8 *)(g_army_org_workspace) + (0x44))) != ((void *)0)) {
-        func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x44))));
+    if (MENU_WORK->resources[17] != 0) {
+        func_000016C4(MENU_WORK->resources[17]);
     }
-    if ((*(void * *)((u8 *)(g_army_org_workspace) + (0x50))) != ((void *)0)) {
-        func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x50))));
+    if (MENU_WORK->resources[20] != 0) {
+        func_000016C4(MENU_WORK->resources[20]);
     }
-    if ((*(void * *)((u8 *)(g_army_org_workspace) + (0x54))) != ((void *)0)) {
-        func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x54))));
+    if (MENU_WORK->resources[21] != 0) {
+        func_000016C4(MENU_WORK->resources[21]);
     }
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x8))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x4))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x68))));
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x6C))));
-    D_80199E00((*(void * *)((u8 *)(g_army_org_workspace) + (0x24F0))));
-    D_80199E00((*(void * *)((u8 *)(g_army_org_workspace) + (0x24F4))));
+    func_000016C4(MENU_WORK->resources[2]);
+    func_000016C4(MENU_WORK->resources[1]);
+    func_000016C4(MENU_WORK->resources_68[0]);
+    func_000016C4(MENU_WORK->resources_68[1]);
+    D_80199E00(MENU_WORK->resources_24F0[0]);
+    D_80199E00(MENU_WORK->resources_24F0[1]);
     D_80197DB8();
     func_000c1d68();
-    func_000016C4((*(void * *)((u8 *)(g_army_org_workspace) + (0x0))));
+    func_000016C4(MENU_WORK->resources[0]);
     func_000016C4(g_army_org_workspace);
-    g_army_org_workspace = ((void *)0);
+    g_army_org_workspace = 0;
     D_801939D0 = 0;
     if (D_801936E0 != 0) {
         D_80221CB8();
@@ -367,33 +447,30 @@ static void func_000ae908(void) {
 }
 
 #define WORK g_army_org_workspace
-#define FIELD(type, base, offset) (*(type *)((u8 *)(base) + (offset)))
-#define MODE(base) FIELD(s16, (base), 0x120)
-#define PHASE(base) FIELD(s16, (base), 0x122)
-#define STEP(base) FIELD(s16, (base), 0x124)
+#define MODE(base) (MENUS(base)->current.mode)
+#define PHASE(base) (MENUS(base)->current.phase)
+#define STEP(base) (MENUS(base)->current.step)
 #define SLOTS(x) (((ArmyOrgWindowList *)(x))->windows)
-#define MENUS(x) ((ArmyMenuWork *)(x))
-#define STACK(base) ((MenuStack *)(base))
 
 #define SAVE_STATE(base) { \
-    STACK(base)->saved[STACK(base)->depth].mode = STACK(base)->current.mode; \
-    STACK(base)->saved[STACK(base)->depth].phase = STACK(base)->current.phase; \
-    STACK(base)->saved[STACK(base)->depth].step = STACK(base)->current.step; \
+    MENUS(base)->saved[MENUS(base)->depth].mode = MENUS(base)->current.mode; \
+    MENUS(base)->saved[MENUS(base)->depth].phase = MENUS(base)->current.phase; \
+    MENUS(base)->saved[MENUS(base)->depth].step = MENUS(base)->current.step; \
 }
 
 #define PUSH_STATE(base, nextMode, nextPhase) { \
     SAVE_STATE(base); \
-    STACK(base)->depth++; \
+    MENUS(base)->depth++; \
     MODE(base) = (nextMode); \
     PHASE(base) = (nextPhase); \
     STEP(base) = 0; \
 }
 
 #define RESTORE_STATE(base) { \
-    STACK(base)->depth--; \
-    STACK(base)->current.mode = STACK(base)->saved[STACK(base)->depth].mode; \
-    STACK(base)->current.phase = STACK(base)->saved[STACK(base)->depth].phase; \
-    STACK(base)->current.step = STACK(base)->saved[STACK(base)->depth].step; \
+    MENUS(base)->depth--; \
+    MENUS(base)->current.mode = MENUS(base)->saved[MENUS(base)->depth].mode; \
+    MENUS(base)->current.phase = MENUS(base)->saved[MENUS(base)->depth].phase; \
+    MENUS(base)->current.step = MENUS(base)->saved[MENUS(base)->depth].step; \
 }
 
 s32 func_000aeb8c(void)
@@ -414,12 +491,12 @@ s32 func_000aeb8c(void)
         func_001BAC6C();
     }
     initial = WORK;
-    FIELD(u16, initial, 0x1AA) = (u16) D_800E79B0;
-    FIELD(u16, initial, 0xA4) &= 0xF7FF;
-    FIELD(u16, initial, 0x12C)++;
-    countdown = FIELD(u16, initial, 0x12E);
+    MENUS(initial)->field_1AA = (u16) D_800E79B0;
+    MENUS(initial)->field_A4 &= 0xF7FF;
+    MENUS(initial)->field_12C++;
+    countdown = MENUS(initial)->field_12E;
     if (countdown != 0) {
-        FIELD(u16, initial, 0x12E) = (u16) (countdown - 1);
+        MENUS(initial)->field_12E = (u16) (countdown - 1);
     }
 
 /* Modes that restore a waiting caller can dispatch it again in the same call. */
@@ -435,43 +512,43 @@ dispatch:
         u32 *firstTable;
         u32 *secondTable;
 
-        func_0002de50((u32)cold_087200_rom_end, FIELD(void *, work, 0), ARMY_ORG_ARCHIVE_SIZE);
-        FIELD(void *, WORK, 4) = resource_load_decompressed(0x01DC873EU);
+        func_0002de50((u32)cold_087200_rom_end, MENUS(work)->resources[0], ARMY_ORG_ARCHIVE_SIZE);
+        MENU_WORK->resources[1] = resource_load_decompressed(0x01DC873EU);
         resource = resource_load_decompressed(0x01DCB92CU);
         stateSlot = D_800C4BBC;
-        FIELD(u8 *, WORK, 8) = resource;
+        MENU_WORK->resources[2] = resource;
         record = (u8 *)stateSlot->parent;
         if (record && ((BootSlot *)record)->state != 3) {
-            FIELD(void *, WORK, 0xC) = resource_load_decompressed(0x01DB156C);
+            MENU_WORK->resources[3] = resource_load_decompressed(0x01DB156C);
         } else {
-            FIELD(void *, WORK, 0xC) = resource_load_decompressed(0x01DB25F0);
+            MENU_WORK->resources[3] = resource_load_decompressed(0x01DB25F0);
         }
-        FIELD(void *, WORK, 0x2C) = resource_load_decompressed(0x01DC2D10U);
+        MENU_WORK->resources[11] = resource_load_decompressed(0x01DC2D10U);
         firstTable = resource_alloc(resource_read_header_size(0x01DEA00AU));
         resource_dma_read(firstTable, 0x01DEA00AU);
-        FIELD(void *, WORK, 0x30) = resource_load_decompressed(*firstTable);
+        MENU_WORK->resources[12] = resource_load_decompressed(*firstTable);
         resource_free(firstTable);
         secondTable = resource_alloc(resource_read_header_size(0x01DEC07CU));
         resource_dma_read(secondTable, 0x01DEC07CU);
-        FIELD(void *, WORK, 0x3C) = resource_load_decompressed(*secondTable);
+        MENU_WORK->resources[15] = resource_load_decompressed(*secondTable);
         resource_free(secondTable);
-        FIELD(void *, WORK, 0x10) = resource_load_decompressed(0x01DB3672U);
-        FIELD(void *, WORK, 0x14) = resource_load_decompressed(0x01DB399AU);
-        FIELD(void *, WORK, 0x18) = resource_load_decompressed(0x01DEE82CU);
-        FIELD(void *, WORK, 0x1C) = resource_load_decompressed(0x01DF7BF8U);
-        FIELD(void *, WORK, 0x5C) = resource_load_decompressed(0x01DC326EU);
-        FIELD(void *, WORK, 0x60) = resource_load_decompressed(0x01DF98EAU);
-        FIELD(void *, WORK, 0x20) = resource_load_decompressed(0x01DB47A0U);
-        FIELD(void *, WORK, 0x24) = resource_load_decompressed(0x01DBB2ACU);
-        FIELD(void *, WORK, 0x28) = resource_load_decompressed(0x01DC3320U);
-        FIELD(void *, WORK, 0x48) = resource_alloc(0xC00U);
-        FIELD(void *, WORK, 0x4C) = resource_alloc(0xC00U);
+        MENU_WORK->resources[4] = resource_load_decompressed(0x01DB3672U);
+        MENU_WORK->resources[5] = resource_load_decompressed(0x01DB399AU);
+        MENU_WORK->resources[6] = resource_load_decompressed(0x01DEE82CU);
+        MENU_WORK->resources[7] = resource_load_decompressed(0x01DF7BF8U);
+        MENU_WORK->resources[23] = resource_load_decompressed(0x01DC326EU);
+        MENU_WORK->resources[24] = resource_load_decompressed(0x01DF98EAU);
+        MENU_WORK->resources[8] = resource_load_decompressed(0x01DB47A0U);
+        MENU_WORK->resources[9] = resource_load_decompressed(0x01DBB2ACU);
+        MENU_WORK->resources[10] = resource_load_decompressed(0x01DC3320U);
+        MENU_WORK->resources[18] = resource_alloc(0xC00U);
+        MENU_WORK->resources[19] = resource_alloc(0xC00U);
         func_000c5630();
-        FIELD(void *, WORK, 0x58) = resource_load_decompressed(0x01DC2EE8U);
-        FIELD(void *, WORK, 0x80) = resource_load_decompressed(0x01E39C4EU);
+        MENU_WORK->resources[22] = resource_load_decompressed(0x01DC2EE8U);
+        MENU_WORK->resource_80 = resource_load_decompressed(0x01E39C4EU);
         func_000c3dac();
-        resource_free(FIELD(void *, WORK, 0x80));
-        FIELD(u8, WORK, 0x5E6) = 0x10U;
+        resource_free(MENU_WORK->resource_80);
+        MENU_WORK->level_5E6 = 0x10U;
         if ((func_00046694(0x20) != 0) && (func_0005c110(0x20) != 0)) {
             if (D_800E79B0 & 8) {
                 for (inventoryIndex = 0; inventoryIndex < 40; inventoryIndex++) {
@@ -502,23 +579,23 @@ dispatch:
         if (func_000bbadc(&excess, &excess) & 0xFF) {
             MENUS(WORK)->index = 0;
             /* Retail writes menus[0].selected twice before calling func_000ada30. */
-            FIELD(volatile s32, WORK, 0x1B08) = 0;
+            (((volatile ArmyMenuWork *)WORK)->menus[0].selected) = 0;
             MENUS(WORK)->menus[0].selected = 0;
             func_000ada30(MENUS(WORK)->index, 8);
             MODE(WORK) = 15;
         } else {
             resume = &D_801939D0;
             if (*resume == 1) {
-                FIELD(s8, WORK, 0x14D) = 0;
-                FIELD(s8, WORK, 0x609) = 0;
+                MENU_WORK->field_14D = 0;
+                MENU_WORK->field_609 = 0;
                 MENUS(WORK)->index = 1;
                 MENUS(WORK)->menus[0].selected = 0;
                 MENUS(WORK)->menus[1].selected = 4;
                 func_000ada30(MENUS(WORK)->index, 4);
-                FIELD(s8, WORK, 0x9E) = 0;
+                MENU_WORK->field_9E = 0;
                 MODE(WORK) = 3;
                 SAVE_STATE(WORK);
-                STACK(WORK)->depth++;
+                MENUS(WORK)->depth++;
                 STEP(WORK) = 0;
                 MODE(WORK) = 4;
                 PHASE(WORK) = 2;
@@ -527,11 +604,11 @@ dispatch:
                 MENUS(WORK)->action = 0x17;
                 PHASE(WORK) = 0;
                 STEP(WORK) = 0;
-                STACK(WORK)->depth++;
+                MENUS(WORK)->depth++;
                 *resume = 0;
                 PHASE(WORK) = 1;
                 func_000b8d70();
-                FIELD(u8, WORK, 0x5E6) = 0U;
+                MENU_WORK->level_5E6 = 0U;
             } else {
                 MODE(WORK)++;
             }
@@ -551,16 +628,16 @@ dispatch:
         switch (transitionPhase) {
         case 0:
             func_000b8c4c();
-            FIELD(s8, WORK, 0x14D) = 0;
+            MENU_WORK->field_14D = 0;
             PHASE(WORK)++;
             break;
 
         case 1:
-            level = FIELD(u8, WORK, 0x5E6);
+            level = MENU_WORK->level_5E6;
             if ((level + 0x10) < 0xFF) {
-                FIELD(u8, WORK, 0x5E6) = (u8) (level + 0x10);
+                MENU_WORK->level_5E6 = (u8) (level + 0x10);
             } else {
-                FIELD(u8, WORK, 0x5E6) = 0xFFU;
+                MENU_WORK->level_5E6 = 0xFFU;
                 PHASE(WORK) = 4;
                 PUSH_STATE(WORK, 10, 0);
             }
@@ -568,24 +645,24 @@ dispatch:
 
         case 2:
             func_000b8c4c();
-            FIELD(s8, WORK, 0x14D) = 0;
-            FIELD(u8, WORK, 0x5E6) = 0x80U;
+            MENU_WORK->field_14D = 0;
+            MENU_WORK->level_5E6 = 0x80U;
             PHASE(WORK)++;
             break;
 
         case 3:
-            if ((FIELD(u8, work, 0x5E6) + 0x10) >= 0xFF) {
-                FIELD(u8, work, 0x5E6) = 0xFFU;
+            if ((MENUS(work)->level_5E6 + 0x10) >= 0xFF) {
+                MENUS(work)->level_5E6 = 0xFFU;
                 PHASE(WORK)++;
                 PUSH_STATE(WORK, 10, 0);
                 break;
             }
-            FIELD(u8, work, 0x5E6) += 0x10;
+            MENUS(work)->level_5E6 += 0x10;
             break;
 
         case 4:
             if (func_000c55b8() & 0xFF) {
-                FIELD(u8, WORK, 0xA0) |= 0x82;
+                MENU_WORK->field_A0 |= 0x82;
                 PUSH_STATE(WORK, 8, 0);
                 break;
             }
@@ -601,9 +678,9 @@ dispatch:
                 break;
             }
             if (transitionButtons & 0x1000) {
-                D_801939D4 = (s8) FIELD(u16, WORK, 0x18A);
-                FIELD(s8, WORK, 0x98) = 0;
-                FIELD(s8, WORK, 0x60D) = 1;
+                D_801939D4 = (s8) MENU_WORK->field_18A;
+                MENU_WORK->field_98 = 0;
+                MENU_WORK->field_60D = 1;
                 func_000c4a40(WORK + 0x610, 9);
                 PUSH_STATE(WORK, 13, 1);
                 break;
@@ -628,11 +705,11 @@ dispatch:
             break;
 
         case 10:
-            previousLevel = FIELD(u8, WORK, 0x5E6);
+            previousLevel = MENU_WORK->level_5E6;
             if (previousLevel - 16 > 128) {
-                FIELD(u8, WORK, 0x5E6) = previousLevel - 16;
+                MENU_WORK->level_5E6 = previousLevel - 16;
             } else {
-                FIELD(u8, WORK, 0x5E6) = 0;
+                MENU_WORK->level_5E6 = 0;
                 RESTORE_STATE(WORK);
             }
             break;
@@ -651,34 +728,31 @@ dispatch:
         window = (ArmyOrgWindow *)func_000b8e70(0);
         if ((window != 0) && (window->type == 0)) {
             if (func_000c55b8() & 0xFF) {
-                FIELD(u8, WORK, 0xA0) |= 0x82;
+                MENU_WORK->field_A0 |= 0x82;
                 PUSH_STATE(WORK, 8, 0);
-                goto checkWindowInput;
-            }
-            windowButtons = D_800E8100;
-            if (windowButtons & 0x10) {
-                army_org_play_sound_effect(6);
-                if (FIELD(u8, WORK, 0x99) != 0) {
-                    func_000b9014(func_000b8e70(0), 0x120, 0x14, 0x128, 0x1C);
-                    FIELD(u8, WORK, 0x99) = 0U;
+            } else {
+                windowButtons = D_800E8100;
+                if (windowButtons & 0x10) {
+                    army_org_play_sound_effect(6);
+                    if (MENU_WORK->field_99 != 0) {
+                        func_000b9014(func_000b8e70(0), 0x120, 0x14, 0x128, 0x1C);
+                        MENU_WORK->field_99 = 0U;
+                    }
+                    func_000b9234(0);
+                    PUSH_STATE(WORK, 4, 0);
+                    PUSH_STATE(WORK, 10, 0);
+                } else if (windowButtons & 0x1000) {
+                    /* Save all three selection indices before entering the point list. */
+                    do {
+                        D_801939D4 = (s8) MENU_WORK->field_18A;
+                        D_801939D5 = (s8) *(u16 *)(g_army_org_workspace + 0x18C);
+                        D_801939D6 = (s8) *(u16 *)(g_army_org_workspace + 0x18E);
+                    } while (0);
+                    PUSH_STATE(WORK, 13, 0);
                 }
-                func_000b9234(0);
-                PUSH_STATE(WORK, 4, 0);
-                PUSH_STATE(WORK, 10, 0);
-                goto checkWindowInput;
-            }
-            if (windowButtons & 0x1000) {
-                /* Save all three selection indices before entering the point list. */
-                do {
-                    D_801939D4 = (s8) FIELD(u16, WORK, 0x18A);
-                    D_801939D5 = (s8) FIELD(u16, WORK, 0x18C);
-                    D_801939D6 = (s8) FIELD(u16, WORK, 0x18E);
-                } while (0);
-                PUSH_STATE(WORK, 13, 0);
             }
         }
 
-    checkWindowInput:
         if (!(D_800E8100 & 0x1030)) {
             func_000b1f24(1U, 0U);
         }
@@ -715,14 +789,14 @@ dispatch:
             }
             /* fall through */
         case 1:
-            FIELD(s32, WORK, 0x10BC) = 0x309;
-            FIELD(s32, WORK, 0x10AC) = 0x309;
-            FIELD(s16, WORK, 0x10C4) = 0;
+            MENU_WORK->field_10BC = 0x309;
+            MENU_WORK->field_10AC = 0x309;
+            MENU_WORK->field_10C4 = 0;
             PHASE(WORK) = 2;
             /* fall through */
         case 2:
-            FIELD(s8, WORK, 0x14D) = 0;
-            FIELD(s8, WORK, 0x609) = 0;
+            MENU_WORK->field_14D = 0;
+            MENU_WORK->field_609 = 0;
             PHASE(WORK)++;
             break;
 
@@ -733,7 +807,7 @@ dispatch:
             entry = &menu->entries[index];
             previousIndex = index;
             if (func_000c55b8() & 0xFF) {
-                FIELD(u8, WORK, 0xA0) |= 0x82;
+                MENU_WORK->field_A0 |= 0x82;
                 PUSH_STATE(WORK, 8, 0);
                 break;
             }
@@ -763,8 +837,8 @@ dispatch:
                 } else {
                     MENUS(WORK)->action = (s32) entry->action;
                     MENUS(WORK)->field_1BCC = 0;
-                    FIELD(s32, WORK, 0x78) = MENUS(WORK)->menus[MENUS(WORK)->index].selected;
-                    if ((FIELD(u8, WORK, 0xA1) != 1) && (MENUS(WORK)->action != 8)) {
+                    MENU_WORK->field_78 = MENUS(WORK)->menus[MENUS(WORK)->index].selected;
+                    if ((MENU_WORK->field_A1 != 1) && (MENUS(WORK)->action != 8)) {
                         func_000b8d70();
                     }
                     PHASE(WORK)--;
@@ -778,9 +852,9 @@ dispatch:
                     selectionChanged = 0;
                     if (menuIndex == 1) {
                         /* Keep the old byte across the call, then reuse it as the change flag. */
-                        selectionChanged = FIELD(u8, WORK, 0xA1);
+                        selectionChanged = MENU_WORK->field_A1;
                         func_000b6b70();
-                        selectionChanged = selectionChanged != FIELD(u8, WORK, 0xA1);
+                        selectionChanged = selectionChanged != MENU_WORK->field_A1;
                     }
                     parentMenu = MENUS(WORK)->index - 1;
                     MENUS(WORK)->index = parentMenu;
@@ -862,10 +936,10 @@ dispatch:
     case 7: {
         u8 *resetWork;
 
-        FIELD(s8, work, 0x88) = 1;
+        MENUS(work)->field_88 = 1;
         resetWork = WORK;
-        FIELD(u8, resetWork, 0xA0) = 0U;
-        STACK(resetWork)->depth = 2;
+        MENUS(resetWork)->field_A0 = 0U;
+        MENUS(resetWork)->depth = 2;
         RESTORE_STATE(WORK);
         break;
     }
@@ -878,10 +952,10 @@ dispatch:
             break;
 
         case 1:
-            if (!FIELD(u8, work, 0x9B)) {
+            if (!MENUS(work)->field_9B) {
                 PHASE(work)++;
             } else {
-                FIELD(u8, work, 0xA0) = 0;
+                MENUS(work)->field_A0 = 0;
                 RESTORE_STATE(WORK);
             }
             break;
@@ -902,11 +976,11 @@ dispatch:
             break;
 
         case 1:
-            if (FIELD(u8, work, 0x9B) == 0) {
+            if (MENUS(work)->field_9B == 0) {
                 PHASE(work)++;
                 PUSH_STATE(work, 6, 99);
             } else {
-                FIELD(u8, WORK, 0xA0) = 0U;
+                MENU_WORK->field_A0 = 0U;
                 RESTORE_STATE(WORK);
             }
             break;
@@ -934,24 +1008,24 @@ dispatch:
             case 1:
                 if (activeWindow->alternate_alpha != 0) {
                     STEP(stepWork) = 0;
-                    FIELD(u16, stepWork, 0x182) = (u16) FIELD(u16, stepWork, 0x134);
+                    MENUS(stepWork)->field_182 = (u16) MENUS(stepWork)->field_134;
                 }
                 break;
 
             case 2:
                 if (activeWindow->alternate_alpha != 0) {
                     u8 *next;
-                    FIELD(s8, stepWork, 0x9C) = 0;
+                    MENUS(stepWork)->field_9C = 0;
                     next = WORK;
-                    FIELD(u16, stepWork, 0x182) = 0;
-                    func_000c8858(FIELD(u16, next, 0x18C));
+                    MENUS(stepWork)->field_182 = 0;
+                    func_000c8858(MENUS(next)->squad_index);
                     STEP(WORK) = 0;
                 }
                 break;
 
             case 3:
                 if (activeWindow->alternate_alpha != 0) {
-                    FIELD(u16, stepWork, 0x182) = 1U;
+                    MENUS(stepWork)->field_182 = 1U;
                     STEP(stepWork) = 0;
                 }
                 break;
@@ -1050,7 +1124,7 @@ dispatch:
                 if (D_800E8100 & 0x10) {
                     dialog->state = 1;
                 } else if (dialog->position < dialog->furthest) {
-                    if (FIELD(u16, WORK, 0x12C) & 1) {
+                    if (MENU_WORK->field_12C & 1) {
                         army_org_play_sound_effect(2);
                         dialog->position++;
                     }
@@ -1088,7 +1162,7 @@ dispatch:
                         }
                         army_org_play_sound_effect(sound);
                         func_000b9234(4);
-                        FIELD(u8, WORK, 0x9B) = dialogSlot->field_E7;
+                        MENU_WORK->field_9B = dialogSlot->field_E7;
                         dialog->state = 3;
                         break;
                     }
@@ -1096,7 +1170,7 @@ dispatch:
                         army_org_play_sound_effect(1);
                         dialogSlot->field_E7 = 1U;
                         func_000b9234(4);
-                        FIELD(u8, WORK, 0x9B) = dialogSlot->field_E7;
+                        MENU_WORK->field_9B = dialogSlot->field_E7;
                         dialog->state = 3U;
                     } else {
                         if ((dialog->position != 0) && (choiceButtons & 0x10)) {
@@ -1157,7 +1231,7 @@ dispatch:
             request = func_000c53a8(&((ArmyOrgListWorkspace *)WORK)->selection.lists[0]) & 0xFFFF;
             if (request != 0xFFFF) {
                 func_000c4a40(WORK + 0x610, request);
-                FIELD(s8, WORK, 0x60D) = 1;
+                MENU_WORK->field_60D = 1;
             } else {
                 army_org_play_sound_effect(7);
                 RESTORE_STATE(WORK);
@@ -1166,21 +1240,21 @@ dispatch:
             break;
 
         case 1:
-            FIELD(s8, work, 0x60D) = 1;
+            MENUS(work)->field_60D = 1;
             PHASE(WORK)++;
             break;
 
         case 2:
-            previousPoint = FIELD(s32, WORK, 0x64C);
-            pointResult = func_000c4eb4((MenuPointList *)(WORK + 0x610));
+            previousPoint = MENU_WORK->point_list.selected;
+            pointResult = func_000c4eb4(&MENU_WORK->point_list);
 
             switch (pointResult) {
             case 1:
                 army_org_play_sound_effect(0x10);
-                points = FIELD(MenuPoint *, WORK, 0x610);
-                pointValue = points[FIELD(s32, WORK, 0x64C)].field_04;
+                points = MENU_WORK->point_list.points;
+                pointValue = points[MENU_WORK->point_list.selected].field_04;
                 messageMode = 1;
-                if (FIELD(u16, WORK, 0x90) == 0xA) {
+                if (MENU_WORK->field_90 == 0xA) {
                     messageMode = 2;
                 }
                 if (pointValue & 0x4000) {
@@ -1191,12 +1265,12 @@ dispatch:
                 break;
 
             case 2:
-                FIELD(s8, WORK, 0x60D) = 0;
+                MENU_WORK->field_60D = 0;
                 RESTORE_STATE(WORK);
                 break;
 
             case 0:
-                if (previousPoint != FIELD(s32, WORK, 0x64C)) {
+                if (previousPoint != MENU_WORK->point_list.selected) {
                     army_org_play_sound_effect(2);
                 }
                 break;
@@ -1212,10 +1286,10 @@ dispatch:
         return 2;
 
     case 15:
-        if ((FIELD(u8, work, 0x5E6) + 0x10) < 0x80) {
-            FIELD(u8, work, 0x5E6) = (u8) (FIELD(u8, work, 0x5E6) + 0x10);
+        if ((MENUS(work)->level_5E6 + 0x10) < 0x80) {
+            MENUS(work)->level_5E6 = (u8) (MENUS(work)->level_5E6 + 0x10);
         } else {
-            FIELD(u8, work, 0x5E6) = 0U;
+            MENUS(work)->level_5E6 = 0U;
             MODE(WORK)++;
         }
         break;
@@ -1233,21 +1307,21 @@ dispatch:
         return 3;
     }
 
-    if (FIELD(u32, WORK, 0x144) < 0xFFU) {
-        increment = FIELD(u32, WORK, 0x148);
+    if (MENU_WORK->field_144 < 0xFFU) {
+        increment = MENU_WORK->field_148;
         nextIncrement = 8;
         if (increment < 0x20U) {
             nextIncrement = increment * 2;
         }
-        FIELD(u32, WORK, 0x148) = nextIncrement;
-        sum = FIELD(u32, WORK, 0x144) + nextIncrement;
+        MENU_WORK->field_148 = nextIncrement;
+        sum = MENU_WORK->field_144 + nextIncrement;
         clamped = 0xFF;
         if (sum < 0x100U) {
             clamped = sum;
         }
-        FIELD(u32, WORK, 0x144) = clamped;
+        MENU_WORK->field_144 = clamped;
     } else {
-        FIELD(u32, WORK, 0x144) = 0xFFU;
+        MENU_WORK->field_144 = 0xFFU;
     }
     func_000b982c();
     if (D_801936E0 != 0) {

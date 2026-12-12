@@ -1,18 +1,18 @@
-#include "game/scenario_loader_165fc0.h"
-#include "game/stage_map_request.h"
-#include "game/panel_rect_call.h"
-#include "game/panel_constructor.h"
-#include "game/ovl14_slot_callbacks.h"
 #include "common/types.h"
-#include "game/cutscene_panels.h"
 #include "game/cold_boot_loader_panels.h"
-#include "game/dialogue_text.h"
-#include "game/ovl16_list.h"
-#include "game/rect_0015f964.h"
-#include "game/scenario_loader_draw.h"
-#include "game/loader_2447a0_texture.h"
-#include "game/texture_load_calls.h"
 #include "game/combat_draw_commands.h"
+#include "game/cutscene_panels.h"
+#include "game/dialogue_text.h"
+#include "game/loader_2447a0_texture.h"
+#include "game/ovl14_slot_callbacks.h"
+#include "game/ovl16_list.h"
+#include "game/panel_constructor.h"
+#include "game/panel_rect_call.h"
+#include "game/rect_0015f964.h"
+#include "game/scenario_loader_165fc0.h"
+#include "game/scenario_loader_draw.h"
+#include "game/stage_map_request.h"
+#include "game/texture_load_calls.h"
 
 typedef struct {
     s16 v[8];
@@ -50,7 +50,16 @@ extern u8 D_8021EEFB;
 static u8 D_80220F00;
 static u8 D_80220F01;
 static u8 D_80220F02;
+typedef struct {
+    u8 pad00[0x5C];
+    u8 field5C, flags, selection, cursor;
+    u8 item, row, columns[2];
+    Panel *panels[4];
+    u8 mode, field75, field76, panel_index, pulse, highlight_alpha;
+} SelectionState;
+
 extern u8 *D_8021EEF4;
+#define SELECTION_STATE ((SelectionState *)D_8021EEF4)
 extern s32 D_80214F4C;
 extern u8 D_800E7A32[];
 extern u8 D_800E7A33;
@@ -97,70 +106,70 @@ static void func_0016C838(void);
 static void func_0016C8DC(void);
 static void func_0016D5A0(s32 n, u8 k);
 
-void func_0016B2B0(Arg167 s) {
+void func_0016B2B0(Arg167 settings) {
     D_80214A60 = 0;
-    D_8021EEF8 = s.b[1];
-    D_8021EEF9 = s.b[2];
-    D_8021EEFA = s.b[3];
-    D_8021EEFB = s.b[4];
+    D_8021EEF8 = settings.b[1];
+    D_8021EEF9 = settings.b[2];
+    D_8021EEFA = settings.b[3];
+    D_8021EEFB = settings.b[4];
     D_80220F00 = D_8021EEF9;
     D_80220F01 = D_8021EEFA;
-    D_80220F02 = s.b[5];
+    D_80220F02 = settings.b[5];
     func_0000735C(0xC000, func_0016B430, 10, 10, 20, 20, 200);
 }
 
-void func_0016B344(Arg167 s) {
+void func_0016B344(Arg167 settings) {
     D_80214A60 = 0;
-    D_8021EEF8 = s.b[1];
-    D_8021EEF9 = s.b[2];
-    D_8021EEFA = s.b[3];
-    D_8021EEFB = s.b[4];
+    D_8021EEF8 = settings.b[1];
+    D_8021EEF9 = settings.b[2];
+    D_8021EEFA = settings.b[3];
+    D_8021EEFB = settings.b[4];
     func_0000735C(0xC000, func_0016B720, 10, 10, 20, 20, 200);
 }
 
-void func_0016B3BC(Arg167 s, s32 c) {
+void func_0016B3BC(Arg167 settings, s32 row) {
     D_80214A60 = 0;
-    D_8021EEF8 = c;
-    D_8021EEF9 = s.b[2];
-    D_8021EEFA = s.b[3];
-    D_8021EEFB = s.b[4];
+    D_8021EEF8 = row;
+    D_8021EEF9 = settings.b[2];
+    D_8021EEFA = settings.b[3];
+    D_8021EEFB = settings.b[4];
     func_0000735C(0xC000, func_0016BA08, 10, 10, 20, 20, 200);
 }
 
-void func_0016B430(int k) {
-    Rects167 rc = D_80220CF0;
+void func_0016B430(int slot) {
+    Rects167 rectangles = D_80220CF0;
     u8 *flags = D_800E7A32;
-    Panel *w;
-    u8 *p9;
+    Panel *panel;
+    u8 *initial_column;
     D_800E7A44.update = func_0016BB6C;
     D_800E7A44.draw = func_0016C8B8;
     D_800E7A44.size = 0x7C;
     D_800E7A54 = 0;
-    D_800E91D0 = k;
+    D_800E91D0 = slot;
     *flags |= 8;
     D_800E7A33 |= 1;
     *flags |= 9;
-    D_8021EEF4[0x5C] = 0;
-    D_8021EEF4[0x5D] = 0;
-    D_8021EEF4[0x5E] = 0;
-    p9 = &D_8021EEF9;
-    D_8021EEF4[0x5F] = 0;
-    D_8021EEF4[0x60] = *p9;
-    D_8021EEF4[0x61] = D_8021EEF8;
-    D_8021EEF4[0x62] = *p9;
-    D_8021EEF4[0x63] = D_8021EEFA;
-    D_8021EEF4[0x76] = D_8021EEFB;
-    D_8021EEF4[0x77] = 2;
-    D_8021EEF4[0x74] = 2;
-    D_8021EEF4[0x75] = 0;
+    SELECTION_STATE->field5C = 0;
+    SELECTION_STATE->flags = 0;
+    SELECTION_STATE->selection = 0;
+    initial_column = &D_8021EEF9;
+    SELECTION_STATE->cursor = 0;
+    SELECTION_STATE->item = *initial_column;
+    SELECTION_STATE->row = D_8021EEF8;
+    SELECTION_STATE->columns[0] = *initial_column;
+    SELECTION_STATE->columns[1] = D_8021EEFA;
+    SELECTION_STATE->field76 = D_8021EEFB;
+    SELECTION_STATE->panel_index = 2;
+    SELECTION_STATE->mode = 2;
+    SELECTION_STATE->field75 = 0;
     D_80214F4C = 0;
-    D_8021EEF4[0x78] = 0;
-    D_8021EEF4[0x79] = 0x90;
-    w = D_8017BFB0(0x400, 0, func_0016C98C, rc.r[3].v[0], rc.r[3].v[1], rc.r[3].v[2], rc.r[3].v[3],
-                      rc.r[3].v[4], rc.r[3].v[5], rc.r[3].v[6], rc.r[3].v[7]);
-    (*(Panel **)((u8 *)D_8021EEF4 + 0x6C)) = w;
-    w->flags |= 8;
-    (*(u8 * *)((u8 *)(D_8021EEF4) + (0x6C)))[0x23] = 2;
+    SELECTION_STATE->pulse = 0;
+    SELECTION_STATE->highlight_alpha = 0x90;
+    panel = D_8017BFB0(0x400, 0, func_0016C98C, rectangles.r[3].v[0], rectangles.r[3].v[1], rectangles.r[3].v[2], rectangles.r[3].v[3],
+                      rectangles.r[3].v[4], rectangles.r[3].v[5], rectangles.r[3].v[6], rectangles.r[3].v[7]);
+    SELECTION_STATE->panels[2] = panel;
+    panel->flags |= 8;
+    SELECTION_STATE->panels[2]->field23 = 2;
     if (D_800E9C0A[6] != 0) {
         D_8017EF24(0x17081, 0x1100, 0x98, 0xAC, 0xA8, 0xBC, 0x18, 0xA0, 0x128, 0xC8);
         (*(u8 * *)((u8 *)(D_8017F36C(0x1100)) + (0xD0)))[0x5F4] = 2;
@@ -168,39 +177,39 @@ void func_0016B430(int k) {
     }
 }
 
-void func_0016B720(int k) {
-    Rects167b rc = D_80220D30;
+void func_0016B720(int slot) {
+    Rects167b rectangles = D_80220D30;
     u8 *flags = D_800E7A32;
-    Panel *w;
-    u8 *p9;
+    Panel *panel;
+    u8 *initial_column;
     D_800E7A44.update = func_0016BB6C;
     D_800E7A44.draw = func_0016C8B8;
     D_800E7A44.size = 0x7C;
     D_800E7A54 = 0;
-    D_800E91D0 = k;
+    D_800E91D0 = slot;
     *flags |= 8;
     D_800E7A33 |= 1;
     *flags |= 9;
-    D_8021EEF4[0x5C] = 1;
-    D_8021EEF4[0x5D] = 0;
-    D_8021EEF4[0x5E] = 0;
-    p9 = &D_8021EEFA;
-    D_8021EEF4[0x5F] = 0;
-    D_8021EEF4[0x60] = *p9;
-    D_8021EEF4[0x61] = D_8021EEF8;
-    D_8021EEF4[0x62] = D_8021EEF9;
-    D_8021EEF4[0x63] = *p9;
-    D_8021EEF4[0x76] = D_8021EEFB;
-    D_8021EEF4[0x77] = 2;
-    D_8021EEF4[0x74] = 3;
-    D_8021EEF4[0x75] = 0;
+    SELECTION_STATE->field5C = 1;
+    SELECTION_STATE->flags = 0;
+    SELECTION_STATE->selection = 0;
+    initial_column = &D_8021EEFA;
+    SELECTION_STATE->cursor = 0;
+    SELECTION_STATE->item = *initial_column;
+    SELECTION_STATE->row = D_8021EEF8;
+    SELECTION_STATE->columns[0] = D_8021EEF9;
+    SELECTION_STATE->columns[1] = *initial_column;
+    SELECTION_STATE->field76 = D_8021EEFB;
+    SELECTION_STATE->panel_index = 2;
+    SELECTION_STATE->mode = 3;
+    SELECTION_STATE->field75 = 0;
     D_80214F4C = 0;
-    D_8021EEF4[0x78] = 0;
-    D_8021EEF4[0x79] = 0x90;
-    w = D_8017BFB0(0x400, 0, func_0016C98C, rc.r[2].v[0], rc.r[2].v[1], rc.r[2].v[2], rc.r[2].v[3],
-                      rc.r[2].v[4], rc.r[2].v[5], rc.r[2].v[6], rc.r[2].v[7]);
-    (*(Panel **)((u8 *)D_8021EEF4 + 0x6C)) = w;
-    w->field23 = 3;
+    SELECTION_STATE->pulse = 0;
+    SELECTION_STATE->highlight_alpha = 0x90;
+    panel = D_8017BFB0(0x400, 0, func_0016C98C, rectangles.r[2].v[0], rectangles.r[2].v[1], rectangles.r[2].v[2], rectangles.r[2].v[3],
+                      rectangles.r[2].v[4], rectangles.r[2].v[5], rectangles.r[2].v[6], rectangles.r[2].v[7]);
+    SELECTION_STATE->panels[2] = panel;
+    panel->field23 = 3;
     if (D_800E9C0A[6] != 0) {
         D_8017EF24(0x17082, 0x1100, 0x98, 0xAC, 0xA8, 0xBC, 0x18, 0xA0, 0x128, 0xC8);
         (*(u8 * *)((u8 *)(D_8017F36C(0x1100)) + (0xD0)))[0x5F4] = 2;
@@ -219,43 +228,43 @@ void func_0016BA08(s32 slot)
     *flags |= 8;
     D_800E7A33 |= 1;
     *flags |= 9;
-    D_8021EEF4[0x5C] = 2;
-    D_8021EEF4[0x5D] = 0;
-    D_8021EEF4[0x5E] = 0;
-    D_8021EEF4[0x5F] = 0;
-    D_8021EEF4[0x60] = 0;
-    D_8021EEF4[0x61] = D_8021EEF8;
-    D_8021EEF4[0x62] = D_8021EEF9;
-    D_8021EEF4[0x63] = D_8021EEFA;
-    D_8021EEF4[0x76] = D_8021EEFB;
-    D_8021EEF4[0x77] = 0;
-    D_8021EEF4[0x74] = 0;
-    D_8021EEF4[0x75] = 0;
+    SELECTION_STATE->field5C = 2;
+    SELECTION_STATE->flags = 0;
+    SELECTION_STATE->selection = 0;
+    SELECTION_STATE->cursor = 0;
+    SELECTION_STATE->item = 0;
+    SELECTION_STATE->row = D_8021EEF8;
+    SELECTION_STATE->columns[0] = D_8021EEF9;
+    SELECTION_STATE->columns[1] = D_8021EEFA;
+    SELECTION_STATE->field76 = D_8021EEFB;
+    SELECTION_STATE->panel_index = 0;
+    SELECTION_STATE->mode = 0;
+    SELECTION_STATE->field75 = 0;
     D_80214F4C = 0;
-    D_8021EEF4[0x78] = 0;
-    D_8021EEF4[0x79] = 0x90;
-    if (D_8021EEF4[0x61] == 0)
-        D_8021EEF4[0x75] = 0x4C;
+    SELECTION_STATE->pulse = 0;
+    SELECTION_STATE->highlight_alpha = 0x90;
+    if (SELECTION_STATE->row == 0)
+        SELECTION_STATE->field75 = 0x4C;
     else
-        D_8021EEF4[0x75] = 0x4B;
+        SELECTION_STATE->field75 = 0x4B;
 }
 
 void func_0016BB6C(s32 slot)
 {
-    Panel *selected = ((Panel **)(D_8021EEF4 + 0x64))[D_8021EEF4[0x77]];
-    if ((D_8021EEF4[0x5D] & 3) &&
+    Panel *selected = SELECTION_STATE->panels[SELECTION_STATE->panel_index];
+    if ((SELECTION_STATE->flags & 3) &&
         selected->field18 == 0) {
-        D_8021EEF8 = D_8021EEF4[0x61];
-        D_8021EEF9 = D_8021EEF4[0x62];
-        D_8021EEFA = D_8021EEF4[0x63];
+        D_8021EEF8 = SELECTION_STATE->row;
+        D_8021EEF9 = SELECTION_STATE->columns[0];
+        D_8021EEFA = SELECTION_STATE->columns[1];
         D_80214A61 = D_8021EEF8;
         D_80214A62 = D_8021EEF9;
         D_80214A63 = D_8021EEFA;
-        D_80214A60 = D_8021EEF4[0x5D] & 0x7F;
+        D_80214A60 = SELECTION_STATE->flags & 0x7F;
         D_800E7A32[0] |= 2;
         return;
     }
-    switch (D_8021EEF4[0x5C]) {
+    switch (SELECTION_STATE->field5C) {
     case 0: func_0016BC80(); break;
     case 1: func_0016C3F0(); break;
     case 2: func_0016C838(); break;
@@ -272,45 +281,45 @@ void func_0016BC80(void) {
     Panel *list_panel, *list_panel_second;
     Panel *choice_panel, *choice_panel_second;
 
-    mode = D_8021EEF4[0x74];
+    mode = SELECTION_STATE->mode;
     switch (mode) {
     case 4:
         break;
     case 0:
         buttons = *D_800C4BDC;
         if (buttons & 0x8000) {
-            if ((s8)(*(Panel **)(D_8021EEF4 + 0x68))->field22 != 0) {
+            if ((s8)SELECTION_STATE->panels[1]->field22 != 0) {
                 func_0016D5A0(2, 0);
-                D_8021EEF4[0x74] = 2;
+                SELECTION_STATE->mode = 2;
                 func_0015DF10(1);
             } else {
                 func_0016D5A0(3, 0);
-                D_8021EEF4[0x74] = 4;
-                D_8021EEF4[0x5D] = 0x81;
+                SELECTION_STATE->mode = 4;
+                SELECTION_STATE->flags = 0x81;
                 func_0015DF10(6);
             }
             return;
         }
         if (buttons & 0x4000) {
             func_0016D5A0(2, 0);
-            D_8021EEF4[0x74] = 2;
+            SELECTION_STATE->mode = 2;
             func_0015DF10(1);
             return;
         }
-        previous_selection = D_8021EEF4[0x5E];
+        previous_selection = SELECTION_STATE->selection;
         directions = *D_800C4C4C;
         if (directions & 0x800) {
-            D_8021EEF4[0x5E] = 0;
-            (*(Panel **)(D_8021EEF4 + 0x68))->field22 = 0;
+            SELECTION_STATE->selection = 0;
+            SELECTION_STATE->panels[1]->field22 = 0;
         } else if (directions & 0x400) {
-            D_8021EEF4[0x5E] = 1;
-            (*(Panel **)(D_8021EEF4 + 0x68))->field22 = 1;
+            SELECTION_STATE->selection = 1;
+            SELECTION_STATE->panels[1]->field22 = 1;
         }
-        current_selection = D_8021EEF4[0x5E];
+        current_selection = SELECTION_STATE->selection;
         goto selection_changed;
     case 1:
         if ((*D_800C4BDC & 0x1000) && !func_0005526c(0x300) && !func_0005526c(0x1100)) {
-            func_00054e24((D_8021EEF4[0x5F] + 0x2E) | 0x34000, 0x200, 0x98, 0xAC, 0xA8, 0xBC, 0x18, 0xA0, 0x128, 0xC8);
+            func_00054e24((SELECTION_STATE->cursor + 0x2E) | 0x34000, 0x200, 0x98, 0xAC, 0xA8, 0xBC, 0x18, 0xA0, 0x128, 0xC8);
             func_0005526c(0x300)->content->field5F4 = 2;
             func_0015DF10(16);
             return;
@@ -318,34 +327,34 @@ void func_0016BC80(void) {
         if (!func_0005526c(0x300) && !func_0005526c(0x1100)) {
             menu_buttons = *D_800C4BDC;
             if (menu_buttons & 0x8000) {
-                D_8021EEF4[0x61] = D_8021EEF4[0x5F];
-                if (D_8021EEF4[0x5F] < 3) {
-                    D_8021EEF4[0x62] = D_8021EEF4[0x5F];
-                    D_8021EEF4[0x63] = D_8021EEF4[0x5F];
+                SELECTION_STATE->row = SELECTION_STATE->cursor;
+                if (SELECTION_STATE->cursor < 3) {
+                    SELECTION_STATE->columns[0] = SELECTION_STATE->cursor;
+                    SELECTION_STATE->columns[1] = SELECTION_STATE->cursor;
                 } else {
-                    D_8021EEF4[0x74]++;
+                    SELECTION_STATE->mode++;
                 }
-                D_8021EEF4[0x60] = D_8021EEF4[0x62];
+                SELECTION_STATE->item = SELECTION_STATE->columns[0];
                 func_0015DF10(6);
             } else if (menu_buttons & 0x4000) {
                 list_panel = func_00051eb0(4, 0, func_0016C98C, 0x54, 0x78, 0x5C, 0x80, 0x54, 0x78, 0xEC, 0x90);
-                *(Panel **)(D_8021EEF4 + 0x64) = list_panel;
+                SELECTION_STATE->panels[0] = list_panel;
                 list_panel->field23 = 0;
                 choice_panel = func_00051eb0(4, 0, func_0015E670, 0xE4, 0x88, 0xEC, 0x90, 0xB2, 0x90, 0xEC, 0xB0);
-                *(Panel **)(D_8021EEF4 + 0x68) = choice_panel;
+                SELECTION_STATE->panels[1] = choice_panel;
                 choice_panel->field22 = 0;
-                D_8021EEF4[0x5E] = 0;
-                D_8021EEF4[0x74]--;
+                SELECTION_STATE->selection = 0;
+                SELECTION_STATE->mode--;
                 func_0015DF10(1);
             } else {
-                u8 *cursor = &D_8021EEF4[0x5F];
-                previous_selection = D_8021EEF4[0x5F];
+                u8 *cursor = &SELECTION_STATE->cursor;
+                previous_selection = SELECTION_STATE->cursor;
                 if (*D_800C4C4C & 0x800) {
-                    D_8021EEF4[0x5F] = (*cursor == 0 ? 0 : *cursor - 1);
+                    SELECTION_STATE->cursor = (*cursor == 0 ? 0 : *cursor - 1);
                 } else if (*D_800C4C4C & 0x400) {
-                    D_8021EEF4[0x5F] = (*cursor >= 3 ? 3 : *cursor + 1);
+                    SELECTION_STATE->cursor = (*cursor >= 3 ? 3 : *cursor + 1);
                 }
-                current_selection = D_8021EEF4[0x5F];
+                current_selection = SELECTION_STATE->cursor;
 selection_changed:
                 if (current_selection != previous_selection)
                     func_0015DF10(2);
@@ -355,7 +364,7 @@ selection_changed:
     case 2:
     case 3:
         if ((*D_800C4BDC & 0x1000) && !func_0005526c(0x300) && !func_0005526c(0x1100)) {
-            func_00054e24((D_8021EEF4[0x60] + 0x32) | 0x34000, 0x200, 0x98, 0xAC, 0xA8, 0xBC, 0x18, 0xA0, 0x128, 0xC8);
+            func_00054e24((SELECTION_STATE->item + 0x32) | 0x34000, 0x200, 0x98, 0xAC, 0xA8, 0xBC, 0x18, 0xA0, 0x128, 0xC8);
             func_0005526c(0x300)->content->field5F4 = 2;
             func_0015DF10(16);
             return;
@@ -363,53 +372,53 @@ selection_changed:
         if (!func_0005526c(0x300) && !func_0005526c(0x1100)) {
             menu_buttons = *D_800C4BDC;
             if (menu_buttons & 0x8000) {
-                if (D_80220F00 != D_8021EEF4[0x62] || D_80220F01 != D_8021EEF4[0x63]) {
+                if (D_80220F00 != SELECTION_STATE->columns[0] || D_80220F01 != SELECTION_STATE->columns[1]) {
                     list_panel_second = func_00051eb0(4, 0, func_0016C98C,
                         0x54 - D_80220F02 * 8, 0x78, 0x5C, 0x80,
                         0x54 - D_80220F02 * 8, 0x78, 0xEC + D_80220F02 * 12, 0x90 + D_80220F02 * 14);
-                    *(Panel **)(D_8021EEF4 + 0x64) = list_panel_second;
+                    SELECTION_STATE->panels[0] = list_panel_second;
                     list_panel_second->field23 = 0;
                     choice_panel_second = func_00051eb0(4, 0, func_0015E670,
                         0xE4 + D_80220F02 * 12, 0x88 + D_80220F02 * 14, 0xEC + D_80220F02 * 12, 0x90 + D_80220F02 * 14,
                         0xB2 + D_80220F02 * 12, 0x90 + D_80220F02 * 14, 0xEC + D_80220F02 * 12, 0xB0 + D_80220F02 * 14);
-                    *(Panel **)(D_8021EEF4 + 0x68) = choice_panel_second;
+                    SELECTION_STATE->panels[1] = choice_panel_second;
                     choice_panel_second->field22 = 0;
-                    D_8021EEF4[0x5E] = 0;
-                    D_8021EEF4[0x74] = 0;
+                    SELECTION_STATE->selection = 0;
+                    SELECTION_STATE->mode = 0;
                     func_0015DF10(6);
                 } else {
                     func_0016D5A0(1, 2);
-                    D_8021EEF4[0x74] = 4;
-                    D_8021EEF4[0x5D] = 0x82;
+                    SELECTION_STATE->mode = 4;
+                    SELECTION_STATE->flags = 0x82;
                     func_0015DF10(1);
                 }
             } else if (menu_buttons & 0x4000) {
                 func_0016D5A0(1, 2);
-                D_8021EEF4[0x74] = 4;
-                D_8021EEF4[0x5D] = 0x82;
+                SELECTION_STATE->mode = 4;
+                SELECTION_STATE->flags = 0x82;
                 func_0015DF10(1);
             } else {
-                previous_item = D_8021EEF4[0x60];
+                previous_item = SELECTION_STATE->item;
                 if (*D_800C4C4C & 0x800) {
-                    if (D_8021EEF4[0x60] >= 3)
-                        D_8021EEF4[0x60] = D_8021EEF4[0x62];
+                    if (SELECTION_STATE->item >= 3)
+                        SELECTION_STATE->item = SELECTION_STATE->columns[0];
                 } else if (*D_800C4C4C & 0x400) {
-                    if (D_8021EEF4[0x60] < 3)
-                        D_8021EEF4[0x60] = D_8021EEF4[0x63] + 3;
+                    if (SELECTION_STATE->item < 3)
+                        SELECTION_STATE->item = SELECTION_STATE->columns[1] + 3;
                 } else if (*D_800C4C4C & 0x100) {
-                    if (D_8021EEF4[0x60] != 2 && D_8021EEF4[0x60] != 5) {
-                        D_8021EEF4[0x60]++;
-                        (D_8021EEF4 + (u8)(D_8021EEF4[0x60] / 3))[0x62] = D_8021EEF4[0x60] % 3;
+                    if (SELECTION_STATE->item != 2 && SELECTION_STATE->item != 5) {
+                        SELECTION_STATE->item++;
+                        SELECTION_STATE->columns[(u8)(SELECTION_STATE->item / 3)] = SELECTION_STATE->item % 3;
                     }
                 } else if (*D_800C4C4C & 0x200) {
-                    if (D_8021EEF4[0x60] != 0 && D_8021EEF4[0x60] != 3) {
-                        D_8021EEF4[0x60]--;
-                        (D_8021EEF4 + (u8)(D_8021EEF4[0x60] / 3))[0x62] = D_8021EEF4[0x60] % 3;
+                    if (SELECTION_STATE->item != 0 && SELECTION_STATE->item != 3) {
+                        SELECTION_STATE->item--;
+                        SELECTION_STATE->columns[(u8)(SELECTION_STATE->item / 3)] = SELECTION_STATE->item % 3;
                     }
                 }
-                if (D_8021EEF4[0x60] != previous_item)
+                if (SELECTION_STATE->item != previous_item)
                     func_0015DF10(2);
-                D_80220F20 = D_8021EEF4[0x60] + 1;
+                D_80220F20 = SELECTION_STATE->item + 1;
             }
         }
         break;
@@ -426,47 +435,47 @@ void func_0016C3F0(void) {
     Panel *list_panel;
     Panel *choice_panel;
 
-    mode = D_8021EEF4[0x74];
+    mode = SELECTION_STATE->mode;
     switch (mode) {
     case 4:
         break;
     case 0:
         buttons = *D_800C4BDC;
         if (buttons & 0x8000) {
-            if ((s8)(*(Panel **)(D_8021EEF4 + 0x68))->field22 != 0) {
+            if ((s8)SELECTION_STATE->panels[1]->field22 != 0) {
                 func_0016D5A0(2, 0);
-                D_8021EEF4[0x74] = 3;
+                SELECTION_STATE->mode = 3;
             } else {
                 func_0016D5A0(3, 0);
-                D_8021EEF4[0x74] = 4;
-                D_8021EEF4[0x5D] = 0x81;
+                SELECTION_STATE->mode = 4;
+                SELECTION_STATE->flags = 0x81;
             }
             func_0015DF10(6);
             return;
         }
         if (buttons & 0x4000) {
             func_0016D5A0(2, 0);
-            D_8021EEF4[0x74] = 3;
+            SELECTION_STATE->mode = 3;
             func_0015DF10(1);
             return;
         }
-        previous_selection = D_8021EEF4[0x5E];
+        previous_selection = SELECTION_STATE->selection;
         directions = *D_800C4C4C;
         if (directions & 0x800) {
-            D_8021EEF4[0x5E] = 0;
-            (*(Panel **)(D_8021EEF4 + 0x68))->field22 = 0;
+            SELECTION_STATE->selection = 0;
+            SELECTION_STATE->panels[1]->field22 = 0;
         } else if (directions & 0x400) {
-            D_8021EEF4[0x5E] = 1;
-            (*(Panel **)(D_8021EEF4 + 0x68))->field22 = 1;
+            SELECTION_STATE->selection = 1;
+            SELECTION_STATE->panels[1]->field22 = 1;
         }
-        if (D_8021EEF4[0x5E] != previous_selection) {
+        if (SELECTION_STATE->selection != previous_selection) {
             func_0015DF10(2);
             return;
         }
         return;
     case 3:
         if ((*D_800C4BDC & 0x1000) && (func_0005526c(0x300) == 0) && (func_0005526c(0x1100) == 0)) {
-            func_00054e24((D_8021EEF4[0x60] + 0x35) | 0x34000, 0x200, 0x98, 0xAC, 0xA8, 0xBC, 0x18, 0xA0, 0x128, 0xC8);
+            func_00054e24((SELECTION_STATE->item + 0x35) | 0x34000, 0x200, 0x98, 0xAC, 0xA8, 0xBC, 0x18, 0xA0, 0x128, 0xC8);
             func_0005526c(0x300)->content->field5F4 = 2;
             func_0015DF10(0x10);
             return;
@@ -475,51 +484,51 @@ void func_0016C3F0(void) {
             menu_buttons = *D_800C4BDC;
             if (menu_buttons & 0x8000) {
                 list_panel = func_00051eb0(4, 0, func_0016C98C, 0x54, 0x76, 0x5C, 0x7E, 0x54, 0x76, 0xEC, 0x8E);
-                *(Panel **)(D_8021EEF4 + 0x64) = list_panel;
+                SELECTION_STATE->panels[0] = list_panel;
                 list_panel->field23 = 0;
                 choice_panel = func_00051eb0(4, 0, func_0015E670, 0xE4, 0x86, 0xEC, 0x8E, 0xB2, 0x8E, 0xEC, 0xAE);
-                *(Panel **)(D_8021EEF4 + 0x68) = choice_panel;
+                SELECTION_STATE->panels[1] = choice_panel;
                 choice_panel->field22 = 0;
-                D_8021EEF4[0x5E] = 0;
-                D_8021EEF4[0x74] = 0;
+                SELECTION_STATE->selection = 0;
+                SELECTION_STATE->mode = 0;
                 func_0015DF10(6);
                 return;
             }
             if (menu_buttons & 0x4000) {
                 func_0016D5A0(1, 2);
-                D_8021EEF4[0x74] = 4;
-                D_8021EEF4[0x5D] = 0x82;
+                SELECTION_STATE->mode = 4;
+                SELECTION_STATE->flags = 0x82;
                 func_0015DF10(1);
                 return;
             }
-            previous_item = D_8021EEF4[0x60];
+            previous_item = SELECTION_STATE->item;
             if (*D_800C4C4C & 0x100) {
-                if ((D_8021EEF4[0x60] != 2) && (D_8021EEF4[0x60] != 5)) {
-                    D_8021EEF4[0x60]++;
-                    D_8021EEF4[0x63] = D_8021EEF4[0x60] % 3;
+                if ((SELECTION_STATE->item != 2) && (SELECTION_STATE->item != 5)) {
+                    SELECTION_STATE->item++;
+                    SELECTION_STATE->columns[1] = SELECTION_STATE->item % 3;
                 }
             } else if (*D_800C4C4C & 0x200) {
-                if ((D_8021EEF4[0x60] != 0) && (D_8021EEF4[0x60] != 3)) {
-                    D_8021EEF4[0x60]--;
-                    D_8021EEF4[0x63] = D_8021EEF4[0x60] % 3;
+                if ((SELECTION_STATE->item != 0) && (SELECTION_STATE->item != 3)) {
+                    SELECTION_STATE->item--;
+                    SELECTION_STATE->columns[1] = SELECTION_STATE->item % 3;
                 }
             }
-            if (D_8021EEF4[0x60] != previous_item) {
+            if (SELECTION_STATE->item != previous_item) {
                 func_0015DF10(2);
             }
-            D_80220F20 = D_8021EEF4[0x60] + 1;
+            D_80220F20 = SELECTION_STATE->item + 1;
         }
         break;
     }
 }
 
 static void func_0016C838(void) {
-    u8 r = D_801E00F0(D_8021EEF4[0x75], 0, 0, 0, 2, 0x78);
+    u8 r = D_801E00F0(SELECTION_STATE->field75, 0, 0, 0, 2, 0x78);
     if (r == 1) {
-        D_8021EEF4[0x5D] = 0x81;
+        SELECTION_STATE->flags = 0x81;
         D_8020CDA0(6);
     } else if (r == 3) {
-        D_8021EEF4[0x5D] = 0x82;
+        SELECTION_STATE->flags = 0x82;
         D_8020CDA0(1);
     }
 }
@@ -532,15 +541,15 @@ void func_0016C8B8(int slot) {
 static void func_0016C8DC(void) {
     D_80214F4C++;
     D_80214F4C %= 8;
-    if ((s8)(D_8021EEF4[0x78] & 0x7F) >= 0x1F) {
-        D_8021EEF4[0x78] &= 0x80;
-        D_8021EEF4[0x78] ^= 0x80;
+    if ((s8)(SELECTION_STATE->pulse & 0x7F) >= 0x1F) {
+        SELECTION_STATE->pulse &= 0x80;
+        SELECTION_STATE->pulse ^= 0x80;
     }
-    D_8021EEF4[0x78]++;
-    if (D_8021EEF4[0x78] & 0x80) {
-        D_8021EEF4[0x79]++;
+    SELECTION_STATE->pulse++;
+    if (SELECTION_STATE->pulse & 0x80) {
+        SELECTION_STATE->highlight_alpha++;
     } else {
-        D_8021EEF4[0x79]--;
+        SELECTION_STATE->highlight_alpha--;
     }
 }
 
@@ -611,20 +620,20 @@ void func_0016C98C(Panel *panel, s32 slot) {
             break;
         case 1:
             cursor_x -= 16;
-            cursor_y = D_8021EEF4[0x5F] * 16 + 6;
-            row_y = D_8021EEF4[0x61] * 16;
+            cursor_y = SELECTION_STATE->cursor * 16 + 6;
+            row_y = SELECTION_STATE->row * 16;
             row_y += 3;
-            func_0015F964(left, left + 66, top + row_y, (top + row_y) + 16, D_8021EEF4[0x79]);
+            func_0015F964(left, left + 66, top + row_y, (top + row_y) + 16, SELECTION_STATE->highlight_alpha);
             break;
         case 2:
             top += 3;
-            category_offset = D_8021EEF4[0x62] * 0x21;
-            cursor_x = (cursor_x + (((D_8021EEF4[0x60] % 3) & 0xFF) * 0x21)) - 0x10;
-            cursor_y = (((D_8021EEF4[0x60] / 3) & 0xFF) * 0x1E) + 6;
+            category_offset = SELECTION_STATE->columns[0] * 0x21;
+            cursor_x = (cursor_x + (((SELECTION_STATE->item % 3) & 0xFF) * 0x21)) - 0x10;
+            cursor_y = (((SELECTION_STATE->item / 3) & 0xFF) * 0x1E) + 6;
             column_right = (s16)(category_offset + 30);
             highlight_left = left + category_offset;
-            func_0015F964(highlight_left, left + column_right, top + 3, top + 19, D_8021EEF4[0x79]);
-            second_column = D_8021EEF4[0x63];
+            func_0015F964(highlight_left, left + column_right, top + 3, top + 19, SELECTION_STATE->highlight_alpha);
+            second_column = SELECTION_STATE->columns[1];
             second_base = second_column << 5;
             category_offset = second_base + second_column;
             if (second_column == 2) {
@@ -635,10 +644,10 @@ void func_0016C98C(Panel *panel, s32 slot) {
             top += 0x1E;
             goto draw_bounds;
         case 3:
-            group_column = D_8021EEF4[0x63];
+            group_column = SELECTION_STATE->columns[1];
             column_base = group_column << 5;
             category_offset = column_base + group_column;
-            cursor_x = (cursor_x + (((D_8021EEF4[0x60] % 3) & 0xFF) * 0x21)) - 0x10;
+            cursor_x = (cursor_x + (((SELECTION_STATE->item % 3) & 0xFF) * 0x21)) - 0x10;
             if (group_column == 2) {
                 column_right = category_offset + 40;
             } else {
@@ -649,7 +658,7 @@ void func_0016C98C(Panel *panel, s32 slot) {
 draw_bounds:
             highlight_left = left + category_offset;
             highlight_right = left + column_right;
-            highlight_alpha = D_8021EEF4[0x79];
+            highlight_alpha = SELECTION_STATE->highlight_alpha;
             highlight_top = top + 3;
             highlight_bottom = top + 0x13;
             func_0015F964(highlight_left, highlight_right, highlight_top, highlight_bottom, (s32) highlight_alpha);
@@ -670,12 +679,12 @@ draw_bounds:
             entry = 0;
             option_y = 5;
             do {
-                if (entry == D_8021EEF4[0x61]) {
+                if (entry == SELECTION_STATE->row) {
                     func_0004fe04(D_80220DB8);
                 }
                 func_0004ef34(tables.options.words[entry], left + 0xA, top + option_y);
                 option_y += 0x10;
-                if (entry == D_8021EEF4[0x61]) {
+                if (entry == SELECTION_STATE->row) {
                     func_0004fe04(D_80220DC0);
                 }
                 entry += 1;
@@ -686,13 +695,13 @@ draw_bounds:
             category_x = 4;
             top = panel->field30 + 3;
             do {
-                if (entry == D_8021EEF4[0x62]) {
+                if (entry == SELECTION_STATE->columns[0]) {
                     func_0004fe04(D_80220DB8);
                 } else if (entry == D_80220F00) {
                     func_0004fe04(D_80220DC8);
                 }
                 func_0004ef34(tables.descriptions.words[entry], left + category_x, top + 4);
-                if (entry == D_8021EEF4[0x62] || entry == D_80220F00) {
+                if (entry == SELECTION_STATE->columns[0] || entry == D_80220F00) {
                     func_0004fe04(D_80220DC0);
                 }
                 category_x += 0x21;
@@ -701,18 +710,18 @@ draw_bounds:
             entry = 0;
             first_group_x = 4;
             do {
-                if (entry == D_8021EEF4[0x63]) {
+                if (entry == SELECTION_STATE->columns[1]) {
                     func_0004fe04(D_80220DB8);
                 } else if (entry == D_80220F01) {
                     func_0004fe04(D_80220DC8);
                 }
-                if (D_8021EEF4[0x76] != 0) {
+                if (SELECTION_STATE->field76 != 0) {
                     first_group_text = (&tables.descriptions.words[6])[entry];
                 } else {
                     first_group_text = (&tables.descriptions.words[3])[entry];
                 }
                 func_0004ef34(first_group_text, left + first_group_x, top + 0x22);
-                if (entry == D_8021EEF4[0x63] || entry == D_80220F01) {
+                if (entry == SELECTION_STATE->columns[1] || entry == D_80220F01) {
                     func_0004fe04(D_80220DC0);
                 }
                 first_group_x += 0x21;
@@ -723,17 +732,17 @@ draw_bounds:
             entry = 0;
             group_x = 4;
             do {
-                if (entry == D_8021EEF4[0x63]) {
+                if (entry == SELECTION_STATE->columns[1]) {
                     func_0004fe04(D_80220DB8);
                 }
-                if (D_8021EEF4[0x76] != 0) {
+                if (SELECTION_STATE->field76 != 0) {
                     group_text = (&tables.descriptions.words[6])[entry];
                 } else {
                     group_text = (&tables.descriptions.words[3])[entry];
                 }
                 func_0004ef34(group_text, left + group_x, top + 4);
                 group_x += 0x21;
-                if (entry == D_8021EEF4[0x63]) {
+                if (entry == SELECTION_STATE->columns[1]) {
                     func_0004fe04(D_80220DC0);
                 }
                 entry += 1;
@@ -791,8 +800,8 @@ draw_bounds:
         }
 draw_cursor:
         func_0016D22C(panel, (u8) (s8)panel->field23);
-        if (D_8021EEF4[0x5C] != 2 &&
-            D_8021EEF4[0x74] == (s8)panel->field23 &&
+        if (SELECTION_STATE->field5C != 2 &&
+            SELECTION_STATE->mode == (s8)panel->field23 &&
             func_0005526c(0x1100U) == 0) {
             func_001524F4(0, PANEL_RECT(panel, 1), 0x140, PANEL_RECT(panel, 3));
             func_000577a0(left + cursor_x, top + cursor_y);
@@ -851,6 +860,6 @@ void func_0016D22C(Panel *panel, u8 mode)
 static void func_0016D5A0(s32 n, u8 k) {
     s32 i;
     for (i = k; i < n + k; i++) {
-        D_8017C384(((void **)(D_8021EEF4 + 0x64))[i]);
+        D_8017C384(SELECTION_STATE->panels[i]);
     }
 }

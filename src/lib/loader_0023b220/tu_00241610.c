@@ -14,10 +14,6 @@
 typedef float f32;
 
 typedef struct {
-    s32 w[20];
-} Pose24;
-
-typedef struct {
     BattleRosterRecord *actors[3];
     Task23 *child;
     s16 first, index;
@@ -28,6 +24,18 @@ typedef struct {
 typedef struct {
     u32 words[20];
 } ChildPose;
+
+typedef struct {
+    u8 pad_00[0x18];
+    void *field_18;
+    u8 pad_1C[0x12];
+    s16 field_2E, field_30, field_32, field_34;
+    u8 pad_36[0xE];
+    ChildPose pose;
+    u8 pad_94[0x28];
+    void *allocation;
+} SequenceChild;
+
 
 typedef struct {
     void *p0;
@@ -125,57 +133,54 @@ void D_801B0300(void);
 void func_0023F778(void);
 void func_00240EC8(void);
 
-static void func_00241610(u8 a) {
-    if (a == 0) {
+static void func_00241610(u8 alpha) {
+    if (alpha == 0) {
         return;
     }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (((unsigned int)(((unsigned int)(0xE3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(32 - (20) - (2)) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) - 1) & ((0x01 << (8)) - 1)) << (0)))); _g->second = (unsigned int)(0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (((unsigned int)(((unsigned int)(0xFA) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (8)) - 1)) << (0)))); _g->second = (((unsigned int)(((unsigned int)(D_801CEAAC) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(D_801CEAAD) & ((0x01 << (8)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(D_801CEAAE) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(a) & ((0x01 << (8)) - 1)) << (0)))); };
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xFCFFFFFF;
-        _g->second = 0xFFFDF6FB;
-    }
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xE200001C;
-        _g->second = 0x005041C8;
-    }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(319 << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(239 << 2) & ((0x01 << (12)) - 1)) << (0)))); _g->second = (((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0)))); { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)(0) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (16)) - 1)) << (0))))); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)(0) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (16)) - 1)) << (0))))); }; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE3000A01, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xFA000000, COMBAT_DRAW_FIELD(D_801CEAAC, 24, 8) |
+                                 COMBAT_DRAW_FIELD(D_801CEAAD, 16, 8) |
+                                 COMBAT_DRAW_FIELD(D_801CEAAE, 8, 8) | alpha);
+    COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFDF6FB);
+    COMBAT_DRAW_PAIR(0xE200001C, 0x005041C8);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE4000000 | COMBAT_DRAW_FIELD(319 << 2, 12, 12) |
+                                 COMBAT_DRAW_FIELD(239 << 2, 0, 12), 0);
+    COMBAT_DRAW_PAIR(0xE1000000, 0);
+    COMBAT_DRAW_PAIR(0xF1000000, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
 static void func_0024179C(void) {
-    s32 i;
-    u32 j;
-    u8 *e;
-    for (i = 0; i < 3; i++) {
-        e = D_801C8FE8(i);
-        if (e == ((void *)0) || e[0xA5] == 0) {
+    s32 slot;
+    u32 index;
+    u8 *actor;
+    for (slot = 0; slot < 3; slot++) {
+        actor = D_801C8FE8(slot);
+        if (actor == 0 || actor[0xA5] == 0) {
             continue;
         }
-        D_801ADCBC(e);
-        for (j = 0; j < 3; j++) {
-            u8 *a = ((u8 **)e)[j];
-            if (a != ((void *)0)) {
-                u8 *b = ((u8 **)e)[j + 3];
-                if (b != ((void *)0)) {
-                    *(Pose24 *)(b + 0x44) = *(Pose24 *)(a + 0x44);
+        D_801ADCBC(actor);
+        for (index = 0; index < 3; index++) {
+            u8 *primary = ((u8 **)actor)[index];
+            if (primary != 0) {
+                u8 *secondary = ((u8 **)actor)[index + 3];
+                if (secondary != 0) {
+                    ((SequenceChild *)secondary)->pose = ((SequenceChild *)primary)->pose;
                 }
             }
         }
-        if ((*(s32 *)((u8 *)(e) + (0xA0))) != 0 && --(*(s32 *)((u8 *)(e) + (0xA0))) == 0) {
-            for (j = 0; j < 3; j++) {
-                u8 *a = ((u8 **)e)[j];
-                if (a != ((void *)0)) {
-                    (*(s16 *)((u8 *)(a) + (0x32))) = 0;
-                    (*(s16 *)((u8 *)(a) + (0x30))) = 0;
-                    (*(s16 *)((u8 *)(a) + (0x2E))) = 0;
+        if ((*(s32 *)((u8 *)(actor) + (0xA0))) != 0 && --(*(s32 *)((u8 *)(actor) + (0xA0))) == 0) {
+            for (index = 0; index < 3; index++) {
+                u8 *primary = ((u8 **)actor)[index];
+                if (primary != 0) {
+                    ((SequenceChild *)primary)->field_32 = 0;
+                    ((SequenceChild *)primary)->field_30 = 0;
+                    ((SequenceChild *)primary)->field_2E = 0;
                 }
             }
         }
@@ -246,8 +251,6 @@ void func_002418A8(BattleRosterRecord *actor, u8 mode)
     }
 }
 
-#define FIELD(p, type, off) (*(type *)((u8 *)(p) + (off)))
-
 static inline void set_classes(BattleRosterRecord *actor, int id)
 {
     u8 secondary;
@@ -268,11 +271,11 @@ static inline void prepare_actor(BattleRosterRecord *actor, int id, int mode)
     for (i = 0; i < 3; i++) {
         if (actor->primary_children[i]) {
             func_001F0F6C(actor->primary_children[i]);
-            FIELD(actor->primary_children[i], short, 0x34) = 0;
+            ((SequenceChild *)actor->primary_children[i])->field_34 = 0;
             func_001F102C(actor->secondary_children[i]);
-            FIELD(actor->secondary_children[i], short, 0x34) = 0;
-            FIELD(actor->secondary_children[i], ChildPose, 0x44) =
-                FIELD(actor->primary_children[i], ChildPose, 0x44);
+            ((SequenceChild *)actor->secondary_children[i])->field_34 = 0;
+            ((SequenceChild *)actor->secondary_children[i])->pose =
+                ((SequenceChild *)actor->primary_children[i])->pose;
         }
     }
     func_001F114C(actor);
@@ -285,12 +288,12 @@ static inline void clear_actor(BattleRosterRecord *actor)
         if (actor->primary_children[i]) {
             func_001F0F90(actor->primary_children[i]);
             func_001F1050(actor->secondary_children[i]);
-            if (FIELD(actor->primary_children[i], void *, 0xBC)) {
-                resource_free(FIELD(actor->primary_children[i], void *, 0xBC));
-                FIELD(actor->primary_children[i], void *, 0xBC) = 0;
+            if (((SequenceChild *)actor->primary_children[i])->allocation) {
+                resource_free(((SequenceChild *)actor->primary_children[i])->allocation);
+                ((SequenceChild *)actor->primary_children[i])->allocation = 0;
             }
-            FIELD(actor->secondary_children[i], void *, 0x18) = 0;
-            FIELD(actor->primary_children[i], void *, 0x18) = 0;
+            ((SequenceChild *)actor->secondary_children[i])->field_18 = 0;
+            ((SequenceChild *)actor->primary_children[i])->field_18 = 0;
             actor->secondary_children[i] = 0;
             actor->primary_children[i] = 0;
         }
@@ -520,7 +523,7 @@ void func_00242638(s32 k) {
 
 void func_002426F0(void) {
     s32 i;
-    if (g_battle_scene_context == ((void *)0)) {
+    if (g_battle_scene_context == 0) {
         return;
     }
     D_801CE8EC = D_801F0540;
@@ -528,27 +531,27 @@ void func_002426F0(void) {
     D_801CE8F4 = D_801F0548;
     D_801BE894();
     for (i = 0; i < 3; i++) {
-        u8 **e = (u8 **)D_801C8FE8(i);
+        BattleRosterRecord *entry = (BattleRosterRecord *)D_801C8FE8(i);
         u32 j;
-        if (e == ((void *)0)) {
+        if (entry == 0) {
             continue;
         }
         for (j = 0; j < 3; j++) {
-            if (e[j] == ((void *)0)) {
+            if (entry->primary_children[j] == 0) {
                 continue;
             }
-            D_801ADB00(e[j]);
-            D_801ADBC0(e[j + 3]);
-            if ((*(void * *)((u8 *)(e[j]) + (0xBC))) != ((void *)0)) {
-                func_000016C4((*(void * *)((u8 *)(e[j]) + (0xBC))));
-                (*(void * *)((u8 *)(e[j]) + (0xBC))) = ((void *)0);
+            D_801ADB00(entry->primary_children[j]);
+            D_801ADBC0(entry->secondary_children[j]);
+            if (((SequenceChild *)entry->primary_children[j])->allocation != 0) {
+                func_000016C4(((SequenceChild *)entry->primary_children[j])->allocation);
+                ((SequenceChild *)entry->primary_children[j])->allocation = 0;
             }
-            (*(s32 *)((u8 *)(e[j + 3]) + (0x18))) = 0;
-            (*(s32 *)((u8 *)(e[j]) + (0x18))) = 0;
-            e[j + 3] = ((void *)0);
-            e[j] = ((void *)0);
+            ((SequenceChild *)entry->secondary_children[j])->field_18 = 0;
+            ((SequenceChild *)entry->primary_children[j])->field_18 = 0;
+            entry->secondary_children[j] = 0;
+            entry->primary_children[j] = 0;
         }
-        bzero(e, 0xF8);
+        bzero(entry, sizeof(*entry));
     }
     D_8020B098();
     D_801B0020();
@@ -558,7 +561,7 @@ void func_002426F0(void) {
     func_0023B498();
     func_0024128C();
     func_000016C4(g_battle_scene_context);
-    g_battle_scene_context = ((void *)0);
+    g_battle_scene_context = 0;
 }
 
 s32 func_00242850(void)
@@ -597,22 +600,18 @@ s32 func_00242850(void)
 void func_00242988(FbSet241 *fb) {
     D_801969B0 = &fb->mtx[gCardMatrixCount];
     D_80197178 = &fb->vtx[D_800E79E0];
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (((unsigned int)(((unsigned int)(0xE3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(32 - (20) - (2)) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) - 1) & ((0x01 << (8)) - 1)) << (0)))); _g->second = (unsigned int)(0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xDC080008;
-        _g->second = (u32)D_801F0440;
-    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE3000A01, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xDC080008, (u32)D_801F0440);
     func_0023DAA4();
     D_801B55C4();
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (((unsigned int)(((unsigned int)(0xE3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(32 - (20) - (2)) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) - 1) & ((0x01 << (8)) - 1)) << (0)))); _g->second = (unsigned int)(0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE3000A01, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
     D_801B0300();
     func_0023F778();
     func_00240EC8();

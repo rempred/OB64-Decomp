@@ -15,12 +15,10 @@ typedef struct E09State72790 {
     void *value_08[6];
 } E09State72790;
 
-typedef struct E09Task72790 {
+typedef struct EffectTaskContext {
     u8 unknown_00[0x14];
     void *value_14;
-} E09Task72790;
-
-typedef struct P07Vec3 { float x, y, z; } P07Vec3;
+} EffectTaskContext;
 
 typedef struct P07Render {
     u8 unknown_00[0xA];
@@ -35,6 +33,12 @@ typedef struct P07State728C0 {
     P07Render *value_08[3];
     P07Render *value_14, *value_18, *value_1C;
 } P07State728C0;
+
+typedef struct P07State72DFC {
+    u32 value_00, value_04;
+    P07Render *value_08[3];
+    P07Render *value_14, *value_18, *value_1C;
+} P07State72DFC;
 
 typedef struct P07State72A2C {
     u32 value_00, value_04;
@@ -59,12 +63,6 @@ typedef struct P07State72CB8 {
     P07Render *value_08, *value_0C, *value_10, *value_14;
 } P07State72CB8;
 
-typedef struct P07State72DFC {
-    u32 value_00, value_04;
-    P07Render *value_08[3];
-    P07Render *value_14, *value_18, *value_1C;
-} P07State72DFC;
-
 typedef struct P07State72F50 {
     u32 value_00, value_04;
     P07Render *value_08, *value_0C, *value_10, *value_14, *value_18;
@@ -82,7 +80,7 @@ typedef struct P07Pair73180 { s32 value_00, value_04; } P07Pair73180;
 
 typedef struct P07Initial73180 {
     u32 value_00, value_04;
-    P07Vec3 value_08;
+    P06Vec3 value_08;
     P07Pair73180 *value_14;
     s32 value_18;
 } P07Initial73180;
@@ -92,13 +90,8 @@ typedef struct P07State73180 {
     P07Render73180 *value_1C, *value_20;
     s32 value_24;
     float value_28, value_2C, value_30;
-    P07Vec3 value_34, value_40;
+    P06Vec3 value_34, value_40;
 } P07State73180;
-
-typedef struct P07Context73180 {
-    u8 unknown_00[0x14];
-    void *value_14;
-} P07Context73180;
 
 typedef struct P07Row7351C {
     s16 value_00, value_02;
@@ -113,54 +106,22 @@ typedef struct P07State7351C {
 
 typedef union P07Word { u32 word; u8 byte[4]; s16 halfword[2]; } P07Word;
 
-typedef struct P07State7370C {
-    u32 value_00, value_04, value_08;
-    void *value_0C;
-    u32 value_10, value_14, value_18, value_1C;
-    P07Word value_20, value_24;
-} P07State7370C;
+/* The callbacks have distinct public tags and share the same message layout. */
+#define P07_MESSAGE_FIELDS \
+    u32 value_00, value_04, value_08; \
+    void *value_0C; \
+    u32 value_10, value_14, value_18, value_1C; \
+    P07Word value_20, value_24
 
-typedef struct P07State73800 {
-    u32 value_00, value_04, value_08;
-    void *value_0C;
-    u32 value_10, value_14, value_18, value_1C;
-    P07Word value_20, value_24;
-} P07State73800;
+typedef struct P07State7370C { P07_MESSAGE_FIELDS; } P07State7370C;
+typedef struct P07State73800 { P07_MESSAGE_FIELDS; } P07State73800;
+typedef struct P07State738F0 { P07_MESSAGE_FIELDS; } P07State738F0;
+typedef struct P07State739E0 { P07_MESSAGE_FIELDS; } P07State739E0;
+typedef struct P07State73AD8 { P07_MESSAGE_FIELDS; } P07State73AD8;
+typedef struct P07State73BD0 { P07_MESSAGE_FIELDS; } P07State73BD0;
+typedef struct P07State73CC0 { P07_MESSAGE_FIELDS; } P07State73CC0;
 
-typedef struct P07State738F0 {
-    u32 value_00, value_04, value_08;
-    void *value_0C;
-    u32 value_10, value_14, value_18, value_1C;
-    P07Word value_20, value_24;
-} P07State738F0;
-
-typedef struct P07State739E0 {
-    u32 value_00, value_04, value_08;
-    void *value_0C;
-    u32 value_10, value_14, value_18, value_1C;
-    P07Word value_20, value_24;
-} P07State739E0;
-
-typedef struct P07State73AD8 {
-    u32 value_00, value_04, value_08;
-    void *value_0C;
-    u32 value_10, value_14, value_18, value_1C;
-    P07Word value_20, value_24;
-} P07State73AD8;
-
-typedef struct P07State73BD0 {
-    u32 value_00, value_04, value_08;
-    void *value_0C;
-    u32 value_10, value_14, value_18, value_1C;
-    P07Word value_20, value_24;
-} P07State73BD0;
-
-typedef struct P07State73CC0 {
-    u32 value_00, value_04, value_08;
-    void *value_0C;
-    u32 value_10, value_14, value_18, value_1C;
-    P07Word value_20, value_24;
-} P07State73CC0;
+#undef P07_MESSAGE_FIELDS
 
 typedef struct P06State73DB0 {
     u8 *value_00, *value_04, *value_08;
@@ -172,7 +133,7 @@ typedef struct P07State73EDC {
     P07Render *value_08, *value_0C, *value_10;
 } P07State73EDC;
 
-extern E09Task72790 *e09_task_80220FE8;
+extern EffectTaskContext *e09_task_80220FE8;
 extern volatile u32 g_func_0025CB60_pointer;
 extern s16 *volatile e09_pointer_80220F68;
 /* Numeric view of the three original words at ROM 0x275650. */
@@ -181,7 +142,7 @@ extern s32 p07_data_80220AAC[];
 /* Numeric view of the three original words at ROM 0x275664. */
 extern s32 p07_data_80220AB4[];
 extern P07Initial73180 p07_initial_80220F68;
-extern P07Context73180 *p07_context_80220FE8;
+extern EffectTaskContext *p07_context_80220FE8;
 /* Array-style numeric views preserve aliasing with the state during payload
  * setup. Scalar globals let GCC 2.7.2 move the index reads before these stores.
  * These views do not establish array extents or original declaration shapes. */
@@ -256,16 +217,14 @@ s32 func_00272790(u16 command, E09State72790 *state)
  * its stack address does not gain a separate call-crossing lifetime. */
 static __inline__ void *p07_matrix_55C(void *actor, P07Render *object)
 {
-    void *destination = object;
-    destination = (u8 *)destination + 0x1C;
+    void *destination = object->value_1C;
     func_0026C55C(actor, destination);
     return destination;
 }
 
 static __inline__ void *p07_matrix_684(void *actor, P07Render *object)
 {
-    void *destination = object;
-    destination = (u8 *)destination + 0x1C;
+    void *destination = object->value_1C;
     func_0026C684(actor, destination);
     return destination;
 }
@@ -273,7 +232,7 @@ static __inline__ void *p07_matrix_684(void *actor, P07Render *object)
 s32 func_002728C0(u16 message, P07State728C0 *state)
 {
     s32 result = 0;
-    P07Vec3 position;
+    P06Vec3 position;
     u32 i;
     void *actor;
     P07Render *object;
@@ -292,8 +251,7 @@ s32 func_002728C0(u16 message, P07State728C0 *state)
         state->value_14 = func_00269798(0x183);
         state->value_14->flags_0A |= 0x1000;
         state->value_14->value_0C = -1000;
-        destination = state->value_14;
-        destination = (u8 *)destination + 0x1C;
+        destination = state->value_14->value_1C;
         func_0026C684(actor, destination);
         func_0025F150(destination, &position);
         state->value_18 = func_00269798(0x184);
@@ -310,14 +268,13 @@ s32 func_002728C0(u16 message, P07State728C0 *state)
 }
 
 /* This complete phase retains the position address across its two calls. */
-static __inline__ void p07_phase_1001(P07State72A2C *state, void *actor, P07Vec3 *position)
+static __inline__ void p07_phase_1001(P07State72A2C *state, void *actor, P06Vec3 *position)
 {
     void *destination;
     state->value_0C = func_00269798(0x19C);
     state->value_0C->flags_0A |= 0x1000;
     state->value_0C->value_0C = -1000;
-    destination = state->value_0C;
-    destination = (u8 *)destination + 0x1C;
+    destination = state->value_0C->value_1C;
     func_0026C684(actor, destination);
     func_0025F150(destination, position);
     func_00262830(0x100A);
@@ -328,7 +285,7 @@ s32 func_00272A2C(u16 message, P07State72A2C *state)
     s32 result = 0;
     switch (message) {
     case 0x1000: {
-        P07Vec3 position;
+        P06Vec3 position;
         void *actor;
         void *destination;
         P07Render *object;
@@ -345,7 +302,7 @@ s32 func_00272A2C(u16 message, P07State72A2C *state)
         break;
     }
     case 0x1001: {
-        P07Vec3 position;
+        P06Vec3 position;
         void *actor = battle_roster_lookup_actor(state->value_04);
         func_0026C7C4(actor, &position);
         p07_phase_1001(state, actor, &position);
@@ -412,7 +369,7 @@ void func_00272B8C(u16 message, P07State72B8C *state)
 s32 func_00272CB8(u16 message, P07State72CB8 *state)
 {
     s32 result = 0;
-    P07Vec3 position;
+    P06Vec3 position;
     void *actor;
     void *destination;
     P07Render *object;
@@ -425,8 +382,7 @@ s32 func_00272CB8(u16 message, P07State72CB8 *state)
         state->value_0C = func_00269798(0x18C);
         state->value_0C->flags_0A |= 0x1000;
         state->value_0C->value_0C = -1000;
-        destination = state->value_0C;
-        destination = (u8 *)destination + 0x1C;
+        destination = state->value_0C->value_1C;
         func_0026C684(actor, destination);
         func_0025F150(destination, &position);
         state->value_10 = func_00269834(0x18D, (void *)func_00272B8C);
@@ -446,7 +402,7 @@ s32 func_00272CB8(u16 message, P07State72CB8 *state)
 s32 func_00272DFC(u16 message, P07State72DFC *state)
 {
     s32 result = 0;
-    P07Vec3 position;
+    P06Vec3 position;
     u32 i;
     void *actor;
     P07Render *object;
@@ -480,20 +436,19 @@ s32 func_00272DFC(u16 message, P07State72DFC *state)
 
 /* These allocation phases begin after the position query, retaining that
  * address across the matrix and position calls with the pinned compiler. */
-static __inline__ void p07_phase_1002(P07State72F50 *state, void *actor, P07Vec3 *position)
+static __inline__ void p07_phase_1002(P07State72F50 *state, void *actor, P06Vec3 *position)
 {
     void *destination;
     state->value_10 = func_00269798(0x1A2);
     state->value_10->flags_0A |= 0x1000;
     state->value_10->value_0C = -10000;
-    destination = state->value_10;
-    destination = (u8 *)destination + 0x1C;
+    destination = state->value_10->value_1C;
     func_0026C55C(actor, destination);
     func_0025F150(destination, position);
     func_00262C64(2, 0x1003);
 }
 
-static __inline__ void p07_phase_1004(P07State72F50 *state, void *actor, P07Vec3 *position)
+static __inline__ void p07_phase_1004(P07State72F50 *state, void *actor, P06Vec3 *position)
 {
     void *destination;
     state->value_18 = func_00269798(0x1A3);
@@ -507,7 +462,7 @@ s32 func_00272F50(u16 message, P07State72F50 *state)
     s32 result = 0;
     switch (message) {
     case 0x1000: {
-        P07Vec3 position;
+        P06Vec3 position;
         void *actor = battle_roster_lookup_actor(state->value_04);
         void *destination;
         func_0026C7C4(actor, &position);
@@ -518,7 +473,7 @@ s32 func_00272F50(u16 message, P07State72F50 *state)
         break;
     }
     case 0x1001: {
-        P07Vec3 position;
+        P06Vec3 position;
         P07Render *object;
         func_0026C7C4(battle_roster_lookup_actor(state->value_04), &position);
         state->value_0C = object = func_0026abc8(0x1A0);
@@ -529,14 +484,14 @@ s32 func_00272F50(u16 message, P07State72F50 *state)
         break;
     }
     case 0x1002: {
-        P07Vec3 position;
+        P06Vec3 position;
         void *actor = battle_roster_lookup_actor(state->value_04);
         func_0026C7C4(actor, &position);
         p07_phase_1002(state, actor, &position);
         break;
     }
     case 0x1003: {
-        P07Vec3 position;
+        P06Vec3 position;
         P07Render *object;
         func_0026C7C4(battle_roster_lookup_actor(state->value_04), &position);
         state->value_14 = object = func_0026abc8(0x1A1);
@@ -547,7 +502,7 @@ s32 func_00272F50(u16 message, P07State72F50 *state)
         break;
     }
     case 0x1004: {
-        P07Vec3 position;
+        P06Vec3 position;
         void *actor = battle_roster_lookup_actor(state->value_04);
         func_0026C7C4(actor, &position);
         p07_phase_1004(state, actor, &position);
@@ -573,8 +528,8 @@ s32 func_00273180(u16 message, P07State73180 *state)
         func_00262830(0x1000);
         break;
     case 0x1000: {
-        P07Vec3 first, second;
-        P07Vec3 *direction;
+        P06Vec3 first, second;
+        P06Vec3 *direction;
         float value;
         func_0026C834(state->value_00.value_00, &first);
         func_0026C834(state->value_00.value_04, &second);
@@ -598,8 +553,8 @@ s32 func_00273180(u16 message, P07State73180 *state)
         /* fall through */
     }
     case 0x1001: {
-        P07Vec3 position;
-        P07Vec3 *direction;
+        P06Vec3 position;
+        P06Vec3 *direction;
         void *destination;
         P07Render73180 *object;
         state->value_2C += state->value_30;
@@ -932,7 +887,7 @@ s32 func_00273DB0(u16 message, P06State73DB0 *state)
 s32 func_00273EDC(u16 message, P07State73EDC *state)
 {
     s32 result = 0;
-    P07Vec3 position;
+    P06Vec3 position;
     void *actor;
     void *destination;
     P07Render *object;
@@ -945,8 +900,7 @@ s32 func_00273EDC(u16 message, P07State73EDC *state)
         state->value_0C = func_00269798(state->value_00[1]);
         state->value_0C->flags_0A |= 0x1000;
         state->value_0C->value_0C = -1000;
-        destination = state->value_0C;
-        destination = (u8 *)destination + 0x1C;
+        destination = state->value_0C->value_1C;
         func_0026C684(actor, destination);
         func_0025F150(destination, &position);
         state->value_10 = object = func_0026abc8(state->value_00[2]);

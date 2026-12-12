@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/combat_draw_commands.h"
 #include "game/panel_constructor.h"
 #include "game/panel_list_aliases.h"
 #include "game/scenario_panel_rect.h"
@@ -12,13 +13,6 @@ typedef struct {
     s16 x, y, width, height;
     u8 image1, image2;
 } ImagePiece;
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} GfxBB;
-
-typedef GfxBB Gfx;
 
 typedef struct {
     u16 field00;
@@ -59,7 +53,7 @@ static ImagePiece D_80229F00[] = {
 static u8 D_80229F9C[] = { 10, 30, 50, 0 };
 static u8 D_80229FA0[] = { 24, 25, 26, 27 };
 
-extern GfxBB *gTitleCardDisplayListCursor;
+extern CombatDrawCommand *gTitleCardDisplayListCursor;
 extern u8 D_80229FB8[];
 extern ScriptObjFn D_8022A020[];
 
@@ -244,20 +238,20 @@ void func_001BD13C(LayeredImage *record) {
     }
 }
 
-void func_001BD378(u8 *p, u16 mask, u8 v) {
+void func_001BD378(u8 *record, u16 mask, u8 repeat) {
     u16 bit = 1;
     u32 i;
-    u8 *q;
+    u8 *entry;
     while (mask != 0) {
         if (mask & bit) {
             for (i = 0; i < 16; i++) {
-                if ((*(u16 *)((u8 *)(p) + (0x12 + i * 6))) & bit) {
+                if (((LayeredImage *)record)->slots[i].mask & bit) {
                     break;
                 }
             }
             if (i >= 16) {
                 for (i = 0; i < 16; i++) {
-                    if ((*(u16 *)((u8 *)(p) + (0x12 + i * 6))) == 0) {
+                    if (((LayeredImage *)record)->slots[i].mask == 0) {
                         break;
                     }
                 }
@@ -266,61 +260,87 @@ void func_001BD378(u8 *p, u16 mask, u8 v) {
                 }
             }
             mask ^= bit;
-            q = p + i * 6;
-            (*(u16 *)((u8 *)(q) + (0x12))) = bit;
-            q[0x14] = 0;
-            q[0x15] = 0;
-            q[0x16] = v;
+            entry = record + i * 6;
+            *(u16 *)(entry + 0x12) = bit;
+            entry[0x14] = 0;
+            entry[0x15] = 0;
+            entry[0x16] = repeat;
         }
         bit <<= 1;
     }
 }
 
-void func_001BD430(u8 *p, u16 mask) {
+void func_001BD430(u8 *record, u16 mask) {
     u16 bit = 1;
     u32 i;
-    u8 *q;
+    u8 *entry;
     while (mask != 0) {
         if (mask & bit) {
             for (i = 0; i < 16; i++) {
-                if ((*(u16 *)((u8 *)(p) + (0x12 + i * 6))) & bit) {
+                if (((LayeredImage *)record)->slots[i].mask & bit) {
                     break;
                 }
             }
             if (i < 16) {
                 mask ^= bit;
-                q = p + i * 6;
-                (*(u16 *)((u8 *)(q) + (0x12))) = 0;
-                q[0x14] = 0;
-                q[0x15] = 0;
-                q[0x16] = 0;
+                entry = record + i * 6;
+                *(u16 *)(entry + 0x12) = 0;
+                entry[0x14] = 0;
+                entry[0x15] = 0;
+                entry[0x16] = 0;
             }
         }
         bit <<= 1;
     }
 }
 
+#define CORNER_PAIR(a, b) { \
+    CombatDrawCommand *command = gTitleCardDisplayListCursor++; \
+    command->first = (a); \
+    command->second = (b); \
+}
+#define CORNER_POS(pixel) ((u32)IMAGE_MAX((s16)((pixel) * 4), 0) & 0xFFF)
+#define CORNER_OFFSET(pixel) IMAGE_MIN(((s16)((pixel) * 4) * 1024) >> 7, 0)
+
 static void func_001BD4B0(s32 piece, s32 x, s32 y) {
-    { { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xFD) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((1) - 1) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = (unsigned int)(D_8022A260[piece]); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(4) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(4) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE6) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xF3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0)))); _g->w1 = (((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(((((((16) * (16) + 3) >> 2) - 1) < (2047) ? ((((16) * (16) + 3) >> 2) - 1) : (2047)))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((1 << 11) + ((1) > (((16) / 16)) ? (1) : (((16) / 16))) - 1) / ((1) > (((16) / 16)) ? (1) : (((16) / 16))))) & ((0x01 << (12)) - 1)) << (0)))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(((((16) >> 1) + 7) >> 3)) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(4) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(4) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF2) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(((16) - 1) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(((16) - 1) << 2) & ((0x01 << (12)) - 1)) << (0))); } };
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)((x + 16) * 4)) > (0) ? ((s16)((x + 16) * 4)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)((y + 16) * 4)) > (0) ? ((s16)((y + 16) * 4)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x * 4)) > (0) ? ((s16)(x * 4)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y * 4)) > (0) ? ((s16)(y * 4)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)(((0) - (((s16)(x * 4) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(x * 4) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(x * 4) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(x * 4) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(x * 4) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(((0) - (((y * 4) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(y * 4) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(y * 4) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(y * 4) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(y * 4) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (0))))); }; };
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
+    CORNER_PAIR(0xFD500000, (u32)D_8022A260[piece]);
+    CORNER_PAIR(0xF5500000, 0x07090240);
+    CORNER_PAIR(0xE6000000, 0);
+    CORNER_PAIR(0xF3000000, 0x0703F800);
+    CORNER_PAIR(0xE7000000, 0);
+    CORNER_PAIR(0xF5400200, 0x00090240);
+    CORNER_PAIR(0xF2000000, 0x0003C03C);
+    CORNER_PAIR(0xE7000000, 0);
+    CORNER_PAIR(0xE4000000 | (CORNER_POS(x + 16) << 12) | CORNER_POS(y + 16),
+                (CORNER_POS(x) << 12) | CORNER_POS(y));
+    CORNER_PAIR(0xE1000000,
+                COMBAT_DRAW_FIELD((s16)(x * 4) < 0 ? -CORNER_OFFSET(x) : 0, 16, 16) |
+                COMBAT_DRAW_FIELD(y * 4 < 0 ? -CORNER_OFFSET(y) : 0, 0, 16));
+    CORNER_PAIR(0xF1000000, 0x04000400);
+    CORNER_PAIR(0xE7000000, 0);
 }
 
-void func_001BD6FC(u8 *o) {
-    {
-        GfxBB *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xFCFF97FF;
-        _g->w1 = 0xFF2CFE7F;
-    }
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xE3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(32 - (14) - (2)) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) - 1) & ((0x01 << (8)) - 1)) << (0)))); _g->w1 = (unsigned int)((2 << 14)); };
-    { { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xFD) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((1) - 1) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = (unsigned int)(D_8022A260[D_80229FA0[o[0x19]]]); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE8) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)((256 + (((0) & 0xf) * 16))) & ((0x01 << (9)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE6) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF0) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = ((unsigned int)(((unsigned int)((7)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((15)) & ((0x01 << (10)) - 1)) << (14))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; } };
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xFA) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (8)) - 1)) << (0)))); _g->w1 = (((unsigned int)(((unsigned int)(255) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(255) & ((0x01 << (8)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(255) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(o[0x1D]) & ((0x01 << (8)) - 1)) << (0)))); };
-    func_001BD4B0(0x1C, (*(s16 *)((u8 *)(o) + (0x1E))), (*(s16 *)((u8 *)(o) + (0x20))));
-    func_001BD4B0(0x1D, (*(s16 *)((u8 *)(o) + (0x22))) - 16, (*(s16 *)((u8 *)(o) + (0x20))));
-    func_001BD4B0(0x1E, (*(s16 *)((u8 *)(o) + (0x1E))), (*(s16 *)((u8 *)(o) + (0x24))) - 16);
-    func_001BD4B0(0x1F, (*(s16 *)((u8 *)(o) + (0x22))) - 16, (*(s16 *)((u8 *)(o) + (0x24))) - 16);
+void func_001BD6FC(u8 *record) {
+    RectTransition *rect = (RectTransition *)record;
+
+    CORNER_PAIR(0xFCFF97FF, 0xFF2CFE7F);
+    CORNER_PAIR(0xE3001001, 0x8000);
+    CORNER_PAIR(0xFD100000, (u32)D_8022A260[D_80229FA0[rect->frame]]);
+    CORNER_PAIR(0xE8000000, 0);
+    CORNER_PAIR(0xF5000100, 0x07000000);
+    CORNER_PAIR(0xE6000000, 0);
+    CORNER_PAIR(0xF0000000, 0x0703C000);
+    CORNER_PAIR(0xE7000000, 0);
+    CORNER_PAIR(0xFA000000, 0xFFFFFF00 | (u8)rect->alpha);
+    func_001BD4B0(0x1C, rect->left, rect->top);
+    func_001BD4B0(0x1D, rect->right - 16, rect->top);
+    func_001BD4B0(0x1E, rect->left, rect->bottom - 16);
+    func_001BD4B0(0x1F, rect->right - 16, rect->bottom - 16);
 }
+
+#undef CORNER_PAIR
+#undef CORNER_POS
+#undef CORNER_OFFSET
 
 static __inline__ s32 edge_step(u16 start, s16 end, u8 tick, u8 duration) {
     return (end - (s16)start) * tick / duration;
@@ -394,12 +414,12 @@ static ScriptBytesFn D_80229FA4[] = {
 };
 
 void func_001BDBBC(Panel *panel, s32 index) {
-    GfxBB *g;
+    CombatDrawCommand *g;
     s32 i;
     ScriptBytesFn fn;
     g = gTitleCardDisplayListCursor++;
-    g->w0 = 0xDE000000;
-    g->w1 = (u32)D_80229FB8;
+    g->first = 0xDE000000;
+    g->second = (u32)D_80229FB8;
     for (i = 0; i < 4; i++) {
         fn = D_80229FA4[D_8022A2E8[i].b[0]];
         if (fn != ((void *)0)) {

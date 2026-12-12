@@ -1,9 +1,9 @@
-#include "game/dispatch_edges.h"
+#include "common/types.h"
 #include "game/boot_memory_copy.h"
 #include "game/cutscene_scene.h"
-#include "game/resource_dispatcher.h"
-#include "common/types.h"
+#include "game/dispatch_edges.h"
 #include "game/launch_config.h"
+#include "game/resource_dispatcher.h"
 
 typedef float FloatMatrix[4][4];
 
@@ -21,29 +21,29 @@ typedef struct {
 typedef float f32;
 
 typedef struct {
-    u8 pad[0x40];
-    s32 x40;
-    s32 x44;
-    s32 x48;
-    s32 x4C;
-    s32 x50;
-    f32 scale;
-} Obj2AE;
-
-typedef struct {
-    u8 fields00[0x828];
+    u8 fields00[0x4C];
+    void *image;
+    u8 fields50[4];
+    u8 *buffer;
+    void *saved_images[20];
+    u8 fieldsA8[0x10];
+    u8 saved_layers[20][0x58];
+    u8 fields798[0x80];
+    float scale_x, scale_y;
+    u8 fields820[8];
     s32 elapsed;
     s32 field82C;
     s32 duration;
-    u8 fields834[8];
+    s16 width, height;
+    u8 layer, saved_layer;
+    u8 fields83A[2];
     u8 mode;
 } DispatchTransition;
-
-typedef struct { u8 fields00[0x54]; float scale; } ScaledRecord;
 
 typedef struct {
     u8 prefix[0x40];
     float x, y;
+    float field_48, field_4C, field_50, scale;
 } DispatchPosition;
 
 typedef struct { s32 value[4]; } DispatchFlags;
@@ -57,13 +57,6 @@ typedef struct {
     s32 duration;
     s32 elapsed;
 } CameraMotion;
-
-typedef struct {
-    f32 dx;
-    f32 dy;
-    s32 n;
-    s32 i;
-} Move2AE;
 
 typedef struct {
     u8 tag, field1, format, size;
@@ -93,7 +86,6 @@ void guMtxF2L(FloatMatrix matrix, void *output);
 void *resource_alloc(u32 bytes);
 void *resource_free(void *block);
 void * func_00001330(unsigned int);
-void guTranslate(void *, f32, f32, f32);
 void D_8022B414(s32 i);
 void D_80230DBC(s32 k);
 void *func_000016C4(void *ptr);
@@ -107,8 +99,9 @@ void func_00202E44(u8 *output, u16 *palette, u32 format, u32 size,
                           u8 *input, u8 *source_palette, u32 source_format, u32 source_size,
                           u32 width, u32 height);
 
-void func_002B5044(void *arg0, signed char arg1, signed char arg2, signed short arg3, unsigned short arg4);
+void func_002B5044(void *buffer, signed char format, signed char size, signed short width, unsigned short height);
 
+#define DISPATCH ((DispatchTransition *)g_cutscene_dispatch_state)
 #define TRANSITION ((MatrixTransition *)g_cutscene_dispatch_state)
 
 static inline void release_history_slot(u8 index)
@@ -242,41 +235,43 @@ void func_002B38D0(void)
     }
 }
 
-void func_002B3D30(void) {
+void func_002B3D30(void)
+{
     u8 *b = func_00001330(0x25808);
-    (*(u8 * *)((u8 *)(g_cutscene_dispatch_state) + (0x54))) = b;
-    func_002B5044((*(u8 * *)((u8 *)(g_cutscene_dispatch_state) + (0x54))), 0, 2, 0x140, 0xF0);
+    DISPATCH->buffer = b;
+    func_002B5044(DISPATCH->buffer, 0, 2, 0x140, 0xF0);
     memcpy_aligned(b + 8, D_800E8210, 0x25800);
 }
 
-void func_002B3D9C(void) {
+void func_002B3D9C(void)
+{
     u8 i;
-    Obj2AE *o = (Obj2AE *)g_cutscene_scene_manager->field_1C54;
+    DispatchPosition *o = (DispatchPosition *)g_cutscene_scene_manager->field_1C54;
     for (i = 0; i < 20; i++) {
-        u8 *rec = (u8 *)g_cutscene_dispatch_state;
+        DispatchTransition *rec = DISPATCH;
         CutsceneSceneManager *sc = g_cutscene_scene_manager;
-        (*(void **)((u8 *)(rec + i * 4) + (0x58))) = sc->field_1C04[i];
-        memcpy_aligned(rec + (i * 88 + 0xB8), (&sc->field_1C54)[i], 0x58);
+        rec->saved_images[i] = sc->field_1C04[i];
+        memcpy_aligned(rec->saved_layers[i], (&sc->field_1C54)[i], 0x58);
     }
-    g_cutscene_scene_manager->field_1C04[0] = (*(void **)((u8 *)(g_cutscene_dispatch_state) + (0x54)));
-    o->x40 = 0;
-    o->x44 = 0;
-    o->x48 = 0;
-    o->x4C = 0;
-    o->x50 = 0;
+    g_cutscene_scene_manager->field_1C04[0] = DISPATCH->buffer;
+    o->x = 0;
+    o->y = 0;
+    o->field_48 = 0;
+    o->field_4C = 0;
+    o->field_50 = 0;
     o->scale = 1.0f;
-    g_cutscene_scene_manager->field_1C04[1] = g_cutscene_scene_manager->field_1C04[((u8 *)g_cutscene_dispatch_state)[0x838]];
-    memcpy_aligned(g_cutscene_scene_manager->field_1C58, (&g_cutscene_scene_manager->field_1C54)[((u8 *)g_cutscene_dispatch_state)[0x838]], 0x58);
+    g_cutscene_scene_manager->field_1C04[1] = g_cutscene_scene_manager->field_1C04[DISPATCH->layer];
+    memcpy_aligned(g_cutscene_scene_manager->field_1C58, (&g_cutscene_scene_manager->field_1C54)[DISPATCH->layer], 0x58);
     {
         CutsceneSceneManager *sc = g_cutscene_scene_manager;
         for (i = 2; i < 20; i++) {
-            o = (Obj2AE *)(&sc->field_1C54)[i];
+            o = (DispatchPosition *)(&sc->field_1C54)[i];
             sc->field_1C04[i] = 0;
-            o->x40 = 0;
-            o->x44 = 0;
-            o->x48 = 0;
-            o->x4C = 0;
-            o->x50 = 0;
+            o->x = 0;
+            o->y = 0;
+            o->field_48 = 0;
+            o->field_4C = 0;
+            o->field_50 = 0;
             o->scale = 1.0f;
         }
     }
@@ -285,40 +280,41 @@ void func_002B3D9C(void) {
     D_8022B414(-1);
 }
 
-void func_002B3F08(void) {
+void func_002B3F08(void)
+{
     u8 i;
-    g_cutscene_scene_manager->field_1C04[1] = (*(void **)((u8 *)(g_cutscene_dispatch_state) + (0x4C)));
+    g_cutscene_scene_manager->field_1C04[1] = DISPATCH->image;
     for (i = 0; i < 20; i++) {
         CutsceneSceneManager *d = g_cutscene_scene_manager;
-        d->field_1C04[i] = ((void **)((u8 *)g_cutscene_dispatch_state + 0x58))[i];
-        memcpy_aligned((&d->field_1C54)[i], (u8 *)g_cutscene_dispatch_state + 0xB8 + i * 0x58, 0x58);
+        d->field_1C04[i] = DISPATCH->saved_images[i];
+        memcpy_aligned((&d->field_1C54)[i], DISPATCH->saved_layers[i], 0x58);
     }
-    if (g_cutscene_scene_manager->field_1A44 != ((void *)0)) {
+    if (g_cutscene_scene_manager->field_1A44 != 0) {
         ((u8 *)g_cutscene_scene_manager->field_1A44)[0x15] = D_8022A997 - 2;
     }
-    func_000016C4((*(void * *)((u8 *)(g_cutscene_dispatch_state) + (0x54))));
-    (*(void * *)((u8 *)(g_cutscene_dispatch_state) + (0x54))) = ((void *)0);
+    func_000016C4(DISPATCH->buffer);
+    DISPATCH->buffer = 0;
 }
 
 void func_002B3FE4(void)
 {
-    DispatchTransition *transition = (DispatchTransition *)g_cutscene_dispatch_state;
+    DispatchTransition *transition = DISPATCH;
     if (transition->mode == 1) {
         s32 elapsed = transition->elapsed;
         s32 duration = transition->duration;
         float scale = D_80243CD0 - (elapsed * D_80243CC8 / duration);
         if (elapsed == duration) transition->mode += 2;
-        ((ScaledRecord *)g_cutscene_scene_manager->field_1C58)->scale = scale;
-        ((DispatchTransition *)g_cutscene_dispatch_state)->elapsed++;
+        ((DispatchPosition *)g_cutscene_scene_manager->field_1C58)->scale = scale;
+        DISPATCH->elapsed++;
     }
-    transition = (DispatchTransition *)g_cutscene_dispatch_state;
+    transition = DISPATCH;
     if (transition->mode == 2) {
         s32 elapsed = transition->elapsed;
         s32 duration = transition->duration;
         float scale = (elapsed * D_80243CD8 / duration) + D_80243CE0;
         if (elapsed == duration) transition->mode += 2;
-        ((ScaledRecord *)g_cutscene_scene_manager->field_1C58)->scale = scale;
-        ((DispatchTransition *)g_cutscene_dispatch_state)->elapsed++;
+        ((DispatchPosition *)g_cutscene_scene_manager->field_1C58)->scale = scale;
+        DISPATCH->elapsed++;
     }
 }
 
@@ -326,42 +322,42 @@ void func_002B3FE4(void)
 
 void func_002B4104(void)
 {
-    u8 *state = (u8 *)g_cutscene_dispatch_state;
+    DispatchEdges *state = g_cutscene_dispatch_state;
     DispatchPosition *position = POSITION;
     u8 *controller = D_800C47F0;
     float dx, dy;
     u8 blocked = 0;
     s16 extent;
     dx = dy = 0.0f;
-    if (state[0x83F] == 1) {
-        state[0x83E] = 0xFF;
-        state = (u8 *)g_cutscene_dispatch_state;
-        extent = *(s16 *)(state + 0x834);
+    if (state->active == 1) {
+        state->mask = 0xFF;
+        state = g_cutscene_dispatch_state;
+        extent = state->width;
         if (extent > 280) {
             if (position->x > (extent - 280) / 2) {
                 blocked = 1;
-                state[0x83E] &= 0xD6;
+                state->mask &= 0xD6;
             } else if (position->x < (-extent + 280) / 2) {
                 blocked = 2;
-                state[0x83E] &= 0x6B;
+                state->mask &= 0x6B;
             }
         } else {
             blocked = 3;
-            state[0x83E] &= 0x42;
+            state->mask &= 0x42;
         }
-        state = (u8 *)g_cutscene_dispatch_state;
-        extent = *(s16 *)(state + 0x836);
+        state = g_cutscene_dispatch_state;
+        extent = state->height;
         if (extent > 190) {
             if (position->y > (extent - 190) / 2) {
                 blocked |= 4;
-                state[0x83E] &= 0xF8;
+                state->mask &= 0xF8;
             } else if (position->y < (-extent + 190) / 2) {
                 blocked |= 8;
-                state[0x83E] &= 0x1F;
+                state->mask &= 0x1F;
             }
         } else {
             blocked |= 12;
-            state[0x83E] &= 0x18;
+            state->mask &= 0x18;
         }
         if (controller) {
             if ((u8)(controller[2] + 4) >= 9) dx = (s8)controller[2] / 16.0f;
@@ -375,61 +371,63 @@ void func_002B4104(void)
         if ((D_800E79B0 & 0x400) && !(blocked & 8)) POSITION->y -= 2.0f;
         if ((D_800E79B0 & 0x100) && !(blocked & 1)) POSITION->x += 2.0f;
         if ((D_800E79B0 & 0x200) && !(blocked & 2)) POSITION->x -= 2.0f;
-        if ((D_800E79B0 & 8) && ((u8 *)g_cutscene_dispatch_state)[0x83C] == 3) {
-            ((u8 *)g_cutscene_dispatch_state)[0x83C] = 2;
-            *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x828) = 0;
-            *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x830) = 30;
+        if ((D_800E79B0 & 8) && DISPATCH->mode == 3) {
+            DISPATCH->mode = 2;
+            DISPATCH->elapsed = 0;
+            DISPATCH->duration = 30;
         }
-        if ((D_800E79B0 & 4) && ((u8 *)g_cutscene_dispatch_state)[0x83C] == 4) {
-            ((u8 *)g_cutscene_dispatch_state)[0x83C] = 1;
-            *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x828) = 0;
-            *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x830) = 30;
+        if ((D_800E79B0 & 4) && DISPATCH->mode == 4) {
+            DISPATCH->mode = 1;
+            DISPATCH->elapsed = 0;
+            DISPATCH->duration = 30;
         }
         func_002B3FE4();
     }
 }
 
-void func_002B461C(void) {
+void func_002B461C(void)
+{
     u8 tmp[0x58];
     void *save;
     u8 i;
     for (i = 0; i < 28; i++) {
         u8 *o = (u8 *)g_cutscene_scene_manager->actors[i];
-        if (o != ((void *)0) && o[0x13E] >= ((u8 *)g_cutscene_dispatch_state)[0x838]) {
+        if (o != 0 && o[0x13E] >= DISPATCH->layer) {
             o[0x13E]--;
         }
     }
     for (i = 0; i < 30; i++) {
         u8 *o = (u8 *)g_cutscene_scene_manager->edge_records[i];
-        if (o != ((void *)0) && ((u8 *)g_cutscene_dispatch_state)[0x838] < o[0x4A]) {
+        if (o != 0 && DISPATCH->layer < o[0x4A]) {
             o[0x4A]--;
         }
     }
-    save = g_cutscene_scene_manager->field_1C04[((u8 *)g_cutscene_dispatch_state)[0x838]];
-    memcpy_aligned(tmp, (&g_cutscene_scene_manager->field_1C54)[((u8 *)g_cutscene_dispatch_state)[0x838]], 0x58);
-    for (i = ((u8 *)g_cutscene_dispatch_state)[0x838]; i < D_8022A997 - 1; i++) {
+    save = g_cutscene_scene_manager->field_1C04[DISPATCH->layer];
+    memcpy_aligned(tmp, (&g_cutscene_scene_manager->field_1C54)[DISPATCH->layer], 0x58);
+    for (i = DISPATCH->layer; i < D_8022A997 - 1; i++) {
         g_cutscene_scene_manager->field_1C04[i] = g_cutscene_scene_manager->field_1C04[i + 1];
         memcpy_aligned((&g_cutscene_scene_manager->field_1C54)[i], (&g_cutscene_scene_manager->field_1C54)[i + 1], 0x58);
     }
     g_cutscene_scene_manager->field_1C04[D_8022A997 - 1] = save;
     memcpy_aligned((&g_cutscene_scene_manager->field_1C54)[D_8022A997 - 1], tmp, 0x58);
-    ((u8 *)g_cutscene_dispatch_state)[0x839] = ((u8 *)g_cutscene_dispatch_state)[0x838];
-    ((u8 *)g_cutscene_dispatch_state)[0x838] = D_8022A997 - 1;
+    DISPATCH->saved_layer = DISPATCH->layer;
+    DISPATCH->layer = D_8022A997 - 1;
 }
 
-void func_002B47D0(void) {
+void func_002B47D0(void)
+{
     u8 tmp[0x58];
     void *save;
     u8 i;
-    ((u8 *)g_cutscene_dispatch_state)[0x838] = ((u8 *)g_cutscene_dispatch_state)[0x839];
+    DISPATCH->layer = DISPATCH->saved_layer;
     save = g_cutscene_scene_manager->field_1C04[D_8022A997 - 1];
     memcpy_aligned(tmp, (&g_cutscene_scene_manager->field_1C54)[D_8022A997 - 1], 0x58);
-    for (i = D_8022A997 - 2; i >= ((u8 *)g_cutscene_dispatch_state)[0x838]; i--) {
+    for (i = D_8022A997 - 2; i >= DISPATCH->layer; i--) {
         g_cutscene_scene_manager->field_1C04[i + 1] = g_cutscene_scene_manager->field_1C04[i];
         memcpy_aligned((&g_cutscene_scene_manager->field_1C54)[i + 1], (&g_cutscene_scene_manager->field_1C54)[i], 0x58);
     }
-    memcpy_aligned((&g_cutscene_scene_manager->field_1C54)[((u8 *)g_cutscene_dispatch_state)[0x838]], tmp, 0x58);
-    g_cutscene_scene_manager->field_1C04[((u8 *)g_cutscene_dispatch_state)[0x838]] = save;
+    memcpy_aligned((&g_cutscene_scene_manager->field_1C54)[DISPATCH->layer], tmp, 0x58);
+    g_cutscene_scene_manager->field_1C04[DISPATCH->layer] = save;
 }
 
 void func_002B48DC(s16 *pixels, s16 width, s16 height)
@@ -506,12 +504,13 @@ void cutscene_edges_init(s32 kind)
     if (g_cutscene_dispatch_state->height < 191) g_cutscene_dispatch_state->mask &= 0x18;
 }
 
-void func_002B4B88(void) {
+void func_002B4B88(void)
+{
     s32 i;
     D_8022A997--;
-    (*(u8 *)((u8 *)(g_cutscene_dispatch_state) + (0x83F))) = 0;
+    g_cutscene_dispatch_state->active = 0;
     for (i = 0; i < 4; i++) {
-        g_cutscene_scene_manager->edge_records[29 - i] = ((void **)((u8 *)g_cutscene_dispatch_state + 0xA8))[i];
+        g_cutscene_scene_manager->edge_records[29 - i] = g_cutscene_dispatch_state->entries[i];
         D_8022B414(29 - i);
     }
 }
@@ -618,56 +617,61 @@ void func_002B4D58(s32 startX, s32 startY, s32 unused, s32 targetX, s32 targetY,
     motion->duration = duration;
 
     if (reverse == 0) {
-        phase = *(u8 *)((u8 *)g_cutscene_dispatch_state + 0x83C);
+        phase = DISPATCH->mode;
         if (phase == 3) {
-            *(u8 *)((u8 *)g_cutscene_dispatch_state + 0x83C) = 2;
-            *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x828) = 0;
-            *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x830) = duration;
+            DISPATCH->mode = 2;
+            DISPATCH->elapsed = 0;
+            DISPATCH->duration = duration;
         } else if (phase == 1) {
-            *(u8 *)((u8 *)g_cutscene_dispatch_state + 0x83C) = 2;
-            *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x828) = *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x830) - *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x828);
+            DISPATCH->mode = 2;
+            DISPATCH->elapsed = DISPATCH->duration - DISPATCH->elapsed;
         }
     } else {
-        phase = *(u8 *)((u8 *)g_cutscene_dispatch_state + 0x83C);
+        phase = DISPATCH->mode;
         if (phase == 4) {
-            *(u8 *)((u8 *)g_cutscene_dispatch_state + 0x83C) = 1;
-            *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x828) = 0;
-            *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x830) = duration;
+            DISPATCH->mode = 1;
+            DISPATCH->elapsed = 0;
+            DISPATCH->duration = duration;
         } else if (phase == 2) {
-            *(u8 *)((u8 *)g_cutscene_dispatch_state + 0x83C) = 1;
-            *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x828) = *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x830) - *(s32 *)((u8 *)g_cutscene_dispatch_state + 0x828);
+            DISPATCH->mode = 1;
+            DISPATCH->elapsed = DISPATCH->duration - DISPATCH->elapsed;
         }
     }
 }
 
-int func_002B4FA0(void) {
+int func_002B4FA0(void)
+{
     return (*(int *)((signed char *)(*(void **)0x8022A974) + (0x1A4C))) != 0;
 }
 
-void func_002B4FB4(void) {
-    Move2AE *m;
-    u8 *o;
-    if (g_cutscene_scene_manager->field_1A4C != ((void *)0)) {
+void func_002B4FB4(void)
+{
+    CameraMotion *motion;
+
+    if (g_cutscene_scene_manager->field_1A4C != 0) {
         func_002B3FE4();
-        m = (Move2AE *)g_cutscene_scene_manager->field_1A4C;
-        if (m->i == m->n) {
-            func_000016C4(m);
-            g_cutscene_scene_manager->field_1A4C = ((void *)0);
+        motion = (CameraMotion *)g_cutscene_scene_manager->field_1A4C;
+        if (motion->elapsed == motion->duration) {
+            func_000016C4(motion);
+            g_cutscene_scene_manager->field_1A4C = 0;
         } else {
-            m->i++;
-            (*(f32 *)((u8 *)(g_cutscene_scene_manager->field_1C58) + (0x40))) += m->dx;
-            (*(f32 *)((u8 *)(g_cutscene_scene_manager->field_1C58) + (0x44))) += m->dy;
+            motion->elapsed++;
+            POSITION->x += motion->stepX;
+            POSITION->y += motion->stepY;
         }
     }
 }
 
-void func_002B5044(void *arg0, signed char arg1, signed char arg2, signed short arg3, unsigned short arg4) {
-    (*(signed char *)((signed char *)(arg0) + (0))) = 0x36;
-    (*(signed char *)((signed char *)(arg0) + (1))) = 0x34;
-    (*(signed char *)((signed char *)(arg0) + (2))) = arg1;
-    (*(signed char *)((signed char *)(arg0) + (3))) = arg2;
-    (*(signed short *)((signed char *)(arg0) + (4))) = arg3;
-    (*(unsigned short *)((signed char *)(arg0) + (6))) = arg4;
+void func_002B5044(void *buffer, signed char format, signed char size, signed short width, unsigned short height)
+{
+    DispatchImage *image = buffer;
+
+    image->tag = 0x36;
+    image->field1 = 0x34;
+    image->format = format;
+    image->size = size;
+    image->width = width;
+    image->height = height;
 }
 
 void func_002B506C(void)
@@ -704,11 +708,11 @@ void func_002B506C(void)
     height = copy->height;
     g_cutscene_dispatch_state = resource_alloc(0x848);
     memset_00023780(g_cutscene_dispatch_state, 0x848);
-    *(float *)((u8 *)g_cutscene_dispatch_state + 0x818) = 1.0f;
-    *(float *)((u8 *)g_cutscene_dispatch_state + 0x81C) = 1.0f;
-    *(u16 *)((u8 *)g_cutscene_dispatch_state + 0x834) = width;
-    *(u16 *)((u8 *)g_cutscene_dispatch_state + 0x836) = height;
-    *(DispatchImage **)((u8 *)g_cutscene_dispatch_state + 0x4C) = copy;
+    DISPATCH->scale_x = 1.0f;
+    DISPATCH->scale_y = 1.0f;
+    g_cutscene_dispatch_state->width = width;
+    g_cutscene_dispatch_state->height = height;
+    DISPATCH->image = copy;
     copy->tag = '7';
     func_002836B0(0);
     resource_free(D_801977CC);

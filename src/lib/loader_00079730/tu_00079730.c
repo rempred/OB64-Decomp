@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/army_org_list_cursor.h"
 #include "game/army_records.h"
 #include "game/battle_clash.h"
 #include "game/character_record.h"
@@ -45,9 +46,6 @@ extern u8 D_801936AA[];
 extern u8 D_80193A90[];
 extern s8 *D_800C47F0;
 extern u16 D_800C4B28;
-extern u16 D_800E79B0;
-extern u16 D_800E8100;
-extern u16 D_800E8700;
 extern u16 D_800E9BE4;
 extern u8 D_80187031;
 extern s8 D_8018F320;
@@ -125,7 +123,6 @@ static s16 func_0007cc68(void);
 static void func_0007cdd4(void);
 static void func_0007d064(s32 request);
 
-#define FIELD(type, offset) (*(type *)((u8 *)D_80197AF8 + (offset)))
 #define NULL ((void *)0)
 /* The field access keeps KMC using a base register for the route updates. */
 #define ROUTE_MODE (((RouteModeByte *)&D_80196A9A)->value)
@@ -149,7 +146,7 @@ void func_00079730(void)
     memset_00023780(&g_battle_clash_descriptor, 0x1C);
     D_80197AF8 = resource_alloc(0x470);
     memset_00023780(D_80197AF8, 0x470);
-    FIELD(s16, 0x1CA) = FIELD(s16, 0x1C4) = D_80197AF8->radiusScale = FIELD(s16, 0x1C8) = 0;
+    D_80197AF8->depth = D_80197AF8->phase = D_80197AF8->radiusScale = D_80197AF8->field1C8 = 0;
     D_80197AF8->buffer00 = resource_load_decompressed(0x01D91CF6);
     D_80197AF8->buffer04 = resource_load_decompressed(0x01DD2486);
     D_80197AF8->buffer28 = resource_load_decompressed(0x01DC2EE8);
@@ -196,25 +193,30 @@ void func_00079730(void)
     resource_free(alphaImage);
     resource_free(colorImage);
     func_00047ee0(0x43, 3);
-    FIELD(u8, 0xE5) = 1;
+    D_80197AF8->fade = 1;
     D_80197AF8->alpha = 0;
     {
         Loader79730State *pathState = D_80197AF8;
         D_80197AF8->direction = 0;
         pathState->field1D8 = 0;
         pathState->pathIndex = -1;
-        FIELD(u8, 0x50) = 1;
+        D_80197AF8->field50 = 1;
     }
     D_80197AF8->offsetX = D_80196A9C[2];
     D_80197AF8->offsetY = D_80196A9C[3];
     D_80197AF8->x = D_80196A9C[0];
     D_80197AF8->y = D_80196A9C[1];
-    FIELD(float, 0xF0) = 0;
-    FIELD(float, 0xF4) = -100.0f;
-    FIELD(float, 0xF8) = 25.0f;
-    FIELD(s32, 0xFC) = 0;
-    FIELD(s32, 0x100) = 0;
-    FIELD(s32, 0x104) = 0;
+    {
+        float *values = (float *)D_80197AF8->padF0;
+        s32 *words = (s32 *)&D_80197AF8->padF0[12];
+
+        values[0] = 0.0f;
+        values[1] = -100.0f;
+        values[2] = 25.0f;
+        words[0] = 0;
+        words[1] = 0;
+        words[2] = 0;
+    }
     D_80197AF8->selection = 0;
     func_00048294();
     func_0007e148();
@@ -230,12 +232,12 @@ void func_00079730(void)
         army_clear_scenario_records();
     }
     mode = &D_80196A9A;
-    FIELD(u8, 0xE6) = 0;
+    D_80197AF8->fieldE6 = 0;
     if (*mode & 0x80) {
         D_80196AA5 = 1;
     }
     if (D_80196AA5) {
-        FIELD(u8, 0xE6)++;
+        D_80197AF8->fieldE6++;
     }
     func_0007dc00(*mode >> 7);
     *mode = modeValue = *mode & 63;
@@ -408,7 +410,7 @@ s32 func_00079e7c(void)
             D_80197AF8->history[D_80197AF8->depth].phase = ++D_80197AF8->phase;
             D_80197AF8->phase = 0x4D;
             D_80197AF8->depth++;
-            goto finishFrame;
+            break;
         case 0x1:
             if (D_80193A8C == NULL) {
                 goto advancePhase;
@@ -416,90 +418,73 @@ s32 func_00079e7c(void)
             D_80197AF8->history[D_80197AF8->depth].phase = ++D_80197AF8->phase;
             D_80197AF8->phase = 0x1E;
             D_80197AF8->depth++;
-            goto finishFrame;
+            break;
         case 0x2:
             D_80197AF8->speed = 1.0f;
             D_80197AF8->saveRows[0] = NULL;
             D_80197AF8->saveRows[1] = NULL;
             D_80197AF8->radiusScale = 0;
-            if (D_801939D7[0] == 0) {
-                goto clearNode;
+            if (D_801939D7[0] != 0) {
+                ROUTE_MODE &= 0x7F;
+                D_80197AF8->pathIndex = D_801939D7[0] - 1;
+                func_0007d450(ROUTE_MODE, D_801939D7[0], D_80197AF8->route);
+                if (D_80197AF8->route[0] != 0) {
+                    D_80197AF8->phase = 7;
+                }
+                D_801939D7[0] = 0;
+                break;
             }
-            ROUTE_MODE &= 0x7F;
-            D_80197AF8->pathIndex = D_801939D7[0] - 1;
-            func_0007d450(ROUTE_MODE, D_801939D7[0], D_80197AF8->route);
-            if (D_80197AF8->route[0] == 0) {
-                goto clearStartupFlag;
-            }
-            D_80197AF8->phase = 7;
-        clearStartupFlag:
-            D_801939D7[0] = 0;
-            goto finishFrame;
-        clearNode:
             D_80197AF8->pathIndex = -1;
             D_80197AF8->phase = (u16)D_80197AF8->phase + 1;
-            goto finishFrame;
+            break;
         case 0x3:
-            if (D_80197AF8->field50 != 0) {
-                goto updateReference;
+            if (D_80197AF8->field50 == 0) {
+                D_80197AF8->field50 = 1;
             }
-            D_80197AF8->field50 = 1;
-        updateReference:
             func_0007d834((D_80197AF8->x + D_80197AF8->offsetX) - 0x20,
                           (D_80197AF8->y + D_80197AF8->offsetY) - 0x20);
-            if (!(D_800E8100 & 0x1000)) {
-                goto handleMapButtons;
+            if (D_800E8100 & 0x1000) {
+                initialNode = D_80197AF8->pathIndex;
+                if (initialNode < 0) {
+                    break;
+                }
+                func_0007d224((D_80197AF8->nodes[initialNode + 1] - 1) | 0x3B000, 0U);
+                D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
+                D_80197AF8->phase = 0x50;
+                D_80197AF8->depth++;
+                break;
             }
-            initialNode = D_80197AF8->pathIndex;
-            if (initialNode < 0) {
-                goto finishFrame;
+            if (D_800E8100 & 0x8000) {
+                highlightedNode = D_80197AF8->pathIndex;
+                if (highlightedNode < 0) {
+                    break;
+                }
+                if (ROUTE_MODE != (highlightedNode + 1)) {
+                    func_0007d450(ROUTE_MODE, (highlightedNode + 1) & 0xFF, D_80197AF8->route);
+                    if (D_80197AF8->route[0] == 0) {
+                        break;
+                    }
+                    D_80197AF8->phase = 7;
+                    D_80197AF8->radiusScale = 0;
+                    break;
+                }
+                func_801725B4(1);
+                if (func_8017223C(1) == 0) {
+                    goto returnResult;
+                }
+                if (D_80197AF8->fieldE6 != 0) {
+                    func_0007d1d0(0x10002, 0U);
+                    D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
+                    D_80197AF8->phase = 0x4E;
+                    D_80197AF8->depth++;
+                    break;
+                }
+                ROUTE_MODE |= 0x80;
+                D_80197AF8->result = 0xA;
+                D_80197AF8->phase = 0x63;
+                break;
             }
-            func_0007d224((D_80197AF8->nodes[initialNode + 1] - 1) | 0x3B000, 0U);
-            D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
-            D_80197AF8->phase = 0x50;
-            D_80197AF8->depth++;
-            goto finishFrame;
-        handleMapButtons:
-            if (!(D_800E8100 & 0x8000)) {
-                goto testMapMenu;
-            }
-            highlightedNode = D_80197AF8->pathIndex;
-            if (highlightedNode < 0) {
-                goto finishFrame;
-            }
-            if (ROUTE_MODE == (highlightedNode + 1)) {
-                goto testForwardTransition;
-            }
-            func_0007d450(ROUTE_MODE, (highlightedNode + 1) & 0xFF, D_80197AF8->route);
-            if (D_80197AF8->route[0] == 0) {
-                goto finishFrame;
-            }
-            D_80197AF8->phase = 7;
-            D_80197AF8->radiusScale = 0;
-            goto finishFrame;
-        testForwardTransition:
-            func_801725B4(1);
-            if (func_8017223C(1) == 0) {
-                goto returnResult;
-            }
-            if (D_80197AF8->fieldE6 == 0) {
-                goto requestResult10;
-            }
-            func_0007d1d0(0x10002, 0U);
-            D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
-            D_80197AF8->phase = 0x4E;
-            D_80197AF8->depth++;
-            goto finishFrame;
-        requestResult10:
-            ROUTE_MODE |= 0x80;
-            D_80197AF8->result = 0xA;
-            D_80197AF8->phase = 0x63;
-            goto finishFrame;
-        testMapMenu:
-            if (!(D_800E8100 & 2)) {
-                goto testShoulderButton;
-            }
-            {
+            if (D_800E8100 & 2) {
                 SpriteSequence *sequence;
                 sequence = &D_80197AF8->frames[0];
                 sequence->flags = 0x80;
@@ -507,74 +492,63 @@ s32 func_00079e7c(void)
                 sequence = &D_80197AF8->frames[1];
                 sequence->flags = 0x80;
                 sequence->commands = D_8019A554;
+                D_80197AF8->alphaStep = 0x10;
+                D_80197AF8->alpha += (u8)D_80197AF8->alphaStep;
+                D_80197AF8->phase = 9;
+                break;
             }
-            D_80197AF8->alphaStep = 0x10;
-            D_80197AF8->alpha += (u8)D_80197AF8->alphaStep;
-            D_80197AF8->phase = 9;
-            goto finishFrame;
-        testShoulderButton:
             scrollY = 0;
-            if (!(D_800E8100 & 0x10)) {
-                goto readCursor;
+            if (D_800E8100 & 0x10) {
+                func_0007d064(6);
+                D_80197AF8->selection = 0;
+                func_0007e148();
+                panelLeft = 0xA0 - (D_80197AF8->count * 9);
+                panelTop = 0x78 - (D_800E9C0A.b4 * 0x10);
+                panelBottom = panelTop + 0x1A;
+                panelRight = panelLeft + 0x80;
+                func_8017BFB0(0x800U, 3U, func_0007ecec, (s16)panelLeft, (s16)panelTop, (s16)panelRight,
+                              (s16)panelBottom, (s16)panelLeft, (s16)panelTop, (s16)panelRight,
+                              (s16)panelBottom);
+                D_80197AF8->field50 = 0;
+                goto advancePhase;
             }
-            func_0007d064(6);
-            D_80197AF8->selection = 0;
-            func_0007e148();
-            panelLeft = 0xA0 - (D_80197AF8->count * 9);
-            panelTop = 0x78 - (D_800E9C0A.b4 * 0x10);
-            panelBottom = panelTop + 0x1A;
-            panelRight = panelLeft + 0x80;
-            func_8017BFB0(0x800U, 3U, func_0007ecec, (s16)panelLeft, (s16)panelTop, (s16)panelRight,
-                          (s16)panelBottom, (s16)panelLeft, (s16)panelTop, (s16)panelRight,
-                          (s16)panelBottom);
-            D_80197AF8->field50 = 0;
-            goto advancePhase;
-        readCursor:
             previousCursorX = (u16)D_80197AF8->offsetX;
             previousCursorY = (u16)D_80197AF8->offsetY;
             pixelStep = (s32)(D_80197AF8->speed + 0.5f);
             scrollX = 0;
-            if (!(D_800E79B0 & 0x200)) {
-                goto testRightInput;
+            if (D_800E79B0 & 0x200) {
+                scrollX++;
+                if ((s16)previousCursorX < 0x29) {
+                    goto testUpInput;
+                }
+                D_80197AF8->offsetX = previousCursorX - pixelStep;
+                goto checkVerticalButtons;
             }
-            scrollX++;
-            if ((s16)previousCursorX < 0x29) {
-                goto testUpInput;
-            }
-            D_80197AF8->offsetX = previousCursorX - pixelStep;
-            goto checkVerticalButtons;
-        testRightInput:
             if (!(D_800E79B0 & 0x100)) {
                 goto checkVerticalButtons;
             }
-            if ((s16)previousCursorX >= 0x110) {
-                goto scrollRight;
+            if ((s16)previousCursorX < 0x110) {
+                D_80197AF8->offsetX = previousCursorX + pixelStep;
             }
-            D_80197AF8->offsetX = previousCursorX + pixelStep;
-        scrollRight:
             scrollX--;
         checkVerticalButtons:
         testUpInput:
-            if (!(D_800E79B0 & 0x800)) {
-                goto testDownInput;
-            }
-            cursorBeforeUp = D_80197AF8->offsetY;
-            scrollY++;
-            if (cursorBeforeUp < 0x29) {
+            if (D_800E79B0 & 0x800) {
+                cursorBeforeUp = D_80197AF8->offsetY;
+                scrollY++;
+                if (cursorBeforeUp < 0x29) {
+                    goto finishButtonScroll;
+                }
+                D_80197AF8->offsetY = cursorBeforeUp - pixelStep;
                 goto finishButtonScroll;
             }
-            D_80197AF8->offsetY = cursorBeforeUp - pixelStep;
-            goto finishButtonScroll;
-        testDownInput:
             if (!(D_800E79B0 & 0x400)) {
                 goto readAnalogInput;
             }
             cursorBeforeDown = D_80197AF8->offsetY;
-            if (cursorBeforeDown >= 0xC0) {
-                goto scrollDown;
+            if (cursorBeforeDown < 0xC0) {
+                D_80197AF8->offsetY = cursorBeforeDown + pixelStep;
             }
-            D_80197AF8->offsetY = cursorBeforeDown + pixelStep;
-        scrollDown:
             scrollY--;
         finishButtonScroll:
         readAnalogInput:
@@ -610,14 +584,12 @@ s32 func_00079e7c(void)
             } else {
                 D_80197AF8->speed = 1.0f;
             }
-            if (scrollX == 0) {
-                goto finishHorizontalScroll;
+            if (scrollX != 0) {
+                if (D_80197AF8->offsetX != (s16)previousCursorX) {
+                    goto updateVerticalScroll;
+                }
+                D_80197AF8->x -= pixelStep * scrollX;
             }
-            if (D_80197AF8->offsetX != (s16)previousCursorX) {
-                goto updateVerticalScroll;
-            }
-            D_80197AF8->x -= pixelStep * scrollX;
-        finishHorizontalScroll:
         updateVerticalScroll:
             scrollStepY = scrollY;
             if (scrollStepY == 0) {
@@ -629,24 +601,20 @@ s32 func_00079e7c(void)
             D_80197AF8->y -= pixelStep * scrollStepY;
         clampMapX:
             mapX = D_80197AF8->x;
-            if (mapX >= 0) {
-                goto checkMapRight;
+            if (mapX < 0) {
+                D_80197AF8->x = 0;
+                goto clampMapY;
             }
-            D_80197AF8->x = 0;
-            goto clampMapY;
-        checkMapRight:
             if (mapX < 0x100) {
                 goto clampMapY;
             }
             D_80197AF8->x = 0x100;
         clampMapY:
             mapY = D_80197AF8->y;
-            if (mapY >= 0) {
-                goto checkMapBottom;
+            if (mapY < 0) {
+                D_80197AF8->y = 0;
+                goto findMapNode;
             }
-            D_80197AF8->y = 0;
-            goto findMapNode;
-        checkMapBottom:
             if (mapY < 0x7C) {
                 goto findMapNode;
             }
@@ -656,7 +624,7 @@ s32 func_00079e7c(void)
             D_80197AF8->pathIndex = nodeIndex;
             selectedIndex = nodeIndex;
             if (selectedIndex < 0) {
-                goto finishFrame;
+                break;
             }
             nodeOffset = selectedIndex * 8;
             cursorXBeforeSnap = D_80197AF8->offsetX;
@@ -695,7 +663,7 @@ s32 func_00079e7c(void)
                 D_80197AF8->offsetY = 40;
             else if (D_80197AF8->offsetY > 192)
                 D_80197AF8->offsetY = 192;
-            goto finishFrame;
+            break;
         case 0x4:
             if (!(D_800E8100 & 0x8000)) {
                 goto testMenuCancel;
@@ -707,7 +675,7 @@ s32 func_00079e7c(void)
                 case 0:
                     D_8018F320 = 0;
                     D_80197AF8->result = 2;
-                    goto finishChoice;
+                    break;
                 case 1:
                     func_0007d3a4(0x5C000U);
                     func_8017BFB0(0x400U, 0U, func_0007f53c, 0xA0, 0x2C, 0xA0, 0x30, 0x28, 0x2C,
@@ -724,11 +692,11 @@ s32 func_00079e7c(void)
                     }
                     func_0007ca04();
                     D_80197AF8->phase = 10;
-                    goto finishChoice;
+                    break;
                 case 2:
                     func_0007cdd4();
                     if (D_80197AF8->squadCount == 0) {
-                        goto finishChoice;
+                        break;
                     }
                     func_8017BFB0(0x400U, 0U, func_0007fb98, 0x98, 0x6A, 0xA8, 0x7A, 0x60, 0x3C, 0xE0,
                                   0x98);
@@ -736,21 +704,19 @@ s32 func_00079e7c(void)
                                   0x34);
                     func_00083970(0, &g_squad_records[D_80197AF8->squads[0].squad]);
                     D_80197AF8->phase = 0xB;
-                    goto finishChoice;
+                    break;
                 case 3:
                     D_80197AF8->result = 3;
-                    goto finishChoice;
+                    break;
                 case 4:
                     D_80197AF8->saveVisible = 2;
                     D_80197AF8->saveLast = 1;
                     D_80197AF8->saveFirst = 0;
                     func_800749C0(0xE);
                     D_80197AF8->saveRowIndex = (s16)D_80187031;
-                    if (D_80197AF8->saveRowIndex < 2) {
-                        goto allocateSaveRows;
+                    if (D_80197AF8->saveRowIndex >= 2) {
+                        D_80197AF8->saveRowIndex = 0;
                     }
-                    D_80197AF8->saveRowIndex = 0;
-                allocateSaveRows:
                     D_80197AF8->saveRows[0] = func_80074AD4(0);
                     D_80197AF8->saveRows[1] = func_80074AD4(1);
                     func_8017BFB0(0x400U, 0U, func_0007e94c, 0xA0, 0x14, 0xA0, 0x14, 0x30, 0x50,
@@ -758,7 +724,7 @@ s32 func_00079e7c(void)
                     D_80197AF8->history[D_80197AF8->depth].phase = ++D_80197AF8->phase;
                     D_80197AF8->phase = 0x51;
                     D_80197AF8->depth++;
-                    goto finishChoice;
+                    break;
                 case 6:
                     func_8017223C(0x40);
                     func_8009C550(D_80193A90,
@@ -775,84 +741,71 @@ s32 func_00079e7c(void)
                 default:
                     break;
             }
-        finishChoice:
-            if (D_80197AF8->result == 0) {
-                goto checkMenuPhase;
+            if (D_80197AF8->result != 0) {
+                D_80197AF8->phase = 0x62;
             }
-            D_80197AF8->phase = 0x62;
-        checkMenuPhase:
             if (D_80197AF8->phase == 4) {
                 goto returnResult;
             }
             func_8017C2FC(func_8017F334(0x800U));
             return result;
         testMenuCancel:
-            if (!(D_800E8100 & 0x4000)) {
-                goto testPreviousChoice;
+            if (D_800E8100 & 0x4000) {
+                func_8017C2FC(func_8017F334(0x800U));
+                func_0007d064(8);
+                D_80197AF8->field50 = 1;
+                D_80197AF8->phase = (u16)D_80197AF8->phase - 1;
+                break;
             }
-            func_8017C2FC(func_8017F334(0x800U));
-            func_0007d064(8);
-            D_80197AF8->field50 = 1;
-            D_80197AF8->phase = (u16)D_80197AF8->phase - 1;
-            goto finishFrame;
-        testPreviousChoice:
-            if (!(D_800E8700 & 0x200)) {
-                goto testNextChoice;
+            if (D_800E8700 & 0x200) {
+                func_0007d064(2);
+                if (D_80197AF8->selection)
+                    D_80197AF8->selection--;
+                else
+                    D_80197AF8->selection = D_80197AF8->count - 1;
+                break;
             }
-            func_0007d064(2);
-            if (D_80197AF8->selection)
-                D_80197AF8->selection--;
-            else
-                D_80197AF8->selection = D_80197AF8->count - 1;
-            goto finishFrame;
-        testNextChoice:
-            if (!(D_800E8700 & 0x100)) {
-                goto testMenuStart;
+            if (D_800E8700 & 0x100) {
+                func_0007d064(2);
+                D_80197AF8->selection =
+                    D_80197AF8->selection == D_80197AF8->count - 1 ? 0 : D_80197AF8->selection + 1;
+                break;
             }
-            func_0007d064(2);
-            D_80197AF8->selection =
-                D_80197AF8->selection == D_80197AF8->count - 1 ? 0 : D_80197AF8->selection + 1;
-            goto finishFrame;
-        testMenuStart:
             if (!(D_800E8100 & 0x1000)) {
-                goto finishFrame;
+                break;
             }
             func_0007d224((D_80197AF8->choices[D_80197AF8->selection] + 0x28) | 0x31000, 0U);
             D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
             D_80197AF8->phase = 0x50;
             D_80197AF8->depth++;
-            goto finishFrame;
+            break;
         case 0x5:
             saveInput = func_0007d0a0((LoaderSelection *)&D_80197AF8->saveRowIndex) & 0xFFFF;
-            if (saveInput == 1) {
-                goto openSavePrompt;
+            if (saveInput != 1) {
+                if (saveInput == 2) {
+                    goto cancelSaveMenu;
+                }
+                return result;
             }
-            if (saveInput == 2) {
-                goto cancelSaveMenu;
-            }
-            return result;
-        openSavePrompt:
             func_0007d064(9);
             func_8017EF24(0x46048, 0x100U, 0x98, 0xAC, 0xA8, 0xBC, 0x24, 0xA0, 0x11C, 0xC8);
             savePhase = (u16)D_80197AF8->phase;
             D_80197AF8->radiusScale = 0;
             D_80197AF8->phase = savePhase + 1;
-            goto finishFrame;
+            break;
         cancelSaveMenu:
             func_0007d064(8);
             D_80197AF8->radiusScale = 2;
             D_80197AF8->phase = (u16)D_80197AF8->phase + 1;
-            goto finishFrame;
+            break;
         case 0x6:
             saveStage = D_80197AF8->radiusScale;
             if (saveStage == 1) {
                 goto selectSaveNode;
             }
-            if (saveStage < 2) {
-                goto testSaveBegin;
+            if (saveStage >= 2) {
+                goto testSaveClose;
             }
-            goto testSaveClose;
-        testSaveBegin:
             if (saveStage == 0) {
                 goto readSavePrompt;
             }
@@ -868,20 +821,18 @@ s32 func_00079e7c(void)
         readSavePrompt:
             savePromptResult = (s32)g_panel_list->fieldD4;
             if (savePromptResult == -1) {
-                goto finishFrame;
+                break;
             }
-            if (savePromptResult != 0) {
-                goto previousSavePhase;
+            if (savePromptResult == 0) {
+                D_80197AF8->radiusScale = saveStage + 1;
+                goto pushSavePhase;
             }
-            D_80197AF8->radiusScale = saveStage + 1;
-            goto pushSavePhase;
-        previousSavePhase:
             D_80197AF8->phase = (u16)D_80197AF8->phase - 1;
         pushSavePhase:
             D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
             D_80197AF8->phase = 0x51;
             D_80197AF8->depth++;
-            goto finishFrame;
+            break;
         selectSaveNode:
             savedByte = D_801936AA[0];
             D_801936AA[0] = D_80197AF8->nodes[ROUTE_MODE];
@@ -891,11 +842,9 @@ s32 func_00079e7c(void)
             func_8007485C(0xE);
             func_0007d064(0);
             selectedSaveRow = D_80197AF8->saveRows[D_80197AF8->saveRowIndex];
-            if (selectedSaveRow == NULL) {
-                goto reloadSaveRow;
+            if (selectedSaveRow != NULL) {
+                func_800712C4(selectedSaveRow);
             }
-            func_800712C4(selectedSaveRow);
-        reloadSaveRow:
             D_80197AF8->saveRows[D_80197AF8->saveRowIndex] =
                 func_80074AD4((s32)D_80197AF8->saveRowIndex);
             D_80197AF8->radiusScale = (u16)D_80197AF8->radiusScale + 1;
@@ -905,22 +854,18 @@ s32 func_00079e7c(void)
             D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
             D_80197AF8->phase = 0x51;
             D_80197AF8->depth++;
-            goto finishFrame;
+            break;
         releaseFirstSaveRow:
             firstSaveRow = D_80197AF8->saveRows[0];
-            if (firstSaveRow == NULL) {
-                goto releaseSecondSaveRow;
+            if (firstSaveRow != NULL) {
+                func_800712C4(firstSaveRow);
             }
-            func_800712C4(firstSaveRow);
-        releaseSecondSaveRow:
             secondSaveRow = D_80197AF8->saveRows[1];
-            if (secondSaveRow == NULL) {
-                goto returnToMap;
+            if (secondSaveRow != NULL) {
+                func_800712C4(secondSaveRow);
             }
-            func_800712C4(secondSaveRow);
-        returnToMap:
             D_80197AF8->phase = 3;
-            goto finishFrame;
+            break;
         case 0x7:
             routeStage = D_80197AF8->radiusScale;
             switch (routeStage) {
@@ -950,20 +895,16 @@ s32 func_00079e7c(void)
                     if (func_8017223C(1) == 0) {
                         goto prepareWaypoints;
                     }
-                    if (D_80197AF8->fieldE2 != 0) {
-                        goto requestRouteExit;
+                    if (D_80197AF8->fieldE2 == 0) {
+                        if (D_80197AF8->fieldE6 != 0) {
+                            func_0007d1d0(0x10002, 0U);
+                            D_80197AF8->phase = 3;
+                            D_80197AF8->history[D_80197AF8->depth].phase = 3;
+                            D_80197AF8->phase = 0x4E;
+                            D_80197AF8->depth = (u16)D_80197AF8->depth + 1;
+                            goto prepareWaypoints;
+                        }
                     }
-                    if (D_80197AF8->fieldE6 == 0) {
-                        goto finishRouteResult;
-                    }
-                    func_0007d1d0(0x10002, 0U);
-                    D_80197AF8->phase = 3;
-                    D_80197AF8->history[D_80197AF8->depth].phase = 3;
-                    D_80197AF8->phase = 0x4E;
-                    D_80197AF8->depth = (u16)D_80197AF8->depth + 1;
-                    goto prepareWaypoints;
-                finishRouteResult:
-                requestRouteExit:
                     D_80197AF8->result = 0xA;
                     D_80197AF8->phase = 0x63;
                     ROUTE_MODE |= 0x80;
@@ -1073,14 +1014,12 @@ s32 func_00079e7c(void)
                     if (D_80197AF8->pathX[D_80197AF8->fieldE4 + 1] != 0) {
                         goto previousPathStage;
                     }
-                    if (D_80197AF8->route[D_80197AF8->fieldE2 + 2] == 0) {
-                        goto finishRouteStage;
+                    if (D_80197AF8->route[D_80197AF8->fieldE2 + 2] != 0) {
+                        func_0007d064(0x18);
+                        D_80197AF8->fieldE2 += 1;
+                        D_80197AF8->radiusScale = 1;
+                        break;
                     }
-                    func_0007d064(0x18);
-                    D_80197AF8->fieldE2 += 1;
-                    D_80197AF8->radiusScale = 1;
-                    goto finishFrame;
-                finishRouteStage:
                     func_0007d064(0x18);
                     goto advanceStage;
                 case 4: {
@@ -1094,69 +1033,58 @@ s32 func_00079e7c(void)
                     state->referenceY = nodeY;
                     func_801725B4(-1);
                 }
+                    if (func_8017223C(1) != 0) {
+                        D_80197AF8->result = 0xA;
+                        D_80197AF8->phase = 0x63;
+                    }
                     if (func_8017223C(1) == 0) {
-                        goto checkRouteTransition;
+                        break;
                     }
-                    D_80197AF8->result = 0xA;
-                    D_80197AF8->phase = 0x63;
-                checkRouteTransition:
-                    if (func_8017223C(1) == 0) {
-                        goto finishFrame;
+                    if (D_801936A7[0] == 0xFF) {
+                        D_801936A7[0] = 0;
+                        D_8018F481 = 0;
                     }
-                    if (D_801936A7[0] != 0xFF) {
-                        goto applyRouteFlags;
-                    }
-                    D_801936A7[0] = 0;
-                    D_8018F481 = 0;
-                applyRouteFlags:
                     D_8018F481 = D_801936A7[0];
                     ROUTE_MODE |= 0x80;
                     D_80197AF8->result = 0xA;
                     D_80197AF8->phase = 0x63;
-                    goto finishFrame;
+                    break;
                 default:
-                    goto finishFrame;
+                    break;
             }
+            break;
         case 0x9:
             if (!(D_800E9BE4 & 2)) {
                 goto fadeMap;
             }
-            if (!(D_800E9BE4 & 0x200)) {
-                goto scrollMapRight;
+            if (D_800E9BE4 & 0x200) {
+                mapLeft = D_80197AF8->x - 4;
+                D_80197AF8->x = mapLeft & ((s32)~mapLeft >> 0x1F);
+                goto checkMapUp;
             }
-            mapLeft = D_80197AF8->x - 4;
-            D_80197AF8->x = mapLeft & ((s32)~mapLeft >> 0x1F);
-            goto checkMapUp;
-        scrollMapRight:
             if (!(D_800E9BE4 & 0x100)) {
                 goto checkMapUp;
             }
             mapRight = D_80197AF8->x + 4;
             boundedRight = 0x100;
-            if (mapRight >= 0x101) {
-                goto storeMapRight;
+            if (mapRight < 0x101) {
+                boundedRight = mapRight;
             }
-            boundedRight = mapRight;
-        storeMapRight:
             D_80197AF8->x = boundedRight;
         checkMapUp:
-            if (!(D_800E9BE4 & 0x800)) {
-                goto scrollMapDown;
+            if (D_800E9BE4 & 0x800) {
+                mapUp = D_80197AF8->y - 4;
+                D_80197AF8->y = mapUp & ((s32)~mapUp >> 0x1F);
+                goto recenterCursor;
             }
-            mapUp = D_80197AF8->y - 4;
-            D_80197AF8->y = mapUp & ((s32)~mapUp >> 0x1F);
-            goto recenterCursor;
-        scrollMapDown:
             if (!(D_800E9BE4 & 0x400)) {
                 goto recenterCursor;
             }
             mapDown = D_80197AF8->y + 4;
             boundedBottom = 0x7C;
-            if (mapDown >= 0x7D) {
-                goto storeMapDown;
+            if (mapDown < 0x7D) {
+                boundedBottom = mapDown;
             }
-            boundedBottom = mapDown;
-        storeMapDown:
             D_80197AF8->y = boundedBottom;
             goto recenterCursor;
         fadeMap:
@@ -1166,19 +1094,15 @@ s32 func_00079e7c(void)
             originalCursorX = D_80197AF8->offsetX;
             centerDeltaX = 0xA0 - originalCursorX;
             centerDeltaY = 0x78 - D_80197AF8->offsetY;
-            if (centerDeltaX >= 0) {
-                goto recenterX;
+            if (centerDeltaX < 0) {
+                centerDeltaX += 7;
             }
-            centerDeltaX += 7;
-        recenterX:
             D_80197AF8->offsetX = originalCursorX + (centerDeltaX >> 3);
-            if (centerDeltaY >= 0) {
-                goto recenterY;
+            if (centerDeltaY < 0) {
+                centerDeltaY += 7;
             }
-            centerDeltaY += 7;
-        recenterY:
             D_80197AF8->offsetY = (u16)D_80197AF8->offsetY + (centerDeltaY >> 3);
-            goto finishFrame;
+            break;
         case 0xA: {
             skipped = 0;
             optionIndex = 0;
@@ -1195,22 +1119,18 @@ s32 func_00079e7c(void)
             optionRow = &D_801A76B8[optionRowIndex];
             previousValue = optionRow->saved;
             optionInput = func_0007d0a0((LoaderSelection *)&D_80197AF8->cursor) & 0xFFFF;
-            if (optionInput == 1) {
-                goto acceptOption;
+            if (optionInput != 1) {
+                if (optionInput == 2) {
+                    goto closeOptionPanels;
+                }
+                goto refreshOptionRow;
             }
-            if (optionInput == 2) {
-                goto closeOptionPanels;
+            if (!(optionRow->flags & 0x80)) {
+                optionSound = 0;
+                if (D_80197AF8->cursor != D_80197AF8->totalRows) {
+                    goto playOptionSound;
+                }
             }
-            goto refreshOptionRow;
-        acceptOption:
-            if (optionRow->flags & 0x80) {
-                goto chooseAlternateSound;
-            }
-            optionSound = 0;
-            if (D_80197AF8->cursor != D_80197AF8->totalRows) {
-                goto playOptionSound;
-            }
-        chooseAlternateSound:
             optionSound = 0x1B;
         playOptionSound:
             func_0007d064(optionSound);
@@ -1281,7 +1201,7 @@ s32 func_00079e7c(void)
                 func_0007d064(0);
         applyOption:
             if (optionRow->saved == previousValue) {
-                goto finishFrame;
+                break;
             }
             switch (optionRowIndex) {
                 case 0:
@@ -1332,42 +1252,36 @@ s32 func_00079e7c(void)
         case 0xB:
             nextSquadPhase = (u16)D_80197AF8->phase + 1;
             D_80197AF8->phase = nextSquadPhase;
-            if (D_800E9C0A.b6 == 0) {
-                goto waitForSquadPanel;
+            if (D_800E9C0A.b6 != 0) {
+                func_0007d2a4(0x17083, 0U);
+                D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
+                D_80197AF8->phase = 0x50;
+                D_80197AF8->depth++;
+                break;
             }
-            func_0007d2a4(0x17083, 0U);
-            D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
-            D_80197AF8->phase = 0x50;
-            D_80197AF8->depth++;
-            goto finishFrame;
-        waitForSquadPanel:
             D_80197AF8->history[D_80197AF8->depth].phase = nextSquadPhase;
             D_80197AF8->phase = 0x51;
             D_80197AF8->depth++;
-            goto finishFrame;
+            break;
         case 0xC:
             squadInput = func_0007d0a0((LoaderSelection *)&D_80197AF8->field31A) & 0xFFFF;
-            if (squadInput == 1) {
-                goto readSelectedSquad;
+            if (squadInput != 1) {
+                if (squadInput == 2) {
+                    goto cancelSquad;
+                }
+                goto updateSquadDisplay;
             }
-            if (squadInput == 2) {
-                goto cancelSquad;
-            }
-            goto updateSquadDisplay;
-        readSelectedSquad:
             squadIndex = D_80197AF8->squads[D_80197AF8->field31A].squad;
             selectedRegion = (ROUTE_MODE & 63) - 1;
             memberIndex = g_squad_records[squadIndex].members[0];
             squadMember = &g_player_character_records[memberIndex];
-            if (squadMember->record.hp != 0) {
-                goto acceptSquad;
+            if (squadMember->record.hp == 0) {
+                func_0007d2f8(0x46050, 0U);
+                D_80197AF8->history[D_80197AF8->depth].phase = (s16)(u16)D_80197AF8->phase;
+                D_80197AF8->phase = 0x50;
+                D_80197AF8->depth = (u16)D_80197AF8->depth + 1;
+                goto updateSquadDisplay;
             }
-            func_0007d2f8(0x46050, 0U);
-            D_80197AF8->history[D_80197AF8->depth].phase = (s16)(u16)D_80197AF8->phase;
-            D_80197AF8->phase = 0x50;
-            D_80197AF8->depth = (u16)D_80197AF8->depth + 1;
-            goto updateSquadDisplay;
-        acceptSquad:
             func_0007d064(6);
             if (D_80196AA6 != 4) {
                 goto rememberSquadPrice;
@@ -1408,11 +1322,9 @@ s32 func_00079e7c(void)
             if (squadStage == 1) {
                 goto readSquadPrompt;
             }
-            if (squadStage < 2) {
-                goto checkSquadPromptStart;
+            if (squadStage >= 2) {
+                goto checkSquadPurchase;
             }
-            goto checkSquadPurchase;
-        checkSquadPromptStart:
             if (squadStage == 0) {
                 goto openSquadPrompt;
             }
@@ -1428,24 +1340,22 @@ s32 func_00079e7c(void)
             phaseMap = D_80197AF8;
         incrementRadius:
             phaseMap->radiusScale++;
-            goto finishFrame;
+            break;
         readSquadPrompt:
             squadPromptResult = (s32)g_panel_list->fieldD4;
             if (squadPromptResult == -1) {
-                goto finishFrame;
+                break;
             }
-            if (squadPromptResult != 0) {
-                goto previousSquadPhase;
+            if (squadPromptResult == 0) {
+                D_80197AF8->radiusScale = squadStage + 1;
+                goto waitForSquadPrompt;
             }
-            D_80197AF8->radiusScale = squadStage + 1;
-            goto waitForSquadPrompt;
-        previousSquadPhase:
             D_80197AF8->phase = (u16)D_80197AF8->phase - 1;
         waitForSquadPrompt:
             D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
             D_80197AF8->phase = 0x51;
             D_80197AF8->depth++;
-            goto finishFrame;
+            break;
         checkPurchase:
             offerIndex = D_80197AF8->field31A;
             if ((u32)D_80197AF8->squads[offerIndex].value <= (u32)g_player_goth[0]) {
@@ -1456,7 +1366,7 @@ s32 func_00079e7c(void)
             D_80197AF8->history[D_80197AF8->depth].phase = 0xC;
             D_80197AF8->phase = 0x50;
             D_80197AF8->depth++;
-            goto finishFrame;
+            break;
         readOffer: {
             s32 squadOffset, value, member;
             itemSlot = D_80196AA6;
@@ -1504,7 +1414,7 @@ s32 func_00079e7c(void)
             func_8017223C(8);
             D_80197AF8->result = 0xB;
             D_80197AF8->phase = 0x62;
-            goto finishFrame;
+            break;
         case 0x14:
             targetX = D_801A7510[(ROUTE_MODE & 0x3F) - 1].x - 0x80;
             D_80197AF8->dx = (float)(D_80197AF8->x - targetX) / 16.0f;
@@ -1513,91 +1423,85 @@ s32 func_00079e7c(void)
             D_80197AF8->pathIndex = (ROUTE_MODE & 0x3F) - 1;
             D_80197AF8->radiusScale = 0;
             D_80197AF8->phase = (u16)D_80197AF8->phase + 1;
-            goto finishFrame;
+            break;
         case 0x15:
             animationFrame = (u16)D_80197AF8->radiusScale;
             D_80197AF8->radiusScale = animationFrame + 1;
-            if ((s16)animationFrame >= 0x10) {
-                goto finishMapAnimation;
-            }
-            {
-                Loader79730State *map, *cursorMap;
-                s32 negative;
-                s32 nx, x, y, originX, originY, dx, dy, index;
-                s16 cursorX, cursorY;
-                map = D_80197AF8;
-                x = (s32)(map->x - map->dx);
-                y = (s32)(map->y - map->dy);
-                if (x < 0)
-                    x = 0;
-                else if (x >= 256)
-                    x = 256;
-                if (y < 0)
-                    y = 0;
-                else if (y >= 124)
-                    y = 124;
-                map = *(Loader79730State *const *)&D_80197AF8;
-                map->x = x;
-                map->y = y;
-                index = (ROUTE_MODE & 63) - 1;
-                nx = D_801A7510[index].x;
-                originX = map->x - 32;
-                cursorX = map->offsetX;
-                dx = nx - originX - cursorX;
-                originY = y - 32;
-                cursorY = map->offsetY;
-                dy = D_801A7510[index].y - originY - cursorY;
-                if (dx < 0)
-                    dx += 3;
-                negative = dy < 0;
-                y = dy;
-                cursorMap = D_80197AF8;
-                map->offsetX = cursorX + (dx >> 2);
-                if (negative) {
-                    y = 3;
-                    y += dy;
+            if ((s16)animationFrame < 0x10) {
+                {
+                    Loader79730State *map, *cursorMap;
+                    s32 negative;
+                    s32 nx, x, y, originX, originY, dx, dy, index;
+                    s16 cursorX, cursorY;
+                    map = D_80197AF8;
+                    x = (s32)(map->x - map->dx);
+                    y = (s32)(map->y - map->dy);
+                    if (x < 0)
+                        x = 0;
+                    else if (x >= 256)
+                        x = 256;
+                    if (y < 0)
+                        y = 0;
+                    else if (y >= 124)
+                        y = 124;
+                    map = *(Loader79730State *const *)&D_80197AF8;
+                    map->x = x;
+                    map->y = y;
+                    index = (ROUTE_MODE & 63) - 1;
+                    nx = D_801A7510[index].x;
+                    originX = map->x - 32;
+                    cursorX = map->offsetX;
+                    dx = nx - originX - cursorX;
+                    originY = y - 32;
+                    cursorY = map->offsetY;
+                    dy = D_801A7510[index].y - originY - cursorY;
+                    if (dx < 0)
+                        dx += 3;
+                    negative = dy < 0;
+                    y = dy;
+                    cursorMap = D_80197AF8;
+                    map->offsetX = cursorX + (dx >> 2);
+                    if (negative) {
+                        y = 3;
+                        y += dy;
+                    }
+                    cursorMap->offsetY += y >> 2;
                 }
-                cursorMap->offsetY += y >> 2;
+                break;
             }
-            goto finishFrame;
-        finishMapAnimation:
             previousDepth = (u16)D_80197AF8->depth;
             D_80197AF8->radiusScale = 0;
             poppedDepth = previousDepth - 1;
             D_80197AF8->depth = poppedDepth;
             D_80197AF8->phase = D_80197AF8->history[poppedDepth].phase;
-            goto finishFrame;
+            break;
         case 0x1E:
             state = D_80197AF8;
             pathStage = state->radiusScale;
-            if (pathStage == 0) {
-                goto beginPathStep;
+            if (pathStage != 0) {
+                stepChanged = 0;
+                if (pathStage == 1) {
+                    goto advancePathStep;
+                }
+                return result;
             }
-            stepChanged = 0;
-            if (pathStage == 1) {
-                goto advancePathStep;
-            }
-            return result;
-        beginPathStep:
             pathResult = func_0007d9cc();
             if (pathResult < 0) {
                 goto restorePanelPhase;
             }
-            if (pathResult != 0) {
-                goto waitForPathStep;
+            if (pathResult == 0) {
+                D_80197AF8->timer = 5;
+                D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
+                D_80197AF8->phase = 0x4C;
+                D_80197AF8->depth++;
+                break;
             }
-            D_80197AF8->timer = 5;
-            D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
-            D_80197AF8->phase = 0x4C;
-            D_80197AF8->depth++;
-            goto finishFrame;
-        waitForPathStep:
             D_80197AF8->timer = 5;
             D_80197AF8->radiusScale = (u16)D_80197AF8->radiusScale + 1;
             D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
             D_80197AF8->phase = 0x4C;
             D_80197AF8->depth++;
-            goto finishFrame;
+            break;
         advancePathStep:
             path = &state->path;
             if (state->path.reverse) {
@@ -1613,35 +1517,31 @@ s32 func_00079e7c(void)
             }
             stepChanged = 1;
         checkPathChange:
-            if (!(stepChanged & 0xFF)) {
-                goto finishPathStep;
+            if (stepChanged & 0xFF) {
+                func_0007d064(0x2D8);
+                path->active = 1;
+                D_80197AF8->timer = 5;
+                D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
+                D_80197AF8->phase = 0x4C;
+                D_80197AF8->depth++;
+                break;
             }
-            func_0007d064(0x2D8);
-            path->active = 1;
-            D_80197AF8->timer = 5;
-            D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
-            D_80197AF8->phase = 0x4C;
-            D_80197AF8->depth++;
-            goto finishFrame;
-        finishPathStep:
             func_0007d90c((u8)path->pair, path->visible);
             path->active = 0;
             path->pair = 0;
         previousPathStage:
             D_80197AF8->radiusScale -= 1;
-            goto finishFrame;
+            break;
         case 0x28:
             pathPromptResult = (s32)g_panel_list->fieldD4;
             if (pathPromptResult == -1) {
-                goto finishFrame;
+                break;
             }
-            if (pathPromptResult != 0) {
-                goto closePathPrompt;
+            if (pathPromptResult == 0) {
+                D_80197AF8->result = 9;
+                D_80197AF8->phase = 0x63;
+                break;
             }
-            D_80197AF8->result = 9;
-            D_80197AF8->phase = 0x63;
-            goto finishFrame;
-        closePathPrompt:
             func_801707F4();
             func_80172368();
             func_80172394();
@@ -1651,7 +1551,7 @@ s32 func_00079e7c(void)
             D_80197AF8->history[D_80197AF8->depth].phase = D_80197AF8->phase;
             D_80197AF8->phase = 0x51;
             D_80197AF8->depth++;
-            goto finishFrame;
+            break;
         case 0x4C:
             if (D_80197AF8->timer != 0) {
                 goto returnResult;
@@ -1660,7 +1560,7 @@ s32 func_00079e7c(void)
             poppedDepth = previousDepth - 1;
             D_80197AF8->depth = poppedDepth;
             D_80197AF8->phase = D_80197AF8->history[poppedDepth].phase;
-            goto finishFrame;
+            break;
         case 0x4D:
             fadeFrame = (u16)D_80197AF8->radiusScale + 1;
             D_80197AF8->radiusScale = fadeFrame;
@@ -1677,22 +1577,20 @@ s32 func_00079e7c(void)
         case 0x4E:
             panelAnswer = (s32)g_panel_list->fieldD4;
             if (panelAnswer == -1) {
-                goto finishFrame;
+                break;
             }
-            if (panelAnswer != 0) {
-                goto clearPanelFlags;
+            if (panelAnswer == 0) {
+                ROUTE_MODE |= 0x80;
+                D_80197AF8->result = 0xA;
+                D_80197AF8->phase = 0x63;
+                break;
             }
-            ROUTE_MODE |= 0x80;
-            D_80197AF8->result = 0xA;
-            D_80197AF8->phase = 0x63;
-            goto finishFrame;
-        clearPanelFlags:
             D_801936A7[0] = 0;
             D_801936AA[0] = 0;
             restoreDepth = (u16)D_80197AF8->depth - 1;
             D_80197AF8->depth = restoreDepth;
             D_80197AF8->phase = (s16)(u16)D_80197AF8->history[restoreDepth].phase;
-            goto finishFrame;
+            break;
         case 0x50:
             panelStatus = func_8017F334(0x100U);
             goto checkPanelStatus;
@@ -1715,31 +1613,27 @@ s32 func_00079e7c(void)
         case 0x62:
         advancePhase:
             D_80197AF8->phase++;
-            goto finishFrame;
+            break;
         case 0x63:
-            if (D_80197AF8->result == 2) {
-                goto leaveMap;
+            if (D_80197AF8->result != 2) {
+                func_800EA7E4(g_bgm_sound_channel, 0x3C);
             }
-            func_800EA7E4(g_bgm_sound_channel, 0x3C);
-        leaveMap:
             func_8017BED4();
             D_80197AF8->radiusScale = 0;
-            if (D_80197AF8->result != 0xA) {
-                goto beginExitFade;
+            if (D_80197AF8->result == 0xA) {
+                func_0007d064(0x285);
+                D_80197AF8->history[D_80197AF8->depth].phase = ++D_80197AF8->phase;
+                D_80197AF8->phase = 0x14;
+                D_80197AF8->depth++;
+                break;
             }
-            func_0007d064(0x285);
-            D_80197AF8->history[D_80197AF8->depth].phase = ++D_80197AF8->phase;
-            D_80197AF8->phase = 0x14;
-            D_80197AF8->depth++;
-            goto finishFrame;
-        beginExitFade:
             D_80197AF8->buffer3C = func_0007dca0();
             D_80197AF8->phase = 0x66;
-            goto finishFrame;
+            break;
         case 0x64:
             D_80197AF8->buffer3C = func_0007dca0();
             D_80197AF8->phase = (u16)D_80197AF8->phase + 1;
-            goto finishFrame;
+            break;
         case 0x65:
             D_80197AF8->fade = 1;
             func_0007dea8(0xA0, 0x78);
@@ -1753,7 +1647,7 @@ s32 func_00079e7c(void)
                 goto returnResult;
             }
             D_80197AF8->phase = 0x6E;
-            goto finishFrame;
+            break;
         case 0x6E:
             result = D_80197AF8->result;
             func_00079d18();

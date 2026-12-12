@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/combat_draw_commands.h"
 #include "game/ovl06_scene_calls.h"
 #include "game/ovl06_texture.h"
@@ -6,16 +7,11 @@
 typedef float f32;
 
 typedef struct {
-    void *reserved[2];
-    u8 (*mtx)[0x40];
-} MatrixBuffers;
-
-typedef struct {
     u16 state;
     u8 reserved02[2];
     f32 x, y;
-    u8 reserved0C, alpha;
-    u8 reserved0E[8];
+    s16 alpha;
+    s16 elapsed, duration, start, end;
     s16 sequence, timer, frame;
 } AnimatedSprite;
 
@@ -23,7 +19,6 @@ typedef struct { s16 image, duration; } Frame;
 
 typedef struct { Frame *frames; s32 count; } Sequence;
 
-extern MatrixBuffers *g_active_frame_buffers;
 extern u16 gCardMatrixCount;
 extern u8 *D_801B3E20;
 extern Sequence D_801B4914[];
@@ -45,10 +40,10 @@ void func_000FDFA0(void *record)
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE200001C, 0x4041C8);
     COMBAT_DRAW_PAIR(0xFCFF97FF, 0xFF2CFE7F);
-    COMBAT_DRAW_PAIR(0xFA000000, sprite->alpha);
+    COMBAT_DRAW_PAIR(0xFA000000, (u8)sprite->alpha);
     guTranslateF(matrix, sprite->x, sprite->y, 0.0f);
-    guMtxF2L(matrix, g_active_frame_buffers->mtx[gCardMatrixCount]);
-    COMBAT_DRAW_PAIR(0xDA380000, (u32)g_active_frame_buffers->mtx[gCardMatrixCount]);
+    guMtxF2L(matrix, g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix);
+    COMBAT_DRAW_PAIR(0xDA380000, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix);
     gCardMatrixCount++;
     image = 0;
     if (--sprite->timer == 0) {
@@ -73,22 +68,28 @@ void func_000FDFA0(void *record)
     COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
-void func_000FE290(void *arg0, float x, float y) {
-    (*(signed short *)((signed char *)(arg0) + (0x16))) = 4;
-    (*(signed short *)((signed char *)(arg0) + (0x14))) = 0xFF;
-    (*(signed short *)((signed char *)(arg0) + (0x12))) = 0xFF;
-    (*(signed short *)((signed char *)(arg0) + (0xC))) = 0xFF;
-    (*(signed short *)((signed char *)(arg0) + (0x18))) = 0;
-    (*(signed short *)((signed char *)(arg0) + (0x10))) = 0;
-    (*(signed short *)((signed char *)(arg0) + (0xE))) = 0;
-    *(float *)((unsigned char *)arg0 + 4) = x;
-    *(float *)((unsigned char *)arg0 + 8) = y;
-    (*(signed short *)((signed char *)(arg0) + (0))) = 1;
+void func_000FE290(void *record, float x, float y)
+{
+    AnimatedSprite *sprite = record;
+
+    sprite->sequence = 4;
+    sprite->end = 0xFF;
+    sprite->start = 0xFF;
+    sprite->alpha = 0xFF;
+    sprite->timer = 0;
+    sprite->duration = 0;
+    sprite->elapsed = 0;
+    sprite->x = x;
+    sprite->y = y;
+    sprite->state = 1;
 }
 
-void func_000FE2C8(void *arg0, signed short arg1, signed short arg2, signed short arg3) {
-    (*(signed short *)((signed char *)(arg0) + (0xE))) = 0;
-    (*(signed short *)((signed char *)(arg0) + (0x10))) = arg1;
-    (*(signed short *)((signed char *)(arg0) + (0x12))) = arg2;
-    (*(signed short *)((signed char *)(arg0) + (0x14))) = arg3;
+void func_000FE2C8(void *record, s16 duration, s16 start, s16 end)
+{
+    AnimatedSprite *sprite = record;
+
+    sprite->elapsed = 0;
+    sprite->duration = duration;
+    sprite->start = start;
+    sprite->end = end;
 }

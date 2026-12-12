@@ -1,4 +1,6 @@
+#include "game/boot_euler_matrix.h"
 #include "game/effect_adapters_e08.h"
+#include "game/effect_model_e06_internal.h"
 #include "game/effect_geometry_e05.h"
 
 /* Each entry view ends at the last halfword these callbacks access. */
@@ -8,31 +10,6 @@ typedef struct E08Entry36 {
     u16 value_30, value_32, value_34, value_36;
 } E08Entry36;
 
-typedef struct B4a0State {
-    u8 unknown_00[0x58];
-    E08Entry36 **entries_58;
-} B4a0State;
-
-typedef struct B5f4State {
-    u8 unknown_00[0x58];
-    E08Entry36 **entries_58;
-} B5f4State;
-
-typedef struct B714State {
-    u8 unknown_00[0x58];
-    E08Entry36 **entries_58;
-} B714State;
-
-typedef struct B7b8State {
-    u8 unknown_00[0x58];
-    E08Entry36 **entries_58;
-} B7b8State;
-
-typedef struct B85cState {
-    u8 unknown_00[0x58];
-    E08Entry36 **entries_58;
-} B85cState;
-
 typedef struct E08Entry42 {
     void *value_00;
     u8 unknown_04[0x2C];
@@ -41,69 +18,31 @@ typedef struct E08Entry42 {
     u16 value_3C, value_3E, value_40, value_42;
 } E08Entry42;
 
-typedef struct B954State {
-    u8 unknown_00[0x58];
-    E08Entry42 **entries_58;
-} B954State;
-
-typedef struct Bad4State {
-    u8 unknown_00[0x58];
-    E08Entry36 **entries_58;
-} Bad4State;
-
 typedef struct E08Entry38 {
     void *value_00;
     u8 unknown_04[0x2C];
     u16 value_30, value_32, value_34, value_36, value_38;
 } E08Entry38;
 
-typedef struct BbccState {
-    u8 unknown_00[0x58];
-    E08Entry38 **entries_58;
-} BbccState;
-
-typedef struct BcdcState {
-    u8 unknown_00[0x58];
-    E08Entry38 **entries_58;
-} BcdcState;
-
-typedef struct Be00State {
-    u8 unknown_00[0x58];
-    E08Entry36 **entries_58;
-} Be00State;
-
-typedef struct Bef8State {
-    u8 unknown_00[0x58];
-    E08Entry38 **entries_58;
-} Bef8State;
-
-typedef struct C0e4State {
-    u8 unknown_00[0x58];
-    E08Entry36 **entries_58;
-} C0e4State;
-
-typedef struct C1e8State {
-    u8 unknown_00[0x58];
-    E08Entry36 **entries_58;
-} C1e8State;
-
-typedef struct C2e8State {
-    u8 unknown_00[0x58];
-    E08Entry36 **entries_58;
-} C2e8State;
-
-typedef struct C3dcState {
-    u8 unknown_00[0x58];
-    E08Entry42 **entries_58;
-} C3dcState;
+/* Keep the distinct tags required by the callback prototypes. */
+typedef struct B4a0State { u8 unknown_00[0x58]; E08Entry36 **entries_58; } B4a0State;
+typedef struct B5f4State { u8 unknown_00[0x58]; E08Entry36 **entries_58; } B5f4State;
+typedef struct B714State { u8 unknown_00[0x58]; E08Entry36 **entries_58; } B714State;
+typedef struct B7b8State { u8 unknown_00[0x58]; E08Entry36 **entries_58; } B7b8State;
+typedef struct B85cState { u8 unknown_00[0x58]; E08Entry36 **entries_58; } B85cState;
+typedef struct B954State { u8 unknown_00[0x58]; E08Entry42 **entries_58; } B954State;
+typedef struct Bad4State { u8 unknown_00[0x58]; E08Entry36 **entries_58; } Bad4State;
+typedef struct BbccState { u8 unknown_00[0x58]; E08Entry38 **entries_58; } BbccState;
+typedef struct BcdcState { u8 unknown_00[0x58]; E08Entry38 **entries_58; } BcdcState;
+typedef struct Be00State { u8 unknown_00[0x58]; E08Entry36 **entries_58; } Be00State;
+typedef struct Bef8State { u8 unknown_00[0x58]; E08Entry38 **entries_58; } Bef8State;
+typedef struct C0e4State { u8 unknown_00[0x58]; E08Entry36 **entries_58; } C0e4State;
+typedef struct C1e8State { u8 unknown_00[0x58]; E08Entry36 **entries_58; } C1e8State;
+typedef struct C2e8State { u8 unknown_00[0x58]; E08Entry36 **entries_58; } C2e8State;
+typedef struct C3dcState { u8 unknown_00[0x58]; E08Entry42 **entries_58; } C3dcState;
 
 extern const double D_8020A2A0, D_8020A2A8;
 extern s16 D_8020A1AC[];
-
-extern void func_00260C24(void *);
-extern void *func_00261560(s32);
-extern float sinf(float);
-extern float func_00020bf0(float);
 
 void func_0025B4A0(u16 command, B4a0State *state)
 {

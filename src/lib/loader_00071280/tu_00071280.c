@@ -1,6 +1,7 @@
 #include "common/bcopy.h"
 #include "common/ob64_runtime_strings.h"
 #include "common/types.h"
+#include "game/army_org_list_cursor.h"
 #include "game/boot_resource_dma.h"
 #include "game/character_record.h"
 #include "game/cold_boot_071280.h"
@@ -21,15 +22,6 @@ typedef struct {
 } TextPage;
 
 typedef struct {
-    u8 pad[0x70];
-    u8 page, pad71[5], length, byte77, byte78, pad79[3];
-    s32 word7C, pad80[2], word88;
-    s8 delta;
-    u8 pad8D[3];
-    s32 word90, word94, word98, word9C, wordA0, wordA4;
-} PageState;
-
-typedef struct {
     u8 key[10];
 } TenKeys;
 
@@ -42,23 +34,25 @@ typedef struct {
     u8 timer;
     u8 flags;
     u8 frame;
-    u8 pad5[23];
+    u8 pad5[21];
+    s16 field1A;
     u16 glyph;
     u8 term1E;
     u8 pad1F[5];
     u8 *texture;
     u16 *glyph_list;
-    u8 pad2C[8];
+    u16 *field2C;
+    u16 *page_text;
     u8 default_name[20];
     u8 saved_name[20];
     u8 text[20]; /* 0x5C */
     u8 page;
-    u8 pad71[2];
+    u8 pad71, field72;
     u8 field73;
     u8 tab;
     u8 caret;
     u8 length;
-    u8 pad77[5];
+    u8 byte77, byte78, pad79[3];
     s32 first_row;
     s32 saved_row;
     s32 saved_column;
@@ -75,18 +69,26 @@ typedef struct {
 } NameMenu;
 
 typedef struct {
-    u8 pad00[8];
+    u32 size;
+    u8 pad04[4];
     u16 marker;
-    u8 pad0A[22];
+    u8 pad0A[17];
+    u8 field1B;
+    u8 pad1C[4];
 } NoteRecord;
+
+typedef struct {
+    s16 words[13];
+} NoteHeader;
 
 typedef struct {
     s16 phase;
     u8 timer;
     u8 flags;
-    u8 pad4[24];
+    u8 field04, pad05[21];
+    s16 field1A;
     u8 *resource;
-    u8 pad20[4];
+    u8 field20, pad21[3];
     s32 first_row;
     s32 alpha;
     s8 fade_step;
@@ -102,7 +104,8 @@ typedef struct {
     s32 selected_row;
     NoteRecord records[16];
     NUContPakFile file;
-    u8 pad264[0x438 - 0x264];
+    NoteHeader saves[2];
+    u8 notes[16][sizeof(NoteHeader)];
     s32 status;
     u8 pad43C[13];
     u8 field449;
@@ -113,60 +116,11 @@ typedef struct {
     Panel *panel468;
     Panel *panel46C;
     Panel *panel470;
+    s32 field474, field478;
 } PakMenu;
 
 typedef struct {
-    u8 b[26];
-} Note712;
-
-typedef struct {
-    u32 size;
-    u8 pad4[0x1C];
-} NoteState712;
-
-typedef struct {
-    u8 pad[0x54];
-    NoteState712 st[16];
-    u8 pad254[0x298 - 0x254];
-    Note712 notes[16];
-} PakNotes712;
-
-typedef struct {
-    s16 h0;
-    u8 pad2[0x18];
-    s16 h1A;
-    void *chunk;
-    u8 pad20[4];
-    s32 x24;
-    s32 alpha;
-    s8 step;
-    u8 pad2D[3];
-    s32 x30;
-    s32 x34;
-    s32 x38;
-    s32 x3C;
-    s32 x40;
-    s32 x44;
-    s32 x48;
-    s32 x4C;
-    s32 x50;
-} Pak712;
-
-typedef struct {
-    s16 h[13];
-} Rec712;
-
-typedef struct {
-    s16 words[13];
-} NoteHeader;
-
-typedef struct {
-    u32 size;
-    u8 data[28];
-} NoteState;
-
-typedef struct {
-    Rec712 rec;
+    NoteHeader rec;
     u8 pad1A[6];
     u16 sum0;
     u16 sum1;
@@ -192,8 +146,6 @@ static u8 *D_801A18D0[] = {
 };
 static s8 *D_801A1904[] = { (s8 *)0x801A1B80, (s8 *)0x801A1B78, (s8 *)0x801A1B70 };
 static s8 *D_801A1910[] = { (s8 *)0x801A1B94, (s8 *)0x801A1B88 };
-extern u16 D_800E8700;
-extern u16 D_800E8100;
 extern SoundChannel D_800EB240;
 extern u8 D_801A18C0[];
 extern u8 D_80196A72[];
@@ -256,16 +208,14 @@ static void func_00074728(void *state);
 static void func_00074738(void *state);
 static s32 func_00074f90(void);
 
-#define STATE(type, offset) (*(type *)(D_801951AC + (offset)))
 #define NAME_MENU ((NameMenu *)D_801951AC)
 #define PAK_MENU ((PakMenu *)D_8019780C)
-#define STATE_WORD(offset) (*(s32 *)(D_8019780C + (offset)))
-#define PAK_FILE ((NUContPakFile *)(D_8019780C + 0x254))
-#define PAK_STATUS (*(s32 *)(D_8019780C + 0x438))
+#define PAK_FILE (&PAK_MENU->file)
+#define PAK_STATUS (PAK_MENU->status)
 #define SAVE_OFFSET(state) (*(s32 *)((state) + 0x48) * 0x1850 + 16)
-#define SAVE_SLOT (*(s32 *)(D_8019780C + 0x48))
-#define NOTE_SIZE(note) (((u32 *)((u32)D_8019780C + ((u32)(note) << 5)))[0x54 / sizeof(u32)])
-#define NOTES ((NoteState *)(D_8019780C + 0x54))
+#define SAVE_SLOT (PAK_MENU->slot)
+#define NOTE_SIZE(note) (PAK_MENU->records[(note)].size)
+#define NOTES (PAK_MENU->records)
 
 u16 *func_00071280(u16 *p, s32 n) {
     u16 c = *p;
@@ -281,11 +231,11 @@ u16 *func_00071280(u16 *p, s32 n) {
         p++;
         c = *p;
     }
-    return (*(u16 * *)((u8 *)(D_801951AC) + (0x2C)));
+    return NAME_MENU->field2C;
 }
 
 u16 *func_000712dc(u16 key) {
-    u16 *p = (*(u16 * *)((u8 *)(D_801951AC) + (0x28)));
+    u16 *p = NAME_MENU->glyph_list;
     u16 c = *p;
     while (c != 0x8197) {
         if (c == 0) {
@@ -297,7 +247,7 @@ u16 *func_000712dc(u16 key) {
         p++;
         c = *p;
     }
-    return (*(u16 * *)((u8 *)(D_801951AC) + (0x28))) + 1;
+    return NAME_MENU->glyph_list + 1;
 }
 
 static inline u16 *page_text(u16 *cursor, s32 page)
@@ -314,7 +264,7 @@ static inline u16 *page_text(u16 *cursor, s32 page)
         }
         code = *++cursor;
     }
-    return STATE(u16 *, 0x2C);
+    return NAME_MENU->field2C;
 }
 
 void func_00071344(void)
@@ -324,48 +274,48 @@ void func_00071344(void)
     func_00051cc0();
     D_801951AC = resource_alloc(0xB0);
     {
-        s16 *fields = (s16 *)D_801951AC;
-        fields[0] = 0;
-        fields[13] = 0;
+        NameMenu *menu = NAME_MENU;
+        menu->phase = 0;
+        menu->field1A = 0;
     }
-    STATE(void *, 0x24) = resource_load_decompressed(0x01DEDD82);
-    STATE(void *, 0x28) = resource_load_decompressed(0x01E355F4);
-    STATE(void *, 0x2C) = resource_load_decompressed(0x01E382D2);
-    STATE(void *, 0x30) = resource_load_decompressed(0x01E399EC);
+    NAME_MENU->texture = resource_load_decompressed(0x01DEDD82);
+    NAME_MENU->glyph_list = resource_load_decompressed(0x01E355F4);
+    NAME_MENU->field2C = resource_load_decompressed(0x01E382D2);
+    NAME_MENU->page_text = resource_load_decompressed(0x01E399EC);
     for (i = 0; i < 6; i++) {
-        D_801A2C50[i].text = page_text(STATE(u16 *, 0x30), i + 1);
+        D_801A2C50[i].text = page_text(NAME_MENU->page_text, i + 1);
         D_801A2C50[i].last_row = (u32)strlen((s8 *)D_801A2C50[i].text) / 20 - 1;
     }
     D_801A2C50[2].last_row = 8;
-    D_801951AC[0x70] = 2;
-    D_801951AC[0x72] = D_801951AC[0x73] = 0;
-    D_801951AC[0x74] = 0;
+    NAME_MENU->page = 2;
+    NAME_MENU->field72 = NAME_MENU->field73 = 0;
+    NAME_MENU->tab = 0;
     {
-        PageState *state = (PageState *)D_801951AC;
-        state->word7C = 0;
-        state->word94 = 5;
-        state->word98 = D_801A2C50[state->page].last_row;
+        NameMenu *state = NAME_MENU;
+        state->first_row = 0;
+        state->visible_rows = 5;
+        state->last_row = D_801A2C50[state->page].last_row;
         state->length = 11;
     }
     {
-        PageState *state = (PageState *)D_801951AC;
+        NameMenu *state = NAME_MENU;
         state->byte78 = state->byte77 = 1;
-        state->word90 = -1;
-        state->wordA0 = state->word9C = 5;
+        state->row = -1;
+        state->last_column = state->column = 5;
     }
-    D_801951AC[4] = 0;
-    D_801951AC[0x75] = 0;
+    NAME_MENU->frame = 0;
+    NAME_MENU->caret = 0;
     {
-        PageState *state = (PageState *)D_801951AC;
-        state->delta = -8;
-        state->wordA4 = 0;
+        NameMenu *state = NAME_MENU;
+        state->step = -8;
+        state->fieldA4 = 0;
     }
-    STATE(s32, 0x88) = 255 + STATE(s8, 0x8C);
+    *(s32 *)(D_801951AC + 0x88) = 255 + NAME_MENU->step;
     switch (D_801939D1) {
     case 0:
-        D_801951AC[0x76] = 12;
-        strcpy_0002c950((unsigned char *)(D_801951AC + 0x5C), (const unsigned char *)D_80196A58);
-        bcopy(D_80196A58, D_801951AC + 0x34, D_801951AC[0x76] + 1);
+        NAME_MENU->length = 12;
+        strcpy_0002c950((unsigned char *)(NAME_MENU->text), (const unsigned char *)D_80196A58);
+        bcopy(D_80196A58, NAME_MENU->default_name, NAME_MENU->length + 1);
         break;
     case 1:
         if (!D_801936AB) {
@@ -374,26 +324,26 @@ void func_00071344(void)
         }
         /* Fall through to the selected character. */
     case 3:
-        bcopy(g_player_character_records[D_801939D4].record.name, D_801951AC + 0x5C, 17);
-        bcopy(D_801951AC + 0x5C, D_801951AC + 0x34, D_801951AC[0x76] + 1);
+        bcopy(g_player_character_records[D_801939D4].record.name, NAME_MENU->text, 17);
+        bcopy(NAME_MENU->text, NAME_MENU->default_name, NAME_MENU->length + 1);
         break;
     case 2:
-        D_801951AC[0xAA] = 7;
-        D_801951AC[0xAB] = 25;
-        bcopy(D_801951AC + 0xA8, D_801951AC + 0xAC, 4);
-        calendar_gregorian_to_game_date((CalendarDate *)(D_801951AC + 0xAC));
-        D_801951AC[0x75] = 1;
-        STATE(s16, 0) = 10;
+        NAME_MENU->date.month = 7;
+        NAME_MENU->date.day = 25;
+        bcopy(&NAME_MENU->date, &NAME_MENU->adjusted, 4);
+        calendar_gregorian_to_game_date(&NAME_MENU->adjusted);
+        NAME_MENU->caret = 1;
+        NAME_MENU->phase = 10;
         break;
     }
     padding = 0;
-    for (i = 0; i < D_801951AC[0x76]; i++) {
-        padding += (D_801951AC + i)[0x5C] == 0;
+    for (i = 0; i < NAME_MENU->length; i++) {
+        padding += NAME_MENU->text[i] == 0;
         if (padding) {
-            (D_801951AC + i)[0x5C] = ' ';
+            NAME_MENU->text[i] = ' ';
         }
     }
-    (D_801951AC + D_801951AC[0x76])[0x5C] = 0;
+    NAME_MENU->text[NAME_MENU->length] = 0;
 }
 
 static inline void trim_name(s32 length, u8 *text)
@@ -461,15 +411,15 @@ static inline s32 select_exit(void)
 s32 func_00071744(void)
 {
     s32 selection;
-    (D_801951AC + D_801951AC[0x76])[0x5C] = 0;
-    trim_name(D_801951AC[0x76], D_801951AC + 0x5C);
+    NAME_MENU->text[NAME_MENU->length] = 0;
+    trim_name(NAME_MENU->length, NAME_MENU->text);
     switch (D_801939D1) {
     case 0:
-        bcopy(D_801951AC + 0x5C, D_80196A58, D_801951AC[0x76] + 1);
+        bcopy(NAME_MENU->text, D_80196A58, NAME_MENU->length + 1);
         break;
     case 1:
     case 3:
-        bcopy(D_801951AC + 0x5C, g_player_character_records[D_801939D4].record.name, D_801951AC[0x76] + 1);
+        bcopy(NAME_MENU->text, g_player_character_records[D_801939D4].record.name, NAME_MENU->length + 1);
         break;
     case 2:
         break;
@@ -480,7 +430,7 @@ s32 func_00071744(void)
         if (D_801939D1 == 3) {
             found = 0;
             for (i = 0; i < 3; i++) {
-                if (!memcmp_0002cc90(D_801A1904[i], D_801951AC + 0x5C, strlen(D_801A1904[i]) + 1)) {
+                if (!memcmp_0002cc90(D_801A1904[i], NAME_MENU->text, strlen(D_801A1904[i]) + 1)) {
                     found++;
                     break;
                 }
@@ -511,17 +461,17 @@ s32 func_00071744(void)
     }
     selection = select_exit();
     if (selection == 3) {
-        *(s16 *)D_801951AC = 101;
+        NAME_MENU->phase = 101;
         selection = 0;
     } else {
         if (selection != 1) {
             func_0003fd74(&g_bgm_sound_channel, 1);
         }
         func_00019e10();
-        resource_free(*(void **)(D_801951AC + 0x30));
-        resource_free(*(void **)(D_801951AC + 0x2C));
-        resource_free(*(void **)(D_801951AC + 0x28));
-        resource_free(*(void **)(D_801951AC + 0x24));
+        resource_free(NAME_MENU->page_text);
+        resource_free(NAME_MENU->field2C);
+        resource_free(NAME_MENU->glyph_list);
+        resource_free(NAME_MENU->texture);
         resource_free(D_801951AC);
         D_801951AC = 0;
     }
@@ -529,7 +479,30 @@ s32 func_00071744(void)
 }
 
 void func_00071b20(void) {
-    if ((D_801951AC) != ((void *)0) && (*(s16 *)((u8 *)(D_801951AC) + (0))) > 0) { u32 sync = 0xE7000000; u32 cyc = 0xE3000A01; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (cyc); _g->second = (0x200000); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001001); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3000C00); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001201); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFCFFFFFF); _g->second = (0xFFFCF279); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; D_80179018(); { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xD7000000); _g->second = (0x80008000); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (cyc); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; func_000754a0(0); D_80180BDC(); } { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };;
+    if (NAME_MENU && NAME_MENU->phase > 0) {
+        u32 sync = 0xE7000000;
+        u32 cycle = 0xE3000A01;
+
+        COMBAT_DRAW_PAIR(sync, 0);
+        COMBAT_DRAW_PAIR(sync, 0);
+        COMBAT_DRAW_PAIR(cycle, 0x200000);
+        COMBAT_DRAW_PAIR(sync, 0);
+        COMBAT_DRAW_PAIR(0xE3001001, 0);
+        COMBAT_DRAW_PAIR(0xE3000C00, 0);
+        COMBAT_DRAW_PAIR(0xE3001201, 0);
+        COMBAT_DRAW_PAIR(0xE200001C, 0);
+        COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFCF279);
+        COMBAT_DRAW_PAIR(sync, 0);
+        D_80179018();
+        COMBAT_DRAW_PAIR(0xD7000000, 0x80008000);
+        COMBAT_DRAW_PAIR(sync, 0);
+        COMBAT_DRAW_PAIR(sync, 0);
+        COMBAT_DRAW_PAIR(cycle, 0);
+        COMBAT_DRAW_PAIR(sync, 0);
+        func_000754a0(0);
+        D_80180BDC();
+    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
 s16 func_00071d14(void) {
@@ -1043,7 +1016,30 @@ static void func_00072f3c(void) {
 }
 
 void func_00072f68(void) {
-    if ((D_8019780C) != ((void *)0) && (*(s16 *)((u8 *)(D_8019780C) + (0))) > 0) { u32 sync = 0xE7000000; u32 cyc = 0xE3000A01; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (cyc); _g->second = (0x200000); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001001); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3000C00); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001201); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFCFFFFFF); _g->second = (0xFFFCF279); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; D_80179018(); { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xD7000000); _g->second = (0x80008000); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (cyc); _g->second = (0); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (sync); _g->second = (0); }; func_000754a0(1); D_80180BDC(); } { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };;
+    if (PAK_MENU && PAK_MENU->phase > 0) {
+        u32 sync = 0xE7000000;
+        u32 cycle = 0xE3000A01;
+
+        COMBAT_DRAW_PAIR(sync, 0);
+        COMBAT_DRAW_PAIR(sync, 0);
+        COMBAT_DRAW_PAIR(cycle, 0x200000);
+        COMBAT_DRAW_PAIR(sync, 0);
+        COMBAT_DRAW_PAIR(0xE3001001, 0);
+        COMBAT_DRAW_PAIR(0xE3000C00, 0);
+        COMBAT_DRAW_PAIR(0xE3001201, 0);
+        COMBAT_DRAW_PAIR(0xE200001C, 0);
+        COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFCF279);
+        COMBAT_DRAW_PAIR(sync, 0);
+        D_80179018();
+        COMBAT_DRAW_PAIR(0xD7000000, 0x80008000);
+        COMBAT_DRAW_PAIR(sync, 0);
+        COMBAT_DRAW_PAIR(sync, 0);
+        COMBAT_DRAW_PAIR(cycle, 0);
+        COMBAT_DRAW_PAIR(sync, 0);
+        func_000754a0(1);
+        D_80180BDC();
+    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
 s32 func_0007315c(void)
@@ -1650,32 +1646,32 @@ s32 func_0007413c(void) {
     s32 st;
     D_8017BDC0();
     {
-        Pak712 *p = func_00001330(0x47C);
+        PakMenu *p = func_00001330(0x47C);
         D_8019780C = (u8 *)p;
-        p->h0 = 0;
-        p->h1A = 0;
+        p->phase = 0;
+        p->field1A = 0;
     }
     {
         void *c = D_8009DD38(0x1DEDD82);
-        Pak712 *p = (Pak712 *)D_8019780C;
-        D_8019780C[4] = 0;
-        p->chunk = c;
-        p->x30 = 4;
-        p->x34 = 0x10;
-        p->x3C = 1;
-        p->x24 = 0;
-        p->x38 = 3;
-        p->x40 = 0;
-        p->x44 = 0;
-        p->x48 = 0;
-        p->x4C = 0;
-        p->x50 = 0;
+        PakMenu *p = PAK_MENU;
+        PAK_MENU->field04 = 0;
+        p->resource = c;
+        p->visible_rows = 4;
+        p->row_count = 0x10;
+        p->mode = 1;
+        p->first_row = 0;
+        p->last_column = 3;
+        p->column = 0;
+        p->selected_note = 0;
+        p->slot = 0;
+        p->field4C = 0;
+        p->selected_row = 0;
     }
-    D_8019780C[0x20] = 0;
-    (*(s8 *)((u8 *)(D_8019780C) + (0x2C))) = -8;
-    (*(s32 *)((u8 *)(D_8019780C) + (0x28))) = (*(s8 *)((u8 *)(D_8019780C) + (0x2C))) + 0xFF;
-    bzero(D_8019780C + 0x54, 0x200);
-    bzero(D_8019780C + 0x254, 0x10);
+    PAK_MENU->field20 = 0;
+    PAK_MENU->fade_step = -8;
+    PAK_MENU->alpha = PAK_MENU->fade_step + 0xFF;
+    bzero(PAK_MENU->records, sizeof(PAK_MENU->records));
+    bzero(PAK_FILE, sizeof(NUContPakFile));
     {
         u8 *b = D_8019780C;
         for (i = 0; i < 4; i++) {
@@ -1683,36 +1679,36 @@ s32 func_0007413c(void) {
         }
     }
     for (i = 0; i < 16; i++) {
-        ((PakNotes712 *)D_8019780C)->notes[i].b[0] = 0xFF;
+        PAK_MENU->notes[i][0] = 0xFF;
     }
-    (*(s32 *)((u8 *)(D_8019780C) + (0x46C))) = 0;
-    (*(s32 *)((u8 *)(D_8019780C) + (0x460))) = 0;
-    (*(s32 *)((u8 *)(D_8019780C) + (0x468))) = 0;
-    (*(s32 *)((u8 *)(D_8019780C) + (0x464))) = 0;
-    (*(s32 *)((u8 *)(D_8019780C) + (0x470))) = 0;
-    (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = 0;
+    PAK_MENU->panel46C = 0;
+    PAK_MENU->panel460 = 0;
+    PAK_MENU->panel468 = 0;
+    PAK_MENU->panel464 = 0;
+    PAK_MENU->panel470 = 0;
+    PAK_MENU->status = 0;
     func_000744c0();
     func_00074374();
-    (*(s32 *)((u8 *)(D_8019780C) + (0x478))) = 0;
-    (*(s32 *)((u8 *)(D_8019780C) + (0x474))) = 0;
+    PAK_MENU->field478 = 0;
+    PAK_MENU->field474 = 0;
     if (func_00074974() != 0) {
         goto retry;
     }
-    st = (*(s32 *)((u8 *)(D_8019780C) + (0x438)));
+    st = PAK_MENU->status;
     if (st != 1) {
         if (st != 0) {
             if (st == 2) {
-                (*(s32 *)((u8 *)(D_8019780C) + (0x3C))) = 0x6B;
+                PAK_MENU->mode = 0x6B;
             }
         } else {
-            (*(s32 *)((u8 *)(D_8019780C) + (0x3C))) = 1;
+            PAK_MENU->mode = 1;
         }
     } else if (func_00074974() != 0) {
     retry:
-        (*(s32 *)((u8 *)(D_8019780C) + (0x3C))) = 0x64;
-        (*(s32 *)((u8 *)(D_8019780C) + (0x4C))) = 0;
+        PAK_MENU->mode = 0x64;
+        PAK_MENU->field4C = 0;
     } else {
-        s32 t = (*(s32 *)((u8 *)(D_8019780C) + (0x438)));
+        s32 t = PAK_MENU->status;
         if (t == st) {
             goto done;
         }
@@ -1724,13 +1720,13 @@ s32 func_0007413c(void) {
         }
         return 0;
     zero:
-        (*(s32 *)((u8 *)(D_8019780C) + (0x3C))) = st;
+        PAK_MENU->mode = st;
         return 0;
     two:
-        (*(s32 *)((u8 *)(D_8019780C) + (0x3C))) = 0x6B;
+        PAK_MENU->mode = 0x6B;
         return 0;
     done:
-        func_000016C4((*(void * *)((u8 *)(D_8019780C) + (0x1C))));
+        func_000016C4(PAK_MENU->resource);
         func_000016C4(D_8019780C);
         D_8019780C = ((void *)0);
         return 1;
@@ -1739,17 +1735,17 @@ s32 func_0007413c(void) {
 }
 
 static void func_00074374(void) {
-    Rec712 *r;
+    NoteHeader *r;
     r = D_80074AD4(0);
     if (r != ((void *)0)) {
-        *(Rec712 *)(D_8019780C + 0x264) = *r;
+        PAK_MENU->saves[0] = *r;
     } else {
         D_8019780C[0x264] = 0xFF;
     }
     func_000016C4(r);
     r = D_80074AD4(1);
     if (r != ((void *)0)) {
-        *(Rec712 *)(D_8019780C + 0x27E) = *r;
+        PAK_MENU->saves[1] = *r;
     } else {
         D_8019780C[0x27E] = 0xFF;
     }
@@ -1795,19 +1791,19 @@ static s32 func_00074664(s32 k) {
     s32 r = 0;
     s32 o;
     s32 v;
-    (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = 0;
+    PAK_MENU->status = 0;
     func_0001aaa0();
-    func_0001afd0((struct NUContPakFile *)(D_8019780C + 0x254), 0);
-    v = (*(s32 *)((u8 *)(D_8019780C) + (0x25C)));
+    func_0001afd0(PAK_FILE, 0);
+    v = PAK_MENU->file.error;
     if (v != 0) {
-        (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = v;
+        PAK_MENU->status = v;
         r = v == 10;
     } else {
         o = k * 32 + 0x54;
         func_0001b240(D_8019780C + o + 8, D_8019780C + o + 4);
-        func_0001b2e0((struct NUContPakFile *)(D_8019780C + 0x254), D_8019780C + o + 0xE, D_8019780C + o + 0xA);
-        if ((*(s32 *)((u8 *)(D_8019780C) + (0x25C))) != 0) {
-            (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = (*(s32 *)((u8 *)(D_8019780C) + (0x25C)));
+        func_0001b2e0(PAK_FILE, D_8019780C + o + 0xE, D_8019780C + o + 0xA);
+        if (PAK_MENU->file.error != 0) {
+            PAK_MENU->status = PAK_MENU->file.error;
         }
         func_0001aac0();
     }
@@ -1841,7 +1837,7 @@ static inline s32 IsGameNote712(s32 i, void *a, void *b) {
 
 static void func_00074748(void) {
     s32 i;
-    Rec712 rec;
+    NoteHeader rec;
     {
         u8 *b = D_8019780C;
         for (i = 0; i < 4; i++) {
@@ -1849,24 +1845,24 @@ static void func_00074748(void) {
         }
     }
     for (i = 0; i < 16; i++) {
-        (*(s32 *)((u8 *)(D_8019780C) + (0x258))) = i;
-        func_0001b320((struct NUContPakFile *)(D_8019780C + 0x254), &((PakNotes712 *)D_8019780C)->st[i]);
-        if ((*(s32 *)((u8 *)(D_8019780C) + (0x25C))) != 0) {
-            bzero(&((PakNotes712 *)D_8019780C)->st[i], 0x20);
-            ((PakNotes712 *)D_8019780C)->notes[i].b[0] = 0xFF;
+        PAK_MENU->file.file_no = i;
+        func_0001b320(PAK_FILE, &PAK_MENU->records[i]);
+        if (PAK_MENU->file.error != 0) {
+            bzero(&PAK_MENU->records[i], 0x20);
+            PAK_MENU->notes[i][0] = 0xFF;
         } else if (IsGameNote712(i, D_801A1DB8, D_801A1DBC)) {
             s32 e;
-            *(s32 *)((((PakNotes712 *)D_8019780C)->st[i].pad4[0x17] << 2) + D_8019780C + 0x40C) = i;
+            *(s32 *)((PAK_MENU->records[i].field1B << 2) + D_8019780C + 0x40C) = i;
             func_0001b240(D_801A1DB8, D_801A1DBC);
-            func_0001b0a0((struct NUContPakFile *)(D_8019780C + 0x254), (u8 *)&((PakNotes712 *)D_8019780C)->st[i] + 0xE, (u8 *)&((PakNotes712 *)D_8019780C)->st[i] + 0xA, 0,
-                          ((PakNotes712 *)D_8019780C)->st[i].size);
-            if ((e = (*(s32 *)((u8 *)(D_8019780C) + (0x25C)))) != 0) {
-                (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = e;
+            func_0001b0a0(PAK_FILE, (u8 *)&PAK_MENU->records[i] + 0xE, (u8 *)&PAK_MENU->records[i] + 0xA, 0,
+                          PAK_MENU->records[i].size);
+            if ((e = PAK_MENU->file.error) != 0) {
+                PAK_MENU->status = e;
             } else {
-                func_0001b290((struct NUContPakFile *)(D_8019780C + 0x254), 0, 0x20, (u8 *)&rec, 0);
-                *(Rec712 *)&((PakNotes712 *)D_8019780C)->notes[i] = rec;
-                if ((e = (*(s32 *)((u8 *)(D_8019780C) + (0x25C)))) != 0) {
-                    (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = e;
+                func_0001b290(PAK_FILE, 0, 0x20, (u8 *)&rec, 0);
+                *(NoteHeader *)PAK_MENU->notes[i] = rec;
+                if ((e = PAK_MENU->file.error) != 0) {
+                    PAK_MENU->status = e;
                 }
             }
         }
@@ -1877,44 +1873,44 @@ s32 func_00074974(void)
 {
     s32 status, mode;
 
-    bzero(D_8019780C + 0x54, 0x200);
-    bzero(D_8019780C + 0x254, 0x10);
-    STATE_WORD(0x438) = 0;
+    bzero(PAK_MENU->records, sizeof(PAK_MENU->records));
+    bzero(PAK_FILE, sizeof(NUContPakFile));
+    PAK_MENU->status = 0;
     func_0001aaa0();
     func_0001afd0(PAK_FILE, 0);
     mode = PAK_FILE->type;
     if (mode == 1) {
         status = PAK_FILE->error;
         if (status != 0) {
-            if (status != 2 || STATE_WORD(0x474) != 0) {
-                STATE_WORD(0x438) = status;
+            if (status != 2 || PAK_MENU->field474 != 0) {
+                PAK_MENU->status = status;
                 goto done;
             }
-            STATE_WORD(0x474) = 1;
+            PAK_MENU->field474 = 1;
         }
         func_00074748();
-        STATE_WORD(0x478) = func_0001b030(PAK_FILE);
+        PAK_MENU->field478 = func_0001b030(PAK_FILE);
         if (PAK_FILE->error != 0) {
             if (PAK_FILE->error < 0) {
                 goto done;
             }
             if (PAK_FILE->error < 6) {
-                STATE_WORD(0x438) = PAK_FILE->error;
+                PAK_MENU->status = PAK_FILE->error;
             }
         }
     } else {
         status = PAK_FILE->error;
         if (((u32)status - 10) < 2) {
-            STATE_WORD(0x438) = 10;
+            PAK_MENU->status = 10;
         } else if (mode == 0) {
-            STATE_WORD(0x438) = 1;
+            PAK_MENU->status = 1;
         } else {
-            STATE_WORD(0x438) = status;
+            PAK_MENU->status = status;
         }
     }
 done:
     func_0001aac0();
-    return STATE_WORD(0x438) == 10;
+    return PAK_MENU->status == 10;
 }
 
 static inline s32 pak_notes_changed(void)
@@ -1948,14 +1944,14 @@ static inline void refresh_headers(void)
 {
     NoteHeader *header = D_80074AD4(0);
     if (header) {
-        *(NoteHeader *)(D_8019780C + 0x264) = *header;
+        PAK_MENU->saves[0] = *header;
     } else {
         D_8019780C[0x264] = 0xFF;
     }
     resource_free(header);
     header = D_80074AD4(1);
     if (header) {
-        *(NoteHeader *)(D_8019780C + 0x27E) = *header;
+        PAK_MENU->saves[1] = *header;
     } else {
         D_8019780C[0x27E] = 0xFF;
     }
@@ -2022,10 +2018,10 @@ static inline s32 PakChanged712(void) {
     s32 v;
     s32 err = 0;
     for (i = 0; i < 16; i++) {
-        (*(s32 *)((u8 *)(D_8019780C) + (0x258))) = i;
-        func_0001b320((struct NUContPakFile *)(D_8019780C + 0x254), states[i]);
-        if ((v = (*(s32 *)((u8 *)(D_8019780C) + (0x25C)))) != 0) {
-            (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = v;
+        PAK_MENU->file.file_no = i;
+        func_0001b320(PAK_FILE, states[i]);
+        if ((v = PAK_MENU->file.error) != 0) {
+            PAK_MENU->status = v;
             err = 1;
             break;
         }
@@ -2034,7 +2030,7 @@ static inline s32 PakChanged712(void) {
         return 1;
     }
     for (i = 0; i < 16; i++) {
-        if (memcmp_0002cc90(&((PakNotes712 *)D_8019780C)->st[i], states[i], 0x20) != 0) {
+        if (memcmp_0002cc90(&PAK_MENU->records[i], states[i], 0x20) != 0) {
             err = 1;
             break;
         }
@@ -2047,47 +2043,47 @@ static s32 func_00074f90(void) {
     u8 *save;
     s32 i;
     s32 v;
-    if ((*(s32 *)((u8 *)(D_8019780C + (*(s32 *)((u8 *)(D_8019780C) + (0x50))) * 4) + (0x450))) == -1) {
+    if (PAK_MENU->row_slots[PAK_MENU->selected_row] == -1) {
         s32 code = 0;
         s32 n = 0;
         s32 j;
         for (j = 0; j < 16; j++) {
-            n += (*(u16 *)((u8 *)(D_8019780C + j * 32) + (0x5C))) != 0;
+            n += PAK_MENU->records[j].marker != 0;
         }
         if (n == 16) {
             code = 0x76;
         }
         if (code != 0) {
-            (*(s32 *)((u8 *)(D_8019780C) + (0x3C))) = code;
+            PAK_MENU->mode = code;
             return 2;
         }
     }
     save = func_00001330(0x1900);
-    func_0001a4f0((*(s32 *)((u8 *)(D_8019780C) + (0x48))) * 0x1850 + 0x10, save + 0x20, 0x1850, 0);
+    func_0001a4f0(PAK_MENU->slot * 0x1850 + 0x10, save + 0x20, 0x1850, 0);
     ((SaveHdr712 *)save)->sum0 = D_80075AC4(save + 0x2C, 0x1844);
     ((SaveHdr712 *)save)->sum1 = D_80075B60(save + 0x2C, 0x1844);
-    ((SaveHdr712 *)save)->rec = *(Rec712 *)(D_8019780C + (*(s32 *)((u8 *)(D_8019780C) + (0x48))) * 26 + 0x264);
-    (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = 0;
+    ((SaveHdr712 *)save)->rec = PAK_MENU->saves[PAK_MENU->slot];
+    PAK_MENU->status = 0;
     func_0001aaa0();
-    func_0001afd0((struct NUContPakFile *)(D_8019780C + 0x254), 0);
+    func_0001afd0(PAK_FILE, 0);
     r = 0;
-    if ((v = (*(s32 *)((u8 *)(D_8019780C) + (0x25C)))) != 0) {
-        (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = v;
+    if ((v = PAK_MENU->file.error) != 0) {
+        PAK_MENU->status = v;
     }
-    switch ((*(u32 *)((u8 *)(D_8019780C) + (0x438)))) {
+    switch ((u32)PAK_MENU->status) {
         case 2:
             if (PakChanged712()) {
                 break;
             }
         case 0:
             func_0001b240(D_801A1DB8, D_801A1DBC);
-            func_0001b0a0((struct NUContPakFile *)(D_8019780C + 0x254), D_8019780C + 0x43C, (u8 *)D_801A2464, 1, 0x1900);
-            if ((v = (*(s32 *)((u8 *)(D_8019780C) + (0x25C)))) != 0) {
-                (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = v;
+            func_0001b0a0(PAK_FILE, D_8019780C + 0x43C, (u8 *)D_801A2464, 1, 0x1900);
+            if ((v = PAK_MENU->file.error) != 0) {
+                PAK_MENU->status = v;
             } else {
-                func_0001b290((struct NUContPakFile *)(D_8019780C + 0x254), 0, 0x1900, save, 1);
-                if ((v = (*(s32 *)((u8 *)(D_8019780C) + (0x25C)))) != 0) {
-                    (*(s32 *)((u8 *)(D_8019780C) + (0x438))) = v;
+                func_0001b290(PAK_FILE, 0, 0x1900, save, 1);
+                if ((v = PAK_MENU->file.error) != 0) {
+                    PAK_MENU->status = v;
                 }
             }
             break;

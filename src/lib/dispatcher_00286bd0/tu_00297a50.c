@@ -1,34 +1,19 @@
-#include "game/cutscene_scene.h"
-#include "game/panel_constructor.h"
-#include "game/story_event_entry.h"
-#include "game/cutscene_panels.h"
-#include "game/sound_channel.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/boot_memory_copy.h"
 #include "game/combat_draw.h"
+#include "game/cutscene_panel_timestamp.h"
+#include "game/cutscene_panels.h"
+#include "game/cutscene_scene.h"
+#include "game/dispatch_view.h"
+#include "game/panel_constructor.h"
+#include "game/sound_channel.h"
+#include "game/story_event_entry.h"
 
 typedef float f32;
-
-typedef struct {
-    u8 unk00[2];
-    u16 hi;
-    u8 mid;
-    u8 lo;
-} TimeStamp;
 
 typedef struct PanelRect {
     s16 left, top, right, bottom;
 } PanelRect;
-
-typedef struct CardMatrix {
-    u32 words[16];
-} CardMatrix;
-
-typedef struct CardGraphics {
-    u8 pad00[8];
-    CardMatrix *matrices;
-    u8 pad0C[4];
-    CombatDrawVertex *vertices;
-} CardGraphics;
 
 extern u8 D_8023E5FF[];
 extern u8 D_8022A99A;
@@ -38,11 +23,9 @@ extern SoundChannel D_800EB1F0;
 extern u16 D_800C4B28;
 extern u16 D_800E79B0;
 extern void *D_8018F1A4;
-extern CardGraphics *g_active_frame_buffers;
 /* Ordinary access to the counter also exposed through the title-card volatile view. */
 extern u16 gCardMatrixCount;
 extern u16 D_800E79E0;
-extern CardMatrix *D_801969B0;
 extern CombatDrawVertex *D_80197178;
 
 s32 D_8016FEF4(s16);
@@ -50,7 +33,6 @@ void *resource_alloc(u32);
 void func_80093380(void *, s32);
 void *func_0002CD70(void *, s32, u32);
 s32 event_flag_test(s16);
-TimeStamp *func_0028ab74(u8);
 void func_0028F918(u8 mode);
 void func_00296F98(Panel *, s32);
 void func_0029700C(Panel *, s32);
@@ -117,50 +99,54 @@ void func_00297B0C(Panel *n) {
     if (g_panel_list->link04 != n) {
         Panel *nx = n->link04;
         Panel *pv = n->link00;
-        if (nx != ((void *)0)) {
+        if (nx != 0) {
             nx->link00 = pv;
         }
         pv->link04 = nx;
-        n->link00 = ((void *)0);
+        n->link00 = 0;
         n->link04 = g_panel_list->link04;
         g_panel_list->link04->link00 = n;
         g_panel_list->link04 = n;
     }
 }
 
-void func_00297B5C(u8 k) {
-    u8 *o = (*(u8 * *)((u8 *)(g_cutscene_scene_manager->panel_slots[k]) + (0xC)));
+void func_00297B5C(u8 slot) {
+    Panel *panel = g_cutscene_scene_manager->panel_slots[slot]->panel;
+    volatile Panel *edges = panel;
+    f32 *values = (f32 *)panel->pad5C;
     f32 d0;
     f32 d1;
     f32 d2;
     f32 d3;
-    (*(volatile s32 *)((u8 *)(o) + (0x2C))) = (*(volatile s32 *)((u8 *)(o) + (0x3C)));
-    d0 = (f32)((*(volatile s32 *)((u8 *)(o) + (0x3C))) - (*(volatile s32 *)((u8 *)(o) + (0x2C)))) / 8.0f;
-    (*(volatile s32 *)((u8 *)(o) + (0x30))) = (*(volatile s32 *)((u8 *)(o) + (0x40)));
-    d1 = (f32)((*(volatile s32 *)((u8 *)(o) + (0x40))) - (*(volatile s32 *)((u8 *)(o) + (0x30)))) / 8.0f;
-    (*(volatile s32 *)((u8 *)(o) + (0x34))) = (*(volatile s32 *)((u8 *)(o) + (0x44)));
-    d2 = (f32)((*(volatile s32 *)((u8 *)(o) + (0x44))) - (*(volatile s32 *)((u8 *)(o) + (0x34)))) / 8.0f;
-    (*(volatile s32 *)((u8 *)(o) + (0x38))) = (*(volatile s32 *)((u8 *)(o) + (0x48)));
-    d3 = (f32)((*(volatile s32 *)((u8 *)(o) + (0x48))) - (*(volatile s32 *)((u8 *)(o) + (0x38)))) / 8.0f;
-    (*(s16 *)((u8 *)(o) + (0x28))) = 0;
-    (*(f32 *)((u8 *)(o) + (0x5C))) = (*(s32 *)((u8 *)(o) + (0x2C)));
-    (*(f32 *)((u8 *)(o) + (0x60))) = (*(s32 *)((u8 *)(o) + (0x30)));
-    (*(f32 *)((u8 *)(o) + (0x64))) = (*(s32 *)((u8 *)(o) + (0x34)));
-    (*(f32 *)((u8 *)(o) + (0x68))) = (*(s32 *)((u8 *)(o) + (0x38)));
-    (*(s16 *)((u8 *)(o) + (0x18))) = 0xFF;
-    (*(u16 *)((u8 *)(o) + (0x26))) |= 1;
-    (*(f32 *)((u8 *)(o) + (0x6C))) = d0;
-    (*(f32 *)((u8 *)(o) + (0x70))) = d1;
-    (*(f32 *)((u8 *)(o) + (0x74))) = d2;
-    (*(f32 *)((u8 *)(o) + (0x78))) = d3;
+    edges->field2C = edges->field3C;
+    d0 = (f32)(edges->field3C - edges->field2C) / 8.0f;
+    edges->field30 = edges->field40;
+    d1 = (f32)(edges->field40 - edges->field30) / 8.0f;
+    edges->field34 = edges->field44;
+    d2 = (f32)(edges->field44 - edges->field34) / 8.0f;
+    edges->field38 = edges->field48;
+    d3 = (f32)(edges->field48 - edges->field38) / 8.0f;
+    panel->field28 = 0;
+    values[0] = panel->field2C;
+    values[1] = panel->field30;
+    values[2] = panel->field34;
+    values[3] = panel->field38;
+    panel->field18 = 0xFF;
+    panel->field26 |= 1;
+    values[4] = d0;
+    values[5] = d1;
+    values[6] = d2;
+    values[7] = d3;
 }
 
-void func_00297C6C(u8 *o) {
+void func_00297C6C(u8 *data) {
+    Panel *panel = (Panel *)data;
+
     if (D_8016FEF4(1) != 1) {
-        u8 *p = (*(u8 * *)((u8 *)(o) + (0xD0)));
-        p[0x5F4]--;
-        p[0x5F1]++;
-        o[0x25]--;
+        PanelContent *content = panel->content;
+        content->field5F4--;
+        content->field5F1++;
+        panel->field25--;
     }
 }
 
@@ -542,12 +528,12 @@ static s32 func_00298948(Panel *panel)
         }
         D_8022A99A = 0;
         content->field5F0 = 6;
-        goto done;
+        break;
 
     case 3:
         func_00052284(panel);
         content->field5F0++;
-        goto done;
+        break;
 
     case 6: {
         volatile u16 *pressed;
@@ -562,7 +548,7 @@ static s32 func_00298948(Panel *panel)
         }
         if (D_8022A99A == 1) {
             content->field5F0 = 4;
-            goto done;
+            break;
         }
 
         /* The two tests sample the input word separately. */
@@ -587,7 +573,7 @@ static s32 func_00298948(Panel *panel)
         submitted:
             D_8022A99A = 5;
             content->field5F0 = 4;
-            goto done;
+            break;
         }
 
         buttons = D_800E8700;
@@ -600,24 +586,23 @@ static s32 func_00298948(Panel *panel)
             } else {
                 nextSelection = 0;
             }
-            goto updateSelection;
+        } else {
+            if (!(buttons & 0x0400)) {
+                return status;
+            }
+            {
+                s8 byte = panel->field22;
+                s32 position = byte;
+                /* A direct cast loses a KMC allocation used in the retail frame. */
+                s32 savedSelection = (s32)((u32)(u8)byte << 24) >> 24;
+                selectionValue = (s8)panel->field25;
+                position++;
+                position = position < selectionValue;
+                position += savedSelection;
+                nextSelection = position;
+                previous = savedSelection;
+            }
         }
-        if (!(buttons & 0x0400)) {
-            return status;
-        }
-        {
-            s8 byte = panel->field22;
-            s32 position = byte;
-            /* A direct cast loses a KMC allocation used in the retail frame. */
-            s32 savedSelection = (s32)((u32)(u8)byte << 24) >> 24;
-            selectionValue = (s8)panel->field25;
-            position++;
-            position = position < selectionValue;
-            position += savedSelection;
-            nextSelection = position;
-            previous = savedSelection;
-        }
-    updateSelection:
         ((volatile Panel *)panel)->field22 = nextSelection;
         /* Compare the signed new selection with the unsigned prior byte. */
         if ((s8)nextSelection != (u8)previous) {
@@ -638,7 +623,6 @@ static s32 func_00298948(Panel *panel)
         return status;
     }
 
-done:
     return status;
 }
 
@@ -973,33 +957,33 @@ static s32 cutscene_panel_commit_selection(Panel *panel)
     return (s8)panel->field22;
 }
 
-s32 func_00299324(struct Panel *o) {
-    u8 *s = (u8 *)g_cutscene_panel_position_state;
-    s32 r = -1;
-    if (s[0x23C] == 0) {
-        return cutscene_panel_commit_selection(o);
+s32 func_00299324(struct Panel *panel) {
+    PanelPositionState *state = g_cutscene_panel_position_state;
+    s32 result = -1;
+    if (state->field23C == 0) {
+        return cutscene_panel_commit_selection(panel);
     }
-    if ((*(s16 *)((u8 *)(o) + (0x18))) < 0xDF) {
-        (*(s16 *)((u8 *)(o) + (0x18))) += 0x20;
+    if (panel->field18 < 0xDF) {
+        panel->field18 += 0x20;
         return -1;
     }
     if (D_800E8100 & 0x8000) {
-        /* KMC barrier: preserves r vs s register allocation. */
+        /* KMC barrier: preserves result vs state register allocation. */
         do {
-            r = 0;
+            result = 0;
         } while (0);
-    } else if ((D_800E8100 & 0x4000) || s[0x23E] != s[0x23D]) {
-        r = cutscene_panel_commit_selection(o);
+    } else if ((D_800E8100 & 0x4000) || state->field23E != state->field23D) {
+        result = cutscene_panel_commit_selection(panel);
     }
-    return r;
+    return result;
 }
 
 int func_002993C0(void *entry) {
-    unsigned char *base = (unsigned char *)entry;
+    Panel *panel = entry;
     int result = -1;
 
     if (*(unsigned short *)0x800E8100 & 0xC000) {
-        result = 0 - (*(signed short *)(base + 0x18) != 0xFF);
+        result = -(panel->field18 != 0xFF);
     }
     return result;
 }
@@ -1013,7 +997,7 @@ static s32 func_002993EC(void)
     s32 result = -1;
 
     if (head == 0) {
-        goto missingContent;
+        return -1;
     }
     if (head->link04 == 0) {
         return -1;
@@ -1023,18 +1007,14 @@ static s32 func_002993EC(void)
         return -1;
     }
     content = panel->content;
-    if (content != 0) {
-        goto contentReady;
+    if (content == 0) {
+        return -1;
     }
 
-missingContent:
-    return -1;
-
-contentReady:
     switch (content->field5F0) {
     case 0:
         if (panel->field18 != 0xFF) {
-            goto done;
+            break;
         }
         if ((panel->flags & 4) && content->field5FC < content->field5F4) {
             if (g_panel_list->fieldD0 % content->field5FE == 0) {
@@ -1102,7 +1082,7 @@ contentReady:
     case 2:
         if (D_800C4B28 & 0x10) {
             content->field5F0 = 1;
-            goto done;
+            break;
         }
         if (content->field5F1 >= content->field5F2) {
             goto resetState;
@@ -1123,7 +1103,6 @@ resetState:
         break;
     }
 
-done:
     return result;
 }
 
@@ -1273,21 +1252,21 @@ void cutscene_panel_draw_active(void)
         /* KMC reuses one register for the content pointer and its key. */
         if (record != 0 && (contentOrKey = (u32)panel->content) != 0 &&
             (contentOrKey = ((PanelContent *)contentOrKey)->key) == (u32)record->key) {
-            CardGraphics *graphics = g_active_frame_buffers;
+            BootFrameBuffers *graphics = g_active_frame_buffers;
             u16 matrixCount = gCardMatrixCount;
             u16 vertexCount;
             u16 preset;
 
-            gCardMatrixCount = matrixCount + (D_801969B0 - (graphics->matrices + matrixCount));
+            gCardMatrixCount = matrixCount + (D_801969B0 - (((DispatchMatrix *)graphics->matrix_slots) + matrixCount));
             vertexCount = D_800E79E0;
-            D_800E79E0 = vertexCount + (D_80197178 - (graphics->vertices + vertexCount));
+            D_800E79E0 = vertexCount + (D_80197178 - (((CombatDrawVertex *)graphics->slot4) + vertexCount));
 
             preset = contentOrKey & 0xFF;
             panel_list_draw();
             {
-                CardGraphics *current = g_active_frame_buffers;
-                D_801969B0 = current->matrices + gCardMatrixCount;
-                D_80197178 = current->vertices + D_800E79E0;
+                BootFrameBuffers *current = g_active_frame_buffers;
+                D_801969B0 = ((DispatchMatrix *)current->matrix_slots) + gCardMatrixCount;
+                D_80197178 = ((CombatDrawVertex *)current->slot4) + D_800E79E0;
             }
 
             if (((preset == 6) | (preset == 11)) || preset == 16) {

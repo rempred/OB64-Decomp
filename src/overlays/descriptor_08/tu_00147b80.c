@@ -1,6 +1,7 @@
 #include "common/matrix_float.h"
 #include "common/types.h"
 #include "game/army_records.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/map_unit.h"
 #include "game/ovl08_effect_record.h"
 #include "game/ovl08_marker_scene.h"
@@ -36,7 +37,10 @@ typedef struct {
 
 typedef struct {
     Ovl08SceneUnit *unit;
-    u8 pad_04[0xB4];
+    u8 pad_04[0x28];
+    s32 field_2C;
+    u8 pad_30[0x84];
+    s32 field_B4;
     u8 kind, previous, timer, frame;
     s32 callback[2];
     union {
@@ -44,6 +48,7 @@ typedef struct {
         u8 bytes[2];
     } offset;
     s16 y;
+    u8 field_C8;
 } MarkerMotion;
 
 typedef struct {
@@ -54,27 +59,11 @@ typedef struct {
 
 typedef struct Ovl08TileSprite Ovl08TileSprite;
 
-typedef struct {
-    u32 pad[2];
-    u8 (*matrices)[64];
-} MarkerMatrixBank;
-
-typedef struct {
-    u8 field_00[0x10];
-    void *first;
-} MapResourcePart;
-
-typedef struct {
-    u8 field_00[0x30];
-    u8 parts[2 * 0x14 + 4];
-} MapResourceEntry;
-
 extern const s8 D_801FD0B0[][2];
 extern const s8 D_801FD0BC[];
 extern const s8 D_801FD0C8[];
 extern const OffsetSequence D_801FD9A0;
 extern u8 D_800E9C14;
-extern MarkerMatrixBank *g_active_frame_buffers;
 extern u16 D_800C4BE4;
 extern u16 D_800E7A0E;
 extern u8 *g_scenario_resource_containers[];
@@ -487,7 +476,7 @@ void func_00148864(s32 count, Ovl08Marker **visible)
             continue;
         if ((marker->unit->flags & 0x21) == 0x21) {
             draw = 0;
-            switch (*((u8 *)marker + 0xB8)) {
+            switch (((MarkerMotion *)marker)->kind) {
             case 0:
                 break;
             case 0x10:
@@ -504,14 +493,14 @@ void func_00148864(s32 count, Ovl08Marker **visible)
                 break;
             }
             if (draw) {
-                s32 *callback = (s32 *)((u8 *)marker + 0xBC);
+                s32 *callback = ((MarkerMotion *)marker)->callback;
                 func_00145DC8(callback, draw);
                 func_00145DD0(callback, (s32)marker->transform);
                 func_00145D9C((s32)callback);
             }
         }
-        if (*(s32 *)((u8 *)marker + 0xB4))
-            func_00145D9C(*(s32 *)((u8 *)marker + 0xB4));
+        if (((MarkerMotion *)marker)->field_B4)
+            func_00145D9C(((MarkerMotion *)marker)->field_B4);
         if ((marker->flags & 2) && (marker->unit->flags & 0x20)) {
             u8 *display = (u8 *)marker + 0x8C;
             if (marker->flags & 0x8000)
@@ -521,8 +510,8 @@ void func_00148864(s32 count, Ovl08Marker **visible)
             func_00145D9C((s32)(display + 8));
         }
         func_00146CB0(&marker->animation, marker);
-        if (*(s32 *)((u8 *)marker + 0x2C))
-            func_00145D9C(*(s32 *)((u8 *)marker + 0x2C));
+        if (((MarkerMotion *)marker)->field_2C)
+            func_00145D9C(((MarkerMotion *)marker)->field_2C);
     }
     func_00145D3C();
     if (D_800E9C14) {
@@ -559,7 +548,7 @@ void func_00148864(s32 count, Ovl08Marker **visible)
                 if (!found)
                     continue;
                 marker = visible[k];
-                if (*((u8 *)marker + 0xC8))
+                if (((MarkerMotion *)marker)->field_C8)
                     continue;
                 sprite = (GroupSprite *)marker->callback;
                 sprite->group = group->number;
@@ -637,7 +626,7 @@ void func_00148E20(u8 mode, Ovl08Camera *camera)
     u8(*pool)[64];
     u16 next_matrix;
     next_matrix = D_800C4BE4;
-    pool = g_active_frame_buffers->matrices;
+    pool = ((u8 (*)[64])g_active_frame_buffers->matrix_slots);
     D_801FDA5A = mode;
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801FD0E8);
     D_801FDA64 = pool + next_matrix;
@@ -694,7 +683,7 @@ void func_00148E20(u8 mode, Ovl08Camera *camera)
             }
         }
         offset = (marker->flags & 0x8000) ? 0.15f : 0.0f;
-        guMtxL2F(matrix, g_active_frame_buffers->matrices[D_800E7A0E]);
+        guMtxL2F(matrix, g_active_frame_buffers->matrix_slots[D_800E7A0E].matrix);
         OVL08_PROJECTION(marker)->depth =
             0x3FE0 + (s32)((matrix[0][2] * projected.x + matrix[1][2] * projected.y +
                             matrix[2][2] * (projected.z + offset) + matrix[3][2]) *
@@ -746,7 +735,7 @@ void func_00148E20(u8 mode, Ovl08Camera *camera)
     }
     if (count > 0)
         func_00148864(count, visible);
-    D_800C4BE4 += D_801FDA64 - (g_active_frame_buffers->matrices + D_800C4BE4);
+    D_800C4BE4 += D_801FDA64 - (((u8 (*)[64])g_active_frame_buffers->matrix_slots) + D_800C4BE4);
     resource_free(visible);
 }
 
@@ -762,12 +751,12 @@ void func_001495D4(void)
     func_0014AA40();
     func_001459EC();
     for (i = 0; i < D_801FDA32; i++) {
-        MapResourceEntry *entry = (MapResourceEntry *)D_801FDA34[i];
+        Ovl08Marker *entry = D_801FDA34[i];
         if (entry) {
             u32 part;
-            u8 *parts = entry->parts;
+            MapAnimation *animation = &entry->animation;
             for (part = 0; part < 2; part++) {
-                void **pair = (void **)(part * sizeof(MapResourcePart) + (s32)parts);
+                void **pair = (void **)(part * sizeof(MapFrameBuffer) + (s32)animation);
                 pair += 4;
                 resource_free(pair[0]);
                 resource_free(pair[1]);

@@ -4,10 +4,17 @@
 #include "game/story_event.h"
 
 typedef s32 (*EventReadFn)(s32, s32);
-
 typedef void (*EventWriteFn)(s32, s32, s32);
-
 typedef void (*EventIndexedWriteFn)(u16, s16, u16);
+
+typedef struct {
+    u16 field_00;
+    u8 field_02;
+    u8 field_03;
+} EventTableEntry;
+
+#define EVENT_TABLE_3AC0 ((EventTableEntry *)0x80193AC0)
+#define EVENT_TABLE_6B00 ((EventTableEntry *)0x80196B00)
 
 struct EventInstruction {
     s8 opcode;
@@ -30,7 +37,6 @@ union EndMarker {
 };
 
 #define D_801939D1 (*(u8 *)0x801939D1)
-#define FIELD(base, type, offset) (*(type)((u8 *)(base) + (offset)))
 /* The world-map selector occupies the byte at 0x80196A9A. */
 #define WORLD_MAP_SELECTOR (*(u8 *)0x80196A9A)
 
@@ -61,24 +67,24 @@ void character_delete_record(u8 a, u8 b);
 void func_00048af0(u8 a, u8 b);
 void D_8009DA50(u32 rom_address, u8 *destination, u32 bytes);
 void *func_000016C4(void *p);
-extern void func_00023780(void *, u32);
-extern s32 rand(void);
+void func_00023780(void *, u32);
+s32 rand(void);
 void *memmove_0002cc00(void *destination, const void *source, unsigned int count);
-extern void func_8016FE78(s32, s32);
-extern u8 func_0004890C(u8);
-extern void func_00048928(s32 mode, s32 kind, s32 value, u8 extra);
-extern void character_promote_matching_class(u8, u8, u8);
-extern void func_000490ec(void);
-extern void func_000491e0(s16);
-extern s32 func_000492a0(s32);
-extern void func_000493d4(u16 *, u16 *, u8);
-extern void func_0028a7b0(s32 unused, s32 index, u8 set);
-extern void func_0028a84c(u8, u8);
-extern void func_0028a8b8(u8);
-extern s32 func_00048024(void);
-extern void func_00048294(void);
-extern void *resource_free(void *resource);
-extern s32 func_0004813C(s32 request);
+void func_8016FE78(s32, s32);
+u8 func_0004890C(u8);
+void func_00048928(s32 mode, s32 kind, s32 value, u8 extra);
+void character_promote_matching_class(u8, u8, u8);
+void func_000490ec(void);
+void func_000491e0(s16);
+s32 func_000492a0(s32);
+void func_000493d4(u16 *, u16 *, u8);
+void func_0028a7b0(s32 unused, s32 index, u8 set);
+void func_0028a84c(u8, u8);
+void func_0028a8b8(u8);
+s32 func_00048024(void);
+void func_00048294(void);
+void *resource_free(void *resource);
+s32 func_0004813C(s32 request);
 
 s32 func_00046694(s32 mask);
 
@@ -92,19 +98,19 @@ u16 func_000464ec(s32 a)
     return D_8016B738((u16)a);
 }
 
-unsigned char func_0004650c(int arg0)
+unsigned char func_0004650c(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x3AC3)));
+    return EVENT_TABLE_3AC0[index].field_03;
 }
 
-unsigned short func_00046520(int arg0)
+unsigned short func_00046520(int index)
 {
-    return (*(unsigned short *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x3AC0)));
+    return EVENT_TABLE_3AC0[index].field_00;
 }
 
-unsigned char func_00046534(int arg0)
+unsigned char func_00046534(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x3AC2)));
+    return EVENT_TABLE_3AC0[index].field_02;
 }
 
 u16 func_00046548(s32 a)
@@ -112,24 +118,24 @@ u16 func_00046548(s32 a)
     return D_8016B6FC((u16)a);
 }
 
-unsigned char func_00046568(int arg0)
+unsigned char func_00046568(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x6B03)));
+    return EVENT_TABLE_6B00[index].field_03;
 }
 
-unsigned short func_0004657c(int arg0)
+unsigned short func_0004657c(int index)
 {
-    return (*(unsigned short *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x6B00)));
+    return EVENT_TABLE_6B00[index].field_00;
 }
 
-unsigned char func_00046590(int arg0)
+unsigned char func_00046590(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x6B02)));
+    return EVENT_TABLE_6B00[index].field_02;
 }
 
-unsigned char func_000465a4(int arg0)
+unsigned char func_000465a4(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x38) + 0x80190000)) + (0x3BDA)));
+    return ((u8 *)0x80193BDA)[index * 0x38];
 }
 
 void func_000465c0(int mask, int unused, int value)
@@ -137,34 +143,34 @@ void func_000465c0(int mask, int unused, int value)
     func_00046694(mask);
 }
 
-void func_000465dc(int arg0, int unused_arg1, signed char arg2)
+void func_000465dc(int index, int unused, signed char value)
 {
-    (*(signed char *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x3AC3))) = arg2;
+    EVENT_TABLE_3AC0[index].field_03 = value;
 }
 
-void func_000465f0(int arg0, int unused_arg1, signed short arg2)
+void func_000465f0(int index, int unused, signed short value)
 {
-    (*(signed short *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x3AC0))) = arg2;
+    EVENT_TABLE_3AC0[index].field_00 = value;
 }
 
-void func_00046604(int arg0, int unused_arg1, signed char arg2)
+void func_00046604(int index, int unused, signed char value)
 {
-    (*(signed char *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x3AC2))) = arg2;
+    EVENT_TABLE_3AC0[index].field_02 = value;
 }
 
-void func_00046618(int arg0, int unused_arg1, signed char arg2)
+void func_00046618(int index, int unused, signed char value)
 {
-    (*(signed char *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x6B03))) = arg2;
+    EVENT_TABLE_6B00[index].field_03 = value;
 }
 
-void func_0004662c(int arg0, int unused_arg1, signed short arg2)
+void func_0004662c(int index, int unused, signed short value)
 {
-    (*(signed short *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x6B00))) = arg2;
+    EVENT_TABLE_6B00[index].field_00 = value;
 }
 
-void func_00046640(int arg0, int unused_arg1, signed char arg2)
+void func_00046640(int index, int unused, signed char value)
 {
-    (*(signed char *)((signed char *)(((arg0 * 4) + 0x80190000)) + (0x6B02))) = arg2;
+    EVENT_TABLE_6B00[index].field_02 = value;
 }
 
 void func_00046654(s32 a, s32 unused, s32 b)
@@ -191,8 +197,8 @@ void func_000466f4(void)
     void *volatile *p = &D_80197B18;
     func_000016C4(*p);
     func_000016C4(D_80197B1C);
-    *p = ((void *)0);
-    D_80197B1C = ((void *)0);
+    *p = 0;
+    D_80197B1C = 0;
 }
 
 u16 func_00046738(s32 operand)
@@ -285,7 +291,7 @@ u16 func_00046738(s32 operand)
 s32 func_00046854(s32 program)
 {
     struct EventFrame frame;
-    u16 *savedCursor;
+    struct EventFrame *registers;
     volatile u16 *programCursor;
     volatile u8 *requestPending;
     u16 *sceneRequest;
@@ -310,19 +316,6 @@ s32 func_00046854(s32 program)
     u16 stackDepth;
     u16 *quotientDestination;
     u16 *remainderDestination;
-    u16 *immediateRemainderDestination;
-    u16 *andDestination;
-    u16 *orDestination;
-    u16 *addDestination;
-    u16 *subtractDestination;
-    u16 *multiplyDestination;
-    u16 *wordForHighByte;
-    u16 *immediateAndDestination;
-    u16 *immediateOrDestination;
-    u16 *immediateAddDestination;
-    u16 *immediateSubtractDestination;
-    u16 *immediateMultiplyDestination;
-    u16 *immediateQuotientDestination;
     u16 *readObjectWord;
     u16 *writeObjectWord;
     u32 immediateOperation;
@@ -333,7 +326,7 @@ s32 func_00046854(s32 program)
     TimeStamp *recordSlot;
 
     stackDepth = 0;
-    savedCursor = frame.savedCursor;
+    registers = &frame;
     /* KMC allocates the cursor and depth before merging the advance paths.
      * Keep the explicit advances in the five handlers that use continue. */
     for (;;) {
@@ -344,41 +337,39 @@ s32 func_00046854(s32 program)
         frame.instruction = ((struct EventInstruction *)program)[*(s16 *)0x80197B04];
         switch ((u8) ((volatile struct EventInstruction *)&frame.instruction)->opcode) {
         case 0x3:
-            savedCursor[stackDepth++] = *programCursor;
+            registers->savedCursor[stackDepth++] = *programCursor;
             /* fallthrough */
         case 0x2:
-            *programCursor = (s16) ((u16) *programCursor + (((u8 *)&frame.words[0])[1] + ((u8) frame.instruction.operand << 8)));
+            *programCursor = (s16) ((u16)*programCursor + ((u8)frame.words[0] + ((u8)frame.instruction.operand << 8)));
             *programCursor = (u16)(*programCursor + 1);
             continue;
         case 0x4:
-            *(u16 *)0x80197B04 = savedCursor[--stackDepth];
-            goto next_instruction;
+            *(u16 *)0x80197B04 = registers->savedCursor[--stackDepth];
+            break;
         case 0x5:
-            savedCursor[stackDepth++] = FIELD(&savedCursor[(u8)frame.instruction.operand & 7], u16 *, 0x40);
-            goto next_instruction;
+            registers->savedCursor[stackDepth++] = registers->words[(u8)frame.instruction.operand & 7];
+            break;
         case 0x6: {
             u8 operand = (u8)frame.instruction.operand;
-            FIELD((u8 *)(((operand & 7) * 2) + (u32)savedCursor), u16 *, 0x40) = savedCursor[--stackDepth];
-            goto next_instruction;
+            registers->words[operand & 7] = registers->savedCursor[--stackDepth];
+            break;
         }
         case 0x10: {
             u16 scene = frame.words[0];
             sceneRequest[1] = 0x8002;
             *requestPending = 1;
             sceneRequest[0] = scene;
-            sceneFlags = FIELD(((FIELD(requestPending, u8 *, -2) * 2) + 0x80190000), s16 *, -0xD08);
-            FIELD(requestPending, s32 *, 0x12) = (s32) sceneFlags;
+            sceneFlags = ((s16 *)0x8018F2F8)[((u8 *)requestPending)[-2]];
+            *(s32 *)(requestPending + 0x12) = (s32) sceneFlags;
             if (sceneFlags == 0x10) {
                 sceneRequest[0] = scene | 0x4000;
                 sceneStatus = func_000492a0(scene);
-                if (sceneStatus == 2) {
-                    goto check_scene_flags;
+                if (sceneStatus != 2) {
+                    if (sceneStatus != 7) {
+                        *(s32 *)(requestPending + 0x12) |= 0x800;
+                    }
                 }
-                if (sceneStatus != 7) {
-                    FIELD(requestPending, s32 *, 0x12) |= 0x800;
-                }
-    check_scene_flags:
-                if ((u8) frame.instruction.operand & 0x80) {
+                if ((u8)frame.instruction.operand & 0x80) {
                     s32 *flags = &D_80197B14;
                     *flags |= 0x400;
                 }
@@ -387,13 +378,13 @@ s32 func_00046854(s32 program)
                 s32 *flags = &D_80197B14;
                 *flags |= ((s32 *)0x8018F304)[(u8)frame.instruction.operand & 3];
             }
-            if ((u8) frame.instruction.operand & 0x40) {
+            if ((u8)frame.instruction.operand & 0x40) {
                 sceneRequest[0] = (u16) (sceneRequest[0] & 0xBFFF);
             }
             return 1;
         }
         case 0x11:
-            requestOperand = ((u8 *)&frame.words[0])[1] + ((u8) frame.instruction.operand << 8);
+            requestOperand = (u8)frame.words[0] + ((u8)frame.instruction.operand << 8);
             if (requestOperand == 1) {
                 *(u8 *)0x80197B01 = emptyRecordId;
             case 0x2F:
@@ -406,27 +397,23 @@ s32 func_00046854(s32 program)
         case 0x12: {
             u16 range = frame.words[0];
             rangeIndex = range & 0xFF;
-            goto test_range;
-    process_range:
-            func_8016FE78(rangeIndex, 0);
-            range = frame.words[0];
-            rangeIndex++;
-    test_range:
-            if (rangeIndex < (s32)(range >> 8)) {
-                goto process_range;
+            while (rangeIndex < (s32)(range >> 8)) {
+                func_8016FE78(rangeIndex, 0);
+                range = frame.words[0];
+                rangeIndex++;
             }
             *(u8 *)0x801936A8 = (u8)frame.instruction.operand;
             return 2;
         }
         case 0x13:
-            requestCode = func_00046738((u8) frame.instruction.operand);
+            requestCode = func_00046738((u8)frame.instruction.operand);
             *(u16 *)0x8018F1A2 = requestCode;
             if (requestCode & 0xFFFF) {
                 *requestPending = 1;
-                FIELD(requestPending, s32 *, 0x12) = 0;
+                *(s32 *)(requestPending + 0x12) = 0;
                 return 1;
             }
-            goto next_instruction;
+            break;
         case 0x15: {
             s16 index = 0;
             u8 id = (u8)frame.instruction.operand;
@@ -434,7 +421,7 @@ s32 func_00046854(s32 program)
             s32 value;
 
     scan_records:
-            found = FIELD(((s16)index * 6 + 0x80190000), u8 *, 0x7810);
+            found = ((TimeStamp *)0x80197810)[index].unk00[0];
             if (found == id) {
                 goto after_scan;
             }
@@ -460,7 +447,7 @@ s32 func_00046854(s32 program)
                 }
                 index++;
             } while (index < 121);
-            goto next_instruction;
+            break;
         }
         case 0x16: {
             u8 operand = (u8)frame.instruction.operand;
@@ -476,39 +463,39 @@ s32 func_00046854(s32 program)
             } else {
                 func_00048928(argument >> 7, operand & 0x3F, frame.words[0], (argument >> 6) & 1);
             }
-            goto next_instruction;
+            break;
         }
         case 0x17:
-            func_000491e0((s16) (((u8 *)&frame.words[0])[1] + ((u8) frame.instruction.operand << 8)));
+            func_000491e0((s16) ((u8)frame.words[0] + ((u8)frame.instruction.operand << 8)));
             *programCursor = (u16)(*programCursor + 1);
             continue;
         case 0x18:
-            *(u8 *)0x801939D7 = (u8) frame.instruction.operand;
-            goto next_instruction;
+            *(u8 *)0x801939D7 = (u8)frame.instruction.operand;
+            break;
         case 0x19:
-            *(u8 *)0x80196AEA = (u8) frame.instruction.operand;
-            *(u8 *)0x80196AEB = (u8) frame.words[0];
-            goto next_instruction;
+            *(u8 *)0x80196AEA = (u8)frame.instruction.operand;
+            *(u8 *)0x80196AEB = (u8)frame.words[0];
+            break;
         case 0x1A:
             *(u16 *)0x80196A9C = frame.words[0];
-            *(s16 *)0x80196A9E = (s16) (u8) frame.instruction.operand;
-            goto next_instruction;
+            *(s16 *)0x80196A9E = (s16) (u8)frame.instruction.operand;
+            break;
         case 0x1B:
             *(s32 *)0x80193A8C = (s32)D_80197B20;
             nextEventByte = D_80197B20 + frame.words[7];
             frame.words[7] += 1;
-            *nextEventByte = (u8) frame.instruction.operand;
-            goto next_instruction;
+            *nextEventByte = (u8)frame.instruction.operand;
+            break;
         case 0x1C:
         case 0x1D:
-            func_0028a7b0(((u8 *)&frame.words[0])[1], (s16) (((u8 *)&frame.words[1])[1] + ((u8) frame.instruction.operand << 8)), (u8) frame.instruction.opcode == 0x1C);
-            goto next_instruction;
+            func_0028a7b0((u8)frame.words[0], (s16) ((u8)frame.words[1] + ((u8)frame.instruction.operand << 8)), (u8)frame.instruction.opcode == 0x1C);
+            break;
         case 0x1E:
-            func_0028a84c(((u8 *)&frame.words[0])[1], (u8) frame.instruction.operand);
+            func_0028a84c((u8)frame.words[0], (u8)frame.instruction.operand);
             *programCursor = (u16)(*programCursor + 1);
             continue;
         case 0x1F:
-            func_0028a8b8((u8) frame.instruction.operand);
+            func_0028a8b8((u8)frame.instruction.operand);
             *programCursor = (u16)(*programCursor + 1);
             continue;
         case 0x20:
@@ -519,16 +506,16 @@ s32 func_00046854(s32 program)
             if ((D_80196AE9 = (u8)frame.instruction.operand) == 0) {
                 func_00023780(g_legion_records, 0x6E);
             }
-            goto next_instruction;
+            break;
         case 0x22:
-            character_promote_matching_class((u8) frame.instruction.operand, frame.words[0] & 0xFF, frame.words[0] >> 8);
-            goto next_instruction;
+            character_promote_matching_class((u8)frame.instruction.operand, frame.words[0] & 0xFF, frame.words[0] >> 8);
+            break;
         case 0x28:
-            func_000493d4(&frame.words[6], &frame.words[7], ((u8 *)&frame.words[5])[1]);
-            goto next_instruction;
+            func_000493d4(&frame.words[6], &frame.words[7], (u8)frame.words[5]);
+            break;
         case 0x29: {
             u8 *target = &D_801936AA;
-            u32 masked = *(u8 *)0x80196A9A & 0x3F;
+            u32 masked = WORLD_MAP_SELECTOR & 0x3F;
             u8 value = masked;
             if (*(u8 *)0x80196AEA == masked) {
                 value = *(u8 *)0x80196AEB;
@@ -536,18 +523,18 @@ s32 func_00046854(s32 program)
             } else {
                 *target = value;
             }
-            goto next_instruction;
+            break;
         }
         case 0x2D:
             if (*(u32 *)0x80196A6C < frame.words[0]) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         case 0x2E: {
             u32 *value = &g_player_goth;
-            s16 decrement = ((u8)frame.instruction.operand << 8) + ((u8 *)&frame.words[0])[1];
+            s16 decrement = ((u8)frame.instruction.operand << 8) + (u8)frame.words[0];
             *value -= decrement;
-            goto next_instruction;
+            break;
         }
         case 0x60:
         case 0x61:
@@ -565,110 +552,109 @@ s32 func_00046854(s32 program)
             if (readSelector >= 0xE5U) {
                 switch (readSelector) {
                 case 0xE4:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x80197B62;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x80197B62;
+                    break;
                 case 0xE5:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x8022A999;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x8022A999;
+                    break;
                 case 0xE6:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = *(u16 *)0x80197B60;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = *(u16 *)0x80197B60;
+                    break;
                 case 0xE7:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x8018F481;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x8018F481;
+                    break;
                 case 0xE8:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x801936A8;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x801936A8;
+                    break;
                 case 0xE9:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x801936A7;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x801936A7;
+                    break;
                 case 0xEA:
-                    FIELD(&savedCursor[readWordIndex], u16 *, 0x40) = rand();
-                    goto next_instruction;
+                    registers->words[readWordIndex] = rand();
+                    break;
                 case 0xEB:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x8023DF10;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x8023DF10;
+                    break;
                 case 0xEC:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = *(u16 *)0x801936B0;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = *(u16 *)0x801936B0;
+                    break;
                 case 0xED:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x801936AE;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x801936AE;
+                    break;
                 case 0xEE:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = *(u16 *)0x80193678;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = *(u16 *)0x80193678;
+                    break;
                 case 0xEF:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x8019367A;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x8019367A;
+                    break;
                 case 0xF0:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x8019367B;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x8019367B;
+                    break;
                 case 0xF1:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = *(u16 *)0x80196A72;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = *(u16 *)0x80196A72;
+                    break;
                 case 0xF2:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x80196A74;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x80196A74;
+                    break;
                 case 0xF3:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x80196A75;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x80196A75;
+                    break;
                 case 0xF4:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = *(u16 *)0x80196A30;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = *(u16 *)0x80196A30;
+                    break;
                 case 0xF5:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x80196A32;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x80196A32;
+                    break;
                 case 0xF6:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x80196A33;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x80196A33;
+                    break;
                 case 0xF8:
-                    FIELD(&savedCursor[readWordIndex], s16 *, 0x40) = (s16) (*(u8 *)0x801976E8 + 1);
+                    registers->words[readWordIndex] = (s16) (*(u8 *)0x801976E8 + 1);
                     break;
                 case 0xF9:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x80196A9A;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) WORLD_MAP_SELECTOR;
+                    break;
                 case 0xFA:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = *(u16 *)0x80197B08;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = *(u16 *)0x80197B08;
+                    break;
                 case 0xFB:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x801976D8;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x801976D8;
+                    break;
                 case 0xFC:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x801976D9;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x801976D9;
+                    break;
                 case 0xFD:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x801976E8;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x801976E8;
+                    break;
                 case 0xFE:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x801976DC;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x801976DC;
+                    break;
                 case 0xFF:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x801936A9;
-                    goto next_instruction;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x801936A9;
+                    break;
                 default:
                     break;
                 }
-                goto next_instruction;
+                break;
             }
             words = frame.words;
             readObjectWord = &words[operand & 7];
             readSelectorKind = operand & 0xF8;
             switch (readSelectorKind) {
             case 0:
-                FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) FIELD(readObjectWord, u8 *, 1);
+                registers->words[readWordIndex] = (u16) (u8)*readObjectWord;
                 goto next_instruction;
             case 8:
                 readArgument = frame.words[7];
-                readIndexOrSelector = (s16) FIELD(readObjectWord, u16 *, 0);
+                readIndexOrSelector = (s16) *readObjectWord;
                 readCallback = *(EventReadFn *)0x8018F1B4;
                 goto invoke_read_callback;
             default:
-                readArgument = (s16) FIELD(readObjectWord, u16 *, 0);
-                readCallback = FIELD(((((u8) frame.instruction.operand >> 3) * 4) + 0x80190000), EventReadFn *, -0xE50);
+                readArgument = (s16) *readObjectWord;
+                readCallback = ((EventReadFn *)0x8018F1B0)[(u8)frame.instruction.operand >> 3];
                 readIndexOrSelector = 0;
                 goto invoke_read_callback;
             }
-            goto next_instruction;
         }
         case 0x68:
         case 0x69:
@@ -678,9 +664,9 @@ s32 func_00046854(s32 program)
         case 0x6D:
         case 0x6E:
         case 0x6F: {
-            u16 result = (u8) frame.instruction.operand;
-            FIELD(&savedCursor[(u8)frame.instruction.opcode & 7], u16 *, 0x40) = result;
-            goto next_instruction;
+            u16 result = (u8)frame.instruction.operand;
+            registers->words[(u8)frame.instruction.opcode & 7] = result;
+            break;
         }
         case 0x70:
         case 0x71:
@@ -700,59 +686,59 @@ s32 func_00046854(s32 program)
             if ((u8)selector >= 0xE4U) {
                 switch ((u8)selector) {
                 case 0xE4:
-                    *(u8 *)0x80197B62 = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x80197B62 = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xE5:
-                    *(u8 *)0x8022A999 = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x8022A999 = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xE6:
-                    *(u16 *)0x80197B60 = (u16) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u16 *)0x80197B60 = (u16) registers->words[writeWordIndex];
+                    break;
                 case 0xE7:
-                    *(u8 *)0x8018F481 = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x8018F481 = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xE8:
-                    *(u8 *)0x801936A8 = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x801936A8 = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xE9:
-                    *(u8 *)0x801936A7 = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x801936A7 = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xEB:
-                    *(u8 *)0x8023DF10 = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x8023DF10 = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xEC:
-                    *(u16 *)0x801936B0 = (u16) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u16 *)0x801936B0 = (u16) registers->words[writeWordIndex];
+                    break;
                 case 0xED:
-                    *(u8 *)0x801936AE = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x801936AE = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xEE:
-                    *(u16 *)0x80193678 = (u16) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u16 *)0x80193678 = (u16) registers->words[writeWordIndex];
+                    break;
                 case 0xEF:
-                    *(u8 *)0x8019367A = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x8019367A = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xF0:
-                    *(u8 *)0x8019367B = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x8019367B = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xF9:
-                    *(u8 *)0x80196A9A = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    WORLD_MAP_SELECTOR = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xFA:
-                    *(u16 *)0x80197B08 = (u16) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u16 *)0x80197B08 = (u16) registers->words[writeWordIndex];
+                    break;
                 case 0xFB:
-                    *(u8 *)0x801976D8 = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x801976D8 = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xFD:
-                    *(u8 *)0x801976E8 = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x801976E8 = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xFE:
-                    *(u8 *)0x801976DC = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x801976DC = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xFF:
-                    *(u8 *)0x801936A9 = (u8) FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
-                    goto next_instruction;
+                    *(u8 *)0x801936A9 = (u8) registers->words[writeWordIndex];
+                    break;
                 case 0xEA:
                 case 0xF1:
                 case 0xF2:
@@ -764,9 +750,10 @@ s32 func_00046854(s32 program)
                 case 0xF8:
                 case 0xFC:
                 default:
-    invalid_write_selector:
-                    goto invalid_write_selector;
+                    for (;;) {
+                    }
                 }
+                break;
             }
             words = frame.words;
             {
@@ -776,21 +763,20 @@ s32 func_00046854(s32 program)
             }
             switch (writeSelectorKind) {
             case 0:
-    invalid_packed_write:
-                goto invalid_packed_write;
+                for (;;) {
+                }
             case 8:
-                (*(EventIndexedWriteFn *)0x8018F224)(frame.words[7], (s16) *writeObjectWord, FIELD(&savedCursor[writeWordIndex], u16 *, 0x40));
+                (*(EventIndexedWriteFn *)0x8018F224)(frame.words[7], (s16) *writeObjectWord, registers->words[writeWordIndex]);
                 goto next_instruction;
             default: {
-                s32 argument = *(s16 *)writeObjectWord;
+                s32 argument = (s16)*writeObjectWord;
                 u32 selector = (u8)((volatile struct EventInstruction *)&frame.instruction)->operand;
-                u32 value = FIELD(&savedCursor[writeWordIndex], u16 *, 0x40);
+                u32 value = registers->words[writeWordIndex];
                 EventWriteFn write = ((EventWriteFn *)0x8018F220)[selector >> 3];
                 write(argument, 0, value);
                 goto next_instruction;
             }
             }
-            goto next_instruction;
         }
         case 0x78:
         case 0x79:
@@ -800,7 +786,7 @@ s32 func_00046854(s32 program)
         case 0x7D:
         case 0x7E:
         case 0x7F:
-            readWordIndex = (u8) frame.instruction.opcode & 7;
+            readWordIndex = (u8)frame.instruction.opcode & 7;
             readIndexOrSelector = (u8)frame.instruction.operand;
             callbackSelector = readIndexOrSelector & 0xFF;
             if (callbackSelector >= 0xE5U) {
@@ -820,22 +806,22 @@ s32 func_00046854(s32 program)
                 }
                 goto next_instruction;
     read_word_6A2C:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = *(u16 *)0x80196A2C;
+                    registers->words[readWordIndex] = *(u16 *)0x80196A2C;
                     goto next_instruction;
     read_byte_6A2E:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = (u16) *(u8 *)0x80196A2E;
+                    registers->words[readWordIndex] = (u16) *(u8 *)0x80196A2E;
                     goto next_instruction;
     read_byte_6A2F:
-                    FIELD((u8 *)((readWordIndex * 2) + (u32)savedCursor), u16 *, 0x40) = *(u8 *)0x80196A2F;
+                    registers->words[readWordIndex] = *(u8 *)0x80196A2F;
                     goto next_instruction;
             } else {
                 readArgument = ((s16 *)frame.words)[readIndexOrSelector & 7];
-                readCallback = FIELD(((((u32)readIndexOrSelector >> 3) * 4) + 0x80190000), EventReadFn *, -0xD70);
+                readCallback = ((EventReadFn *)0x8018F290)[(u32)readIndexOrSelector >> 3];
                 readIndexOrSelector = 0;
     invoke_read_callback:
-                FIELD(&savedCursor[readWordIndex], u16 *, 0x40) = readCallback(readArgument, readIndexOrSelector);
+                registers->words[readWordIndex] = readCallback(readArgument, readIndexOrSelector);
             }
-            goto next_instruction;
+            break;
         case 0x80:
         case 0x81:
         case 0x82:
@@ -852,12 +838,11 @@ s32 func_00046854(s32 program)
             EventWriteFn writer;
             if (selector < 0xE5U) {
                 argument = ((s16 *)frame.words)[selector & 7];
-                value = FIELD(&savedCursor[index], u16 *, 0x40);
+                value = registers->words[index];
                 writer = ((EventWriteFn *)0x8018F2C0)[selector >> 3];
                 writer(argument, 0, value);
-                goto next_instruction;
             }
-            goto next_instruction;
+            break;
         }
         case 0x88:
         case 0x89:
@@ -867,9 +852,11 @@ s32 func_00046854(s32 program)
         case 0x8D:
         case 0x8E:
         case 0x8F:
-            wordForHighByte = (u16 *)((((u8)frame.instruction.opcode & 7) * 2) + (u32)savedCursor);
-            FIELD(wordForHighByte, s16 *, 0x40) = (s16) (FIELD(wordForHighByte, u8 *, 0x41) + ((u8) frame.instruction.operand << 8));
-            goto next_instruction;
+        {
+            u8 index = (u8)frame.instruction.opcode & 7;
+            registers->words[index] = (u8)registers->words[index] + ((u8)frame.instruction.operand << 8);
+        }
+            break;
         case 0x90:
         case 0x91:
         case 0x92:
@@ -878,56 +865,51 @@ s32 func_00046854(s32 program)
         case 0x95:
         case 0x96:
         case 0x97:
-            arithmeticSourceIndex = (u8) frame.instruction.operand & 7;
-            arithmeticWordIndex = (u8) frame.instruction.opcode & 7;
-            arithmeticOperation = (u8) frame.instruction.operand >> 3;
+            arithmeticSourceIndex = (u8)frame.instruction.operand & 7;
+            arithmeticWordIndex = (u8)frame.instruction.opcode & 7;
+            arithmeticOperation = (u8)frame.instruction.operand >> 3;
             switch (arithmeticOperation) {
             case 0:
-                andDestination = (u16 *)((arithmeticWordIndex * 2) + (u32)savedCursor);
-                FIELD(andDestination, u16 *, 0x40) = (u16) (FIELD(andDestination, u16 *, 0x40) & FIELD((u16 *)((arithmeticSourceIndex * 2) + (u32)savedCursor), u16 *, 0x40));
+                registers->words[arithmeticWordIndex] &= registers->words[arithmeticSourceIndex];
                 break;
             case 1:
-                orDestination = (u16 *)((arithmeticWordIndex * 2) + (u32)savedCursor);
-                FIELD(orDestination, u16 *, 0x40) = (u16) (FIELD(orDestination, u16 *, 0x40) | FIELD((u16 *)((arithmeticSourceIndex * 2) + (u32)savedCursor), u16 *, 0x40));
+                registers->words[arithmeticWordIndex] |= registers->words[arithmeticSourceIndex];
                 break;
             case 2:
-                addDestination = (u16 *)((arithmeticWordIndex * 2) + (u32)savedCursor);
-                FIELD(addDestination, u16 *, 0x40) = (u16) (FIELD(addDestination, u16 *, 0x40) + FIELD((u16 *)((arithmeticSourceIndex * 2) + (u32)savedCursor), u16 *, 0x40));
+                registers->words[arithmeticWordIndex] += registers->words[arithmeticSourceIndex];
                 break;
             case 3:
-                subtractDestination = (u16 *)((arithmeticWordIndex * 2) + (u32)savedCursor);
-                FIELD(subtractDestination, u16 *, 0x40) = (u16) (FIELD(subtractDestination, u16 *, 0x40) - FIELD((u16 *)((arithmeticSourceIndex * 2) + (u32)savedCursor), u16 *, 0x40));
+                registers->words[arithmeticWordIndex] -= registers->words[arithmeticSourceIndex];
                 break;
             case 4:
-                multiplyDestination = (u16 *)((arithmeticWordIndex * 2) + (u32)savedCursor);
-                FIELD(multiplyDestination, u16 *, 0x40) = (u16) (FIELD(multiplyDestination, u16 *, 0x40) * FIELD((u16 *)((arithmeticSourceIndex * 2) + (u32)savedCursor), u16 *, 0x40));
+                registers->words[arithmeticWordIndex] *= registers->words[arithmeticSourceIndex];
                 break;
             case 5: {
                 u32 dividend;
                 u32 divisor;
                 u16 *right;
-                quotientDestination = (u16 *)((arithmeticWordIndex * 2) + (u32)savedCursor);
-                right = (u16 *)((arithmeticSourceIndex * 2) + (u32)savedCursor);
-                dividend = FIELD(quotientDestination, volatile u16 *, 0x40);
-                divisor = FIELD(right, volatile u16 *, 0x40);
+                quotientDestination = (u16 *)((arithmeticWordIndex * 2) + (u32)registers);
+                right = (u16 *)((arithmeticSourceIndex * 2) + (u32)registers);
+                dividend = ((volatile u16 *)quotientDestination)[32];
+                divisor = ((volatile u16 *)right)[32];
                 dividend = dividend / divisor;
-                FIELD(quotientDestination, u16 *, 0x40) = dividend;
+                quotientDestination[32] = dividend;
                 break;
             }
             case 6: {
                 u32 dividend;
                 u32 divisor;
                 u16 *right;
-                remainderDestination = (u16 *)((arithmeticWordIndex * 2) + (u32)savedCursor);
-                right = (u16 *)((arithmeticSourceIndex * 2) + (u32)savedCursor);
-                dividend = FIELD(remainderDestination, volatile u16 *, 0x40);
-                divisor = FIELD(right, volatile u16 *, 0x40);
+                remainderDestination = (u16 *)((arithmeticWordIndex * 2) + (u32)registers);
+                right = (u16 *)((arithmeticSourceIndex * 2) + (u32)registers);
+                dividend = ((volatile u16 *)remainderDestination)[32];
+                divisor = ((volatile u16 *)right)[32];
                 divisor = dividend % divisor;
-                FIELD(remainderDestination, u16 *, 0x40) = divisor;
+                remainderDestination[32] = divisor;
                 break;
             }
             }
-            goto next_instruction;
+            break;
         case 0x98:
         case 0x99:
         case 0x9A:
@@ -936,80 +918,69 @@ s32 func_00046854(s32 program)
         case 0x9D:
         case 0x9E:
         case 0x9F:
-            arithmeticImmediate = (u8) frame.instruction.operand & 0x1F;
-            immediateWordIndex = (u8) frame.instruction.opcode & 7;
-            immediateOperation = (u8) frame.instruction.operand >> 5;
+            arithmeticImmediate = (u8)frame.instruction.operand & 0x1F;
+            immediateWordIndex = (u8)frame.instruction.opcode & 7;
+            immediateOperation = (u8)frame.instruction.operand >> 5;
             switch (immediateOperation) {
             case 0:
-                immediateAndDestination = (u16 *)((immediateWordIndex * 2) + (u32)savedCursor);
-                FIELD(immediateAndDestination, u16 *, 0x40) = (u16) (FIELD(immediateAndDestination, u16 *, 0x40) & arithmeticImmediate);
+                registers->words[immediateWordIndex] &= arithmeticImmediate;
                 break;
             case 1:
-                immediateOrDestination = (u16 *)((immediateWordIndex * 2) + (u32)savedCursor);
-                FIELD(immediateOrDestination, u16 *, 0x40) = (u16) (FIELD(immediateOrDestination, u16 *, 0x40) | arithmeticImmediate);
+                registers->words[immediateWordIndex] |= arithmeticImmediate;
                 break;
             case 2:
-                immediateAddDestination = (u16 *)((immediateWordIndex * 2) + (u32)savedCursor);
-                FIELD(immediateAddDestination, u16 *, 0x40) = (u16) (FIELD(immediateAddDestination, u16 *, 0x40) + arithmeticImmediate);
+                registers->words[immediateWordIndex] += arithmeticImmediate;
                 break;
             case 3:
-                immediateSubtractDestination = (u16 *)((immediateWordIndex * 2) + (u32)savedCursor);
-                FIELD(immediateSubtractDestination, u16 *, 0x40) = (u16) (FIELD(immediateSubtractDestination, u16 *, 0x40) - arithmeticImmediate);
+                registers->words[immediateWordIndex] -= arithmeticImmediate;
                 break;
             case 4:
-                immediateMultiplyDestination = (u16 *)((immediateWordIndex * 2) + (u32)savedCursor);
-                FIELD(immediateMultiplyDestination, u16 *, 0x40) = (u16) (FIELD(immediateMultiplyDestination, u16 *, 0x40) * arithmeticImmediate);
+                registers->words[immediateWordIndex] *= arithmeticImmediate;
                 break;
             case 5:
-                immediateQuotientDestination = (u16 *)((immediateWordIndex * 2) + (u32)savedCursor);
-                FIELD(immediateQuotientDestination, u16 *, 0x40) = (u16) ((s32) FIELD(immediateQuotientDestination, u16 *, 0x40) / arithmeticImmediate);
+                registers->words[immediateWordIndex] /= arithmeticImmediate;
                 break;
             case 6:
-                immediateRemainderDestination = (u16 *)((immediateWordIndex * 2) + (u32)savedCursor);
-                FIELD(immediateRemainderDestination, u16 *, 0x40) = (u16) ((s32) FIELD(immediateRemainderDestination, u16 *, 0x40) % arithmeticImmediate);
+                registers->words[immediateWordIndex] %= arithmeticImmediate;
                 break;
             }
-            goto next_instruction;
+            break;
         case 0xA1:
         case 0xA2:
         case 0xA3:
         case 0xA6:
         case 0xA7:
         case 0xAB:
-            if (FIELD(((u8 *)(((u32) ((u8) frame.instruction.opcode & 0xC) >> 1) + (u32)savedCursor)), u16 *, 0x40) != FIELD(&savedCursor[(u8) frame.instruction.opcode & 3], u16 *, 0x40)) {
-
-            } else {
+            if (registers->words[((u8)frame.instruction.opcode & 0xC) >> 2] == registers->words[(u8)frame.instruction.opcode & 3]) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         case 0xAC:
         case 0xAD:
         case 0xAE:
         case 0xAF:
-            if (FIELD(&savedCursor[(u8) frame.instruction.opcode & 3], u16 *, 0x40) != 0) {
-
-            } else {
+            if (registers->words[(u8)frame.instruction.opcode & 3] == 0) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         case 0xB1:
         case 0xB2:
         case 0xB3:
         case 0xB6:
         case 0xB7:
         case 0xBB:
-            if (FIELD(((u8 *)(((u32) ((u8) frame.instruction.opcode & 0xC) >> 1) + (u32)savedCursor)), u16 *, 0x40) != FIELD(&savedCursor[(u8) frame.instruction.opcode & 3], u16 *, 0x40)) {
+            if (registers->words[((u8)frame.instruction.opcode & 0xC) >> 2] != registers->words[(u8)frame.instruction.opcode & 3]) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         case 0xBC:
         case 0xBD:
         case 0xBE:
         case 0xBF:
-            if (FIELD(&savedCursor[(u8) frame.instruction.opcode & 3], u16 *, 0x40) != 0) {
+            if (registers->words[(u8)frame.instruction.opcode & 3] != 0) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         case 0xC1:
         case 0xC2:
         case 0xC3:
@@ -1018,24 +989,24 @@ s32 func_00046854(s32 program)
         case 0xCB: {
             u8 opcode = frame.instruction.opcode;
             u32 firstOffset = (opcode & 0xC) >> 1;
-            const s16 *first = (const s16 *)(firstOffset + (u32)savedCursor);
+            const s16 *first = (const s16 *)(firstOffset + (u32)registers);
             u32 secondOffset = (opcode & 3) * 2;
-            const s16 *second = (const s16 *)(secondOffset + (u32)savedCursor);
+            const s16 *second = (const s16 *)(secondOffset + (u32)registers);
             s32 left = first[32];
             s32 right = second[32];
             if (right < left) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         }
         case 0xCC:
         case 0xCD:
         case 0xCE:
         case 0xCF:
-            if (FIELD(&savedCursor[(u8) frame.instruction.opcode & 3], s16 *, 0x40) > 0) {
+            if ((s16)registers->words[(u8)frame.instruction.opcode & 3] > 0) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         case 0xD1:
         case 0xD2:
         case 0xD3:
@@ -1044,26 +1015,24 @@ s32 func_00046854(s32 program)
         case 0xDB: {
             u8 opcode = frame.instruction.opcode;
             u32 firstOffset = (opcode & 0xC) >> 1;
-            const s16 *first = (const s16 *)(firstOffset + (u32)savedCursor);
+            const s16 *first = (const s16 *)(firstOffset + (u32)registers);
             u32 secondOffset = (opcode & 3) * 2;
-            const s16 *second = (const s16 *)(secondOffset + (u32)savedCursor);
+            const s16 *second = (const s16 *)(secondOffset + (u32)registers);
             s32 left = first[32];
             s32 right = second[32];
             if (left < right) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         }
         case 0xDC:
         case 0xDD:
         case 0xDE:
         case 0xDF:
-            if (FIELD(&savedCursor[(u8) frame.instruction.opcode & 3], s16 *, 0x40) >= 0) {
-
-            } else {
+            if ((s16)registers->words[(u8)frame.instruction.opcode & 3] < 0) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         case 0xE1:
         case 0xE2:
         case 0xE3:
@@ -1072,24 +1041,24 @@ s32 func_00046854(s32 program)
         case 0xEB: {
             u8 opcode = frame.instruction.opcode;
             u32 firstOffset = (opcode & 0xC) >> 1;
-            const s16 *first = (const s16 *)(firstOffset + (u32)savedCursor);
+            const s16 *first = (const s16 *)(firstOffset + (u32)registers);
             u32 secondOffset = (opcode & 3) * 2;
-            const s16 *second = (const s16 *)(secondOffset + (u32)savedCursor);
+            const s16 *second = (const s16 *)(secondOffset + (u32)registers);
             s32 left = first[32];
             s32 right = second[32];
             if (left >= right) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         }
         case 0xEC:
         case 0xED:
         case 0xEE:
         case 0xEF:
-            if (FIELD(&savedCursor[(u8) frame.instruction.opcode & 3], s16 *, 0x40) >= 0) {
+            if ((s16)registers->words[(u8)frame.instruction.opcode & 3] >= 0) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         case 0xF1:
         case 0xF2:
         case 0xF3:
@@ -1098,32 +1067,32 @@ s32 func_00046854(s32 program)
         case 0xFB: {
             u8 opcode = frame.instruction.opcode;
             u32 firstOffset = (opcode & 0xC) >> 1;
-            const s16 *first = (const s16 *)(firstOffset + (u32)savedCursor);
+            const s16 *first = (const s16 *)(firstOffset + (u32)registers);
             u32 secondOffset = (opcode & 3) * 2;
-            const s16 *second = (const s16 *)(secondOffset + (u32)savedCursor);
+            const s16 *second = (const s16 *)(secondOffset + (u32)registers);
             s32 left = first[32];
             s32 right = second[32];
             if (right >= left) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         }
     shift_records:
-            memmove_0002cc00((u8 *)recordSlot + 6, recordSlot, (0x78 - recordIndex) * 6);
+            memmove_0002cc00(recordSlot + 1, recordSlot, (0x78 - recordIndex) * sizeof(*recordSlot));
     insert_record:
             recordSlot->unk00[0] = (u8)frame.instruction.operand;
             recordSlot->hi = frame.words[0];
-            recordSlot->mid = (u8) frame.words[1];
-            recordSlot->lo = (u8) frame.words[2];
-            goto next_instruction;
+            recordSlot->mid = (u8)frame.words[1];
+            recordSlot->lo = (u8)frame.words[2];
+            break;
         case 0xFC:
         case 0xFD:
         case 0xFE:
         case 0xFF:
-            if (FIELD(&savedCursor[(u8) frame.instruction.opcode & 3], s16 *, 0x40) <= 0) {
+            if ((s16)registers->words[(u8)frame.instruction.opcode & 3] <= 0) {
                 goto apply_relative_offset;
             }
-            goto next_instruction;
+            break;
         case 0x01:
     apply_relative_offset:
             *programCursor = (u16)(*programCursor + (s8)frame.instruction.operand);
@@ -1160,7 +1129,7 @@ s32 func_00047a94(void)
 
     helper_label_address = &&helper_result_one;
 
-loop_1:
+select_script:
     if (D_80197B03 == 0) {
         script_base = *(s32 *)0x80197B1C;
     } else {
@@ -1176,20 +1145,20 @@ loop_1:
         timer_ptr = (s8 *)flags_temp - 8;
         active_flags = flags_temp;
 
-loop_6:
+select_group:
         group_base = script_base + *(u16 *)(script_base + (*(u8 *)state_index * 2));
         if (*(u16 *)(group_base + (*(u8 *)(state_index + 1) * 2)) != 0xFFFF) {
             end_marker.bits.padding = 0;
             end_marker.bits.value = 0xFFFF;
 
-loop_8:
+run_step:
             step_result = func_00046854(
                 script_base + *(u16 *)(group_base + (*(u8 *)step_index_ptr * 2)));
             if (step_result == one) {
                 goto helper_result_one;
             }
             if (step_result == two) {
-                goto loop_1;
+                goto select_script;
             }
             goto scanner_continue;
 
@@ -1217,11 +1186,11 @@ scanner_continue:
                 *(u8 *)(timer_ptr - 3) = next_step;
             } while (0);
             if (*(u16 *)(group_base + ((next_step & 0xFF) * 2)) == end_marker.whole) {
-                goto block_14;
+                goto finish_group;
             }
-            goto loop_8;
+            goto run_step;
         } else {
-block_14:
+finish_group:
             *active_flags &=
                 ~*(s16 *)(0x8018F2F8 + (*(u8 *)((s8 *)active_flags - 0xC) * 2));
             current_flags = D_80197B0C;
@@ -1242,21 +1211,20 @@ block_14:
                 *((s8 *)active_flags - 0xC) = state_choice;
             }
 
-no_active_state:
             remaining_flags = D_80197B0C;
             *(s8 *)0x80197B01 = 0;
             *(s16 *)0x80197B04 = 0;
             if (!(remaining_flags & 0x3F)) {
-                goto block_25;
+                goto advance_phase;
             }
-            goto loop_6;
+            goto select_group;
         }
     } else {
-block_25:
+advance_phase:
         phase_flag = &D_80197B03;
         tail_one = 1;
         if (*phase_flag != 0) {
-            goto block_36;
+            goto check_request;
         }
 
         /* KMC barrier: preserves CSE register split between D_80197B10 copy and 6-way bit scan */
@@ -1283,11 +1251,11 @@ block_25:
 
         *(s8 *)0x80197B01 = 0;
         *(s16 *)0x80197B04 = 0;
-        goto loop_1;
+        goto select_script;
 
-block_36:
+check_request:
         if (!(D_80197B10 & 8)) {
-            goto block_39;
+            goto finish_request;
         }
         *(u16 *)0x8018F1A0 = 0x8000;
         *(u16 *)0x8018F1A2 = func_00046738(0xFF);
@@ -1296,7 +1264,7 @@ block_36:
 helper_deferred_return:
         return *(s32 *)(step_index_ptr + 0x13);
 
-block_39:
+finish_request:
         if (*(u16 *)0x8018F1A0 == 0) {
             *(u16 *)0x8018F1A2 = func_00046738(0xFF);
         }
@@ -1323,7 +1291,6 @@ s32 func_00047dd8(void)
         program = (u8 *)D_80197B1C;
 select_entry:
         entry = program + ((u16 *)program)[index];
-        goto invoke_entry;
     } else if (request == 0x80) {
         index = WORLD_MAP_SELECTOR & 0x7F;
         program = (u8 *)D_80197B1C;
@@ -1334,7 +1301,6 @@ select_entry:
         return 0;
     }
 
-invoke_entry:
     result = func_00046854((s32)entry);
     if (result == 0) {
         return 0;

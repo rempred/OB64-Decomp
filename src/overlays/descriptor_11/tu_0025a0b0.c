@@ -5,6 +5,7 @@
 #include "game/effect_model_e06.h"
 #include "game/effect_presentation_p04.h"
 #include "game/effect_presentation_p05.h"
+#include "game/effect_runtime_e03.h"
 
 typedef struct P04Value0CState {
     u8 *context;
@@ -32,7 +33,6 @@ typedef struct P05FlagObject {
     u16 flags_0A;
 } P05FlagObject;
 
-/* Numeric fields only. Neither view defines the allocation extent. */
 typedef struct P05ObjectRootState {
     u8 *context;
     u8 *values;
@@ -42,14 +42,12 @@ typedef struct P05ObjectRootState {
     P05FlagObject *object;
 } P05ObjectRootState;
 
-/* Only the fields read or written by this callback are named. */
 typedef struct P05ThreeStepState {
     u8 unknown_00;
     u8 value_01;
     s16 index;
 } P05ThreeStepState;
 
-/* Numeric prefix only. This view does not define the allocation extent. */
 typedef struct P05Value0CState {
     u8 *context;
     u8 *values;
@@ -66,6 +64,7 @@ typedef struct P05TableRootState {
     s16 index;
 } P05TableRootState;
 
+/* Scalar context stores keep the write ahead of the shared pointer load. */
 extern u8 *p01_context_80220F68;
 extern u8 *p01_pointer_80220F6C;
 extern u8 D_80209FE0[];
@@ -97,7 +96,6 @@ extern u8 D_8020A160[];
 extern u8 D_8020A168[];
 extern u8 D_8020A124[];
 
-extern void func_00262B68(void);
 extern void *battle_roster_lookup_actor(u32);
 extern s32 func_0020C24C(void *);
 extern void func_0020BDCC(s16, s32);
@@ -109,7 +107,6 @@ s32 func_0025A0B0(u16 message, P04Value0CState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_0C = *state->pointer;
@@ -136,7 +133,6 @@ s32 func_0025A1BC(u16 message, P04Value0CState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_0C = *state->pointer;
@@ -165,7 +161,6 @@ s32 func_0025A2F0(u16 message, P04Value0CState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_0C = *state->pointer;
@@ -198,7 +193,6 @@ s32 func_0025A450(u16 message, P04ObjectPointerState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_0C = *state->pointer;
@@ -230,7 +224,6 @@ s32 func_0025A5A4(u16 message, P04Value0CState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_0C = *state->pointer;
@@ -257,7 +250,6 @@ s32 func_0025A6B0(u16 message, P04Value0CState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_0C = *state->pointer;
@@ -297,7 +289,7 @@ s32 func_0025A804(u16 message, P05ObjectRootState *state)
     case 0x1000:
         func_0025D8A4((s16 *)(D_8020A13C), (s16 *)(D_8020A144));
         func_00262830(0x1001);
-        /* Retail continues into the next case in this invocation. */
+        /* fall through */
     case 0x1001: {
         P05FactoryRecord *record = &D_8020A07C[0];
 
@@ -366,7 +358,7 @@ s32 func_0025AACC(u16 message, P05Value0CState *state)
     case 0x1000:
         func_0025D8A4((s16 *)(D_8020A150), (s16 *)(D_8020A158));
         func_00262830(0x1001);
-        /* Retail continues into this case in the same invocation. */
+        /* fall through */
     case 0x1001:
         p01_byte_80220F69 = state->value_0C;
         func_00262AB0((void *)func_0025A9D0);
@@ -415,7 +407,6 @@ s32 func_0025AD30(u16 message, P04Value0CState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_0C = *state->pointer;
@@ -444,12 +435,10 @@ s32 func_0025AE64(u16 message, P05TableRootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Keep the context store before the shared pointer read. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->value_0C = state->values[0];
-        /* Scalar halfword reset follows the byte capture. */
-        *(u16 *)((u8 *)state + 0xE) = 0;
+        state->index = 0;
         if ((s16)func_0024BCA0(state->value_0C) != 0) {
             state->index++;
         }
@@ -502,7 +491,6 @@ s32 func_0025B0A4(u16 message, P04Value0CState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_0C = *state->pointer;
@@ -542,7 +530,6 @@ s32 func_0025B264(u16 message, P05Value0CState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->value_0C = state->values[0];
@@ -551,7 +538,7 @@ s32 func_0025B264(u16 message, P05Value0CState *state)
     case 0x1000:
         func_0025D8A4((s16 *)(D_8020A160), (s16 *)(D_8020A168));
         func_00262830(0x1001);
-        /* Retail continues into the next case in this invocation. */
+        /* fall through */
     case 0x1001:
         func_0024DA10(state->value_0C, D_8020A11E);
         func_0024E9BC(0, state->context[0], 0xB4);
@@ -573,7 +560,6 @@ s32 func_0025B394(u16 message, P04Value0CState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_0C = *state->pointer;

@@ -5,6 +5,9 @@
 s32 class_get_row_attack_id(s32, s32, s32);
 extern s32 rand(void);
 
+#define CLASS_ROWS ((const CharacterClassRecord *)0x80187C14U)
+#define ELEMENT_ATTACKS ((const u8 (*)[8])0x8018B46CU)
+
 char *attack_get_name(s32 attack_id)
 {
     return ATTACK_TABLE[(u8)attack_id].name;
@@ -42,204 +45,210 @@ u8 attack_get_effective_element(s32 attack_id, s32 slot0, s32 slot1, s32 slot2, 
     return equipment_get_element(equipment_id);
 }
 
-u8 attack_resolve_effective_category(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u16 arg5, u16 arg6, u16 arg7, u16 arg8)
+u8 attack_resolve_effective_category(u8 *out_attack, s32 primary_class, s32 secondary_class, s32 attack,
+                                     u8 element_id, u16 slot0, u16 slot1, u16 slot2, u16 slot3)
 {
     u8 attack_byte;
-    s32 item_id_u16;
-    s32 sec_class_0;
-    s32 sec_class_2;
-    s32 sec_class_3;
-    s32 sec_class_1;
+    s32 equipment_id;
     s32 equip3;
     s32 equip2;
     s32 equip1;
     s32 equip0;
-    s32 prim_off_2;
-    s32 prim_off_3;
     s32 attack_id;
-    s32 prim_off_0;
-    s32 prim_off_1;
     s32 matched_item;
     s32 attack_delta;
-    s32 loaded_0;
-    s32 loaded_1;
-    s32 loaded_2;
-    s32 loaded_3;
-    s32 saved_arg1;
-    s32 saved_arg2;
+    s32 primary_id;
+    s32 secondary_id;
     u32 category;
     u32 final_category;
-    u8 local_result;
+    u8 equipment_element;
     u8 element;
 
-    local_result = 0;
-    saved_arg2 = arg2;
-    saved_arg1 = arg1;
-    element = arg4;
-    if (arg0 != 0) {
-        *arg0 = arg3;
+    equipment_element = 0;
+    secondary_id = secondary_class;
+    primary_id = primary_class;
+    element = element_id;
+    if (out_attack != 0) {
+        *out_attack = attack;
     }
-    arg1 = (*(u8 *)((s8 *)((((arg3 & 0xFF) * 0x10) + 0x80190000)) + (-0x5580)));
-    category = arg1;
+    category = ATTACK_TABLE[(u8)attack].category;
     if ((category >= 2U) && (((category == 2) | (category == 5)) == 0)) {
-        if (!(arg5 & 0xFFFF)) {
-            prim_off_0 = (saved_arg1 & 0xFF) * 0x48;
-            sec_class_0 = saved_arg2 & 0xFF;
-            if ((*(u8 *)((s8 *)((prim_off_0 + 0x80180000)) + (0x7C59))) == sec_class_0) {
-                loaded_0 = (*(u16 *)((s8 *)((prim_off_0 + 0x80180000)) + (0x7C42)));
+        if (slot0 == 0) {
+            s32 primary_offset;
+            s32 alternate;
+            s32 default_item;
+
+            primary_offset = (primary_id & 0xFF) * sizeof(CharacterClassRecord);
+            alternate = secondary_id & 0xFF;
+            if (((CharacterClassRecord *)(primary_offset + 0x80187C14U))->related_class_id == alternate) {
+                default_item = ((CharacterClassRecord *)(primary_offset + 0x80187C14U))->default_equipment_slot_0;
             } else {
-                loaded_0 = (*(u16 *)((s8 *)(((sec_class_0 * 0x48) + 0x80180000)) + (0x7C42)));
+                default_item = CLASS_ROWS[alternate].default_equipment_slot_0;
             }
-            arg5 = loaded_0;
+            slot0 = default_item;
         }
-        if ((arg6 & 0xFFFF) == 0) {
-            prim_off_1 = (saved_arg1 & 0xFF) * 0x48;
-            sec_class_1 = saved_arg2 & 0xFF;
-            if ((*(u8 *)((s8 *)((prim_off_1 + 0x80180000)) + (0x7C59))) == sec_class_1) {
-                loaded_1 = (*(u16 *)((s8 *)((prim_off_1 + 0x80180000)) + (0x7C44)));
+        if (slot1 == 0) {
+            s32 primary_offset;
+            s32 alternate;
+            s32 default_item;
+
+            primary_offset = (primary_id & 0xFF) * sizeof(CharacterClassRecord);
+            alternate = secondary_id & 0xFF;
+            if (((CharacterClassRecord *)(primary_offset + 0x80187C14U))->related_class_id == alternate) {
+                default_item = ((CharacterClassRecord *)(primary_offset + 0x80187C14U))->default_equipment_slot_1;
             } else {
-                loaded_1 = (*(u16 *)((s8 *)(((sec_class_1 * 0x48) + 0x80180000)) + (0x7C44)));
+                default_item = CLASS_ROWS[alternate].default_equipment_slot_1;
             }
-            arg6 = loaded_1;
+            slot1 = default_item;
         }
-        if ((arg7 & 0xFFFF) == 0) {
-            prim_off_2 = (saved_arg1 & 0xFF) * 0x48;
-            sec_class_2 = saved_arg2 & 0xFF;
-            if ((*(u8 *)((s8 *)((prim_off_2 + 0x80180000)) + (0x7C59))) == sec_class_2) {
-                loaded_2 = (*(u16 *)((s8 *)((prim_off_2 + 0x80180000)) + (0x7C46)));
+        if (slot2 == 0) {
+            s32 primary_offset;
+            s32 alternate;
+            s32 default_item;
+
+            primary_offset = (primary_id & 0xFF) * sizeof(CharacterClassRecord);
+            alternate = secondary_id & 0xFF;
+            if (((CharacterClassRecord *)(primary_offset + 0x80187C14U))->related_class_id == alternate) {
+                default_item = ((CharacterClassRecord *)(primary_offset + 0x80187C14U))->default_equipment_slot_2;
             } else {
-                loaded_2 = (*(u16 *)((s8 *)(((sec_class_2 * 0x48) + 0x80180000)) + (0x7C46)));
+                default_item = CLASS_ROWS[alternate].default_equipment_slot_2;
             }
-            arg7 = loaded_2;
+            slot2 = default_item;
         }
-        if ((arg8 & 0xFFFF) == 0) {
-            prim_off_3 = (saved_arg1 & 0xFF) * 0x48;
-            sec_class_3 = saved_arg2 & 0xFF;
-            if ((*(u8 *)((s8 *)((prim_off_3 + 0x80180000)) + (0x7C59))) == sec_class_3) {
-                loaded_3 = (*(u16 *)((s8 *)((prim_off_3 + 0x80180000)) + (0x7C48)));
+        if (slot3 == 0) {
+            s32 primary_offset;
+            s32 alternate;
+            s32 default_item;
+
+            primary_offset = (primary_id & 0xFF) * sizeof(CharacterClassRecord);
+            alternate = secondary_id & 0xFF;
+            if (((CharacterClassRecord *)(primary_offset + 0x80187C14U))->related_class_id == alternate) {
+                default_item = ((CharacterClassRecord *)(primary_offset + 0x80187C14U))->default_equipment_slot_3;
             } else {
-                loaded_3 = (*(u16 *)((s8 *)(((sec_class_3 * 0x48) + 0x80180000)) + (0x7C48)));
+                default_item = CLASS_ROWS[alternate].default_equipment_slot_3;
             }
-            arg8 = loaded_3;
+            slot3 = default_item;
         }
-        if ((arg5 & 0xFFFF) == 0xF3) {
-            arg5 += element;
+        if (slot0 == 0xF3) {
+            slot0 += element;
         }
-        if ((arg6 & 0xFFFF) == 0xF3) {
-            arg6 += element;
+        if (slot1 == 0xF3) {
+            slot1 += element;
         }
-        if ((arg7 & 0xFFFF) == 0xF3) {
-            arg7 += element;
+        if (slot2 == 0xF3) {
+            slot2 += element;
         }
-        if ((arg8 & 0xFFFF) == 0xF3) {
-            arg8 += element;
+        if (slot3 == 0xF3) {
+            slot3 += element;
         }
-        equip0 = arg5 & 0xFFFF;
-        equip1 = arg6 & 0xFFFF;
-        equip2 = arg7 & 0xFFFF;
-        equip3 = arg8 & 0xFFFF;
+        equip0 = slot0 & 0xFFFF;
+        equip1 = slot1 & 0xFFFF;
+        equip2 = slot2 & 0xFFFF;
+        equip3 = slot3 & 0xFFFF;
         matched_item = equipment_find_spellbook(equip0, equip1, equip2, equip3);
-        if ((matched_item & 0xFFFF) || (matched_item = equipment_find_weapon(equip0, equip1, equip2, equip3), attack_delta = arg3 - 0x2D, ((matched_item & 0xFFFF) != 0))) {
-            local_result = equipment_get_element(matched_item & 0xFFFF);
-            attack_delta = arg3 - 0x2D;
+        if (!(matched_item & 0xFFFF)) {
+            matched_item = equipment_find_weapon(equip0, equip1, equip2, equip3);
+            attack_delta = attack - 0x2D;
         }
-        if ((((((u8) attack_delta < 2U) | ((attack_byte = (u8) arg3), (attack_byte == 0x2F))) != 0) || (attack_byte == 0x30)) && (((matched_item & 0xFFFF) == 0) || (((local_result == 0) | ((u8) local_result >= 8U)) != 0))) {
-            arg3 = class_get_row_attack_id(saved_arg1 & 0xFF, saved_arg2 & 0xFF, 0);
-            if (arg0 != 0) {
-                *arg0 = arg3;
+        if (matched_item & 0xFFFF) {
+            equipment_element = equipment_get_element(matched_item & 0xFFFF);
+            attack_delta = attack - 0x2D;
+        }
+        attack_byte = (u8)attack;
+        if ((((u8)attack_delta < 2U) | (attack_byte == 0x2F) || attack_byte == 0x30) &&
+            (!(matched_item & 0xFFFF) || ((equipment_element == 0) | (equipment_element >= 8U)))) {
+            attack = class_get_row_attack_id(primary_id & 0xFF, secondary_id & 0xFF, 0);
+            if (out_attack != 0) {
+                *out_attack = attack;
             }
             goto compute_category;
         }
-        attack_id = arg3 & 0xFF;
-        if (local_result == 7) {
-            item_id_u16 = matched_item & 0xFFFF;
-            if (item_id_u16 == 0xF9) {
-                if (arg0 != 0) {
-                    *arg0 = 0x63;
+        attack_id = attack & 0xFF;
+        if (equipment_element == 7) {
+            equipment_id = matched_item & 0xFFFF;
+            if (equipment_id == 0xF9) {
+                if (out_attack != 0) {
+                    *out_attack = 0x63;
                 }
-                goto block_108;
+                return 3U;
             }
-            if (item_id_u16 == 0xFA) {
-                if (arg0 != 0) {
-                    *arg0 = 0x64;
+            if (equipment_id == 0xFA) {
+                if (out_attack != 0) {
+                    *out_attack = 0x64;
                 }
-                goto block_108;
+                return 3U;
             }
-            if (item_id_u16 == 0xFB) {
-                if (arg0 != 0) {
-                    *arg0 = 0x65;
+            if (equipment_id == 0xFB) {
+                if (out_attack != 0) {
+                    *out_attack = 0x65;
                 }
-                goto block_108;
+                return 3U;
             }
-            if (item_id_u16 == 0xFC) {
-                if (arg0 != 0) {
-                    *arg0 = 0x66;
+            if (equipment_id == 0xFC) {
+                if (out_attack != 0) {
+                    *out_attack = 0x66;
                 }
-                goto block_108;
+                return 3U;
             }
             return 3U;
         } else {
             switch (attack_id) {
             case 0x2D:
-                if (arg0 != 0) {
-                    *arg0 = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B94)));
+                if (out_attack != 0) {
+                    *out_attack = ELEMENT_ATTACKS[0][equipment_element];
                 }
                 return 3U;
             case 0x2F:
-                if (arg0 != 0) {
-                    *arg0 = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B84)));
+                if (out_attack != 0) {
+                    *out_attack = ELEMENT_ATTACKS[2][equipment_element];
                 }
                 return 3U;
             case 0x2E:
-                if (arg0 != 0) {
-                    *arg0 = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B8C)));
+                if (out_attack != 0) {
+                    *out_attack = ELEMENT_ATTACKS[1][equipment_element];
                 }
                 return 3U;
             case 0x30:
-                if (arg0 != 0) {
-                    *arg0 = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B7C)));
+                if (out_attack != 0) {
+                    *out_attack = ELEMENT_ATTACKS[3][equipment_element];
                 }
                 return 3U;
             case 0x33:
-                if (arg0 != 0) {
-                    *arg0 = 0x37;
+                if (out_attack != 0) {
+                    *out_attack = 0x37;
                 }
                 return 3U;
             case 0x34:
-                if (arg0 != 0) {
-                    *arg0 = 0x57;
+                if (out_attack != 0) {
+                    *out_attack = 0x57;
                 }
                 return 3U;
             case 0x35:
-                if (arg0 != 0) {
-                    *arg0 = 0x59;
+                if (out_attack != 0) {
+                    *out_attack = 0x59;
                 }
                 return 3U;
             case 0x36:
-                if (arg0 != 0) {
-                    *arg0 = 0x5F;
+                if (out_attack != 0) {
+                    *out_attack = 0x5F;
                 }
                 return 3U;
             case 0x91:
-                goto case_91;
+                if (out_attack != 0) {
+                    *out_attack = ELEMENT_ATTACKS[4][equipment_element];
+                }
+                return 4U;
             default:
                 goto compute_category;
             }
-block_108:
-            return 3U;
-case_91:
-            if (arg0 != 0) {
-                *arg0 = (*(u8 *)((s8 *)((local_result + 0x80190000)) + (-0x4B74)));
-            }
-            return 4U;
         }
     } else {
         return category;
     }
 
 compute_category:
-    final_category = arg3 & 0xFF;
-    final_category = (*(u8 *)((s8 *)(((final_category * 0x10) + 0x80190000)) + (-0x5580)));
+    final_category = attack & 0xFF;
+    final_category = ATTACK_TABLE[final_category].category;
     return final_category;
 }
 

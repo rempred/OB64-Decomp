@@ -4,6 +4,7 @@
 #include "game/effect_math_e04.h"
 #include "game/effect_presentation_p04.h"
 #include "game/effect_presentation_p05.h"
+#include "game/effect_runtime_e03.h"
 
 typedef struct P01Vec3 {
     float x, y, z;
@@ -55,12 +56,6 @@ typedef struct P04ShortState {
     u8 unknown_04[4];
     u8 value_08;
 } P04ShortState;
-
-typedef struct P04Vec3 {
-    float x;
-    float y;
-    float z;
-} P04Vec3;
 
 typedef struct P04CounterState {
     u8 *context;
@@ -140,11 +135,8 @@ extern u8 p01_byte_80220F68;
 extern u8 p03_data_80209CC8[];
 extern u8 p03_data_80209CC2[];
 
-extern void func_00262B68(void);
-extern void func_00262C80(void);
 extern void func_0024C7A4(void *, void *, void *);
 extern P01PlacementObject *func_0024CFAC(void *, s32);
-extern void *func_00262AB0(void *);
 
 s32 func_0025630C(u16 message, u8 *state);
 
@@ -283,7 +275,7 @@ s32 func_00254718(u16 message, P01RootState *state)
         p01_context_80220F68 = state->context;
         *(u8 *)&p01_pointer_80220F6C = state->value_08;
         func_00262AB0((void *)func_00254220);
-        func_0025DB00(state->context, (const struct Func0025DAB0Input *)(p01_data_80209C0C));
+        func_0025DB00(state->context, (const Func0025DAB0Input *)(p01_data_80209C0C));
         func_00262C64(-1, 0x1002);
         break;
     case 0x1002:
@@ -325,7 +317,7 @@ s32 func_002548AC(u16 message, P01ExtendedRootState *state)
         p01_context_80220F68 = state->context;
         *(u8 *)&p01_pointer_80220F6C = state->value_08;
         func_00262AB0((void *)func_00254220);
-        func_0025DB00(state->context, (const struct Func0025DAB0Input *)(p01_data_80209C1C));
+        func_0025DB00(state->context, (const Func0025DAB0Input *)(p01_data_80209C1C));
         func_00262C64(-1, 0x1002);
         break;
     case 0x1002:
@@ -368,8 +360,8 @@ s32 func_00254A58(u16 message, P04RootState *state)
         func_0024E9BC(0, state->context[0], 0x7E);
         func_0025CAF0(state->value_08, 0x37, 5);
         func_0025CB60((u32)(state->pointer + 1), 0x41, 0);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209C2C);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209C34);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209C2C);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209C34);
         func_00262C64(0x48, 0x1002);
         break;
     case 0x1002:
@@ -403,8 +395,8 @@ s32 func_00254BD4(u16 message, P04RootState *state)
         func_0024E9BC(0, state->context[0], 0x7F);
         func_0025CAF0(state->value_08, 0x37, 5);
         func_0025CB60((u32)(state->pointer + 1), 0x41, 0);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209C3C);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209C44);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209C3C);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209C44);
         func_00262C64(0x48, 0x1002);
         break;
     case 0x1002:
@@ -483,13 +475,13 @@ s32 func_00254F34(u16 message, P04ShortState *state)
     case 0x1001:
         func_0024DC20(state->value_08, (struct Dc20InputRecord *)(D_80209C62), 6);
         func_0024E9BC((s32)D_800EB240, state->context[0], 0x83);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209CD4);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209CD4);
         func_00262C64(0x17, 0x1002);
         break;
     case 0x1002:
         func_0024DA10(state->value_08, D_80209C5C);
         func_0025CAF0(state->value_08, 5, 0xA);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209CDC);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209CDC);
         func_00262C64(0x12, 0x1003);
         break;
     case 0x1003:
@@ -527,20 +519,20 @@ s32 func_002550A4(u16 message, P04CounterState *state)
         func_0024E9BC(0, state->context[0], 0x84);
         func_0025CAF0(state->value_08, 7, 0xA);
         if (state->pointer[1] == 0xFF) {
-            func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209CE4);
-            func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209CEC);
+            func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209CE4);
+            func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209CEC);
             func_00262C64(0x2D, 0x1003);
         } else {
-            func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209CF4);
+            func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209CF4);
             func_00262C64(0xD, 0x1002);
         }
         break;
     case 0x1002: {
-        P04Vec3 positions[4];
+        P01Vec3 positions[4];
         s16 value;
 
-        func_0024C57C(state->value_08, (struct P01Vec3 *)positions, 0);
-        value = func_0024C2F8((struct P01Vec3 *)&positions[D_80209D04[state->counter_0A]]);
+        func_0024C57C(state->value_08, positions, 0);
+        value = func_0024C2F8(&positions[D_80209D04[state->counter_0A]]);
         if (value != -1) {
             s16 index;
 
@@ -550,7 +542,7 @@ s32 func_002550A4(u16 message, P04CounterState *state)
             func_0025CAF0(state->pointer[index], 7, 0);
         }
         if (state->counter_0A == 3) {
-            func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209D0C);
+            func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209D0C);
             func_00262C64(0x12, 0x1003);
         } else {
             func_00262C64(D_80209CFC[state->counter_0A++], 0x1002);
@@ -585,7 +577,7 @@ s32 func_00255344(u16 message, P04RootState *state)
         func_0024DA10(state->value_08, D_80209C7A);
         func_0024DA10(state->value_08, D_80209C7A + 24);
         func_0024E9BC(0, state->context[0], 0x85);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209D14);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209D14);
         func_00262C64(0xD, 0x1002);
         break;
     case 0x1002:
@@ -600,7 +592,7 @@ s32 func_00255344(u16 message, P04RootState *state)
         func_0024DA10(state->value_08, D_80209C7A + 12);
         func_0025CAF0(state->value_08, 3, 5);
         func_0025CB60((u32)(state->pointer + 1), 5, 0);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209D1C);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209D1C);
         func_00262C64(0x23, 0x1005);
         break;
     case 0x1005:
@@ -612,7 +604,7 @@ s32 func_00255344(u16 message, P04RootState *state)
 
 s32 func_00255540(u16 message, P04CounterState *state)
 {
-    P04Vec3 positions[4];
+    P01Vec3 positions[4];
 
     switch (message) {
     case 0x101:
@@ -634,7 +626,7 @@ s32 func_00255540(u16 message, P04CounterState *state)
         func_0024DA10(state->value_08, D_80209C98);
         func_0024DA10(state->value_08, D_80209C98 + 24);
         func_0024E9BC(0, state->context[0], 0x86);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209D24);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209D24);
         func_00262C64(0xD, 0x1002);
         break;
     case 0x1002:
@@ -652,10 +644,10 @@ s32 func_00255540(u16 message, P04CounterState *state)
         func_00262C64(4, 0x1005);
         break;
     case 0x1005:
-        func_0024C57C(state->value_08, (struct P01Vec3 *)positions, 0);
+        func_0024C57C(state->value_08, positions, 0);
         func_0024D180(&positions[D_80209D2C[state->counter_0A]], D_80209CB6);
         if (state->counter_0A++ == 3) {
-            func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209D3C);
+            func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209D3C);
             func_00262C64(0x17, 0x1006);
         } else {
             func_00262C64(2, 0x1005);
@@ -741,8 +733,8 @@ s32 func_002559E0(u16 message, P04ShortState *state)
         func_0024E490(state->value_08, D_80209D54, 2);
         func_0024E9BC(0, state->context[0], 0x8A);
         func_0025CAF0(state->value_08, 0x1E, 0xF);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209D90);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209D98);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209D90);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209D98);
         func_00262C64(0x48, 0x1002);
         break;
     case 0x1002:
@@ -776,8 +768,8 @@ s32 func_00255B20(u16 message, P04RootState *state)
         func_0024E9BC(0, state->context[0], 0x8B);
         func_0025CAF0(state->value_08, 0x1E, 0xF);
         func_0025CB60((u32)(state->pointer + 1), 0x32, 0xC);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209DA0);
-        func_0025DAB0(state->value_08, (const struct Func0025DAB0Input *)D_80209DA8);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209DA0);
+        func_0025DAB0(state->value_08, (const Func0025DAB0Input *)D_80209DA8);
         func_00262C64(0x58, 0x1002);
         break;
     case 0x1002:
@@ -815,7 +807,7 @@ s32 func_00255C8C(u16 message, P05PointerState *state)
         func_0024DA90(state->first, &records[0], scale);
         func_0024DA90(state->first, &records[1], scale);
         func_0024E9BC(0, state->context[0], 0x8C);
-        func_0025DAB0(state->first, (const struct Func0025DAB0Input *)D_80209DBC);
+        func_0025DAB0(state->first, (const Func0025DAB0Input *)D_80209DBC);
         func_00262C64(0x13, 0x1003);
         break;
     }
@@ -835,7 +827,7 @@ s32 func_00255C8C(u16 message, P05PointerState *state)
         func_0024DA90(state->first, &records[5], scale);
         func_0025CAF0(state->first, 0xA, 0xA);
         func_0025CB60((u32)(state->values + 1), 0xA, 0xA);
-        func_0025DAB0(state->first, (const struct Func0025DAB0Input *)D_80209DC4);
+        func_0025DAB0(state->first, (const Func0025DAB0Input *)D_80209DC4);
         func_00262C64(0x22, 0x1006);
         break;
     }
@@ -870,7 +862,7 @@ s32 func_00255F00(u16 message, P05PointerState *state)
     case 0x1002:
         func_0024E490(state->first, (const u8 *)&D_80209D66[3], 2);
         func_0024E9BC(0, state->context[0], 0x8D);
-        func_0025DAB0(state->first, (const struct Func0025DAB0Input *)D_80209DD8);
+        func_0025DAB0(state->first, (const Func0025DAB0Input *)D_80209DD8);
         func_00262C64(0x13, 0x1003);
         break;
     case 0x1003:
@@ -888,7 +880,7 @@ s32 func_00255F00(u16 message, P05PointerState *state)
         func_0024DA10(state->first, &records[5]);
         func_0025CAF0(state->first, 0xA, 0xA);
         func_0025CB60((u32)(state->values + 1), 0xA, 0xA);
-        func_0025DAB0(state->first, (const struct Func0025DAB0Input *)D_80209DE0);
+        func_0025DAB0(state->first, (const Func0025DAB0Input *)D_80209DE0);
         func_00262C64(0x22, 0x1006);
         break;
     }

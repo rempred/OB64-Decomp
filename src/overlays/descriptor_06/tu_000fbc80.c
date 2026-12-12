@@ -36,9 +36,15 @@ typedef struct {
 } RibbonConfig;
 
 typedef struct {
-    u8 reserved00[0x1C];
+    u16 active, reserved02;
+    struct Ovl06Texture *image;
+    u8 reserved08[0x14];
     u16 color[4];
-    u8 reserved24[0x28];
+    u8 reserved24[0x10];
+    s32 field34;
+    u8 *buffers[2];
+    s32 field40, field44;
+    s32 field48;
 } ScriptTween;
 
 typedef struct {
@@ -47,13 +53,6 @@ typedef struct {
     s16 field0C, reserved0E, field10;
     u8 reserved12[0xA];
 } ScriptSprite;
-
-typedef struct {
-    u8 reserved00[0x208];
-    ScriptSlot slots[4];
-    ScriptTween tweens[5];
-    ScriptSprite sprites[4], animations[4], sparks[4];
-} ScriptScene;
 
 typedef float f32;
 
@@ -81,21 +80,6 @@ typedef struct {
     Vertex *vertices;
 } FrameBuffers;
 
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
-
-typedef struct {
-    u16 state;
-    u8 unk02[6];
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 scale;
-    s16 alpha;
-} CursorFA5;
-
 typedef struct Anim0444 {
     u16 active;
     u8 pad02[2];
@@ -115,6 +99,28 @@ typedef struct Anim0444 {
     s32 f40;
 } Anim0444;
 
+typedef struct {
+    u16 state;
+    u8 reserved02[2];
+    s32 frame;
+    f32 x, y, z, scale;
+    s16 alpha, elapsed, duration, startAlpha, endAlpha;
+    u8 reserved22[2];
+} CursorAnimation;
+
+typedef struct {
+    Widget3390 widget;
+    u8 reserved8C[0x190 - 0x8C];
+    s32 field190, field194;
+    u8 reserved198[4];
+    void *images[18];
+    CursorAnimation cursor;
+    ScriptSlot slots[4];
+    ScriptTween tweens[5];
+    ScriptSprite sprites[4], animations[4], sparks[4];
+    Ribbon *ribbons[3], *retired[3];
+} ScriptScene;
+
 extern u8 D_801B436C[];
 extern u8 *D_801B3E20;
 static s16 *D_801B4350[] = {
@@ -128,7 +134,7 @@ extern KeyFA5 D_801B4144[];
 extern FrameBuffers *g_active_frame_buffers;
 extern u16 D_800E79E0;
 extern u8 D_801B4890[];
-extern Gfx *gTitleCardDisplayListCursor;
+extern RibbonGfx *gTitleCardDisplayListCursor;
 extern u16 gCardMatrixCount;
 extern s32 D_801B4894[];
 
@@ -151,89 +157,101 @@ void func_000ffd3c(u8 *);
 void func_00028F60(f32 mf[4][4], f32 x, f32 y, f32 z);
 void guMtxF2L(f32 mf[4][4], void *m);
 
-static void func_000fbed4(s32 i, void *v);
-static void func_000fd258(void *arg0, signed short arg1, signed short arg2, signed short arg3);
-static void func_000fd26c(u8 *p);
+static void func_000fbed4(s32 index, void *script);
+static void func_000fd258(CursorAnimation *cursor, s16 duration, s16 startAlpha, s16 endAlpha);
+static void func_000fd26c(CursorAnimation *cursor);
 static void func_000fd4f8(u16 *p);
-static void func_000fd524(u8 *o, s32 a, s32 b, s32 c);
+static void func_000fd524(u8 *data, s32 field40, s32 field44, s32 field48);
 
-void func_000fbc80(Widget3390 *o) {
+void func_000fbc80(Widget3390 *widget)
+{
+    ScriptScene *scene = (ScriptScene *)widget;
     u32 i;
-    s32 *tbl;
+    s32 *table;
     u8 *raw;
-    void *img;
-    bzero((u8 *)o + 0x19C, 0x48);
+    void *image;
+    bzero(scene->images, sizeof(scene->images));
     for (i = 0; i < 18; i++) {
-        tbl = D_8009DBB8(((void *)0), 0x1D61984);
-        raw = D_8009DBB8(((void *)0), tbl[i]);
-        img = func_00001330(func_0000ABE0(raw));
-        func_0000A510(img, raw);
+        table = D_8009DBB8(0, 0x1D61984);
+        raw = D_8009DBB8(0, table[i]);
+        image = func_00001330(func_0000ABE0(raw));
+        func_0000A510(image, raw);
         func_000016C4(raw);
-        func_000016C4(tbl);
-        ((void **)((u8 *)o + 0x19C))[i] = img;
+        func_000016C4(table);
+        scene->images[i] = image;
     }
-    bzero((u8 *)o + 0x258, 0x17C);
-    bzero((u8 *)o + 0x3D4, 0x70);
-    bzero((u8 *)o + 0x444, 0x70);
-    bzero((u8 *)o + 0x4B4, 0x70);
-    bzero((u8 *)o + 0x524, 0xC);
+    bzero(scene->tweens, sizeof(scene->tweens));
+    bzero(scene->sprites, sizeof(scene->sprites));
+    bzero(scene->animations, sizeof(scene->animations));
+    bzero(scene->sparks, sizeof(scene->sparks));
+    bzero(scene->ribbons, sizeof(scene->ribbons));
 }
 
 void func_000fbd88(u8 *scene) {
     func_000fbed4(0, D_801B436C);
 }
 
-void func_000fbdac(u8 *p) {
+void func_000fbdac(u8 *data)
+{
+    ScriptScene *scene = (ScriptScene *)data;
     u32 i;
+
     for (i = 0; i < 3; i++) {
-        if ((*(void * *)((u8 *)(p) + (0x524 + i * 4))) != ((void *)0)) {
-            func_00100038((*(void * *)((u8 *)(p) + (0x524 + i * 4))));
+        if (scene->ribbons[i]) {
+            func_00100038((void **)scene->ribbons[i]);
         }
     }
     for (i = 0; i < 3; i++) {
-        if ((*(void * *)((u8 *)(p) + (0x530 + i * 4))) != ((void *)0)) {
-            func_00100038((*(void * *)((u8 *)(p) + (0x530 + i * 4))));
+        if (scene->retired[i]) {
+            func_00100038((void **)scene->retired[i]);
         }
     }
 }
 
-void func_000fbe2c(Widget3390 *w) {
-    u8 *p = (u8 *)w;
-    u32 i;
-    u32 j;
-    (*(s32 *)((u8 *)(p) + (0x194))) = 0;
+void func_000fbe2c(Widget3390 *widget)
+{
+    ScriptScene *scene = (ScriptScene *)widget;
+    u32 i, j;
+
+    scene->field194 = 0;
     for (i = 0; i < 3; i++) {
-        if ((*(void * *)((u8 *)(p) + (0x524 + i * 4))) != ((void *)0)) {
-            func_00100038((*(void * *)((u8 *)(p) + (0x524 + i * 4))));
+        if (scene->ribbons[i]) {
+            func_00100038((void **)scene->ribbons[i]);
         }
     }
     for (i = 0; i < 3; i++) {
-        if ((*(void * *)((u8 *)(p) + (0x530 + i * 4))) != ((void *)0)) {
-            func_00100038((*(void * *)((u8 *)(p) + (0x530 + i * 4))));
+        if (scene->retired[i]) {
+            func_00100038((void **)scene->retired[i]);
         }
     }
     for (j = 0; j < 18; j++) {
-        func_000016C4((*(void * *)((u8 *)(p) + (0x19C + j * 4))));
+        func_000016C4(scene->images[j]);
     }
 }
 
-static void func_000fbed4(s32 i, void *v) {
-    u8 *p = D_801B3E20;
-    p += i * 20;
-    (*(s32 *)((u8 *)(p) + (0x214))) = 0;
-    (*(void * *)((u8 *)(p) + (0x218))) = v;
-    (*(s16 *)((u8 *)(p) + (0x208))) = 1;
+static void func_000fbed4(s32 index, void *script)
+{
+    u8 *base = D_801B3E20;
+    ScriptSlot *slot;
+
+    base += index * 20;
+    slot = (ScriptSlot *)(base + 0x208);
+
+    slot->pc = 0;
+    slot->script = script;
+    slot->active = 1;
 }
 
-#define SLOTS(base) ((ScriptSlot *)((base) + 0x208))
-#define TWEEN(index) (scene + 0x258 + (index)*0x4C)
-#define SPRITE(index) (scene + 0x3D4 + (index)*0x1C)
-#define ANIM(index) (scene + 0x444 + (index)*0x1C)
-#define SPARK(index) (scene + 0x4B4 + (index)*0x1C)
-#define IMAGES ((void **)(scene + 0x19C))
-#define RIBBONS ((Ribbon **)(scene + 0x524))
-#define RETIRED ((Ribbon **)(scene + 0x530))
 #define OPERANDS() (slot->script + (slot->pc + 1))
+
+#define SLOTS(base) (((ScriptScene *)(base))->slots)
+#define TWEEN(index) (scene + 0x258 + (index) * sizeof(ScriptTween))
+#define SPRITE(index) (scene + 0x3D4 + (index) * sizeof(ScriptSprite))
+#define ANIM(index) (scene + 0x444 + (index) * sizeof(ScriptSprite))
+#define SPARK(index) (scene + 0x4B4 + (index) * sizeof(ScriptSprite))
+#define IMAGES ((ScriptScene *)scene)->images
+#define RIBBONS ((ScriptScene *)scene)->ribbons
+#define RETIRED ((ScriptScene *)scene)->retired
 
 void func_000fbf00(u8 *scene)
 {
@@ -252,7 +270,7 @@ void func_000fbf00(u8 *scene)
                 paused = 1;
                 break;
             case 1:
-                *(s32 *)(scene + 0x190) = 1;
+                ((ScriptScene *)scene)->field190 = 1;
                 slot->active = 0;
                 paused = 1;
                 break;
@@ -260,7 +278,7 @@ void func_000fbf00(u8 *scene)
                 slot->pc = 0;
                 break;
             case 3:
-                *(s32 *)(scene + 0x194) = OPERANDS()[0];
+                ((ScriptScene *)scene)->field194 = OPERANDS()[0];
                 slot->pc += 2;
                 break;
             case 4:
@@ -505,14 +523,14 @@ void func_000fbf00(u8 *scene)
             }
             case 43: {
                 s16 *operands = OPERANDS();
-                func_000fd258(scene + 0x1E4, operands[0], operands[1], operands[2]);
+                func_000fd258(&((ScriptScene *)scene)->cursor, operands[0], operands[1], operands[2]);
                 slot->pc += 4;
                 break;
             }
             }
         } while (!paused);
     }
-    func_000fd26c(scene + 0x1E4);
+    func_000fd26c(&((ScriptScene *)scene)->cursor);
     {
         u32 offset;
         index = 0;
@@ -547,6 +565,7 @@ next_sprite:
 #undef IMAGES
 #undef RIBBONS
 #undef RETIRED
+
 #undef OPERANDS
 
 static inline f32 KeyLerpFA5(KeyFA5 *k, s32 n, s32 t) {
@@ -566,12 +585,13 @@ static inline f32 KeyLerpFA5(KeyFA5 *k, s32 n, s32 t) {
 }
 
 s32 func_000fcbd4(void) {
-    u8 *p = D_801B3E20 + 0x1E4;
+    CursorAnimation *cursor = &((ScriptScene *)D_801B3E20)->cursor;
     s32 done = 0;
-    (*(f32 *)((u8 *)(p) + (0xC))) = KeyLerpFA5(D_801B40F4, 9, (*(s32 *)((u8 *)(D_801B3E20) + (0x1E8))));
-    (*(f32 *)((u8 *)(p) + (0x14))) = KeyLerpFA5(D_801B4144, 15, (*(s32 *)((u8 *)(p) + (4))));
-    if ((*(s32 *)((u8 *)(p) + (4))) < 30) {
-        (*(s32 *)((u8 *)(p) + (4)))++;
+
+    cursor->y = KeyLerpFA5(D_801B40F4, 9, cursor->frame);
+    cursor->scale = KeyLerpFA5(D_801B4144, 15, cursor->frame);
+    if (cursor->frame < 30) {
+        cursor->frame++;
     } else {
         done = 1;
     }
@@ -668,59 +688,74 @@ void func_000fcd70(Texture *texture, s32 flip_x, s32 flip_y)
 #undef XY
 #undef VERTEX
 
-void func_000fd23c(void *arg0) {
-    (*(signed short *)((signed char *)(arg0) + (0x20))) = 0xFF;
-    (*(signed short *)((signed char *)(arg0) + (0x1E))) = 0xFF;
-    (*(signed short *)((signed char *)(arg0) + (0x18))) = 0xFF;
-    (*(signed short *)((signed char *)(arg0) + (0x1C))) = 0;
-    (*(signed short *)((signed char *)(arg0) + (0x1A))) = 0;
+void func_000fd23c(void *state)
+{
+    CursorAnimation *cursor = state;
+
+    cursor->endAlpha = 255;
+    cursor->startAlpha = 255;
+    cursor->alpha = 255;
+    cursor->duration = 0;
+    cursor->elapsed = 0;
 }
 
-static void func_000fd258(void *arg0, signed short arg1, signed short arg2, signed short arg3) {
-    (*(signed short *)((signed char *)(arg0) + (0x1E))) = arg2;
-    (*(signed short *)((signed char *)(arg0) + (0x20))) = arg3;
-    (*(signed short *)((signed char *)(arg0) + (0x1C))) = arg1;
-    (*(signed short *)((signed char *)(arg0) + (0x1A))) = 0;
+static void func_000fd258(CursorAnimation *cursor, s16 duration, s16 startAlpha, s16 endAlpha)
+{
+    cursor->startAlpha = startAlpha;
+    cursor->endAlpha = endAlpha;
+    cursor->duration = duration;
+    cursor->elapsed = 0;
 }
 
-static void func_000fd26c(u8 *p) {
-    s32 pad;
-    if ((*(u16 *)((u8 *)(p) + (0))) != 0) {
-        if ((*(s16 *)((u8 *)(p) + (0x1A))) < (*(s16 *)((u8 *)(p) + (0x1C)))) {
-            (*(s16 *)((u8 *)(p) + (0x18))) = (*(s16 *)((u8 *)(p) + (0x1E))) + ((*(s16 *)((u8 *)(p) + (0x20))) - (*(s16 *)((u8 *)(p) + (0x1E)))) * (*(s16 *)((u8 *)(p) + (0x1A))) / (*(s16 *)((u8 *)(p) + (0x1C)));
-            (*(s16 *)((u8 *)(p) + (0x1A)))++;
+static void func_000fd26c(CursorAnimation *cursor)
+{
+    if (cursor->state != 0) {
+        if (cursor->elapsed < cursor->duration) {
+            cursor->alpha = cursor->startAlpha +
+                (cursor->endAlpha - cursor->startAlpha) * cursor->elapsed / cursor->duration;
+            cursor->elapsed++;
         } else {
-            (*(s16 *)((u8 *)(p) + (0x18))) = (*(s16 *)((u8 *)(p) + (0x20)));
+            cursor->alpha = cursor->endAlpha;
         }
     }
 }
+
+typedef struct {
+    u16 state;
+    u8 unk02[6];
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 scale;
+    s16 alpha;
+} CursorFA5;
 
 void func_000fd300(CursorFA5 *o) {
     f32 mf[4][4];
     if (o->state != 0) {
         {
-            Gfx *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0xE7000000;
-            _g->w1 = 0;
+            RibbonGfx *command = gTitleCardDisplayListCursor++;
+            command->w0 = 0xE7000000;
+            command->w1 = 0;
         }
         if (o->alpha == 0xFF) {
-            Gfx *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0xE200001C;
-            _g->w1 = 0x0F0A4000;
+            RibbonGfx *command = gTitleCardDisplayListCursor++;
+            command->w0 = 0xE200001C;
+            command->w1 = 0x0F0A4000;
         } else {
-            Gfx *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0xE200001C;
-            _g->w1 = 0x504340;
+            RibbonGfx *command = gTitleCardDisplayListCursor++;
+            command->w0 = 0xE200001C;
+            command->w1 = 0x504340;
         }
         {
-            Gfx *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0xFCFFFFFF;
-            _g->w1 = 0xFFFCF67B;
+            RibbonGfx *command = gTitleCardDisplayListCursor++;
+            command->w0 = 0xFCFFFFFF;
+            command->w1 = 0xFFFCF67B;
         }
         {
-            Gfx *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0xFA000000;
-            _g->w1 = (u8)o->alpha;
+            RibbonGfx *command = gTitleCardDisplayListCursor++;
+            command->w0 = 0xFA000000;
+            command->w1 = (u8)o->alpha;
         }
         func_00028F60(mf, o->scale, o->scale, o->scale);
         mf[3][0] = o->x;
@@ -728,12 +763,12 @@ void func_000fd300(CursorFA5 *o) {
         mf[3][2] = o->z;
         guMtxF2L(mf, g_active_frame_buffers->mtx[gCardMatrixCount]);
         {
-            Gfx *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0xDA380003;
-            _g->w1 = (u32)g_active_frame_buffers->mtx[gCardMatrixCount];
+            RibbonGfx *command = gTitleCardDisplayListCursor++;
+            command->w0 = 0xDA380003;
+            command->w1 = (u32)g_active_frame_buffers->mtx[gCardMatrixCount];
             gCardMatrixCount++;
         }
-        func_000fcd70(((void **)D_801B3E20)[0x67], 0, 0);
+        func_000fcd70(((ScriptScene *)D_801B3E20)->images[0], 0, 0);
     }
 }
 
@@ -764,20 +799,23 @@ static void func_000fd4f8(u16 *p) {
     }
 }
 
-static void func_000fd524(u8 *o, s32 a, s32 b, s32 c) {
-    u8 *img = (*(u8 * *)((u8 *)(o) + (4)));
+static void func_000fd524(u8 *data, s32 field40, s32 field44, s32 field48)
+{
+    ScriptTween *tween = (ScriptTween *)data;
+    Texture *image = tween->image;
     s32 size;
     u32 i;
-    size = (*(u16 *)((u8 *)(img) + (4))) * (*(u16 *)((u8 *)(img) + (6))) * D_801B4894[img[3]];
+
+    size = image->width * image->height * D_801B4894[image->encoding.fields.size];
     size /= 8;
     size += 8;
     for (i = 0; i < 2; i++) {
-        ((u8 **)(o + 0x38))[i] = func_00001330(size);
-        bcopy((*(u8 * *)((u8 *)(o) + (4))), ((u8 **)(o + 0x38))[i], 8);
+        tween->buffers[i] = func_00001330(size);
+        bcopy(tween->image, tween->buffers[i], 8);
     }
-    (*(s32 *)((u8 *)(o) + (0x34))) = 0;
-    (*(s32 *)((u8 *)(o) + (0x40))) = a;
-    (*(s32 *)((u8 *)(o) + (0x44))) = b;
-    (*(s32 *)((u8 *)(o) + (0x48))) = c;
-    (*(u16 *)((u8 *)(o) + (0))) = 2;
+    tween->field34 = 0;
+    tween->field40 = field40;
+    tween->field44 = field44;
+    tween->field48 = field48;
+    tween->active = 2;
 }

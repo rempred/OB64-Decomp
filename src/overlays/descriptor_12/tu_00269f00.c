@@ -1,4 +1,5 @@
 #include "game/effect_dispatch_e07.h"
+#include "game/effect_math_e04.h"
 #include "game/effect_model_e06.h"
 
 typedef struct Func00269F00Input {
@@ -68,16 +69,13 @@ extern void *volatile g_func_00269470_value_3C;
 /* Paired with the case-0 halfword read to retain the observed load order. */
 extern volatile Func00269470Callback g_func_00269470_callback;
 
-extern void func_0025F080(void *value, void *matrix, void *result);
 extern void func_00028C40(float matrix[4][4]);
-
-/* The accepted logical entry includes the mtc1 preamble at ROM 0x267990. */
 
 void func_00269F00(s32 argument, Func00269F00Input *input,
                    Func00269F00Output *output)
 {
     float values[3];
-    float value = (float)argument / 30.0f;
+    float sample = (float)argument / 30.0f;
     u32 item;
     u32 component;
     u32 source_component;
@@ -93,7 +91,7 @@ void func_00269F00(s32 argument, Func00269F00Input *input,
                  component++, source_component++) {
                 if (input->value_08[item][source_component] != 0) {
                     values[component] =
-                        func_00267990(input->value_08[item][source_component], value);
+                        func_00267990(input->value_08[item][source_component], sample);
                 }
             }
         }
@@ -121,8 +119,8 @@ void func_0026a078(s32 argument, Func0026A078Input *input,
     s32 column;
 
     /* The callee's opaque views cover the same first three floats per record. */
-    func_00269F00(argument, (struct Func00269F00Input *)input,
-                 (struct Func00269F00Output *)output);
+    func_00269F00(argument, (Func00269F00Input *)input,
+                 (Func00269F00Output *)output);
     initial_values[0] = initial_values[1] = initial_values[2] = 1.0f;
     value_stack[0] = initial_values;
     current_level = -1;
@@ -170,7 +168,7 @@ u32 func_0026a204(u16 command, Func0026A204State *state)
         if ((fields->flags_44 & 1) && fields->callback_6C) {
             fields->callback_6C(1, fields, 0);
         }
-        func_00268798((struct E06State *)(&fields->value_48));
+        func_00268798((struct E06State *)&fields->value_48);
         break;
     case 2:
         /* Each mask-0x4 path below is a local self-loop in the reference body. */
@@ -178,7 +176,7 @@ u32 func_0026a204(u16 command, Func0026A204State *state)
             for (;;) {
             }
         }
-        func_00268800((struct E06State *)(&fields->value_48));
+        func_00268800((struct E06State *)&fields->value_48);
         break;
     case 6:
         result = fields->record_4C[0];
@@ -194,7 +192,7 @@ u32 func_0026a204(u16 command, Func0026A204State *state)
             for (;;) {
             }
         }
-        func_00268678((struct E06State *)(&fields->value_48), (s32)(g_func_00269470_value_3C));
+        func_00268678((struct E06State *)&fields->value_48, (s32)g_func_00269470_value_3C);
         func_00028C40((float (*)[4])fields->unknown_00);
         fields->value_40 = 1.0f;
         if ((fields->flags_44 & 1) && fields->callback_6C) {
@@ -203,30 +201,30 @@ u32 func_0026a204(u16 command, Func0026A204State *state)
         break;
     }
     case 5:
-        func_00268358((s32)(fields->record_4C[1]), (void **)(fields->value_54));
+        func_00268358((s32)fields->record_4C[1], (void **)fields->value_54);
         state->flags_08 &= ~4;
         break;
     case 3:
-        func_00267FD0((s32)(state->value_10), (struct E06TransformInput *)(fields->record_4C), (struct E06TransformOutput *)(fields->value_50));
-        func_002682A4((float (*)[4])(fields), (struct E06HierarchyInput *)(fields->record_4C), (struct E06TransformOutput *)(fields->value_50));
-        func_00268400((s32)(fields->record_4C[1]), (struct E06TransformOutput *)(fields->value_50), (struct E06TripleNode **)(fields->value_54));
+        func_00267FD0((s32)state->value_10, (struct E06TransformInput *)fields->record_4C, (struct E06TransformOutput *)fields->value_50);
+        func_002682A4((float (*)[4])fields, (struct E06HierarchyInput *)fields->record_4C, (struct E06TransformOutput *)fields->value_50);
+        func_00268400((s32)fields->record_4C[1], (struct E06TransformOutput *)fields->value_50, (struct E06TripleNode **)fields->value_54);
         if (state->flags_0A & 0x1000) {
-            func_002677D0((s32)(fields->record_4C[1]), (struct E06TripleNode **)(fields->value_54), (s32)(state->value_0C));
+            func_002677D0((s32)fields->record_4C[1], (struct E06TripleNode **)fields->value_54, (s32)state->value_0C);
         }
         func_0026a078((s32)state->value_10,
-                     (struct Func0026A078Input *)fields->record_4C,
-                     (struct Func0026A078Record *)fields->value_50);
+                     (Func0026A078Input *)fields->record_4C,
+                     (Func0026A078Record *)fields->value_50);
         break;
     case 4:
         if (fields->flags_44 & 2) {
-            func_00268478((s32)(fields->record_4C[1]), (struct E06TransformOutput *)(fields->value_50), fields->value_40);
+            func_00268478((s32)fields->record_4C[1], (struct E06TransformOutput *)fields->value_50, fields->value_40);
         }
         if (fields->value_58) {
             if (fields->flags_44 & 4) {
                 for (;;) {
                 }
             }
-            func_00268F64((s32)(state->value_10), (struct E06Model *)(fields->record_4C), (struct E06Node **)(fields->value_54));
+            func_00268F64((s32)state->value_10, (struct E06Model *)fields->record_4C, (struct E06Node **)fields->value_54);
         }
         if ((fields->flags_44 & 1) && fields->callback_6C) {
             fields->callback_6C(2, fields, state->value_10);

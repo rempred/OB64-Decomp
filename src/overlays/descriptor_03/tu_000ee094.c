@@ -55,11 +55,6 @@ typedef struct {
 
 typedef float f32;
 
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
-
 typedef union {
     SceneUpdate update;
     SceneDraw draw;
@@ -147,7 +142,7 @@ static void (*D_801AC6A8[])(void) = {
 static void (*D_801AC6D4[])(s32) = { func_000f5bc4, func_000f5dcc };
 static void (*D_801AC6DC[])(void) = { func_000F62D0 };
 
-extern Gfx *gTitleCardDisplayListCursor;
+extern CombatDrawCommand *gTitleCardDisplayListCursor;
 extern Point gOvl03ClipTransform[4];
 extern float D_801AD550;
 extern float D_801AD554;
@@ -201,7 +196,7 @@ void func_000f6810(f32 a, f32 b, f32 *p, f32 *q, f32 *axis, f32 c, FrustumF63 *d
 
 static Tree0E *func_000f058c(Tree0E *root, Tree0E *n);
 static void func_000F07BC(Tree0E *n);
-static void func_000F07FC(FrustumF63 *arg, u8 *o);
+static void func_000F07FC(FrustumF63 *frustum, Camera *view);
 static s32 func_000F08AC(f32 *cam, f32 (*pts)[3]);
 
 #define RANDOM_WORD() ((((u32)rand() << 18) & 0x0C000000) | ((u32)rand() << 15) | (u32)rand())
@@ -453,7 +448,7 @@ void func_000ee8d8(int slot)
             D_801ABA58->draw.opacities = resource_alloc(index * sizeof(float));
             break;
         case 14:
-            func_000F07FC(&frustum, (u8 *)&camera);
+            func_000F07FC(&frustum, &camera);
             break;
         case 15:
             index = COMMAND(i++);
@@ -567,7 +562,8 @@ void func_000ee8d8(int slot)
 #undef CLAMP_COLOR
 #undef FADE
 
-void func_000f039c(int slot) {
+void func_000f039c(int slot)
+{
     func_00019e10();
     D_80079618(0x1E39DCE, -0x11);
     D_80079618(0x203C53E, -0x11);
@@ -601,10 +597,13 @@ Tree0E *func_000f03e8(Tree0E *root, u16 kind, u32 value, u16 order,
     return func_000f058c(root, &node->link);
 }
 
-static Tree0E *func_000f058c(Tree0E *root, Tree0E *n) {
-    if (root != ((void *)0)) {
-        if ((*(u16 *)((u8 *)(n) + (0x10))) == (*(u16 *)((u8 *)(root) + (0x10))) ? (*(f32 *)((u8 *)(n) + (8))) > (*(f32 *)((u8 *)(root) + (8)))
-                                                           : (*(u16 *)((u8 *)(n) + (0x10))) < (*(u16 *)((u8 *)(root) + (0x10)))) {
+static Tree0E *func_000f058c(Tree0E *root, Tree0E *n)
+{
+    if (root != 0) {
+        DrawNode0E *node = (DrawNode0E *)n;
+        DrawNode0E *parent = (DrawNode0E *)root;
+
+        if (node->key == parent->key ? node->dist > parent->dist : node->key < parent->key) {
             root->left = func_000f058c(root->left, n);
         } else {
             root->right = func_000f058c(root->right, n);
@@ -615,10 +614,11 @@ static Tree0E *func_000f058c(Tree0E *root, Tree0E *n) {
     return root;
 }
 
-void func_000f0614(DrawNode0E *n, u16 k) {
-    if (n != ((void *)0)) {
-        gTitleCardDisplayListCursor->w0 = 0xE7000000;
-        gTitleCardDisplayListCursor->w1 = 0;
+void func_000f0614(DrawNode0E *n, u16 k)
+{
+    if (n != 0) {
+        gTitleCardDisplayListCursor->first = 0xE7000000;
+        gTitleCardDisplayListCursor->second = 0;
         gTitleCardDisplayListCursor++;
         if (k != n->key) {
             if (k < n->key) {
@@ -630,41 +630,43 @@ void func_000f0614(DrawNode0E *n, u16 k) {
             func_000f0614((DrawNode0E *)n->link.left, k);
             if (n->frame == 0) {
                 guMtxF2L(D_801ABA58->draw.matrices[n->m].m, &g_active_frame_buffers->mtx[gCardMatrixCount]);
-                gTitleCardDisplayListCursor->w0 = 0xDA380003;
-                gTitleCardDisplayListCursor++->w1 = (u32)&g_active_frame_buffers->mtx[gCardMatrixCount++] - 0x80000000;
+                gTitleCardDisplayListCursor->first = 0xDA380003;
+                gTitleCardDisplayListCursor++->second = (u32)&g_active_frame_buffers->mtx[gCardMatrixCount++] - 0x80000000;
             } else {
-                gTitleCardDisplayListCursor->w0 = 0xDA380003;
-                gTitleCardDisplayListCursor->w1 = (u32)&g_active_frame_buffers->mtx[D_801ABA58->draw.indices[n->m]] - 0x80000000;
+                gTitleCardDisplayListCursor->first = 0xDA380003;
+                gTitleCardDisplayListCursor->second = (u32)&g_active_frame_buffers->mtx[D_801ABA58->draw.indices[n->m]] - 0x80000000;
                 gTitleCardDisplayListCursor++;
             }
-            gTitleCardDisplayListCursor->w0 = 0xDE000000;
-            gTitleCardDisplayListCursor->w1 = n->c;
+            gTitleCardDisplayListCursor->first = 0xDE000000;
+            gTitleCardDisplayListCursor->second = n->c;
             gTitleCardDisplayListCursor++;
             func_000f0614((DrawNode0E *)n->link.right, k);
         }
     }
 }
 
-static void func_000F07BC(Tree0E *n) {
-    if (n != ((void *)0)) {
+static void func_000F07BC(Tree0E *n)
+{
+    if (n != 0) {
         func_000F07BC(n->left);
         func_000F07BC(n->right);
         func_000016C4(n);
     }
 }
 
-static void func_000F07FC(FrustumF63 *arg, u8 *o) {
+static void func_000F07FC(FrustumF63 *frustum, Camera *view)
+{
     f32 d[3];
     f32 c[3];
     f32 n[3];
-    D_80080040(d, (f32 *)(o + 0x20), (f32 *)(o + 0x14));
-    D_8007FEE0(c, (f32 *)(o + 0x2C), d);
+    D_80080040(d, view->at, view->eye);
+    D_8007FEE0(c, view->up, d);
     D_8007FEE0(n, d, c);
-    func_000f6810((*(f32 *)((u8 *)(o) + (0))), (*(f32 *)((u8 *)(o) + (4))), (f32 *)(o + 0x14), (f32 *)(o + 0x20), n,
-                             (*(f32 *)((u8 *)(o) + (0xC))), arg);
+    func_000f6810(view->fovy, view->aspect, view->eye, view->at, n, view->far, frustum);
 }
 
-static s32 func_000F08AC(f32 *cam, f32 (*pts)[3]) {
+static s32 func_000F08AC(f32 *cam, f32 (*pts)[3])
+{
     f32 x = cam[0];
     f32 y = cam[1];
     f32 z = cam[2];

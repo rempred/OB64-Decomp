@@ -1,16 +1,11 @@
 #include "common/types.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/boot_memory_copy.h"
 #include "game/combat_draw_commands.h"
 #include "game/ovl06_ribbon.h"
 #include "game/ovl06_texture.h"
 
 typedef float f32;
-
-typedef struct {
-    void *p0;
-    void *p1;
-    u8 (*mtx)[0x40];
-} FbSetFA5;
 
 typedef struct {
     u16 state;
@@ -76,15 +71,40 @@ typedef struct {
     s16 alpha;
 } SpriteFA5;
 
+typedef struct {
+    u8 field_000[0x194];
+    s32 field_194, buffer;
+    u8 field_19C[0x34];
+    void *images[5];
+    CursorFA5 cursor;
+    u8 field_200[0x58];
+    struct {
+        TweenFA5 tween;
+        s32 counter;
+        u8 field_44[8];
+    } tweens[5];
+    u8 sprites[4][0x1C];
+    u8 field_444[4][0x1C];
+    SparkFA5 sparks[4];
+    Ribbon *ribbons[3];
+} WidgetScene;
+
 typedef RibbonMatrix MtxFA5;
 
 typedef double f64;
 
-extern FbSetFA5 *g_active_frame_buffers;
 extern u16 gCardMatrixCount;
 extern u8 *D_801B3E20;
+#define WIDGET_SCENE ((WidgetScene *)D_801B3E20)
 extern SparkFrame D_801B4994[];
 extern Gfx *gTitleCardDisplayListCursor;
+
+#define TITLE_COMMAND(a, b) { \
+    Gfx *command = gTitleCardDisplayListCursor++; \
+    command->w0 = (a); \
+    command->w1 = (b); \
+}
+
 extern u8 D_801869C8[];
 extern u8 D_801B4828[];
 extern f64 D_801B4CA0[];
@@ -133,15 +153,15 @@ static void func_000FE370(SparkFA5 *sprite)
         sprite->timer = D_801B4994[(s16)sprite->frame].duration;
     }
     guTranslateF(matrix, sprite->x + D_801B4994[(s16)sprite->frame].offset, sprite->y, 0.0f);
-    guMtxF2L(matrix, g_active_frame_buffers->mtx[gCardMatrixCount]);
-    COMBAT_DRAW_PAIR(0xDA380000, (u32)g_active_frame_buffers->mtx[gCardMatrixCount]);
+    guMtxF2L(matrix, g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix);
+    COMBAT_DRAW_PAIR(0xDA380000, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix);
     gCardMatrixCount++;
     switch (D_801B4994[(s16)sprite->frame].image) {
-    case 0: image = ((void **)D_801B3E20)[0x74]; break;
-    case 1: image = ((void **)D_801B3E20)[0x75]; break;
-    case 2: image = ((void **)D_801B3E20)[0x76]; break;
-    case 3: image = ((void **)D_801B3E20)[0x77]; break;
-    case 4: image = ((void **)D_801B3E20)[0x78]; break;
+    case 0: image = WIDGET_SCENE->images[0]; break;
+    case 1: image = WIDGET_SCENE->images[1]; break;
+    case 2: image = WIDGET_SCENE->images[2]; break;
+    case 3: image = WIDGET_SCENE->images[3]; break;
+    case 4: image = WIDGET_SCENE->images[4]; break;
     default: for (;;) {}
     }
     func_000fcd70(image, D_801B4994[(s16)sprite->frame].x, 0);
@@ -149,53 +169,55 @@ static void func_000FE370(SparkFA5 *sprite)
     COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
-void func_000FE5FC(Widget3390 *w) {
-    u8 *p = (u8 *)w;
+void func_000FE5FC(Widget3390 *w)
+{
+    WidgetScene *scene = (WidgetScene *)w;
     MtxFA5 *mp;
     u32 k;
     u32 i;
-    if ((*(s32 *)((u8 *)(p) + (0x194))) == 0) {
+    if (scene->field_194 == 0) {
         return;
     }
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDE000000); _g->w1 = ((u32)D_801869C8); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xED000048); _g->w1 = (0x004FC308); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-    func_000225d0(g_active_frame_buffers->mtx[gCardMatrixCount], -160.0f, 160.0f, -120.0f, 120.0f, -1000.0f, 1000.0f, 1.0f);
+    TITLE_COMMAND(0xDE000000, ((u32)D_801869C8));
+    TITLE_COMMAND(0xE7000000, 0x00000000);
+    TITLE_COMMAND(0xED000048, 0x004FC308);
+    TITLE_COMMAND(0xE7000000, 0x00000000);
+    TITLE_COMMAND(0xE7000000, 0x00000000);
+    func_000225d0(g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix, -160.0f, 160.0f, -120.0f, 120.0f, -1000.0f, 1000.0f, 1.0f);
     {
         Gfx *_g = gTitleCardDisplayListCursor++;
         _g->w0 = 0xDA380007;
-        _g->w1 = (u32)g_active_frame_buffers->mtx[gCardMatrixCount];
+        _g->w1 = (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix;
         gCardMatrixCount++;
     }
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDE000000); _g->w1 = ((u32)D_801B4828); };
-    func_000fd300((CursorFA5 *)(p + 0x1E4));
-    mp = (MtxFA5 *)g_active_frame_buffers->mtx[gCardMatrixCount];
+    TITLE_COMMAND(0xDE000000, ((u32)D_801B4828));
+    func_000fd300(&scene->cursor);
+    mp = (MtxFA5 *)g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix;
     for (k = 0; k < 3; k++) {
-        if ((*(u8 * *)((u8 *)(p) + (0x524 + k * 4))) != ((void *)0)) {
-            func_000ffdfc((*(Ribbon **)((u8 *)(p) + (0x524 + k * 4))), &gTitleCardDisplayListCursor, &mp, (*(s32 *)((u8 *)(p) + (0x198))));
+        if (scene->ribbons[k] != 0) {
+            func_000ffdfc(scene->ribbons[k], &gTitleCardDisplayListCursor, &mp, scene->buffer);
         }
     }
-    (*(s32 *)((u8 *)(p) + (0x198))) ^= 1;
-    gCardMatrixCount += mp - (MtxFA5 *)g_active_frame_buffers->mtx[gCardMatrixCount];
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDE000000); _g->w1 = ((u32)D_801B4828); };
+    scene->buffer ^= 1;
+    gCardMatrixCount += mp - (MtxFA5 *)g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix;
+    TITLE_COMMAND(0xDE000000, ((u32)D_801B4828));
     for (i = 0; i < 5; i++) {
-        func_000FD9F8((TweenFA5 *)(p + 0x258 + i * 0x4C));
+        func_000FD9F8(&scene->tweens[i].tween);
     }
     for (i = 0; i < 4; i++) {
-        func_000FDD24((SpriteFA5 *)(p + 0x3D4 + i * 0x1C));
+        func_000FDD24((SpriteFA5 *)scene->sprites[i]);
     }
     for (i = 0; i < 4; i++) {
-        func_000FDFA0(p + 0x444 + i * 0x1C);
+        func_000FDFA0(scene->field_444[i]);
     }
     for (i = 0; i < 4; i++) {
-        func_000FE370((SparkFA5 *)(p + 0x4B4 + i * 0x1C));
+        func_000FE370(&scene->sparks[i]);
     }
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
+    TITLE_COMMAND(0xE7000000, 0x00000000);
 }
 
-static void func_000FE8EC(f32 *x, f32 *y, f32 *z, s16 n) {
+static void func_000FE8EC(f32 *x, f32 *y, f32 *z, s16 n)
+{
     s32 i;
     f64 t;
     z[0] = 0.0f;
@@ -217,7 +239,8 @@ static void func_000FE8EC(f32 *x, f32 *y, f32 *z, s16 n) {
     }
 }
 
-static inline f32 SplineFA5(f32 x, f32 *t, f32 *y, f32 *m, s16 n) {
+static inline f32 SplineFA5(f32 x, f32 *t, f32 *y, f32 *m, s16 n)
+{
     s32 lo = 0;
     s32 hi = n - 1;
     s32 mid;
@@ -238,7 +261,8 @@ static inline f32 SplineFA5(f32 x, f32 *t, f32 *y, f32 *m, s16 n) {
             ((y[lo + 1] - y[lo]) / h - (2.0f * m[lo] + m[lo + 1]) * h)) * d + y[lo];
 }
 
-static void func_000feb30(f32 x, f32 *outA, f32 *outB, f32 *t, f32 *yA, f32 *yB, f32 *mA, f32 *mB, s16 n) {
+static void func_000feb30(f32 x, f32 *outA, f32 *outB, f32 *t, f32 *yA, f32 *yB, f32 *mA, f32 *mB, s16 n)
+{
     *outA = SplineFA5(x, t, yA, mA, n);
     *outB = SplineFA5(x, t, yB, mB, n);
 }
@@ -579,27 +603,31 @@ fill_remaining:
     }
 }
 
-void func_000ffd00(u8 *p, s16 a, u16 *x, u16 *y) {
+void func_000ffd00(u8 *record, s16 duration, u16 *start, u16 *end)
+{
+    Ribbon *ribbon = (Ribbon *)record;
     s32 i;
     for (i = 0; i < 4; i++) {
-        (*(u16 *)((u8 *)(p) + (0x94 + i * 2))) = *x++;
-        (*(u16 *)((u8 *)(p) + (0x9C + i * 2))) = *y++;
+        ribbon->start_color[i] = *start++;
+        ribbon->end_color[i] = *end++;
     }
-    (*(s16 *)((u8 *)(p) + (0x88))) = 0;
-    (*(s16 *)((u8 *)(p) + (0x8A))) = a;
+    ribbon->elapsed = 0;
+    ribbon->duration = duration;
 }
 
-void func_000ffd3c(u8 *o) {
+void func_000ffd3c(u8 *record)
+{
+    Ribbon *ribbon = (Ribbon *)record;
     u32 i;
-    if ((*(s16 *)((u8 *)(o) + (0x88))) < (*(s16 *)((u8 *)(o) + (0x8A)))) {
+    if (ribbon->elapsed < ribbon->duration) {
         for (i = 0; i < 4; i++) {
-            ((s16 *)(o + 0x8C))[i] = ((s16 *)(o + 0x94))[i] +
-                (((s16 *)(o + 0x9C))[i] - ((s16 *)(o + 0x94))[i]) * (*(s16 *)((u8 *)(o) + (0x88))) / (*(s16 *)((u8 *)(o) + (0x8A)));
+            ribbon->color[i] = ribbon->start_color[i] +
+                (ribbon->end_color[i] - ribbon->start_color[i]) * ribbon->elapsed / ribbon->duration;
         }
-        (*(s16 *)((u8 *)(o) + (0x88)))++;
+        ribbon->elapsed++;
     } else {
         for (i = 0; i < 4; i++) {
-            ((s16 *)(o + 0x8C))[i] = ((s16 *)(o + 0x9C))[i];
+            ribbon->color[i] = ribbon->end_color[i];
         }
     }
 }
@@ -670,7 +698,8 @@ void func_000ffdfc(Ribbon *ribbon, RibbonGfx **list, RibbonMatrix **matrices, s3
 
 #undef EMIT
 
-void func_00100038(void **p) {
+void func_00100038(void **p)
+{
     func_000016C4(p[0]);
     func_000016C4(p[1]);
     func_000016C4(p[2]);
@@ -724,7 +753,8 @@ Ribbon *func_00100080(float *x, float *y, s32 count, s32 percent, s32 style,
     return ribbon;
 }
 
-int func_00100298(void) {
+int func_00100298(void)
+{
     unsigned char *state = *(unsigned char **)0x801B3E20;
     int result = 0;
 
@@ -735,52 +765,59 @@ int func_00100298(void) {
     return result;
 }
 
-s32 func_001002c8(void) {
-    u8 *q = D_801B3E20;
+s32 func_001002c8(void)
+{
+    WidgetScene *scene = WIDGET_SCENE;
     s32 r = 0;
-    if ((*(s32 *)((u8 *)(q) + (0x298))) < 130) {
-        (*(s32 *)((u8 *)(q) + (0x298)))++;
+    if (scene->tweens[0].counter < 130) {
+        scene->tweens[0].counter++;
     } else {
         r = 1;
     }
     return r;
 }
 
-s32 func_001002f8(void) {
-    u8 *p = D_801B3E20;
+s32 func_001002f8(void)
+{
+    WidgetScene *scene = WIDGET_SCENE;
     s32 r = 0;
-    if ((*(s32 *)((u8 *)(p) + (0x2E4))) < 120) {
-        (*(s32 *)((u8 *)(p) + (0x2E4))) += 2;
+    if (scene->tweens[1].counter < 120) {
+        scene->tweens[1].counter += 2;
     } else {
         r = 1;
     }
     return r;
 }
 
-s32 func_00100328(void) {
-    u8 *p = D_801B3E20;
-    func_000fd23c(p + 0x1E4);
-    (*(s16 *)((u8 *)(p) + (0x1E4))) = 1;
-    (*(s32 *)((u8 *)(p) + (0x1F8))) = 0;
-    (*(s32 *)((u8 *)(p) + (0x1EC))) = 0;
-    (*(s32 *)((u8 *)(p) + (0x1F4))) = 0;
-    (*(s32 *)((u8 *)(p) + (0x1E8))) = 0;
-    (*(f32 *)((u8 *)(p) + (0x1F0))) = 15.0f;
+s32 func_00100328(void)
+{
+    WidgetScene *scene = WIDGET_SCENE;
+    func_000fd23c(&scene->cursor);
+    scene->cursor.state = 1;
+    scene->cursor.scale = 0;
+    scene->cursor.x = 0;
+    scene->cursor.z = 0;
+    *(s32 *)&scene->cursor.unk02[2] = 0;
+    scene->cursor.y = 15.0f;
     return 1;
 }
 
-int func_0010037c(void) {
-    return (*(signed short *)((signed char *)(*(void **)0x801B3E20) + (0x4CC))) == 0;
+int func_0010037c(void)
+{
+    return (s16)(*(WidgetScene **)0x801B3E20)->sparks[0].frame == 0;
 }
 
-int func_00100390(void) {
-    return (*(signed short *)((signed char *)(*(void **)0x801B3E20) + (0x4CC))) != 0;
+int func_00100390(void)
+{
+    return (s16)(*(WidgetScene **)0x801B3E20)->sparks[0].frame != 0;
 }
 
-int func_001003a4(void) {
-    return (*(signed short *)((signed char *)(*(void **)0x801B3E20) + (0x4E8))) == 0;
+int func_001003a4(void)
+{
+    return (s16)(*(WidgetScene **)0x801B3E20)->sparks[1].frame == 0;
 }
 
-int func_001003b8(void) {
-    return (*(signed short *)((signed char *)(*(void **)0x801B3E20) + (0x4E8))) != 0;
+int func_001003b8(void)
+{
+    return (s16)(*(WidgetScene **)0x801B3E20)->sparks[1].frame != 0;
 }

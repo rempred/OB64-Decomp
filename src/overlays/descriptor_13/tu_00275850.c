@@ -90,36 +90,36 @@ CombatDrawVertex *func_00275850(P06State75850 *state, s16 recordIndex)
     offset += 6;
     positions = (s16 *)((u32)records + offset);
 
-    for (; (s16)index < state->value_0A * 3;) {
+    while (index < state->value_0A * 3) {
         P06Coordinate75850 *previous;
-        s32 a, b, c, d;
+        s32 startU, startV, endU, endV;
         s32 direction = positions[(s16)index + 3] > positions[(s16)index] ? -1 : 1;
 
         if (direction == 1) {
-            a = 0;
-            b = 0;
-            c = 15;
-            d = 23;
+            startU = 0;
+            startV = 0;
+            endU = 15;
+            endV = 23;
         } else {
-            a = 15;
-            b = 23;
-            c = 0;
-            d = 0;
+            startU = 15;
+            startV = 23;
+            endU = 0;
+            endV = 0;
         }
         index += 3;
         {
             CombatDrawVertex *output = D_80197178;
             P06Coordinate75850 *current = (P06Coordinate75850 *)((s16)index * 2 + (u32)positions);
             P06_VERTEX(output, 0, current->value_00, current->value_02 + 2,
-                       current->value_04 - half, a << 7, b << 7);
+                       current->value_04 - half, startU << 7, startV << 7);
             P06_VERTEX(D_80197178 + 1, 1, current->value_00, current->value_02 - 2,
-                       current->value_04 + half, c << 7,
-                       (previous = (P06Coordinate75850 *)((s16)(index -= 3) * 2 + (u32)positions), b << 7));
+                       current->value_04 + half, endU << 7,
+                       (previous = (P06Coordinate75850 *)((s16)(index -= 3) * 2 + (u32)positions), startV << 7));
         }
         P06_VERTEX(D_80197178 + 1, 1, previous->value_00, previous->value_02 - 2,
-                   previous->value_04 + half, c << 7, d << 7);
+                   previous->value_04 + half, endU << 7, endV << 7);
         P06_VERTEX(D_80197178 + 1, 1, previous->value_00, previous->value_02 + 2,
-                   previous->value_04 - half, a << 7, d << 7);
+                   previous->value_04 - half, startU << 7, endV << 7);
         D_80197178++;
         index += 3;
     }
@@ -171,19 +171,27 @@ void func_00275C98(u8 *o) {
     g->second = 0x40;
 }
 
-void func_00275D8C(void *arg0, int arg1) {
-    if ((*(int *)((signed char *)(arg0) + (0x24))) == 0) {
-        (*(int *)((signed char *)(arg0) + (0x24))) = arg1;
+void func_00275D8C(void *state, int value)
+{
+    P06State75E68 *fields = state;
+
+    if (fields->value_24 == 0) {
+        fields->value_24 = value;
     }
 }
 
-void func_00275DA0(void *arg0, float arg1) {
-    (*(signed short *)((signed char *)(arg0) + (0x28))) = (signed short) (int) arg1;
+void func_00275DA0(void *state, float value)
+{
+    P06State75E68 *fields = state;
+
+    fields->value_28 = (s16)(s32)value;
 }
 
 void func_00275DBC(void *state, short value)
 {
-    *(short *)((unsigned char *)state + 0x22) = value;
+    P06State75E68 *fields = state;
+
+    fields->value_22 = value;
 }
 
 void func_00275DC4(P06IntegerVector75DC4 *output, float *first, float *second)
@@ -198,21 +206,23 @@ void func_00275DC4(P06IntegerVector75DC4 *output, float *first, float *second)
 
 void func_00275E3C(void *state)
 {
-    unsigned short *flags = (unsigned short *)((unsigned char *)state + 0x20);
+    P06State75E68 *fields = state;
 
-    *flags |= 1;
+    fields->value_20 |= 1;
 }
 
 void func_00275E4C(void *state)
 {
-    unsigned short *flags = (unsigned short *)((unsigned char *)state + 0x20);
+    P06State75E68 *fields = state;
 
-    *flags &= 0xFFFE;
+    fields->value_20 &= 0xFFFE;
 }
 
 int func_00275E5C(void *state)
 {
-    return *(unsigned short *)((unsigned char *)state + 0x20) & 1;
+    P06State75E68 *fields = state;
+
+    return fields->value_20 & 1;
 }
 
 void func_00275E68(P06State75E68 *state)

@@ -24,11 +24,6 @@ typedef struct { u8 code; s8 images[2]; u8 pad03; s8 overlay, resource; u8 pad06
 typedef float f32;
 
 typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
-
-typedef struct {
     s32 m[4][4];
 } MtxEB;
 
@@ -94,8 +89,8 @@ extern u16 D_800C4C26;
 extern u8 D_8019EE48;
 extern u8 D_8018F520;
 extern volatile u8 D_8018F480;
-extern Gfx D_80186BD0[];
-extern Gfx D_80186D90[];
+extern CombatDrawCommand D_80186BD0[];
+extern CombatDrawCommand D_80186D90[];
 extern MtxEB D_801AD290;
 extern s16 D_801AB940[8][2];
 extern RingMatrixPool *g_active_frame_buffers;
@@ -389,11 +384,13 @@ s32 func_000ec838(u8 windowId, u16 text, u16 x, u16 y,
     return slot;
 }
 
-s32 func_000ec9ec(u8 k) {
-    s32 i;
-    for (i = 0; i < 6; i++) {
-        if ((g_state_slot_records[i].flags & 0x8000) && g_state_slot_records[i].owner == D_80198BE8 && g_state_slot_records[i].unk8F == k) {
-            return (g_state_slot_records[i].unk8A & 1) * 2;
+s32 func_000ec9ec(u8 window_id) {
+    s32 slot;
+    for (slot = 0; slot < 6; slot++) {
+        if ((g_state_slot_records[slot].flags & 0x8000) &&
+            g_state_slot_records[slot].owner == D_80198BE8 &&
+            g_state_slot_records[slot].unk8F == window_id) {
+            return (g_state_slot_records[slot].unk8A & 1) * 2;
         }
     }
     return (-((D_8019EE48 & 2) != 0) & 3) | 1;
@@ -420,42 +417,42 @@ void func_000ecb58(int index) {
     ((unsigned char *)0x8018F520)[(index + 3) / 4] &= ~(1 << (((index * 2) + 6) & 7));
 }
 
-static void func_000ecbe0(u32 d) {
+static void func_000ecbe0(u32 step) {
     if (D_8018F53C == 0) {
-        D_8018F530 += d;
+        D_8018F530 += step;
         if (D_8018F530 > 0x10000) {
             D_8018F530 = 0x10000;
         }
-    } else if (D_8018F530 < d) {
+    } else if (D_8018F530 < step) {
         D_8018F530 = 0;
     } else {
-        D_8018F530 -= d;
+        D_8018F530 -= step;
     }
 }
 
-static void func_000ecc4c(u32 d) {
+static void func_000ecc4c(u32 step) {
     if (D_8018F53D == 0) {
-        D_8018F534 += d;
+        D_8018F534 += step;
         if (D_8018F534 > 0x10000) {
             D_8018F534 = 0x10000;
         }
-    } else if (D_8018F534 < d) {
+    } else if (D_8018F534 < step) {
         D_8018F534 = 0;
     } else {
-        D_8018F534 -= d;
+        D_8018F534 -= step;
     }
 }
 
-static void func_000eccb8(u32 d) {
+static void func_000eccb8(u32 step) {
     if (D_8018F53E == 0) {
-        D_8018F538 += d;
+        D_8018F538 += step;
         if (D_8018F538 > 0x10000) {
             D_8018F538 = 0x10000;
         }
-    } else if (D_8018F538 < d) {
+    } else if (D_8018F538 < step) {
         D_8018F538 = 0;
     } else {
-        D_8018F538 -= d;
+        D_8018F538 -= step;
     }
 }
 
@@ -493,9 +490,8 @@ static void func_000ecdf8(void) {
 }
 
 static void func_000ecf94(void) {
-    s32 pad;
-    MapControl *o = D_801AB850;
-    for (o->angle += 10; o->angle > 360; o->angle -= 360) {
+    MapControl *control = D_801AB850;
+    for (control->angle += 10; control->angle > 360; control->angle -= 360) {
     }
     if (D_801AB850->flags & 1) {
         if (D_801AB850->displacement > 0) {
@@ -512,17 +508,15 @@ static void func_000ecf94(void) {
         if (D_801AB850->displacement < 15) {
             D_801AB850->displacement++;
         }
-        if (D_801AB850->alpha == 0) {
-            goto zero;
-        }
-        if (D_801AB850->alpha < 26) {
-            D_801AB850->alpha = 0;
-        } else {
-            D_801AB850->alpha -= 25;
+        if (D_801AB850->alpha != 0) {
+            if (D_801AB850->alpha < 26) {
+                D_801AB850->alpha = 0;
+            } else {
+                D_801AB850->alpha -= 25;
+            }
         }
     }
     if (D_801AB850->alpha == 0) {
-    zero:
         D_801AB850->angle = 0;
     }
 }

@@ -1,24 +1,34 @@
-#include "game/cutscene_scene.h"
-#include "game/dispatch_ribbon.h"
-#include "game/resource_dispatcher.h"
 #include "common/types.h"
-#include "game/loader_2447a0_vertex.h"
+#include "game/boot_euler_matrix.h"
 #include "game/combat_draw_commands.h"
+#include "game/cutscene_scene.h"
 #include "game/dispatch_path.h"
+#include "game/dispatch_ribbon.h"
+#include "game/loader_2447a0_vertex.h"
 #include "game/loader_scene.h"
+#include "game/resource_dispatcher.h"
 
 typedef struct {
-    u8 unk0[0xF];
-    u8 flag;
-} Rec2B5;
+    u8 field00[0x24];
+    s32 x, y, slot, bank, cursor, field38, field3C;
+    s16 angle, state, field44;
+    u8 field46[6], variant;
+} DispatchEdge;
 
 typedef float f32;
 
 typedef struct {
-    u8 pad[0x818];
-    f32 a;
-    f32 b;
-} Cam2B5;
+    u8 field00[0x40];
+    s32 field40[3];
+    u8 field4C[0x818 - 0x4C];
+    f32 scale_x, scale_y;
+    u8 field820[3], pad823;
+    s32 count;
+    u8 field828[0x83B - 0x828];
+    u8 field83B, pad83C[4], field840;
+} DispatchRibbonState;
+
+#define RIBBON_STATE ((DispatchRibbonState *)g_cutscene_dispatch_state)
 
 typedef struct { s32 slot, x, y; } DispatchPoint;
 
@@ -32,19 +42,6 @@ typedef struct {
     s16 unk10;
     s16 arg;
 } Lerp2B5;
-
-typedef struct {
-    s32 t;
-    s32 n;
-    s16 x0;
-    s16 y0;
-    s16 x1;
-    s16 y1;
-    s16 pad10;
-    s16 z;
-    u8 pad14;
-    u8 layer;
-} Fade2B5;
 
 typedef struct {
     s32 current, limit;
@@ -81,9 +78,7 @@ void *resource_dma_read(void *buffer, u32 key);
 u32 resource_read_header_size(u32 key);
 u32 boot_lzss_decompress(u8 *destination, const u8 *source);
 void *resource_alloc(u32 bytes);
-float func_00020bf0(float radians);
 void func_0029D468(u16 *vertex, s16 x, s16 y, s32 alpha);
-float sinf(float radians);
 void D_8022DC38(u16 *vertex, s16 x, s16 y, s32 alpha);
 void func_002B3D9C(void);
 void func_002B47D0(void);
@@ -101,82 +96,85 @@ s32 func_002a3198(s32 bank, s32 state, s32 cursor, s32 variant,
 
 void func_002B56A8(s32 k, s32 keep);
 
-inline s32 func_002B5230(u8 *o, s32 k) {
-    Rec2B5 *e = ((Rec2B5 **)o)[k];
-    u8 n = o[0x86];
-    Rec2B5 *end;
-    if (n != 0) {
-        end = e + (s32)((*(u32 *)((u8 *)(o) + (0xC))) >> 4) / 30 * n;
-    loop:
-        if (e < end) {
-            (e++)->flag = 0;
-            (e++)->flag = 0;
-            goto loop;
+inline s32 func_002B5230(u8 *data, s32 buffer)
+{
+    DispatchRibbon *ribbon = (DispatchRibbon *)data;
+    RibbonVertex *vertex = ribbon->vertices[buffer];
+    u8 frame = ribbon->fields86[0];
+    RibbonVertex *end;
+
+    if (frame != 0) {
+        end = vertex + (s32)(ribbon->vertex_bytes >> 4) / 30 * frame;
+    next_pair:
+        if (vertex < end) {
+            (vertex++)->color[3] = 0;
+            (vertex++)->color[3] = 0;
+            goto next_pair;
         }
     }
     return 0;
 }
 
 void func_002B529C(void) {
-    RibbonTipSizes t = D_80243D00;
+    RibbonTipSizes sizes = D_80243D00;
     s32 i;
     if (g_cutscene_dispatch_state == ((void *)0)) {
         return;
     }
-    if ((*(s32 *)((u8 *)(g_cutscene_dispatch_state) + (0x824))) > 0) {
-        if (g_cutscene_dispatch_state[0x83B] == 0) {
-            for (i = 0; i < (*(s32 *)((u8 *)(g_cutscene_dispatch_state) + (0x824))); i++) {
-                if (i >= (*(s32 *)((u8 *)(g_cutscene_dispatch_state) + (0x824))) - 3) {
+    if (RIBBON_STATE->count > 0) {
+        if (RIBBON_STATE->field83B == 0) {
+            for (i = 0; i < RIBBON_STATE->count; i++) {
+                if (i >= RIBBON_STATE->count - 3) {
                     s32 k = i - i / 3 * 3;
-                    if ((*(s32 *)((u8 *)(g_cutscene_dispatch_state + k * 4) + (0x40))) != 0 && (g_cutscene_dispatch_state + k)[0x820] > 20) {
-                        (g_cutscene_dispatch_state + k)[0x820] -= 20;
+                    if (RIBBON_STATE->field40[k] != 0 && RIBBON_STATE->field820[k] > 20) {
+                        RIBBON_STATE->field820[k] -= 20;
                     }
                 }
             }
         }
-        if ((*(s32 *)((u8 *)(g_cutscene_dispatch_state) + (0x824))) > 0 && g_cutscene_dispatch_state[0x83B] != 0) {
-            for (i = (*(s32 *)((u8 *)(g_cutscene_dispatch_state) + (0x824))); i >= 0; i--) {
+        if (RIBBON_STATE->count > 0 && RIBBON_STATE->field83B != 0) {
+            for (i = RIBBON_STATE->count; i >= 0; i--) {
                 s32 k;
-                if (i == (*(s32 *)((u8 *)(g_cutscene_dispatch_state) + (0x824))) - 4) {
+                if (i == RIBBON_STATE->count - 4) {
                     break;
                 }
                 k = i - i / 3 * 3;
-                if ((*(s32 *)((u8 *)(g_cutscene_dispatch_state + k * 4) + (0x40))) != 0 && (g_cutscene_dispatch_state + k)[0x820] > 20) {
-                    (g_cutscene_dispatch_state + k)[0x820] -= 20;
+                if (RIBBON_STATE->field40[k] != 0 && RIBBON_STATE->field820[k] > 20) {
+                    RIBBON_STATE->field820[k] -= 20;
                 }
             }
         }
     }
     for (i = 0; i < 20; i++) {
-        u8 *o = (u8 *)(&g_cutscene_scene_manager->scores)[i];
-        s32 lim;
-        s32 cur;
-        u8 e;
-        if (o == ((void *)0)) {
+        DispatchRibbon *ribbon = (&g_cutscene_scene_manager->scores)[i];
+        s32 limit;
+        s32 current;
+        u8 tipIndex;
+        if (ribbon == ((void *)0)) {
             continue;
         }
-        func_002B7D28(o);
-        lim = (*(s32 *)((u8 *)(o) + (0x58))) * 2 - 2;
-        e = o[0x82] - 1;
-        cur = (*(s32 *)((u8 *)(o) + (0x68))) * 2;
-        if ((*(s32 *)((u8 *)(o) + (0x54))) != -1) {
-            lim = (*(s32 *)((u8 *)(o + (*(s32 *)((u8 *)(o) + (0x54))) * 4) + (0x10))) * 2 - 2;
-        } else if ((*(s32 *)((u8 *)(o) + (0x50))) != -1) {
-            lim = lim * (*(s32 *)((u8 *)(o) + (0x50))) / 100;
+        func_002B7D28((u8 *)ribbon);
+        limit = ribbon->pairs * 2 - 2;
+        tipIndex = ribbon->tip_style - 1;
+        current = ribbon->visible * 2;
+        if (ribbon->selected != -1) {
+            limit = ribbon->point_index[ribbon->selected] * 2 - 2;
+        } else if (ribbon->percent != -1) {
+            limit = limit * ribbon->percent / 100;
         }
-        if (cur + t.count[e] * 2 < lim) {
-            (*(s32 *)((u8 *)(o) + (0x68))) += 2;
+        if (current + sizes.count[tipIndex] * 2 < limit) {
+            ribbon->visible += 2;
         } else {
-            o[0x85] = 0;
+            ribbon->growing = 0;
         }
-        if (o[0x86] != 0) {
-            if (++o[0x86] == 30) {
+        if (ribbon->fields86[0] != 0) {
+            if (++ribbon->fields86[0] == 30) {
                 func_002B56A8(i, 0);
             }
         }
     }
-    if (g_cutscene_dispatch_state[0x840] == 1 && (D_800E8100 & 0x1000)) {
-        g_cutscene_dispatch_state[0x840] = 2;
+    if (RIBBON_STATE->field840 == 1 && (D_800E8100 & 0x1000)) {
+        RIBBON_STATE->field840 = 2;
     }
 }
 
@@ -189,9 +187,9 @@ void func_002B555C(void) {
             g->first = 0xDE000000;
             g->second = (u32)D_8022A9F0;
             g_display_list_cursor = g + 1;
-            func_002B8394((DispatchRibbon *)o, &g_display_list_cursor, (RibbonMatrix **)D_801969B0, D_8022A996, ((Cam2B5 *)g_cutscene_dispatch_state)->a,
-                                     ((Cam2B5 *)g_cutscene_dispatch_state)->b);
-            { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xDE) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)(D_8022A9F0); };
+            func_002B8394((DispatchRibbon *)o, &g_display_list_cursor, (RibbonMatrix **)D_801969B0, D_8022A996, RIBBON_STATE->scale_x,
+                                     RIBBON_STATE->scale_y);
+            COMBAT_DRAW_PAIR(0xDE000000, (u32)D_8022A9F0);
             func_002B5230(o, D_8022A996);
         }
     }
@@ -200,7 +198,7 @@ void func_002B555C(void) {
 void func_002B56A8(s32 k, s32 keep) {
     s32 i;
     s32 end;
-    u8 *o;
+    DispatchRibbon *ribbon;
     if (k == -1) {
         k = 0;
         end = 20;
@@ -208,35 +206,35 @@ void func_002B56A8(s32 k, s32 keep) {
         end = k + 1;
     }
     for (i = k; i < end; i++) {
-        o = (u8 *)(&g_cutscene_scene_manager->scores)[i];
-        if (o != ((void *)0)) {
+        ribbon = (&g_cutscene_scene_manager->scores)[i];
+        if (ribbon != ((void *)0)) {
             if (keep == 1) {
-                o[0x86] = 1;
+                ribbon->fields86[0] = 1;
             } else {
                 func_00019e10();
-                func_000016C4((*(void * *)((u8 *)(o) + (0))));
-                func_000016C4((*(void * *)((u8 *)(o) + (4))));
-                func_000016C4((*(void * *)((u8 *)(o) + (8))));
-                func_000016C4(o);
+                func_000016C4(ribbon->vertices[0]);
+                func_000016C4(ribbon->vertices[1]);
+                func_000016C4(ribbon->base);
+                func_000016C4(ribbon);
                 (&g_cutscene_scene_manager->scores)[i] = ((void *)0);
             }
         }
     }
 }
 
-void func_002B578C(s32 i, s32 a, s32 b) {
-    u8 *u = (u8 *)(&g_cutscene_scene_manager->scores)[i];
-    if (b != -1) {
-        (*(s32 *)((u8 *)(u) + (0x54))) = b;
-    } else if (a != -1) {
-        (*(s32 *)((u8 *)(u) + (0x50))) = a;
+void func_002B578C(s32 i, s32 percent, s32 selected) {
+    DispatchRibbon *ribbon = (&g_cutscene_scene_manager->scores)[i];
+    if (selected != -1) {
+        ribbon->selected = selected;
+    } else if (percent != -1) {
+        ribbon->percent = percent;
     }
 }
 
 s32 func_002B57C4(s32 slot)
 {
-    u8 *record = (u8 *)(&g_cutscene_scene_manager->scores)[slot];
-    return record[0x85];
+    DispatchRibbon *record = (&g_cutscene_scene_manager->scores)[slot];
+    return record->growing;
 }
 
 s32 func_002B57E0(s32 i, s32 j, void **out) {
@@ -297,10 +295,10 @@ s32 func_002B58E0(float **point_x, float **point_y, s32 group, s32 entry)
             outputs.x[index] = points[index].x;
             outputs.y[index] = points[index].y;
         } else {
-            u8 *record = (u8 *)g_cutscene_scene_manager->edge_records[points[index].slot];
-            if (record) {
-                outputs.x[index] = *(s32 *)(record + 0x24);
-                outputs.y[index] = *(s32 *)(record + 0x28);
+            DispatchEdge *edge = g_cutscene_scene_manager->edge_records[points[index].slot];
+            if (edge) {
+                outputs.x[index] = edge->x;
+                outputs.y[index] = edge->y;
             }
         }
     }
@@ -357,9 +355,9 @@ void func_002B5AA8(s32 slot, s32 group, s32 entry, s32 percent, s32 selected,
 }
 
 s32 func_002B5D58(void) {
-    s32 *p = (s32 *)g_cutscene_scene_manager->field_1A44;
-    if (p != ((void *)0)) {
-        return p[0] <= p[1];
+    DispatchBounds *bounds = g_cutscene_scene_manager->field_1A44;
+    if (bounds != ((void *)0)) {
+        return bounds->current <= bounds->limit;
     }
     return 0;
 }
@@ -396,55 +394,55 @@ void func_002B6030(Lerp2B5 *l) {
     func_002B5D8C(l->x0 * r / l->n, l->y0 * r / l->n, l->x1 * l->t / l->n, l->y1 * l->t / l->n, l->arg);
 }
 
-void func_002B616C(s32 k) {
-    Fade2B5 *f = (Fade2B5 *)g_cutscene_scene_manager->field_1A44;
+void func_002B616C(s32 layer) {
+    DispatchBounds *bounds = g_cutscene_scene_manager->field_1A44;
     s32 t;
     s32 n;
-    if (f == ((void *)0) || k != f->layer) {
+    if (bounds == ((void *)0) || layer != bounds->index) {
         return;
     }
     {
         CombatDrawCommand *g = g_display_list_cursor;
         g->first = 0xDE000000;
         g->second = (u32)D_8022AB48;
-        t = f->t;
-        n = f->n;
+        t = bounds->current;
+        n = bounds->limit;
         g_display_list_cursor = g + 1;
     }
     if (t < n) {
-        func_002B5D8C(f->x0 * (n - t) / n, f->y0 * (n - t) / n,
-                                 f->x1 * t / n, f->y1 * t / n, f->z);
+        func_002B5D8C(bounds->bounds[0] * (n - t) / n, bounds->bounds[1] * (n - t) / n,
+                                 bounds->bounds[2] * t / n, bounds->bounds[3] * t / n, bounds->field12);
     } else {
         Loader244Vertex *v = D_80197178;
-        D_8022DC38((u16 *)D_80197178++, -0x140, -0xF0, f->z);
-        D_8022DC38((u16 *)D_80197178++, -0x140, 0xF0, f->z);
-        D_8022DC38((u16 *)D_80197178++, 0x140, 0xF0, f->z);
-        D_8022DC38((u16 *)D_80197178++, 0x140, -0xF0, f->z);
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0x01) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((4)) & ((0x01 << (8)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((0) + (4)) & ((0x01 << (7)) - 1)) << (1))); _g->second = (unsigned int)(v); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0x06) & ((0x01 << (8)) - 1)) << (24))) | (((unsigned int)(((unsigned int)((0) * 2) & ((0x01 << (8)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((3) * 2) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((1) * 2) & ((0x01 << (8)) - 1)) << (0)))); _g->second = (((unsigned int)(((unsigned int)((3) * 2) & ((0x01 << (8)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((2) * 2) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((1) * 2) & ((0x01 << (8)) - 1)) << (0)))); };
+        D_8022DC38((u16 *)D_80197178++, -0x140, -0xF0, bounds->field12);
+        D_8022DC38((u16 *)D_80197178++, -0x140, 0xF0, bounds->field12);
+        D_8022DC38((u16 *)D_80197178++, 0x140, 0xF0, bounds->field12);
+        D_8022DC38((u16 *)D_80197178++, 0x140, -0xF0, bounds->field12);
+        COMBAT_DRAW_PAIR(0x01004008, (u32)v);
+        COMBAT_DRAW_PAIR(0x06000602, 0x00060402);
     }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xDE) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)(D_8022A9F0); };
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_8022A9F0);
 }
 
 void func_002B6410(void) {
-    s32 *p = (s32 *)g_cutscene_scene_manager->field_1A44;
-    if (p != ((void *)0)) {
-        if (((u8 *)p)[0x14] == 0) {
-            if (p[0] > p[1]) {
+    DispatchBounds *bounds = g_cutscene_scene_manager->field_1A44;
+    if (bounds != ((void *)0)) {
+        if (bounds->mode == 0) {
+            if (bounds->current > bounds->limit) {
                 return;
             }
-            if (p[0] == p[1]) {
+            if (bounds->current == bounds->limit) {
                 func_002B3D9C();
             }
-            p[0]++;
+            bounds->current++;
         } else {
-            if (p[0] == 0) {
+            if (bounds->current == 0) {
                 func_002B47D0();
-                func_000016C4(p);
+                func_000016C4(bounds);
                 g_cutscene_scene_manager->field_1A44 = ((void *)0);
                 return;
             }
-            p[0]--;
+            bounds->current--;
         }
     }
 }
@@ -529,10 +527,10 @@ inline void func_002B68B4(s32 s) {
         end = s + 1;
     }
     for (i = s; i < end; i++) {
-        u8 *e = (u8 *)g_cutscene_scene_manager->field_1B38[i];
+        DispatchPath *e = g_cutscene_scene_manager->field_1B38[i];
         if (e != ((void *)0)) {
-            func_000016C4((*(void * *)((u8 *)(e) + (0x68))));
-            func_000016C4((*(void * *)((u8 *)(e) + (0x6C))));
+            func_000016C4(e->x);
+            func_000016C4(e->y);
             func_000016C4(e);
             g_cutscene_scene_manager->field_1B38[i] = ((void *)0);
         }
@@ -566,15 +564,15 @@ static __inline__ s32 read_selected_point_table(s32 group, s32 entry, DispatchPo
 
 static __inline__ void release_paths(s32 slot)
 {
-    u8 *record;
+    DispatchPath *record;
     s32 range_start, range_end, i;
     if (slot == -1) { range_start = 0; range_end = 20; }
     else { range_start = slot; range_end = slot + 1; }
     for (i = range_start; i < range_end; i++) {
-        record = (u8 *)g_cutscene_scene_manager->field_1B38[i];
+        record = g_cutscene_scene_manager->field_1B38[i];
         if (record) {
-            resource_free(*(float **)(record + 0x68));
-            resource_free(*(float **)(record + 0x6C));
+            resource_free(record->x);
+            resource_free(record->y);
             resource_free(record);
             g_cutscene_scene_manager->field_1B38[i] = 0;
         }
@@ -585,7 +583,7 @@ static void func_002B6964(s32 slot, s32 group, s32 entry, s32 percent, s32 selec
 {
     struct {float *x, *y;} outputs;
     DispatchPoint *points;
-    u8 *record;
+    DispatchPath *record;
     s32 i, count;
     outputs.x = resource_alloc_tree_scan(80);
     outputs.y = resource_alloc_tree_scan(80);
@@ -603,70 +601,70 @@ static void func_002B6964(s32 slot, s32 group, s32 entry, s32 percent, s32 selec
             outputs.x[i] = points[i].x;
             outputs.y[i] = points[i].y;
         } else {
-            u8 *record = (u8 *)g_cutscene_scene_manager->edge_records[points[i].slot];
-            if (record) {
-                outputs.x[i] = *(s32 *)(record + 0x24);
-                outputs.y[i] = *(s32 *)(record + 0x28);
+            DispatchEdge *edge = g_cutscene_scene_manager->edge_records[points[i].slot];
+            if (edge) {
+                outputs.x[i] = edge->x;
+                outputs.y[i] = edge->y;
             }
         }
     }
-    *(s16 *)(record + 0) = outputs.x[0];
-    *(s16 *)(record + 2) = outputs.y[0];
-    *(s16 *)(record + 4) = outputs.x[count - 1];
-    *(s16 *)(record + 6) = outputs.y[count - 1];
-    *(s32 *)(record + 0x60) = percent;
-    *(s32 *)(record + 0x64) = selected;
-    record[0x1D] = 1;
-    func_002B669C(outputs.x, outputs.y, count, (DispatchPath *)record);
+    record->endpoints[0] = outputs.x[0];
+    record->endpoints[1] = outputs.y[0];
+    record->endpoints[2] = outputs.x[count - 1];
+    record->endpoints[3] = outputs.y[count - 1];
+    record->percent = percent;
+    record->selected = selected;
+    record->fields1C[1] = 1;
+    func_002B669C(outputs.x, outputs.y, count, record);
     resource_free(outputs.x);
     resource_free(outputs.y);
     resource_free(points);
 }
 
 void func_002B6CD0(u8 id, s32 a, s32 b, s32 c, s32 d, s32 e, s32 h, s32 sel, s32 slot, s32 flag) {
-    u8 *o;
+    DispatchEdge *edge;
     if (flag == -1) {
         D_8022AF94(id, a, b, 0, d, e, 1, 100, c);
     }
-    o = (u8 *)g_cutscene_scene_manager->edge_records[id];
+    edge = g_cutscene_scene_manager->edge_records[id];
     if (slot == -1) {
-        (*(s16 *)((u8 *)(o) + (0x40))) = h;
+        edge->angle = h;
         return;
     }
     if (sel == -1 && (&g_cutscene_scene_manager->scores)[slot] != ((void *)0)) {
-        (*(u16 *)((u8 *)(o) + (0x40))) = (*(u16 *)((u8 *)((&g_cutscene_scene_manager->scores)[slot]) + (0x74)));
+        edge->angle = ((DispatchRibbon *)(&g_cutscene_scene_manager->scores)[slot])->first_angle;
         return;
     }
     func_002B6964(0x13, sel, slot, 100, -1);
-    (*(u16 *)((u8 *)(o) + (0x40))) = (*(u16 *)((u8 *)(g_cutscene_scene_manager->field_1B38[0x13]) + (8)));
+    edge->angle = ((DispatchPath *)g_cutscene_scene_manager->field_1B38[0x13])->angle;
     func_002B68B4(0x13);
 }
 
-void func_002B6E30(u8 i, s32 a, s32 b, s32 c) {
-    u8 *u = (u8 *)g_cutscene_scene_manager->edge_records[i];
-    (*(s32 *)((u8 *)(u) + (0x2C))) = i;
-    if (a != -1) {
-        (*(s32 *)((u8 *)(u) + (0x30))) = a;
+void func_002B6E30(u8 slot, s32 bank, s32 field44, s32 variant) {
+    DispatchEdge *edge = g_cutscene_scene_manager->edge_records[slot];
+    edge->slot = slot;
+    if (bank != -1) {
+        edge->bank = bank;
     }
-    if (b != -1) {
-        (*(s16 *)((u8 *)(u) + (0x44))) = b;
+    if (field44 != -1) {
+        edge->field44 = field44;
     }
-    (*(s16 *)((u8 *)(u) + (0x42))) = func_002A13EC((*(s32 *)((u8 *)(u) + (0x30))), (*(s16 *)((u8 *)(u) + (0x44))), 0, 0);
-    u[0x4C] = c;
-    (*(s32 *)((u8 *)(u) + (0x38))) = 0;
-    (*(s32 *)((u8 *)(u) + (0x3C))) = 0;
-    (*(s32 *)((u8 *)(u) + (0x34))) = -1;
-    func_0002CD70(u, 0xFF, 0x10);
-    bzero(u + 0x10, 0x10);
-    D_8022EFB0(u);
+    edge->state = func_002A13EC(edge->bank, edge->field44, 0, 0);
+    edge->variant = variant;
+    edge->field38 = 0;
+    edge->field3C = 0;
+    edge->cursor = -1;
+    func_0002CD70(edge, 0xFF, 0x10);
+    bzero(edge->field00 + 0x10, 0x10);
+    D_8022EFB0((u8 *)edge);
 }
 
 s32 func_002B6EDC(s32 slot)
 {
-    u8 *record = (u8 *)g_cutscene_scene_manager->edge_records[slot];
+    DispatchEdge *edge = g_cutscene_scene_manager->edge_records[slot];
     u8 value0, value1, value2;
 
-    return (u8)func_002a3198(*(s32 *)(record + 0x30), *(s16 *)(record + 0x42),
-                             *(s32 *)(record + 0x34), record[0x4C],
+    return (u8)func_002a3198(edge->bank, edge->state,
+                             edge->cursor, edge->variant,
                              &value0, &value1, &value2);
 }

@@ -87,12 +87,7 @@ typedef struct P03LoopState {
     s16 index;
 } P03LoopState;
 
-typedef struct P04Vec3 {
-    float x;
-    float y;
-    float z;
-} P04Vec3;
-
+/* Scalar context stores keep the write ahead of the shared pointer load. */
 extern u8 *p01_context_80220F68;
 extern u8 *p01_pointer_80220F6C;
 extern u8 p01_data_80209780[];
@@ -199,7 +194,7 @@ s32 func_0024EA70(u32 command, void *payload)
     case 0x1000:
         func_0024D180(&state->value_08, p01_data_80209780);
         func_0024E9BC(0, state->context[0], 0x27);
-        func_0025DB00(state->context, (const struct Func0025DAB0Input *)(p01_data_802097C8));
+        func_0025DB00(state->context, (const struct Func0025DAB0Input *)p01_data_802097C8);
         func_00262C64(0xA, 0x1001);
         break;
     case 0x1001:
@@ -262,7 +257,6 @@ s32 func_0024EE08(u16 message, P01RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* The scalar view keeps this store before the following global load. */
         *(u8 **)state = p01_context_80220F68;
         state->value_08 = *p01_pointer_80220F6C;
         func_00262830(0x1000);
@@ -301,7 +295,6 @@ s32 func_0024EF74(u16 message, P01ExtendedRootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* As in the root at 0024EE08, preserve the first store/read order. */
         *(u8 **)state = p01_context_80220F68;
         value = p01_pointer_80220F6C;
         state->value_04 = value;
@@ -349,7 +342,6 @@ s32 func_0024F174(u16 message, P04RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the real context store before reading the shared pointer. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_08 = *state->pointer;
@@ -390,7 +382,6 @@ s32 func_0024F334(u16 message, P04RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the real context store before reading the shared pointer. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_08 = *state->pointer;
@@ -434,7 +425,6 @@ s32 func_0024F4F4(u16 message, P04ListState *state)
         u8 first;
         u8 *base;
 
-        /* Preserve the context store before the following shared load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = D_80220F6C;
         first = *D_80220F6C;
@@ -507,7 +497,6 @@ s32 func_0024F730(u32 command, void *payload)
         func_00262B68();
         break;
     case 0x100:
-        /* Keep the first shared-context store before the following reads. */
         *(u8 **)state = p01_context_80220F68;
         state->value_04 = *(u8 *)&p01_pointer_80220F6C;
         state->value_24 = p01_byte_80220F6D;
@@ -574,7 +563,6 @@ s32 func_0024FA70(u16 message, P01RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the first store before the shared pointer read. */
         *(u8 **)state = p01_context_80220F68;
         state->value_08 = *p01_pointer_80220F6C;
         func_00262830(0x1000);
@@ -618,7 +606,6 @@ s32 func_0024FC0C(u16 message, P01ExtendedRootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the first shared-context store/read order. */
         *(u8 **)state = p01_context_80220F68;
         value = p01_pointer_80220F6C;
         state->value_04 = value;
@@ -666,7 +653,6 @@ s32 func_0024FE10(u16 message, P04RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_08 = *state->pointer;
@@ -708,7 +694,6 @@ s32 func_0024FFD8(u16 message, P04RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_08 = *state->pointer;
@@ -750,7 +735,6 @@ s32 func_002501A0(u16 message, P04ShortState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->value_08 = *p01_pointer_80220F6C;
         func_00262830(0x1000);
@@ -783,7 +767,6 @@ s32 func_002502DC(u16 message, P03LoopState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* The first scalar pointer store preserves the observed access order. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->first = state->values[0];
@@ -833,7 +816,6 @@ s32 func_002504C4(u16 message, P03LoopState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* The first scalar pointer store preserves the observed access order. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->first = state->values[0];
@@ -887,7 +869,6 @@ s32 func_002506EC(u16 message, P01RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the first store before the shared pointer read. */
         *(u8 **)state = p01_context_80220F68;
         state->value_08 = *p01_pointer_80220F6C;
         func_00262830(0x1000);
@@ -931,7 +912,6 @@ s32 func_00250898(u16 message, P01ExtendedRootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the first store before the shared pointer read. */
         *(u8 **)state = p01_context_80220F68;
         pointer = p01_pointer_80220F6C;
         state->value_04 = pointer;
@@ -970,14 +950,13 @@ s32 func_00250898(u16 message, P01ExtendedRootState *state)
 
 s32 func_00250A5C(u16 message, P04RootState *state)
 {
-    P04Vec3 positions[4];
+    P01Vec3 positions[4];
 
     switch (message) {
     case 0x101:
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_08 = *state->pointer;
@@ -994,7 +973,7 @@ s32 func_00250A5C(u16 message, P04RootState *state)
         func_00262C64(0xB, 0x1002);
         break;
     case 0x1002:
-        func_0024C57C(state->value_08, (struct P01Vec3 *)positions, 0);
+        func_0024C57C(state->value_08, positions, 0);
         func_0024D180(&positions[0], D_802098F0 + 12);
         func_0024D180(&positions[1], D_802098F0);
         func_0024D180(&positions[2], D_802098F0 + 6);
@@ -1018,7 +997,6 @@ s32 func_00250C24(u16 message, P04RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->pointer = p01_pointer_80220F6C;
         state->value_08 = *state->pointer;
@@ -1036,17 +1014,17 @@ s32 func_00250C24(u16 message, P04RootState *state)
         func_00262C64(0xB, 0x1002);
         break;
     case 0x1002: {
-        P04Vec3 positions[4];
+        P01Vec3 positions[4];
         s16 positionIndex;
 
-        func_0024C57C(state->value_08, (struct P01Vec3 *)positions, 0);
+        func_0024C57C(state->value_08, positions, 0);
         func_0024D180(&positions[0], D_802098F0 + 12);
         func_0024D180(&positions[1], D_802098F0);
         func_0024D180(&positions[2], D_802098F0 + 6);
         func_0024D180(&positions[3], D_802098F0 + 18);
         func_0025CAF0(state->value_08, 0xF, 0);
         for (positionIndex = 0; positionIndex < 4; positionIndex++) {
-            s16 value = func_0024C2F8((struct P01Vec3 *)&positions[positionIndex]);
+            s16 value = func_0024C2F8(&positions[positionIndex]);
 
             if (value != -1) {
                 s16 index;
@@ -1060,13 +1038,13 @@ s32 func_00250C24(u16 message, P04RootState *state)
         break;
     }
     case 0x1003: {
-        P04Vec3 positions[4];
+        P01Vec3 positions[4];
         s16 positionIndex;
 
-        func_0024C57C(state->value_08, (struct P01Vec3 *)positions, 1);
+        func_0024C57C(state->value_08, positions, 1);
         func_0024DA50(state->value_08, D_8020990E);
         for (positionIndex = 0; positionIndex < 4; positionIndex++) {
-            s16 value = func_0024C2F8((struct P01Vec3 *)&positions[positionIndex]);
+            s16 value = func_0024C2F8(&positions[positionIndex]);
 
             if (value != -1) {
                 s16 index;
@@ -1094,7 +1072,6 @@ s32 func_00250F9C(u16 message, P04ShortState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Retain the observed context store before the shared-pointer load. */
         *(u8 **)state = p01_context_80220F68;
         state->value_08 = *p01_pointer_80220F6C;
         func_00262830(0x1000);

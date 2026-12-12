@@ -1,13 +1,29 @@
-#include "game/character_record.h"
-#include "game/record_name_selection.h"
-#include "game/character_template.h"
+#include "common/ob64_runtime_strings.h"
 #include "common/syncprintf.h"
 #include "game/army_records.h"
 #include "game/battle_clash.h"
+#include "game/boot_command_stream.h"
+#include "game/character_record.h"
+#include "game/character_template.h"
+#include "game/map_unit.h"
 #include "game/ovl03_terrain_height.h"
+#include "game/record_name_selection.h"
 #include "game/stage_map_site.h"
 #include "game/unit_record_lookup.h"
-#include "game/boot_command_stream.h"
+
+/* Placement fields begin two bytes into each 0x12-byte row. */
+typedef struct {
+    u8 slot;
+    u8 template_high, template_low;
+    u8 x, y;
+    u8 scale_code;
+    u8 eset_node_id;
+    u8 field_07, field_08, field_09;
+    u8 drop_flag, drop_high, drop_low;
+    u8 presets[3];
+} ScenarioPlacement;
+
+#define CLASS_ROWS ((CharacterClassRecord *)0x80187C14U)
 
 typedef struct LoaderBytes17 { unsigned char bytes[17]; } LoaderBytes17;
 
@@ -86,7 +102,6 @@ extern unsigned char D_801971FD[];
 extern unsigned char D_80197207[];
 extern unsigned char g_character_roster_order[];
 extern unsigned char D_801E7E16[];
-extern unsigned char g_map_unit_ptrs[];
 extern unsigned char D_801F0D28[];
 extern unsigned char D_801F0D98[];
 extern unsigned char D_801F0E0C[];
@@ -139,7 +154,6 @@ extern LoaderBytes17 D_802172D0_copy_b;
 u8 func_00195410_helper(int value);
 int func_0016C454(void);
 void func_00023780(void *destination, int size);
-unsigned char *func_0002C950(unsigned char *destination, const unsigned char *source);
 u8 func_001957D0_finalize(SquadRecord *record);
 void *func_80070F30(u32);
 void *func_800712C4(void *);
@@ -370,32 +384,28 @@ void func_001957D0(const CharacterTemplate *incoming_source, int source_index)
     member_index = 0;
     if (uses_scenario_roster != 0) {
         scan_index = 1;
-        record_offset = 52;
-main_records_52:
-        main_character_index = scan_index;
-        if (((u8 *)g_scenario_character_records)[record_offset + 0x12] == 0) {
-            goto main_record_done;
-        }
-        scan_index++;
-        record_offset += 52;
-        if (scan_index < 100) {
-            goto main_records_52;
-        }
+        record_offset = sizeof(CharacterRecord);
+        do {
+            main_character_index = scan_index;
+            if (((CharacterRecord *)((u8 *)g_scenario_character_records + record_offset))->secondary_class_id == 0) {
+                goto main_record_done;
+            }
+            scan_index++;
+            record_offset += sizeof(CharacterRecord);
+        } while (scan_index < 100);
         main_character_index = -1;
         goto main_record_done;
     } else {
         scan_index = 1;
-        record_offset = 56;
-main_records_56:
-        main_character_index = scan_index;
-        if (((u8 *)g_player_character_records)[record_offset + 0x12] == 0) {
-            goto main_record_done;
-        }
-        scan_index++;
-        record_offset += 56;
-        if (scan_index < 100) {
-            goto main_records_56;
-        }
+        record_offset = sizeof(CharacterRecord56);
+        do {
+            main_character_index = scan_index;
+            if (((CharacterRecord56 *)((u8 *)g_player_character_records + record_offset))->record.secondary_class_id == 0) {
+                goto main_record_done;
+            }
+            scan_index++;
+            record_offset += sizeof(CharacterRecord56);
+        } while (scan_index < 100);
         main_character_index = -1;
     }
     {
@@ -444,6 +454,7 @@ field_07_slot_outer:
         if (((CharacterTemplate *)source_work)->field_0D[0] != 0) {
             scan_index = 0;
             if (uses_scenario_member_pool != 0) {
+                /* KMC needs the case split to preserve the slot scan scheduling. */
                 switch (member_index) {
                 case 0:
                     slot_cursor = special_slot_base;
@@ -455,30 +466,26 @@ field_07_slot_outer:
                     slot_cursor = special_slot_base;
                     break;
                 }
-field_07_special_slot_scan:
-                second_special_index = scan_index;
-                if (*slot_cursor == 0) {
-                    goto field_07_slot_scan_done;
-                }
-                scan_index++;
-                slot_cursor++;
-                if (scan_index < 120) {
-                    goto field_07_special_slot_scan;
-                }
+                do {
+                    second_special_index = scan_index;
+                    if (*slot_cursor == 0) {
+                        goto field_07_slot_scan_done;
+                    }
+                    scan_index++;
+                    slot_cursor++;
+                } while (scan_index < 120);
                 second_special_index = -1;
                 goto field_07_slot_scan_done;
             } else {
                 slot_cursor = normal_slots_or_source_index;
-field_07_normal_slot_scan:
-                second_special_index = scan_index;
-                if (*slot_cursor == 0) {
-                    goto field_07_slot_scan_done;
-                }
-                scan_index++;
-                slot_cursor++;
-                if (scan_index < 120) {
-                    goto field_07_normal_slot_scan;
-                }
+                do {
+                    second_special_index = scan_index;
+                    if (*slot_cursor == 0) {
+                        goto field_07_slot_scan_done;
+                    }
+                    scan_index++;
+                    slot_cursor++;
+                } while (scan_index < 120);
                 second_special_index = -1;
             }
 field_07_slot_scan_done:
@@ -518,31 +525,27 @@ field_07_record_outer:
         if (((CharacterTemplate *)source_work)->field_0D[0] != 0) {
             scan_index = 1;
             if (uses_scenario_member_pool != 0) {
-                record_offset = 52;
-field_07_records_52:
-                second_character_index = scan_index;
-                if (((u8 *)g_scenario_character_records)[record_offset + 0x12] == 0) {
-                    goto field_07_record_scan_done;
-                }
-                scan_index++;
-                record_offset += 52;
-                if (scan_index < 100) {
-                    goto field_07_records_52;
-                }
+                record_offset = sizeof(CharacterRecord);
+                do {
+                    second_character_index = scan_index;
+                    if (((CharacterRecord *)((u8 *)g_scenario_character_records + record_offset))->secondary_class_id == 0) {
+                        goto field_07_record_scan_done;
+                    }
+                    scan_index++;
+                    record_offset += sizeof(CharacterRecord);
+                } while (scan_index < 100);
                 second_character_index = -1;
                 goto field_07_record_scan_done;
             } else {
-                record_offset = 56;
-field_07_records_56:
-                second_character_index = scan_index;
-                if (((u8 *)g_player_character_records)[record_offset + 0x12] == 0) {
-                    goto field_07_record_scan_done;
-                }
-                scan_index++;
-                record_offset += 56;
-                if (scan_index < 100) {
-                    goto field_07_records_56;
-                }
+                record_offset = sizeof(CharacterRecord56);
+                do {
+                    second_character_index = scan_index;
+                    if (((CharacterRecord56 *)((u8 *)g_player_character_records + record_offset))->record.secondary_class_id == 0) {
+                        goto field_07_record_scan_done;
+                    }
+                    scan_index++;
+                    record_offset += sizeof(CharacterRecord56);
+                } while (scan_index < 100);
                 second_character_index = -1;
             }
 field_07_record_scan_done:
@@ -601,30 +604,26 @@ field_10_slot_outer:
             scan_index = 0;
             if (slot_uses_scenario_roster != 0) {
                 slot_cursor = (u16 *)field_10_special_slots;
-field_10_special_slot_scan:
-                third_special_index = scan_index;
-                if (*slot_cursor == 0) {
-                    goto field_10_slot_scan_done;
-                }
-                scan_index++;
-                slot_cursor++;
-                if (scan_index < 120) {
-                    goto field_10_special_slot_scan;
-                }
+                do {
+                    third_special_index = scan_index;
+                    if (*slot_cursor == 0) {
+                        goto field_10_slot_scan_done;
+                    }
+                    scan_index++;
+                    slot_cursor++;
+                } while (scan_index < 120);
                 third_special_index = -1;
                 goto field_10_slot_scan_done;
             } else {
                 slot_cursor = (u16 *)normal_slot_base;
-field_10_normal_slot_scan:
-                third_special_index = scan_index;
-                if (*slot_cursor == 0) {
-                    goto field_10_slot_scan_done;
-                }
-                scan_index++;
-                slot_cursor++;
-                if (scan_index < 120) {
-                    goto field_10_normal_slot_scan;
-                }
+                do {
+                    third_special_index = scan_index;
+                    if (*slot_cursor == 0) {
+                        goto field_10_slot_scan_done;
+                    }
+                    scan_index++;
+                    slot_cursor++;
+                } while (scan_index < 120);
                 third_special_index = -1;
             }
 field_10_slot_scan_done:
@@ -666,30 +665,26 @@ field_10_record_outer:
         if (((CharacterTemplate *)source_work)->field_16[0] != 0) {
             scan_index = 1;
             if (record_uses_scenario_roster != 0) {
-                record_offset = 52;
-field_10_records_52:
-                if (((u8 *)g_scenario_character_records)[record_offset + 0x12] == 0) {
-                    record_index = scan_index;
-                    goto field_10_record_scan_done;
-                }
-                record_index = scan_index++;
-                record_offset += 52;
-                if (scan_index < 100) {
-                    goto field_10_records_52;
-                }
+                record_offset = sizeof(CharacterRecord);
+                do {
+                    if (((CharacterRecord *)((u8 *)g_scenario_character_records + record_offset))->secondary_class_id == 0) {
+                        record_index = scan_index;
+                        goto field_10_record_scan_done;
+                    }
+                    record_index = scan_index++;
+                    record_offset += sizeof(CharacterRecord);
+                } while (scan_index < 100);
                 record_index = -1;
                 goto field_10_record_scan_done;
             } else {
-                record_offset = 56;
-field_10_records_56:
-                if (((u8 *)g_player_character_records)[record_offset + 0x12] == 0) {
-                    goto field_10_record_found_56;
-                }
-                record_index = scan_index++;
-                record_offset += 56;
-                if (scan_index < 100) {
-                    goto field_10_records_56;
-                }
+                record_offset = sizeof(CharacterRecord56);
+                do {
+                    if (((CharacterRecord56 *)((u8 *)g_player_character_records + record_offset))->record.secondary_class_id == 0) {
+                        goto field_10_record_found_56;
+                    }
+                    record_index = scan_index++;
+                    record_offset += sizeof(CharacterRecord56);
+                } while (scan_index < 100);
                 record_index = -1;
                 goto field_10_record_scan_done;
 field_10_record_found_56:
@@ -896,13 +891,13 @@ construction_entry:
 void func_001960A8(void) {
     f32 position[3];
     f32 divisor;
-    f32 maxX, maxY, firstMaxY, firstMaxX;
+    f32 maxX, maxY, first_max_y, first_max_x;
     void *bounds;
     s32 count;
     u8 *section1;
     u8 *templates;
-    s32 priorGroup;
-    s32 placementX;
+    s32 previous_group;
+    s32 placement_x;
     s32 index;
     void *cursor0;
     void *cursor1;
@@ -910,15 +905,15 @@ void func_001960A8(void) {
     s32 hi, lo;
     s32 saved_legion_members_base;
     s32 flagComparison;
-    s32 activeValue;
+    s32 active_value;
     u8 headerScenario;
     s32 resourceOne, resourceMask;
     u16 *healthLevel;
-    s32 dropValue;
+    s32 drop_value;
     s32 healthValue;
-    void *rowDrops;
-    u16 templateId;
-    s32 scenarioId;
+    u16 *row_drops;
+    u16 template_id;
+    s32 scenario_id;
     s32 final_item_id;
     f32 bounds_min_x;
     f32 bounds_min_y;
@@ -941,7 +936,6 @@ void func_001960A8(void) {
     s32 leader_squad_offset;
     s32 member_squad_offset;
     s32 inactive_squad_offset;
-    s32 drop_entry_offset;
     s32 item_slot_index;
     s32 legion_members_base;
     s32 legion_stride_offset;
@@ -994,27 +988,27 @@ void func_001960A8(void) {
     s32 active_group_id;
     s32 placement_y_or_enemy_count;
     CharacterRecord56 *new_character;
-    void *stage_data_header;
+    u8 *stage_data_header;
     void *resource_stream;
     void *section0_cursor;
 
-    stage_data_header = (*(void **)((s8 *)(((*(u8 *)((u32)D_800E7AC6) * 4) + ((u32)D_800E7AC6))) + (-0x36)));
-    offset = (*(s16 *)((s8 *)(stage_data_header) + (0)));
+    stage_data_header = *(u8 **)((u32)D_800E7AC6 + *D_800E7AC6 * 4 - 0x36);
+    offset = ((s16 *)stage_data_header)[0];
     section0_cursor = 0;
     if (offset != 0) {
         section0_cursor = stage_data_header + offset;
     }
-    offset = (*(s16 *)((s8 *)(stage_data_header) + (2)));
+    offset = ((s16 *)stage_data_header)[1];
     section1 = 0;
     if (offset != 0) {
         section1 = stage_data_header + offset;
     }
-    offset = (*(s16 *)((s8 *)(stage_data_header) + (4)));
+    offset = ((s16 *)stage_data_header)[2];
     cursor0 = 0;
     if (offset != 0) {
         cursor0 = stage_data_header + offset;
     }
-    offset = (*(s16 *)((s8 *)(stage_data_header) + (6)));
+    offset = ((s16 *)stage_data_header)[3];
     cursor1 = 0;
     if (offset != 0) {
         cursor1 = stage_data_header + offset;
@@ -1064,7 +1058,7 @@ void func_001960A8(void) {
             *(u8 *)0x801F0E0C = 0xFF;
         }
     } else {
-        (*(u8 *)((s8 *)((void *)((u32)D_801F1035)) + (0))) = 1U;
+        D_801F1035[0] = 1U;
     }
     section3_offset = (u32)D_801F1035;
     stage_level_byte = *(u8 *)section3_offset;
@@ -1173,18 +1167,18 @@ void func_001960A8(void) {
         index = 0;
         if (scratch_calc - 1 > 0) {
             resource_stream = (void *)(s32)*(u8 *)(resource_stream + 2);
-health_iteration:
-            {
-                healthValue = *(u16 *)work_value;
-                index++;
-                scratch_calc = *(u8 *)healthLevel;
-                healthValue++;
-                stream_byte_val = (s32)resource_stream + healthValue;
-                scratch_calc--;
-                scratch_calc = index < scratch_calc;
-                *(u16 *)work_value = stream_byte_val;
-            }
-            if (scratch_calc) goto health_iteration;
+            do {
+                {
+                    healthValue = *(u16 *)work_value;
+                    index++;
+                    scratch_calc = *(u8 *)healthLevel;
+                    healthValue++;
+                    stream_byte_val = (s32)resource_stream + healthValue;
+                    scratch_calc--;
+                    scratch_calc = index < scratch_calc;
+                    *(u16 *)work_value = stream_byte_val;
+                }
+            } while (scratch_calc);
         }
     }
     if (func_00130794() != 0) {
@@ -1198,7 +1192,7 @@ health_iteration:
     if (secondary_class_id_52 == 0) {
         secondary_class_id_52 = 1;
     }
-    starting_level_52 = (*(u8 *)((s8 *)((void *)((u32)D_801F1035)) + (0)));
+    starting_level_52 = D_801F1035[0];
     character_init_stats_to_level(&g_scenario_character_records[0], (*(u8 *)((u32)D_80195572) = secondary_class_id_52, *(u8 *)((u32)D_80195573) = starting_level_52));
     *(s16 *)((u32)D_8019558A) = 0;
     *(s16 *)((u32)D_8019558C) = 0;
@@ -1214,7 +1208,7 @@ health_iteration:
         if (secondary_class_id_56 == 0) {
             secondary_class_id_56 = 1;
         }
-        starting_level_56 = (*(u8 *)((s8 *)((void *)((u32)D_801F1035_second)) + (0)));
+        starting_level_56 = D_801F1035_second[0];
         character_init_stats_to_level(&g_player_character_records[0].record, (*(u8 *)((u32)D_80193BD2) = secondary_class_id_56, *(u8 *)((u32)D_80193BD3) = starting_level_56));
     }
     enemy_unit_addr = ((u32)D_801F2700);
@@ -1240,8 +1234,8 @@ health_iteration:
         work_value += 0xB;
     } while (index < 0xA);
     if (section1 != 0) {
-        priorGroup = 0;
-        placementX = 0;
+        previous_group = 0;
+        placement_x = 0;
         template_stream = boot_command_stream_dispatch(0x021AE74C, 0, -3, 0U);
         raw_row_count = *section1;
         legion_slot_index = 0;
@@ -1258,80 +1252,83 @@ health_iteration:
         if (active_row_count != 0) {
             bounds = (f32 *)D_801F0D98;
             divisor = 256.0f;
-            rowDrops = D_8019367C;
+            row_drops = (u16 *)D_8019367C;
             cursor0 = (void *)(entry_cursor_or_index + 2);
+            /* Typed views share the stream cursors to preserve KMC register allocation. */
+#define PLACEMENT ((ScenarioPlacement *)cursor0)
+#define PLACED_UNIT ((MapUnit *)cursor1)
 first_row:
             {
                 row_group_id = *(u8 *)entry_cursor_or_index;
                 if (row_group_id != 0) {
                     if (active_group_id != row_group_id) {
-                        placementX = ((u8 *)cursor0)[3];
-                        placement_y_or_enemy_count = ((u8 *)cursor0)[4];
+                        placement_x = PLACEMENT->x;
+                        placement_y_or_enemy_count = PLACEMENT->y;
                         active_group_id = row_group_id;
                     }
                 } else {
                     active_group_id = 0;
                 }
-                work_value = ((u8 *)cursor0)[1] << 8;
-                templateId = ((u8 *)cursor0)[2] | work_value;
-                scenarioId = *(u8 *)D_8018F481_check1;
-                if ((scenarioId == 0x15) & (templateId == 0x1D6)) {
-                    (*(u8 *)((s8 *)(cursor0) + (0))) |= 0x80;
+                work_value = PLACEMENT->template_high << 8;
+                template_id = PLACEMENT->template_low | work_value;
+                scenario_id = *(u8 *)D_8018F481_check1;
+                if ((scenario_id == 0x15) & (template_id == 0x1D6)) {
+                    PLACEMENT->slot |= 0x80;
                 }
-                scenarioId = *(u8 *)D_8018F481_check2;
-                if ((scenarioId == 0x1B) & (templateId == 0x15E)) {
-                    (*(u8 *)((s8 *)(cursor0) + (0))) |= 0x80;
+                scenario_id = *(u8 *)D_8018F481_check2;
+                if ((scenario_id == 0x1B) & (template_id == 0x15E)) {
+                    PLACEMENT->slot |= 0x80;
                 }
-                scenarioId = *(u8 *)D_8018F481_check3;
-                if ((scenarioId == 0x2A) & (templateId == 0x174)) {
-                    (*(u8 *)((s8 *)(cursor0) + (0))) |= 0x80;
+                scenario_id = *(u8 *)D_8018F481_check3;
+                if ((scenario_id == 0x2A) & (template_id == 0x174)) {
+                    PLACEMENT->slot |= 0x80;
                 }
-                scenarioId = *(u8 *)D_8018F481_check4;
-                if ((scenarioId == 4) & (templateId == 0x205)) {
-                    (*(u8 *)((s8 *)(cursor0) + (0))) |= 0x80;
+                scenario_id = *(u8 *)D_8018F481_check4;
+                if ((scenario_id == 4) & (template_id == 0x205)) {
+                    PLACEMENT->slot |= 0x80;
                 }
-                func_001957D0((const CharacterTemplate *)(templates + (templateId - 1) * 0x23),
-                              *(u8 *)cursor0);
-                unit_slot_id = (*(u8 *)((s8 *)(cursor0) + (0))) & 0x7F;
-                (*(u8 *)((s8 *)(cursor0) + (0))) = unit_slot_id;
-                (*(u8 *)(D_801971FC + ((unit_slot_id * 0x19)))) = (u8) (*(u8 *)((s8 *)(cursor0) + (9)));
-                (*(s8 *)(D_80197207 + (((*(u8 *)((s8 *)(cursor0) + (0))) * 0x19)))) = (s8) ((*(u8 *)((s8 *)(cursor0) + (8))) - 1);
-                map_unit_init_from_squad((*(u8 *)((s8 *)(cursor0) + (0))));
-                cursor1 = (*(void **)((s8 *)((((*(u8 *)((s8 *)(cursor0) + (0))) * 4) + 0x801F0000)) + (0xCB0)));
-                (*(u8 *)((s8 *)(cursor1) + (0xBA))) = (u8) (*(u8 *)((s8 *)(cursor0) + (6)));
-                (*(u8 *)((s8 *)(cursor1) + (0xBB))) = (u8) (*(u8 *)((s8 *)(cursor0) + (7)));
+                func_001957D0((const CharacterTemplate *)(templates + (template_id - 1) * 0x23),
+                              PLACEMENT->slot);
+                unit_slot_id = PLACEMENT->slot & 0x7F;
+                PLACEMENT->slot = unit_slot_id;
+                D_801971FC[unit_slot_id * sizeof(SquadRecord)] = PLACEMENT->field_09;
+                (*(s8 *)(D_80197207 + ((PLACEMENT->slot * 0x19)))) = (s8) (PLACEMENT->field_08 - 1);
+                map_unit_init_from_squad(PLACEMENT->slot);
+                cursor1 = ((MapUnit **)0x801F0CB0)[PLACEMENT->slot];
+                PLACED_UNIT->eset_node_id = PLACEMENT->eset_node_id;
+                PLACED_UNIT->bytes_bb[0] = PLACEMENT->field_07;
                 if (active_group_id == 0) {
-                    if ((*(u8 *)((s8 *)(cursor0) + (4))) == 0) {
-                        func_0012EA80_row((*(u8 *)((s8 *)(cursor0) + (3))) - 1, position);
+                    if (PLACEMENT->y == 0) {
+                        func_0012EA80_row(PLACEMENT->x - 1, position);
                     } else {
-                        firstMaxX = ((f32 *)bounds)[2];
+                        first_max_x = ((f32 *)bounds)[2];
                         bounds_min_x = ((f32 *)bounds)[0];
-                        firstMaxX -= bounds_min_x;
-                        firstMaxX *= (f32) (*(u8 *)((s8 *)(cursor0) + (3)));
-                        firstMaxX /= divisor;
-                        row_pos_x = bounds_min_x + firstMaxX;
-                        firstMaxY = ((f32 *)bounds)[3];
+                        first_max_x -= bounds_min_x;
+                        first_max_x *= (f32) PLACEMENT->x;
+                        first_max_x /= divisor;
+                        row_pos_x = bounds_min_x + first_max_x;
+                        first_max_y = ((f32 *)bounds)[3];
                         bounds_min_y = ((f32 *)bounds)[1];
-                        firstMaxY -= bounds_min_y;
+                        first_max_y -= bounds_min_y;
                         position[0] = row_pos_x;
-                        firstMaxY *= (f32) (*(u8 *)((s8 *)(cursor0) + (4)));
-                        firstMaxY /= divisor;
-                        row_pos_z = bounds_min_y + firstMaxY;
+                        first_max_y *= (f32) PLACEMENT->y;
+                        first_max_y /= divisor;
+                        row_pos_z = bounds_min_y + first_max_y;
                         position[2] = row_pos_z;
-                        if ((*(s32 *)((s8 *)(cursor1) + (0x70))) == 1) {
+                        if (PLACED_UNIT->unit_kind == 1) {
                             position[1] = func_000F3428(*(u8 *)((u32)D_800E7AB9), row_pos_x, row_pos_z);
                         } else {
                             position[1] = func_000F315C(*(u8 *)((u32)D_800E7AB9), row_pos_x, row_pos_z);
                         }
                     }
                 } else if (placement_y_or_enemy_count == 0) {
-                    func_0012EA80(placementX - 1, position);
+                    func_0012EA80(placement_x - 1, position);
                 } else {
                     /* KMC barrier: preserve register allocation and float scheduling for group placement. */
                     do {
                         maxX = ((f32 *)bounds)[2];
                         group_min_x = ((f32 *)bounds)[0];
-                        group_pos_x = group_min_x + (((maxX - group_min_x) * (f32) placementX) / divisor);
+                        group_pos_x = group_min_x + (((maxX - group_min_x) * (f32) placement_x) / divisor);
                         group_min_y = ((f32 *)bounds)[1];
                         maxY = ((f32 *)bounds)[3];
                         group_pos_z = group_min_y + (((maxY - group_min_y) * (f32) placement_y_or_enemy_count) / divisor);
@@ -1343,30 +1340,32 @@ first_row:
                     (((u32)index << 1) | ((u32)cursor0 << 1) | ((u32)cursor1 << 1) |
                      ((u32)entry_cursor_or_index << 1) | ((u32)templates << 1) | ((u32)count << 1) |
                      ((u32)active_group_id << 1) | ((u32)bounds << 1)) & 1U);
-                if (((u8) (*(u8 *)((s8 *)(cursor1) + (4))) < 0x1EU) || ((unit_behavior_id = (*(u8 *)((s8 *)(cursor1) + (0xBA))), ((unit_behavior_id < 4U) == 0)) && ((unit_behavior_id >= 0x14U) || ((unit_behavior_id -= 4), (*(u8 *)(D_801F0EBF + (((unit_behavior_id << 3) + unit_behavior_id) << 1))) == 2)))) {
-                    (*(s32 *)((s8 *)(cursor1) + (0))) = (s32) ((*(s32 *)((s8 *)(cursor1) + (0))) & ~1);
-                    inactive_squad_offset = (*(u8 *)((s8 *)(cursor0) + (0))) * 0x19;
+                if (PLACED_UNIT->squad_index < SQUAD_RECORD_COUNT ||
+                    ((unit_behavior_id = PLACED_UNIT->eset_node_id) >= 4U &&
+                     (unit_behavior_id >= 0x14U || ((unit_behavior_id -= 4),
+                      D_801F0EBF[unit_behavior_id * 18] == 2)))) {
+                    PLACED_UNIT->flags &= ~MAP_UNIT_FLAG_ACTIVE;
+                    inactive_squad_offset = PLACEMENT->slot * 0x19;
                     (*(s8 *)(D_801971F1 + (inactive_squad_offset))) = (s8) ((*(u8 *)(D_801971F1 + (inactive_squad_offset))) & 0xFB);
                 } else if (*(u8 *)entry_cursor_or_index == 0) {
                     func_00121DA8(cursor1);
                 }
-                unit_scale_code = (*(u8 *)((s8 *)(cursor0) + (5)));
+                unit_scale_code = PLACEMENT->scale_code;
                 if (unit_scale_code >= 3U) {
                     unit_scale = ((f32) (unit_scale_code - 1) * 0.125f) - 0.25f;
                 } else {
                     unit_scale = ((f32) (unit_scale_code - 1) * 0.125f) + 0.75f;
                 }
-                (*(f32 *)((s8 *)(cursor1) + (0x18))) = unit_scale;
-                (*(f32 *)((s8 *)(cursor1) + (0x1C))) = unit_scale;
-                func_00195D9C((*(u8 *)((s8 *)(cursor0) + (0))), (*(u8 *)((s8 *)(cursor0) + (0xD))), (*(u8 *)((s8 *)(cursor0) + (0xE))), (*(u8 *)((s8 *)(cursor0) + (0xF))));
-                if ((u8) (*(u8 *)((s8 *)(cursor1) + (4))) >= 0x1EU) {
+                PLACED_UNIT->angle = unit_scale;
+                PLACED_UNIT->target_angle = unit_scale;
+                func_00195D9C(PLACEMENT->slot, PLACEMENT->presets[0], PLACEMENT->presets[1], PLACEMENT->presets[2]);
+                if (PLACED_UNIT->squad_index >= 0x1EU) {
                     index += 1;
-                    work_value = ((u8 *)cursor0)[0xC];
-                    dropValue = work_value | (((u8 *)cursor0)[0xB] << 8);
-                    ((s16 *)rowDrops)[((u8 *)cursor0)[0]] = dropValue;
-                    if ((*(u8 *)((s8 *)(cursor0) + (0xA))) != 0) {
-                        drop_entry_offset = (*(u8 *)((s8 *)(cursor0) + (0))) * 2;
-                        (*(u16 *)((s8 *)(drop_entry_offset) + (((u32)rowDrops)))) = (u16) ((*(u16 *)((s8 *)(drop_entry_offset) + (((u32)rowDrops)))) | 0x8000);
+                    work_value = PLACEMENT->drop_low;
+                    drop_value = work_value | (PLACEMENT->drop_high << 8);
+                    row_drops[PLACEMENT->slot] = drop_value;
+                    if (PLACEMENT->drop_flag != 0) {
+                        row_drops[PLACEMENT->slot] |= 0x8000;
                     }
                 } else {
                     index += 1;
@@ -1388,10 +1387,10 @@ first_row:
             do {
                 legion_group_id = *(u8 *)entry_cursor_or_index;
                 if (legion_group_id != 0) {
-                    row_unit_slot = (*(u8 *)((s8 *)(cursor0) + (0)));
+                    row_unit_slot = PLACEMENT->slot;
                     is_enemy_unit = row_unit_slot >= 0x1EU;
-                    if (legion_group_id != priorGroup) {
-                        priorGroup = (s32) legion_group_id;
+                    if (legion_group_id != previous_group) {
+                        previous_group = (s32) legion_group_id;
                         group_slot_or_end = 0;
                         if (is_enemy_unit & 0xFF) {
                             placement_y_or_enemy_count += 1;
@@ -1400,14 +1399,14 @@ first_row:
                         }
                         work_value = 1;
                         legion_scan_offset = 0xB;
-loop_105:
+scan_legion_slot:
                         if ((*(u8 *)(D_801969B9 + (legion_scan_offset))) & 1) {
                             work_value += 1;
                             legion_scan_offset += 0xB;
                             if (work_value >= 0xA) {
                                 legion_slot_index = -1;
                             } else {
-                                goto loop_105;
+                                goto scan_legion_slot;
                             }
                         } else {
                             legion_slot_index = work_value;
@@ -1421,59 +1420,55 @@ loop_105:
                         (*(u8 *)(D_801969B9 + ((((legion_slot_twice + legion_slot_index) * 4) - legion_slot_index)))) = (is_enemy_unit & 0xFF) ? 0x81 : 1;
                         legion_entry_offset = legion_slot_index * 0xB;
                         (*(s8 *)(D_801969BF + (legion_entry_offset))) = 0;
-                        stream_byte_val = *(u8 *)((s8 *)cursor0 - 1);
+                        stream_byte_val = ((u8 *)cursor0)[-1];
                         (*(u8 *)(D_801969BA + (legion_entry_offset))) = (u32)cursor1;
                         (*(u8 *)(D_801969BB + (legion_entry_offset))) = (u32)cursor1;
                         (*(u8 *)(D_801969BC + (legion_entry_offset))) = (u32)cursor1;
                         (*(u8 *)(D_801969BD + (legion_entry_offset))) = (u32)cursor1;
                         (*(u8 *)(D_801969BE + (legion_entry_offset))) = (u32)cursor1;
                         (*(u8 *)(D_801969C0 + (legion_entry_offset))) = stream_byte_val;
-                        *(u8 *)(legion_entry_offset + legion_members_base + group_slot_or_end) = (*(u8 *)((s8 *)(cursor0) + (0)));
+                        *(u8 *)(legion_entry_offset + legion_members_base + group_slot_or_end) = PLACEMENT->slot;
                         group_slot_or_end += 1;
                         if (is_enemy_unit & 0xFF) {
-                            (*(s8 *)((u8 *)g_legion_records + (legion_entry_offset))) = placement_y_or_enemy_count;
+                            g_legion_records[legion_slot_index].number = placement_y_or_enemy_count;
                         } else {
-                            (*(s8 *)((u8 *)g_legion_records + (legion_entry_offset))) = player_legion_count;
+                            g_legion_records[legion_slot_index].number = player_legion_count;
                         }
-                        leader_unit_flags = (*(s32 **)((s8 *)(((*(u8 *)((s8 *)(cursor0) + (0))) * 4)) + (((u32)bounds))));
+                        leader_unit_flags = ((s32 **)bounds)[PLACEMENT->slot];
                         *leader_unit_flags |= 0x40;
-                        leader_unit_state = (*(s32 **)((s8 *)(((*(u8 *)((s8 *)(cursor0) + (0))) * 4)) + (((u32)bounds))));
+                        leader_unit_state = ((s32 **)bounds)[PLACEMENT->slot];
                         *leader_unit_state |= 0x80;
-                        leader_squad_offset = (*(u8 *)((s8 *)(cursor0) + (0))) * 0x19;
+                        leader_squad_offset = PLACEMENT->slot * 0x19;
                         (*(s8 *)(D_801971F1 + (leader_squad_offset))) = (s8) ((*(u8 *)(D_801971F1 + (leader_squad_offset))) | 2);
                         if (is_enemy_unit & 0xFF) {
                             saved_legion_members_base = legion_members_base;
-                            func_00121DA8((*(void **)((s8 *)(((*(u8 *)((s8 *)(cursor0) + (0))) * 4)) + (((u32)bounds)))));
-                            goto block_118;
-                        } else {
-                            goto block_118;
+                            func_00121DA8(((RuntimeUnit **)bounds)[PLACEMENT->slot]);
                         }
                     } else {
                         *(u8 *)((legion_slot_index * 0xB) + legion_members_base + group_slot_or_end) = row_unit_slot;
-                        member_unit_flags = (*(s32 **)((s8 *)(((*(u8 *)((s8 *)(cursor0) + (0))) * 4)) + (((u32)bounds))));
+                        member_unit_flags = ((s32 **)bounds)[PLACEMENT->slot];
                         *member_unit_flags |= 0x40;
-                        member_squad_offset = (*(u8 *)((s8 *)(cursor0) + (0))) * 0x19;
+                        member_squad_offset = PLACEMENT->slot * 0x19;
                         group_slot_or_end += 1;
                         (*(s8 *)(D_801971F1 + (member_squad_offset))) = (s8) ((*(u8 *)(D_801971F1 + (member_squad_offset))) & 0xFD);
-                        goto block_118;
                     }
-                } else {
-block_118:
-                    index += 1;
                 }
+                index++;
                 cursor0 += 0x12;
                 entry_cursor_or_index += 0x12;
             } while (index < count);
         }
         index = 0;
+#undef PLACED_UNIT
+#undef PLACEMENT
         entry_cursor_or_index = (s32)g_map_unit_ptrs;
-        activeValue = 0xB;
+        active_value = 0xB;
         group_row = (u8 *)g_legion_records;
         legion_stride_offset = 0;
         do {
             if ((*(u8 *)(D_801969B9 + legion_stride_offset)) & 1) {
                 (*(s8 *)(D_801969C1 + (legion_stride_offset))) = stage_legion_get_movement_type(group_row);
-                (*(s8 *)(D_801969C2 + (legion_stride_offset))) = (s8) (activeValue - func_0012E8EC((*(RuntimeUnit **)((s8 *)(((*(u8 *)(D_801969BA + (legion_stride_offset))) * 4)) + (((u32)entry_cursor_or_index))))));
+                (*(s8 *)(D_801969C2 + (legion_stride_offset))) = (s8) (active_value - func_0012E8EC(((RuntimeUnit **)entry_cursor_or_index)[D_801969BA[legion_stride_offset]]));
             }
             group_row += 0xB;
             index += 1;
@@ -1483,30 +1478,24 @@ block_118:
         if (func_00130794() != 0) {
             *(s8 *)((u32)D_80190F81) = 0x1E;
             entry_cursor_or_index = 0;
-            activeValue = 0x1C;
+            active_value = 0x1C;
             cursor1 = (u8 *)((u32)D_801971FD);
             squad_flag_offset = 0;
             do {
                 if ((*(u8 *)(D_801971F1 + (squad_flag_offset))) & 1) {
                     item_slot_index = 0;
                     item_slot_ptr = cursor1;
-loop_130:
-                    item_slot_index += 1;
-                    if (*item_slot_ptr == 0) {
-                        *item_slot_ptr = activeValue;
-                        func_00130E60(0x1C, 1);
-                        cursor1 += 0x19;
-                    } else {
-                        item_slot_ptr += 1;
-                        if (item_slot_index >= 0xA) {
-                            goto block_133;
+                    do {
+                        item_slot_index++;
+                        if (*item_slot_ptr == 0) {
+                            *item_slot_ptr = active_value;
+                            func_00130E60(0x1C, 1);
+                            break;
                         }
-                        goto loop_130;
-                    }
-                } else {
-block_133:
-                    cursor1 += 0x19;
+                        item_slot_ptr++;
+                    } while (item_slot_index < 10);
                 }
+                cursor1 += sizeof(SquadRecord);
                 entry_cursor_or_index += 1;
                 squad_flag_offset += 0x19;
             } while (entry_cursor_or_index < 0x1E);
@@ -1557,25 +1546,25 @@ block_133:
                                 } while ((*(u8 *)(D_80193BD1 + (free_char_offset))) != 0);
                             }
                             new_character = &g_player_character_records[new_character_index];
-                            (*(u8 *)((s8 *)(new_character) + (0x11))) = bonus_class_id;
-                            (*(u8 *)((s8 *)(new_character) + (0x12))) = bonus_class_id;
-                            character_init_stats_to_level(&new_character->record, (*(u8 *)((s8 *)((void *)((u32)D_801F1035)) + (0))));
-                            (*(s16 *)((s8 *)(new_character) + (0x30))) = 0;
-                            (*(s16 *)((s8 *)(new_character) + (0x2E))) = 0;
-                            (*(s16 *)((s8 *)(new_character) + (0x2C))) = 0;
-                            (*(s16 *)((s8 *)(new_character) + (0x2A))) = 0;
-                            (*(s8 *)((s8 *)(new_character) + (0x32))) = 0;
-                            (*(s8 *)((s8 *)(new_character) + (0x33))) = 0;
+                            new_character->record.primary_class_id = bonus_class_id;
+                            new_character->record.secondary_class_id = bonus_class_id;
+                            character_init_stats_to_level(&new_character->record, D_801F1035[0]);
+                            new_character->record.equipment_slot_3 = 0;
+                            new_character->record.equipment_slot_2 = 0;
+                            new_character->record.equipment_slot_1 = 0;
+                            new_character->record.equipment_slot_0 = 0;
+                            new_character->record.fatigue = 0;
+                            new_character->record.status_flags = 0;
                             character_assign_name(0, new_character_index & 0xFF);
-                            (*(s8 *)((s8 *)(new_character) + (0x34))) = new_character_index;
-                            (*(s8 *)((s8 *)(new_character) + (0x37))) = 0;
-                            (*(s8 *)((s8 *)(new_character) + (0x36))) = 0;
-                            (*(s8 *)((s8 *)(new_character) + (0x35))) = 0;
+                            new_character->field_34 = new_character_index;
+                            new_character->field_37 = 0;
+                            new_character->field_36 = 0;
+                            new_character->experience = 0;
                             spawn_copy_index += 1;
-                            inventory_add_and_equip_equipment((*(u16 *)((u8 *)0x80187C42 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
-                            inventory_add_and_equip_equipment((*(u16 *)((u8 *)0x80187C44 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
-                            inventory_add_and_equip_equipment((*(u16 *)((u8 *)0x80187C46 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
-                            inventory_add_and_equip_equipment((*(u16 *)((u8 *)0x80187C48 + (((*(u8 *)((s8 *)(new_character) + (0x11))) * 0x48)))));
+                            inventory_add_and_equip_equipment(CLASS_ROWS[new_character->record.primary_class_id].default_equipment_slot_0);
+                            inventory_add_and_equip_equipment(CLASS_ROWS[new_character->record.primary_class_id].default_equipment_slot_1);
+                            inventory_add_and_equip_equipment(CLASS_ROWS[new_character->record.primary_class_id].default_equipment_slot_2);
+                            inventory_add_and_equip_equipment(CLASS_ROWS[new_character->record.primary_class_id].default_equipment_slot_3);
                         } while (spawn_copy_index < (s32) entry_cursor_or_index);
                     }
                     bonus_char_offset += 2;

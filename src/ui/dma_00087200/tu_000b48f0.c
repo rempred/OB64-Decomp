@@ -1,11 +1,11 @@
-#include "game/army_org_window_calls.h"
 #include "game/army_org.h"
-#include "game/menu_cursor_stack.h"
 #include "game/army_org_inventory_menu.h"
 #include "game/army_org_menu_list.h"
 #include "game/army_org_selection_list.h"
+#include "game/army_org_window_calls.h"
 #include "game/army_records.h"
 #include "game/character_record.h"
+#include "game/menu_cursor_stack.h"
 
 struct ListMenu;
 
@@ -14,11 +14,6 @@ typedef float f32;
 typedef struct {
     u16 id[17];
 } WinIdList;
-
-typedef struct {
-    s16 x;
-    s16 y;
-} Pair16;
 
 typedef struct {
     f32 x;
@@ -38,6 +33,55 @@ typedef struct {
 typedef struct {
     u8 values[10];
 } SortHelpOffsets;
+
+typedef struct {
+    ArmyOrgListCursor cursor;
+    s16 saved_row;
+} SavedListCursor;
+
+/* Partial views of the workspace used by the list and message handlers. */
+typedef struct {
+    u8 pad_00[0xA4];
+    s16 field_A4;
+    u8 pad_A6[0x120 - 0xA6];
+    s16 field_120;
+    u16 phase;
+    u8 pad_124[4];
+    s32 field_128;
+    u8 pad_12C[2];
+    u16 timer;
+    u16 menu_flags;
+    u8 pad_132[0x182 - 0x132];
+    u16 field_182, position, field_186;
+    u8 pad_188[8];
+    s16 field_190;
+    u8 pad_192[10];
+    s16 field_19C;
+    u8 pad_19E[10];
+    s16 field_1A8;
+    u8 pad_1AA[0x5F0 - 0x1AA];
+    PairF offset;
+    u8 pad_5F8[0x10A4 - 0x5F8];
+    s32 field_10A4;
+    u8 pad_10A8[4];
+    s32 field_10AC;
+    u8 pad_10B0[0x14];
+    u16 preview_open, field_10C6;
+    s32 message, message_window, help_window;
+    u8 pad_10D4[0x1BCC - 0x10D4];
+    s16 field_1BCC;
+    u8 pad_1BCE[6];
+    s32 handler_index;
+    u8 pad_1BD8[2];
+    SavedListCursor list;
+    u8 pad_1BE4[0x1E24 - 0x1BE4];
+    SortMenu *sort;
+    u8 pad_1E28[0x24FC - 0x1E28];
+    s32 picked, picked_row;
+} ListMenuFields;
+
+#define LIST_MENU ((ListMenuFields *)g_army_org_workspace)
+
 
 extern u8 D_800E9C10;
 extern u8 D_801939D8;
@@ -122,7 +166,7 @@ void func_000b48f0(s32 value, s32 placement, s32 check)
     if ((u8)check && ((D_800E9C10 == 0) & (kind == 0x50000))) {
         return;
     }
-    *(s32 *)(g_army_org_workspace + 0x10C8) = value;
+    LIST_MENU->message = value;
     if ((u8)placement == 1) {
         top = 203;
         bottom = 207;
@@ -141,95 +185,96 @@ void func_000b48f0(s32 value, s32 placement, s32 check)
     }
     window = func_000b93d4(0x100, 18, callback, 156, top, 164, bottom,
                            24, target_top, 296, target_bottom);
-    *(s32 *)(g_army_org_workspace + 0x10CC) = window;
-    func_000ad1f8(window, *(s32 *)(g_army_org_workspace + 0x10C8));
+    LIST_MENU->message_window = window;
+    func_000ad1f8(window, LIST_MENU->message);
     func_000ae30c(11, 0, 0);
 }
 
-void func_000b4a50(s32 a, u8 b) {
-    func_000b48f0(a, b, 1);
+void func_000b4a50(s32 message, u8 placement) {
+    func_000b48f0(message, placement, 1);
 }
 
-void func_000b4a70(s32 a) {
-    u8 *st = g_army_org_workspace;
-    s32 f;
-    if (st[0x98] == 0 || st[0x99] == 1) {
-        f = 1;
+static inline void show_org_message(s32 key)
+{
+    u8 *state = g_army_org_workspace;
+    s32 flag;
+
+    if (!state[0x98] || state[0x99] == 1) {
+        flag = 1;
     } else {
-        f = 0;
+        flag = 0;
     }
-    func_000b48f0(a, f, 1);
+    func_000b48f0(key, flag, 1);
 }
 
-void func_000b4ab0(s32 a, s32 v) {
-    u8 *st = g_army_org_workspace;
-    s32 f;
-    if (st[0x98] == 0 || st[0x99] == 1) {
-        f = 1;
-    } else {
-        f = 0;
-    }
-    func_000b48f0(a, f, 1);
-    D_801CC410(0x100)[0xE7] = v;
+void func_000b4a70(s32 message)
+{
+    show_org_message(message);
 }
 
-void func_000b4b08(s32 a) {
-    u8 *w = D_801CC410(5);
-    u8 *x = w;
-    if (w == ((void *)0)) {
-        (*(s32 *)((u8 *)(g_army_org_workspace) + (0x10D0))) = func_000b93d4(5, 10, D_801A43F4, 0x9C, 0xD6, 0xA4, 0xDE, 0x18, 0xB6, 0x128, 0xDE);
+void func_000b4ab0(s32 message, s32 value)
+{
+    show_org_message(message);
+    ((ArmyOrgWindow *)D_801CC410(0x100))->field_E7 = value;
+}
+
+void func_000b4b08(s32 message) {
+    u8 *window = D_801CC410(5);
+    u8 *previous = window;
+    if (window == 0) {
+        LIST_MENU->help_window = func_000b93d4(5, 10, D_801A43F4, 0x9C, 0xD6, 0xA4, 0xDE, 0x18, 0xB6, 0x128, 0xDE);
     } else {
-        func_000016C4((*(void * *)((u8 *)(x) + (0xF4))));
+        func_000016C4(((ArmyOrgWindow *)previous)->data);
     }
-    D_801C0798((s16)D_801CC3B8(5), a);
+    D_801C0798((s16)D_801CC3B8(5), message);
 }
 
 void func_000b4bb8(void) {
     WinIdList ids;
     s32 i;
-    u8 *w;
-    u16 *p;
+    u8 *window;
+    u16 *id;
     D_801939D8 = 0;
     g_army_org_workspace[0x9E] = 1;
-    (*(s16 *)((u8 *)(g_army_org_workspace) + (0xA4))) = 0;
+    LIST_MENU->field_A4 = 0;
     g_army_org_workspace[0xA2] = 0;
     func_000b876c(0, 0, 0);
     g_army_org_workspace[0x1E22] = 0;
     g_army_org_workspace[0x97] = 0;
     g_army_org_workspace[0x9C] = 0;
     g_army_org_workspace[0x99] = 0;
-    (*(s16 *)((u8 *)(g_army_org_workspace) + (0x190))) = 0x1E;
-    (*(s16 *)((u8 *)(g_army_org_workspace) + (0x19C))) = 0xFD;
-    (*(s16 *)((u8 *)(g_army_org_workspace) + (0x1A8))) = 0;
-    ((PairF *)(g_army_org_workspace + 0x5F0))->x = ((PairF *)(g_army_org_workspace + 0x5F0))->y = 0.0f;
-    (*(s16 *)((u8 *)(g_army_org_workspace) + (0x136))) = 0xE;
-    (*(s16 *)((u8 *)(g_army_org_workspace) + (0x156))) = 0;
-    ((PairF *)(g_army_org_workspace + 0x5F0))->x = ((PairF *)(g_army_org_workspace + 0x5F0))->y = 0.0f;
+    LIST_MENU->field_190 = 0x1E;
+    LIST_MENU->field_19C = 0xFD;
+    LIST_MENU->field_1A8 = 0;
+    LIST_MENU->offset.x = LIST_MENU->offset.y = 0.0f;
+    ((ArmyOrgSelection *)g_army_org_workspace)->lists[0].active = 0xE;
+    ((ArmyOrgSelection *)g_army_org_workspace)->lists[1].active = 0;
+    LIST_MENU->offset.x = LIST_MENU->offset.y = 0.0f;
     ids = D_801EFB20;
     for (i = 0; i < 10; i++) {
-        w = g_army_org_workspace + 0x650 + i * 0x108;
-        p = ids.id;
-        if (w != ((void *)0)) {
-            for (; *p != 0xFFFF; p++) {
-                if (*p == (*(u16 *)((u8 *)(w) + (0xEE)))) {
-                    D_801CC4A0(w);
+        window = (u8 *)&ARMY_ORG_WINDOWS->windows[i];
+        id = ids.id;
+        if (window != 0) {
+            for (; *id != 0xFFFF; id++) {
+                if (*id == ((ArmyOrgWindow *)window)->id) {
+                    D_801CC4A0(window);
                     break;
                 }
             }
         }
     }
     if (g_army_org_workspace[0xA1] != 1) {
-        w = D_801CC410(0x400);
-        if (w != ((void *)0)) {
-            D_801CC4A0(w);
+        window = D_801CC410(0x400);
+        if (window != 0) {
+            D_801CC4A0(window);
         }
-        w = D_801CC410(3);
-        if (w != ((void *)0)) {
-            D_801CC4A0(w);
+        window = D_801CC410(3);
+        if (window != 0) {
+            D_801CC4A0(window);
         }
-        w = D_801CC410(5);
-        if (w != ((void *)0)) {
-            D_801CC4A0(w);
+        window = D_801CC410(5);
+        if (window != 0) {
+            D_801CC4A0(window);
         }
     }
     for (i = 0; i < 5; i++) {
@@ -243,18 +288,18 @@ void func_000b4bb8(void) {
     ARMY_ORG_WORKSPACE->members[0].flags = 0;
     g_army_org_workspace[0x14D] = 0;
     g_army_org_workspace[0x609] = 0;
-    (*(s16 *)((u8 *)(g_army_org_workspace) + (0x130))) = 1;
+    LIST_MENU->menu_flags = 1;
     if (!(g_army_org_workspace[0xA0] & 2)) {
-        (*(s16 *)((u8 *)(g_army_org_workspace) + (0x1BCC))) = 1;
+        LIST_MENU->field_1BCC = 1;
     }
     g_army_org_workspace[0x10A9] = 0;
-    ((Pair16 *)(g_army_org_workspace + 0x10C4))->x = 0;
+    LIST_MENU->preview_open = 0;
     g_army_org_workspace[0x10B9] = 0;
-    ((Pair16 *)(g_army_org_workspace + 0x10C4))->y = 0;
+    LIST_MENU->field_10C6 = 0;
     g_army_org_workspace[0x10A8] = g_army_org_workspace[0x10B8] = 0;
-    ((PairF *)(g_army_org_workspace + 0x5F0))->x = ((PairF *)(g_army_org_workspace + 0x5F0))->y = 0.0f;
+    LIST_MENU->offset.x = LIST_MENU->offset.y = 0.0f;
     g_army_org_workspace[0x60B] = 0;
-    (*(s32 *)((u8 *)(g_army_org_workspace) + (0x128))) = 0;
+    LIST_MENU->field_128 = 0;
     func_000ae384();
     func_000ae30c(0xA, 0, 0);
 }
@@ -265,16 +310,16 @@ void func_000b4bb8(void) {
 #define GROUP_MODE (table_000dc3f8 + 0x184)
 #define SORT_HELP (*(const SortHelpOffsets *)(table_000dc3f8 + 0x1AC))
 #define WORK g_army_org_workspace
-#define SORT_MENU(base) (*(SortMenu **)((base) + 0x1E24))
-#define CURSOR(base) ((ArmyOrgListCursor *)((base) + 0x1BDA))
-#define SAVED_ROW(cursor) (*(s16 *)((u8 *)(cursor) + 8))
+#define SORT_MENU(base) (((ListMenuFields *)(base))->sort)
+#define CURSOR(base) (&((ListMenuFields *)(base))->list.cursor)
+#define SAVED_ROW(cursor) (((SavedListCursor *)(cursor))->saved_row)
 #define GROUP WORK[0x9D]
 #define ORDER D_80193A51[GROUP]
-#define U16_AT(base, off) (*(u16 *)((base) + (off)))
-#define WORD(off) (*(s32 *)(WORK + (off)))
-#define PICKED WORD(0x24FC)
-#define PICKED_ROW WORD(0x2500)
-#define POSITION U16_AT(WORK, 0x184)
+/* These three scalar reads retain the store order of the selection bytes. */
+#define SELECTED_VALUE(off) (*(u16 *)(WORK + (off)))
+#define PICKED LIST_MENU->picked
+#define PICKED_ROW LIST_MENU->picked_row
+#define POSITION LIST_MENU->position
 #define VIEW ((ArmyOrgSelection *)WORK)
 
 static inline void clear_row_mark(void)
@@ -296,7 +341,7 @@ static inline void show_sort_help(s32 message)
 {
     u8 *window = func_000b8e70(5);
     if (!window) {
-        WORD(0x10D0) = func_000b93d4(5, 10, func_00090E54, 156, 214, 164, 222, 24, 182, 296, 222);
+        LIST_MENU->help_window = func_000b93d4(5, 10, func_00090E54, 156, 214, 164, 222, 24, 182, 296, 222);
     } else {
         resource_free(((ArmyOrgWindow *)window)->data);
     }
@@ -342,9 +387,9 @@ void func_000b4f1c(void)
         SORT_MENU(WORK) = sort;
         sort->resources[2] = resource_load_decompressed(0x1DC81D8);
         sort->resources[3] = resource_load_decompressed(0x1DC85F6);
-        if (U16_AT(WORK, 0x182) == 4)
+        if (LIST_MENU->field_182 == 4)
             GROUP = 0;
-        else if (U16_AT(WORK, 0x182) == 3)
+        else if (LIST_MENU->field_182 == 3)
             GROUP = 1;
         else
             GROUP = 2;
@@ -368,10 +413,10 @@ void func_000b4f1c(void)
         func_000badd4();
         ARMY_ORG_WORKSPACE->independent_squads = func_000bad68();
         ARMY_ORG_WORKSPACE->free_members = func_000bab6c();
-        U16_AT(WORK, 0x130) = GROUP_ACTIVE[GROUP];
+        LIST_MENU->menu_flags = GROUP_ACTIVE[GROUP];
         list->page = list->previous_page = list->field_04 = GROUP_PAGE[GROUP];
         reset_rows(list);
-        U16_AT(WORK, 0x186) = 100;
+        LIST_MENU->field_186 = 100;
         func_000b3b00();
         WORK[0x609] = 3;
         MENU_PHASE++;
@@ -523,11 +568,11 @@ void func_000b4f1c(void)
 
             list->active = GROUP_ACTIVE[GROUP];
             list->mode = GROUP_MODE[GROUP];
-            U16_AT(WORK, 0x130) = GROUP_ACTIVE[GROUP];
+            LIST_MENU->menu_flags = GROUP_ACTIVE[GROUP];
             list->page = list->field_04 = GROUP_PAGE[GROUP];
             reset_rows(list);
             WORK[0x97] = 4 - GROUP;
-            U16_AT(WORK, 0x186) = 100;
+            LIST_MENU->field_186 = 100;
             func_000b3b00();
             WORK[0x609] = 3;
             workspace = WORK;
@@ -564,9 +609,9 @@ void func_000b4f1c(void)
                 func_000BA2C0(0, 2);
                 ARMY_ORG_WORKSPACE->members[0].flags = 0x80;
                 WORK[0x14D] = 0;
-                WORD(0x10AC) = 0x309;
-                WORD(0x10A4) = 0;
-                U16_AT(WORK, 0x10C4) = 1;
+                LIST_MENU->field_10AC = 0x309;
+                LIST_MENU->field_10A4 = 0;
+                LIST_MENU->preview_open = 1;
                 break;
             case 1:
                 func_000BA2C0(0, 3);
@@ -586,11 +631,13 @@ void func_000b4f1c(void)
     case 4:
         if (D_800E8100 & 0x1000) {
             s32 mode = func_000c53a8(list);
-            if (mode == 0xFFFF)
-                goto error_sound;
-            D_801939D4 = U16_AT(WORK, 0x18A);
-            D_801939D5 = U16_AT(WORK, 0x18C);
-            D_801939D6 = U16_AT(WORK, 0x18E);
+            if (mode == 0xFFFF) {
+                army_org_play_sound_effect(7);
+                break;
+            }
+            D_801939D4 = SELECTED_VALUE(0x18A);
+            D_801939D5 = SELECTED_VALUE(0x18C);
+            D_801939D6 = SELECTED_VALUE(0x18E);
             func_000c4a40(WORK + 0x610, mode);
             func_000ae30c(13, 1, 0);
         } else if (D_800E8100 & 0x8000) {
@@ -599,7 +646,6 @@ void func_000b4f1c(void)
                 break;
             }
             if (PICKED >= 0 && POSITION == PICKED_ROW && GROUP == 2) {
-            error_sound:
                 army_org_play_sound_effect(7);
                 break;
             }
@@ -658,7 +704,7 @@ void func_000b4f1c(void)
             if (PICKED < 0) {
                 func_000b9234(0);
                 WORK[0x10A9] = 0;
-                U16_AT(WORK, 0x10C4) = 0;
+                LIST_MENU->preview_open = 0;
                 MENU_PHASE++;
                 {
                     s32 placement;
@@ -707,42 +753,26 @@ void func_000b4f1c(void)
 }
 
 void func_000b6200(void) {
-    s32 pad;
-    u8 *st = g_army_org_workspace;
-    s16 v = (*(s16 *)((u8 *)(st) + (0x122)));
-    switch (v) {
+    ListMenuFields *menu = LIST_MENU;
+    s16 phase = (s16)menu->phase;
+    switch (phase) {
         case 0:
-            (*(u16 *)((u8 *)(st) + (0x12E))) = 10;
-            (*(u16 *)((u8 *)(st) + (0x122)))++;
+            menu->timer = 10;
+            menu->phase++;
             break;
         case 1:
-            if ((*(u16 *)((u8 *)(st) + (0x12E))) == 0) {
-                (*(u16 *)((u8 *)(st) + (0x122))) = v + 1;
+            if (menu->timer == 0) {
+                menu->phase = phase + 1;
             }
             break;
         case 2:
         case 99:
-            (*(u16 *)((u8 *)(st) + (0x120))) = 999;
+            menu->field_120 = 999;
             break;
     }
 }
 
 #define LIST_SELECTION ((ArmyOrgListWorkspace *)g_army_org_workspace)
-#define FIELD(type, offset) (*(type *)(g_army_org_workspace + (offset)))
-#define PHASE FIELD(s16, 0x122)
-
-static inline void show_org_message(s32 key)
-{
-    u8 *state = g_army_org_workspace;
-    s32 flag;
-
-    if (!state[0x98] || state[0x99] == 1) {
-        flag = 1;
-    } else {
-        flag = 0;
-    }
-    func_000b48f0(key, flag, 1);
-}
 
 void func_000b6288(void)
 {
@@ -756,20 +786,20 @@ void func_000b6288(void)
     case 0:
         ((ArmyOrgListWorkspace *)workspace)->selection.lists[0].mode = 2;
         ((ArmyOrgListWorkspace *)workspace)->selection.lists[0].active = 12;
-        FIELD(u16, 0x130) = 12;
+        LIST_MENU->menu_flags = 12;
         func_000BA2C0(0, 3);
-        FIELD(u8, 0x609) = 0;
-        PHASE++;
+        g_army_org_workspace[0x609] = 0;
+        MENU_PHASE++;
         show_org_message(0x5000D);
         break;
     case 1:
         func_000b8a94();
-        PHASE++;
+        MENU_PHASE++;
         /* fall through */
     case 2:
         if (D_800E8100 & 0x4000) {
             army_org_play_sound_effect(1);
-            PHASE = 99;
+            MENU_PHASE = 99;
         } else if (D_800E8100 & 0x8000) {
             if (LIST_SELECTION->selection.squad < 0x80) {
                 army_org_play_sound_effect(6);
@@ -790,9 +820,9 @@ void func_000b6288(void)
                     func_000c3f50(list->selection.squad);
                 }
                 LIST_SELECTION->selection.lists[0].mode = 1;
-                PHASE++;
-                if (FIELD(u8, 0x9E)) {
-                    FIELD(u8, 0x9E) = 0;
+                MENU_PHASE++;
+                if (g_army_org_workspace[0x9E]) {
+                    g_army_org_workspace[0x9E] = 0;
                     show_org_message(0x50000);
                 }
             }
@@ -824,7 +854,7 @@ void func_000b6288(void)
 
                     if (class_get_leadership(g_player_character_records[member].record.primary_class_id,
                                              g_player_character_records[member].record.secondary_class_id) != 2) {
-                        PHASE++;
+                        MENU_PHASE++;
                         show_org_message(0x6002A);
                         break;
                     }
@@ -845,14 +875,14 @@ void func_000b6288(void)
                 list->selection.lists[0].mode = 2;
             }
             func_000b8bf0();
-            FIELD(u16, 0x10C6) = 0;
-            PHASE--;
+            LIST_MENU->field_10C6 = 0;
+            MENU_PHASE--;
         } else {
             func_000c8afc(LIST_SELECTION->selection.squad);
         }
         break;
     case 4:
-        if (FIELD(u8, 0x9B) == 0) {
+        if (g_army_org_workspace[0x9B] == 0) {
             func_000b7910(LIST_SELECTION->selection.squad, LIST_SELECTION->selection.formation_slot);
             func_000b7164(LIST_SELECTION->selection.legion);
             func_000bacec();
@@ -867,12 +897,12 @@ void func_000b6288(void)
                 list->selection.lists[0].mode = 2;
             }
             func_000b8bf0();
-            FIELD(u16, 0x10C6) = 0;
+            LIST_MENU->field_10C6 = 0;
             func_000ba790((struct ListMenu *)&LIST_SELECTION->selection.lists[0]);
-            FIELD(u8, 0x609) = 3;
-            PHASE -= 2;
+            g_army_org_workspace[0x609] = 3;
+            MENU_PHASE -= 2;
         } else {
-            PHASE--;
+            MENU_PHASE--;
         }
         break;
     case 99:
@@ -882,34 +912,34 @@ void func_000b6288(void)
 }
 
 void func_000b67ac(void) {
-    switch ((*(s16 *)((u8 *)(g_army_org_workspace) + (0x122)))) {
+    switch (MENU_PHASE) {
         case 0:
             bzero(ARMY_ORG_WORKSPACE->list_entries, sizeof(ARMY_ORG_WORKSPACE->list_entries));
             ARMY_ORG_WORKSPACE->field_1DED = func_000bc258();
             if (D_80190F81 == 0) {
-                (*(s16 *)((u8 *)(g_army_org_workspace) + (0x122))) = 99;
+                MENU_PHASE = 99;
                 show_org_message(0x40009);
             } else if (ARMY_ORG_WORKSPACE->field_1DED == 0) {
-                (*(s16 *)((u8 *)(g_army_org_workspace) + (0x122))) = 99;
+                MENU_PHASE = 99;
                 show_org_message(0x4000E);
             } else {
-                (*(s16 *)((u8 *)(g_army_org_workspace) + (0x122)))++;
+                MENU_PHASE++;
             }
             break;
         case 1:
             if (ARMY_ORG_WORKSPACE->field_1DED > D_80190F81) {
                 D_801939DC[0] = army_org_replenish_soldiers_from_reserve(g_army_org_workspace);
-                (*(s16 *)((u8 *)(g_army_org_workspace) + (0x122)))++;
+                MENU_PHASE++;
                 show_org_message(0x4001A);
             } else {
                 D_801939DC[0] = army_org_replenish_soldiers_from_reserve(g_army_org_workspace);
-                (*(s16 *)((u8 *)(g_army_org_workspace) + (0x122)))++;
+                MENU_PHASE++;
                 show_org_message(0x40031);
             }
             break;
         case 2:
-            if (D_801CC410(0x100) == ((void *)0)) {
-                (*(s16 *)((u8 *)(g_army_org_workspace) + (0x122))) = 99;
+            if (D_801CC410(0x100) == 0) {
+                MENU_PHASE = 99;
             }
             break;
         case 99:
@@ -921,13 +951,13 @@ void func_000b67ac(void) {
 void func_000b69a4(void) {
     if (D_801D8B58()) {
         g_army_org_workspace[0xA0] |= 0x82;
-        func_000ae30c((-((*(s16 *)((u8 *)(g_army_org_workspace) + (0x122))) != 0) & 9) | 8, 0, 0);
-    } else if ((*(s16 *)((u8 *)(g_army_org_workspace) + (0x122))) != 0 && D_801D8AE0()) {
+        func_000ae30c(MENU_PHASE ? 9 : 8, 0, 0);
+    } else if (MENU_PHASE != 0 && D_801D8AE0()) {
         g_army_org_workspace[0xA0] |= 0x81;
-        (*(s16 *)((u8 *)(g_army_org_workspace) + (0x120))) = 7;
+        LIST_MENU->field_120 = 7;
         func_000ae30c(6, 0x63, 0);
     } else {
-        D_801EF1E0[(*(s32 *)((u8 *)(g_army_org_workspace) + (0x1BD4)))]();
+        D_801EF1E0[LIST_MENU->handler_index]();
     }
 }
 
@@ -937,12 +967,12 @@ static void func_000b6a90(s32 dir) {
             D_801D8A60(2);
             do {
                 g_army_org_workspace[0x9D] = (g_army_org_workspace[0x9D] == 0) ? 2 : g_army_org_workspace[0x9D] - 1;
-            } while ((g_army_org_workspace + g_army_org_workspace[0x9D])[0x1E00] == 0);
+            } while (CATEGORY(g_army_org_workspace) == 0);
         } else if (dir == 1) {
             D_801D8A60(2);
             do {
                 g_army_org_workspace[0x9D] = (g_army_org_workspace[0x9D] + 1) % 3;
-            } while ((g_army_org_workspace + g_army_org_workspace[0x9D])[0x1E00] == 0);
+            } while (CATEGORY(g_army_org_workspace) == 0);
         }
     }
 }

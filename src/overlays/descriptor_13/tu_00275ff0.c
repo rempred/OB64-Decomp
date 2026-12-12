@@ -18,13 +18,13 @@ typedef struct P06State75FF0 {
     P06Record75FF0 *value_20;
 } P06State75FF0;
 
+/* The callback prototypes use distinct tags even when both pointers coincide.
+ * Keep the initial scalar store before the shared pointer reload. */
 typedef struct P06State762F0 { u8 *value_00, *value_04; } P06State762F0;
 
-typedef struct P06Object762F0 { u8 unknown_00[0x10]; s32 value_10; } P06Object762F0;
+typedef struct P06PositionObject { u8 unknown_00[0x10]; s32 value_10; } P06PositionObject;
 
 typedef struct P06State7651C { u8 *value_00, *value_04; } P06State7651C;
-
-typedef struct P06Object7651C { u8 unknown_00[0x10]; s32 value_10; } P06Object7651C;
 
 typedef struct P06State767BC { u8 *value_00, *value_04; } P06State767BC;
 
@@ -71,7 +71,7 @@ s32 func_00275FF0(u16 message, P06State75FF0 *state)
     switch (message) {
     case 0x101:
         if (state->value_20 != 0) {
-            resource_free((u8 *)(state->value_20));
+            resource_free(state->value_20);
         }
         func_00275EB0((struct P06State75EB0 *)(state->value_1C));
         func_00261E30(state->value_1C);
@@ -164,7 +164,7 @@ s32 func_002762F0(u16 message, P06State762F0 *state)
     case 0x1003:
         func_0024C204(state->value_00, (struct P01Vec3 *)(position), 0x20);
         position[1] += 20.0f;
-        ((P06Object762F0 *)func_0024D41C(position, p06_data_802256AC))->value_10 = 10;
+        ((P06PositionObject *)func_0024D41C(position, p06_data_802256AC))->value_10 = 10;
         func_0026CCB4(position[0], position[1], position[2], 200);
         if (state->value_00[0] != state->value_04[0]) {
             func_00262C64(10, 0x1004);
@@ -173,8 +173,6 @@ s32 func_002762F0(u16 message, P06State762F0 *state)
         }
         break;
     case 0x1004:
-        /* Scalar pointer views keep both handoffs and the subsequent reload
-         * in the observed order across the shared context writes. */
         p06_pointer_80220F68 = *(u8 **)state;
         *(u8 *)&p06_pointer_80220F6C = (*(u8 **)((u8 *)state + 4))[0];
         func_0024E9BC(0, (*(u8 **)state)[0], 0x1D);
@@ -222,12 +220,11 @@ s32 func_0027651C(u16 message, P06State7651C *state)
     case 0x1003:
         func_0024C204(state->value_00, (struct P01Vec3 *)(position), 0x20);
         position[1] += 20.0f;
-        ((P06Object7651C *)func_0024D180(position, p06_data_802256AC))->value_10 = 10;
+        ((P06PositionObject *)func_0024D180(position, p06_data_802256AC))->value_10 = 10;
         func_0026CCB4(position[0], position[1], position[2], 100);
         func_00262C64(10, 0x1004);
         break;
     case 0x1004:
-        /* Scalar views retain the shared writes and subsequent state reload. */
         *(u8 *)&p06_pointer_80220F6C = (*(u8 **)((u8 *)state + 4))[0];
         func_0024E9BC(0, (*(u8 **)state)[0], 0x1F);
         {

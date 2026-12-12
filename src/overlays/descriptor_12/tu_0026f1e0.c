@@ -2,6 +2,7 @@
 #include "game/effect_dispatch_e07.h"
 #include "game/effect_geometry_e05.h"
 #include "game/effect_math_e04.h"
+#include "game/effect_presentation_p06_internal.h"
 
 typedef struct P02ObjectF1E0 {
     u8 unknown_00[0xAB];
@@ -144,13 +145,7 @@ extern float p02_f32_80220F6C[];
 extern float p02_f32_80220F70[];
 extern float p02_f32_80220F74[];
 
-extern void *battle_roster_lookup_actor(u32);
-extern s32 battle_actor_is_side_zero(void *);
-extern void func_00262830(s16);
 extern void func_00023780(void *destination, u32 bytes);
-extern void *func_00261560(s32);
-extern void func_00260C24(void *);
-extern void func_002623C4(void *);
 extern void *func_000016C4(void *);
 
 s32 func_0026F1E0(u16 message, P02StateF1E0 *state)
@@ -164,16 +159,16 @@ s32 func_0026F1E0(u16 message, P02StateF1E0 *state)
     /* Keep the real iterators/object values local to each phase; sharing
      * them across cases changes the pinned compiler's register allocation. */
     case 0x100: {
-        s32 i, count;
+        s32 index, count;
         s32 *parameters;
         P02ObjectF1E0 *object;
         parameters = p02_word_80220F68;
         /* The separate initializations retain the retail setup order. */
-        i = 0;
+        index = 0;
         state->value_54 = p02_word_80220F6C[0];
         count = 0;
-        for (; i < 20; ++i) {
-            object = battle_roster_lookup_actor(i);
+        for (; index < 20; ++index) {
+            object = battle_roster_lookup_actor(index);
             if (object && battle_actor_is_side_zero(object) == parameters[0]) {
                 state->value_04[count].value_00 = object;
                 state->value_04[count].value_04 = object->value_AB;
@@ -187,36 +182,36 @@ s32 func_0026F1E0(u16 message, P02StateF1E0 *state)
         break;
     }
     case 0x1000: {
-        s32 i;
+        s32 index;
         P02ObjectF1E0 *object;
         if (++state->value_58 >= state->value_54) {
             state->value_58 = state->value_54;
             func_00262830(0x1001);
         }
-        for (i = 0; i < state->value_00; ++i) {
-            object = state->value_04[i].value_00;
-            object->value_AB = state->value_04[i].value_04
-                + (-state->value_04[i].value_04 * state->value_58) / state->value_54;
-            object->value_AC = state->value_04[i].value_05
-                + (-state->value_04[i].value_05 * state->value_58) / state->value_54;
+        for (index = 0; index < state->value_00; ++index) {
+            object = state->value_04[index].value_00;
+            object->value_AB = state->value_04[index].value_04
+                + (-state->value_04[index].value_04 * state->value_58) / state->value_54;
+            object->value_AC = state->value_04[index].value_05
+                + (-state->value_04[index].value_05 * state->value_58) / state->value_54;
         }
         break;
     }
     case 0x1002: {
-        s32 i;
+        s32 index;
         P02ObjectF1E0 *object;
         if (++state->value_58 >= state->value_54) {
-            for (i = 0; i < state->value_00; ++i) {
-                object = state->value_04[i].value_00;
-                object->value_AB = state->value_04[i].value_04;
-                object->value_AC = state->value_04[i].value_05;
+            for (index = 0; index < state->value_00; ++index) {
+                object = state->value_04[index].value_00;
+                object->value_AB = state->value_04[index].value_04;
+                object->value_AC = state->value_04[index].value_05;
             }
             func_00262830(0x101);
         } else {
-            for (i = 0; i < state->value_00; ++i) {
-                object = state->value_04[i].value_00;
-                object->value_AB = (state->value_04[i].value_04 * state->value_58) / state->value_54;
-                object->value_AC = (state->value_04[i].value_05 * state->value_58) / state->value_54;
+            for (index = 0; index < state->value_00; ++index) {
+                object = state->value_04[index].value_00;
+                object->value_AB = (state->value_04[index].value_04 * state->value_58) / state->value_54;
+                object->value_AC = (state->value_04[index].value_05 * state->value_58) / state->value_54;
             }
         }
         break;
@@ -357,20 +352,23 @@ void func_0026F7F0(u16 message, P02StateF7F0 *state)
     }
 }
 
-void func_0026F990(void *stateView)
+void func_0026F990(void *state_view)
 {
     /* This helper uses the documented offset view of its caller's payload. */
-    P02StateF990 *state = stateView;
+    P02StateF990 *state = state_view;
     float matrix[16];
     P02SlotF990 *first;
     P02SecondF990 *second;
     P02ThirdF990 *third;
     P02OtherF990 *other;
-    float *destination;
+    float *first_matrix;
     u32 resource;
 
-    if (state->value_08) state->value_10.x = -1.0f;
-    else state->value_10.x = 1.0f;
+    if (state->value_08) {
+        state->value_10.x = -1.0f;
+    } else {
+        state->value_10.x = 1.0f;
+    }
     state->value_10.y = state->value_10.z = 0.0f;
     func_0025F530(&state->value_10, &p02_data_802209C8, matrix);
     func_0025F150(matrix, &state->value_1C);
@@ -402,8 +400,8 @@ void func_0026F990(void *stateView)
         first = state->value_28;
         /* Taking this address before setup preserves the retail argument/load
          * order with the pinned compiler, without an extra saved register. */
-        destination = first->value_14;
-        func_00264fc0((struct E05Header *)(state->value_50), (struct E05Descriptor *)(&first->value_64));
+        first_matrix = first->value_14;
+        func_00264fc0((struct E05Header *)state->value_50, (struct E05Descriptor *)&first->value_64);
         first->value_5A = 0x20;
         first->value_5C = 2;
         first->value_56 = 0;
@@ -411,7 +409,7 @@ void func_0026F990(void *stateView)
         first->value_62 = 0;
         first->value_5E = first->value_68 >> 1;
         first->value_60 = first->value_6A >> 1;
-        func_0025F058(matrix, destination);
+        func_0025F058(matrix, first_matrix);
         state->value_2C = second = func_00263120((void *)func_00266DB0, 1);
         second->value_5C = second->value_5A = second->value_58 = 0;
         second->value_5E = 0x20;
@@ -428,7 +426,7 @@ s32 func_0026FBF0(u16 message, P02StateFBF0 *state)
 {
     s32 result = 0;
     s32 duration, count, amount, intensity, index;
-    P02Vec3 value;
+    P02Vec3 direction;
     void *matrix;
     P02SlotFBF0 *first;
 
@@ -483,15 +481,15 @@ s32 func_0026FBF0(u16 message, P02StateFBF0 *state)
         func_0026CCB4(state->value_1C.x, state->value_1C.y, state->value_1C.z, intensity);
         matrix = state->value_38->value_1C;
         if (!state->value_08) {
-            value.x = 0.0f;
-            value.y = 7.071f;
-            value.z = -7.071f;
+            direction.x = 0.0f;
+            direction.y = 7.071f;
+            direction.z = -7.071f;
         } else {
-            value.x = 0.0f;
-            value.z = 0.0f;
-            value.y = 10.0f;
+            direction.x = 0.0f;
+            direction.z = 0.0f;
+            direction.y = 10.0f;
         }
-        func_0025F530(&value, &state->value_10, matrix);
+        func_0025F530(&direction, &state->value_10, matrix);
         func_0025F080(&state->value_40, matrix, matrix);
         func_0025F150(matrix, &state->value_1C);
         if (!state->value_08) goto update_first;
@@ -513,15 +511,15 @@ s32 func_0026FBF0(u16 message, P02StateFBF0 *state)
         func_0026CCB4(state->value_1C.x, state->value_1C.y, state->value_1C.z, intensity);
         matrix = state->value_38->value_1C;
         if (!state->value_08) {
-            value.x = 0.0f;
-            value.y = 7.071f;
-            value.z = -7.071f;
+            direction.x = 0.0f;
+            direction.y = 7.071f;
+            direction.z = -7.071f;
         } else {
-            value.x = 0.0f;
-            value.z = 0.0f;
-            value.y = 10.0f;
+            direction.x = 0.0f;
+            direction.z = 0.0f;
+            direction.y = 10.0f;
         }
-        func_0025F530(&value, &state->value_10, matrix);
+        func_0025F530(&direction, &state->value_10, matrix);
         func_0025F080(&state->value_40, matrix, matrix);
         func_0025F150(matrix, &state->value_1C);
         if (state->value_08) goto update_other;

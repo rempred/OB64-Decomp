@@ -1,17 +1,9 @@
 #include "common/os_message_queue.h"
 #include "common/task_framebuffer.h"
 #include "game/boot_memory_copy.h"
+#include "game/combat_draw_commands.h"
 #include "game/ovl00_image.h"
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx680;
-
-typedef struct {
-    u8 unk00[0x7E];
-    u8 step;
-} Seq680;
+#include "game/ovl00_image_layout.h"
 
 typedef struct {
     s16 x;
@@ -19,22 +11,6 @@ typedef struct {
     s16 w;
     s16 h;
 } BgTile680;
-
-typedef struct {
-    u8 unk00[0x68];
-    void *img;
-    u8 unk6C[0xC];
-    s16 w;
-    s16 h;
-} BgState680;
-
-typedef struct {
-    u8 unk0[2];
-    u8 type;
-    u8 count;
-    u16 w;
-    u16 h;
-} BgHdr680;
 
 typedef struct BgPart680 {
     u8 unk0[2];
@@ -47,28 +23,23 @@ typedef struct BgPart680 {
 } BgPart680;
 
 typedef struct {
-    u8 unk00[0x60];
-    void *tiles;
-    u8 unk64[4];
-    void *img;
-    u8 unk6C[8];
+    NUScTask task;
+    CombatDrawCommand *end;
+    CombatDrawCommand *start;
+    BgTile680 *tiles;
+    u8 *framebuffer;
+    u8 *img;
+    u8 *source;
+    u8 *cursor;
     u8 *out;
-    u8 unk78[6];
-    u8 step;
-    u8 unk7F[2];
-    u8 n;
-    u8 own;
-    u8 unk83;
+    s16 width, height;
+    s16 type;
+    u8 step, release_source, mode, part_index, own, unk83;
     u8 *data[65];
     s32 size;
 } BgSeq680;
 
-typedef struct {
-    u8 unk00[0x84];
-    u8 *data;
-    u8 unk88[0x100];
-    s32 size;
-} BgJob_680F0;
+#define BG_STATE ((BgSeq680 *)D_8019A660)
 
 extern u8 *D_8019A660;
 extern NUScTask D_800E7D90[];
@@ -99,7 +70,7 @@ void osWritebackDCacheAll(void);
 u32 osSetIntMask(u32 mask);
 void func_00019e10(void);
 void *func_00001330(unsigned int size);
-extern void * resource_alloc_mode1_wrapper(unsigned int);
+extern void *resource_alloc_mode1_wrapper(unsigned int);
 void *func_000016C4(void *ptr);
 void bzero(void *p, s32 n);
 void func_0001b650(void *src, void *dst);
@@ -117,7 +88,7 @@ void func_000680f0(s8 mode, s32 data, s16 width, s16 height)
             continue;
         }
         task = (NUScTask *)D_8019A660;
-        task->framebuffer = *(void **)(D_8019A660 + 0x64);
+        task->framebuffer = BG_STATE->framebuffer;
         task->state = 1;
         task->next = D_800E7D90;
         task->msgQ = &D_800E9BA8;
@@ -143,7 +114,7 @@ void func_000680f0(s8 mode, s32 data, s16 width, s16 height)
         mask = osSetIntMask(1);
         D_800E79A4++;
         osSetIntMask(mask);
-        D_8019A660[0x7E]++;
+        BG_STATE->step++;
         osSendMesg(&D_800E8B4C, D_8019A660, 1);
         break;
     }
@@ -152,7 +123,7 @@ void func_000680f0(s8 mode, s32 data, s16 width, s16 height)
 void func_00068268(void *data_ptr, u32 data_size, s32 unused, u32 flags) {
     NUScTask *t = (NUScTask *)D_8019A660;
     u32 mask;
-    t->framebuffer = (*(void * *)((u8 *)(t) + (0x64)));
+    t->framebuffer = ((BgSeq680 *)t)->framebuffer;
     t->state = 1;
     t->next = D_800E7D90;
     t->msgQ = &D_800E9BA8;
@@ -181,138 +152,138 @@ void func_00068268(void *data_ptr, u32 data_size, s32 unused, u32 flags) {
     func_00023C10(&D_800E8B4C, D_8019A660, 1);
 }
 
-static void func_000683b0(Gfx680 **gp) {
-    Gfx680 *g = *gp;
+static void func_000683b0(CombatDrawCommand **gp) {
+    CombatDrawCommand *g = *gp;
     u8 *img;
     u8 i;
     u8 j;
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE7000000;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE7000000;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xDB060000;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xDB060000;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE7000000;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE7000000;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE3000A01;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE3000A01;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE3000800;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE3000800;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xFF10013F;
-        _g->w1 = (*(u32 *)((u8 *)(D_8019A660) + (0x64)));
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xFF10013F;
+        _g->second = (u32)BG_STATE->framebuffer;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xED000000;
-        _g->w1 = 0x005003C0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xED000000;
+        _g->second = 0x005003C0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE3000C00;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE3000C00;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE3000F00;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE3000F00;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE3001001;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE3001001;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE3000D01;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE3000D01;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE3001402;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE3001402;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xEC15FD5D;
-        _g->w1 = 0x3B78E42A;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xEC15FD5D;
+        _g->second = 0x3B78E42A;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE3001201;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE3001201;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xFC17FE2F;
-        _g->w1 = 0x77FCF87C;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xFC17FE2F;
+        _g->second = 0x77FCF87C;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE3001700;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE3001700;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE200001C;
-        _g->w1 = 0x0F0A4000;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE200001C;
+        _g->second = 0x0F0A4000;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE2001E01;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE2001E01;
+        _g->second = 0;
     }
     {
-        Gfx680 *_g = g++;
-        _g->w0 = 0xE3001801;
-        _g->w1 = 0xC0;
+        CombatDrawCommand *_g = g++;
+        _g->first = 0xE3001801;
+        _g->second = 0xC0;
     }
-    img = (*(u8 * *)((u8 *)(D_8019A660) + (0x68)));
-    for (i = 0; i < (*(s16 *)((u8 *)(D_8019A660) + (0x7A))) / 16; i++) {
-        for (j = 0; j < (*(s16 *)((u8 *)(D_8019A660) + (0x78))) / 16; j++) {
+    img = BG_STATE->img;
+    for (i = 0; i < BG_STATE->height / 16; i++) {
+        for (j = 0; j < BG_STATE->width / 16; j++) {
             {
-                Gfx680 *_g = g++;
-                _g->w0 = 0xFD30000F;
-                _g->w1 = (u32)img;
+                CombatDrawCommand *_g = g++;
+                _g->first = 0xFD30000F;
+                _g->second = (u32)img;
             }
             {
-                Gfx680 *_g = g++;
-                _g->w0 = 0xF5300400;
-                _g->w1 = 0x07080200;
+                CombatDrawCommand *_g = g++;
+                _g->first = 0xF5300400;
+                _g->second = 0x07080200;
             }
             {
-                Gfx680 *_g = g++;
-                _g->w0 = 0xE6000000;
-                _g->w1 = 0;
+                CombatDrawCommand *_g = g++;
+                _g->first = 0xE6000000;
+                _g->second = 0;
             }
             {
-                Gfx680 *_g = g++;
-                _g->w0 = 0xF4000000;
-                _g->w1 = 0x0703C03C;
+                CombatDrawCommand *_g = g++;
+                _g->first = 0xF4000000;
+                _g->second = 0x0703C03C;
             }
             {
-                Gfx680 *_g = g++;
-                _g->w0 = 0xDC070002;
-                _g->w1 = (u32)&(*(Gfx680 * *)((u8 *)(D_8019A660) + (0x60)))[i * ((*(s16 *)((u8 *)(D_8019A660) + (0x78))) / 16) + j];
+                CombatDrawCommand *_g = g++;
+                _g->first = 0xDC070002;
+                _g->second = (u32)&BG_STATE->tiles[i * (BG_STATE->width / 16) + j];
             }
             {
-                Gfx680 *_g = g++;
-                _g->w0 = 0xDA000000;
-                _g->w1 = (u32)D_8019A370;
+                CombatDrawCommand *_g = g++;
+                _g->first = 0xDA000000;
+                _g->second = (u32)D_8019A370;
             }
             img += 0x300;
         }
@@ -323,42 +294,42 @@ static void func_000683b0(Gfx680 **gp) {
 void func_000687bc(struct NUScTask_s *task)
 {
     (void)task;
-    if (D_8019A660[0x7E] == 1) {
-        D_8019A660[0x7E]++;
+    if (BG_STATE->step == 1) {
+        BG_STATE->step++;
     }
-    if (D_8019A660[0x7E] == 4) {
-        D_8019A660[0x7E]++;
+    if (BG_STATE->step == 4) {
+        BG_STATE->step++;
     }
 }
 
 static void func_00068808(u8 last) {
     NUScTask *t;
-    Gfx680 *gp;
-    Gfx680 *start;
-    Gfx680 *end;
+    CombatDrawCommand *gp;
+    CombatDrawCommand *start;
+    CombatDrawCommand *end;
     u32 mask;
     if (!last) {
-        gp = (*(Gfx680 * *)((u8 *)(D_8019A660) + (0x5C)));
+        gp = BG_STATE->start;
         func_000683b0(&gp);
         {
-            Gfx680 *_g = gp++;
-            _g->w0 = 0xE9000000;
-            _g->w1 = 0;
+            CombatDrawCommand *_g = gp++;
+            _g->first = 0xE9000000;
+            _g->second = 0;
         }
         {
-            Gfx680 *_g = gp++;
-            _g->w0 = 0xDF000000;
-            _g->w1 = 0;
+            CombatDrawCommand *_g = gp++;
+            _g->first = 0xDF000000;
+            _g->second = 0;
         }
-        D_8019A660[0x7E]++;
-        (*(Gfx680 * *)((u8 *)(D_8019A660) + (0x58))) = gp;
+        BG_STATE->step++;
+        BG_STATE->end = gp;
         return;
     }
-    D_8019A660[0x7E]++;
+    BG_STATE->step++;
     t = (NUScTask *)D_8019A660;
-    end = (*(Gfx680 * *)((u8 *)(t) + (0x58)));
-    start = (*(Gfx680 * *)((u8 *)(t) + (0x5C)));
-    t->framebuffer = (*(void * *)((u8 *)(t) + (0x64)));
+    end = ((BgSeq680 *)t)->end;
+    start = ((BgSeq680 *)t)->start;
+    t->framebuffer = ((BgSeq680 *)t)->framebuffer;
     t->state = 1;
     t->next = D_800E7D90;
     t->msgQ = &D_800E9BA8;
@@ -377,7 +348,7 @@ static void func_00068808(u8 last) {
     t->list.output_buff = D_800C7970;
     t->list.output_buff_size = (u64 *)(D_800A9E70 + (u32)D_800C7970);
     t->list.data_ptr = (u64 *)start;
-    t->list.data_size = (end - start) * sizeof(Gfx680);
+    t->list.data_size = (end - start) * sizeof(CombatDrawCommand);
     t->list.yield_data_ptr = D_800C6D70;
     t->list.yield_data_size = 0xC00;
     mask = osSetIntMask(1);
@@ -392,116 +363,116 @@ static void func_000689ec(void) {
     s32 row;
     s16 y;
     func_00019e10();
-    if (D_8019A660[0x7E] == 0) {
-        if (D_8019A660[0x80] == 0) {
-            (*(u8 * *)((u8 *)(D_8019A660) + (0x70))) = (*(u8 * *)((u8 *)(D_8019A660) + (0x74))) + 8;
+    if (BG_STATE->step == 0) {
+        if (BG_STATE->mode == 0) {
+            BG_STATE->cursor = BG_STATE->out + 8;
         } else {
-            (*(u8 * *)((u8 *)(D_8019A660) + (0x70))) = (*(u8 * *)((u8 *)(D_8019A660) + (0x74)));
+            BG_STATE->cursor = BG_STATE->out;
         }
-        func_000680f0((*(s8 *)((u8 *)(D_8019A660) + (0x7D))), (*(s32 *)((u8 *)(D_8019A660) + (0x68))),
-                                 (*(s16 *)((u8 *)(D_8019A660) + (0x78))), (*(s16 *)((u8 *)(D_8019A660) + (0x7A))));
-        while (D_8019A660[0x7E] != 2) {
+        func_000680f0((s8)BG_STATE->type, (s32)BG_STATE->img,
+                                 BG_STATE->width, BG_STATE->height);
+        while (BG_STATE->step != 2) {
             func_00019e10();
         }
         func_00019e10();
         func_00068808(0);
-    } else if (D_8019A660[0x7E] == 3) {
+    } else if (BG_STATE->step == 3) {
         func_00068808(1);
-        while (D_8019A660[0x7E] != 5) {
+        while (BG_STATE->step != 5) {
             func_00019e10();
         }
-        src = (*(u8 * *)((u8 *)(D_8019A660) + (0x64)));
-        row = (*(s16 *)((u8 *)(D_8019A660) + (0x78))) * 2;
-        for (y = 0; y < (*(s16 *)((u8 *)(D_8019A660) + (0x7A))); y++) {
-            memcpy_aligned((*(u8 * *)((u8 *)(D_8019A660) + (0x70))), src,
-                          (*(s16 *)((u8 *)(D_8019A660) + (0x78))) * 2);
-            (*(u8 * *)((u8 *)(D_8019A660) + (0x70))) += row;
+        src = BG_STATE->framebuffer;
+        row = BG_STATE->width * 2;
+        for (y = 0; y < BG_STATE->height; y++) {
+            memcpy_aligned(BG_STATE->cursor, src,
+                          BG_STATE->width * 2);
+            BG_STATE->cursor += row;
             src += 0x280;
         }
-        if (D_8019A660[0x80] == 0) {
-            (*(u8 * *)((u8 *)(D_8019A660) + (0x74)))[0] = '6';
-            (*(u8 * *)((u8 *)(D_8019A660) + (0x74)))[1] = '4';
-            (*(u8 * *)((u8 *)(D_8019A660) + (0x74)))[2] = 0;
-            (*(u8 * *)((u8 *)(D_8019A660) + (0x74)))[3] = 2;
-            (*(u16 *)((u8 *)((*(u8 * *)((u8 *)(D_8019A660) + (0x74)))) + (4))) = (*(s16 *)((u8 *)(D_8019A660) + (0x78)));
-            (*(u16 *)((u8 *)((*(u8 * *)((u8 *)(D_8019A660) + (0x74)))) + (6))) = (*(s16 *)((u8 *)(D_8019A660) + (0x7A)));
+        if (BG_STATE->mode == 0) {
+            BG_STATE->out[0] = '6';
+            BG_STATE->out[1] = '4';
+            BG_STATE->out[2] = 0;
+            BG_STATE->out[3] = 2;
+            ((ImageHeader *)BG_STATE->out)->width = BG_STATE->width;
+            ((ImageHeader *)BG_STATE->out)->height = BG_STATE->height;
         }
-        D_8019A660[0x7E]++;
+        BG_STATE->step++;
     }
 }
 
-inline void func_00068bec(u8 *o) {
+inline void func_00068bec(u8 *buffers) {
     func_00019e10();
-    o[0] = 0;
-    o[1] = 1;
+    buffers[0] = 0;
+    buffers[1] = 1;
     if (D_800E7A0C == 1) {
         if (D_800C4BB8 == D_800A8204[0]) {
-            o[0] = 1;
-            o[1] = 2;
+            buffers[0] = 1;
+            buffers[1] = 2;
         } else if (D_800C4BB8 == D_800A8204[1]) {
-            o[0] = 0;
-            o[1] = 2;
+            buffers[0] = 0;
+            buffers[1] = 2;
         } else if (D_800C4BB8 == D_800A8204[2]) {
-            o[0] = 0;
-            o[1] = 1;
+            buffers[0] = 0;
+            buffers[1] = 1;
         }
     }
 }
 
-static s32 func_00068c88(s32 type, u16 w, u16 h, u8 *data, u8 a, u8 b) {
-    u8 o[2];
-    s16 n;
-    s16 k;
+static s32 func_00068c88(s32 type, u16 w, u16 h, u8 *data, u8 release_source, u8 mode) {
+    u8 buffers[2];
+    s16 tile_count;
+    s16 tile_index;
     s16 i;
     s16 j;
-    if (D_8019A660 == ((void *)0)) {
+    if (D_8019A660 == 0) {
         D_8019A660 = func_00001330(0x190);
         bzero(D_8019A660, 0x190);
-        ((u8 *)D_8019A660)[0x81] = 0;
-    } else if (((u8 *)D_8019A660)[0x81] == 0) {
+        BG_STATE->part_index = 0;
+    } else if (BG_STATE->part_index == 0) {
         return -1;
     }
-    n = (w >> 4) * (h >> 4);
-    if (b == 0) {
-        (*(void * *)((u8 *)(D_8019A660) + (0x74))) = resource_alloc_mode1_wrapper(w * h * 2 + 8);
+    tile_count = (w >> 4) * (h >> 4);
+    if (mode == 0) {
+        BG_STATE->out = resource_alloc_mode1_wrapper(w * h * 2 + 8);
     } else {
-        (*(void * *)((u8 *)(D_8019A660) + (0x74))) = func_00001330(w * h * 2);
+        BG_STATE->out = func_00001330(w * h * 2);
     }
-    func_00068bec(o);
-    (*(void * *)((u8 *)(D_8019A660) + (0x64))) = D_800A8204[o[0]];
-    (*(BgTile680 * *)((u8 *)(D_8019A660) + (0x60))) = func_00001330(n * 8);
-    (*(void * *)((u8 *)(D_8019A660) + (0x5C))) = D_800A8204[o[1]];
-    ((u8 *)D_8019A660)[0x80] = b;
-    ((BgState680 *)D_8019A660)->img = func_00001330(n * 0x300);
-    ((BgState680 *)D_8019A660)->w = w;
-    ((BgState680 *)D_8019A660)->h = h;
-    ((Seq680 *)D_8019A660)->step = 0;
-    (*(s16 *)((u8 *)(D_8019A660) + (0x7C))) = type;
-    (*(u8 * *)((u8 *)(D_8019A660) + (0x6C))) = data;
-    ((u8 *)D_8019A660)[0x7F] = a;
-    k = 0;
+    func_00068bec(buffers);
+    BG_STATE->framebuffer = D_800A8204[buffers[0]];
+    BG_STATE->tiles = func_00001330(tile_count * 8);
+    BG_STATE->start = D_800A8204[buffers[1]];
+    BG_STATE->mode = mode;
+    BG_STATE->img = func_00001330(tile_count * 0x300);
+    BG_STATE->width = w;
+    BG_STATE->height = h;
+    BG_STATE->step = 0;
+    BG_STATE->type = type;
+    BG_STATE->source = data;
+    BG_STATE->release_source = release_source;
+    tile_index = 0;
     for (i = 0; i < (h >> 4); i++) {
         for (j = 0; j < (w >> 4); j++) {
-            (*(BgTile680 * *)((u8 *)(D_8019A660) + (0x60)))[k].x = j * 64;
-            (*(BgTile680 * *)((u8 *)(D_8019A660) + (0x60)))[k].y = i * 64;
-            (*(BgTile680 * *)((u8 *)(D_8019A660) + (0x60)))[k].w = 0x400;
-            (*(BgTile680 * *)((u8 *)(D_8019A660) + (0x60)))[k].h = 0x400;
-            k++;
+            BG_STATE->tiles[tile_index].x = j * 64;
+            BG_STATE->tiles[tile_index].y = i * 64;
+            BG_STATE->tiles[tile_index].w = 0x400;
+            BG_STATE->tiles[tile_index].h = 0x400;
+            tile_index++;
         }
     }
-    func_0001b650((*(u8 * *)((u8 *)(D_8019A660) + (0x6C))), (*(void * *)((u8 *)(D_8019A660) + (0x68))));
-    if (((u8 *)D_8019A660)[0x7F] == 1) {
-        func_000016C4((*(u8 * *)((u8 *)(D_8019A660) + (0x6C))) - 8);
+    func_0001b650(BG_STATE->source, BG_STATE->img);
+    if (BG_STATE->release_source == 1) {
+        func_000016C4(BG_STATE->source - 8);
     }
     func_0001b3a0(D_8019951C);
     return 0;
 }
 
 s32 func_00068fb0(void) {
-    BgHdr680 hdr;
+    ImageHeader hdr;
     BgPart680 parts[64];
     BgSeq680 *s;
-    BgHdr680 *file;
+    ImageHeader *file;
     u8 count;
     u8 i;
     s32 bytes;
@@ -509,29 +480,29 @@ s32 func_00068fb0(void) {
     BgPart680 *blk;
     BgPart680 *last;
     u8 *ret;
-    last = ((void *)0);
-    ret = ((void *)0);
-    while (((BgSeq680 *)D_8019A660)->step != 6) {
+    last = 0;
+    ret = 0;
+    while (BG_STATE->step != 6) {
         func_00019e10();
         func_000689ec();
     }
-    func_0001b3a0(((void *)0));
+    func_0001b3a0(0);
     func_00019e10();
-    func_000016C4(((BgSeq680 *)D_8019A660)->img);
-    func_000016C4(((BgSeq680 *)D_8019A660)->tiles);
-    file = (BgHdr680 *)((BgSeq680 *)D_8019A660)->out;
-    if (((BgSeq680 *)D_8019A660)->n == 0) {
-        s = ((BgSeq680 *)D_8019A660);
-        D_8019A660 = ((void *)0);
+    func_000016C4(BG_STATE->img);
+    func_000016C4(BG_STATE->tiles);
+    file = (ImageHeader *)BG_STATE->out;
+    if (BG_STATE->part_index == 0) {
+        s = BG_STATE;
+        D_8019A660 = 0;
         func_000016C4(s);
         return (s32)file;
     }
-    *(u8 **)((s32)((BgSeq680 *)D_8019A660) + (((BgSeq680 *)D_8019A660)->n << 2) + 0x84) = (u8 *)file;
-    ((u8 *)D_8019A660)[0x81]++;
-    ((u8 *)D_8019A660)[0x7E]++;
-    file = (BgHdr680 *)((BgSeq680 *)D_8019A660)->data[0];
+    *(u8 **)((s32)BG_STATE + (BG_STATE->part_index << 2) + 0x84) = (u8 *)file;
+    BG_STATE->part_index++;
+    BG_STATE->step++;
+    file = (ImageHeader *)BG_STATE->data[0];
     count = file->count;
-    if (count < ((BgSeq680 *)D_8019A660)->n) {
+    if (count < BG_STATE->part_index) {
         u8 *q;
         memcpy_aligned(&hdr, file, 8);
         q = (u8 *)(file + 1);
@@ -540,11 +511,11 @@ s32 func_00068fb0(void) {
             memcpy_aligned(&parts[i], q, 16);
             q = (u8 *)last + (last->size + 16);
         }
-        if (((BgSeq680 *)D_8019A660)->own == 1) {
-            func_000016C4(((BgSeq680 *)D_8019A660)->data[0]);
+        if (BG_STATE->own == 1) {
+            func_000016C4(BG_STATE->data[0]);
         }
         sz = 8;
-        hdr.type = 1;
+        hdr.format = 1;
         for (i = 0; i < count; i++) {
             bytes = parts[i].w * parts[i].h * 2;
             blk = resource_alloc_mode1_wrapper((sz += 0x10) + bytes);
@@ -559,16 +530,16 @@ s32 func_00068fb0(void) {
             }
             parts[i].size = bytes;
             memcpy_aligned(blk, &parts[i], 16);
-            memcpy_aligned(blk + 1, *(u8 **)((i * 4) + (s32)((BgSeq680 *)D_8019A660) + 0x88), bytes);
-            func_000016C4(*(u8 **)((i * 4) + (s32)((BgSeq680 *)D_8019A660) + 0x88));
+            memcpy_aligned(blk + 1, *(u8 **)(i * 4 + (s32)&BG_STATE->data[1]), bytes);
+            func_000016C4(*(u8 **)(i * 4 + (s32)&BG_STATE->data[1]));
             sz = 0;
         }
-        last->next = ((void *)0);
+        last->next = 0;
         func_000016C4(D_8019A660);
-        D_8019A660 = ((void *)0);
+        D_8019A660 = 0;
         return (s32)ret;
     }
-    ((BgSeq680 *)D_8019A660)->size = 8;
+    BG_STATE->size = 8;
     ret = (u8 *)(file + 1);
     count = file->count;
     for (i = 0; i < count; i++) {
@@ -577,12 +548,12 @@ s32 func_00068fb0(void) {
         s32 h;
         last = (BgPart680 *)ret;
         ret += 0x10;
-        type = ((BgHdr680 *)ret)->type;
-        w = ((BgHdr680 *)ret)->w;
-        h = ((BgHdr680 *)ret)->h;
-        ((BgSeq680 *)D_8019A660)->size += last->w * last->h * 2 + 0x10;
+        type = ((ImageHeader *)ret)->format;
+        w = ((ImageHeader *)ret)->width;
+        h = ((ImageHeader *)ret)->height;
+        BG_STATE->size += last->w * last->h * 2 + 0x10;
         ret += 8;
-        if (((BgSeq680 *)D_8019A660)->n == i + 1) {
+        if (BG_STATE->part_index == i + 1) {
             func_00068c88((s8)type, w, h, ret, 0, 1);
             return 0;
         }
@@ -591,7 +562,7 @@ s32 func_00068fb0(void) {
     return 0;
 }
 
-s32 func_00069328(u8 *data, u8 a, u8 b) {
+s32 func_00069328(u8 *data, u8 owned, u8 mode) {
     u8 *p = data;
     s8 type = p[2];
     u16 w = *(u16 *)(p + 4);
@@ -601,20 +572,20 @@ s32 func_00069328(u8 *data, u8 a, u8 b) {
     func_00019e10();
     p += 8;
     if (*(u16 *)data == 0x4855) {
-        func_00068c88(type, w, h, p, a, b);
+        func_00068c88(type, w, h, p, owned, mode);
         return 0;
     } else {
         D_8019A660 = func_00001330(0x190);
         bzero(D_8019A660, 0x190);
-        ((u8 *)D_8019A660)[0x7E] = 0;
-        ((BgJob_680F0 *)D_8019A660)->data = data;
-        ((u8 *)D_8019A660)[0x81] = 1;
-        ((BgJob_680F0 *)D_8019A660)->size = 0;
-        ((u8 *)D_8019A660)[0x82] = a;
-        ((BgJob_680F0 *)D_8019A660)->size = 8;
+        BG_STATE->step = 0;
+        BG_STATE->data[0] = data;
+        BG_STATE->part_index = 1;
+        BG_STATE->size = 0;
+        BG_STATE->own = owned;
+        BG_STATE->size = 8;
         r = p;
         p += 0x10;
-        ((BgJob_680F0 *)D_8019A660)->size = *(u16 *)(r + 4) * *(u16 *)(r + 6) * 2 + 0x18;
+        BG_STATE->size = *(u16 *)(r + 4) * *(u16 *)(r + 6) * 2 + 0x18;
         q = p;
         p += 8;
         func_00068c88((s8)q[2], *(u16 *)(q + 4), *(u16 *)(q + 6), p, 0, 1);

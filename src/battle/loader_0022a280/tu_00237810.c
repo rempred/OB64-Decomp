@@ -5,6 +5,7 @@
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
 #include "game/battle_roster_types.h"
+#include "game/character_equipment_preview.h"
 #include "game/class_comparison.h"
 #include "game/equipment_data.h"
 #include "game/loader_scene.h"
@@ -23,12 +24,6 @@ typedef struct {
     u8 vit;
     u8 kind;
 } ClassChange22;
-
-typedef struct {
-    u16 id;
-    u8 equipped;
-    u8 count;
-} Stock22;
 
 typedef struct BattleUnit {
     struct BattleObj *obj;
@@ -92,7 +87,6 @@ typedef struct ResolutionRecord {
 typedef int (*Comparator)(const void *, const void *);
 
 extern ClassChange22 D_801F6A78[5];
-extern Stock22 g_equipment_inventory[];
 extern u8 D_801936E0;
 extern const FormationOffset D_801F6A94[];
 extern const FormationOffset D_801F6ABC[];
@@ -146,7 +140,8 @@ int func_00239B74(const void *left, const void *right);
 int func_00239B84(const void *left, const void *right);
 
 /* Roll a chance based on the difference between the two actors' luck. */
-int battle_actor_roll_luck_advantage(BattleRosterRecord *source, BattleRosterRecord *target) {
+int battle_actor_roll_luck_advantage(BattleRosterRecord *source, BattleRosterRecord *target)
+{
     int chance = (source->luck - target->luck) / 2 + 5;
     if (chance > 0) {
         return rand() % 100 < chance;
@@ -154,7 +149,8 @@ int battle_actor_roll_luck_advantage(BattleRosterRecord *source, BattleRosterRec
     return 0;
 }
 
-s32 func_00237890(void *source, void *target) {
+s32 func_00237890(void *source, void *target)
+{
     u8 infliction_mask;
     u8 protection_mask;
     u16 equipment_id = D_801C8FB8(source);
@@ -191,7 +187,8 @@ s32 func_00237890(void *source, void *target) {
     return infliction_mask;
 }
 
-s32 func_002379AC(s32 effect, void *record) {
+s32 func_002379AC(s32 effect, void *record)
+{
     u8 protection_mask = 0;
     s32 result;
     if (((BattleRosterRecord *)record)->equipment_slot_0 != 0) {
@@ -242,11 +239,12 @@ s32 func_002379AC(s32 effect, void *record) {
     return result;
 }
 
-s32 battle_find_triggered_class_change(BattleRosterRecord *u, s32 k) {
-    u32 j;
-    u16 eq[4];
-    u16 i;
-    u16 s;
+s32 battle_find_triggered_class_change(BattleRosterRecord *actor, s32 kind)
+{
+    u32 change;
+    u16 equipment[4];
+    u16 slot;
+    u16 inventory_index;
     if (D_801C8AEC() != 0) {
         return 0;
     }
@@ -256,63 +254,64 @@ s32 battle_find_triggered_class_change(BattleRosterRecord *u, s32 k) {
     if (D_801936E0 != 0) {
         return 0;
     }
-    for (j = 0; j < 5; j++) {
-        if (D_801F6A78[j].cls != u->secondary_class_id.word) {
+    for (change = 0; change < 5; change++) {
+        if (D_801F6A78[change].cls != actor->secondary_class_id.word) {
             continue;
         }
-        if (D_801F6A78[j].kind != k) {
+        if (D_801F6A78[change].kind != kind) {
             continue;
         }
-        if (D_801F6A78[j].str > u->strength) {
+        if (D_801F6A78[change].str > actor->strength) {
             continue;
         }
-        if (D_801F6A78[j].vit > u->vitality) {
+        if (D_801F6A78[change].vit > actor->vitality) {
             continue;
         }
-        if (D_801C8B84(u)) {
-            eq[0] = (unsigned short)D_8016DF88((unsigned char)(D_801F6A78[j].to),(unsigned char)(D_801F6A78[j].to));
-            eq[1] = (unsigned short)D_8016DFDC((unsigned char)(D_801F6A78[j].to),(unsigned char)(D_801F6A78[j].to));
-            eq[2] = (unsigned short)D_8016E030((unsigned char)(D_801F6A78[j].to),(unsigned char)(D_801F6A78[j].to));
-            eq[3] = (unsigned short)D_8016E084((unsigned char)(D_801F6A78[j].to),(unsigned char)(D_801F6A78[j].to));
-            for (i = 0; i < 4; i++) {
-                if (eq[i] == 0) {
+        if (D_801C8B84(actor)) {
+            equipment[0] = (u16)D_8016DF88(D_801F6A78[change].to, D_801F6A78[change].to);
+            equipment[1] = (u16)D_8016DFDC(D_801F6A78[change].to, D_801F6A78[change].to);
+            equipment[2] = (u16)D_8016E030(D_801F6A78[change].to, D_801F6A78[change].to);
+            equipment[3] = (u16)D_8016E084(D_801F6A78[change].to, D_801F6A78[change].to);
+            for (slot = 0; slot < 4; slot++) {
+                if (equipment[slot] == 0) {
                     continue;
                 }
-                s = (unsigned short)D_8016B6FC((unsigned short)(eq[i]));
-                if (s >= 0x117) {
+                inventory_index = (u16)D_8016B6FC((u16)(equipment[slot]));
+                if (inventory_index >= EQUIPMENT_INVENTORY_CHECK_LIMIT) {
                     return 0;
                 }
-                if (eq[i] == (unsigned short)D_8016DF88((unsigned char)(u->secondary_class_id.word),(unsigned char)(u->secondary_class_id.word))) {
+                if (equipment[slot] == (u16)D_8016DF88((u8)(actor->secondary_class_id.word), (u8)(actor->secondary_class_id.word))) {
                     continue;
                 }
-                if (eq[i] == (unsigned short)D_8016DFDC((unsigned char)(u->secondary_class_id.word),(unsigned char)(u->secondary_class_id.word))) {
+                if (equipment[slot] == (u16)D_8016DFDC((u8)(actor->secondary_class_id.word), (u8)(actor->secondary_class_id.word))) {
                     continue;
                 }
-                if (eq[i] == (unsigned short)D_8016E030((unsigned char)(u->secondary_class_id.word),(unsigned char)(u->secondary_class_id.word))) {
+                if (equipment[slot] == (u16)D_8016E030((u8)(actor->secondary_class_id.word), (u8)(actor->secondary_class_id.word))) {
                     continue;
                 }
-                if (eq[i] == (unsigned short)D_8016E084((unsigned char)(u->secondary_class_id.word),(unsigned char)(u->secondary_class_id.word))) {
+                if (equipment[slot] == (u16)D_8016E084((u8)(actor->secondary_class_id.word), (u8)(actor->secondary_class_id.word))) {
                     continue;
                 }
-                if (eq[i] == u->equipment_slot_0 || eq[i] == u->equipment_slot_1 || eq[i] == u->equipment_slot_2 ||
-                    eq[i] == u->equipment_slot_3) {
+                if (equipment[slot] == actor->equipment_slot_0 || equipment[slot] == actor->equipment_slot_1 || equipment[slot] == actor->equipment_slot_2 ||
+                    equipment[slot] == actor->equipment_slot_3) {
                     continue;
                 }
-                if (g_equipment_inventory[s].count <= g_equipment_inventory[s].equipped) {
+                if (g_equipment_inventory[inventory_index].total_count <= g_equipment_inventory[inventory_index].equipped_count) {
                     return 0;
                 }
             }
         }
-        return D_801F6A78[j].to;
+        return D_801F6A78[change].to;
     }
     return 0;
 }
 
-void battle_target_to_formation_pos(s32 actor_index, s32 *out_formation_column, s32 *out_formation_row) {
+void battle_target_to_formation_pos(s32 actor_index, s32 *out_formation_column, s32 *out_formation_row)
+{
     if (actor_index < 20) {
-        BattleUnit *actor = battle_roster_lookup_actor(actor_index);
-        *out_formation_column = actor->lane;
-        *out_formation_row = actor->unk58;
+        BattleRosterRecord *actor = battle_roster_lookup_actor(actor_index);
+        *out_formation_column = actor->formation_column;
+        *out_formation_row = actor->formation_row;
     } else if (actor_index < 47) {
         actor_index -= 20;
         *out_formation_column = actor_index % 3;
@@ -546,7 +545,8 @@ void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern,
     }
 }
 
-static s32 battle_actor_has_clear_front_lane(BattleRosterRecord *actor) {
+static s32 battle_actor_has_clear_front_lane(BattleRosterRecord *actor)
+{
     if (battle_actor_is_side_zero(actor)) {
         if (actor->formation_row == 6) {
             return 1;
@@ -1092,7 +1092,8 @@ u8 func_002397D4(ResolutionRecord *records, u32 count, u8 *out_mode)
     return result;
 }
 
-s32 func_00239AA4(BattleUnit *actor, u32 flags) {
+s32 func_00239AA4(BattleUnit *actor, u32 flags)
+{
     s32 r = 0;
     s32 k = D_801C8B08(actor);
     if (flags & 0x8000) {

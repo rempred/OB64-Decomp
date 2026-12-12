@@ -1,10 +1,11 @@
-#include "common/types.h"
 #include "common/bcopy.h"
 #include "common/ob64_runtime_strings.h"
 #include "common/syncprintf.h"
+#include "common/types.h"
 #include "game/battle_callbacks.h"
 #include "game/battle_child_sprite.h"
 #include "game/battle_clash.h"
+#include "game/battle_image_strip.h"
 #include "game/battle_panel_record.h"
 #include "game/battle_record_flag.h"
 #include "game/battle_roster_record.h"
@@ -13,6 +14,7 @@
 #include "game/battle_scene_steps.h"
 #include "game/battle_scene_units.h"
 #include "game/boot_memory_copy.h"
+#include "game/character_record.h"
 #include "game/class_field_lookups.h"
 #include "game/combat_draw.h"
 #include "game/combat_draw_commands.h"
@@ -20,16 +22,13 @@
 #include "game/combat_pose_record.h"
 #include "game/combat_selector.h"
 #include "game/combat_state.h"
-/* The pose headers also include combat_types.h by its relative path. */
-#ifndef COMBAT_TYPES_H
-#include "game/combat_types.h"
-#endif
 #include "game/cutscene_panels.h"
 #include "game/equipment_data.h"
 #include "game/formation_panel.h"
 #include "game/image_1f_view.h"
 #include "game/ovl14_scene.h"
 #include "game/panel_constructor.h"
+#include "game/panel_list_aliases.h"
 #include "game/scene_projection.h"
 
 typedef struct {
@@ -66,12 +65,9 @@ typedef struct {
 } LabelUnit1F;
 
 typedef struct {
-    u8 record_bytes[0x38];
-} ArmyRosterNameRow;
-
-typedef struct {
-    u8 record_bytes[0x34];
-} ScenarioRosterNameRow;
+    float red, green, blue;
+    u8 amount;
+} DrawBlend;
 
 typedef void (*Draw1F)(u8 *o);
 
@@ -87,7 +83,8 @@ typedef union DrawMatrix {
 
 /* The decoder bounds the indexed trailing bytes of this interior view. */
 typedef struct DrawPose {
-    u8 unknown00[0x12];
+    u8 unknown00[0xC];
+    s16 offset_x, offset_y, offset_z;
     u8 items[1];
 } DrawPose;
 
@@ -173,8 +170,8 @@ extern u16 D_800E8700;
 extern CombatDrawCommand D_80186BD0[];
 extern u8 *D_801D0830;
 extern u8 D_800E9C0A[];
-extern ArmyRosterNameRow D_80193BC0_copy[];
-extern ScenarioRosterNameRow D_80195560_copy[];
+extern CharacterRecord56 D_80193BC0_copy[];
+extern CharacterRecord D_80195560_copy[];
 extern const char D_801CE890[];
 extern u8 D_801CE8A8[];
 extern u8 D_80196AED;
@@ -213,10 +210,8 @@ extern unsigned char D_801CEAAE;
 void func_00208DC8(void *ch, s32 id);
 void *D_8009DD38(u32 id);
 void *func_000016C4(void *ptr);
-extern u32 func_00201E38(int, u32);
 extern void *func_00001330(u32);
 void *func_0002CD70(void *destination, int value, unsigned int count);
-void bzero(void *destination, int bytes);
 extern int rand(void);
 extern void *func_8009C970(void *destination, int value, unsigned int count);
 void func_80093380(void *destination, u32 bytes);
@@ -242,9 +237,7 @@ void *resource_alloc(u32 bytes);
 void memset_00023780(void *memory, s32 size);
 int func_0002C9E0(const unsigned char *left, const unsigned char *right);
 int func_00201B18(u32);
-u32 func_00201E9C(int, u32);
 void func_001F913C(Size1F *, int, int);
-void D_8017C2FC(Panel *);
 s32 strlen(const s8 *s);
 int func_000238B0(char *buf, const char *fmt, ...);
 s32 func_0020BF7C(void);
@@ -311,47 +304,47 @@ void func_001F0A78(void) {
 }
 
 void *func_001F0A9C(s32 id) {
-    Slot1F *s = (Slot1F *)g_battle_scene_context;
-    u32 i;
-    for (i = 0; i < 16; i++) {
-        if (s[i].id == id) {
-            s[i].ttl = 15;
-            return s[i].data;
+    Slot1F *slot = (Slot1F *)g_battle_scene_context;
+    u32 index;
+    for (index = 0; index < 16; index++) {
+        if (slot[index].id == id) {
+            slot[index].ttl = 15;
+            return slot[index].data;
         }
     }
-    for (i = 0; i < 16; i++) {
-        if ((s = (Slot1F *)g_battle_scene_context + i)->id == 0) {
-            s->id = id;
-            s->ttl = 15;
-            return (s = (Slot1F *)g_battle_scene_context + i)->data = D_8009DD38(id);
+    for (index = 0; index < 16; index++) {
+        if ((slot = (Slot1F *)g_battle_scene_context + index)->id == 0) {
+            slot->id = id;
+            slot->ttl = 15;
+            return (slot = (Slot1F *)g_battle_scene_context + index)->data = D_8009DD38(id);
         }
     }
-    return ((void *)0);
+    return 0;
 }
 
 void func_001F0B40(void) {
-    Slot1F *s;
-    u32 i;
-    for (i = 0; i < 16; i++) {
-        if ((s = (Slot1F *)g_battle_scene_context + i)->id != 0) {
-            if (--s->ttl == 0) {
-                func_000016C4(s->data);
+    Slot1F *slot;
+    u32 index;
+    for (index = 0; index < 16; index++) {
+        if ((slot = (Slot1F *)g_battle_scene_context + index)->id != 0) {
+            if (--slot->ttl == 0) {
+                func_000016C4(slot->data);
                 {
-                    Slot1F *t = (Slot1F *)g_battle_scene_context + i;
-                    t->data = ((void *)0);
-                    t->id = 0;
+                    Slot1F *released = (Slot1F *)g_battle_scene_context + index;
+                    released->data = 0;
+                    released->id = 0;
                 }
             }
         }
     }
-    for (i = 0; i < 16; i++) {
-        if ((s = (Slot1F *)g_battle_scene_context + i + 16)->data != ((void *)0)) {
-            if (--s->id == 0) {
-                func_000016C4(s->data);
+    for (index = 0; index < 16; index++) {
+        if ((slot = (Slot1F *)g_battle_scene_context + index + 16)->data != 0) {
+            if (--slot->id == 0) {
+                func_000016C4(slot->data);
                 {
-                    Slot1F *t = (Slot1F *)g_battle_scene_context + i + 16;
-                    t->data = ((void *)0);
-                    t->ttl = 0;
+                    Slot1F *released = (Slot1F *)g_battle_scene_context + index + 16;
+                    released->data = 0;
+                    released->ttl = 0;
                 }
             }
         }
@@ -521,11 +514,16 @@ void func_001F1050(void *v) {
     }
 }
 
-void func_001F10F0(void *arg0, void *arg1) {
-    (*(float *)((signed char *)(arg1) + (0x10))) = (float) ((*(float *)((signed char *)(arg1) + (0x10))) + (*(float *)((signed char *)(arg1) + (0x18))));
-    (*(float *)((signed char *)(arg1) + (0x14))) = (float) ((*(float *)((signed char *)(arg1) + (0x14))) + (*(float *)((signed char *)(arg1) + (0x1C))));
-    (*(signed short *)((signed char *)(arg0) + (0x1C))) = (signed short) (int) ((*(float *)((signed char *)(arg1) + (8))) + (*(float *)((signed char *)(arg1) + (0x10))));
-    (*(signed short *)((signed char *)(arg0) + (0x20))) = (signed short) (int) ((*(float *)((signed char *)(arg1) + (0xC))) + (*(float *)((signed char *)(arg1) + (0x14))));
+void func_001F10F0(void *child_data, void *motion_data) {
+    ChildView *child = child_data;
+    float *origin = (float *)motion_data + 2;
+    float *offset = origin + 2;
+    float *step = offset + 2;
+
+    offset[0] += step[0];
+    offset[1] += step[1];
+    child->pos[0] = (s16)(s32)(origin[0] + offset[0]);
+    child->pos[2] = (s16)(s32)(origin[1] + offset[1]);
 }
 
 void func_001F114C(void *object)
@@ -562,7 +560,7 @@ void func_001F114C(void *object)
     }
 }
 
-void func_001F1218(Func001F1218State *state, int arg1, int arg2, int arg3, int arg4)
+void func_001F1218(Func001F1218State *state, int primary_class, int secondary_class, int side_one, int has_flag_10)
 {
     u8 byte0, byte1, byte2;
     int position;
@@ -574,10 +572,10 @@ void func_001F1218(Func001F1218State *state, int arg1, int arg2, int arg3, int a
     int value;
     int classValue;
     int sum;
-    void *positionChild;
+    ChildView *positionChild;
     void *recipient;
-    void *child;
-    void *parent;
+    ChildView *child;
+    ChildOwner *parent;
     unsigned int i;
     u8 *cursor;
 
@@ -585,18 +583,18 @@ void func_001F1218(Func001F1218State *state, int arg1, int arg2, int arg3, int a
         do {
             u16 next = (u16)state->field06 + 1;
             state->field06 = next;
-            if (arg1 == 0x100) {
+            if (primary_class == 0x100) {
                 code = func_002050AC(state->field00, state->field04, (s16)next,
                                     &byte0, &byte1, &byte2);
             } else {
                 child = state->field4C;
-                parent = *(void **)((u8 *)child + 0x40);
-                if (*(void **)((u8 *)parent + 0x18) == child ||
-                    *(void **)((u8 *)parent + 0x1C) == child) {
+                parent = child->owner;
+                if (parent->first == child ||
+                    parent->second == child) {
                     code = func_002050AC(state->field00, state->field04, (s16)next,
                                         &byte0, &byte1, &byte2);
                 } else {
-                    code = func_00204F34(arg1, arg2, arg4, arg3,
+                    code = func_00204F34(primary_class, secondary_class, has_flag_10, side_one,
                                         state->field04, state->field06,
                                         &byte0, &byte1, &byte2);
                 }
@@ -657,27 +655,27 @@ void func_001F1218(Func001F1218State *state, int arg1, int arg2, int arg3, int a
             case 20:
                 positionChild = state->field4C;
                 if (positionChild) {
-                    func_0020C4B8(*(s16 *)((u8 *)positionChild + 0x1C),
-                                 *(s16 *)((u8 *)positionChild + 0x1E),
-                                 *(s16 *)((u8 *)positionChild + 0x20), &position, 0);
+                    func_0020C4B8(positionChild->pos[0],
+                                 positionChild->pos[1],
+                                 positionChild->pos[2], &position, 0);
                     if ((u32)((u16)state->field04 - 29) < 2) {
                         byte0 = 0;
-                        if (arg2 == 0x33) byte1 = 6;
-                        else if (arg2 == 0x2F) byte1 = 11;
-                        else if ((u32)(arg2 - 0x4E) < 3) byte1 = 10;
-                        else if ((u32)(arg2 - 0x38) < 13) byte1 = 8;
+                        if (secondary_class == 0x33) byte1 = 6;
+                        else if (secondary_class == 0x2F) byte1 = 11;
+                        else if ((u32)(secondary_class - 0x4E) < 3) byte1 = 10;
+                        else if ((u32)(secondary_class - 0x38) < 13) byte1 = 8;
                         else {
-                            switch (class_get_body_code(arg1 & 255, arg2 & 255) & 255) {
+                            switch (class_get_body_code(primary_class & 255, secondary_class & 255) & 255) {
                             case 0:
                             case 1:
                             case 4:
-                                if (battle_actor_is_side_zero(*(void **)((u8 *)state->field4C + 0x40)))
+                                if (battle_actor_is_side_zero(((ChildView *)state->field4C)->owner))
                                     classValue = g_battle_side0_source.squad_index < 30;
                                 else classValue = g_battle_side1_source.squad_index < 30;
                                 if (classValue)
-                                    classValue = D_80193BD4[((BattleRosterRecord *)*(void **)((u8 *)state->field4C + 0x40))->member_index * 56];
+                                    classValue = D_80193BD4[((BattleRosterRecord *)((ChildView *)state->field4C)->owner)->member_index * 56];
                                 else
-                                    classValue = D_80195574[((BattleRosterRecord *)*(void **)((u8 *)state->field4C + 0x40))->member_index * 52];
+                                    classValue = D_80195574[((BattleRosterRecord *)((ChildView *)state->field4C)->owner)->member_index * 52];
                                 if (classValue == 0) byte1 = 4;
                                 else byte1 = 5;
                                 break;
@@ -698,7 +696,7 @@ void func_001F1218(Func001F1218State *state, int arg1, int arg2, int arg3, int a
                         else value = D_801CF3F2[index];
                     } else {
                         recipient = (code & 255) == 18 ? g_func_0015DF10_match : g_func_0015DF10_default;
-                        if (position < 160) value = *(u16 *)((u8 *)(index * 4 + 0x801D0000U) - 0x10F0);
+                        if (position < 160) value = ((u16 *)0x801CEF10U)[index * 2];
                         else value = D_801CEF12[index * 2];
                     }
                 } else {
@@ -790,8 +788,8 @@ int func_001F197C(void *object, Func001F197CState *state, int *out)
         do {
             ++state->field06;
             mode = battle_actor_has_flag_10(object);
-            switch (func_00204F34(*(int *)((u8 *)object + 0x48),
-                                  *(int *)((u8 *)object + 0x4C), mode,
+            switch (func_00204F34(((BattleRosterRecord *)object)->primary_class_id.word,
+                                  ((BattleRosterRecord *)object)->secondary_class_id.word, mode,
                                   battle_actor_is_side_one(object), (s16)state->field04,
                                   state->field06, &byte0, &byte1, &byte2) & 255) {
             case 1:
@@ -952,38 +950,38 @@ inline Opt1F *func_001F21A4(s32 i) {
     if (D_8016FEF4(D_801CE900[i].flag) && ((D_801939CC >> i) & 1)) {
         return &D_801CE900[i];
     }
-    return ((void *)0);
+    return 0;
 }
 
 inline s32 func_001F2214(void) {
     s32 n = 0;
     u32 i;
     for (i = 0; i < 6; i++) {
-        n += func_001F21A4(i) != ((void *)0);
+        n += func_001F21A4(i) != 0;
     }
     return n;
 }
 
-void func_001F22A8(Panel *o, s32 sel) {
+void func_001F22A8(Panel *panel, s32 slot) {
     PanelContent unit;
     u32 i;
     s32 x;
     s32 y;
-    Opt1F *opt;
-    D_8017C4B4(((s16 *)((u8 *)o + 0x18))[sel]);
-    x = (*(s32 *)((u8 *)(o) + (0x2C))) + 0x16;
-    y = (*(s32 *)((u8 *)(o) + (0x30))) + 5;
+    Opt1F *option;
+    D_8017C4B4(((s16 *)&panel->field18)[slot]);
+    x = panel->field2C + 0x16;
+    y = panel->field30 + 5;
     for (i = 0; i < 6; i++) {
-        opt = func_001F21A4(i);
-        if (opt != ((void *)0)) {
+        option = func_001F21A4(i);
+        if (option != 0) {
             D_80179034(D_8016E440((unsigned char)(D_801CE900[i].unk0[2])), x, y);
             y += 0xE;
         }
     }
-    D_801818A0((*(s32 *)((u8 *)(o) + (0x2C))), (s8)o->field22 * 0xE + (*(s32 *)((u8 *)(o) + (0x30))) + 8);
+    D_801818A0(panel->field2C, (s8)panel->field22 * 0xE + panel->field30 + 8);
     bzero(&unit, sizeof(unit));
     unit.key = 0x20000;
-    D_8017CBE8(o, &unit);
+    D_8017CBE8(panel, &unit);
 }
 
 static inline Opt1F *enabled_option(s32 index)
@@ -1092,102 +1090,102 @@ void func_001F265C(Panel *panel, int slot)
     func_001F913C((Size1F *)func_001F0C24(func_00201B18(attack)), x, y + 1);
 }
 
-void func_001F2BC0(void *s, s32 right) {
+void func_001F2BC0(void *text, s32 right) {
     if (D_800E9C0A[5] != 0) {
         if (right != 0) {
-            signed char *buf;
-            u8 *w;
-            BattleSceneContext *c;
-            if ((*(void * *)((u8 *)(g_battle_scene_context) + (0x5748))) != ((void *)0)) {
-                D_8017C2FC((*(void * *)((u8 *)(g_battle_scene_context) + (0x5748))));
+            signed char *buffer;
+            Panel *panel;
+            BattleSceneContext *scene;
+            if (*(Panel **)&g_battle_scene_context->field_56C4[0x84] != 0) {
+                D_8017C2FC(*(Panel **)&g_battle_scene_context->field_56C4[0x84]);
             }
-            func_0002C950((unsigned char *)g_battle_scene_context + 0x56C4, s);
-            buf = (signed char *)g_battle_scene_context + 0x56C4;
-            w = (u8 *)D_8017C074(0x100, 11, func_001F265C, 202, 210, 296, 228);
-            (*(u8 * *)((u8 *)(w) + (0xD0))) = func_00001330(0x604);
-            bcopy(buf, (*(u8 * *)((u8 *)(w) + (0xD0))), strlen(buf) + 1);
-            (*(u8 * *)((u8 *)((*(u8 * *)((u8 *)(w) + (0xD0)))) + (0x530))) = (*(u8 * *)((u8 *)(w) + (0xD0)));
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F0] = 4;
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F5] = 1;
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F1] = 0;
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5FC] = 0;
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5FD] = 0;
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F2] = 0;
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F3] = 8;
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F4] = 1;
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F6] = 15;
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5FE] = 2;
-            (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F7] = 0;
-            c = g_battle_scene_context;
-            (*(s16 *)((u8 *)(w) + (0x18))) = 0xFF;
-            (*(u8 * *)((u8 *)(c) + (0x5748))) = w;
-            (*(u8 *)((u8 *)(c) + (0x5744))) = 45;
+            func_0002C950(&g_battle_scene_context->field_56C4[0x0], text);
+            buffer = (s8 *)&g_battle_scene_context->field_56C4[0x0];
+            panel = D_8017C074(0x100, 11, func_001F265C, 202, 210, 296, 228);
+            panel->content = func_00001330(sizeof(PanelContent));
+            bcopy(buffer, panel->content->text, strlen(buffer) + 1);
+            panel->content->rows[0] = panel->content->text;
+            panel->content->field5F0 = 4;
+            panel->content->field5F5 = 1;
+            panel->content->field5F1 = 0;
+            panel->content->field5FC = 0;
+            panel->content->field5FD = 0;
+            panel->content->field5F2 = 0;
+            panel->content->field5F3 = 8;
+            panel->content->field5F4 = 1;
+            panel->content->field5F6 = 15;
+            panel->content->field5FE = 2;
+            panel->content->field5F7 = 0;
+            scene = g_battle_scene_context;
+            panel->field18 = 0xFF;
+            *(Panel **)&scene->field_56C4[0x84] = panel;
+            scene->field_56C4[0x80] = 45;
             return;
         }
         {
-        signed char *buf;
-        u8 *w;
-        BattleSceneContext *c;
-        if ((*(void * *)((u8 *)(g_battle_scene_context) + (0x574C))) != ((void *)0)) {
-            D_8017C2FC((*(void * *)((u8 *)(g_battle_scene_context) + (0x574C))));
+        signed char *buffer;
+        Panel *panel;
+        BattleSceneContext *scene;
+        if (*(Panel **)&g_battle_scene_context->field_56C4[0x88] != 0) {
+            D_8017C2FC(*(Panel **)&g_battle_scene_context->field_56C4[0x88]);
         }
-        func_0002C950((unsigned char *)g_battle_scene_context + 0x5704, s);
-        buf = (signed char *)g_battle_scene_context + 0x5704;
-        w = (u8 *)D_8017C074(0x100, 11, func_001F265C, 28, 131, 122, 149);
-        (*(u8 * *)((u8 *)(w) + (0xD0))) = func_00001330(0x604);
-        bcopy(buf, (*(u8 * *)((u8 *)(w) + (0xD0))), strlen(buf) + 1);
-        (*(u8 * *)((u8 *)((*(u8 * *)((u8 *)(w) + (0xD0)))) + (0x530))) = (*(u8 * *)((u8 *)(w) + (0xD0)));
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F0] = 4;
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F5] = 1;
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F1] = 0;
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5FC] = 0;
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5FD] = 0;
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F2] = 0;
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F3] = 8;
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F4] = 1;
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F6] = 15;
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5FE] = 2;
-        (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F7] = 0;
-        c = g_battle_scene_context;
-        (*(s16 *)((u8 *)(w) + (0x18))) = 0xFF;
-        (*(u8 * *)((u8 *)(c) + (0x574C))) = w;
-        (*(u8 *)((u8 *)(c) + (0x5745))) = 45;
+        func_0002C950(&g_battle_scene_context->field_56C4[0x40], text);
+        buffer = (s8 *)&g_battle_scene_context->field_56C4[0x40];
+        panel = D_8017C074(0x100, 11, func_001F265C, 28, 131, 122, 149);
+        panel->content = func_00001330(sizeof(PanelContent));
+        bcopy(buffer, panel->content->text, strlen(buffer) + 1);
+        panel->content->rows[0] = panel->content->text;
+        panel->content->field5F0 = 4;
+        panel->content->field5F5 = 1;
+        panel->content->field5F1 = 0;
+        panel->content->field5FC = 0;
+        panel->content->field5FD = 0;
+        panel->content->field5F2 = 0;
+        panel->content->field5F3 = 8;
+        panel->content->field5F4 = 1;
+        panel->content->field5F6 = 15;
+        panel->content->field5FE = 2;
+        panel->content->field5F7 = 0;
+        scene = g_battle_scene_context;
+        panel->field18 = 0xFF;
+        *(Panel **)&scene->field_56C4[0x88] = panel;
+        scene->field_56C4[0x81] = 45;
         }
     }
 }
 
-void func_001F2E48(signed char *s, s32 side) {
+void func_001F2E48(signed char *text, s32 side) {
     s32 y = 20;
-    signed char *buf;
-    u8 *w;
-    BattleSceneContext *c;
+    signed char *buffer;
+    Panel *panel;
+    BattleSceneContext *scene;
     if (side != 0) {
         y = 200;
     }
-    if (g_battle_scene_context->message_panel != ((void *)0)) {
+    if (g_battle_scene_context->message_panel != 0) {
         D_8017C2FC(g_battle_scene_context->message_panel);
     }
-    func_0002C950((unsigned char *)g_battle_scene_context + 0x5750, (const u8 *)s);
-    buf = (signed char *)g_battle_scene_context + 0x5750;
-    w = (u8 *)D_8017C074(0x100, 8, func_001F3714, 25, y, 295, y + 18);
-    (*(u8 * *)((u8 *)(w) + (0xD0))) = func_00001330(0x604);
-    bcopy(buf, (*(u8 * *)((u8 *)(w) + (0xD0))), strlen(buf) + 1);
-    (*(u8 * *)((u8 *)((*(u8 * *)((u8 *)(w) + (0xD0)))) + (0x530))) = (*(u8 * *)((u8 *)(w) + (0xD0)));
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F0] = 4;
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F5] = 1;
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F1] = 0;
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5FC] = 0;
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5FD] = 0;
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F2] = 0;
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F3] = 8;
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F4] = 1;
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F6] = 15;
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5FE] = 2;
-    (*(u8 * *)((u8 *)(w) + (0xD0)))[0x5F7] = 0;
-    c = g_battle_scene_context;
-    (*(s16 *)((u8 *)(w) + (0x18))) = 0xFF;
-    c->message_panel = w;
-    (*(u8 *)((u8 *)(c) + (0x57D0))) = 30;
+    func_0002C950(&g_battle_scene_context->field_56C4[0x8C], (const u8 *)text);
+    buffer = (s8 *)&g_battle_scene_context->field_56C4[0x8C];
+    panel = D_8017C074(0x100, 8, func_001F3714, 25, y, 295, y + 18);
+    panel->content = func_00001330(sizeof(PanelContent));
+    bcopy(buffer, panel->content->text, strlen(buffer) + 1);
+    panel->content->rows[0] = panel->content->text;
+    panel->content->field5F0 = 4;
+    panel->content->field5F5 = 1;
+    panel->content->field5F1 = 0;
+    panel->content->field5FC = 0;
+    panel->content->field5FD = 0;
+    panel->content->field5F2 = 0;
+    panel->content->field5F3 = 8;
+    panel->content->field5F4 = 1;
+    panel->content->field5F6 = 15;
+    panel->content->field5FE = 2;
+    panel->content->field5F7 = 0;
+    scene = g_battle_scene_context;
+    panel->field18 = 0xFF;
+    scene->message_panel = panel;
+    scene->field_56C4[0x10C] = 30;
 }
 
 /* Show the class-change message with the actor's persistent name. */
@@ -1203,9 +1201,9 @@ void battle_show_class_change_message(BattleRosterRecord *actor, BattleRosterRec
         uses_army_roster = squad_source_index < 30;
     }
     if (uses_army_roster) {
-        character_name = D_80193BC0_copy[actor->member_index].record_bytes;
+        character_name = D_80193BC0_copy[actor->member_index].record.name;
     } else {
-        character_name = D_80195560_copy[actor->member_index].record_bytes;
+        character_name = D_80195560_copy[actor->member_index].name;
     }
     func_000238B0((char *)message, D_801CE890, character_name, D_8016E1DC(replacement_actor->primary_class_id.bytes.low, replacement_actor->secondary_class_id.bytes.low));
     func_001F2E48(message, battle_actor_is_side_zero(actor));
@@ -1253,7 +1251,7 @@ void func_001F309C(void)
             halfword_cursor[0xB6] =
                 *(u16 *)((u8 *)D_80193BD8 + character_byte_offset);
             row[0x234] =
-                *(u8 *)((u8 *)D_80193BF3 + character_byte_offset);
+                D_80193BF3[character_byte_offset];
             character_byte_offset += 0x38;
             halfword_cursor++;
         } while (index < 100);
@@ -1354,7 +1352,7 @@ void func_001F34B0(void)
 
     index = 0;
     do {
-        func_800712C4(*(void **)((u8 *)g_battle_scene_context + 0x180 + index * 4));
+        func_800712C4(((void **)&g_battle_scene_context->field_00CC[0xB4])[index]);
         index++;
     } while (index < 0xA);
 
@@ -1387,7 +1385,7 @@ void func_001F3540(void)
                 value = *(u8 *)((u32)snapshot + index + 0x234);
                 halfword_cursor++;
                 index++;
-                *(u8 *)((u8 *)D_80193BF3 + character_byte_offset) = value;
+                D_80193BF3[character_byte_offset] = value;
                 character_byte_offset += 0x38;
             } while (index < 100);
 
@@ -1409,8 +1407,7 @@ void func_001F3540(void)
 
         cleanup_index = 0;
         do {
-            func_800712C4(*(void **)((u8 *)g_battle_scene_context +
-                                     0x180 + cleanup_index * 4));
+            func_800712C4(((void **)&g_battle_scene_context->field_00CC[0xB4])[cleanup_index]);
             cleanup_index++;
         } while (cleanup_index < 0xA);
 
@@ -1438,21 +1435,20 @@ void func_001F3540(void)
     }
 }
 
-void func_001F3714(Panel *panel, s32 i) {
-    u8 *o = (u8 *)panel;
-    u16 w = D_801794C8(*(signed char **)((u8 *)(*(u8 **)((u8 *)(o) + (0xD0))) + (0x530)));
-    s32 x;
-    x = (270 - w) / 2;
-    D_8017C4B4(((s16 *)(o + 0x18))[i]);
-    D_80179034((void *)(*(signed char **)((u8 *)(*(u8 **)((u8 *)(o) + (0xD0))) + (0x530))), (*(s32 *)((u8 *)(o) + (0x2C))) + x, (*(s32 *)((u8 *)(o) + (0x30))) + 1);
+void func_001F3714(Panel *panel, s32 slot) {
+    u16 width = D_801794C8((s8 *)panel->content->rows[0]);
+    s32 x = (270 - width) / 2;
+
+    D_8017C4B4(((s16 *)&panel->field18)[slot]);
+    D_80179034((s8 *)panel->content->rows[0], panel->field2C + x, panel->field30 + 1);
 }
 
 void func_001F3790(void) {
     u32 i;
     for (i = 0; i < 0x100; i++) {
         u8 *o = ((u8 **)g_battle_scene_context->field_52C0)[i];
-        if (o != ((void *)0)) {
-            if ((*(Draw1F *)((u8 *)(o) + (0))) != ((void *)0)) {
+        if (o != 0) {
+            if ((*(Draw1F *)((u8 *)(o) + (0))) != 0) {
                 if (o[0x14] == 3) {
                     u16 norm;
                     CombatDrawCommand *g;
@@ -1529,9 +1525,6 @@ static __inline__ u32 load_width_field(u32 width, int scale) { width--; width *=
 
 static __inline__ u32 line_field(u32 width) { width += 7; width >>= 3; width &= 0x1FF; width <<= 9; return width; }
 
-#define HALF(p,o) (*(short *)((u8 *)(p) + (o)))
-#define WORD(p,o) (*(int *)((u8 *)(p) + (o)))
-#define BYTE(p,o) (*((u8 *)(p) + (o)))
 #define MATRIX_CURSOR D_801969B0
 #define VERTEX_CURSOR D_80197178
 #define PAIR COMBAT_DRAW_PAIR
@@ -1556,7 +1549,7 @@ int func_001F3C00(void *input, int setup, int mode,
     float matrix[4][4];
     short interpolated[4];
     short interpolation[9];
-    struct { float red, green, blue; u8 amount; } blend;
+    DrawBlend blend;
     int index;
     DrawObject *object;
     BattleRosterRecord *actor;
@@ -1583,7 +1576,7 @@ int func_001F3C00(void *input, int setup, int mode,
     pose = (DrawPose *)((u8 *)object + 0x44);
     variant = battle_actor_find_weapon(actor);
     currentState = 0;
-    factor = BYTE(actor, 0xAB) * object->field34 / 255;
+    factor = actor->unknown98[0x13] * object->field34 / 255;
     if (factor == 0) return 0;
     PAIR(0xE7000000, 0);
     PAIR(0xE7000000, 0);
@@ -1594,9 +1587,9 @@ int func_001F3C00(void *input, int setup, int mode,
     } else {
         func_00022e90(matrix, 0.0f, 0.0f, 0.0f);
     }
-    matrix[3][0] = object->field1C + object->field22 + HALF(pose, 0x0C);
-    matrix[3][1] = object->field1E + object->field24 + HALF(pose, 0x0E);
-    matrix[3][2] = object->field20 + object->field26 + HALF(pose, 0x10);
+    matrix[3][0] = object->field1C + object->field22 + pose->offset_x;
+    matrix[3][1] = object->field1E + object->field24 + pose->offset_y;
+    matrix[3][2] = object->field20 + object->field26 + pose->offset_z;
     guMtxF2L(matrix, MATRIX_CURSOR);
     PAIR(0xDA380000, (u32)MATRIX_CURSOR++);
     PAIR(0xDE000000, (u32)D_801CE930);
@@ -1640,11 +1633,11 @@ int func_001F3C00(void *input, int setup, int mode,
              FIELD(optional->width * 4 - counter % (optional->width * 4), 12, 12) |
              FIELD(optional->height * 4 - counter % (optional->height * 4), 0, 12));
     }
-    if (WORD(actor, 0xA0)) {
+    if (*(s32 *)&actor->unknown98[8]) {
         stateA = D_801CEA38;
         stateB = D_801CEA48;
-        PAIR(0xFB000000, ((u32)BYTE(object, 0x2F) << 24) |
-             ((u32)BYTE(object, 0x31) << 16) | ((u32)BYTE(object, 0x33) << 8) | BYTE(object, 0x35));
+        PAIR(0xFB000000, ((u32)(u8)object->field2E << 24) |
+             ((u32)(u8)object->field30 << 16) | ((u32)(u8)object->field32 << 8) | (u8)object->field34);
     } else if ((mode == 0) & (optional == 0)) {
         stateA = D_801CEA58;
         stateB = D_801CEA68;
@@ -1692,7 +1685,7 @@ int func_001F3C00(void *input, int setup, int mode,
             } else {
                 image = func_00206888(actor->body_resource_key, &decoded, actor->secondary_class_id.word, &blend.amount);
             }
-        } else if ((void *)WORD(actor, 0x18) == object || (void *)WORD(actor, 0x1C) == object) {
+        } else if (((ChildOwner *)actor)->first == (void *)object || ((ChildOwner *)actor)->second == (void *)object) {
             if (!func_00205608(object->field18, poseId, index, &decoded.record)) break;
             image = func_00206888(object->field18, &decoded, 0, &blend.amount);
         } else {
@@ -1703,7 +1696,7 @@ int func_001F3C00(void *input, int setup, int mode,
         }
         if (!image) { while (1) {} }
         alpha = factor * pose->items[index] / 255;
-        if (!WORD(actor, 0xA0)) {
+        if (!*(s32 *)&actor->unknown98[8]) {
             int nextRed, nextGreen, nextBlue;
             float currentRed, currentGreen, currentBlue;
             currentRed = blend.red;
@@ -1717,13 +1710,13 @@ int func_001F3C00(void *input, int setup, int mode,
             if (nextRed < 0) red = 0; else if (nextRed >= 256) red = 255;
             if (nextGreen < 0) green = 0; else if (nextGreen >= 256) green = 255;
             if (nextBlue < 0) blue = 0; else if (nextBlue >= 256) blue = 255;
-        } else if (((BYTE(image, 2) == 4) & (mode == 0)) && (func_00205794() & 1)) {
+        } else if (((image[2] == 4) & (mode == 0)) && (func_00205794() & 1)) {
             red = 255; green = 200; blue = 130;
         }
         PAIR(0xFA000000, ((u32)red << 24) | (((u32)green & 255) << 16) | (((u32)blue & 255) << 8) | (alpha & 255));
         header = (DrawImage *)image;
         stride = func_00201E38(header->format, header->width);
-        if (*(u16 *)((u8 *)header + 2) == 2) {
+        if (((u16 *)header)[1] == 2) {
             /* Stage the actual height, byte extent, and resulting image address. */
             {
                 int imageHeight = header->height;
@@ -1753,11 +1746,11 @@ int func_001F3C00(void *input, int setup, int mode,
         left = decoded.record.field_04 + xOffset;
         right = decoded.record.field_0C + decoded.record.field_04 + xOffset;
         top = yOffset - decoded.record.field_08;
-        if (BYTE(object, 0x15) & 1) {
+        if (object->unknown00[0x15] & 1) {
             left = -right;
             right = -(decoded.record.field_04 + xOffset);
         }
-        flags = BYTE(object, 0x15) ^ (decoded.record.field_14 & 3);
+        flags = object->unknown00[0x15] ^ (decoded.record.field_14 & 3);
         if (flags & 1) { u0 = decoded.record.field_0C - 1; u1 = 0; }
         else { u0 = 0; u1 = decoded.record.field_0C - 1; }
         if (class_get_unit_size(actor->primary_class_id.bytes.low, actor->secondary_class_id.bytes.low) == 2) {
@@ -1805,118 +1798,137 @@ next_row:
                 int width = WIDTH(header);
                 func_001FCB28(image + 8, header->field02, header->format, width, strip,
                                0, row, WIDTH(header) - 1, row + strip - 1, 0, 0, 0, 0, 0, 0, 0);
-                goto triangles;
-            } else if (optional) {
-                u16 optionalEndBits;
-                PAIR(0xFD180000 | FIELD(WIDTH(header) - 1, 0, 12), (u32)(image + 8));
-                PAIR(0xF5180000 | line_field(WIDTH(header) * 2), 0x07000000);
-                PAIR(0xE6000000, 0);
-                PAIR(0xF4000000 | FIELD(row * 4, 0, 12),
-                     0x07000000 | FIELD((WIDTH(header) - 1) * 4, 12, 12) | (optionalEndBits = FIELD((row + strip - 1) * 4, 0, 12)));
-                PAIR(0xE7000000, 0);
-                PAIR(0xF5180000 | line_field(WIDTH(header) * 2), 0x01000000);
-                sizeCommand = g_display_list_cursor;
-                g_display_list_cursor = sizeCommand + 1;
-                sizeCommand->first = 0xF2000000 | FIELD(row * 4, 0, 12);
-                sizeWidth = FIELD((WIDTH(header) - 1) * 4, 12, 12);
-                sizeEnd = 0x01000000 | optionalEndBits;
             } else {
-                int rowField, endField, tileOffset;
-                /* This cache holds only the masked 12-bit end coordinate. */
-                u16 primaryEnd;
-                CombatDrawCommand *companionCommand;
-                CombatDrawCommand *companionSizeCommand;
-                u32 companionTile, companionSizeWord;
-                if (companion->format == 0) {
-                    CombatDrawCommand *loadSync;
-                    PAIR(0xFD880000 | FIELD((COMPANION_WIDTH(companion) >> 1) - 1, 0, 12), (u32)((u8 *)companion + 8));
-                    ZERO_FORMAT_TILE_PAIR(FIELD(((WIDTH(companion) >> 1) + 7) >> 3, 9, 9) | ({
-                        u32 tileWord;
-                        tileOffset = tileBytes / 8 & 511;
-                        tileWord = 0xF5880000u;
-                        loadSync = g_display_list_cursor;
-                        tileWord = tileOffset | tileWord;
-                        tileWord;
-                    }), 0x07000000);
-                    g_display_list_cursor = loadSync + 1;
-                    loadSync->first = 0xE6000000;
-                    /* KMC barrier: preserves rowField scheduling inside tile load packet. */
-                    PAIR(({ u32 firstWord = 0xF4000000 | ({ do { rowField = row * 4 & 0xFFF; } while (0); rowField; }); loadSync->second = 0; firstWord; }), load_width_field(COMPANION_WIDTH(companion), 2) | tile7_end((endField = (row + strip - 1) * 4 & 0xFFF)));
-                    companionCommand = g_display_list_cursor;
-                    g_display_list_cursor = companionCommand + 1;
-                    companionCommand->first = 0xE7000000;
-                    companionCommand->second = 0;
-                    ++g_display_list_cursor;
-                    {
-                        u32 renderLineWord, renderTileBase;
-                        companionTile = COMPANION_WIDTH(companion);
-                        companionTile = ((companionTile >> 1) + 7) >> 3;
-                        companionTile &= 511;
-                        renderLineWord = companionTile << 9;
-                        /* This stage preserves KMC scheduling of the tile-base reload. */
-                        renderTileBase = tileBytes / 8 & 511;
-                        companionTile = 0xF5800000u;
-                        companionSizeCommand = g_display_list_cursor;
-                        companionTile = renderTileBase | companionTile;
-                        companionTile = merge_tile_line(renderLineWord, companionTile);
-                    }
+                if (optional) {
+                    u16 optionalEndBits;
+                    PAIR(0xFD180000 | FIELD(WIDTH(header) - 1, 0, 12), (u32)(image + 8));
+                    PAIR(0xF5180000 | line_field(WIDTH(header) * 2), 0x07000000);
+                    PAIR(0xE6000000, 0);
+                    PAIR(0xF4000000 | FIELD(row * 4, 0, 12),
+                         0x07000000 | FIELD((WIDTH(header) - 1) * 4, 12, 12) | (optionalEndBits = FIELD((row + strip - 1) * 4, 0, 12)));
+                    PAIR(0xE7000000, 0);
+                    PAIR(0xF5180000 | line_field(WIDTH(header) * 2), 0x01000000);
+                    sizeCommand = g_display_list_cursor;
+                    g_display_list_cursor = sizeCommand + 1;
+                    sizeCommand->first = 0xF2000000 | FIELD(row * 4, 0, 12);
+                    sizeWidth = FIELD((WIDTH(header) - 1) * 4, 12, 12);
+                    sizeEnd = 0x01000000 | optionalEndBits;
                 } else {
-                    CombatDrawCommand *defaultSync;
-                    PAIR(0xFD880000 | FIELD(COMPANION_WIDTH(companion) - 1, 0, 12), (u32)((u8 *)companion + 8));
-                    PAIR(FIELD((WIDTH(companion) + 7) >> 3, 9, 9) | (tileOffset = (tileBytes / 8 & 511) | 0xF5880000), 0x07000000);
-                    defaultSync = g_display_list_cursor++;
-                    defaultSync->first = 0xE6000000;
-                    /* KMC barrier: preserves rowField scheduling inside tile load packet. */
-                    PAIR(({ u32 firstWord = 0xF4000000 | ({ do { rowField = row * 4 & 0xFFF; } while (0); rowField; }); defaultSync->second = 0; firstWord; }), load_width_field(COMPANION_WIDTH(companion), 4) | tile7_end((endField = (row + strip - 1) * 4 & 0xFFF)));
-                    companionCommand = g_display_list_cursor;
-                    g_display_list_cursor = companionCommand + 1;
-                    companionCommand->first = 0xE7000000;
-                    companionCommand->second = 0;
-                    ++g_display_list_cursor;
-                    companionTile = WIDTH(companion);
-                    companionTile = ((companionTile + 7) >> 3) & 511;
-                    companionTile <<= 9;
-                    tileOffset = (tileBytes / 8 & 511) | 0xF5880000;
-                    companionSizeCommand = g_display_list_cursor;
-                    /* KMC barrier: preserves companionTile and strip register allocation priority. */
-                    do { companionTile |= tileOffset; } while (0);
+                    int rowField, endField, tileOffset;
+                    /* This cache holds only the masked 12-bit end coordinate. */
+                    u16 primaryEnd;
+                    CombatDrawCommand *companionCommand;
+                    CombatDrawCommand *companionSizeCommand;
+                    u32 companionTile, companionSizeWord;
+                    if (companion->format == 0) {
+                        CombatDrawCommand *loadSync;
+                        PAIR(0xFD880000 | FIELD((COMPANION_WIDTH(companion) >> 1) - 1, 0, 12), (u32)((u8 *)companion + 8));
+                        ZERO_FORMAT_TILE_PAIR(FIELD(((WIDTH(companion) >> 1) + 7) >> 3, 9, 9) | ({
+                            u32 tileWord;
+                            tileOffset = tileBytes / 8 & 511;
+                            tileWord = 0xF5880000u;
+                            loadSync = g_display_list_cursor;
+                            tileWord = tileOffset | tileWord;
+                            tileWord;
+                        }), 0x07000000);
+                        g_display_list_cursor = loadSync + 1;
+                        loadSync->first = 0xE6000000;
+                        /* KMC barrier: preserves rowField scheduling inside tile load packet. */
+                        PAIR(({
+                            u32 firstWord = 0xF4000000 | ({
+                                do { rowField = row * 4 & 0xFFF; } while (0);
+                                rowField;
+                            });
+                            loadSync->second = 0;
+                            firstWord;
+                        }), load_width_field(COMPANION_WIDTH(companion), 2) |
+                            tile7_end((endField = (row + strip - 1) * 4 & 0xFFF)));
+                        companionCommand = g_display_list_cursor;
+                        g_display_list_cursor = companionCommand + 1;
+                        companionCommand->first = 0xE7000000;
+                        companionCommand->second = 0;
+                        ++g_display_list_cursor;
+                        {
+                            u32 renderLineWord, renderTileBase;
+                            companionTile = COMPANION_WIDTH(companion);
+                            companionTile = ((companionTile >> 1) + 7) >> 3;
+                            companionTile &= 511;
+                            renderLineWord = companionTile << 9;
+                            /* This stage preserves KMC scheduling of the tile-base reload. */
+                            renderTileBase = tileBytes / 8 & 511;
+                            companionTile = 0xF5800000u;
+                            companionSizeCommand = g_display_list_cursor;
+                            companionTile = renderTileBase | companionTile;
+                            companionTile = merge_tile_line(renderLineWord, companionTile);
+                        }
+                    } else {
+                        CombatDrawCommand *defaultSync;
+                        PAIR(0xFD880000 | FIELD(COMPANION_WIDTH(companion) - 1, 0, 12), (u32)((u8 *)companion + 8));
+                        PAIR(FIELD((WIDTH(companion) + 7) >> 3, 9, 9) | (tileOffset = (tileBytes / 8 & 511) | 0xF5880000), 0x07000000);
+                        defaultSync = g_display_list_cursor++;
+                        defaultSync->first = 0xE6000000;
+                        /* KMC barrier: preserves rowField scheduling inside tile load packet. */
+                        PAIR(({
+                            u32 firstWord = 0xF4000000 | ({
+                                do { rowField = row * 4 & 0xFFF; } while (0);
+                                rowField;
+                            });
+                            defaultSync->second = 0;
+                            firstWord;
+                        }), load_width_field(COMPANION_WIDTH(companion), 4) |
+                            tile7_end((endField = (row + strip - 1) * 4 & 0xFFF)));
+                        companionCommand = g_display_list_cursor;
+                        g_display_list_cursor = companionCommand + 1;
+                        companionCommand->first = 0xE7000000;
+                        companionCommand->second = 0;
+                        ++g_display_list_cursor;
+                        companionTile = WIDTH(companion);
+                        companionTile = ((companionTile + 7) >> 3) & 511;
+                        companionTile <<= 9;
+                        tileOffset = (tileBytes / 8 & 511) | 0xF5880000;
+                        companionSizeCommand = g_display_list_cursor;
+                        /* KMC barrier: preserves companionTile and strip register allocation priority. */
+                        do { companionTile |= tileOffset; } while (0);
+                    }
+                    companionCommand[1].first = companionTile;
+                    /* KMC barrier: keeps zero store ahead of command-cursor update. */
+                    do { companionCommand[1].second = 0; } while (0);
+                    g_display_list_cursor = companionSizeCommand + 1;
+                    /* KMC barrier: preserves companionSizeCommand first-word scheduling. */
+                    do {
+                        companionSizeWord = 0xF2000000u;
+                        companionSizeWord |= rowField;
+                        companionSizeCommand->first = companionSizeWord;
+                    } while (0);
+                    rowField = row * 4;
+                    companionSizeCommand->second = FIELD((WIDTH(companion) - 1) * 4, 12, 12) | endField;
+                    PAIR(0xFD100000 | FIELD(WIDTH(header) - 1, 0, 12), (u32)(image + 8));
+                    rowField &= 0xFFF;
+                    PAIR(0xF5100000 | line_field(WIDTH(header) * 2), 0x07000000);
+                    PAIR(0xE6000000, 0);
+                    PAIR(0xF4000000 | rowField, load_width_field(WIDTH(header), 4) | tile7_end((primaryEnd = (row + strip - 1) * 4 & 0xFFF)));
+                    PAIR(0xE7000000, 0);
+                    PAIR(0xF5100000 | line_field(WIDTH(header) * 2), 0x01000000);
+                    sizeCommand = g_display_list_cursor;
+                    g_display_list_cursor = sizeCommand + 1;
+                    /* The block keeps the primary size word in its scheduled slot. */
+                    do { sizeCommand->first = (rowField |= 0xF2000000); } while (0);
+                    sizeWidth = FIELD((WIDTH(header) - 1) * 4, 12, 12);
+                    sizeEnd = primaryEnd | 0x01000000;
                 }
-                companionCommand[1].first = companionTile;
-                /* KMC barrier: keeps zero store ahead of command-cursor update. */
-                do { companionCommand[1].second = 0; } while (0);
-                g_display_list_cursor = companionSizeCommand + 1;
-                /* KMC barrier: preserves companionSizeCommand first-word scheduling. */
-                do {
-                    companionSizeWord = 0xF2000000u;
-                    companionSizeWord |= rowField;
-                    companionSizeCommand->first = companionSizeWord;
-                } while (0);
-                rowField = row * 4;
-                companionSizeCommand->second = FIELD((WIDTH(companion) - 1) * 4, 12, 12) | endField;
-                PAIR(0xFD100000 | FIELD(WIDTH(header) - 1, 0, 12), (u32)(image + 8));
-                rowField &= 0xFFF;
-                PAIR(0xF5100000 | line_field(WIDTH(header) * 2), 0x07000000);
-                PAIR(0xE6000000, 0);
-                PAIR(0xF4000000 | rowField, load_width_field(WIDTH(header), 4) | tile7_end((primaryEnd = (row + strip - 1) * 4 & 0xFFF)));
-                PAIR(0xE7000000, 0);
-                PAIR(0xF5100000 | line_field(WIDTH(header) * 2), 0x01000000);
-                sizeCommand = g_display_list_cursor;
-                g_display_list_cursor = sizeCommand + 1;
-                /* KMC barrier: preserves primary size-word packet scheduling. */
-                do { sizeCommand->first = (rowField |= 0xF2000000); } while (0);
-                sizeWidth = FIELD((WIDTH(header) - 1) * 4, 12, 12);
-                sizeEnd = primaryEnd | 0x01000000;
+                sizeCommand->second = sizeWidth | sizeEnd;
             }
-            sizeCommand->second = sizeWidth | sizeEnd;
-triangles:
             PAIR(0x06000602, 0x00000406);
             nextAccumulated = accumulated - 1;
             accumulated = nextAccumulated + strip;
             if (!(flags & 2)) {
                 nextNormalRow = row - 1;
                 row = nextNormalRow + strip;
+            } else {
+                int next = row + 1;
+                next -= strip;
+                row = next < 0 ? 0 : next;
             }
-            else { int next = row + 1; next -= strip; row = next < 0 ? 0 : next; }
             nextRemaining = remaining + 1;
             remaining = nextRemaining - strip;
             if (remaining < 2) goto rows_done;
@@ -1954,15 +1966,15 @@ static int func_001F5654(void *object)
     int remaining, nextRemaining, nextAccumulated, nextNormalRow;
     int row, u0, u1, right;
     int x0, flags, alpha;
-    u8 *drawObject;
+    DrawObject *drawObject;
 
-    actor = *(void **)((u8 *)object + 0x40);
-    poseId = HALF(object, 0x4E);
+    actor = ((DrawObject *)object)->actor;
+    poseId = ((DrawObject *)object)->field4E;
     firstId = actor->primary_class_id.word;
     secondId = actor->secondary_class_id.word;
     variant = battle_actor_find_weapon(actor);
-    factor = BYTE(actor, 0xAB) * HALF(object, 0x34) / 255;
-    drawObject = (u8 *)object;
+    factor = actor->unknown98[0x13] * ((DrawObject *)object)->field34 / 255;
+    drawObject = object;
     object = (u8 *)object + 0x44;
     pose = (DrawPose *)object;
     if (factor == 0) {
@@ -1975,9 +1987,9 @@ static int func_001F5654(void *object)
     func_00022e90(matrix, *(float *)0x801CE8EC,
                   *(float *)0x801CE8F0, *(float *)0x801CE8F4);
     index = 0;
-    matrix[3][0] = HALF(drawObject, 0x1C) + HALF(drawObject, 0x22) + HALF(drawObject, 0x50);
-    matrix[3][1] = HALF(drawObject, 0x1E) + HALF(drawObject, 0x24) + HALF(drawObject, 0x52);
-    matrix[3][2] = HALF(drawObject, 0x20) + HALF(drawObject, 0x26) + HALF(drawObject, 0x54);
+    matrix[3][0] = drawObject->field1C + drawObject->field22 + drawObject->field50;
+    matrix[3][1] = drawObject->field1E + drawObject->field24 + drawObject->field52;
+    matrix[3][2] = drawObject->field20 + drawObject->field26 + drawObject->field54;
     guMtxF2L(matrix, MATRIX_CURSOR);
     PAIR(0xDA380000, (u32)MATRIX_CURSOR++);
     PAIR(0xDE000000, (u32)D_801CE980);
@@ -2152,24 +2164,21 @@ int func_001F6098(DrawObject *object, DrawImage *secondary, int mode, int amount
     float matrix[4][4];
     short interpolated[4];
     short interpolation[9];
-    struct { float red, green, blue; u8 amount; } blendState;
+    DrawBlend blendState;
     int index;
-    void *actor;
+    BattleRosterRecord *actor;
     DrawPose *pose;
     int poseId, firstId, secondId, variant;
     int red, green, blue;
     int factor, secondaryOffset;
-    int redOffset, greenOffset, zX;
+    int zX;
     float z, inverseZ;
-    float initialRed, finalBlue;
+    float finalBlue;
     float currentRed, currentGreen, currentBlue;
     u8 *colors;
-    CombatDrawCommand *modeCommand;
-    int commandFirst, commandSecond;
     int top, right, flags, accumulated;
     u8 *image;
     DrawImage *header;
-    int flip;
     int left, leftU, rightVertex, rightU;
     int bit10, bit8, capacity, strip, nextRow;
     int remaining, nextRemaining, nextAccumulated, nextNormalRow;
@@ -2179,11 +2188,11 @@ int func_001F6098(DrawObject *object, DrawImage *secondary, int mode, int amount
 
     actor = object->actor;
     poseId = object->field4E;
-    firstId = WORD(actor, 0x48);
-    secondId = WORD(actor, 0x4C);
+    firstId = actor->primary_class_id.word;
+    secondId = actor->secondary_class_id.word;
     pose = (DrawPose *)((u8 *)object + 0x44);
     variant = battle_actor_find_weapon(actor);
-    factor = BYTE(actor, 0xAB) * object->field34 / 255;
+    factor = actor->unknown98[0x13] * object->field34 / 255;
     if (factor == 0) {
         return 0;
     }
@@ -2292,7 +2301,7 @@ int func_001F6098(DrawObject *object, DrawImage *secondary, int mode, int amount
                 u0 = 0;
                 u1 = decoded.record.field_0C - 1;
             }
-            if (class_get_unit_size(BYTE(actor, 0x4B), BYTE(actor, 0x4F)) == 2) {
+            if (class_get_unit_size(actor->primary_class_id.bytes.low, actor->secondary_class_id.bytes.low) == 2) {
                 decoded.record.field_18 *= *(double *)0x801CFE10;
                 decoded.record.field_1C *= *(double *)0x801CFE10;
             }
@@ -2399,15 +2408,15 @@ int func_001F6098(DrawObject *object, DrawImage *secondary, int mode, int amount
     return 0;
 }
 
-s32 func_001F70CC(u8 *o) {
-    u8 *p = o;
-    DrawImage *v;
-    if ((*(u32 *)((u8 *)(o) + (0x94))) & 4) {
-        v = func_001F0A9C(0x3224BA);
+s32 func_001F70CC(u8 *object) {
+    u8 *data = object;
+    DrawImage *image;
+    if (((u32 *)object)[0x94 / 4] & 4) {
+        image = func_001F0A9C(0x3224BA);
     } else {
-        v = 0;
+        image = 0;
     }
-    func_001F3C00(o, p[0x14] != 3, (*(u32 *)((u8 *)(p) + (0x94))) & 2, v, 0, 0);
+    func_001F3C00(object, data[0x14] != 3, ((u32 *)data)[0x94 / 4] & 2, image, 0, 0);
     return 1;
 }
 
@@ -2475,9 +2484,10 @@ int func_001F7828(void *input)
 #undef WIDTH
 #define WIDTH() func_00201E9C(header->format, header->width)
 
-static int func_001F7ADC(void *object, float referenceX, float scaleInput,
+static int func_001F7ADC(void *input, float referenceX, float scaleInput,
                   float referenceZ, short factorInput)
 {
+    DrawObject *object = input;
     CombatPoseIndexedRecord decoded;
     float matrix[4][4];
     short factor;
@@ -2493,30 +2503,30 @@ static int func_001F7ADC(void *object, float referenceX, float scaleInput,
     DrawImage *header;
     int bit10, bit8, stride, remaining, strip, row, count, itemAlpha;
 
-    actor = *(void **)((u8 *)object + 0x40);
-    poseId = HALF(object, 0x4E);
+    actor = object->actor;
+    poseId = object->field4E;
     firstId = actor->primary_class_id.word;
     secondId = actor->secondary_class_id.word;
     variant = battle_actor_find_weapon(actor);
     pose = (DrawPose *)((u8 *)object + 0x44);
-    factor = (short)(factorInput * HALF(object, 0x34) / 255);
-    factor = factor * BYTE(actor, 0xAC) / 255;
+    factor = (short)(factorInput * object->field34 / 255);
+    factor = factor * actor->unknown98[0x14] / 255;
     if (factor == 0) {
         return 0;
     }
-    if ((float)HALF(object, 0x20) < referenceZ) {
+    if ((float)object->field20 < referenceZ) {
         angle = (double)func_0002d3b0(
-            ((float)(HALF(object, 0x1C) + HALF(object, 0x22)) - referenceX) /
-            ((float)(HALF(object, 0x20) + HALF(object, 0x26)) - referenceZ)) *
+            ((float)(object->field1C + object->field22) - referenceX) /
+            ((float)(object->field20 + object->field26) - referenceZ)) *
             D_801D0098 / D_801D00A0;
-    } else if (referenceZ < (float)HALF(object, 0x20)) {
+    } else if (referenceZ < (float)object->field20) {
         angle = (double)func_0002d3b0(
-            ((float)(HALF(object, 0x1C) + HALF(object, 0x22)) - referenceX) /
-            ((float)(HALF(object, 0x20) + HALF(object, 0x26)) - referenceZ)) *
+            ((float)(object->field1C + object->field22) - referenceX) /
+            ((float)(object->field20 + object->field26) - referenceZ)) *
             D_801D00A8 / D_801D00B0 + D_801D00A8;
     } else {
         angle = negativeQuarterTurn;
-        if ((float)(HALF(object, 0x1C) + HALF(object, 0x22)) < referenceX) {
+        if ((float)(object->field1C + object->field22) < referenceX) {
             angle = 90.0f;
         }
     }
@@ -2524,8 +2534,8 @@ static int func_001F7ADC(void *object, float referenceX, float scaleInput,
         angle += 360.0f;
     }
     orientation = (angle >= 150.0f) & (angle < 330.0f);
-    dx = (float)(HALF(object, 0x1C) + HALF(object, 0x22)) - referenceX;
-    dz = (float)(HALF(object, 0x20) + HALF(object, 0x26)) - referenceZ;
+    dx = (float)(object->field1C + object->field22) - referenceX;
+    dz = (float)(object->field20 + object->field26) - referenceZ;
     /* The original evaluates this even though the result is not consumed. */
     (void)__builtin_sqrtf(dx * dx + dz * dz);
     if (scaleInput < 0.0f) {
@@ -2539,9 +2549,9 @@ static int func_001F7ADC(void *object, float referenceX, float scaleInput,
     index = 0;
     rotationY = 0.0f;
     func_00022e90(matrix, rotationY, rotationY, rotationY);
-    matrix[3][0] = HALF(object, 0x1C) + HALF(object, 0x22) + HALF(pose, 0x0C);
-    matrix[3][1] = HALF(object, 0x1E) + HALF(object, 0x24);
-    matrix[3][2] = HALF(object, 0x20) + HALF(object, 0x26) + HALF(pose, 0x10);
+    matrix[3][0] = object->field1C + object->field22 + pose->offset_x;
+    matrix[3][1] = object->field1E + object->field24;
+    matrix[3][2] = object->field20 + object->field26 + pose->offset_z;
     guMtxF2L(matrix, D_801969B0);
     PAIR(0xDA380000, (u32)D_801969B0++);
     rotationY = angle;
@@ -2628,8 +2638,6 @@ static int func_001F7ADC(void *object, float referenceX, float scaleInput,
                  * compiler's register allocation and final common store tail. */
                 int rowField;
                 CombatDrawCommand *sizeCommand;
-                CombatDrawCommand *renderCommand;
-                u32 renderWord;
                 if (header->format == 3) {
                     int endField;
                     CombatDrawCommand *renderCommand;
@@ -2665,13 +2673,12 @@ static int func_001F7ADC(void *object, float referenceX, float scaleInput,
                     g_display_list_cursor = sizeCommand + 1;
                     SIZE_ROW(sizeCommand, rowField);
                     sizeCommand->second = FIELD((WIDTH() - 1) * 4, 12, 12) | endField;
-                    goto strip_triangles;
                 } else if (header->format == 1) {
                     int endField;
                     CombatDrawCommand *loadCommand;
 
-                CombatDrawCommand *renderCommand;
-                u32 renderWord;
+                    CombatDrawCommand *renderCommand;
+                    u32 renderWord;
                     rowField = row * 4;
                     PAIR(0xFD880000 | FIELD(WIDTH() - 1, 0, 12), (u32)((u8 *)header + 8));
                     rowField &= 0xFFF;
@@ -2706,7 +2713,6 @@ static int func_001F7ADC(void *object, float referenceX, float scaleInput,
                     g_display_list_cursor = loadCommand + 1;
                     SIZE_ROW(loadCommand, rowField);
                     loadCommand->second = FIELD((WIDTH() - 1) * 4, 12, 12) | endField;
-                    goto strip_triangles;
                 } else {
                     int endField;
                     CombatDrawCommand *renderCommand;
@@ -2742,9 +2748,7 @@ static int func_001F7ADC(void *object, float referenceX, float scaleInput,
                     g_display_list_cursor = sizeCommand + 1;
                     SIZE_ROW(sizeCommand, rowField);
                     sizeCommand->second = FIELD((WIDTH() - 1) * 4, 12, 12) | endField;
-                    goto strip_triangles;
                 }
-strip_triangles:
                 PAIR(FIELD(count * 2, 16, 8) |
                      FIELD((count + 3) * 2, 8, 8) | FIELD((count + 1) * 2, 0, 8) | 0x06000000,
                      FIELD(count * 2, 16, 8) | (((u32)(count + 2) << 9) & 0xFE00) |

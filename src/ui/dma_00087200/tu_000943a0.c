@@ -1,18 +1,19 @@
-#include "common/ob64_runtime_strings.h"
-#include "game/army_org_class_panel_draw.h"
-#include "game/army_org_inventory_menu.h"
-#include "game/equipment_data.h"
-#include "game/character_equipment.h"
-#include "game/scenario_panel_rect.h"
 #include "common/bcopy.h"
-#include "game/army_org_draw_calls.h"
-#include "game/army_org_window_calls.h"
-#include "game/army_org_panel_draw.h"
-#include "game/army_org_menu_panel.h"
+#include "common/ob64_runtime_strings.h"
 #include "game/army_org.h"
-#include "game/combat_draw_commands.h"
+#include "game/army_org_class_panel_draw.h"
+#include "game/army_org_draw_calls.h"
+#include "game/army_org_inventory_menu.h"
+#include "game/army_org_menu_panel.h"
+#include "game/army_org_panel_draw.h"
 #include "game/army_org_squad_panel.h"
+#include "game/army_org_window_calls.h"
+#include "game/character_equipment.h"
 #include "game/character_record.h"
+#include "game/combat_draw_commands.h"
+#include "game/equipment_data.h"
+#include "game/scenario_item_effect.h"
+#include "game/scenario_panel_rect.h"
 
 /* The menu headers supply the inventory and player record views used here.
  * Keep the alternate declarations private to the scenario header. */
@@ -31,14 +32,11 @@ typedef struct {
 } InventoryRange;
 
 typedef struct {
-    u8 prefix[0x1C];
+    u8 reserved[0x1C];
     u32 icon_bank;
-} StockImages;
-
-typedef struct {
-    u8 reserved[0x58];
+    u8 field_20[0x38];
     void *numbers;
-} SaleNumberAssets;
+} InventoryAssets;
 
 typedef struct {
     u8 reserved[0x1BDA];
@@ -51,14 +49,6 @@ typedef struct {
     u16 quantity;
     u16 field_17A;
 } EquipmentOrder;
-
-typedef struct PanelAssets {
-    u32 unused;
-    u32 image;
-    u32 palette;
-    u8 reserved[0x58];
-    u32 secondary_image;
-} PanelAssets;
 
 extern EquipmentStatAdjustment D_801EF298[];
 extern AlternateEquipmentStatAdjustment D_801EF2B0[];
@@ -94,10 +84,9 @@ extern u32 g_player_goth[];
 
 int func_0005148c(void *text);
 int strlen(const s8 *text);
-int equipment_get_inflict_flags(int arg0);
-u8 equipment_get_protect_flags(int arg0);
-u8 func_00045400(int arg0);
-u8 func_00045440(int arg0);
+int equipment_get_inflict_flags(int equipment_id);
+u8 equipment_get_protect_flags(int equipment_id);
+u8 func_00045400(int equipment_id);
 u8 func_00045420(s32 item);
 u8 func_00045460(s32 item);
 void func_00087908(s32 left, s32 top, s32 right, s32 bottom);
@@ -133,10 +122,12 @@ static inline void select_stat_palette(s32 value)
     }
 }
 
+#define WINDOW_ALPHA(window, page) (((s16 *)((u8 *)(window) + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha)))[(page)])
+
 void func_000943a0(s32 unused, s32 address, u8 page)
 {
     ArmyOrgWindow *window = (ArmyOrgWindow *)address;
-    s32 alpha = ((s16 *)((u8 *)window + 0xE0))[page];
+    s32 alpha = WINDOW_ALPHA(window, page);
     s32 x, y, row, length;
     u8 *state;
     s8 text[64];
@@ -294,7 +285,6 @@ void func_000943a0(s32 unused, s32 address, u8 page)
     }
 }
 
-#define PAGE_ALPHA (((s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha)))[page])
 #define ACTIVE_MODE ((g_army_org_workspace[0x9A] != 0) & (g_army_org_workspace[0x9A] < 3))
 #define INVENTORY_LABELS (*(s8 ***)(g_army_org_workspace + 0x1E24))
 
@@ -338,10 +328,10 @@ static inline void draw_inventory(ArmyOrgWindow *window, u8 page)
     s8 *detail = 0, *name;
     s32 count, visible;
 
-    if (!PAGE_ALPHA) {
+    if (!WINDOW_ALPHA(window, page)) {
         return;
     }
-    army_org_panel_set_alpha(PAGE_ALPHA);
+    army_org_panel_set_alpha(WINDOW_ALPHA(window, page));
     for (row = 0; row < 8; row++) {
         u16 *item;
         u8 dim;
@@ -371,7 +361,7 @@ static inline void draw_inventory(ArmyOrgWindow *window, u8 page)
                 COMBAT_DRAW_PAIR(0xE7000000, 0);
                 COMBAT_DRAW_PAIR(0xE200001C, 0x00504240);
                 COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
-                COMBAT_DRAW_PAIR(0xFA000000, PAGE_ALPHA <= 128 ? (0xFFFFFF00 | PAGE_ALPHA) : 0xFFFFFF80);
+                COMBAT_DRAW_PAIR(0xFA000000, WINDOW_ALPHA(window, page) <= 128 ? (0xFFFFFF00 | WINDOW_ALPHA(window, page)) : 0xFFFFFF80);
                 COMBAT_DRAW_PAIR(0xFD500000, (u32)ARMY_ORG_PANEL_ASSETS->image + 0x5B48);
                 COMBAT_DRAW_PAIR(0xF5500000, 0x07000240);
                 COMBAT_DRAW_PAIR(0xE6000000, 0);
@@ -383,16 +373,16 @@ static inline void draw_inventory(ArmyOrgWindow *window, u8 page)
                 func_00087908(x + 20, top + 24, x + 108, top + 32);
                 COMBAT_DRAW_PAIR(0xE7000000, 0);
                 COMBAT_DRAW_PAIR(0xE200001C, 0x0F0A7008);
-                army_org_panel_set_alpha(PAGE_ALPHA);
+                army_org_panel_set_alpha(WINDOW_ALPHA(window, page));
                 COMBAT_DRAW_PAIR(0xE7000000, 0);
             }
             COMBAT_DRAW_PAIR(0xDE000000, (u32)D_060047A0);
             COMBAT_DRAW_PAIR(0xE7000000, 0);
             if (range->cursor == slot && ACTIVE_MODE) {
-                func_00088fe0(window->current[0], top + 20, window->current[2], top + 36, PAGE_ALPHA);
+                func_00088fe0(window->current[0], top + 20, window->current[2], top + 36, WINDOW_ALPHA(window, page));
                 load_highlight_palette();
             } else if (range->alternate == slot && g_army_org_workspace[0x9A] == 2) {
-                func_000891d8(window->current[0], top + 20, window->current[2], top + 36, PAGE_ALPHA);
+                func_000891d8(window->current[0], top + 20, window->current[2], top + 36, WINDOW_ALPHA(window, page));
                 load_highlight_palette();
             }
             if (CATEGORY(g_army_org_workspace) < 7) {
@@ -552,13 +542,13 @@ static inline void draw_inventory(ArmyOrgWindow *window, u8 page)
             if ((g_army_org_workspace + row)[0x1E00]) {
                 s32 left = (x + 4) + visible * 15;
                 u32 intensity = g_army_org_workspace[0x9D] == row ? 255 : 96;
-                COMBAT_DRAW_PAIR(0xFA000000, (intensity << 24) | (intensity << 16) | (intensity << 8) | (u8)PAGE_ALPHA);
+                COMBAT_DRAW_PAIR(0xFA000000, (intensity << 24) | (intensity << 16) | (intensity << 8) | (u8)WINDOW_ALPHA(window, page));
                 PANEL_RECT(left, y + 5, left + 14, y + 19, ((g_army_org_workspace + row)[0x1E00] - 1) * 14, 0);
                 visible++;
             }
         }
     }
-    COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFF00 | (u8)PAGE_ALPHA);
+    COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFF00 | (u8)WINDOW_ALPHA(window, page));
     army_org_panel_reset_scissor();
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_06003FE8);
     func_00087200(x + 32, y - 3, 0x2C);
@@ -605,7 +595,7 @@ void func_00095258(s32 unused, s32 window_address, u8 page)
 void func_00096b74(s32 unused, s32 window_address, u8 page)
 {
     ArmyOrgWindow *window = (ArmyOrgWindow *)window_address;
-    s16 alpha = *(s16 *)((u8 *)window + page * sizeof(s16) + 0xE0);
+    s16 alpha = WINDOW_ALPHA(window, page);
     s32 x = window->current[0];
     s32 y = window->current[1];
 
@@ -627,7 +617,7 @@ void func_00096b74(s32 unused, s32 window_address, u8 page)
 void func_00096d18(s32 unused, s32 window_address, u8 page)
 {
     ArmyOrgWindow *window = (ArmyOrgWindow *)window_address;
-    s16 alpha = *(s16 *)((u8 *)window + page * sizeof(s16) + 0xE0);
+    s16 alpha = WINDOW_ALPHA(window, page);
     s32 x = window->current[0];
     s32 y = window->current[1];
 
@@ -692,14 +682,14 @@ static inline void draw_menu_rows(ArmyOrgWindow *window, u8 page)
     PanelBorderAssets *assets;
     PanelMenuSelection *ranges;
 
-    if (*(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + page * 2) == 0) {
+    if (WINDOW_ALPHA(window, page) == 0) {
         return;
     }
     x = window->current[0];
     y = window->current[1];
     assets = *(PanelBorderAssets **)(g_army_org_workspace + 0x1E24);
     ranges = (PanelMenuSelection *)(g_army_org_workspace + 0x1BE4);
-    army_org_panel_set_alpha(*(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + page * 2));
+    army_org_panel_set_alpha(WINDOW_ALPHA(window, page));
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_060047F0);
     func_00087b30(D_06000180, (void *)((u32 *)g_army_org_workspace)[22], 80, 17, 2);
     list_index = (g_army_org_workspace + g_army_org_workspace[0x9D])[0x1E00] - 1;
@@ -724,7 +714,7 @@ static inline void draw_menu_rows(ArmyOrgWindow *window, u8 page)
     }
     clip_menu_window(window, 1);
     func_0008fa7c(assets, x + 8, y + 8, 92, ranges->cursor == -1);
-    army_org_panel_set_alpha(*(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + page * 2));
+    army_org_panel_set_alpha(WINDOW_ALPHA(window, page));
     if (ranges->cursor == -1 || g_army_org_workspace[0x9A] >= 3) {
         load_highlight_palette();
     }
@@ -756,14 +746,14 @@ static inline void draw_tabbed_menu_rows(ArmyOrgWindow *window, u8 page)
     PanelBorderAssets *assets;
     PanelMenuSelection *ranges;
 
-    if (*(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + page * 2) == 0) {
+    if (WINDOW_ALPHA(window, page) == 0) {
         return;
     }
     x = window->current[0];
     y = window->current[1];
     assets = *(PanelBorderAssets **)(g_army_org_workspace + 0x1E24);
     ranges = (PanelMenuSelection *)(g_army_org_workspace + 0x1BDA);
-    army_org_panel_set_alpha(*(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + page * 2));
+    army_org_panel_set_alpha(WINDOW_ALPHA(window, page));
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_060047F0);
     func_00087b30(D_06000180, (void *)((u32 *)g_army_org_workspace)[22], 80, 17, 2);
     list_index = g_army_org_workspace[0x9D];
@@ -781,7 +771,7 @@ static inline void draw_tabbed_menu_rows(ArmyOrgWindow *window, u8 page)
     }
     func_0008fa7c(assets, x + 8, y + 24, 92, ranges->cursor == -2);
     func_0008fa7c(assets, x + 8, y + 46, 92, ranges->cursor == -1);
-    army_org_panel_set_alpha(*(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + page * 2));
+    army_org_panel_set_alpha(WINDOW_ALPHA(window, page));
     func_00087dec(assets->palette + 0xE0, assets->image + 0x440, 48, 16);
     for (row = 0, visible_tab_count = 0; row < 3; row++) {
         if ((g_army_org_workspace + row)[0x1E00] != 0) {
@@ -789,12 +779,12 @@ static inline void draw_tabbed_menu_rows(ArmyOrgWindow *window, u8 page)
             s32 right = left + 14;
             u32 intensity = g_army_org_workspace[0x9D] == row ? 0xFF : 0x60;
             COMBAT_DRAW_PAIR(0xFA000000, (intensity << 24) | (intensity << 16) |
-                             (intensity << 8) | (u8)*(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + page * 2));
+                             (intensity << 8) | (u8)WINDOW_ALPHA(window, page));
             PANEL_RECT(left, y + 5, right, y + 19, row * 13, 0);
             visible_tab_count++;
         }
     }
-    COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFF00 | (u8)*(s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha) + page * 2));
+    COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFF00 | (u8)WINDOW_ALPHA(window, page));
     if (ranges->cursor == -2 || g_army_org_workspace[0x9A] >= 3) {
         load_highlight_palette();
     }
@@ -843,7 +833,7 @@ static inline void finish_stock_icon(u16 tile, s32 top, s32 left, u8 *state)
 {
     u32 offset = tile * 256 + 512;
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    COMBAT_DRAW_PAIR(0xFD500000, ((StockImages *)state)->icon_bank + offset);
+    COMBAT_DRAW_PAIR(0xFD500000, ((InventoryAssets *)state)->icon_bank + offset);
     COMBAT_DRAW_PAIR(0xF5500000, 0x07000000);
     COMBAT_DRAW_PAIR(0xE6000000, 0);
     COMBAT_DRAW_PAIR(0xF3000000, 0x0707F400);
@@ -919,7 +909,7 @@ static inline void load_stock_highlight(void)
 void func_000983ac(s32 unused, s32 window_address, u8 page)
 {
     ArmyOrgWindow *window = (ArmyOrgWindow *)window_address;
-    s16 alpha = ((s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha)))[page];
+    s16 alpha = WINDOW_ALPHA(window, page);
     PanelScrollRange *range;
     s32 x, y = window->current[1], row, slot, cursor_y, cursor_x;
     u8 step;
@@ -953,7 +943,7 @@ void func_000983ac(s32 unused, s32 window_address, u8 page)
             index = (u32)g_item_inventory[(u16)index].field00;
             if ((s16)range->field_00 == slot) {
                 func_00088fe0(window->current[0], top + 6, window->current[2], top + 22,
-                              ((s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha)))[page]);
+                              WINDOW_ALPHA(window, page));
                 if (index != 0xFF) {
                     load_stock_highlight();
                     draw_stock_name(index, x, y, row);
@@ -967,7 +957,7 @@ void func_000983ac(s32 unused, s32 window_address, u8 page)
                 u32 bank;
                 COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
                 state = g_army_org_workspace;
-                bank = ((StockImages *)state)->icon_bank;
+                bank = ((InventoryAssets *)state)->icon_bank;
                 COMBAT_DRAW_PAIR(0xFD100000, bank);
                 COMBAT_DRAW_PAIR(0xE8000000, 0);
                 COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
@@ -1090,7 +1080,7 @@ static inline s32 sale_unit_price(s32 listed_price)
 void func_00098e08(s32 unused, s32 window_address, u8 page)
 {
     ArmyOrgWindow *window = (ArmyOrgWindow *)window_address;
-    s16 alpha = *(s16 *)((u8 *)window + page * 2 + 0xE0);
+    s16 alpha = WINDOW_ALPHA(window, page);
     u32 pipe_sync;
     u32 display_list;
     s32 image_mode;
@@ -1138,7 +1128,7 @@ void func_00098e08(s32 unused, s32 window_address, u8 page)
     func_00088b10(quantity_x, y + 10, quantity, 2);
     func_00088b10(x + 38, y + 10, *(u16 *)(state + 0x176), 2);
     COMBAT_DRAW_PAIR(display_list, (u32)D_060047F0);
-    func_00087b30(D_06000180, ((SaleNumberAssets *)g_army_org_workspace)->numbers, 80, 17, image_mode);
+    func_00087b30(D_06000180, ((InventoryAssets *)g_army_org_workspace)->numbers, 80, 17, image_mode);
     func_00087200(x + 28, y + 10, 0x19);
     func_00087200(*(u16 *)(state + 0x17A) ? x + 13 : x + 20, y + 19, 0x39);
     func_00087b30(ARMY_ORG_PANEL_ASSETS->palette + 0x320, ARMY_ORG_PANEL_ASSETS->image + 0x2828, 48, 32, image_mode);
@@ -1235,7 +1225,7 @@ void func_000994cc(s32 unused, s32 window_address, u8 page)
     EquipmentOrder *state;
     s32 quantity;
 
-    if (((ArmyOrgWindow *)((u8 *)window + page * 2))->alpha == 0) {
+    if (WINDOW_ALPHA(window, page) == 0) {
         return;
     }
     x = window->current[0];
@@ -1287,7 +1277,7 @@ void func_00099b1c(void *unused, u8 *screen, s32 slot)
     COMBAT_DRAW_PAIR(0xFC119623, 0xFF2FFFFF);
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_060047A0);
     state = g_army_org_workspace;
-    COMBAT_DRAW_PAIR(0xFD500000, ((PanelAssets *)state)->image + 0x948);
+    COMBAT_DRAW_PAIR(0xFD500000, (u32)((ArmyOrgPanelAssets *)state)->image + 0x948);
     COMBAT_DRAW_PAIR(0xF5500000, 0x07000000);
     COMBAT_DRAW_PAIR(0xE6000000, 0);
     COMBAT_DRAW_PAIR(0xF3000000, 0x073FF200);
@@ -1302,18 +1292,17 @@ void func_00099b1c(void *unused, u8 *screen, s32 slot)
     }
 
     func_00088b10(x + 4, y + 6, (int)(value), -4);
-    func_00087b30((void *)(((PanelAssets *)g_army_org_workspace)->palette + 0x300),
-                  (void *)(((PanelAssets *)g_army_org_workspace)->image + 0x27E8), 18, 8, 4);
+    func_00087b30((void *)(ARMY_ORG_PANEL_ASSETS->palette + 0x300),
+                  (void *)(ARMY_ORG_PANEL_ASSETS->image + 0x27E8), 18, 8, 4);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xED000000, 0x004FC3BC);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     func_0008b5e4(x + 7, y - 6, 3);
     func_000873a0(x + 11, y - 6, *(s32 *)(screen + 0x14), 0x56);
-    func_00087b30((void *)(((PanelAssets *)g_army_org_workspace)->palette + 0x320),
-                  (void *)(((PanelAssets *)g_army_org_workspace)->image + 0x2828), 48, 16, 2);
+    func_00087b30((void *)(ARMY_ORG_PANEL_ASSETS->palette + 0x320),
+                  (void *)(ARMY_ORG_PANEL_ASSETS->image + 0x2828), 48, 16, 2);
     func_00087200(x + 36, y + 7, 0x1A);
-    func_00087b30((void *)(((PanelAssets *)g_army_org_workspace)->secondary_image),
-                  (void *)(((PanelAssets *)g_army_org_workspace)->secondary_image + 0x2E0), 48, 32, 2);
+    load_class_labels(g_army_org_workspace);
     func_00087200(x + 4, y - 7, 0x4B);
 }
 
@@ -1349,7 +1338,7 @@ void func_00099f84(s32 unused, s32 window_address, u8 page)
     s32 *base_stats_out;
     s32 *base_attack_out;
 
-    if (*(s16 *)((u8 *)window + page * 2 + 0xE0) == 0)
+    if (WINDOW_ALPHA(window, page) == 0)
         return;
 
     x = window->current[0];
@@ -1473,7 +1462,7 @@ void func_0009a8bc(s32 unused, s32 window_address, u8 page)
     } stats;
     u8 selected, empty;
 
-    if (((s16 *)((u8 *)window + ARMY_ORG_OFFSETOF(ArmyOrgWindow, alpha)))[page] == 0) {
+    if (WINDOW_ALPHA(window, page) == 0) {
         return;
     }
     x = window->current[0];
@@ -1523,27 +1512,27 @@ void func_0009a8bc(s32 unused, s32 window_address, u8 page)
             second_y = y + 23;
             column_x = 24;
         next_column: {
-            s32 left, value, shown, fits;
-            stats.first = 0;
-            stats.second = 0;
-            stats.previous_first = 0;
-            stats.previous_second = 0;
-            func_000C0EDC(squad, column, &stats.marker, &stats.first, second_ptr, first_before,
-                          &stats.previous_second, &stats.next_capacity);
-            func_000881dc(stats.first - stats.previous_first);
-            shown = 9999;
-            value = stats.first;
-            left = x + column_x;
-            fits = value < 10000;
-            if (fits)
-                shown = value;
-            func_000885a8(left, first_y, shown, -4);
-            func_000881dc(stats.second - stats.previous_second);
-            value = stats.second;
-            fits = value <= 9999;
-            shown = fits ? value : 9999;
-            func_000885a8(left, second_y, shown, -4);
-        }
+                s32 left, value, shown, fits;
+                stats.first = 0;
+                stats.second = 0;
+                stats.previous_first = 0;
+                stats.previous_second = 0;
+                func_000C0EDC(squad, column, &stats.marker, &stats.first, second_ptr, first_before,
+                              &stats.previous_second, &stats.next_capacity);
+                func_000881dc(stats.first - stats.previous_first);
+                shown = 9999;
+                value = stats.first;
+                left = x + column_x;
+                fits = value < 10000;
+                if (fits)
+                    shown = value;
+                func_000885a8(left, first_y, shown, -4);
+                func_000881dc(stats.second - stats.previous_second);
+                value = stats.second;
+                fits = value <= 9999;
+                shown = fits ? value : 9999;
+                func_000885a8(left, second_y, shown, -4);
+            }
             column++;
             column_x += 34;
             if (column < 4)

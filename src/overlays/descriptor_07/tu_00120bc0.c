@@ -107,20 +107,19 @@ extern void func_0015DF10(u32 value);
 
 static void eset_apply_section2_node(RuntimeUnit *unit, WakeRecord18 *record);
 
-/* Complete logical body; original four-byte physical lead stays in ASM. */
-void func_00120BC0(RuntimeUnit *unit, f32 arg1, f32 arg2, f32 arg3, s32 arg4)
+void func_00120BC0(RuntimeUnit *unit, f32 x, f32 y, f32 z, s32 has_destination)
 {
-    unit->unk_0C = arg2;
-    unit->unk_08 = arg1;
-    unit->unk_10 = arg3;
+    unit->unk_0C = y;
+    unit->unk_08 = x;
+    unit->unk_10 = z;
     /* Reuse the float arguments so KMC preserves the native calculation order. */
-    arg3 -= D_801F0D9C[0];
-    arg3 *= 64.0f;
-    arg3 /= D_801F0DA4 - D_801F0D9C[0];
-    arg1 -= D_801F0D98.field_00;
-    arg1 *= 64.0f;
-    arg1 /= D_801F0DA0 - D_801F0D98.field_00;
-    unit->unk_14 = ((s32)arg3 << 6) + (s32)arg1;
+    z -= D_801F0D9C[0];
+    z *= 64.0f;
+    z /= D_801F0DA4 - D_801F0D9C[0];
+    x -= D_801F0D98.field_00;
+    x *= 64.0f;
+    x /= D_801F0DA0 - D_801F0D98.field_00;
+    unit->unk_14 = ((s32)z << 6) + (s32)x;
     unit->unk_4C = unit->unk_08;
     unit->unk_50 = unit->unk_0C;
     unit->unk_54 = unit->unk_10;
@@ -137,47 +136,45 @@ void func_00120BC0(RuntimeUnit *unit, f32 arg1, f32 arg2, f32 arg3, s32 arg4)
     unit->unk_24 = 0;
     unit->unk_00 &= ~4;
     unit->unk_00 &= ~0x200;
-    if (arg4) {
+    if (has_destination) {
         /* The final conditional flag update reloads the word in retail. */
-        ((volatile RuntimeUnit *)unit)->unk_00 |= 0x00800000;
+        ((volatile RuntimeUnit *)unit)->unk_00 |= MAP_UNIT_FLAG_HAS_DEST;
     }
 }
 
-#define UNIT_FIELD(type, offset) (*(type *)((u8 *)unit + (offset)))
-
-void func_00120CF0(RuntimeUnit *unit, f32 arg1, f32 arg2, f32 arg3)
+void func_00120CF0(RuntimeUnit *runtime, f32 x, f32 y, f32 z)
 {
+    MapUnit *unit = (MapUnit *)runtime;
     u32 flags;
+
     func_001072B8(unit);
-    /* Byte views preserve this compiler's flag-read and reset-store order.
-       A disjoint-field struct lets it move the resets past the float work. */
-    flags = UNIT_FIELD(u32, 0x00);
-    UNIT_FIELD(s32, 0x84) = -1;
-    UNIT_FIELD(s32, 0x80) = -1;
-    UNIT_FIELD(u8, 0x91) = 0;
-    UNIT_FIELD(s32, 0x88) = 0;
-    UNIT_FIELD(u8, 0x92) = 0;
-    UNIT_FIELD(f32, 0x28) = arg1;
-    UNIT_FIELD(f32, 0x2C) = arg2;
-    UNIT_FIELD(f32, 0x30) = arg3;
-    UNIT_FIELD(u32, 0x00) = flags & ~2;
+    flags = unit->flags;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->waypoint_pos[0] = x;
+    unit->waypoint_pos[1] = y;
+    unit->waypoint_pos[2] = z;
+    unit->flags = flags & ~2;
     /* Destructive float updates retain the original saved-register lifetimes. */
-    arg3 -= D_801F0D9C[0];
-    arg3 *= 64.0f;
-    arg3 /= D_801F0DA4 - D_801F0D9C[0];
-    arg1 -= D_801F0D98.field_00;
-    arg1 *= 64.0f;
-    arg1 /= D_801F0DA0 - D_801F0D98.field_00;
-    UNIT_FIELD(u8, 0x20) = 1;
-    UNIT_FIELD(s32, 0x24) = 1;
-    UNIT_FIELD(u32, 0x00) &= ~4;
-    UNIT_FIELD(u32, 0x00) &= ~0x200;
-    UNIT_FIELD(u32, 0x00) |= 2;
-    UNIT_FIELD(u32, 0x00) &= ~0x00800000;
-    UNIT_FIELD(s32, 0x58) = ((s32)arg3 << 6) + (s32)arg1;
+    z -= D_801F0D9C[0];
+    z *= 64.0f;
+    z /= D_801F0DA4 - D_801F0D9C[0];
+    x -= D_801F0D98.field_00;
+    x *= 64.0f;
+    x /= D_801F0DA0 - D_801F0D98.field_00;
+    unit->field_20 = 1;
+    unit->word_24 = 1;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->words_58[0] = ((s32)z << 6) + (s32)x;
 }
 
-static inline s32 CellP120(f32 x, f32 z) {
+static inline s32 grid_cell_reload_z(f32 x, f32 z) {
     f32 z0 = *(volatile f32 *)D_801F0D9C;
     f32 x0;
     z -= z0;
@@ -190,94 +187,100 @@ static inline s32 CellP120(f32 x, f32 z) {
     return ((s32)z << 6) + (s32)x;
 }
 
-void func_00120E10(u8 *o, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2) {
-    s32 c;
-    D_801B2B78(o);
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x80))) = -1;
-    o[0x91] = 0;
-    (*(s32 *)((u8 *)(o) + (0x88))) = 0;
-    o[0x92] = 0;
-    (*(f32 *)((u8 *)(o) + (0x28))) = x;
-    (*(f32 *)((u8 *)(o) + (0x2C))) = y;
-    (*(f32 *)((u8 *)(o) + (0x30))) = z;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~2;
-    c = CellP120(x, z);
-    (*(f32 *)((u8 *)(o) + (0x34))) = x2;
-    (*(f32 *)((u8 *)(o) + (0x38))) = y2;
-    (*(f32 *)((u8 *)(o) + (0x3C))) = z2;
-    (*(s32 *)((u8 *)(o) + (0x58))) = c;
-    c = CellP120(x2, z2);
-    o[0x20] = 2;
-    (*(s32 *)((u8 *)(o) + (0x24))) = 1;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~4;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x200;
-    (*(u32 *)((u8 *)(o) + (0))) |= 2;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x800000;
-    (*(s32 *)((u8 *)(o) + (0x5C))) = c;
+void func_00120E10(u8 *data, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2) {
+    MapUnit *unit = (MapUnit *)data;
+    s32 cell;
+    
+    D_801B2B78(data);
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->waypoint_pos[0] = x;
+    unit->waypoint_pos[1] = y;
+    unit->waypoint_pos[2] = z;
+    unit->flags &= ~2;
+    cell = grid_cell_reload_z(x, z);
+    unit->floats_34[0] = x2;
+    unit->floats_34[1] = y2;
+    unit->floats_34[2] = z2;
+    unit->words_58[0] = cell;
+    cell = grid_cell_reload_z(x2, z2);
+    unit->field_20 = 2;
+    unit->word_24 = 1;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->words_58[1] = cell;
 }
 
-void func_00120FC4(u8 *o, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2, f32 x3, f32 y3, f32 z3) {
-    s32 c;
-    D_801B2B78(o);
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x80))) = -1;
-    o[0x91] = 0;
-    (*(s32 *)((u8 *)(o) + (0x88))) = 0;
-    o[0x92] = 0;
-    (*(f32 *)((u8 *)(o) + (0x28))) = x;
-    (*(f32 *)((u8 *)(o) + (0x2C))) = y;
-    (*(f32 *)((u8 *)(o) + (0x30))) = z;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~2;
-    c = CellP120(x, z);
-    (*(f32 *)((u8 *)(o) + (0x34))) = x2;
-    (*(f32 *)((u8 *)(o) + (0x38))) = y2;
-    (*(f32 *)((u8 *)(o) + (0x3C))) = z2;
-    (*(s32 *)((u8 *)(o) + (0x58))) = c;
-    c = CellP120(x2, z2);
-    (*(f32 *)((u8 *)(o) + (0x40))) = x3;
-    (*(f32 *)((u8 *)(o) + (0x44))) = y3;
-    (*(f32 *)((u8 *)(o) + (0x48))) = z3;
-    (*(s32 *)((u8 *)(o) + (0x5C))) = c;
-    c = CellP120(x3, z3);
-    o[0x20] = 3;
-    (*(s32 *)((u8 *)(o) + (0x24))) = 1;
-    (*(s32 *)((u8 *)(o) + (0x60))) = c;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~4;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x200;
-    (*(u32 *)((u8 *)(o) + (0))) |= 2;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x800000;
+void func_00120FC4(u8 *data, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2, f32 x3, f32 y3, f32 z3) {
+    MapUnit *unit = (MapUnit *)data;
+    s32 cell;
+    
+    D_801B2B78(data);
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->waypoint_pos[0] = x;
+    unit->waypoint_pos[1] = y;
+    unit->waypoint_pos[2] = z;
+    unit->flags &= ~2;
+    cell = grid_cell_reload_z(x, z);
+    unit->floats_34[0] = x2;
+    unit->floats_34[1] = y2;
+    unit->floats_34[2] = z2;
+    unit->words_58[0] = cell;
+    cell = grid_cell_reload_z(x2, z2);
+    unit->floats_34[3] = x3;
+    unit->floats_34[4] = y3;
+    unit->floats_34[5] = z3;
+    unit->words_58[1] = cell;
+    cell = grid_cell_reload_z(x3, z3);
+    unit->field_20 = 3;
+    unit->word_24 = 1;
+    unit->words_58[2] = cell;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
 }
 
-void func_001211F8(u8 *o, f32 x, f32 y, f32 z) {
-    D_801B2B78(o);
-    o[0x91] = 0;
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x80))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x88))) = 0;
-    o[0x92] = 0;
-    (*(f32 *)((u8 *)(o) + (0x28))) = x;
-    (*(f32 *)((u8 *)(o) + (0x2C))) = y;
-    (*(f32 *)((u8 *)(o) + (0x30))) = z;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~2;
+void func_001211F8(u8 *data, f32 x, f32 y, f32 z) {
+    MapUnit *unit = (MapUnit *)data;
+    
+    D_801B2B78(data);
+    unit->bytes_90[1] = 0;
+    *(s32 *)(data + 0x84) = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->waypoint_pos[0] = x;
+    unit->waypoint_pos[1] = y;
+    unit->waypoint_pos[2] = z;
+    *(u32 *)data &= ~2;
     z -= D_801F0D9C[0];
     z *= 64.0f;
     z /= D_801F0DA4 - D_801F0D9C[0];
     x -= D_801F0D98.field_00;
     x *= 64.0f;
     x /= D_801F0DA0 - D_801F0D98.field_00;
-    o[0x20] = 1;
-    (*(s32 *)((u8 *)(o) + (0x24))) = 1;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~4;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x200;
-    (*(u32 *)((u8 *)(o) + (0))) |= 2;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x800000;
-    o[0x91] = 1;
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x58))) = ((s32)z << 6) + (s32)x;
+    unit->field_20 = 1;
+    unit->word_24 = 1;
+    *(u32 *)data &= ~4;
+    *(u32 *)data &= ~0x200;
+    *(u32 *)data |= 2;
+    *(u32 *)data &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->bytes_90[1] = 1;
+    *(s32 *)(data + 0x84) = -1;
+    unit->words_58[0] = ((s32)z << 6) + (s32)x;
 }
 
-static inline s32 CellV120(f32 x, f32 z) {
+static inline s32 grid_cell(f32 x, f32 z) {
     f32 z0 = D_801F0D9C[0];
     f32 x0;
     z -= z0;
@@ -290,264 +293,276 @@ static inline s32 CellV120(f32 x, f32 z) {
     return ((s32)z << 6) + (s32)x;
 }
 
-void func_00121320(u8 *o, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2) {
-    s32 c;
-    D_801B2B78(o);
-    o[0x91] = 0;
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x80))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x88))) = 0;
-    o[0x92] = 0;
-    (*(f32 *)((u8 *)(o) + (0x28))) = x;
-    (*(f32 *)((u8 *)(o) + (0x2C))) = y;
-    (*(f32 *)((u8 *)(o) + (0x30))) = z;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~2;
-    c = CellV120(x, z);
-    (*(f32 *)((u8 *)(o) + (0x34))) = x2;
-    (*(f32 *)((u8 *)(o) + (0x38))) = y2;
-    (*(f32 *)((u8 *)(o) + (0x3C))) = z2;
-    (*(s32 *)((u8 *)(o) + (0x58))) = c;
-    c = CellV120(x2, z2);
-    o[0x20] = 2;
-    (*(s32 *)((u8 *)(o) + (0x24))) = 1;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~4;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x200;
-    (*(u32 *)((u8 *)(o) + (0))) |= 2;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x800000;
-    o[0x91] = 1;
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x5C))) = c;
+void func_00121320(u8 *data, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2) {
+    MapUnit *unit = (MapUnit *)data;
+    s32 cell;
+    
+    D_801B2B78(data);
+    unit->bytes_90[1] = 0;
+    *(s32 *)(data + 0x84) = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->waypoint_pos[0] = x;
+    unit->waypoint_pos[1] = y;
+    unit->waypoint_pos[2] = z;
+    unit->flags &= ~2;
+    cell = grid_cell(x, z);
+    unit->floats_34[0] = x2;
+    unit->floats_34[1] = y2;
+    unit->floats_34[2] = z2;
+    unit->words_58[0] = cell;
+    cell = grid_cell(x2, z2);
+    unit->field_20 = 2;
+    unit->word_24 = 1;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->bytes_90[1] = 1;
+    *(s32 *)(data + 0x84) = -1;
+    unit->words_58[1] = cell;
 }
 
-void func_001214E0(u8 *o, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2, f32 x3, f32 y3, f32 z3) {
-    s32 c;
-    D_801B2B78(o);
-    o[0x91] = 0;
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x80))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x88))) = 0;
-    o[0x92] = 0;
-    (*(f32 *)((u8 *)(o) + (0x28))) = x;
-    (*(f32 *)((u8 *)(o) + (0x2C))) = y;
-    (*(f32 *)((u8 *)(o) + (0x30))) = z;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~2;
-    c = CellV120(x, z);
-    (*(f32 *)((u8 *)(o) + (0x34))) = x2;
-    (*(f32 *)((u8 *)(o) + (0x38))) = y2;
-    (*(f32 *)((u8 *)(o) + (0x3C))) = z2;
-    (*(s32 *)((u8 *)(o) + (0x58))) = c;
-    c = CellV120(x2, z2);
-    (*(f32 *)((u8 *)(o) + (0x40))) = x3;
-    (*(f32 *)((u8 *)(o) + (0x44))) = y3;
-    (*(f32 *)((u8 *)(o) + (0x48))) = z3;
-    (*(s32 *)((u8 *)(o) + (0x5C))) = c;
-    c = CellV120(x3, z3);
-    o[0x20] = 3;
-    (*(s32 *)((u8 *)(o) + (0x24))) = 1;
-    (*(s32 *)((u8 *)(o) + (0x60))) = c;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~4;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x200;
-    (*(u32 *)((u8 *)(o) + (0))) |= 2;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x800000;
-    o[0x91] = 1;
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
+void func_001214E0(u8 *data, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2, f32 x3, f32 y3, f32 z3) {
+    MapUnit *unit = (MapUnit *)data;
+    s32 cell;
+    
+    D_801B2B78(data);
+    unit->bytes_90[1] = 0;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->waypoint_pos[0] = x;
+    unit->waypoint_pos[1] = y;
+    unit->waypoint_pos[2] = z;
+    unit->flags &= ~2;
+    cell = grid_cell(x, z);
+    unit->floats_34[0] = x2;
+    unit->floats_34[1] = y2;
+    unit->floats_34[2] = z2;
+    unit->words_58[0] = cell;
+    cell = grid_cell(x2, z2);
+    unit->floats_34[3] = x3;
+    unit->floats_34[4] = y3;
+    unit->floats_34[5] = z3;
+    unit->words_58[1] = cell;
+    cell = grid_cell(x3, z3);
+    unit->field_20 = 3;
+    unit->word_24 = 1;
+    unit->words_58[2] = cell;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->bytes_90[1] = 1;
+    unit->words_7c[2] = -1;
 }
 
-void func_00121724(RuntimeUnit *unit, f32 arg1, f32 arg2, f32 arg3)
+void func_00121724(RuntimeUnit *unit, f32 x, f32 y, f32 z)
 {
+    MapUnit *map_unit = (MapUnit *)unit;
     u32 flags;
+
     func_001072B8(unit);
-    /* Byte views preserve this compiler's flag-read and reset-store order.
-       A disjoint-field struct lets it move the resets past the float work. */
-    flags = UNIT_FIELD(u32, 0x00);
-    UNIT_FIELD(u8, 0x91) = 0;
-    UNIT_FIELD(s32, 0x84) = -1;
-    UNIT_FIELD(s32, 0x80) = -1;
-    UNIT_FIELD(s32, 0x88) = 0;
-    UNIT_FIELD(u8, 0x92) = 0;
-    UNIT_FIELD(f32, 0x28) = arg1;
-    UNIT_FIELD(f32, 0x2C) = arg2;
-    UNIT_FIELD(f32, 0x30) = arg3;
-    UNIT_FIELD(u32, 0x00) = flags & ~2;
+    flags = map_unit->flags;
+    map_unit->bytes_90[1] = 0;
+    *(s32 *)&map_unit->words_7c[2] = -1;
+    map_unit->words_7c[1] = -1;
+    map_unit->words_7c[3] = 0;
+    map_unit->bytes_90[2] = 0;
+    map_unit->waypoint_pos[0] = x;
+    map_unit->waypoint_pos[1] = y;
+    map_unit->waypoint_pos[2] = z;
+    map_unit->flags = flags & ~2;
     /* Destructive float updates retain the original saved-register lifetimes. */
-    arg3 -= D_801F0D9C[0];
-    arg3 *= 64.0f;
-    arg3 /= D_801F0DA4 - D_801F0D9C[0];
-    arg1 -= D_801F0D98.field_00;
-    arg1 *= 64.0f;
-    arg1 /= D_801F0DA0 - D_801F0D98.field_00;
-    UNIT_FIELD(u8, 0x20) = 1;
-    UNIT_FIELD(s32, 0x24) = 1;
-    UNIT_FIELD(u8, 0x91) = 2;
-    UNIT_FIELD(s32, 0x88) = 90;
-    UNIT_FIELD(u32, 0x00) &= ~4;
-    UNIT_FIELD(u32, 0x00) &= ~0x200;
-    UNIT_FIELD(u32, 0x00) |= 2;
-    UNIT_FIELD(u32, 0x00) &= ~0x00800000;
-    UNIT_FIELD(s32, 0x84) = -1;
-    UNIT_FIELD(s32, 0x58) = ((s32)arg3 << 6) + (s32)arg1;
+    z -= D_801F0D9C[0];
+    z *= 64.0f;
+    z /= D_801F0DA4 - D_801F0D9C[0];
+    x -= D_801F0D98.field_00;
+    x *= 64.0f;
+    x /= D_801F0DA0 - D_801F0D98.field_00;
+    map_unit->field_20 = 1;
+    map_unit->word_24 = 1;
+    map_unit->bytes_90[1] = 2;
+    map_unit->words_7c[3] = 90;
+    map_unit->flags &= ~4;
+    map_unit->flags &= ~0x200;
+    map_unit->flags |= 2;
+    map_unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+    *(s32 *)&map_unit->words_7c[2] = -1;
+    map_unit->words_58[0] = ((s32)z << 6) + (s32)x;
 }
 
-void func_00121858(u8 *o, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2) {
-    s32 c;
-    D_801B2B78(o);
-    o[0x91] = 0;
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x80))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x88))) = 0;
-    o[0x92] = 0;
-    (*(f32 *)((u8 *)(o) + (0x28))) = x;
-    (*(f32 *)((u8 *)(o) + (0x2C))) = y;
-    (*(f32 *)((u8 *)(o) + (0x30))) = z;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~2;
-    c = CellV120(x, z);
-    (*(f32 *)((u8 *)(o) + (0x34))) = x2;
-    (*(f32 *)((u8 *)(o) + (0x38))) = y2;
-    (*(f32 *)((u8 *)(o) + (0x3C))) = z2;
-    (*(s32 *)((u8 *)(o) + (0x58))) = c;
-    c = CellV120(x2, z2);
-    o[0x20] = 2;
-    (*(s32 *)((u8 *)(o) + (0x24))) = 1;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~4;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x200;
-    (*(u32 *)((u8 *)(o) + (0))) |= 2;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x800000;
-    o[0x91] = 2;
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x88))) = 90;
-    (*(s32 *)((u8 *)(o) + (0x5C))) = c;
+void func_00121858(u8 *data, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2) {
+    MapUnit *unit = (MapUnit *)data;
+    s32 cell;
+    
+    D_801B2B78(data);
+    unit->bytes_90[1] = 0;
+    *(s32 *)(data + 0x84) = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->waypoint_pos[0] = x;
+    unit->waypoint_pos[1] = y;
+    unit->waypoint_pos[2] = z;
+    *(u32 *)data &= ~2;
+    cell = grid_cell(x, z);
+    unit->floats_34[0] = x2;
+    unit->floats_34[1] = y2;
+    unit->floats_34[2] = z2;
+    unit->words_58[0] = cell;
+    cell = grid_cell(x2, z2);
+    unit->field_20 = 2;
+    unit->word_24 = 1;
+    *(u32 *)data &= ~4;
+    *(u32 *)data &= ~0x200;
+    *(u32 *)data |= 2;
+    *(u32 *)data &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->bytes_90[1] = 2;
+    *(s32 *)(data + 0x84) = -1;
+    unit->words_7c[3] = 90;
+    unit->words_58[1] = cell;
 }
 
-void func_00121A1C(u8 *o, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2, f32 x3, f32 y3, f32 z3) {
-    s32 c;
-    D_801B2B78(o);
-    o[0x91] = 0;
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x80))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x88))) = 0;
-    o[0x92] = 0;
-    (*(f32 *)((u8 *)(o) + (0x28))) = x;
-    (*(f32 *)((u8 *)(o) + (0x2C))) = y;
-    (*(f32 *)((u8 *)(o) + (0x30))) = z;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~2;
-    c = CellV120(x, z);
-    (*(f32 *)((u8 *)(o) + (0x34))) = x2;
-    (*(f32 *)((u8 *)(o) + (0x38))) = y2;
-    (*(f32 *)((u8 *)(o) + (0x3C))) = z2;
-    (*(s32 *)((u8 *)(o) + (0x58))) = c;
-    c = CellV120(x2, z2);
-    (*(f32 *)((u8 *)(o) + (0x40))) = x3;
-    (*(f32 *)((u8 *)(o) + (0x44))) = y3;
-    (*(f32 *)((u8 *)(o) + (0x48))) = z3;
-    (*(s32 *)((u8 *)(o) + (0x5C))) = c;
-    c = CellV120(x3, z3);
-    o[0x20] = 3;
-    (*(s32 *)((u8 *)(o) + (0x24))) = 1;
-    (*(s32 *)((u8 *)(o) + (0x60))) = c;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~4;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x200;
-    (*(u32 *)((u8 *)(o) + (0))) |= 2;
-    (*(u32 *)((u8 *)(o) + (0))) &= ~0x800000;
-    o[0x91] = 2;
-    (*(s32 *)((u8 *)(o) + (0x84))) = -1;
-    (*(s32 *)((u8 *)(o) + (0x88))) = 90;
+void func_00121A1C(u8 *data, f32 x, f32 y, f32 z, f32 x2, f32 y2, f32 z2, f32 x3, f32 y3, f32 z3) {
+    MapUnit *unit = (MapUnit *)data;
+    s32 cell;
+    
+    D_801B2B78(data);
+    unit->bytes_90[1] = 0;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->waypoint_pos[0] = x;
+    unit->waypoint_pos[1] = y;
+    unit->waypoint_pos[2] = z;
+    unit->flags &= ~2;
+    cell = grid_cell(x, z);
+    unit->floats_34[0] = x2;
+    unit->floats_34[1] = y2;
+    unit->floats_34[2] = z2;
+    unit->words_58[0] = cell;
+    cell = grid_cell(x2, z2);
+    unit->floats_34[3] = x3;
+    unit->floats_34[4] = y3;
+    unit->floats_34[5] = z3;
+    unit->words_58[1] = cell;
+    cell = grid_cell(x3, z3);
+    unit->field_20 = 3;
+    unit->word_24 = 1;
+    unit->words_58[2] = cell;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->bytes_90[1] = 2;
+    unit->words_7c[2] = -1;
+    unit->words_7c[3] = 90;
 }
 
-void func_00121C68(u8 *u, f32 v) {
-    D_801B2B78(u);
-    (*(u32 *)((u8 *)(u) + (0))) &= ~2;
-    u[0x91] = 0;
-    (*(s32 *)((u8 *)(u) + (0x88))) = 0;
-    u[0x92] = 0;
-    (*(f32 *)((u8 *)(u) + (0x1C))) = v;
-    (*(s32 *)((u8 *)(u) + (0x84))) = -1;
-    (*(u32 *)((u8 *)(u) + (0))) |= 2;
+void func_00121C68(u8 *data, f32 angle) {
+    MapUnit *unit = (MapUnit *)data;
+    
+    D_801B2B78(data);
+    unit->flags &= ~2;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->target_angle = angle;
+    unit->words_7c[2] = -1;
+    unit->flags |= 2;
 }
 
-void func_00121CCC(u8 *u) {
-    D_801B2B78(u);
-    (*(u32 *)((u8 *)(u) + (0))) &= ~2;
-    u[0x91] = 0;
-    (*(s32 *)((u8 *)(u) + (0x88))) = 0;
-    (*(s32 *)((u8 *)(u) + (0x84))) = -1;
-    u[0x92] = 1;
-    (*(f32 *)((u8 *)(u) + (0x9C))) = -1.0f;
-    (*(u32 *)((u8 *)(u) + (0))) &= ~0x800000;
+void func_00121CCC(u8 *data) {
+    MapUnit *unit = (MapUnit *)data;
+    
+    D_801B2B78(data);
+    unit->flags &= ~2;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[3] = 0;
+    unit->words_7c[2] = -1;
+    unit->bytes_90[2] = 1;
+    unit->float_9c = -1.0f;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
 }
 
-void func_00121D38(u8 *u) {
-    D_801B2B78(u);
-    (*(u32 *)((u8 *)(u) + (0))) &= ~2;
-    u[0x91] = 0;
-    (*(s32 *)((u8 *)(u) + (0x88))) = 0;
-    (*(f32 *)((u8 *)(u) + (0x88))) = 0.0f;
-    (*(s32 *)((u8 *)(u) + (0x84))) = -1;
-    u[0x92] = 2;
-    (*(f32 *)((u8 *)(u) + (0x9C))) = -1.0f;
-    (*(u32 *)((u8 *)(u) + (0))) &= ~0x800000;
+void func_00121D38(u8 *data) {
+    MapUnit *unit = (MapUnit *)data;
+    
+    D_801B2B78(data);
+    unit->flags &= ~2;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[3] = 0;
+    *(f32 *)&unit->words_7c[3] = 0.0f;
+    unit->words_7c[2] = -1;
+    unit->bytes_90[2] = 2;
+    unit->float_9c = -1.0f;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
 }
 
 void func_00121DA8(RuntimeUnit *unit)
 {
-    u32 flags = UNIT_FIELD(u32, 0x00);
+    u32 flags = ((MapUnit *)unit)->flags;
     s32 state;
     u32 reset_flags;
     u32 stop_flags;
-    f32 field08, field0C, field10;
-    s32 field14;
+    f32 x, y, z;
+    s32 cell;
 
     if (flags & 0x10) {
-        UNIT_FIELD(u32, 0x00) = flags | 1;
-        D_801971F1[UNIT_FIELD(u8, 0x04)][0] |= 4;
+        ((MapUnit *)unit)->flags = flags | 1;
+        D_801971F1[((MapUnit *)unit)->squad_index][0] |= 4;
         func_0010746C(unit);
-        reset_flags = UNIT_FIELD(u32, 0x00);
-        field08 = UNIT_FIELD(f32, 0x08);
-        field0C = UNIT_FIELD(f32, 0x0C);
-        field10 = UNIT_FIELD(f32, 0x10);
-        field14 = UNIT_FIELD(s32, 0x14);
-        state = UNIT_FIELD(u8, 0xBA);
-        UNIT_FIELD(s32, 0x88) = 0;
-        UNIT_FIELD(u8, 0x92) = 0;
-        UNIT_FIELD(u8, 0x91) = 0;
-        UNIT_FIELD(s32, 0x80) = -1;
-        UNIT_FIELD(s32, 0x84) = -1;
-        reset_flags &= ~0x00800000;
+        reset_flags = ((MapUnit *)unit)->flags;
+        x = ((MapUnit *)unit)->pos[0];
+        y = ((MapUnit *)unit)->pos[1];
+        z = ((MapUnit *)unit)->pos[2];
+        cell = ((MapUnit *)unit)->map_cell;
+        state = ((MapUnit *)unit)->eset_node_id;
+        ((MapUnit *)unit)->words_7c[3] = 0;
+        ((MapUnit *)unit)->bytes_90[2] = 0;
+        ((MapUnit *)unit)->bytes_90[1] = 0;
+        ((MapUnit *)unit)->words_7c[1] = -1;
+        *(s32 *)&((MapUnit *)unit)->words_7c[2] = -1;
+        reset_flags &= ~MAP_UNIT_FLAG_HAS_DEST;
         reset_flags &= ~0x2000;
-        UNIT_FIELD(u32, 0x00) = reset_flags;
-        UNIT_FIELD(f32, 0x4C) = field08;
-        UNIT_FIELD(f32, 0x50) = field0C;
-        UNIT_FIELD(f32, 0x54) = field10;
-        UNIT_FIELD(s32, 0x64) = field14;
+        ((MapUnit *)unit)->flags = reset_flags;
+        ((MapUnit *)unit)->dest_pos[0] = x;
+        ((MapUnit *)unit)->dest_pos[1] = y;
+        ((MapUnit *)unit)->dest_pos[2] = z;
+        ((MapUnit *)unit)->home_tile = cell;
         switch (state) {
         case 0:
             break;
         case 1:
             break;
         case 2:
-            UNIT_FIELD(u32, 0x00) |= 0x00800000;
+            ((MapUnit *)unit)->flags |= MAP_UNIT_FLAG_HAS_DEST;
             break;
         case 3:
             func_001072B8(unit);
-            UNIT_FIELD(u32, 0x00) &= ~2;
+            ((MapUnit *)unit)->flags &= ~2;
             /* Preserve the second retail flag read after the preceding mask store.
                This is a compiler scheduling requirement, not an asynchronous-state claim. */
             stop_flags = *(volatile u32 *)unit;
-            UNIT_FIELD(u8, 0x91) = 0;
-            UNIT_FIELD(s32, 0x84) = -1;
-            UNIT_FIELD(s32, 0x88) = 0;
-            UNIT_FIELD(u8, 0x92) = 1;
-            UNIT_FIELD(f32, 0x9C) = -1.0f;
-            stop_flags &= ~0x00800000;
-            UNIT_FIELD(u32, 0x00) = stop_flags;
+            ((MapUnit *)unit)->bytes_90[1] = 0;
+            *(s32 *)&((MapUnit *)unit)->words_7c[2] = -1;
+            ((MapUnit *)unit)->words_7c[3] = 0;
+            ((MapUnit *)unit)->bytes_90[2] = 1;
+            ((MapUnit *)unit)->float_9c = -1.0f;
+            stop_flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+            ((MapUnit *)unit)->flags = stop_flags;
             break;
         default:
-            eset_apply_section2_node(unit, &D_801F0E76[UNIT_FIELD(u8, 0xBA)]);
+            eset_apply_section2_node(unit, &D_801F0E76[((MapUnit *)unit)->eset_node_id]);
             break;
         }
     }
 }
-
-#define WAKE_FIELD(base,type,offset) (*(type)((s8 *)(base)+(offset)))
 
 /* By-value publishers retain each point across the cleanup call. Count-three
    publishers carry the middle components as raw words, as in the retail copy. */
@@ -568,267 +583,276 @@ static inline s32 wake_grid_cell(f32 x, f32 z)
     return ((s32)z << 6) + (s32)x;
 }
 
-static inline void wake_publish1_mode0(void *unit, f32 x0, f32 y0, f32 z0, s32 tag)
+static inline void wake_publish1_mode0(MapUnit *unit, f32 x0, f32 y0, f32 z0, s32 tag)
 {
     u32 flags;
+
     func_001072B8(unit);
-    flags = WAKE_FIELD(unit, u32 *, 0);
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x80) = -1;
-    WAKE_FIELD(unit, u8 *, 0x91) = 0;
-    WAKE_FIELD(unit, s32 *, 0x88) = 0;
-    WAKE_FIELD(unit, u8 *, 0x92) = 0;
-    WAKE_FIELD(unit, u32 *, 0) = flags & ~2;
-    WAKE_FIELD(unit, f32 *, 0x28) = x0;
-    WAKE_FIELD(unit, f32 *, 0x2c) = y0;
-    WAKE_FIELD(unit, f32 *, 0x30) = z0;
-    WAKE_FIELD(unit, s32 *, 0x58) = wake_grid_cell(x0, z0);
-    WAKE_FIELD(unit, u8 *, 0x20) = 1;
-    WAKE_FIELD(unit, s32 *, 0x24) = tag;
-    WAKE_FIELD(unit, u32 *, 0) &= ~4;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x200;
-    WAKE_FIELD(unit, u32 *, 0) |= 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x00800000;
+    flags = unit->flags;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->flags = flags & ~2;
+    unit->waypoint_pos[0] = x0;
+    unit->waypoint_pos[1] = y0;
+    unit->waypoint_pos[2] = z0;
+    unit->words_58[0] = wake_grid_cell(x0, z0);
+    unit->field_20 = 1;
+    unit->word_24 = tag;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
 }
 
-static inline void wake_publish1_mode1(void *unit, f32 x0, f32 y0, f32 z0, s32 tag)
+static inline void wake_publish1_mode1(MapUnit *unit, f32 x0, f32 y0, f32 z0, s32 tag)
 {
     u32 flags;
+
     func_001072B8(unit);
-    flags = WAKE_FIELD(unit, u32 *, 0);
-    WAKE_FIELD(unit, u8 *, 0x91) = 0;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x80) = -1;
-    WAKE_FIELD(unit, s32 *, 0x88) = 0;
-    WAKE_FIELD(unit, u8 *, 0x92) = 0;
-    WAKE_FIELD(unit, u32 *, 0) = flags & ~2;
-    WAKE_FIELD(unit, f32 *, 0x28) = x0;
-    WAKE_FIELD(unit, f32 *, 0x2c) = y0;
-    WAKE_FIELD(unit, f32 *, 0x30) = z0;
-    WAKE_FIELD(unit, s32 *, 0x58) = wake_grid_cell(x0, z0);
-    WAKE_FIELD(unit, u8 *, 0x20) = 1;
-    WAKE_FIELD(unit, u8 *, 0x91) = 1;
-    WAKE_FIELD(unit, s32 *, 0x24) = tag;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, u32 *, 0) &= ~4;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x200;
-    WAKE_FIELD(unit, u32 *, 0) |= 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x00800000;
+    flags = unit->flags;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->flags = flags & ~2;
+    unit->waypoint_pos[0] = x0;
+    unit->waypoint_pos[1] = y0;
+    unit->waypoint_pos[2] = z0;
+    unit->words_58[0] = wake_grid_cell(x0, z0);
+    unit->field_20 = 1;
+    unit->bytes_90[1] = 1;
+    unit->word_24 = tag;
+    unit->words_7c[2] = -1;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
 }
 
-static inline void wake_publish1_mode2(void *unit, f32 x0, f32 y0, f32 z0, s32 tag)
+static inline void wake_publish1_mode2(MapUnit *unit, f32 x0, f32 y0, f32 z0, s32 tag)
 {
     u32 flags;
+
     func_001072B8(unit);
-    flags = WAKE_FIELD(unit, u32 *, 0);
-    WAKE_FIELD(unit, u8 *, 0x91) = 0;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x80) = -1;
-    WAKE_FIELD(unit, s32 *, 0x88) = 0;
-    WAKE_FIELD(unit, u8 *, 0x92) = 0;
-    WAKE_FIELD(unit, u32 *, 0) = flags & ~2;
-    WAKE_FIELD(unit, f32 *, 0x28) = x0;
-    WAKE_FIELD(unit, f32 *, 0x2c) = y0;
-    WAKE_FIELD(unit, f32 *, 0x30) = z0;
-    WAKE_FIELD(unit, s32 *, 0x58) = wake_grid_cell(x0, z0);
-    WAKE_FIELD(unit, u8 *, 0x20) = 1;
-    WAKE_FIELD(unit, u8 *, 0x91) = 2;
-    WAKE_FIELD(unit, s32 *, 0x88) = 90;
-    WAKE_FIELD(unit, s32 *, 0x24) = tag;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, u32 *, 0) &= ~4;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x200;
-    WAKE_FIELD(unit, u32 *, 0) |= 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x00800000;
+    flags = unit->flags;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->flags = flags & ~2;
+    unit->waypoint_pos[0] = x0;
+    unit->waypoint_pos[1] = y0;
+    unit->waypoint_pos[2] = z0;
+    unit->words_58[0] = wake_grid_cell(x0, z0);
+    unit->field_20 = 1;
+    unit->bytes_90[1] = 2;
+    unit->words_7c[3] = 90;
+    unit->word_24 = tag;
+    unit->words_7c[2] = -1;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
 }
 
-static inline void wake_publish2_mode0(void *unit, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1, s32 tag)
+static inline void wake_publish2_mode0(MapUnit *unit, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1, s32 tag)
 {
     u32 flags;
+
     func_001072B8(unit);
-    flags = WAKE_FIELD(unit, u32 *, 0);
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x80) = -1;
-    WAKE_FIELD(unit, u8 *, 0x91) = 0;
-    WAKE_FIELD(unit, s32 *, 0x88) = 0;
-    WAKE_FIELD(unit, u8 *, 0x92) = 0;
-    WAKE_FIELD(unit, u32 *, 0) = flags & ~2;
-    WAKE_FIELD(unit, f32 *, 0x28) = x0;
-    WAKE_FIELD(unit, f32 *, 0x2c) = y0;
-    WAKE_FIELD(unit, f32 *, 0x30) = z0;
-    WAKE_FIELD(unit, s32 *, 0x58) = wake_grid_cell(x0, z0);
-    WAKE_FIELD(unit, f32 *, 0x34) = x1;
-    WAKE_FIELD(unit, f32 *, 0x38) = y1;
-    WAKE_FIELD(unit, f32 *, 0x3c) = z1;
-    WAKE_FIELD(unit, s32 *, 0x5c) = wake_grid_cell(x1, z1);
-    WAKE_FIELD(unit, u8 *, 0x20) = 2;
-    WAKE_FIELD(unit, s32 *, 0x24) = tag;
-    WAKE_FIELD(unit, u32 *, 0) &= ~4;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x200;
-    WAKE_FIELD(unit, u32 *, 0) |= 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x00800000;
+    flags = unit->flags;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->flags = flags & ~2;
+    unit->waypoint_pos[0] = x0;
+    unit->waypoint_pos[1] = y0;
+    unit->waypoint_pos[2] = z0;
+    unit->words_58[0] = wake_grid_cell(x0, z0);
+    unit->floats_34[0] = x1;
+    unit->floats_34[1] = y1;
+    unit->floats_34[2] = z1;
+    unit->words_58[1] = wake_grid_cell(x1, z1);
+    unit->field_20 = 2;
+    unit->word_24 = tag;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
 }
 
-static inline void wake_publish2_mode1(void *unit, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1, s32 tag)
+static inline void wake_publish2_mode1(MapUnit *unit, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1, s32 tag)
 {
     u32 flags;
+
     func_001072B8(unit);
-    flags = WAKE_FIELD(unit, u32 *, 0);
-    WAKE_FIELD(unit, u8 *, 0x91) = 0;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x80) = -1;
-    WAKE_FIELD(unit, s32 *, 0x88) = 0;
-    WAKE_FIELD(unit, u8 *, 0x92) = 0;
-    WAKE_FIELD(unit, u32 *, 0) = flags & ~2;
-    WAKE_FIELD(unit, f32 *, 0x28) = x0;
-    WAKE_FIELD(unit, f32 *, 0x2c) = y0;
-    WAKE_FIELD(unit, f32 *, 0x30) = z0;
-    WAKE_FIELD(unit, s32 *, 0x58) = wake_grid_cell(x0, z0);
-    WAKE_FIELD(unit, f32 *, 0x34) = x1;
-    WAKE_FIELD(unit, f32 *, 0x38) = y1;
-    WAKE_FIELD(unit, f32 *, 0x3c) = z1;
-    WAKE_FIELD(unit, s32 *, 0x5c) = wake_grid_cell(x1, z1);
-    WAKE_FIELD(unit, u8 *, 0x20) = 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~4;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x200;
-    WAKE_FIELD(unit, u32 *, 0) |= 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x00800000;
-    WAKE_FIELD(unit, s32 *, 0x24) = tag;
-    WAKE_FIELD(unit, u8 *, 0x91) = 1;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
+    flags = unit->flags;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->flags = flags & ~2;
+    unit->waypoint_pos[0] = x0;
+    unit->waypoint_pos[1] = y0;
+    unit->waypoint_pos[2] = z0;
+    unit->words_58[0] = wake_grid_cell(x0, z0);
+    unit->floats_34[0] = x1;
+    unit->floats_34[1] = y1;
+    unit->floats_34[2] = z1;
+    unit->words_58[1] = wake_grid_cell(x1, z1);
+    unit->field_20 = 2;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->word_24 = tag;
+    unit->bytes_90[1] = 1;
+    unit->words_7c[2] = -1;
 }
 
-static inline void wake_publish2_mode2(void *unit, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1, s32 tag)
+static inline void wake_publish2_mode2(MapUnit *unit, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1, s32 tag)
 {
     u32 flags;
+
     func_001072B8(unit);
-    flags = WAKE_FIELD(unit, u32 *, 0);
-    WAKE_FIELD(unit, u8 *, 0x91) = 0;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x80) = -1;
-    WAKE_FIELD(unit, s32 *, 0x88) = 0;
-    WAKE_FIELD(unit, u8 *, 0x92) = 0;
-    WAKE_FIELD(unit, u32 *, 0) = flags & ~2;
-    WAKE_FIELD(unit, f32 *, 0x28) = x0;
-    WAKE_FIELD(unit, f32 *, 0x2c) = y0;
-    WAKE_FIELD(unit, f32 *, 0x30) = z0;
-    WAKE_FIELD(unit, s32 *, 0x58) = wake_grid_cell(x0, z0);
-    WAKE_FIELD(unit, f32 *, 0x34) = x1;
-    WAKE_FIELD(unit, f32 *, 0x38) = y1;
-    WAKE_FIELD(unit, f32 *, 0x3c) = z1;
-    WAKE_FIELD(unit, s32 *, 0x5c) = wake_grid_cell(x1, z1);
-    WAKE_FIELD(unit, u8 *, 0x20) = 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~4;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x200;
-    WAKE_FIELD(unit, u32 *, 0) |= 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x00800000;
-    WAKE_FIELD(unit, s32 *, 0x24) = tag;
-    WAKE_FIELD(unit, u8 *, 0x91) = 2;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x88) = 90;
+    flags = unit->flags;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->flags = flags & ~2;
+    unit->waypoint_pos[0] = x0;
+    unit->waypoint_pos[1] = y0;
+    unit->waypoint_pos[2] = z0;
+    unit->words_58[0] = wake_grid_cell(x0, z0);
+    unit->floats_34[0] = x1;
+    unit->floats_34[1] = y1;
+    unit->floats_34[2] = z1;
+    unit->words_58[1] = wake_grid_cell(x1, z1);
+    unit->field_20 = 2;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->word_24 = tag;
+    unit->bytes_90[1] = 2;
+    unit->words_7c[2] = -1;
+    unit->words_7c[3] = 90;
 }
 
-static inline void wake_publish3_mode0(void *unit, f32 x0, u32 y0, f32 z0, f32 x1, u32 y1, f32 z1, f32 x2, u32 y2, f32 z2, s32 tag)
+static inline void wake_publish3_mode0(MapUnit *unit, f32 x0, u32 y0, f32 z0, f32 x1, u32 y1, f32 z1, f32 x2, u32 y2, f32 z2, s32 tag)
 {
     u32 flags;
+
     func_001072B8(unit);
-    flags = WAKE_FIELD(unit, u32 *, 0);
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x80) = -1;
-    WAKE_FIELD(unit, u8 *, 0x91) = 0;
-    WAKE_FIELD(unit, s32 *, 0x88) = 0;
-    WAKE_FIELD(unit, u8 *, 0x92) = 0;
-    WAKE_FIELD(unit, u32 *, 0) = flags & ~2;
-    WAKE_FIELD(unit, f32 *, 0x28) = x0;
-    WAKE_FIELD(unit, u32 *, 0x2c) = y0;
-    WAKE_FIELD(unit, f32 *, 0x30) = z0;
-    WAKE_FIELD(unit, s32 *, 0x58) = wake_grid_cell(x0, z0);
-    WAKE_FIELD(unit, f32 *, 0x34) = x1;
-    WAKE_FIELD(unit, u32 *, 0x38) = y1;
-    WAKE_FIELD(unit, f32 *, 0x3c) = z1;
-    WAKE_FIELD(unit, s32 *, 0x5c) = wake_grid_cell(x1, z1);
-    WAKE_FIELD(unit, f32 *, 0x40) = x2;
-    WAKE_FIELD(unit, u32 *, 0x44) = y2;
-    WAKE_FIELD(unit, f32 *, 0x48) = z2;
-    WAKE_FIELD(unit, s32 *, 0x60) = wake_grid_cell(x2, z2);
-    WAKE_FIELD(unit, u8 *, 0x20) = 3;
-    WAKE_FIELD(unit, s32 *, 0x24) = tag;
-    WAKE_FIELD(unit, u32 *, 0) &= ~4;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x200;
-    WAKE_FIELD(unit, u32 *, 0) |= 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x00800000;
+    flags = unit->flags;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->flags = flags & ~2;
+    unit->waypoint_pos[0] = x0;
+    *(u32 *)&unit->waypoint_pos[1] = y0;
+    unit->waypoint_pos[2] = z0;
+    unit->words_58[0] = wake_grid_cell(x0, z0);
+    unit->floats_34[0] = x1;
+    *(u32 *)&unit->floats_34[1] = y1;
+    unit->floats_34[2] = z1;
+    unit->words_58[1] = wake_grid_cell(x1, z1);
+    unit->floats_34[3] = x2;
+    *(u32 *)&unit->floats_34[4] = y2;
+    unit->floats_34[5] = z2;
+    unit->words_58[2] = wake_grid_cell(x2, z2);
+    unit->field_20 = 3;
+    unit->word_24 = tag;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
 }
 
-static inline void wake_publish3_mode1(void *unit, f32 x0, u32 y0, f32 z0, f32 x1, u32 y1, f32 z1, f32 x2, u32 y2, f32 z2, s32 tag)
+static inline void wake_publish3_mode1(MapUnit *unit, f32 x0, u32 y0, f32 z0, f32 x1, u32 y1, f32 z1, f32 x2, u32 y2, f32 z2, s32 tag)
 {
     u32 flags;
+
     func_001072B8(unit);
-    flags = WAKE_FIELD(unit, u32 *, 0);
-    WAKE_FIELD(unit, u8 *, 0x91) = 0;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x80) = -1;
-    WAKE_FIELD(unit, s32 *, 0x88) = 0;
-    WAKE_FIELD(unit, u8 *, 0x92) = 0;
-    WAKE_FIELD(unit, u32 *, 0) = flags & ~2;
-    WAKE_FIELD(unit, f32 *, 0x28) = x0;
-    WAKE_FIELD(unit, u32 *, 0x2c) = y0;
-    WAKE_FIELD(unit, f32 *, 0x30) = z0;
-    WAKE_FIELD(unit, s32 *, 0x58) = wake_grid_cell(x0, z0);
-    WAKE_FIELD(unit, f32 *, 0x34) = x1;
-    WAKE_FIELD(unit, u32 *, 0x38) = y1;
-    WAKE_FIELD(unit, f32 *, 0x3c) = z1;
-    WAKE_FIELD(unit, s32 *, 0x5c) = wake_grid_cell(x1, z1);
-    WAKE_FIELD(unit, f32 *, 0x40) = x2;
-    WAKE_FIELD(unit, u32 *, 0x44) = y2;
-    WAKE_FIELD(unit, f32 *, 0x48) = z2;
-    WAKE_FIELD(unit, s32 *, 0x60) = wake_grid_cell(x2, z2);
-    WAKE_FIELD(unit, u8 *, 0x20) = 3;
-    WAKE_FIELD(unit, s32 *, 0x24) = tag;
-    WAKE_FIELD(unit, u32 *, 0) &= ~4;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x200;
-    WAKE_FIELD(unit, u32 *, 0) |= 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x00800000;
-    WAKE_FIELD(unit, u8 *, 0x91) = 1;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
+    flags = unit->flags;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->flags = flags & ~2;
+    unit->waypoint_pos[0] = x0;
+    *(u32 *)&unit->waypoint_pos[1] = y0;
+    unit->waypoint_pos[2] = z0;
+    unit->words_58[0] = wake_grid_cell(x0, z0);
+    unit->floats_34[0] = x1;
+    *(u32 *)&unit->floats_34[1] = y1;
+    unit->floats_34[2] = z1;
+    unit->words_58[1] = wake_grid_cell(x1, z1);
+    unit->floats_34[3] = x2;
+    *(u32 *)&unit->floats_34[4] = y2;
+    unit->floats_34[5] = z2;
+    unit->words_58[2] = wake_grid_cell(x2, z2);
+    unit->field_20 = 3;
+    unit->word_24 = tag;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->bytes_90[1] = 1;
+    unit->words_7c[2] = -1;
 }
 
-static inline void wake_publish3_mode2(void *unit, f32 x0, u32 y0, f32 z0, f32 x1, u32 y1, f32 z1, f32 x2, u32 y2, f32 z2, s32 tag)
+static inline void wake_publish3_mode2(MapUnit *unit, f32 x0, u32 y0, f32 z0, f32 x1, u32 y1, f32 z1, f32 x2, u32 y2, f32 z2, s32 tag)
 {
     u32 flags;
+
     func_001072B8(unit);
-    flags = WAKE_FIELD(unit, u32 *, 0);
-    WAKE_FIELD(unit, u8 *, 0x91) = 0;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x80) = -1;
-    WAKE_FIELD(unit, s32 *, 0x88) = 0;
-    WAKE_FIELD(unit, u8 *, 0x92) = 0;
-    WAKE_FIELD(unit, u32 *, 0) = flags & ~2;
-    WAKE_FIELD(unit, f32 *, 0x28) = x0;
-    WAKE_FIELD(unit, u32 *, 0x2c) = y0;
-    WAKE_FIELD(unit, f32 *, 0x30) = z0;
-    WAKE_FIELD(unit, s32 *, 0x58) = wake_grid_cell(x0, z0);
-    WAKE_FIELD(unit, f32 *, 0x34) = x1;
-    WAKE_FIELD(unit, u32 *, 0x38) = y1;
-    WAKE_FIELD(unit, f32 *, 0x3c) = z1;
-    WAKE_FIELD(unit, s32 *, 0x5c) = wake_grid_cell(x1, z1);
-    WAKE_FIELD(unit, f32 *, 0x40) = x2;
-    WAKE_FIELD(unit, u32 *, 0x44) = y2;
-    WAKE_FIELD(unit, f32 *, 0x48) = z2;
-    WAKE_FIELD(unit, s32 *, 0x60) = wake_grid_cell(x2, z2);
-    WAKE_FIELD(unit, u8 *, 0x20) = 3;
-    WAKE_FIELD(unit, s32 *, 0x24) = tag;
-    WAKE_FIELD(unit, u32 *, 0) &= ~4;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x200;
-    WAKE_FIELD(unit, u32 *, 0) |= 2;
-    WAKE_FIELD(unit, u32 *, 0) &= ~0x00800000;
-    WAKE_FIELD(unit, u8 *, 0x91) = 2;
-    WAKE_FIELD(unit, s32 *, 0x84) = -1;
-    WAKE_FIELD(unit, s32 *, 0x88) = 90;
+    flags = unit->flags;
+    unit->bytes_90[1] = 0;
+    unit->words_7c[2] = -1;
+    unit->words_7c[1] = -1;
+    unit->words_7c[3] = 0;
+    unit->bytes_90[2] = 0;
+    unit->flags = flags & ~2;
+    unit->waypoint_pos[0] = x0;
+    *(u32 *)&unit->waypoint_pos[1] = y0;
+    unit->waypoint_pos[2] = z0;
+    unit->words_58[0] = wake_grid_cell(x0, z0);
+    unit->floats_34[0] = x1;
+    *(u32 *)&unit->floats_34[1] = y1;
+    unit->floats_34[2] = z1;
+    unit->words_58[1] = wake_grid_cell(x1, z1);
+    unit->floats_34[3] = x2;
+    *(u32 *)&unit->floats_34[4] = y2;
+    unit->floats_34[5] = z2;
+    unit->words_58[2] = wake_grid_cell(x2, z2);
+    unit->field_20 = 3;
+    unit->word_24 = tag;
+    unit->flags &= ~4;
+    unit->flags &= ~0x200;
+    unit->flags |= 2;
+    unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+    unit->bytes_90[1] = 2;
+    unit->words_7c[2] = -1;
+    unit->words_7c[3] = 90;
 }
 
 static void eset_apply_section2_node(RuntimeUnit *unit, WakeRecord18 *record) {
     f32 points[9];
-    void *height_point;
+    f32 *height_point;
     f32 *previous_point;
     f32 *first_point;
     f32 first_z;
@@ -848,52 +872,52 @@ static void eset_apply_section2_node(RuntimeUnit *unit, WakeRecord18 *record) {
     u8 publication_flag;
     u8 kind;
     u8 mode;
-    void *current_point;
-    void *current_point_2;
-    void *previous_point_2;
-    void *second_point;
-    void *third_point;
+    f32 *current_point;
+    f32 *current_point_2;
+    f32 *previous_point_2;
+    f32 *second_point;
+    f32 *third_point;
 
-    kind = WAKE_FIELD(record, u8 *, 1);
+    kind = record->bytes[1];
     switch (kind) {
     case 0:
-        WAKE_FIELD(unit, u8 *, 0x91) = (u8) WAKE_FIELD(record, u8 *, 2);
-        command_flag = WAKE_FIELD(record, u8 *, 3);
-        WAKE_FIELD(unit, u8 *, 0x92) = command_flag;
+        ((MapUnit *)unit)->bytes_90[1] = (u8) record->bytes[2];
+        command_flag = record->bytes[3];
+        ((MapUnit *)unit)->bytes_90[2] = command_flag;
         if ((command_flag & 0xFF) == 2) {
-            WAKE_FIELD(unit, u8 *, 0x92) = 0U;
-            WAKE_FIELD(unit, s32 *, 0) = (s32) (WAKE_FIELD(unit, s32 *, 0) | 0x800000);
+            ((MapUnit *)unit)->bytes_90[2] = 0U;
+            ((MapUnit *)unit)->flags |= MAP_UNIT_FLAG_HAS_DEST;
             return;
         }
         return;
     case 1:
-        first_value = WAKE_FIELD(record, u8 *, 4);
+        first_value = record->bytes[4];
         count = 0;
         if (first_value != 0) {
             count = 1;
-            if (WAKE_FIELD(record, u8 *, 5) != 0) {
+            if (record->bytes[5] != 0) {
                 first_x = D_801F0D98.field_00 + (((D_801F0D98.field_08 - D_801F0D98.field_00) * (f32)first_value) / 256.0f);
                 points[0] = first_x;
-                first_z = D_801F0D98.field_04 + (((D_801F0D98.field_0C - D_801F0D98.field_04) * (f32)WAKE_FIELD(record, u8 *, 5)) / 256.0f);
+                first_z = D_801F0D98.field_04 + (((D_801F0D98.field_0C - D_801F0D98.field_04) * (f32)record->bytes[5]) / 256.0f);
                 points[2] = first_z;
                 height_point = &points[0];
                 {
                     /* One store after the call paths join keeps the destination
                        pointer live; the compiler duplicates it into jump delay slots. */
                     f32 height;
-                    if (WAKE_FIELD(unit, s32 *, 0x70) == 1)
+                    if (((MapUnit *)unit)->unit_kind == 1)
                         height = func_000F3428(D_800E7AB9, first_x, first_z);
                     else
                         height = func_000F315C(D_800E7AB9, first_x, first_z);
-                    WAKE_FIELD(height_point, f32 *, 4) = height;
+                    height_point[1] = height;
                 }
             } else {
                 func_0012EA80(first_value - 1, &points[0]);
             }
             first_point = &points[(count - 1) * 3];
-            if (WAKE_FIELD(unit, f32 *, 8) == WAKE_FIELD(first_point, f32 *, 0)) {
-                if (WAKE_FIELD(unit, f32 *, 0x10) == WAKE_FIELD(first_point, f32 *, 8)) {
-                    first_z_before_nudge = WAKE_FIELD(first_point, f32 *, 8);
+            if (((MapUnit *)unit)->pos[0] == first_point[0]) {
+                if (((MapUnit *)unit)->pos[2] == first_point[2]) {
+                    first_z_before_nudge = first_point[2];
                     if (((f64) first_z_before_nudge + D_801EE610) < (f64) D_801F0D98.field_0C) {
                         first_z_after_nudge = 0.0001f;
                         first_z_after_nudge = first_z_before_nudge + first_z_after_nudge;
@@ -901,30 +925,30 @@ static void eset_apply_section2_node(RuntimeUnit *unit, WakeRecord18 *record) {
                         first_z_after_nudge = 0.0001f;
                         first_z_after_nudge = first_z_before_nudge - first_z_after_nudge;
                     }
-                    WAKE_FIELD(first_point, f32 *, 8) = first_z_after_nudge;
+                    first_point[2] = first_z_after_nudge;
                 }
             }
-            second_value = WAKE_FIELD(record, u8 *, 6);
+            second_value = record->bytes[6];
             if (second_value != 0) {
                 count++;
-                if (WAKE_FIELD(record, u8 *, 7) != 0) {
+                if (record->bytes[7] != 0) {
                     second_point = &points[(count - 1) * 3];
-                    WAKE_FIELD(second_point, f32 *, 0) = D_801F0D98.field_00 + (((D_801F0D98.field_08 - D_801F0D98.field_00) * (f32)second_value) / 256.0f);
-                    WAKE_FIELD(second_point, f32 *, 8) = D_801F0D98.field_04 + (((D_801F0D98.field_0C - D_801F0D98.field_04) * (f32)WAKE_FIELD(record, u8 *, 7)) / 256.0f);
+                    second_point[0] = D_801F0D98.field_00 + (((D_801F0D98.field_08 - D_801F0D98.field_00) * (f32)second_value) / 256.0f);
+                    second_point[2] = D_801F0D98.field_04 + (((D_801F0D98.field_0C - D_801F0D98.field_04) * (f32)record->bytes[7]) / 256.0f);
                     height_point = second_point;
                     {
                         f32 height;
-                        if (WAKE_FIELD(unit, s32 *, 0x70) == 1)
+                        if (((MapUnit *)unit)->unit_kind == 1)
                             height = func_000F3428(D_800E7AB9, points[3], points[5]);
                         else
                             height = func_000F315C(D_800E7AB9, points[3], points[5]);
-                        WAKE_FIELD(height_point, f32 *, 4) = height;
+                        height_point[1] = height;
                     }
                 } else {
                     func_0012EA80(second_value - 1, &points[3]);
                 }
                 if (count == 1) {
-                    if ((WAKE_FIELD(unit, f32 *, 8) == points[0]) && (WAKE_FIELD(unit, f32 *, 0x10) == points[2])) {
+                    if ((((MapUnit *)unit)->pos[0] == points[0]) && (((MapUnit *)unit)->pos[2] == points[2])) {
                         if (((f64) points[2] + D_801EE618) < (f64) D_801F0D98.field_0C) {
                             points[2] += 0.0001f;
                         } else {
@@ -934,9 +958,9 @@ static void eset_apply_section2_node(RuntimeUnit *unit, WakeRecord18 *record) {
                 } else {
                     previous_point = &points[(count - 2) * 3];
                     current_point = &points[(count - 1) * 3];
-                    if (WAKE_FIELD(previous_point, f32 *, 0) == WAKE_FIELD(current_point, f32 *, 0)) {
-                        if (WAKE_FIELD(previous_point, f32 *, 8) == WAKE_FIELD(current_point, f32 *, 8)) {
-                            second_z_before_nudge = WAKE_FIELD(current_point, f32 *, 8);
+                    if (previous_point[0] == current_point[0]) {
+                        if (previous_point[2] == current_point[2]) {
+                            second_z_before_nudge = current_point[2];
                             if (((f64) second_z_before_nudge + D_801EE620) < (f64) D_801F0D98.field_0C) {
                                 second_z_after_nudge = 0.0001f;
                         second_z_after_nudge = second_z_before_nudge + second_z_after_nudge;
@@ -944,31 +968,31 @@ static void eset_apply_section2_node(RuntimeUnit *unit, WakeRecord18 *record) {
                                 second_z_after_nudge = 0.0001f;
                         second_z_after_nudge = second_z_before_nudge - second_z_after_nudge;
                             }
-                            WAKE_FIELD(current_point, f32 *, 8) = second_z_after_nudge;
+                            current_point[2] = second_z_after_nudge;
                         }
                     }
                 }
-                third_value = WAKE_FIELD(record, u8 *, 8);
+                third_value = record->bytes[8];
                 if (third_value != 0) {
                     count++;
-                    if (WAKE_FIELD(record, u8 *, 9) != 0) {
+                    if (record->bytes[9] != 0) {
                         third_point = &points[(count - 1) * 3];
-                        WAKE_FIELD(third_point, f32 *, 0) = D_801F0D98.field_00 + (((D_801F0D98.field_08 - D_801F0D98.field_00) * (f32)third_value) / 256.0f);
-                        WAKE_FIELD(third_point, f32 *, 8) = D_801F0D98.field_04 + (((D_801F0D98.field_0C - D_801F0D98.field_04) * (f32)WAKE_FIELD(record, u8 *, 9)) / 256.0f);
+                        third_point[0] = D_801F0D98.field_00 + (((D_801F0D98.field_08 - D_801F0D98.field_00) * (f32)third_value) / 256.0f);
+                        third_point[2] = D_801F0D98.field_04 + (((D_801F0D98.field_0C - D_801F0D98.field_04) * (f32)record->bytes[9]) / 256.0f);
                         height_point = third_point;
                     {
                         f32 height;
-                        if (WAKE_FIELD(unit, s32 *, 0x70) == 1)
+                        if (((MapUnit *)unit)->unit_kind == 1)
                             height = func_000F3428(D_800E7AB9, points[6], points[8]);
                         else
                             height = func_000F315C(D_800E7AB9, points[6], points[8]);
-                        WAKE_FIELD(height_point, f32 *, 4) = height;
+                        height_point[1] = height;
                     }
                     } else {
                         func_0012EA80(third_value - 1, &points[6]);
                     }
                     if (count == 1) {
-                        if ((WAKE_FIELD(unit, f32 *, 8) == points[0]) && (WAKE_FIELD(unit, f32 *, 0x10) == points[2])) {
+                        if ((((MapUnit *)unit)->pos[0] == points[0]) && (((MapUnit *)unit)->pos[2] == points[2])) {
                             if (((f64) points[2] + D_801EE628) < (f64) D_801F0D98.field_0C) {
                                 points[2] += 0.0001f;
                             } else {
@@ -978,9 +1002,9 @@ static void eset_apply_section2_node(RuntimeUnit *unit, WakeRecord18 *record) {
                     } else {
                         previous_point_2 = &points[(count - 2) * 3];
                         current_point_2 = &points[(count - 1) * 3];
-                        if (WAKE_FIELD(previous_point_2, f32 *, 0) == WAKE_FIELD(current_point_2, f32 *, 0)) {
-                            if (WAKE_FIELD(previous_point_2, f32 *, 8) == WAKE_FIELD(current_point_2, f32 *, 8)) {
-                                third_z_before_nudge = WAKE_FIELD(current_point_2, f32 *, 8);
+                        if (previous_point_2[0] == current_point_2[0]) {
+                            if (previous_point_2[2] == current_point_2[2]) {
+                                third_z_before_nudge = current_point_2[2];
                                 if (((f64) third_z_before_nudge + D_801EE630) < (f64) D_801F0D98.field_0C) {
                                     third_z_after_nudge = 0.0001f;
                         third_z_after_nudge = third_z_before_nudge + third_z_after_nudge;
@@ -988,73 +1012,72 @@ static void eset_apply_section2_node(RuntimeUnit *unit, WakeRecord18 *record) {
                                     third_z_after_nudge = 0.0001f;
                         third_z_after_nudge = third_z_before_nudge - third_z_after_nudge;
                                 }
-                                WAKE_FIELD(current_point_2, f32 *, 8) = third_z_after_nudge;
+                                current_point_2[2] = third_z_after_nudge;
                             }
                         }
                     }
                 }
             }
         }
-        mode = WAKE_FIELD(record, u8 *, 2);
+        mode = record->bytes[2];
         switch (mode) {
         case 0:
             switch (count) {
             case 1:
-                wake_publish1_mode0(unit, points[0], points[1], points[2], 1);
+                wake_publish1_mode0((MapUnit *)unit, points[0], points[1], points[2], 1);
                 break;
             case 2:
-                wake_publish2_mode0(unit, points[0], points[1], points[2], points[3], points[4], points[5], 1);
+                wake_publish2_mode0((MapUnit *)unit, points[0], points[1], points[2], points[3], points[4], points[5], 1);
                 break;
             case 3:
-                wake_publish3_mode0(unit, points[0], WAKE_FIELD(&points[1], u32 *, 0), points[2], points[3], WAKE_FIELD(&points[4], u32 *, 0), points[5], points[6], WAKE_FIELD(&points[7], u32 *, 0), points[8], 1);
+                wake_publish3_mode0((MapUnit *)unit, points[0], *(u32 *)&points[1], points[2], points[3], *(u32 *)&points[4], points[5], points[6], *(u32 *)&points[7], points[8], 1);
                 break;
             default:
-                WAKE_FIELD(unit, u8 *, 0x91) = 0;
+                ((MapUnit *)unit)->bytes_90[1] = 0;
                 break;
             }
             goto publication_done;
         case 1:
             switch (count) {
             case 1:
-                wake_publish1_mode1(unit, points[0], points[1], points[2], 1);
+                wake_publish1_mode1((MapUnit *)unit, points[0], points[1], points[2], 1);
                 break;
             case 2:
-                wake_publish2_mode1(unit, points[0], points[1], points[2], points[3], points[4], points[5], 1);
+                wake_publish2_mode1((MapUnit *)unit, points[0], points[1], points[2], points[3], points[4], points[5], 1);
                 break;
             case 3:
-                wake_publish3_mode1(unit, points[0], WAKE_FIELD(&points[1], u32 *, 0), points[2], points[3], WAKE_FIELD(&points[4], u32 *, 0), points[5], points[6], WAKE_FIELD(&points[7], u32 *, 0), points[8], 1);
+                wake_publish3_mode1((MapUnit *)unit, points[0], *(u32 *)&points[1], points[2], points[3], *(u32 *)&points[4], points[5], points[6], *(u32 *)&points[7], points[8], 1);
                 break;
             default:
-                WAKE_FIELD(unit, u8 *, 0x91) = 0;
+                ((MapUnit *)unit)->bytes_90[1] = 0;
                 break;
             }
             goto publication_done;
         case 2:
             switch (count) {
             case 1:
-                wake_publish1_mode2(unit, points[0], points[1], points[2], 1);
+                wake_publish1_mode2((MapUnit *)unit, points[0], points[1], points[2], 1);
                 break;
             case 2:
-                wake_publish2_mode2(unit, points[0], points[1], points[2], points[3], points[4], points[5], 1);
+                wake_publish2_mode2((MapUnit *)unit, points[0], points[1], points[2], points[3], points[4], points[5], 1);
                 break;
             case 3:
-                wake_publish3_mode2(unit, points[0], WAKE_FIELD(&points[1], u32 *, 0), points[2], points[3], WAKE_FIELD(&points[4], u32 *, 0), points[5], points[6], WAKE_FIELD(&points[7], u32 *, 0), points[8], 1);
+                wake_publish3_mode2((MapUnit *)unit, points[0], *(u32 *)&points[1], points[2], points[3], *(u32 *)&points[4], points[5], points[6], *(u32 *)&points[7], points[8], 1);
                 break;
             default:
-                WAKE_FIELD(unit, u8 *, 0x91) = 0;
+                ((MapUnit *)unit)->bytes_90[1] = 0;
                 break;
             }
-            goto publication_done;
         publication_done:
-            publication_flag = WAKE_FIELD(record, u8 *, 3);
-            WAKE_FIELD(unit, u8 *, 0x92) = publication_flag;
+            publication_flag = record->bytes[3];
+            ((MapUnit *)unit)->bytes_90[2] = publication_flag;
             if ((publication_flag & 0xFF) == 2) {
-                WAKE_FIELD(unit, u8 *, 0x92) = 0;
-                WAKE_FIELD(unit, u32 *, 0) |= 0x800000;
+                ((MapUnit *)unit)->bytes_90[2] = 0;
+                ((MapUnit *)unit)->flags |= MAP_UNIT_FLAG_HAS_DEST;
             }
             break;
         }
-        if (WAKE_FIELD(unit, s32 *, 0) & 0x800000) {
+        if (((MapUnit *)unit)->flags & MAP_UNIT_FLAG_HAS_DEST) {
             ((WakeOwnerView *)unit)->backup_x = ((WakeOwnerView *)unit)->points[((WakeOwnerView *)unit)->count - 1].x;
             ((WakeOwnerView *)unit)->backup_y = ((WakeOwnerView *)unit)->points[((WakeOwnerView *)unit)->count - 1].y;
             ((WakeOwnerView *)unit)->backup_z = ((WakeOwnerView *)unit)->points[((WakeOwnerView *)unit)->count - 1].z;
@@ -1063,8 +1086,8 @@ static void eset_apply_section2_node(RuntimeUnit *unit, WakeRecord18 *record) {
         }
         break;
     case 2:
-        WAKE_FIELD(unit, s32 *, 0) = (s32) (WAKE_FIELD(unit, s32 *, 0) & ~1);
-        member_offset = WAKE_FIELD(unit, u8 *, 4) * 0x19;
+        ((MapUnit *)unit)->flags &= ~MAP_UNIT_FLAG_ACTIVE;
+        member_offset = ((MapUnit *)unit)->squad_index * 0x19;
         ((u8 *)D_801971F1)[member_offset] = (s8) (((u8 *)D_801971F1)[member_offset] & 0xFB);
         break;
     }
@@ -1081,14 +1104,14 @@ static s32 eset_evaluate_section3_condition(s32 row, MapUnit *unit)
     row--;
     kind = D_801F0E1A[row][0];
     if (kind == 27) {
-        if (!(UNIT_FIELD(u32, 0x00) & 2)) {
-            if (UNIT_FIELD(s32, 0x74) == D_801F0E1F[row][0] - 1) return 1;
+        if (!(unit->flags & 2)) {
+            if (unit->location == D_801F0E1F[row][0] - 1) return 1;
         }
         return 0;
     } else if (kind == 25) {
         /* Inspect the persistent member's HP, fatigue and status. */
         s32 valid = 1;
-        u8 *member = D_801971F2[UNIT_FIELD(u8, 0x04)];
+        u8 *member = D_801971F2[unit->squad_index];
         u8 *end = member + 5;
         do {
             s32 member_index = *member;
@@ -1108,27 +1131,27 @@ next_member:
     } else if (kind == 26) {
         u32 flags;
         if (func_801DD2B0(unit) != 0) {
-            flags = UNIT_FIELD(u32, 0x00);
+            flags = unit->flags;
             if (flags & 0x01000000) {
-                UNIT_FIELD(u32, 0x00) = flags & ~0x01000000;
+                unit->flags = flags & ~0x01000000;
                 return 1;
             }
         }
         return 0;
     } else if (kind == 24) {
-        u32 state = UNIT_FIELD(u8, 0x20);
-        if (state == UNIT_FIELD(s32, 0x24)) return 1;
+        u32 state = unit->field_20;
+        if (state == unit->word_24) return 1;
         return state == 0;
     } else if (kind == 16) {
         f32 scaled_10, scaled_08;
         u32 lower_10, upper_08;
         f32 span_08;
-        scaled_10 = UNIT_FIELD(f32, 0x10);
+        scaled_10 = unit->pos[2];
         scaled_10 -= D_801F0D9C[0];
         scaled_10 *= 256.0f;
         scaled_10 /= D_801F0DA4 - D_801F0D9C[0];
         span_08 = D_801F0DA0 - D_801F0D98.field_00;
-        scaled_08 = ((UNIT_FIELD(f32, 0x08) - D_801F0D98.field_00) * 256.0f) / span_08;
+        scaled_08 = ((unit->pos[0] - D_801F0D98.field_00) * 256.0f) / span_08;
         /* These are the E1C/E1D bytes through the existing ten-byte row view.
            The distinct view keeps this producer separate until the shared tail. */
         lower_10 = D_801F0E1A[row][2];
@@ -1172,17 +1195,17 @@ next_member:
         }
     } else if (kind == 21) {
         u32 flags;
-        flags = UNIT_FIELD(u32, 0x00);
+        flags = unit->flags;
         if ((s32)flags < 0) {
-            UNIT_FIELD(u32, 0x00) = flags & 0x7FFFFFFF;
+            unit->flags = flags & 0x7FFFFFFF;
             return 1;
         }
         return 0;
     } else if (kind == 22) {
         u32 flags;
-        flags = UNIT_FIELD(u32, 0x00);
+        flags = unit->flags;
         if (!(flags & 0x00040000) && g_stage_clock_hour == D_801F0E1F[row][0]) {
-            UNIT_FIELD(u32, 0x00) = flags | 0x00040000;
+            unit->flags = flags | 0x00040000;
             return 1;
         }
         return 0;
@@ -1515,7 +1538,7 @@ s32 func_00124018(s32 source_word, s32 selector, s32 member)
                 u8 *row = (u8 *)0x80190000 + member * 52;
                 u32 next = *(u16 *)(row + 0x5578) + 100;
                 u32 reference = *(u16 *)(row + 0x5576);
-                /* Wrap to16 bits before comparing with the reference. */
+            /* Wrap to 16 bits before comparing with the reference. */
                 *(u16 *)(row + 0x5578) = next;
                 if ((u16)next > reference)
                     *(u16 *)(row + 0x5578) = reference;

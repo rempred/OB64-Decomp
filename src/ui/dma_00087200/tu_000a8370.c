@@ -1,9 +1,9 @@
 #include "common/types.h"
-#include "game/character_record.h"
 #include "game/army_org.h"
-#include "game/combat_draw_commands.h"
 #include "game/army_org_class_panel_draw.h"
 #include "game/army_org_draw_calls.h"
+#include "game/character_record.h"
+#include "game/combat_draw_commands.h"
 #include "game/scenario_panel_rect.h"
 
 typedef struct {
@@ -11,15 +11,26 @@ typedef struct {
 } CellOrigin;
 
 typedef struct {
-    u8 reserved_00[0x18A];
+    u8 pad00[4];
+    u8 *image, *palette;
+    u8 pad0C[0x14];
+    u8 *large_image, *small_image, *alternate_image;
+    u8 pad2C[0x1C];
+    u8 *petrified_palette, *zero_hp_palette;
+    u8 pad50[0x4A], field9A, pad9B, field9C, pad9D[7];
+    u16 flagsA4;
+    u8 padA6[0x12C - 0xA6];
+    u16 flags12C, pad12E, flags130;
+    u8 pad132[0x50];
+    u16 mode;
+    u8 pad184[6];
     s16 selected_member;
-} OverlaySelectionView;
+    u16 selected_squad, pad18E, field190;
+    u8 pad192[8];
+    u16 selected_cell, field19C;
+} FormationMenu;
 
-typedef struct {
-    u8 pad0[4];
-    u8 *img;
-    u8 *pal;
-} Res87;
+#define FORMATION_MENU ((FormationMenu *)g_army_org_workspace)
 
 typedef struct {
     u8 pad0[0x10A4];
@@ -78,8 +89,6 @@ int func_00043e18(int, int);
 void func_000aa2ec(u8 slot, s32 origin_x, s32 origin_y);
 static s32 func_000ab040(s32 k);
 
-#define READ_HALF(base, offset) (*(u16 *)((base) + (offset)))
-
 #define LOAD_FORMATION_PALETTE(palette)                                                                 \
     COMBAT_DRAW_PAIR(0xFD100000, (u32)(palette));                                                       \
     COMBAT_DRAW_PAIR(0xE8000000, 0);                                                                    \
@@ -96,7 +105,7 @@ static inline int alternate_image(u8 id)
 static inline void draw_large_image(void *palette, s32 icon)
 {
     s32 offset = icon * 0x380 + 0x400;
-    u8 *texture = *(u8 **)(g_army_org_workspace + 0x20);
+    u8 *texture = FORMATION_MENU->large_image;
     func_00087dec(palette, texture + offset, 32, 28);
 }
 
@@ -147,8 +156,8 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
 
     s32 overlay_list;
 
-    s32 image_base;
-    s32 overlay_image_base;
+    u8 *image_base;
+    u8 *overlay_image_base;
     s32 image_index;
 
     u8 zero_hp;
@@ -413,45 +422,45 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
         if (member != 0xFF) {
             {
                 {
-                    if (((u8 *)cell_state)[0x9C] == 1)
+                    if (((FormationMenu *)cell_state)->field9C == 1)
                         goto check_alternate;
-                    if (READ_HALF((u8 *)cell_state, 0x130) & 0x800) {
-                        if (squad_index != READ_HALF((u8 *)cell_state, 0x18C))
+                    if (((FormationMenu *)cell_state)->flags130 & 0x800) {
+                        if (squad_index != ((FormationMenu *)cell_state)->selected_squad)
                             goto check_alternate;
-                        if (((u8 *)cell_state)[0x9A] != 1)
+                        if (((FormationMenu *)cell_state)->field9A != 1)
                             goto check_alternate;
                     } else {
-                        if (READ_HALF((u8 *)cell_state, 0xA4) & 2)
+                        if (((FormationMenu *)cell_state)->flagsA4 & 2)
                             goto check_alternate;
-                        if (squad_index != 30 && squad_index != READ_HALF((u8 *)cell_state, 0x18C))
+                        if (squad_index != 30 && squad_index != ((FormationMenu *)cell_state)->selected_squad)
                             goto check_alternate;
-                        if (((u8 *)cell_state)[0x9A] != 1)
+                        if (((FormationMenu *)cell_state)->field9A != 1)
                             goto check_alternate;
                     }
-                    if (cell != READ_HALF((u8 *)cell_state, 0x19A))
+                    if (cell != ((FormationMenu *)cell_state)->selected_cell)
                         goto check_alternate;
-                    if ((READ_HALF((u8 *)cell_state, 0x12C) & 8))
+                    if ((((FormationMenu *)cell_state)->flags12C & 8))
                         goto overlay;
                 }
             check_alternate:;
                 {
                     u8 *menu = g_army_org_workspace;
-                    if (READ_HALF(menu, 0x182) != 1)
+                    if (((FormationMenu *)menu)->mode != 1)
                         goto draw_portrait;
-                    if (READ_HALF(menu, 0x130) & 0x800) {
-                        if (squad_index != READ_HALF(menu, 0x190))
+                    if (((FormationMenu *)menu)->flags130 & 0x800) {
+                        if (squad_index != ((FormationMenu *)menu)->field190)
                             goto draw_portrait;
                         if (menu[0x9A] != 1)
                             goto draw_portrait;
                     } else {
-                        if (squad_index != 30 && squad_index != READ_HALF(menu, 0x18C))
+                        if (squad_index != 30 && squad_index != ((FormationMenu *)menu)->selected_squad)
                             goto draw_portrait;
                         if (menu[0x9A] != 1)
                             goto draw_portrait;
                     }
-                    if (cell != READ_HALF(menu, 0x19C))
+                    if (cell != ((FormationMenu *)menu)->field19C)
                         goto draw_portrait;
-                    if (!(READ_HALF(menu, 0x12C) & 8))
+                    if (!(((FormationMenu *)menu)->flags12C & 8))
                         goto overlay;
                 }
             draw_portrait:;
@@ -478,11 +487,11 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
                             image_state = g_army_org_workspace;
                             if (member_kind(image_state, member) == 3) {
                                 if ((u8)zero_hp) {
-                                    large_palette = (*(void **)((s8 *)(image_state) + (0x4C))) + 0x400;
+                                    large_palette = ((FormationMenu *)image_state)->zero_hp_palette + 0x400;
                                 } else if (petrified != 0) {
-                                    large_palette = (*(void **)((s8 *)(image_state) + (0x48))) + 0x400;
+                                    large_palette = ((FormationMenu *)image_state)->petrified_palette + 0x400;
                                 } else {
-                                    large_palette = (void *)((*(s32 *)((s8 *)(image_state) + (0x20))) + 0x200);
+                                    large_palette = ((FormationMenu *)image_state)->large_image + 0x200;
                                 }
                                 draw_large_image(large_palette, image_index);
 
@@ -497,34 +506,34 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
                                         image_class = primary_class;
                                 }
                                 if (alternate_image(image_class)) {
-                                    image_base = (*(s32 *)((s8 *)(image_state) + (0x28)));
+                                    image_base = ((FormationMenu *)image_state)->alternate_image;
                                 } else {
-                                    image_base = (*(s32 *)((s8 *)(image_state) + (0x24)));
+                                    image_base = ((FormationMenu *)image_state)->small_image;
                                 }
 
                                 if ((u8)zero_hp) {
                                     if (alternate_image(image_class)) {
                                         small_palette =
-                                            (*(void **)((s8 *)(g_army_org_workspace) + (0x4C))) + 0x200;
-                                        goto block_161;
+                                            FORMATION_MENU->zero_hp_palette + 0x200;
+                                        goto draw_small_portrait;
                                     }
-                                    small_palette = (*(void **)((s8 *)(g_army_org_workspace) + (0x4C)));
+                                    small_palette = FORMATION_MENU->zero_hp_palette;
 
                                 } else if (petrified != 0) {
                                     if (alternate_image(image_class)) {
                                         small_palette =
-                                            (*(void **)((s8 *)(g_army_org_workspace) + (0x48))) + 0x200;
-                                        goto block_161;
+                                            FORMATION_MENU->petrified_palette + 0x200;
+                                        goto draw_small_portrait;
                                     }
-                                    small_palette = (*(void **)((s8 *)(g_army_org_workspace) + (0x48)));
+                                    small_palette = FORMATION_MENU->petrified_palette;
 
                                 } else {
-                                    small_palette = (void *)(image_base + 0x200);
-                                block_161:
+                                    small_palette = image_base + 0x200;
+                                draw_small_portrait:
                                     ;
                                 }
                                 func_00087dec(small_palette,
-                                              (u8 *)image_base + (image_index * 0x180 + 0x400), 16, 24);
+                                              image_base + (image_index * 0x180 + 0x400), 16, 24);
 
                                 draw_portrait_list((u8 **)D_801EE7A0, cell);
                                 COMBAT_DRAW_PAIR(0xE7000000, 0);
@@ -568,7 +577,7 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
                                         }
                                     } else {
                                         menu = g_army_org_workspace;
-                                        enabled = (READ_HALF(menu, 0x130) >> 4) & 1;
+                                        enabled = (((FormationMenu *)menu)->flags130 >> 4) & 1;
                                         is_current = (squad_index == 30);
                                         pending = enabled & is_current;
                                         if (pending) {
@@ -618,7 +627,7 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
                             selection_state = g_army_org_workspace;
                             if ((((u8 *)selection_state)[0x1E2D] != 0) &&
                                 (((u8 *)selection_state)[0x14D] == 1) &&
-                                (member == (*(s16 *)((s8 *)(selection_state) + (0x18A))))) {
+                                (member == ((FormationMenu *)selection_state)->selected_member)) {
                                 {
                                     CellOrigin *position = &D_801EE38C[cell];
                                     func_000aa2ec(0, origin_x + position->x + 12,
@@ -636,15 +645,15 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
         }
     overlay:;
         overlay_state = g_army_org_workspace;
-        selected_squad = (*(u16 *)((s8 *)(overlay_state) + (0x18C)));
-        member = (*(s16 *)((s8 *)(overlay_state) + (0x18A)));
+        selected_squad = ((FormationMenu *)overlay_state)->selected_squad;
+        member = ((FormationMenu *)overlay_state)->selected_member;
         if ((((squad_index == selected_squad) | (squad_index == 0x1E)) != 0) &&
-            (((u8 *)overlay_state)[0x9A] == 1) &&
-            (cell == (*(u16 *)((s8 *)(overlay_state) + (0x19A)))) &&
-            (((u8 *)overlay_state)[0x9C] == 0)) {
-            overlay_mode = (*(u16 *)((s8 *)(overlay_state) + (0x182)));
+            (((FormationMenu *)overlay_state)->field9A == 1) &&
+            (cell == ((FormationMenu *)overlay_state)->selected_cell) &&
+            (((FormationMenu *)overlay_state)->field9C == 0)) {
+            overlay_mode = ((FormationMenu *)overlay_state)->mode;
             if (((overlay_mode != 0) & (overlay_mode != 6)) &&
-                (!((*(u16 *)((s8 *)(overlay_state) + (0x130))) & 0x800) ||
+                (!(((FormationMenu *)overlay_state)->flags130 & 0x800) ||
                  (squad_index == selected_squad))) {
                 if (member == 0) {
                     portrait_variant = D_80190F81;
@@ -663,7 +672,7 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
                     primary_class = 1;
                     image_index = (func_000b86f8(member & 0xFF) & 0xFFFF) - 1;
                     zero_hp = 0;
-                    petrified = (*(u8 *)((s8 *)((member + 0x80190000)) + (0x1010))) & 4;
+                    petrified = ((u8 *)0x80191010)[member] & CHARACTER_STATUS_PETRIFIED;
                 } else {
                     character_record = &g_player_character_records[member].record;
                     primary_class = character_record->primary_class_id;
@@ -680,16 +689,16 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
                         COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
                         overlay_image_state = g_army_org_workspace;
                         if (member_kind(overlay_image_state,
-                                        ((OverlaySelectionView *)overlay_image_state)->selected_member) == 3) {
+                                        ((FormationMenu *)overlay_image_state)->selected_member) == 3) {
                             if ((u8)zero_hp) {
                                 overlay_large_palette =
-                                    (*(void **)((s8 *)(overlay_image_state) + (0x4C))) + 0x400;
+                                    ((FormationMenu *)overlay_image_state)->zero_hp_palette + 0x400;
                             } else if (petrified != 0) {
                                 overlay_large_palette =
-                                    (*(void **)((s8 *)(overlay_image_state) + (0x48))) + 0x400;
+                                    ((FormationMenu *)overlay_image_state)->petrified_palette + 0x400;
                             } else {
                                 overlay_large_palette =
-                                    (void *)((*(s32 *)((s8 *)(overlay_image_state) + (0x20))) + 0x200);
+                                    ((FormationMenu *)overlay_image_state)->large_image + 0x200;
                             }
                             draw_large_image(overlay_large_palette, image_index);
                             overlay_command = g_display_list_cursor;
@@ -705,36 +714,36 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
                                     overlay_class = primary_class;
                             }
                             if (alternate_image(overlay_class)) {
-                                overlay_image_base = (*(s32 *)((s8 *)(overlay_image_state) + (0x28)));
+                                overlay_image_base = ((FormationMenu *)overlay_image_state)->alternate_image;
                             } else {
-                                overlay_image_base = (*(s32 *)((s8 *)(overlay_image_state) + (0x24)));
+                                overlay_image_base = ((FormationMenu *)overlay_image_state)->small_image;
                             }
 
                             if ((u8)zero_hp) {
                                 if (alternate_image(overlay_class)) {
                                     overlay_small_palette =
-                                        (*(void **)((s8 *)(g_army_org_workspace) + (0x4C))) + 0x200;
-                                    goto block_223;
+                                        FORMATION_MENU->zero_hp_palette + 0x200;
+                                    goto draw_small_overlay;
                                 }
                                 overlay_small_palette =
-                                    (*(void **)((s8 *)(g_army_org_workspace) + (0x4C)));
+                                    FORMATION_MENU->zero_hp_palette;
 
                             } else if (petrified != 0) {
                                 if (alternate_image(overlay_class)) {
                                     overlay_small_palette =
-                                        (*(void **)((s8 *)(g_army_org_workspace) + (0x48))) + 0x200;
-                                    goto block_223;
+                                        FORMATION_MENU->petrified_palette + 0x200;
+                                    goto draw_small_overlay;
                                 }
                                 overlay_small_palette =
-                                    (*(void **)((s8 *)(g_army_org_workspace) + (0x48)));
+                                    FORMATION_MENU->petrified_palette;
 
                             } else {
-                                overlay_small_palette = (void *)(overlay_image_base + 0x200);
-                            block_223:
+                                overlay_small_palette = overlay_image_base + 0x200;
+                            draw_small_overlay:
                                 ;
                             }
                             func_00087dec(overlay_small_palette,
-                                          (u8 *)overlay_image_base + (image_index * 0x180 + 0x400), 16,
+                                          overlay_image_base + (image_index * 0x180 + 0x400), 16,
                                           24);
                             overlay_command = g_display_list_cursor;
                             overlay_command->first = 0xDE000000;
@@ -795,13 +804,13 @@ void func_000aa0d8(s32 i) {
     }
     if (e->kind != 0) {
         s32 k = e->kind - 1;
-        func_00087b30(((Res87 *)g_army_org_workspace)->pal + D_801EE378[k],
-                                 ((Res87 *)g_army_org_workspace)->img + (k * 0x58 + 0x630), 0x10, 0x10, 2);
+        func_00087b30(FORMATION_MENU->palette + D_801EE378[k],
+                                 FORMATION_MENU->image + (k * 0x58 + 0x630), 0x10, 0x10, 2);
         func_00087200((x + 8), y - 8, 0x3F);
     }
     if (e->shown) {
-        func_00087b30(((Res87 *)g_army_org_workspace)->pal + D_801EE378[3],
-                                 ((Res87 *)g_army_org_workspace)->img + 0x738, 0x10, 0x10, 2);
+        func_00087b30(FORMATION_MENU->palette + D_801EE378[3],
+                                 FORMATION_MENU->image + 0x738, 0x10, 0x10, 2);
         func_00087200(x, y, 0x3F);
     }
 }
@@ -919,14 +928,12 @@ static s32 func_000ab040(s32 k) {
     return r;
 }
 
-void func_000ab0fc(u8 k, s32 x, s32 y) {
-    s32 i = k - 1;
-    if (k == 0) {
+void func_000ab0fc(u8 icon, s32 x, s32 y) {
+    s32 index = icon - 1;
+    if (icon == 0) {
         return;
     }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    func_00087b30(((Res87 *)g_army_org_workspace)->pal + 0x400, ((Res87 *)g_army_org_workspace)->img + 0x3548, 0x40, 0x24, 2);
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)((x + 0x1B) << 2)) > (0) ? ((s16)((x + 0x1B) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)((y + 0xC) << 2)) > (0) ? ((s16)((y + 0xC) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->second = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)((x + 10) << 2)) > (0) ? ((s16)((x + 10) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y << 2)) > (0) ? ((s16)(y << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)((((i % 3 * 17) << 5) - (((s16)((x + 10) << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)((x + 10) << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)((x + 10) << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)((x + 10) << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)((x + 10) << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((((i / 3 * 12) << 5) - (((y << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (0))))); }; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    func_00087b30(FORMATION_MENU->palette + 0x400, FORMATION_MENU->image + 0x3548, 0x40, 0x24, 2);
+    PANEL_RECT(x + 10, y, x + 27, y + 12, index % 3 * 17, index / 3 * 12);
 }

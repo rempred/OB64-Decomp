@@ -1,15 +1,19 @@
-#include "game/combat_draw_commands.h"
-#include "game/scenario_188b60.h"
-#include "game/character_display_members.h"
-#include "game/map_unit.h"
-#include "game/panel_constructor.h"
-#include "game/class_sprite.h"
-#include "game/character_record.h"
 #include "game/army_records.h"
-#include "game/ovl09_draw.h"
-#include "game/display_list_cursor.h"
+#include "game/character_display_members.h"
 #include "game/character_display_records.h"
+#include "game/character_record.h"
+#include "game/class_field_lookups.h"
+#include "game/class_sprite.h"
+#include "game/combat_draw_commands.h"
 #include "game/dialog134.h"
+#include "game/display_list_cursor.h"
+#include "game/loader_2447a0_texture.h"
+#include "game/map_unit.h"
+#include "game/ovl09_draw.h"
+#include "game/panel_constructor.h"
+#include "game/scenario_188b60.h"
+#include "game/scenario_loader_draw.h"
+#include "game/unit_record_lookup.h"
 
 typedef struct {
     u8 field00;
@@ -57,8 +61,6 @@ extern ScenarioPoolView D_80190F82;
 extern u16 D_801953F2;
 extern u16 D_801F36BC;
 extern CombatDrawCommand D_801EB1D0[];
-extern u8 *D_801F0B90;
-extern u8 *D_801F36C0;
 extern u8 D_801F36A0;
 extern s32 D_801F401C;
 extern u8 D_80213EA4[];
@@ -98,31 +100,19 @@ Panel *D_8017C29C(Panel *, s16 x1, s16 y1, s16 x2, s16 y2);
 void D_8017C384(struct Panel *);
 void *func_000016C4(void *ptr);
 u8 class_get_item_capacity(s32, s32);
-u8 class_get_movement_type(s32, s32);
 u8 class_get_leadership(s32, s32);
 const u8 * class_get_name(s32, s32);
 s32 class_get_row_attack_id(s32, s32, s32);
-s32 class_get_row_attack_count(s32, s32, s32);
 char * attack_get_name(s32);
 s32 attack_get_category(s32);
 u8 attack_resolve_effective_category(u8 *, s32, s32, s32, u8, u16, u16, u16, u16);
-void func_0004ef34(void *, s32, s32);
-void func_000523b4(s32);
 Panel * func_00055308(void);
-s32 func_0012DA10(void *);
-s32 func_0012DA9C(void *);
-void func_00151318(s32, s32, s32, s32);
-void func_001518FC(u8, s32, s32);
-void func_00151F40(s32, s32, s32);
-void func_001520E0(void *, void *, u16, u16, u16);
-void func_00152448(u32);
 /* The assembly stat readers consume the low byte of the member index word. */
 u16 func_001526AC(u8 pool, s32 member_index);
 u16 func_00152930(u8 pool, s32 member_index);
 u16 func_00152FBC(u8, u8, u8);
 u16 func_001532B0(u8, u8, u8);
 u16 func_001535A4(u8, u8, u8);
-void func_0015394C(void);
 void func_001539B0(void);
 void func_00153A14(s32, s32, u16, u16);
 void func_00153A98(s32, s32);
@@ -147,9 +137,9 @@ static void func_0018B9CC(u16 *p);
 static void func_0018BA40(u16 *p);
 
 void func_00188B60(s32 x0, s32 y0, s32 x1, s32 y1, s32 s, s32 t) {
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x1 << 2)) > (0) ? ((s16)(x1 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y1 << 2)) > (0) ? ((s16)(y1 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->second = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x0 << 2)) > (0) ? ((s16)(x0 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y0 << 2)) > (0) ? ((s16)(y0 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)(((s << 5) - (((s16)(x0 << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(((t << 5) - (((y0 << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (0))))); }; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    DRAW_STRIP(x0 * 4, y0 * 4, x1 * 4, y1 * 4, s, t);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
 /* Initialize character panels or advance the active member's panel transition. */
@@ -334,12 +324,11 @@ static void func_00188CDC(void)
             scenario_layout_flag = 0;
             D_8021B572 = 1;
         }
-        slot = 4;
         /* Invariant table bases let the compiler reduce both indexed cursors. */
         sprite_pixel_table = D_8021B540;
         sprite_resource_table = D_8021B528;
 
-        do {
+        for (slot = 4; slot >= 0; slot--) {
             u32 member;
 
             sprite_pixels = &sprite_pixel_table[slot];
@@ -418,32 +407,32 @@ copy_sprite_palette:
                     if (member_index >= 100) {
                         if (g_player_soldier_hp_table[member_index] == 0) {
                             func_0018BA40(D_8021B558[slot]);
-                            goto next_slot;
+                            continue;
                         }
                         status = D_80191010[member_index] & 4;
                     } else {
                         if (g_player_character_records[member_index].record.hp == 0) {
                             func_0018BA40(D_8021B558[slot]);
-                            goto next_slot;
+                            continue;
                         }
                         status = g_player_character_records[member_index].record.status_flags & 4;
                     }
                     if (status != 0) {
                         func_0018B9CC(D_8021B558[slot]);
                     }
-                    goto next_slot;
+                    continue;
                 } else {
                     member_index = D_8021B484[slot];
                     if (member_index >= 100) {
                         if (D_8019532C[member_index] == 0) {
                             func_0018BA40(D_8021B558[slot]);
-                            goto next_slot;
+                            continue;
                         }
                         status = D_80195480[member_index] & 4;
                     } else {
                         if (g_scenario_character_records[member_index].hp == 0) {
                             func_0018BA40(D_8021B558[slot]);
-                            goto next_slot;
+                            continue;
                         }
                         status = g_scenario_character_records[member_index].status_flags & 4;
                     }
@@ -454,9 +443,7 @@ copy_sprite_palette:
             } else {
                 D_8021B470.panels[slot] = 0;
             }
-next_slot:
-            slot--;
-        } while (slot >= 0);
+        }
 
         display_resource = resource_load_decompressed(0x01DC2D10);
         squad_word = D_8021B573;
@@ -501,8 +488,6 @@ void func_001896F4(void) {
     }
     func_000016C4(D_80214E80);
 }
-
-#define FIELD(base, type, offset) (*(type)((u8 *)(base) + (offset)))
 
 static inline float get_fatigue_scale(u8 index, u8 pool)
 {
@@ -693,12 +678,12 @@ void func_00189778(Panel *panel, s32 slot)
     CombatDrawCommand *indicator_packet;
 
     panel_slot = slot;
-    fade_panel = (void *)((u32)slot * 2 + (u32)panel);
     position_state = 0;
     squad_member_slot = 0;
     member_index = 0;
     leader_class_is_21 = 0;
-    if (FIELD(fade_panel, s16 *, 0x18) != 0) {
+    fade_panel = (void *)((u32)slot * 2 + (u32)panel);
+    if (PANEL_ALPHA(fade_panel, 0) != 0) {
         s32 fade;
 
         panel_x = panel->field2C;
@@ -706,7 +691,7 @@ void func_00189778(Panel *panel, s32 slot)
         initial_cursor = (CombatDrawCommand *)gTitleCardDisplayListCursor;
         initial_cursor->first = 0xE7000000;
         initial_cursor->second = 0;
-        fade = FIELD(fade_panel, s16 *, 0x18);
+        fade = PANEL_ALPHA(fade_panel, 0);
         gTitleCardDisplayListCursor = (CombatDrawCommand *)(initial_cursor + 1);
         func_000523b4(fade);
         panel_index = 0;
@@ -834,7 +819,9 @@ draw_army_rows:
                 func_00151318(panel_x + 0x16, army_detail_top, g_player_character_records[member_index].field_34, 2);
                 func_00188B60(panel_x + 0x5C, army_detail_top, panel_x + 0x6D, army_detail_bottom, 0x23, 8);
                 func_00151318(panel_x + 0x70, army_detail_top, g_player_character_records[member_index].experience, 0);
-                func_00151318(panel_x + 0x90, army_detail_top, class_get_item_capacity(g_player_character_records[member_index].record.primary_class_id, g_player_character_records[member_index].record.secondary_class_id) & 0xFF, 1);
+                func_00151318(panel_x + 0x90, army_detail_top,
+                    class_get_item_capacity(g_player_character_records[member_index].record.primary_class_id,
+                                            g_player_character_records[member_index].record.secondary_class_id) & 0xFF, 1);
             }
             detail_x = panel_x + 0x50;
             if (record_pool == 0) {
@@ -875,9 +862,9 @@ draw_detail_right:
                 } else {
                     maximum_hp = g_scenario_character_records[member_index].max_hp;
                 }
-                goto block_74;
+                goto draw_hp;
             }
-            goto block_75;
+            goto draw_hp_label;
         }
         func_0015394C();
         if (record_pool == 0) {
@@ -899,14 +886,14 @@ draw_detail_right:
             } else {
                 maximum_hp = D_801953F2;
             }
-block_74:
+draw_hp:
             func_00153A14(hp_x, hp_y, current_hp, maximum_hp);
             if (record_pool != 0) {
                 goto select_member_display_name;
             }
             goto upload_class_indicator;
         } else {
-block_75:
+draw_hp_label:
             hp_label_x = panel_x + 0xA6;
             if (record_pool != 0) {
                 hp_label_x = panel_x + 0x7B;
@@ -1183,13 +1170,31 @@ select_member_display_name:
          * the top two bits from the 32-bit address calculation. */
         scenario_index = (u32)fallback_index & ((1u << 30) - 1);
         if (record_pool == 0) {
-            army_action = class_get_row_attack_id(g_player_character_records[fallback_index].record.primary_class_id, g_player_character_records[fallback_index].record.secondary_class_id, position_kind);
+            army_action = class_get_row_attack_id(
+                g_player_character_records[fallback_index].record.primary_class_id,
+                g_player_character_records[fallback_index].record.secondary_class_id, position_kind);
             action_id = army_action;
-            attack_resolve_effective_category(&action_id, g_player_character_records[fallback_index].record.primary_class_id, g_player_character_records[fallback_index].record.secondary_class_id, army_action & 0xFF, g_player_character_records[fallback_index].record.element, g_player_character_records[fallback_index].record.equipment_slot_0, g_player_character_records[fallback_index].record.equipment_slot_1, g_player_character_records[fallback_index].record.equipment_slot_2, g_player_character_records[fallback_index].record.equipment_slot_3);
+            attack_resolve_effective_category(&action_id,
+                g_player_character_records[fallback_index].record.primary_class_id,
+                g_player_character_records[fallback_index].record.secondary_class_id,
+                army_action & 0xFF, g_player_character_records[fallback_index].record.element,
+                g_player_character_records[fallback_index].record.equipment_slot_0,
+                g_player_character_records[fallback_index].record.equipment_slot_1,
+                g_player_character_records[fallback_index].record.equipment_slot_2,
+                g_player_character_records[fallback_index].record.equipment_slot_3);
         } else {
-            scenario_action = class_get_row_attack_id(g_scenario_character_records[scenario_index].primary_class_id, g_scenario_character_records[scenario_index].secondary_class_id, position_kind);
+            scenario_action = class_get_row_attack_id(
+                g_scenario_character_records[scenario_index].primary_class_id,
+                g_scenario_character_records[scenario_index].secondary_class_id, position_kind);
             action_id = scenario_action;
-            attack_resolve_effective_category(&action_id, g_scenario_character_records[scenario_index].primary_class_id, g_scenario_character_records[scenario_index].secondary_class_id, scenario_action & 0xFF, g_scenario_character_records[scenario_index].element, g_scenario_character_records[scenario_index].equipment_slot_0, g_scenario_character_records[scenario_index].equipment_slot_1, g_scenario_character_records[scenario_index].equipment_slot_2, g_scenario_character_records[scenario_index].equipment_slot_3);
+            attack_resolve_effective_category(&action_id,
+                g_scenario_character_records[scenario_index].primary_class_id,
+                g_scenario_character_records[scenario_index].secondary_class_id,
+                scenario_action & 0xFF, g_scenario_character_records[scenario_index].element,
+                g_scenario_character_records[scenario_index].equipment_slot_0,
+                g_scenario_character_records[scenario_index].equipment_slot_1,
+                g_scenario_character_records[scenario_index].equipment_slot_2,
+                g_scenario_character_records[scenario_index].equipment_slot_3);
         }
         D_801F36BC = action_id | (position_kind << 8);
         decoded_action_kind = attack_get_category(action_id);
@@ -1200,7 +1205,7 @@ select_member_display_name:
         gTitleCardDisplayListCursor = (CombatDrawCommand *)(fade_commands + 2);
         fade_commands[0].second = 0;
         fade_commands[1].first = 0xFA000000;
-        icon_fade = FIELD(((panel_slot * 2) + (u8 *)panel), s16 *, 0x18);
+        icon_fade = PANEL_ALPHA((u8 *)panel + panel_slot * 2, 0);
         action_kind = decoded_action_kind & 0xFF;
         if (icon_fade < 0x81) {
             fade_color_command = fade_color_cursor;
@@ -1319,15 +1324,13 @@ pack_rectangle_bottom:
         rectangle_command->first = rectangle_word;
         if (record_pool == 0) {
             lower_edge_word = 0;
-            if ((s32)((u32)(panel_x + 0x79) << 18) <= 0) {
-
-            } else {
-                goto block_197;
+            if ((s32)((u32)(panel_x + 0x79) << 18) > 0) {
+                goto pack_left_edge;
             }
         } else {
             lower_edge_word = 0;
             if ((s32)((u32)(panel_x + 0x47) << 18) > 0) {
-block_197:
+pack_left_edge:
                 lower_edge_x = panel_x + 0x47;
                 if (record_pool == 0) {
                     lower_edge_x = panel_x + 0x79;
@@ -1337,10 +1340,10 @@ block_197:
         }
         if (record_pool == 0) {
             if ((s32)((u32)(panel_y + 0x1C) << 18) > 0) {
-                goto block_204;
+                goto pack_top_edge;
             }
         } else if ((s32)((u32)(panel_y + 0x34) << 18) > 0) {
-block_204:
+pack_top_edge:
             lower_edge_y = panel_y + 0x34;
             if (record_pool == 0) {
                 lower_edge_y = panel_y + 0x1C;
@@ -1356,26 +1359,22 @@ block_204:
         texture_command->first = texture_work;
         if (record_pool == 0) {
             texture_origin_s_word = 0;
-            if ((s32)((u32)(panel_x + 0x79) << 18) >= 0) {
-
-            } else {
-                goto block_211;
+            if ((s32)((u32)(panel_x + 0x79) << 18) < 0) {
+                goto clip_texture_x;
             }
         } else {
             texture_origin_s_word = 0;
             if ((s32)((u32)(panel_x + 0x47) << 18) < 0) {
-block_211:
+clip_texture_x:
                 if (record_pool == 0) {
                     texture_origin_s_word = 0;
-                    if (((s16) ((panel_x + 0x79) * 4) * 0x11) >= 0) {
-
-                    } else {
-                        goto block_215;
+                    if (((s16) ((panel_x + 0x79) * 4) * 0x11) < 0) {
+                        goto pack_texture_x;
                     }
                 } else {
                     texture_origin_s_word = 0;
                     if (((s16) ((panel_x + 0x47) * 4) * 0x11) < 0) {
-block_215:
+pack_texture_x:
                         texture_origin_x = panel_x + 0x47;
                         if (record_pool == 0) {
                             texture_origin_x = panel_x + 0x79;
@@ -1424,7 +1423,7 @@ pack_texture_y:
         clipped_rectangle_tail[0].second = 0x880400;
         clipped_rectangle_tail[1].first = 0xE7000000;
         clipped_rectangle_tail[1].second = 0;
-        clip_fade = FIELD(((u32)panel_slot * 2U + (u32)panel), s16 *, 0x18);
+        clip_fade = PANEL_ALPHA((u32)panel_slot * 2U + (u32)panel, 0);
         gTitleCardDisplayListCursor = (CombatDrawCommand *)(clipped_rectangle_tail + 1);
         gTitleCardDisplayListCursor = (CombatDrawCommand *)(clipped_rectangle_tail + 2);
         func_000523b4(clip_fade);
@@ -1740,7 +1739,7 @@ normal_position_stat:
         scissor_work = 0xE7000000;
         scissor_packet[0].first = scissor_work;
         scissor_packet[0].second = 0;
-        clip_left = FIELD(panel, s32 *, 0x7C);
+        clip_left = PANEL_RECT(panel, 0);
         scissor_work = (u32)(scissor_packet + 1);
         gTitleCardDisplayListCursor = (CombatDrawCommand *)scissor_work;
         gTitleCardDisplayListCursor = (CombatDrawCommand *)(scissor_packet + 2);
@@ -1751,19 +1750,19 @@ normal_position_stat:
             scissor_command = (CombatDrawCommand *)scissor_work;
             scissor_work = 0xED000000;
         }
-        scissor_top = FIELD(panel, s32 *, 0x80) - 8;
+        scissor_top = PANEL_RECT(panel, 1) - 8;
         clip_left = scissor_work;
         if (scissor_top >= 0) {
             clip_left |= (s32) ((float) scissor_top * 4.0f) & 0xFFF;
         }
         scissor_command->first = clip_left;
-        scissor_right = FIELD(panel, s32 *, 0x84);
+        scissor_right = PANEL_RECT(panel, 2);
         if (scissor_right != 0x140) {
             scissor_right_word = ((s32) ((float) scissor_right * 4.0f) & 0xFFF) << 0xC;
         } else {
             scissor_right_word = 0x4FC000;
         }
-        scissor_bottom = FIELD(panel, s32 *, 0x88) + 0x24;
+        scissor_bottom = PANEL_RECT(panel, 3) + 0x24;
         if (scissor_bottom != 0xF0) {
             scissor_end_word = scissor_right_word | ((s32) ((float) scissor_bottom * 4.0f) & 0xFFF);
         } else {
@@ -1848,8 +1847,6 @@ normal_position_stat:
         }
     }
 }
-
-#undef FIELD
 
 static void func_0018B9CC(u16 *p) {
     s32 i;

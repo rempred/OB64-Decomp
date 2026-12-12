@@ -34,12 +34,14 @@ typedef struct P02ThirdD770 {
     void *value_54;
 } P02ThirdD770;
 
-typedef struct P02RenderD770 {
+typedef struct P02RenderObject {
     u8 unknown_00[0xA];
     u16 flags_0A;
-    u8 unknown_0C[0x10];
-    u8 value_1C[0x40];
-} P02RenderD770;
+    u8 unknown_0C[4];
+    s32 value_10;
+    u8 unknown_14[8];
+    float value_1C[16];
+} P02RenderObject;
 
 typedef struct P02StateD770 {
     u32 value_00;
@@ -48,7 +50,7 @@ typedef struct P02StateD770 {
     P02SlotD770 *value_14;
     P02SecondD770 *value_18;
     P02ThirdD770 *value_1C;
-    P02RenderD770 *value_20;
+    P02RenderObject *value_20;
     u32 unknown_24;
     P02Vec3 value_28;
     s32 value_34;
@@ -90,22 +92,13 @@ typedef struct P02MotionDCF0 {
     float value_18, value_1C, value_20;
 } P02MotionDCF0;
 
-typedef struct P02RenderDCF0 {
-    u8 unknown_00[0xA];
-    u16 flags_0A;
-    u8 unknown_0C[4];
-    u32 value_10;
-    u8 unknown_14[8];
-    float value_1C[16];
-} P02RenderDCF0;
-
 typedef struct P02StateDCF0 {
     P02Vec3 value_00, value_0C, value_18;
     u8 unknown_24[3];
     u8 value_27;
     u32 value_28;
     s32 value_2C;
-    P02RenderDCF0 *value_30;
+    P02RenderObject *value_30;
     s16 value_34;
     u16 value_36;
     P02MotionDCF0 value_38;
@@ -144,22 +137,13 @@ typedef struct P02MotionE64C {
     float value_30[4], value_40[4], value_50[4];
 } P02MotionE64C;
 
-typedef struct P02RenderE64C {
-    u8 unknown_00[0xA];
-    u16 flags_0A;
-    u8 unknown_0C[4];
-    s32 value_10;
-    u8 unknown_14[8];
-    float value_1C[16];
-} P02RenderE64C;
-
 typedef struct P02StateE64C {
     P02Vec3 value_00, value_0C;
     u8 unknown_18[3];
     u8 value_1B;
     u32 value_1C;
     s32 value_20;
-    P02RenderE64C *value_24;
+    P02RenderObject *value_24;
     s16 value_28;
     u16 value_2A;
     P02MotionE64C *value_2C;
@@ -358,7 +342,7 @@ static __inline__ void p02_message_1006(P02StateDCF0 *state)
 {
     P02Vec3 target;
     void *pointer;
-    P02RenderDCF0 *object;
+    P02RenderObject *object;
     s32 value;
 
     func_002623C4(state->value_30);
@@ -432,9 +416,8 @@ s32 func_0026dcf0(u32 command, void *payload)
         motion->value_00.x = state->value_18.x;
         motion->value_00.y = state->value_18.y;
         motion->value_00.z = state->value_18.z;
-        /* Keep the object-to-matrix pointer in two steps for the retail register. */
         matrix = state->value_30;
-        matrix = (u8 *)matrix + 0x1C;
+        matrix = ((P02RenderObject *)matrix)->value_1C;
         func_0026C230(state, matrix);
         func_0025F080(&state->value_0C, matrix, matrix);
         func_0025F150(matrix, &state->value_18);
@@ -442,7 +425,7 @@ s32 func_0026dcf0(u32 command, void *payload)
         break;
     }
     case 0x1004:
-        if ((s32)state->value_30->value_10 >= 20) {
+        if (state->value_30->value_10 >= 20) {
             func_0026241C(state->value_30, 0x15, 0x24);
             value = 0xDF;
             switch (state->value_2C) {
@@ -453,7 +436,7 @@ s32 func_0026dcf0(u32 command, void *payload)
             func_00262830(0x1005);
         }
         matrix = state->value_30;
-        matrix = (u8 *)matrix + 0x1C;
+        matrix = ((P02RenderObject *)matrix)->value_1C;
         func_0026C230(state, matrix);
         func_0025F080(&state->value_0C, matrix, matrix);
         func_0025F150(matrix, &state->value_18);
@@ -471,7 +454,7 @@ s32 func_0026dcf0(u32 command, void *payload)
         for (i = 0; i < 3; ++i)
             ((float *)&state->value_18)[i] = values[i + 3] * motion->value_18 + values[i];
         matrix = state->value_30;
-        matrix = (u8 *)matrix + 0x1C;
+        matrix = ((P02RenderObject *)matrix)->value_1C;
         func_0026C230(state, matrix);
         func_0025F080(&state->value_0C, matrix, matrix);
         func_0025F150(matrix, &state->value_18);
@@ -638,7 +621,7 @@ static __inline__ void p02_message_1009(P02StateE64C *state)
     P02Vec3 target;
     void *pointer;
     void *matrix;
-    P02RenderE64C *object;
+    P02RenderObject *object;
     s32 value;
 
     pointer = battle_roster_lookup_actor(state->value_1C);
@@ -712,7 +695,7 @@ s32 func_0026e64c(u32 command, void *payload)
         state->value_00.y = state->value_00.z = 0.0f;
         state->value_0C.y = -40.0f;
         matrix = state->value_24;
-        matrix = (u8 *)matrix + 0x1C;
+        matrix = ((P02RenderObject *)matrix)->value_1C;
         func_0026C230(state, matrix);
         func_0025F150(matrix, &state->value_0C);
         value = 0xE5;
@@ -730,7 +713,7 @@ s32 func_0026e64c(u32 command, void *payload)
             func_00262830(0x1005);
         }
         matrix = state->value_24;
-        matrix = (u8 *)matrix + 0x1C;
+        matrix = ((P02RenderObject *)matrix)->value_1C;
         func_0026C230(state, matrix);
         func_0025F150(matrix, &state->value_0C);
         break;
@@ -773,7 +756,7 @@ s32 func_0026e64c(u32 command, void *payload)
         func_0026C9CC(4, motion->value_30, motion->value_40, motion->value_50);
         motion->value_1C -= 40.0f;
         matrix = state->value_24;
-        matrix = (u8 *)matrix + 0x1C;
+        matrix = ((P02RenderObject *)matrix)->value_1C;
         func_0026C230(state, matrix);
         func_0025F150(matrix, &state->value_0C);
         state->value_2A = 1;
@@ -805,7 +788,7 @@ s32 func_0026e64c(u32 command, void *payload)
             ((float *)&state->value_0C)[i] = ((float *)&position)[i];
         }
         matrix = state->value_24;
-        matrix = (u8 *)matrix + 0x1C;
+        matrix = ((P02RenderObject *)matrix)->value_1C;
         func_0026C230(state, matrix);
         func_0025F150(matrix, &state->value_0C);
         goto update_counter;

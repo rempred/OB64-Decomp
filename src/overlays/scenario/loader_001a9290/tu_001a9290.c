@@ -1,30 +1,32 @@
-#include "game/scenario_1a9290.h"
-#include "game/stage_map_camera.h"
-#include "game/panel_constructor.h"
+#include "common/bcopy.h"
+#include "common/types.h"
+#include "game/army_records.h"
+#include "game/boot_command_stream.h"
+#include "game/character_display_records.h"
+#include "game/character_record.h"
+#include "game/combat_draw_commands.h"
+#include "game/cutscene_panels.h"
 #include "game/indexed_record_lookup.h"
+#include "game/map_unit.h"
+#include "game/ovl09_draw.h"
+#include "game/panel_constructor.h"
+#include "game/rect_0015f964.h"
+#include "game/route_record.h"
+#include "game/runtime_unit_source.h"
+#include "game/scenario_1a9290.h"
+#include "game/scenario_loader_draw.h"
+#include "game/scene_projection.h"
+#include "game/stage_map_camera.h"
+#include "game/stage_map_draw.h"
+#include "game/unit_cleanup.h"
+#include "game/unit_record_lookup.h"
+
 /* Keep the alternate header declarations separate. The code uses the shared character records. */
 #define D_801971F2 scenario_item_groups
 #define g_player_character_records scenario_item_characters
 #include "game/scenario_item_views.h"
 #undef g_player_character_records
 #undef D_801971F2
-#include "game/map_unit.h"
-#include "common/bcopy.h"
-#include "game/cutscene_panels.h"
-#include "game/ovl09_draw.h"
-#include "game/scenario_loader_draw.h"
-#include "game/rect_0015f964.h"
-#include "game/unit_record_lookup.h"
-#include "game/combat_draw_commands.h"
-#include "game/character_display_records.h"
-#include "game/boot_command_stream.h"
-#include "game/character_record.h"
-#include "game/army_records.h"
-#include "game/stage_map_draw.h"
-#include "common/types.h"
-#include "game/unit_cleanup.h"
-#include "game/runtime_unit_source.h"
-#include "game/route_record.h"
 
 typedef float f32;
 
@@ -35,8 +37,6 @@ typedef struct {
     u8 pad04[0x10];
     f32 eye_x, field18, eye_z, target_x, field24, target_z;
 } ScenarioCamera;
-
-typedef struct { f32 x, y, z; } ScenarioPoint;
 
 typedef struct { u16 field00, field02; } ScenarioInput;
 
@@ -49,16 +49,6 @@ typedef struct {
     s16 h10;
     u8 unk12[0x66];
 } Blk78;
-
-typedef struct {
-    s16 x;
-    s16 y;
-    s16 z;
-    u16 flag;
-    s16 s;
-    s16 t;
-    u8 rgba[4];
-} Vtx514;
 
 typedef struct {
     u8 count;
@@ -331,11 +321,10 @@ float sinf(float);
 float func_00020bf0(float);
 
 static void func_001AD0E4(u16 item, s32 x, s32 y);
-static void func_001ADB8C(void *a, s32 b, s32 n);
+static void func_001ADB8C(void *x, s32 y, s32 item);
 
 #define POOL_FLAG(n) (*(u8 *)(0x80191010U + (n)))
 #define LOCATION_BYTE(n) (*(u8 *)(0x801969BAU + (n) * 11))
-#define WINDOW_HALF(p, n) (*(s16 *)((u8 *)(p) + (n)))
 
 u32 func_001A9290(s32 mode, s32 group, u16 *item, u8 *target)
 {
@@ -427,8 +416,8 @@ u32 func_001A9290(s32 mode, s32 group, u16 *item, u8 *target)
                         found = 0;
                         for (; i < 50; i++) {
                             unit = g_map_unit_ptrs[i];
-                            if (unit->flags & 8) continue;
-                    if ((unit->flags & 0x01000031) == 0x01000031) {
+                            if (unit->flags & MAP_UNIT_FLAG_PLAYER) continue;
+                            if ((unit->flags & 0x01000031) == 0x01000031) {
                                 found++;
                                 break;
                             }
@@ -521,8 +510,8 @@ refresh_item:
                 D_8021E3AA.field06 = -1;
                 for (; i < 50; i++) {
                     unit = g_map_unit_ptrs[i];
-                    if (unit->flags & 8) continue;
-                    if ((unit->flags & 0x01000031) == 0x01000031) {
+                    if (unit->flags & MAP_UNIT_FLAG_PLAYER) continue;
+                            if ((unit->flags & 0x01000031) == 0x01000031) {
                         D_8021E3AA.field06++;
                         D_8021E198[D_8021E3AA.field06] = i;
                     }
@@ -606,7 +595,7 @@ refresh_item:
         if (*D_800C4BDC & D_801F0CA0->field00) {
             if (func_001AD8CC(*item, selected, 0)) {
                 if (D_8021E3C3 != 0) {
-                    ScenarioPoint point;
+                    SceneVec3f point;
                     f32 dx, dz, distance, reference, scaled_distance;
                     f64 origin_x;
                     D_8021E194 = 0x80;
@@ -720,9 +709,9 @@ refresh_item:
             else {
                 D_8021E388[0]->field38 = D_8021E3BE * 16 + 64;
 resize_item:
-                func_8021997C(D_8021E388[0], WINDOW_HALF(D_8021E388[0], 0x2E),
-                    WINDOW_HALF(D_8021E388[0], 0x32), WINDOW_HALF(D_8021E388[0], 0x36),
-                    WINDOW_HALF(D_8021E388[0], 0x3A));
+                func_8021997C(D_8021E388[0], (s16)D_8021E388[0]->field2C,
+                    (s16)D_8021E388[0]->field30, (s16)D_8021E388[0]->field34,
+                    (s16)D_8021E388[0]->field38);
             }
         }
         goto advance_frame;
@@ -1014,7 +1003,6 @@ advance_frame:
 
 #undef POOL_FLAG
 #undef LOCATION_BYTE
-#undef WINDOW_HALF
 
 static void func_001AB72C(void) {
     D_8021E3CC = D_8009DD38(0x1DF7BF8);
@@ -1026,11 +1014,13 @@ static void func_001AB768(void) {
     func_000016C4(D_8021E3D0);
 }
 
-static void func_001AB798(u8 *o, s32 a) {
-    u8 *w = func_00001330(0x604);
-    (*(u8 * *)((u8 *)(o) + (0xD0))) = w;
-    (*(s32 *)((u8 *)(w) + (0x600))) = a;
-    w[0x5F0] = 0xFF;
+static void func_001AB798(u8 *data, s32 key) {
+    Panel *panel = (Panel *)data;
+    PanelContent *content = func_00001330(sizeof(PanelContent));
+
+    panel->content = content;
+    content->key = key;
+    content->field5F0 = 0xFF;
 }
 
 void func_001AB7DC(Panel *window, s32 item)
@@ -1339,8 +1329,8 @@ void func_001AB958(Panel *panel, s32 page)
 #undef PANEL_LIST
 #undef PIXEL
 
-#define PANEL_LEVEL(p) (*(s16 *)((u8 *)(p) + 0x1A))
-#define PANEL_STEP(p) (*(s16 *)((u8 *)(p) + 0x1C))
+#define PANEL_LEVEL(p) (((s16 *)(p)->pad1A)[0])
+#define PANEL_STEP(p) (((s16 *)(p)->pad1A)[1])
 #define SLOT_ALPHA(panel, slot) (((s16 *)&(panel)->field18)[slot])
 
 void func_001AC710(Panel *panel, s32 slot)
@@ -1416,24 +1406,25 @@ void func_001AC710(Panel *panel, s32 slot)
 #undef PANEL_STEP
 #undef SLOT_ALPHA
 
-void func_001ACAB0(u8 *o, s32 k) {
-    s16 *e = (s16 *)(k * 2 + (s32)o);
+void func_001ACAB0(u8 *data, s32 slot) {
+    Panel *panel = (Panel *)data;
+    s16 *alpha = (s16 *)(slot * 2 + (s32)data);
     s32 i;
-    if (e[0xC] != 0) {
-        s32 x = (*(s32 *)((u8 *)(o) + (0x2C)));
-        s32 y = (*(s32 *)((u8 *)(o) + (0x30)));
-        u8 *w = (*(u8 * *)((u8 *)(o) + (0xD0)));
+    if (alpha[0xC] != 0) {
+        s32 x = panel->field2C;
+        s32 y = panel->field30;
+        PanelContent *content = panel->content;
         CombatDrawCommand *g = g_display_list_cursor;
         g->first = 0xE7000000;
         g->second = 0;
         g_display_list_cursor = g + 1;
-        D_8017C4B4(e[0xC]);
-        for (i = 0; i < w[0x5F4]; i++) {
-            s32 j = w[0x5F1] + i;
-            if (j < w[0x5F5]) {
-                s32 dy = i * w[0x5F6];
+        D_8017C4B4(alpha[0xC]);
+        for (i = 0; i < content->field5F4; i++) {
+            s32 j = content->field5F1 + i;
+            if (j < content->field5F5) {
+                s32 dy = i * content->field5F6;
                 dy += 5;
-                D_80179034(((signed char **)((*(u8 * *)((u8 *)(o) + (0xD0))) + 0x530))[j], x + 6, y + dy);
+                D_80179034((s8 *)panel->content->rows[j], x + 6, y + dy);
             }
         }
     }
@@ -1566,7 +1557,7 @@ static void func_001AD0E4(u16 item, s32 x, s32 y)
             cap = maximum;
             {
                 s32 usable = current != 0;
-                if (g_player_character_records[(u8)member].record.status_flags & 4)
+                if (g_player_character_records[(u8)member].record.status_flags & CHARACTER_STATUS_PETRIFIED)
                     usable = 0;
                 eligible = usable;
             }
@@ -1761,8 +1752,8 @@ static void func_001AD0E4(u16 item, s32 x, s32 y)
 #undef COMMAND
 
 /* These aliases address 0x38-byte persistent characters by member index. */
-#define CHARACTER_BYTE(id, offset) (*(u8 *)(0x80193BC0U + (id) * 56 + (offset)))
-#define CHARACTER_HALF(id, offset) (*(u16 *)(0x80193BC0U + (id) * 56 + (offset)))
+/* Absolute table access preserves this item check's address materialization. */
+#define ITEM_CHARACTER(id) (((CharacterRecord56 *)0x80193BC0U)[id].record)
 
 u8 func_001AD8CC(u16 item, u8 member, s32 group)
 {
@@ -1773,10 +1764,10 @@ u8 func_001AD8CC(u16 item, u8 member, s32 group)
     case 1:
     case 2:
         if (member < 100) {
-            u16 current = CHARACTER_HALF(member, 0x18);
+            u16 current = ITEM_CHARACTER(member).hp;
             eligible = 0;
-            if (current != 0 && !(CHARACTER_BYTE(member, 0x33) & 4))
-                eligible = current < CHARACTER_HALF(member, 0x16);
+            if (current != 0 && !(ITEM_CHARACTER(member).status_flags & CHARACTER_STATUS_PETRIFIED))
+                eligible = current < ITEM_CHARACTER(member).max_hp;
         } else {
             u8 segments = func_00040FF4(0, member);
             u16 total = D_80190F82.entries[0];
@@ -1813,9 +1804,9 @@ u8 func_001AD8CC(u16 item, u8 member, s32 group)
     case 13: case 14: case 15: case 16:
         if (member < 100) {
             if (item == 9)
-                eligible = CHARACTER_BYTE(member, 0x13) < 99;
+                eligible = ITEM_CHARACTER(member).level < 99;
             else if (item == 10)
-                eligible = CHARACTER_HALF(member, 0x16) < 999;
+                eligible = ITEM_CHARACTER(member).max_hp < 999;
             else if (func_00153898(0, member, item - 11) >= 999)
                 return 0;
         } else {
@@ -1825,12 +1816,12 @@ u8 func_001AD8CC(u16 item, u8 member, s32 group)
     case 17:
         eligible = 0;
         if (member < 100)
-            eligible = CHARACTER_BYTE(member, 0x1B) < 100;
+            eligible = ITEM_CHARACTER(member).alignment < 100;
         break;
     case 18:
         eligible = 0;
         if (member < 100)
-            eligible = CHARACTER_BYTE(member, 0x1B) != 0;
+            eligible = ITEM_CHARACTER(member).alignment != 0;
         break;
     case 19:
         eligible = member < 100;
@@ -1839,36 +1830,42 @@ u8 func_001AD8CC(u16 item, u8 member, s32 group)
     return eligible;
 }
 
-#undef CHARACTER_BYTE
-#undef CHARACTER_HALF
+#undef ITEM_CHARACTER
 
-static void func_001ADB8C(void *a, s32 b, s32 n) {
-    u16 k = n - 1;
-    { { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xFD) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((1) - 1) & ((0x01 << (12)) - 1)) << (0))); _g->second = (unsigned int)((u8 *)D_8021E3CC + (k * 0x100 + 0x200)); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->second = ((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE6) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (((unsigned int)(((unsigned int)(0xF3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0)))); _g->second = (((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(((((((16) * (16) + 1) >> 1) - 1) < (2047) ? ((((16) * (16) + 1) >> 1) - 1) : (2047)))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((1 << 11) + ((1) > (((16) * (1) / 8)) ? (1) : (((16) * (1) / 8))) - 1) / ((1) > (((16) * (1) / 8)) ? (1) : (((16) * (1) / 8))))) & ((0x01 << (12)) - 1)) << (0)))); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(1) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((((16) * 1) + 7) >> 3) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->second = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xF2) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0))); _g->second = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(((16) - 1) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(((16) - 1) << 2) & ((0x01 << (12)) - 1)) << (0))); } };
-    D_80200DD0(a, b, 0x1B);
+static void func_001ADB8C(void *x, s32 y, s32 item) {
+    u16 index = item - 1;
+
+    COMBAT_DRAW_PAIR(0xFD500000, (u32)((u8 *)D_8021E3CC + (index * 0x100 + 0x200)));
+    COMBAT_DRAW_PAIR(0xF5500000, 0x07000000);
+    COMBAT_DRAW_PAIR(0xE6000000, 0);
+    COMBAT_DRAW_PAIR(0xF3000000, 0x0707F400);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xF5480400, 0);
+    COMBAT_DRAW_PAIR(0xF2000000, 0x0003C03C);
+    D_80200DD0(x, y, 0x1B);
 }
 
-static void func_001ADC8C(Vtx514 *v, s16 x0, s16 y0, s16 x1, s16 y1) {
+static void func_001ADC8C(CombatDrawVertex *v, s16 x0, s16 y0, s16 x1, s16 y1) {
     s32 cx = 160;
     s32 cy = 120;
     s16 sw = (x1 - x0 > 0 ? x1 - x0 : x0 - x1) - 1;
     s16 sh = (y1 - y0 > 0 ? y1 - y0 : y0 - y1) - 1;
     v[9].x = cx - x1;
     v[9].y = cy - y1;
-    v[9].s = 0;
-    v[9].t = sh << 6;
+    v[9].u = 0;
+    v[9].v = sh << 6;
     v[10].x = cx - x1;
     v[10].y = cy - y0;
-    v[10].s = 0;
-    v[10].t = 0;
+    v[10].u = 0;
+    v[10].v = 0;
     v[11].x = cx - x0;
     v[11].y = cy - y0;
-    v[11].s = sw << 6;
-    v[11].t = 0;
+    v[11].u = sw << 6;
+    v[11].v = 0;
     v[12].x = cx - x0;
     v[12].y = cy - y1;
-    v[12].s = sw << 6;
-    v[12].t = sh << 6;
+    v[12].u = sw << 6;
+    v[12].v = sh << 6;
 }
 
 /* Prepare the group display and select a member slot when the selection is enabled. */
@@ -1972,18 +1969,17 @@ void func_001AE0C8(void) {
     }
 }
 
-void func_001AE13C(struct Panel *panel, s32 k) {
-    u8 *o = (u8 *)panel;
+void func_001AE13C(struct Panel *panel, s32 slot) {
     char buf[0x80];
-    s16 *e = (s16 *)(k * 2 + (s32)o);
-    if (e[0xC] != 0) {
-        s32 x = (*(s32 *)((u8 *)(o) + (0x2C)));
-        s32 y = (*(s32 *)((u8 *)(o) + (0x30)));
+    s16 *alpha = (s16 *)(slot * 2 + (s32)panel);
+    if (alpha[0xC] != 0) {
+        s32 x = panel->field2C;
+        s32 y = panel->field30;
         CombatDrawCommand *g = g_display_list_cursor;
         g->first = 0xE7000000;
         g->second = 0;
         g_display_list_cursor = g + 1;
-        D_8017C4B4(e[0xC]);
+        D_8017C4B4(alpha[0xC]);
         bzero(buf, 0x20);
         if (D_8021E383 != 0) {
             u8 *m = g_squad_records[D_8021E384].members;
@@ -2354,19 +2350,19 @@ void func_001AF188(Panel *panel, s32 slot) {
 #undef RECT
 #undef LOAD_ICON
 
-void func_001AF754(struct Panel *o, s32 k) {
+void func_001AF754(struct Panel *panel, s32 slot) {
     char buf[0x80];
-    s16 *e = (s16 *)(k * 2 + (s32)o);
-    if (e[0xC] != 0) {
-        s32 x = (*(s32 *)((u8 *)(o) + (0x2C)));
-        s32 y = (*(s32 *)((u8 *)(o) + (0x30)));
+    s16 *alpha = (s16 *)(slot * 2 + (s32)panel);
+    if (alpha[0xC] != 0) {
+        s32 x = panel->field2C;
+        s32 y = panel->field30;
         CombatDrawCommand *g = g_display_list_cursor;
         u16 id;
         void *s;
         g->first = 0xE7000000;
         g->second = 0;
         g_display_list_cursor = g + 1;
-        D_8017C4B4(e[0xC]);
+        D_8017C4B4(alpha[0xC]);
         bzero(buf, 0x20);
         id = D_801F0B50;
         if (id != 0) {

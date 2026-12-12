@@ -18,31 +18,24 @@ typedef struct P02State2702A0 {
     u8 *value_74;
 } P02State2702A0;
 
-typedef struct P02Vec3 { float x, y, z; } P02Vec3;
-
 typedef struct P02Pair270488 { s16 value_00, value_02; } P02Pair270488;
 
-typedef struct P02Motion270488 {
-    P02Vec3 value_00, value_0C;
+typedef struct P02Motion {
+    P06Vec3 value_00, value_0C;
     float value_18, value_1C, value_20;
-} P02Motion270488;
+} P02Motion;
 
 typedef struct P02State270488 {
     u8 unknown_00[0xC];
-    P02Vec3 value_0C;
+    P06Vec3 value_0C;
     u32 unknown_18;
     void *value_1C;
     u32 value_20;
     u8 unknown_24[0x28];
-    P02Motion270488 value_4C;
+    P02Motion value_4C;
     s32 value_70;
     s16 *value_74;
 } P02State270488;
-
-typedef struct P02Motion2705EC {
-    P02Vec3 value_00, value_0C;
-    float value_18, value_1C, value_20;
-} P02Motion2705EC;
 
 typedef struct P02Render2705EC {
     u8 unknown_00[0xA];
@@ -53,19 +46,20 @@ typedef struct P02Render2705EC {
 } P02Render2705EC;
 
 typedef struct P02State2705EC {
-    P02Vec3 value_00, value_0C;
+    P06Vec3 value_00, value_0C;
     u8 unknown_18[3], value_1B;
     u32 value_1C, unknown_20;
     s32 value_24;
     P02Render2705EC *value_28;
     s16 value_2C;
     u16 value_2E, value_30, value_32;
-    P02Vec3 value_34, value_40;
-    P02Motion2705EC value_4C;
+    P06Vec3 value_34, value_40;
+    P02Motion value_4C;
     s32 value_70;
     s16 *value_74;
 } P02State2705EC;
 
+/* KMC needs scalar pointer stores in the two root initializers to retain load order. */
 typedef struct P02RootState {
     s16 value_00;
     u16 unknown_02;
@@ -80,12 +74,6 @@ typedef struct P02Parameters {
     float value_04, value_08;
     s32 value_0C, value_10;
 } P02Parameters;
-
-typedef struct P02StateFBF0 P02StateFBF0;
-
-typedef struct P02StateF1E0 P02StateF1E0;
-
-typedef struct P02StateF578 P02StateF578;
 
 typedef struct P02Created {
     u8 unknown_00[0x3C];
@@ -109,9 +97,9 @@ typedef struct P02State27109C {
 } P02State27109C;
 
 typedef struct P02Motion2711DC {
-    P02Vec3 value_00, value_0C;
+    P06Vec3 value_00, value_0C;
     float value_18, value_1C, value_20;
-    P02Vec3 value_24;
+    P06Vec3 value_24;
     float value_30[4], value_40[4], value_50[4];
 } P02Motion2711DC;
 
@@ -124,7 +112,7 @@ typedef struct P02Render2711DC {
 } P02Render2711DC;
 
 typedef struct P02State2711DC {
-    P02Vec3 value_00, value_0C;
+    P06Vec3 value_00, value_0C;
     u8 unknown_18[3], value_1B;
     u32 value_1C;
     s32 value_20, value_24;
@@ -133,8 +121,6 @@ typedef struct P02State2711DC {
     u16 value_32;
     P02Motion2711DC *value_34;
 } P02State2711DC;
-
-typedef struct P02State271D18 P02State271D18;
 
 extern volatile void *g_func_0025C8A4_saved_arg;
 extern s32 D_80220F68;
@@ -160,7 +146,7 @@ extern u8 *p01_pointer_80220F6C;
 extern void *p01_pointer_80220F70;
 extern u8 p02_data_80220980[];
 extern float D_80220EE0[16];
-extern P02Vec3 p02_data_80220A90;
+extern P06Vec3 p02_data_80220A90;
 
 extern void func_0025FD90(s16, s16 *, s16 *);
 extern void func_00023780(void *destination, u32 bytes);
@@ -253,8 +239,7 @@ void func_002702A0(void *stateView)
     code = func_0024C3EC(state->value_1F);
     /* Keep constant-address exits after both scans to preserve the retail
      * layout with the pinned compiler. */
-    i = 0;
-    for (; i < 6; i++) {
+    for (i = 0; i < 6; i++) {
         if (p02_word_80220A58[i] == code) {
             if (first) {
                 if (!(state->value_20 & 1)) {
@@ -270,10 +255,7 @@ void func_002702A0(void *stateView)
             goto select_A3A;
         }
     }
-    /* Keep constant-address exits after both scans to preserve the retail
-     * layout with the pinned compiler. */
-    i = 0;
-    for (; i < 6; i++) {
+    for (i = 0; i < 6; i++) {
         if (p02_word_80220A70[i] == code) {
             if (first) {
                 if (!(state->value_20 & 1)) {
@@ -322,9 +304,9 @@ void func_00270488(void *stateView)
 {
     /* This helper uses the documented offset view of its caller's payload. */
     P02State270488 *state = stateView;
-    P02Vec3 position;
-    P02Motion270488 *motion;
-    P02Vec3 *delta;
+    P06Vec3 position;
+    P02Motion *motion;
+    P06Vec3 *delta;
     s16 selected;
 
     state->value_4C.value_00.x = state->value_0C.x;
@@ -353,7 +335,7 @@ void func_00270488(void *stateView)
 
 static __inline__ void p02_phase_1005(P02State2705EC *state)
 {
-    P02Vec3 target;
+    P06Vec3 target;
     P02Render2705EC *object;
     void *pointer;
     s32 value;
@@ -391,9 +373,9 @@ s32 func_002705EC(u32 command, void *payload)
     s32 phase;
     s32 value;
     float zero;
-    P02Vec3 position, difference;
-    P02Vec3 *direction;
-    P02Motion2705EC *motion;
+    P06Vec3 position, difference;
+    P06Vec3 *direction;
+    P02Motion *motion;
     void *matrix;
 
     switch (message) {
@@ -665,7 +647,7 @@ void func_0027109C(void *stateView)
     /* This helper uses the documented offset view of its caller's payload. */
     P02State27109C *state = stateView;
     float matrix[16];
-    P02Vec3 position;
+    P06Vec3 position;
     P02Render27109C *object;
     float *destination;
     s32 value;
@@ -705,7 +687,7 @@ s32 func_002711DC(u32 command, void *payload)
 {
     u16 message = (u16)command;
     s32 result = 0;
-    P02Vec3 target, destination, position, lateral;
+    P06Vec3 target, destination, position, lateral;
     void *matrix;
     s32 value;
 
@@ -724,7 +706,7 @@ s32 func_002711DC(u32 command, void *payload)
         break;
     case 0x1002: {
         P02Motion2711DC *motion;
-        P02Vec3 *delta;
+        P06Vec3 *delta;
         float zero;
         if (func_0024BCE8(state->value_1B)) {
             state->value_0C.x = 209.0f;
@@ -765,7 +747,7 @@ s32 func_002711DC(u32 command, void *payload)
         motion->value_40[3] = 30.4f;
         func_0026C9CC(4, motion->value_30, motion->value_40, motion->value_50);
         matrix = state->value_28;
-        matrix = (u8 *)matrix + 0x1C;
+        matrix = ((P02Render2711DC *)matrix)->value_1C;
         func_0026C230(state, matrix);
         func_0025F150(matrix, &state->value_0C);
         {
@@ -820,7 +802,7 @@ s32 func_002711DC(u32 command, void *payload)
     }
     case 0x1004: {
         P02Motion2711DC *motion = state->value_34;
-        P02Vec3 *delta, *normal;
+        P06Vec3 *delta, *normal;
         func_0026C834(state->value_1C, &destination);
         motion->value_00.x = state->value_0C.x;
         motion->value_00.y = state->value_0C.y;

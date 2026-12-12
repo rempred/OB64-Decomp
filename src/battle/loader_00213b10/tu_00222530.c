@@ -16,10 +16,6 @@ typedef struct TerminalPosition {
     short z;
 } TerminalPosition;
 
-typedef struct {
-    u32 words[20];
-} LocalCopy;
-
 enum {
     CMD_GROUP_WAIT_ENTRY = 0x1E,
     CMD_GROUP_WAIT_END = 0x20,
@@ -122,7 +118,7 @@ void func_00223978(Msg21 *m, s32 a, s32 b);
 static void func_002239D8(Msg21 *m, s32 a, s32 b);
 static void func_00223A38(u8 *m, s32 a, s32 b, u8 k);
 static void func_002242E4(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 f);
-static void func_0022431C(unsigned char *arg0, int arg1, int arg2, int arg3, int arg4);
+static void func_0022431C(unsigned char *actor, int argument, int time, int amount, int parameter);
 static void func_0022434C(u8 *m, s32 a, s32 pos, s32 c, s32 d, s32 e);
 static void func_002244A8(u8 *m, s32 a, s32 pos, s32 c, s32 e);
 static void func_0022472C(Msg21 *m, s32 a, s32 b, s32 d, s32 e);
@@ -138,18 +134,14 @@ int func_00222530(TerminalPosition *first, TerminalPosition *second)
 
 inline s32 func_0022257C(void *record, s32 selector, s32 *out)
 {
-    union {
-        LocalCopy copy;
-        Func001F0E64Record record;
-        Func001F197CState evaluator;
-    } local;
+    StrikeRecord local;
 
     /* The five retail copy iterations each transfer four words: retain the
      * complete 0x50-byte envelope, including its final pointer word. */
-    local.copy = *(LocalCopy *)record;
-    func_001F0E64(&local.record, selector);
+    local = *(StrikeRecord *)record;
+    func_001F0E64(&local.selector, selector);
     return func_001F197C(
-        *(void **)(*(u8 **)((u8 *)record + 0x4C) + 0x40), &local.evaluator, out);
+        ((StrikeRecord *)record)->source.resource->object, &local.evaluator, out);
 }
 
 s32 func_00222604(void *record, s32 incoming_flags)
@@ -485,7 +477,7 @@ static void func_00223514(u8 *m, s32 a, s32 pos, s32 c) {
         D_801D9F60(0x23, pos, m, 0xFF);
         pos += func_0022257C(*(u8 **)m + 0x44, 0x26, 0);
         pos += 0x16;
-        ((Msg21 *)m)->flags |= 2;
+        ((BattleRosterRecord *)m)->battle_flags |= 2;
         D_801D9F30(0x2C, pos, m);
         f = read_strike_flags();
         if (f != 0 && allows_followup(m, f)) {
@@ -502,7 +494,7 @@ void func_00223874(u8 *o, s32 a, s32 b, s32 c, u8 d) {
     D_801D9FBC(0x18, b, o, 0xFF, c >> 8, c & 0xFF);
     e = b + a;
     D_801D9F60(0x19, e, o, 0xFF);
-    (*(s32 *)((u8 *)(o) + (0x94))) = func_00222E50(o, e, d);
+    ((BattleRosterRecord *)o)->scheduled_time = func_00222E50(o, e, d);
 }
 
 static void func_0022390C(Msg21 *m, s32 a, s32 b, s32 c) {
@@ -528,7 +520,7 @@ static void func_00223A38(u8 *m, s32 a, s32 b, u8 k) {
     b += func_0022257C(*(u8 **)m + 0x44, 0x19, 0) + a;
     D_801D9F60(0x12, b, m, 0xFF);
     b += func_0022257C(*(u8 **)m + 0x44, 0x1A, 0);
-    (*(s32 *)((u8 *)(m) + (0x94))) = b;
+    ((BattleRosterRecord *)m)->scheduled_time = b;
 }
 
 static void func_00223B78(u8 *m, s32 pos, s32 hit, u8 extra) {
@@ -549,14 +541,14 @@ static void func_00223B78(u8 *m, s32 pos, s32 hit, u8 extra) {
             pos += func_0022257C(*(u8 **)m + 0x44, 0x22, 0);
         }
     }
-    (*(s32 *)((u8 *)(m) + (0x94))) = pos;
+    ((BattleRosterRecord *)m)->scheduled_time = pos;
 }
 
 static void func_00223D9C(u8 *m, s32 pos, u8 kind) {
     s32 f;
     s32 n;
-    (*(s16 *)((u8 *)(m) + (0x20))) = 0;
-    (*(s32 *)((u8 *)(m) + (0x40))) = ((*(s32 *)((u8 *)(m) + (0x40))) & ~0x3E) | 1;
+    ((BattleRosterRecord *)m)->hp = 0;
+    ((BattleRosterRecord *)m)->battle_flags = (((BattleRosterRecord *)m)->battle_flags & ~0x3EU) | 1;
     f = read_strike_flags();
     if (f != 0 && allows_followup(m, f)) {
         D_801D9F8C(0x1D, pos, m, 0xFF, 0x24);
@@ -571,53 +563,53 @@ static void func_00223D9C(u8 *m, s32 pos, u8 kind) {
         D_801D9F60(0x13, pos, m, 0xFF);
         D_801D9F60(0x14, pos + n, m, 0xFF);
     }
-    (*(s32 *)((u8 *)(m) + (0x94))) = pos + n;
+    ((BattleRosterRecord *)m)->scheduled_time = pos + n;
 }
 
-static void func_00224004(u8 *m, s32 a, s32 pos, s32 c, s32 d, u8 f, s32 g, s32 h, s32 k) {
-    s32 n;
+static void func_00224004(u8 *actor, s32 argument, s32 time, s32 amount, s32 parameter, u8 f, s32 g, s32 h, s32 k) {
+    s32 delay;
     s32 before;
     s32 after;
     s32 bits;
-    if (D_801C8E9C(m) == 0) {
-        n = func_0022257C(*(u8 **)m + 0x44, g ? 0x11 : 0x19, 0) + a;
+    if (D_801C8E9C(actor) == 0) {
+        delay = func_0022257C(*(u8 **)actor + 0x44, g ? 0x11 : 0x19, 0) + argument;
         if (g == 0) {
-            D_801D9FF0(0x10, pos, m, 0xFF, c >> 8, c & 0xFF, d);
+            D_801D9FF0(0x10, time, actor, 0xFF, amount >> 8, amount & 0xFF, parameter);
         } else {
-            D_801D9FF0(k ? 0x32 : 0xC, pos, m, 0xFF, c >> 8, c & 0xFF, d);
+            D_801D9FF0(k ? 0x32 : 0xC, time, actor, 0xFF, amount >> 8, amount & 0xFF, parameter);
             if (h) {
-                D_801D9FF0(0x17, pos, 0, 0x5D, d, g_battle_command_stream->field_821, D_801CA29C(m));
+                D_801D9FF0(0x17, time, 0, 0x5D, parameter, g_battle_command_stream->field_821, D_801CA29C(actor));
             }
         }
     } else {
-        n = 6;
-        D_801D9FF0(k ? 0x32 : 0xC, pos, m, 0xFF, c >> 8, c & 0xFF, d);
+        delay = 6;
+        D_801D9FF0(k ? 0x32 : 0xC, time, actor, 0xFF, amount >> 8, amount & 0xFF, parameter);
         if (h) {
-            D_801D9FF0(0x17, pos, 0, 0x5D, d, g_battle_command_stream->field_821, D_801CA29C(m));
+            D_801D9FF0(0x17, time, 0, 0x5D, parameter, g_battle_command_stream->field_821, D_801CA29C(actor));
         }
     }
-    if (D_801C8C74(m)) {
-        if (c < (*(u16 *)((u8 *)(m) + (0x20)))) {
-            after = D_801C9FB4((*(u16 *)((u8 *)(m) + (0x20))) - c, (*(u16 *)((u8 *)(m) + (0x22))));
-            before = D_801C9FB4((*(u16 *)((u8 *)(m) + (0x20))), (*(u16 *)((u8 *)(m) + (0x22))));
-            (*(u16 *)((u8 *)(m) + (0x20))) -= c;
+    if (D_801C8C74(actor)) {
+        if (amount < ((BattleRosterRecord *)actor)->hp) {
+            after = D_801C9FB4(((BattleRosterRecord *)actor)->hp - amount, ((BattleRosterRecord *)actor)->max_hp);
+            before = D_801C9FB4(((BattleRosterRecord *)actor)->hp, ((BattleRosterRecord *)actor)->max_hp);
+            ((BattleRosterRecord *)actor)->hp -= amount;
             if (before != after) {
                 bits = ((1 << before) - 1) ^ ((1 << after) - 1);
-                D_801D9F60(0x13, pos + n, m, bits);
-                n += func_0022257C(*(u8 **)m + 0x44, 0x1D, 0);
-                D_801D9F60(0x15, pos + n, m, bits);
+                D_801D9F60(0x13, time + delay, actor, bits);
+                delay += func_0022257C(*(u8 **)actor + 0x44, 0x1D, 0);
+                D_801D9F60(0x15, time + delay, actor, bits);
             }
             if (after != 0) {
-                func_00223B78(m, pos + n, g, f);
+                func_00223B78(actor, time + delay, g, f);
             }
         } else {
-            func_00223D9C(m, pos + n, f);
+            func_00223D9C(actor, time + delay, f);
         }
-    } else if (c < (*(u16 *)((u8 *)(m) + (0x20)))) {
-        (*(u16 *)((u8 *)(m) + (0x20))) -= c;
-        func_00223B78(m, pos + n, g, f);
+    } else if (amount < ((BattleRosterRecord *)actor)->hp) {
+        ((BattleRosterRecord *)actor)->hp -= amount;
+        func_00223B78(actor, time + delay, g, f);
     } else {
-        func_00223D9C(m, pos + n, f);
+        func_00223D9C(actor, time + delay, f);
     }
 }
 
@@ -625,9 +617,9 @@ static void func_002242E4(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 f) {
     func_00224004(a, b, c, d, e, f, 1, 0, 0);
 }
 
-static void func_0022431C(unsigned char *arg0, int arg1, int arg2, int arg3, int arg4)
+static void func_0022431C(unsigned char *actor, int argument, int time, int amount, int parameter)
 {
-    func_00224004(arg0, arg1, arg2, arg3, arg4, 0, 0, 0, 0);
+    func_00224004(actor, argument, time, amount, parameter, 0, 0, 0, 0);
 }
 
 static void func_0022434C(u8 *m, s32 a, s32 pos, s32 c, s32 d, s32 e) {
@@ -637,7 +629,7 @@ static void func_0022434C(u8 *m, s32 a, s32 pos, s32 c, s32 d, s32 e) {
     BattleRosterRecord *u;
     s32 line;
     BattleSceneContext *base;
-    ((Msg21 *)m)->w94 = pos;
+    ((BattleRosterRecord *)m)->scheduled_time = pos;
     for (i = 0; i < 20; i++) {
         u = &g_battle_scene_context->roster[i];
         if (u->battle_flags & 0x2000) {
@@ -646,15 +638,15 @@ static void func_0022434C(u8 *m, s32 a, s32 pos, s32 c, s32 d, s32 e) {
     }
     for (i = 0; i < n; i++) {
         s32 t = busy[i]->scheduled_time;
-        if (((Msg21 *)m)->w94 < t) {
-            ((Msg21 *)m)->w94 = t;
+        if (((BattleRosterRecord *)m)->scheduled_time < t) {
+            ((BattleRosterRecord *)m)->scheduled_time = t;
         }
     }
-    if (pos < ((Msg21 *)m)->w94) {
-        pos = ((Msg21 *)m)->w94;
+    if (pos < ((BattleRosterRecord *)m)->scheduled_time) {
+        pos = ((BattleRosterRecord *)m)->scheduled_time;
     }
     func_00224004(m, a, pos, c, d, 0, 1, 0, 0);
-    line = ((Msg21 *)m)->w94;
+    line = ((BattleRosterRecord *)m)->scheduled_time;
     i = 0;
     base = g_battle_scene_context;
     for (; i < 20; i++) {
@@ -666,7 +658,7 @@ static void func_0022434C(u8 *m, s32 a, s32 pos, s32 c, s32 d, s32 e) {
     }
     D_801D9F8C(0x39, line, m, e, i);
     D_801D9F60(0x3A, line + 0x23, m, i);
-    ((Msg21 *)m)->w94 = line + 0x23;
+    ((BattleRosterRecord *)m)->scheduled_time = line + 0x23;
 }
 
 static void func_002244A8(u8 *m, s32 a, s32 pos, s32 c, s32 e) {
@@ -678,7 +670,7 @@ static void func_002244A8(u8 *m, s32 a, s32 pos, s32 c, s32 e) {
     s32 line;
     if (D_801C8E9C(m) == 0) {
         n = 0;
-        ((Msg21 *)m)->w94 = pos;
+        ((BattleRosterRecord *)m)->scheduled_time = pos;
         for (i = 0; i < 20; i++) {
             u = &g_battle_scene_context->roster[i];
             if (u->battle_flags & 0x2000) {
@@ -687,12 +679,12 @@ static void func_002244A8(u8 *m, s32 a, s32 pos, s32 c, s32 e) {
         }
         for (i = 0; i < n; i++) {
             s32 t = busy[i]->scheduled_time;
-            if (((Msg21 *)m)->w94 < t) {
-                ((Msg21 *)m)->w94 = t;
+            if (((BattleRosterRecord *)m)->scheduled_time < t) {
+                ((BattleRosterRecord *)m)->scheduled_time = t;
             }
         }
-        if (pos < ((Msg21 *)m)->w94) {
-            pos = ((Msg21 *)m)->w94;
+        if (pos < ((BattleRosterRecord *)m)->scheduled_time) {
+            pos = ((BattleRosterRecord *)m)->scheduled_time;
         }
         D_801D9FF0(0xC, pos, m, 0xFF, 0xFF, 0xFF, c);
         line = pos + (func_0022257C(*(u8 **)m + 0x44, 0x11, 0) + a);
@@ -708,7 +700,7 @@ static void func_002244A8(u8 *m, s32 a, s32 pos, s32 c, s32 e) {
         }
         D_801D9F8C(0x39, line, m, e, i);
         D_801D9F60(0x3A, line + 0x23, m, i);
-        ((Msg21 *)m)->w94 = line + 0x23;
+        ((BattleRosterRecord *)m)->scheduled_time = line + 0x23;
         return;
     }
     D_801D9FF0(0xC, pos, m, 0xFF, 0xFF, 0xFF, c);

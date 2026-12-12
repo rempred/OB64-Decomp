@@ -2,6 +2,8 @@
 #include "game/effect_adapters_e08.h"
 #include "game/effect_commands_e09.h"
 #include "game/effect_math_e04.h"
+#include "game/effect_presentation_p04.h"
+#include "game/effect_runtime_e03.h"
 
 typedef struct P01Vec3 {
     float x, y, z;
@@ -86,6 +88,7 @@ typedef struct P01RepeatedRootState {
 } P01RepeatedRootState;
 
 extern u8 *p01_context_80220F68;
+/* Initialization reads this pointer. Child handoffs also write its first byte. */
 extern u8 *p01_pointer_80220F6C;
 extern u8 p01_data_80209A50[];
 extern u8 p01_data_80209A7C[];
@@ -132,13 +135,7 @@ extern u8 p03_data_80209B9C[];
 extern u8 p03_data_80209BA8[];
 extern u8 p03_data_80209BA4[];
 
-extern void func_00262B68(void);
-extern void func_00262830(s16);
-extern void func_002628E4(s32);
-extern void func_00262C64(s16, s16);
-extern void func_00262C80(void);
 extern void func_0024CBC8(void *, s16, float, s32);
-extern void *func_00262AB0(void *);
 
 s32 func_002522E0(u16 message, P01TransformState *state)
 {
@@ -193,6 +190,7 @@ s32 func_002522E0(u16 message, P01TransformState *state)
     return 0;
 }
 
+/* The scalar context store keeps the subsequent shared load in order. */
 s32 func_00252548(u16 message, P01RootState *state)
 {
     switch (message) {
@@ -200,7 +198,6 @@ s32 func_00252548(u16 message, P01RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Keep the first context store before the following shared load. */
         *(u8 **)state = p01_context_80220F68;
         state->value_08 = *p01_pointer_80220F6C;
         func_00262830(0x1000);
@@ -233,18 +230,17 @@ s32 func_00252548(u16 message, P01RootState *state)
 s32 func_002526CC(u16 message, P01ExtendedRootState *state)
 {
     P01Vec3 positions[4];
-    u8 *value;
+    u8 *values;
 
     switch (message) {
     case 0x101:
         func_00262B68();
         break;
     case 0x100:
-        /* As in the root at 0024EE08, preserve the first store/read order. */
         *(u8 **)state = p01_context_80220F68;
-        value = p01_pointer_80220F6C;
-        state->value_04 = value;
-        state->value_08 = *value;
+        values = p01_pointer_80220F6C;
+        state->value_04 = values;
+        state->value_08 = values[0];
         func_00262830(0x1000);
         break;
     case 0x1000:
@@ -287,7 +283,6 @@ s32 func_002528B8(u16 message, P03LoopState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* The first scalar pointer store preserves the observed access order. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->first = state->values[0];
@@ -335,7 +330,7 @@ s32 func_00252A9C(u16 message, P01TrailState *state)
         func_00262B68();
         break;
     case 0x100:
-        state->context = p01_context_80220F68;
+        *(u8 **)state = p01_context_80220F68;
         state->value_04 = *(u8 *)&p01_pointer_80220F6C;
         func_0024C204(state->context, &state->value_08, 0x20);
         func_0024BF04(state->value_04, &state->value_14, 0);
@@ -392,8 +387,6 @@ s32 func_00252A9C(u16 message, P01TrailState *state)
     return 0;
 }
 
-/* Initialization reads a pointer at 0x80220F6C. The child handoff writes
- * only its first byte. These accesses establish no further layout. */
 s32 func_00252D64(u16 message, P01RootState *state)
 {
     switch (message) {
@@ -401,7 +394,6 @@ s32 func_00252D64(u16 message, P01RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* The scalar view keeps this store before the following global load. */
         *(u8 **)state = p01_context_80220F68;
         state->value_08 = *p01_pointer_80220F6C;
         func_00262830(0x1000);
@@ -432,18 +424,17 @@ s32 func_00252D64(u16 message, P01RootState *state)
 
 s32 func_00252ED0(u16 message, P01ExtendedRootState *state)
 {
-    u8 *value;
+    u8 *values;
 
     switch (message) {
     case 0x101:
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the context store before the following shared load. */
         *(u8 **)state = p01_context_80220F68;
-        value = p01_pointer_80220F6C;
-        state->value_04 = value;
-        state->value_08 = *value;
+        values = p01_pointer_80220F6C;
+        state->value_04 = values;
+        state->value_08 = values[0];
         func_00262830(0x1000);
         break;
     case 0x1000:
@@ -486,7 +477,6 @@ s32 func_002530C4(u16 message, P03LoopState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* The first scalar pointer store preserves the observed access order. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->first = state->values[0];
@@ -534,7 +524,6 @@ s32 func_002532A8(u16 message, P01TrailState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* Keep the first context store before the following shared byte load. */
         *(u8 **)state = p01_context_80220F68;
         state->value_04 = *(u8 *)&p01_pointer_80220F6C;
         func_0024BF04(0x21, &state->value_08, 0);
@@ -600,8 +589,6 @@ s32 func_002532A8(u16 message, P01TrailState *state)
     return 0;
 }
 
-/* Initialization reads a pointer at 0x80220F6C. The child handoff writes
- * only its first byte. These accesses establish no further layout. */
 s32 func_00253610(u16 message, P01RootState *state)
 {
     switch (message) {
@@ -609,7 +596,6 @@ s32 func_00253610(u16 message, P01RootState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* The scalar view keeps this store before the following global load. */
         *(u8 **)state = p01_context_80220F68;
         state->value_08 = *p01_pointer_80220F6C;
         func_00262830(0x1000);
@@ -638,18 +624,17 @@ s32 func_00253610(u16 message, P01RootState *state)
 s32 func_00253738(u16 message, P01ExtendedRootState *state)
 {
     P01Vec3 positions[4];
-    u8 *value;
+    u8 *values;
 
     switch (message) {
     case 0x101:
         func_00262B68();
         break;
     case 0x100:
-        /* As in the root at 0024EE08, preserve the first store/read order. */
         *(u8 **)state = p01_context_80220F68;
-        value = p01_pointer_80220F6C;
-        state->value_04 = value;
-        state->value_08 = *value;
+        values = p01_pointer_80220F6C;
+        state->value_04 = values;
+        state->value_08 = values[0];
         func_00262830(0x1000);
         break;
     case 0x1000:
@@ -727,18 +712,17 @@ s32 func_00253928(u16 message, P01BytePairState *state)
 
 s32 func_00253AB4(u16 message, P01ExtendedRootState *state)
 {
-    u8 *value;
+    u8 *values;
 
     switch (message) {
     case 0x101:
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the context store before the following shared load. */
         *(u8 **)state = p01_context_80220F68;
-        value = p01_pointer_80220F6C;
-        state->value_04 = value;
-        state->value_08 = *value;
+        values = p01_pointer_80220F6C;
+        state->value_04 = values;
+        state->value_08 = values[0];
         func_00262830(0x1000);
         break;
     case 0x1000:
@@ -784,18 +768,17 @@ s32 func_00253AB4(u16 message, P01ExtendedRootState *state)
 
 s32 func_00253D18(u16 message, P01RepeatedRootState *state)
 {
-    u8 *value;
+    u8 *values;
 
     switch (message) {
     case 0x101:
         func_00262B68();
         break;
     case 0x100:
-        /* Preserve the context store before the following shared load. */
         *(u8 **)state = p01_context_80220F68;
-        value = p01_pointer_80220F6C;
-        state->value_04 = value;
-        state->value_08 = *value;
+        values = p01_pointer_80220F6C;
+        state->value_04 = values;
+        state->value_08 = values[0];
         state->counter_0A = 1;
         func_00262830(0x1000);
         break;
@@ -863,7 +846,6 @@ s32 func_0025402C(u16 message, P03LoopState *state)
         func_00262B68();
         break;
     case 0x100:
-        /* The first scalar pointer store preserves the observed access order. */
         *(u8 **)state = p01_context_80220F68;
         state->values = p01_pointer_80220F6C;
         state->first = state->values[0];

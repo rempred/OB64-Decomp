@@ -1,42 +1,28 @@
-#include "game/loader_scene.h"
-#include "game/cutscene_scene.h"
+#include "common/types.h"
+#include "game/battle_image_record.h"
+#include "game/battle_scene.h"
 #include "game/boot_memory_copy.h"
 #include "game/combat_draw_commands.h"
-#include "common/types.h"
-#include "game/battle_scene.h"
+#include "game/cutscene_scene.h"
+#include "game/image_1f_view.h"
+#include "game/loader_scene.h"
 
 typedef float f32;
 
-typedef struct { s16 mode, progress, duration; float height; } HeightChange;
-
 typedef struct {
-    s16 period;
-    s16 count;
-    s16 total;
-    s16 pad;
-    f32 delta;
-} Drift29;
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx29;
+    s16 mode, progress, duration;
+    float height;
+} HeightChange;
 
 typedef struct { s32 m[16]; } Mtx29;
 
-typedef struct {
-    u8 unk0[0x20];
-    void (*draw)(void *, s32, s32);
-    s32 x;
-    s32 y;
-    u8 unk2C[0x14];
-    s16 angle;
-    s16 unk42;
-    u16 kind;
-    s16 unk46;
-    s16 scale;
-    u8 layer;
-} Fx29;
+struct LoaderSpriteEntry {
+    u8 channels[16], deltas[16];
+    void *callback;
+    int x, y, slot, sourceArt, record, delay, frame;
+    short field40, sequence, field44, field46, field48;
+    u8 layer, field4B, selector;
+};
 
 typedef struct {
     void *data;
@@ -61,12 +47,6 @@ typedef struct {
 } Tint29;
 
 typedef struct { u8 from[3], to[3]; s16 draw, duration, elapsed; } ColorChange;
-
-typedef struct {
-    u8 unk0[8];
-    s16 h8;
-    s16 hA;
-} Pair29;
 
 typedef struct {
     s16 duration, elapsed;
@@ -111,7 +91,14 @@ extern f32 D_801D0730;
 extern f32 D_801D083C;
 extern const double D_80239180;
 extern const double D_80239188;
-extern Gfx29 *gTitleCardDisplayListCursor;
+extern CombatDrawCommand *gTitleCardDisplayListCursor;
+
+#define TITLE_COMMAND(a, b) { \
+    CombatDrawCommand *command = gTitleCardDisplayListCursor++; \
+    command->first = (a); \
+    command->second = (b); \
+}
+
 extern Mtx29 *D_801969B0;
 extern u8 D_8022A9F0[];
 extern u8 D_8022AAE0[];
@@ -162,7 +149,8 @@ s32 func_002A08C0(s32 i, s32 a, s32 b, s32 c, f32 x, f32 y, f32 z, s32 d, s32 e)
 
 static void func_0029B5A4(void);
 
-void func_0029A4C0(s32 *in) {
+void func_0029A4C0(s32 *in)
+{
     f32 v[7];
     s32 i;
     for (i = 0; i < 7; i++) {
@@ -198,7 +186,7 @@ void func_0029A59C(s32 slot, s32 mode, s32 height, s32 duration)
     change->height = height;
     if (change->mode == -1) {
         u8 *actor = (u8 *)g_cutscene_scene_manager->actors[slot];
-        float delta = change->height - *(float *)(actor + 0x120);
+        float delta = change->height - ((struct BodyActor *)actor)->y;
         if (D_80239180 <= delta || delta <= D_80239188) {
             change->height = delta / duration;
         } else {
@@ -208,135 +196,140 @@ void func_0029A59C(s32 slot, s32 mode, s32 height, s32 duration)
     }
 }
 
-void func_0029A6B4(void) {
+void func_0029A6B4(void)
+{
     s32 i;
-    Drift29 *d;
+    HeightChange *change;
     u8 *u;
     for (i = 0; i < 0x1C; i++) {
-        d = (Drift29 *)g_cutscene_scene_manager->drifts[i];
-        if (d == ((void *)0)) {
+        change = (HeightChange *)g_cutscene_scene_manager->drifts[i];
+        if (change == 0) {
             continue;
         }
-        if (++d->count == d->total) {
-            func_000016C4(d);
-            g_cutscene_scene_manager->drifts[i] = ((void *)0);
+        if (++change->progress == change->duration) {
+            func_000016C4(change);
+            g_cutscene_scene_manager->drifts[i] = 0;
         } else {
             u = (u8 *)g_cutscene_scene_manager->actors[i];
-            if (d->period == -1 || d->period - 1 == d->count % d->period) {
-                (*(f32 *)((u8 *)(u) + (0x120))) += d->delta;
+            if (change->mode == -1 || change->mode - 1 == change->progress % change->mode) {
+                ((struct BodyActor *)u)->y += change->height;
                 if (!(u[0x145] & 4)) {
-                    (*(f32 *)((u8 *)(u) + (0x128))) += d->delta;
+                    *(f32 *)((struct BodyActor *)u)->pad128 += change->height;
                 }
             }
         }
     }
 }
 
-s32 func_0029A7C4(u8 i, s32 kind, s32 sub, s32 mode, s32 x, s32 y, s32 layer, s32 time, s32 flags) {
-    u8 *e;
-    if (g_cutscene_scene_manager->edge_records[i] != ((void *)0)) {
+s32 func_0029A7C4(u8 i, s32 kind, s32 sub, s32 mode, s32 x, s32 y, s32 layer, s32 time, s32 flags)
+{
+    struct LoaderSpriteEntry *e;
+
+    if (g_cutscene_scene_manager->edge_records[i] != 0) {
         func_000016C4(g_cutscene_scene_manager->edge_records[i]);
     }
-    e = func_00001330(0x50);
+    e = func_00001330(sizeof(*e));
     g_cutscene_scene_manager->edge_records[i] = e;
-    e[0x4A] = layer;
-    (*(s32 *)((u8 *)(e) + (0x2C))) = i;
+    e->layer = layer;
+    e->slot = i;
     if (kind != -1) {
-        (*(s32 *)((u8 *)(e) + (0x30))) = kind;
+        e->sourceArt = kind;
     }
     if (sub != -1) {
-        (*(s16 *)((u8 *)(e) + (0x44))) = sub;
+        e->field44 = sub;
     }
-    (*(s16 *)((u8 *)(e) + (0x42))) = func_002A13EC((*(s32 *)((u8 *)(e) + (0x30))), (*(s16 *)((u8 *)(e) + (0x44))), mode, 0);
-    (*(s32 *)((u8 *)(e) + (0x34))) = -1;
-    (*(s32 *)((u8 *)(e) + (0x38))) = 0;
-    (*(s32 *)((u8 *)(e) + (0x3C))) = 0;
+    e->sequence = func_002A13EC(e->sourceArt, e->field44, mode, 0);
+    e->record = -1;
+    e->delay = 0;
+    e->frame = 0;
     if (x != -1 || y != -1) {
-        (*(s32 *)((u8 *)(e) + (0x24))) = x;
-        (*(s32 *)((u8 *)(e) + (0x28))) = -y;
+        e->x = x;
+        e->y = -y;
     }
-    (*(void * *)((u8 *)(e) + (0x20))) = func_0029F5E8;
-    e[0x4B] = mode;
-    (*(s16 *)((u8 *)(e) + (0x46))) = 0;
-    (*(s16 *)((u8 *)(e) + (0x40))) = 180;
-    (*(u16 *)((u8 *)(e) + (0x48))) = time;
-    e[0x4C] = flags;
+    e->callback = func_0029F5E8;
+    e->field4B = mode;
+    e->field46 = 0;
+    e->field40 = 180;
+    e->field48 = time;
+    e->selector = flags;
     func_0002CD70(e, 0xFF, 0x10);
-    bzero(e + 0x10, 0x10);
-    func_0029E7E0(e);
+    bzero(e->deltas, sizeof(e->deltas));
+    func_0029E7E0((u8 *)e);
     return 0;
 }
 
-void func_0029A930(s16 layer, u8 front) {
+void func_0029A930(s16 layer, u8 front)
+{
     s32 i;
     {
-        Gfx29 *g = gTitleCardDisplayListCursor++;
-        g->w0 = 0xDE000000;
-        g->w1 = (u32)D_8022A9F0;
+        CombatDrawCommand *g = gTitleCardDisplayListCursor++;
+        g->first = 0xDE000000;
+        g->second = (u32)D_8022A9F0;
     }
     for (i = 0; i < 30; i++) {
-        Fx29 *e = (Fx29 *)g_cutscene_scene_manager->edge_records[i];
-        if (e == ((void *)0) || e->layer != layer) {
+        struct LoaderSpriteEntry *e = g_cutscene_scene_manager->edge_records[i];
+        if (e == 0 || e->layer != layer) {
             continue;
         }
-        if (e->kind == 800 || e->kind == 801) {
+        if ((u16)e->field44 == 800 || (u16)e->field44 == 801) {
             if (front == 0) {
                 continue;
             }
         } else if (front != 0) {
             continue;
         }
-        gTitleCardDisplayListCursor->w0 = 0xDE000000;
-        gTitleCardDisplayListCursor->w1 = (u32)D_8022AAE0;
+        gTitleCardDisplayListCursor->first = 0xDE000000;
+        gTitleCardDisplayListCursor->second = (u32)D_8022AAE0;
         gTitleCardDisplayListCursor++;
-        gTitleCardDisplayListCursor->w0 = 0xFB000000;
-        gTitleCardDisplayListCursor->w1 = 1;
+        gTitleCardDisplayListCursor->first = 0xFB000000;
+        gTitleCardDisplayListCursor->second = 1;
         gTitleCardDisplayListCursor++;
-        gTitleCardDisplayListCursor->w0 = 0xD7000002;
-        gTitleCardDisplayListCursor->w1 = 0x80008000;
+        gTitleCardDisplayListCursor->first = 0xD7000002;
+        gTitleCardDisplayListCursor->second = 0x80008000;
         gTitleCardDisplayListCursor++;
         guTranslate(D_801969B0, e->x, e->y, 0.0f);
-        gTitleCardDisplayListCursor->w0 = 0xDA380000;
-        gTitleCardDisplayListCursor->w1 = (u32)D_801969B0;
+        gTitleCardDisplayListCursor->first = 0xDA380000;
+        gTitleCardDisplayListCursor->second = (u32)D_801969B0;
         gTitleCardDisplayListCursor++;
         D_801969B0++;
-        if (e->angle != 180) {
-            guRotate(D_801969B0, e->angle + 180, 0.0f, 0.0f, 1.0f);
+        if (e->field40 != 180) {
+            guRotate(D_801969B0, e->field40 + 180, 0.0f, 0.0f, 1.0f);
             {
-                Gfx29 *g = gTitleCardDisplayListCursor++;
-                g->w0 = 0xDA380001;
-                g->w1 = (u32)D_801969B0++;
+                CombatDrawCommand *g = gTitleCardDisplayListCursor++;
+                g->first = 0xDA380001;
+                g->second = (u32)D_801969B0++;
             }
         }
-        if (e->scale != 100) {
-            f32 s = e->scale / 100.0f;
+        if (e->field48 != 100) {
+            f32 s = e->field48 / 100.0f;
             guScale(D_801969B0, s, s, s);
             {
-                Gfx29 *g = gTitleCardDisplayListCursor++;
-                g->w0 = 0xDA380001;
-                g->w1 = (u32)D_801969B0++;
+                CombatDrawCommand *g = gTitleCardDisplayListCursor++;
+                g->first = 0xDA380001;
+                g->second = (u32)D_801969B0++;
             }
         }
-        e->draw(e, 0xFF, (u8)layer);
+        ((int (*)(struct LoaderSpriteEntry *, u8, u8))e->callback)(e, 0xFF, (u8)layer);
         {
-            Gfx29 *g = gTitleCardDisplayListCursor++;
-            g->w0 = 0xE7000000;
-            g->w1 = 0;
+            CombatDrawCommand *g = gTitleCardDisplayListCursor++;
+            g->first = 0xE7000000;
+            g->second = 0;
         }
         {
-            Gfx29 *g = gTitleCardDisplayListCursor++;
-            g->w0 = 0xD8380002;
-            g->w1 = 0x40;
+            CombatDrawCommand *g = gTitleCardDisplayListCursor++;
+            g->first = 0xD8380002;
+            g->second = 0x40;
         }
     }
     {
-        Gfx29 *g = gTitleCardDisplayListCursor++;
-        g->w0 = 0xDE000000;
-        g->w1 = (u32)D_8022A9F0;
+        CombatDrawCommand *g = gTitleCardDisplayListCursor++;
+        g->first = 0xDE000000;
+        g->second = (u32)D_8022A9F0;
     }
 }
 
-void func_0029AC44(s32 i) {
+void func_0029AC44(s32 i)
+{
     s32 k;
     s32 end;
     if (i == -1) {
@@ -346,80 +339,67 @@ void func_0029AC44(s32 i) {
         end = i + 1;
     }
     for (k = i; k < end; k++) {
-        if (g_cutscene_scene_manager->edge_records[k] != ((void *)0)) {
+        if (g_cutscene_scene_manager->edge_records[k] != 0) {
             func_000016C4(g_cutscene_scene_manager->edge_records[k]);
-            g_cutscene_scene_manager->edge_records[k] = ((void *)0);
+            g_cutscene_scene_manager->edge_records[k] = 0;
         }
     }
 }
 
-void func_0029ACD8(void *pix, s32 fmt, s32 h, s32 w) {
-    s32 n = D_801BEA0C(fmt, w) * h;
+static inline void SepiaImg29(void *pixels, s32 format, s32 height, s32 width)
+{
+    s32 count;
     s32 i;
-    if (fmt == 2) {
-        u16 *p = pix;
-        for (i = 0; i < n; i++, p++) {
-            *p = D_801BEB28(*p);
+    count = D_801BEA0C(format, width);
+    count *= height;
+    if (format == 2) {
+        u16 *pixel = pixels;
+        for (i = 0; i < count; i++, pixel++) {
+            *pixel = D_801BEB28(*pixel);
         }
-    } else if (fmt == 3) {
-        u32 *p = pix;
-        for (i = 0; i < n; i++, p++) {
-            *p = D_801BEA70(*p);
-        }
-    }
-}
-
-static inline void SepiaImg29(void *pix, s32 fmt, s32 h, s32 w) {
-    s32 n;
-    s32 i;
-    n = D_801BEA0C(fmt, w);
-    n *= h;
-    if (fmt == 2) {
-        u16 *p = pix;
-        for (i = 0; i < n; i++, p++) {
-            *p = D_801BEB28(*p);
-        }
-    } else if (fmt == 3) {
-        u32 *p = pix;
-        for (i = 0; i < n; i++, p++) {
-            *p = D_801BEA70(*p);
+    } else if (format == 3) {
+        u32 *pixel = pixels;
+        for (i = 0; i < count; i++, pixel++) {
+            *pixel = D_801BEA70(*pixel);
         }
     }
 }
 
-void func_0029AD9C(u8 *bank) {
+void func_0029ACD8(void *pixels, s32 format, s32 height, s32 width)
+{
+    SepiaImg29(pixels, format, height, width);
+}
+
+static inline void SepiaBank29(u8 *bank)
+{
     u8 *e = bank + 8;
     s32 k;
     for (k = 0; k < bank[3]; k++) {
         u8 *hdr = e;
-        SepiaImg29(hdr + 0x10, 2, (*(u16 *)((u8 *)(hdr) + (6))), (*(u16 *)((u8 *)(hdr) + (4))));
+        SepiaImg29(hdr + 0x10, 2, ((Size1F *)hdr)->h, ((Size1F *)hdr)->w);
         e = (*(u8 * *)((u8 *)(hdr) + (0xC)));
     }
 }
 
-void func_0029AE5C(u8 *img) {
-    u8 *hdr = img;
+static inline void SepiaOne29(u8 *img)
+{
+    BattleImageRecord *image = (BattleImageRecord *)img;
     img += 8;
-    SepiaImg29(img, hdr[3], (*(u16 *)((u8 *)(hdr) + (6))), (*(u16 *)((u8 *)(hdr) + (4))));
+    SepiaImg29(img, image->siz, image->h, image->w);
 }
 
-static inline void SepiaBank29(u8 *bank) {
-    u8 *e = bank + 8;
-    s32 k;
-    for (k = 0; k < bank[3]; k++) {
-        u8 *hdr = e;
-        SepiaImg29(hdr + 0x10, 2, (*(u16 *)((u8 *)(hdr) + (6))), (*(u16 *)((u8 *)(hdr) + (4))));
-        e = (*(u8 * *)((u8 *)(hdr) + (0xC)));
-    }
+void func_0029AD9C(u8 *bank)
+{
+    SepiaBank29(bank);
 }
 
-static inline void SepiaOne29(u8 *img) {
-    u8 *hdr = img;
-    img += 8;
-    SepiaImg29(img, hdr[3], (*(u16 *)((u8 *)(hdr) + (6))), (*(u16 *)((u8 *)(hdr) + (4))));
+void func_0029AE5C(u8 *img)
+{
+    SepiaOne29(img);
 }
 
-void func_0029AF24(void) {
+void func_0029AF24(void)
+{
     s32 k;
     if (D_8018FC19 == 2) {
         if (D_801D0770[0] == 0x36 && D_801D0770[1] == 0x34) {
@@ -427,12 +407,12 @@ void func_0029AF24(void) {
         } else {
             SepiaBank29(D_801D0770);
         }
-        if (D_801D07A0 != ((void *)0)) {
+        if (D_801D07A0 != 0) {
             SepiaBank29(D_801D07A0);
         }
     } else {
         for (k = 0; k < 20; k++) {
-            if (((u8 *)g_cutscene_scene_manager->field_1C04[k]) != ((void *)0)) {
+            if (((u8 *)g_cutscene_scene_manager->field_1C04[k]) != 0) {
                 if (((u8 *)g_cutscene_scene_manager->field_1C04[k])[0] == 0x36 && ((u8 *)g_cutscene_scene_manager->field_1C04[k])[1] == 0x34) {
                     SepiaOne29((u8 *)g_cutscene_scene_manager->field_1C04[k]);
                 }
@@ -449,7 +429,8 @@ void func_0029AF24(void) {
     func_0029B5A4();
 }
 
-static void func_0029B388(s32 a, s32 b) {
+static void func_0029B388(s32 a, s32 b)
+{
     Vtx29 *v;
     s32 i;
     s32 j;
@@ -502,9 +483,10 @@ static void func_0029B388(s32 a, s32 b) {
     func_0029D468((v++)->h, first.x[1], first.y[1], 200);
 }
 
-static void func_0029B5A4(void) {
+static void func_0029B5A4(void)
+{
     Grid29 *g;
-    if (g_cutscene_scene_manager->grid != ((void *)0)) {
+    if (g_cutscene_scene_manager->grid != 0) {
         func_000016C4(((Grid29 *)g_cutscene_scene_manager->grid)->data);
         func_000016C4(g_cutscene_scene_manager->grid);
     }
@@ -514,65 +496,68 @@ static void func_0029B5A4(void) {
     func_0029B388(0xA0, 0x78);
 }
 
-void func_0029B60C(void) {
-    if (g_cutscene_scene_manager->grid != ((void *)0)) {
+void func_0029B60C(void)
+{
+    if (g_cutscene_scene_manager->grid != 0) {
         func_000016C4(((Grid29 *)g_cutscene_scene_manager->grid)->data);
         func_000016C4(g_cutscene_scene_manager->grid);
-        g_cutscene_scene_manager->grid = ((void *)0);
+        g_cutscene_scene_manager->grid = 0;
         D_801C22E8(1);
     }
 }
 
-void func_0029B660(void) {
+void func_0029B660(void)
+{
     Grid29 *g = (Grid29 *)g_cutscene_scene_manager->grid;
     s32 v;
     s32 i;
-    if (g == ((void *)0)) {
+    if (g == 0) {
         return;
     }
     memcpy_aligned((void *)D_80197178, g->data, 0x3A0);
     v = D_80197178;
     {
-        Gfx29 *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xDE000000;
-        _g->w1 = (u32)D_8022AB48;
+        CombatDrawCommand *_g = gTitleCardDisplayListCursor++;
+        _g->first = 0xDE000000;
+        _g->second = (u32)D_8022AB48;
     }
     for (i = 0; i < 4; i++) {
         {
-            Gfx29 *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0x01004008;
-            _g->w1 = v;
+            CombatDrawCommand *_g = gTitleCardDisplayListCursor++;
+            _g->first = 0x01004008;
+            _g->second = v;
         }
         v += 0x20;
         {
-            Gfx29 *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0x06000206;
-            _g->w1 = 0x604;
+            CombatDrawCommand *_g = gTitleCardDisplayListCursor++;
+            _g->first = 0x06000206;
+            _g->second = 0x604;
         }
     }
     v = D_80197178;
     {
-        Gfx29 *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0x01008010;
-        _g->w1 = v;
+        CombatDrawCommand *_g = gTitleCardDisplayListCursor++;
+        _g->first = 0x01008010;
+        _g->second = v;
     }
     {
-        Gfx29 *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0x06000408;
-        _g->w1 = 0x80C;
+        CombatDrawCommand *_g = gTitleCardDisplayListCursor++;
+        _g->first = 0x06000408;
+        _g->second = 0x80C;
     }
     {
-        Gfx29 *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xE7000000;
-        _g->w1 = 0;
+        CombatDrawCommand *_g = gTitleCardDisplayListCursor++;
+        _g->first = 0xE7000000;
+        _g->second = 0;
     }
     D_80197178 += 0x3A0;
 }
 
-void func_0029B78C(s32 *a) {
-    s16 i = (*(s16 *)((u8 *)(a) + (2)));
+void func_0029B78C(s32 *a)
+{
+    s16 i = (s16)a[0];
     u8 *p;
-    if (g_cutscene_scene_manager->field_1944[i] != ((void *)0)) {
+    if (g_cutscene_scene_manager->field_1944[i] != 0) {
         func_000016C4(g_cutscene_scene_manager->field_1944[i]);
     }
     p = func_00001330(7);
@@ -586,64 +571,70 @@ void func_0029B78C(s32 *a) {
     p[6] = a[6];
 }
 
-void func_0029B82C(void) {
+void func_0029B82C(void)
+{
     s32 i;
     for (i = 0; i < 0x1C; i++) {
-        if (g_cutscene_scene_manager->field_1944[i] != ((void *)0)) {
+        if (g_cutscene_scene_manager->field_1944[i] != 0) {
             func_000016C4(g_cutscene_scene_manager->field_1944[i]);
         }
     }
 }
 
-void func_0029B87C(u8 *u) {
+void func_0029B87C(u8 *u)
+{
     Tint29 *p = (Tint29 *)g_cutscene_scene_manager->field_1944[u[0xE7]];
-    if (p != ((void *)0)) {
+    if (p != 0) {
         Tint29 *t = p;
-        { Gfx29 *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-        { Gfx29 *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-        { Gfx29 *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE3000A01); _g->w1 = (0x100000); };
-        { Gfx29 *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
+        TITLE_COMMAND(0xE7000000, 0x00000000);
+        TITLE_COMMAND(0xE7000000, 0x00000000);
+        TITLE_COMMAND(0xE3000A01, 0x00100000);
+        TITLE_COMMAND(0xE7000000, 0x00000000);
         if (t->kind == 1) {
-            { Gfx29 *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE200001C); _g->w1 = (0x104240); };
+            TITLE_COMMAND(0xE200001C, 0x00104240);
             {
-                Gfx29 *_g = gTitleCardDisplayListCursor++;
+                CombatDrawCommand *_g = gTitleCardDisplayListCursor++;
                 ((u32 *)_g)[0] = 0xFC629603;
                 ((u32 *)_g)[1] = 0x2F2D7BFD;
             }
         } else {
-            { Gfx29 *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE200001C); _g->w1 = (0x104240); };
+            TITLE_COMMAND(0xE200001C, 0x00104240);
             {
-                Gfx29 *_g = gTitleCardDisplayListCursor++;
+                CombatDrawCommand *_g = gTitleCardDisplayListCursor++;
                 ((u32 *)_g)[0] = 0xFC2296C3;
                 ((u32 *)_g)[1] = 0xF22FFA3D;
             }
         }
-        { Gfx29 *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xFB000000); _g->w1 = ((t->r << 24) | (t->g << 16) | (t->b << 8) | 1); };
+        TITLE_COMMAND(0xFB000000, ((t->r << 24) | (t->g << 16) | (t->b << 8) | 1));
         u[0x142] = t->c[0];
         u[0x143] = t->c[1];
         u[0x144] = t->c[2];
     }
 }
 
-void func_0029B9E0(s32 i) {
-    if (g_cutscene_scene_manager->field_1944[i] != ((void *)0)) {
+void func_0029B9E0(s32 i)
+{
+    if (g_cutscene_scene_manager->field_1944[i] != 0) {
         func_000016C4(g_cutscene_scene_manager->field_1944[i]);
-        g_cutscene_scene_manager->field_1944[i] = ((void *)0);
+        g_cutscene_scene_manager->field_1944[i] = 0;
     }
 }
 
-int func_0029BA30(int arg0) {
-    return ((arg0 & 0xF800) << 0x10) | ((arg0 & 0x7C0) << 0xD) | ((arg0 & 0x3E) << 0xA) | 0xFF;
+int func_0029BA30(int color)
+{
+    return ((color & 0xF800) << 0x10) | ((color & 0x7C0) << 0xD) | ((color & 0x3E) << 0xA) | 0xFF;
 }
 
-int func_0029BA58(unsigned int arg0) {
-    return ((arg0 >> 0x10) & 0xF800) | ((arg0 >> 0xD) & 0x7C0) | ((unsigned int) (arg0 & 0xF800) >> 0xA) | 1;
+int func_0029BA58(unsigned int color)
+{
+    return ((color >> 0x10) & 0xF800) | ((color >> 0xD) & 0x7C0) | ((unsigned int) (color & 0xF800) >> 0xA) | 1;
 }
 
-void func_0029BA80(s32 i, s32 r, s32 g, s32 b, s32 a0, s32 a1, s32 a2, s32 dur, s32 time) {
+void func_0029BA80(s32 i, s32 r, s32 g, s32 b, s32 a0, s32 a1, s32 a2, s32 dur, s32 time)
+{
     s16 j;
     s16 end;
-    u8 *rec;
+    ColorChange *rec;
     j = 0;
     end = 0x1C;
     if (i != -1) {
@@ -651,21 +642,21 @@ void func_0029BA80(s32 i, s32 r, s32 g, s32 b, s32 a0, s32 a1, s32 a2, s32 dur, 
         end = i + 1;
     }
     for (; j < end; j++) {
-        if (g_cutscene_scene_manager->field_0248[j] != ((void *)0)) {
+        if (g_cutscene_scene_manager->field_0248[j] != 0) {
             func_000016C4(g_cutscene_scene_manager->field_0248[j]);
         }
-        if (i != -1 || g_cutscene_scene_manager->actors[j] != ((void *)0)) {
-            rec = func_00001330(0xC);
+        if (i != -1 || g_cutscene_scene_manager->actors[j] != 0) {
+            rec = func_00001330(sizeof(*rec));
             g_cutscene_scene_manager->field_0248[j] = rec;
-            rec[0] = r;
-            rec[1] = g;
-            rec[2] = b;
-            rec[3] = a0;
-            rec[4] = a1;
-            rec[5] = a2;
-            (*(u16 *)((u8 *)(rec) + (8))) = dur;
-            (*(s16 *)((u8 *)(rec) + (0xA))) = 0;
-            (*(s16 *)((u8 *)(rec) + (6))) = time;
+            rec->from[0] = r;
+            rec->from[1] = g;
+            rec->from[2] = b;
+            rec->to[0] = a0;
+            rec->to[1] = a1;
+            rec->to[2] = a2;
+            rec->duration = dur;
+            rec->elapsed = 0;
+            rec->draw = time;
         }
     }
 }
@@ -706,11 +697,12 @@ void func_0029BBD8(u8 *actor)
     }
 }
 
-s32 func_0029BDC4(s32 i) {
-    Pair29 *p = (Pair29 *)g_cutscene_scene_manager->field_0248[i];
+s32 func_0029BDC4(s32 i)
+{
+    ColorChange *change = g_cutscene_scene_manager->field_0248[i];
     s32 r = 0;
-    if (p != ((void *)0)) {
-        r = p->hA != p->h8;
+    if (change != 0) {
+        r = change->elapsed != change->duration;
     }
     return r;
 }
@@ -805,7 +797,8 @@ void func_0029BEF4(s32 command, void *indices)
     }
 }
 
-int func_0029C19C(void) {
+int func_0029C19C(void)
+{
     int value;
 
     value = *(signed char *)0x801CFC70;
@@ -848,14 +841,15 @@ void func_0029C1B8(s32 *start, s32 *to, s32 duration, s32 slot)
     D_801D082A = blue;
 }
 
-void func_0029C404(void) {
+void func_0029C404(void)
+{
     u32 i;
     s32 k;
     Fade29 *f;
     void *p;
     for (i = 0; i < 20; i++) {
         p = g_cutscene_scene_manager->field_1BB4[i];
-        if (p == ((void *)0)) {
+        if (p == 0) {
             continue;
         }
         f = p;
@@ -871,7 +865,7 @@ void func_0029C404(void) {
         }
     }
     p = g_cutscene_scene_manager->field_1BB4[0];
-    if (p != ((void *)0)) {
+    if (p != 0) {
         f = p;
         D_801D0828 = f->cur[0];
         D_801D0829 = f->cur[1];
@@ -879,18 +873,20 @@ void func_0029C404(void) {
     }
 }
 
-void func_0029C530(void) {
+void func_0029C530(void)
+{
     u32 i;
     for (i = 0; i < 20; i++) {
-        if (g_cutscene_scene_manager->field_1BB4[i] != ((void *)0)) {
+        if (g_cutscene_scene_manager->field_1BB4[i] != 0) {
             func_000016C4(g_cutscene_scene_manager->field_1BB4[i]);
-            g_cutscene_scene_manager->field_1BB4[i] = ((void *)0);
+            g_cutscene_scene_manager->field_1BB4[i] = 0;
         }
     }
     D_801D082C = 0;
 }
 
-void func_0029C5A0(s32 i, s32 v) {
+void func_0029C5A0(s32 i, s32 v)
+{
     s32 end;
     u8 *u;
     if (i == -1) {
@@ -901,11 +897,11 @@ void func_0029C5A0(s32 i, s32 v) {
     }
     for (; i < end; i++) {
         u = (u8 *)g_cutscene_scene_manager->actors[i];
-        if (u != ((void *)0)) {
+        if (u != 0) {
             if (v != -1) {
-                (*(f32 *)((u8 *)(u) + (0x120))) = v;
+                ((struct BodyActor *)u)->y = v;
             }
-            (*(s32 *)((u8 *)(u) + (0x128))) = 0;
+            *(s32 *)((struct BodyActor *)u)->pad128 = 0;
             u[0x145] = (u[0x145] & ~1) | 4;
         }
     }
@@ -943,14 +939,15 @@ void func_0029C624(s32 slot, s32 first, s32 last, s32 direction, s32 duration)
     change->rate = rounded_frames / distance;
 }
 
-void func_0029C790(void) {
+void func_0029C790(void)
+{
     Steps29A tab = D_80239198;
     u32 i;
     s16 *o;
     s16 v;
     for (i = 0; i < 28; i++) {
         o = (s16 *)g_cutscene_scene_manager->field_0168[i];
-        if (o == ((void *)0)) {
+        if (o == 0) {
             continue;
         }
         if (o[3] == 0) {
@@ -965,11 +962,11 @@ void func_0029C790(void) {
             func_002A08C0(i, -1, -1, tab.v[o[0]], -1.0f, -1.0f, -1.0f, -1, 1);
             if (o[1] == 0) {
                 func_000016C4(o);
-                o = ((void *)0);
+                o = 0;
                 g_cutscene_scene_manager->field_0168[i] = 0;
             }
         }
-        if (o != ((void *)0)) {
+        if (o != 0) {
             o[3]--;
         }
     }

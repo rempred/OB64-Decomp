@@ -210,7 +210,7 @@ void func_000ba790(ListMenu *m) {
                 m->page = 4;
                 m->cur = 0;
                 m->top = 0;
-                (*(u16 *)((u8 *)(b) + (0x198))) = 0;
+                SELECTION.legion_slot = 0;
             } else {
                 m->page = 2;
                 m->cur = 0;
@@ -226,13 +226,13 @@ void func_000ba790(ListMenu *m) {
             m->cur = b->free_members;
         }
     }
-    m->hA = m->h4 = (*(u16 *)((u8 *)(g_army_org_workspace) + (0x182))) = m->page;
+    m->hA = m->h4 = ACTIVE_PAGE = m->page;
 }
 
-s32 func_000ba8a8(s32 arg0)
+s32 func_000ba8a8(s32 member)
 {
     s32 outer_index;
-    u8 *entry;
+    ArmyOrgSquad *entry;
     s32 result;
     s32 offset;
     s32 inner_index;
@@ -241,31 +241,31 @@ s32 func_000ba8a8(s32 arg0)
 
     outer_index = 0;
     base = *(u8 **)0x80196AF8;
-    sentinel = 0xFF;
-    arg0 &= 0xFF;
-    offset = 0x117C;
+    sentinel = ARMY_ORG_EMPTY_SLOT;
+    member &= 0xFF;
+    offset = ARMY_ORG_OFFSETOF(ArmyOrgWorkspace, squads);
     do {
-        entry = base + offset;
-        if (entry[3] != sentinel) {
+        entry = (ArmyOrgSquad *)(base + offset);
+        if (entry->leader != sentinel) {
             inner_index = 0;
-            result = outer_index & 0xFF;
+            result = outer_index & ARMY_ORG_EMPTY_SLOT;
             do {
-                if ((entry + inner_index)[4] == arg0) {
+                if (entry->members[inner_index] == member) {
                     return result;
                 }
                 inner_index++;
-            } while (inner_index < 9);
+            } while (inner_index < ARMY_ORG_SQUAD_FORMATION_SLOTS);
         }
         outer_index++;
-        offset += 0x36;
-    } while (outer_index < 0x1E);
-    return 0xFF;
+        offset += sizeof(ArmyOrgSquad);
+    } while (outer_index < ARMY_ORG_PLAYER_SQUAD_LIMIT);
+    return ARMY_ORG_EMPTY_SLOT;
 }
 
-s32 army_org_find_squad_legion(s32 arg0)
+s32 army_org_find_squad_legion(s32 squad)
 {
     s32 outer_index;
-    u8 *entry;
+    ArmyOrgLegion *entry;
     s32 result;
     s32 offset;
     s32 inner_index;
@@ -273,24 +273,24 @@ s32 army_org_find_squad_legion(s32 arg0)
 
     outer_index = 0;
     base = *(u8 **)0x80196AF8;
-    arg0 &= 0xFF;
-    offset = 0x10D4;
+    squad &= 0xFF;
+    offset = ARMY_ORG_OFFSETOF(ArmyOrgWorkspace, legions);
     do {
-        entry = base + offset;
-        if (entry[8] != 0) {
+        entry = (ArmyOrgLegion *)(base + offset);
+        if (entry->count != 0) {
             inner_index = 0;
-            result = outer_index & 0xFF;
+            result = outer_index & ARMY_ORG_EMPTY_SLOT;
             do {
-                if ((entry + inner_index)[2] == arg0) {
+                if (entry->squads[inner_index] == squad) {
                     return result;
                 }
                 inner_index++;
-            } while (inner_index < 5);
+            } while (inner_index < ARMY_ORG_LEGION_SQUAD_SLOTS);
         }
         outer_index++;
-        offset += 0xE;
-    } while (outer_index < 0xA);
-    return 0xFF;
+        offset += sizeof(ArmyOrgLegion);
+    } while (outer_index < ARMY_ORG_ACTIVE_LEGION_LIMIT);
+    return ARMY_ORG_EMPTY_SLOT;
 }
 
 void func_000ba984(u8 k) {

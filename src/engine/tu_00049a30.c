@@ -1,47 +1,29 @@
-#include "game/panel_constructor.h"
-#include "game/cutscene_panels.h"
 #include "common/bcopy.h"
-#include "game/combat_draw_commands.h"
 #include "common/types.h"
+#include "game/boot_display_frame_buffers.h"
+#include "game/combat_draw_commands.h"
+#include "game/cutscene_panels.h"
 #include "game/display_list_cursor.h"
+#include "game/panel_constructor.h"
 
-typedef signed long long s64;
 typedef float f32;
 
-typedef union {
-    s32 m[4][4];
-    s64 force_structure_alignment;
-} Mtx;
-
 typedef struct {
-    s16 x;
-    s16 y;
-    s16 z;
+    s16 x, y, z;
     u16 flag;
-    s16 s;
-    s16 t;
+    s16 s, t;
     u8 cn[4];
 } Vtx49;
 
 typedef struct {
-    u8 pad0[0x8];
-    Mtx *mtx;
-    u8 padC[0x4];
-    Vtx49 *vtx;
-} FbSet49;
-
-typedef struct {
-    u8 pad0[0xC8];
-    void *img;
-    void *tlut;
-} Ctx49;
-
-typedef struct {
+    u8 pad_00[0xC8];
     u8 *image;
     u8 *palette;
 } PanelTextures;
 
-extern FbSet49 *g_active_frame_buffers;
+#define TEXTURES ((PanelTextures *)g_panel_list)
+#define PANEL_VERTICES ((Vtx49 *)g_active_frame_buffers->slot4)
+
 extern u16 D_800E79E0;
 extern u8 D_8018F3E0[];
 extern s32 D_8018F3A0;
@@ -139,142 +121,61 @@ void func_00049c84(void *list) {
 }
 
 void func_00049cbc(s32 id, s16 x0, s16 y0, s16 x1, s16 y1) {
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xDE000000;
-        g->second = (u32)D_8018F3E0;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xFD500000;
-        g->second = (u32)((Ctx49 *)g_panel_list)->img;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xF5500000;
-        g->second = 0x07018060;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xE6000000;
-        g->second = 0;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xF3000000;
-        g->second = 0x073FF200;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xE7000000;
-        g->second = 0;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xF5400800;
-        g->second = 0x00018060;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xF2000000;
-        g->second = 0x000FC0FC;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xFD100000;
-        g->second = (u32)((Ctx49 *)g_panel_list)->tlut;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xE8000000;
-        g->second = 0;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xF5000100;
-        g->second = 0x07000000;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xE6000000;
-        g->second = 0;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xF0000000;
-        g->second = 0x0703C000;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xE7000000;
-        g->second = 0;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xDA380007;
-        g->second = (u32)g_panel_list + 0x80000008;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xDA380005;
-        g->second = (u32)g_panel_list + 0x80000048;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xDA380003;
-        g->second = (u32)g_panel_list + 0x80000088;
-    }
-    func_0004a038(g_active_frame_buffers->vtx + D_800E79E0, x0, y0, x1, y1);
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_8018F3E0);
+    COMBAT_DRAW_PAIR(0xFD500000, (u32)TEXTURES->image);
+    COMBAT_DRAW_PAIR(0xF5500000, 0x07018060);
+    COMBAT_DRAW_PAIR(0xE6000000, 0);
+    COMBAT_DRAW_PAIR(0xF3000000, 0x073FF200);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xF5400800, 0x00018060);
+    COMBAT_DRAW_PAIR(0xF2000000, 0x000FC0FC);
+    COMBAT_DRAW_PAIR(0xFD100000, (u32)TEXTURES->palette);
+    COMBAT_DRAW_PAIR(0xE8000000, 0);
+    COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
+    COMBAT_DRAW_PAIR(0xE6000000, 0);
+    COMBAT_DRAW_PAIR(0xF0000000, 0x0703C000);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xDA380007, (u32)g_panel_list + 0x80000008);
+    COMBAT_DRAW_PAIR(0xDA380005, (u32)g_panel_list + 0x80000048);
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_panel_list + 0x80000088);
+    func_0004a038(PANEL_VERTICES + D_800E79E0, x0, y0, x1, y1);
     {
         CombatDrawCommand *g = g_display_list_cursor++;
         g->first = 0x01004008;
-        g->second = (u32)(g_active_frame_buffers->vtx + D_800E79E0);
+        g->second = (u32)(PANEL_VERTICES + D_800E79E0);
         D_800E79E0 += 4;
     }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0x06000204;
-        g->second = 0x406;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xE7000000;
-        g->second = 0;
-    }
+    COMBAT_DRAW_PAIR(0x06000204, 0x406);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
     func_0004a150(id, x0, y0, x1, y1);
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xE7000000;
-        g->second = 0;
-    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
-void func_0004a038(void *v, s16 x0, s16 y0, s16 x1, s16 y1) {
-    s16 w, h;
-    s16 l, t, r, b;
-    bcopy(&D_8018F3A0, v, 0x40);
-    w = ((x1 - x0 > 0) ? x1 - x0 : x0 - x1) - 1;
-    h = ((y1 - y0 > 0) ? y1 - y0 : y0 - y1) - 1;
-    r = 0xA0 - x1;
-    b = 0x78 - y1;
-    h <<= 6;
-    t = 0x78 - y0;
-    l = 0xA0 - x0;
-    (*(s16 *)((u8 *)(v) + (0x12))) = t;
-    (*(s16 *)((u8 *)(v) + (0x22))) = t;
-    (*(s16 *)((u8 *)(v) + (0))) = r;
-    (*(s16 *)((u8 *)(v) + (2))) = b;
-    (*(s16 *)((u8 *)(v) + (0xA))) = h;
-    (*(s16 *)((u8 *)(v) + (0x10))) = r;
-    (*(s16 *)((u8 *)(v) + (0x20))) = l;
-    (*(s16 *)((u8 *)(v) + (0x28))) = w << 6;
-    (*(s16 *)((u8 *)(v) + (0x30))) = l;
-    (*(s16 *)((u8 *)(v) + (0x32))) = b;
-    (*(s16 *)((u8 *)(v) + (0x38))) = w << 6;
-    (*(s16 *)((u8 *)(v) + (0x3A))) = h;
+void func_0004a038(void *buffer, s16 x0, s16 y0, s16 x1, s16 y1) {
+    s16 width, height;
+    s16 left, top, right, bottom;
+    bcopy(&D_8018F3A0, buffer, 0x40);
+    width = ((x1 - x0 > 0) ? x1 - x0 : x0 - x1) - 1;
+    height = ((y1 - y0 > 0) ? y1 - y0 : y0 - y1) - 1;
+    right = 0xA0 - x1;
+    bottom = 0x78 - y1;
+    height <<= 6;
+    top = 0x78 - y0;
+    left = 0xA0 - x0;
+    ((Vtx49 *)buffer)[1].y = top;
+    ((Vtx49 *)buffer)[2].y = top;
+    ((Vtx49 *)buffer)[0].x = right;
+    ((Vtx49 *)buffer)[0].y = bottom;
+    ((Vtx49 *)buffer)[0].t = height;
+    ((Vtx49 *)buffer)[1].x = right;
+    ((Vtx49 *)buffer)[2].x = left;
+    ((Vtx49 *)buffer)[2].s = width << 6;
+    ((Vtx49 *)buffer)[3].x = left;
+    ((Vtx49 *)buffer)[3].y = bottom;
+    ((Vtx49 *)buffer)[3].s = width << 6;
+    ((Vtx49 *)buffer)[3].t = height;
 }
 
-#define TEXTURES ((PanelTextures *)((u8 *)g_panel_list + 0xC8))
 #define PANEL_EMIT COMBAT_DRAW_PAIR
 #define PANEL_SYNC() PANEL_EMIT(0xE7000000, 0)
 #define PANEL_LOAD_TILE(address, flags) { \
@@ -465,11 +366,11 @@ void func_0004b7c0(CombatDrawCommand **cursor, const void *image, u32 format, u3
 #undef FORMAT_WORD
 #undef LOAD_TILE
 
-void func_0004c7d4(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5) {
-    *(int *)0x801939C8 = arg2;
-    *(int *)0x80197AF4 = arg3;
-    *(float *)0x80196AF4 = (float) ((arg4 - arg2) + 1) / (float) arg0;
-    *(float *)0x801977D0 = (float) ((arg5 - arg3) + 1) / (float) arg1;
+void func_0004c7d4(int width, int height, int left, int top, int right, int bottom) {
+    *(int *)0x801939C8 = left;
+    *(int *)0x80197AF4 = top;
+    *(float *)0x80196AF4 = (float) ((right - left) + 1) / (float) width;
+    *(float *)0x801977D0 = (float) ((bottom - top) + 1) / (float) height;
 }
 
 void func_0004c848(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 s1, s32 t1, s32 tile)
@@ -708,27 +609,11 @@ void func_0004ce90(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 unused, u
     f32 sy = D_801977D0;
     s32 ox = D_801939C8;
     s32 oy = D_80197AF4;
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xDE000000;
-        g->second = (u32)D_8018FA70;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xDA380007;
-        g->second = (u32)g_panel_list + 0x80000008;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xDA380005;
-        g->second = (u32)g_panel_list + 0x80000048;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xDA380003;
-        g->second = (u32)g_panel_list + 0x80000088;
-    }
-    v = g_active_frame_buffers->vtx + D_800E79E0;
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_8018FA70);
+    COMBAT_DRAW_PAIR(0xDA380007, (u32)g_panel_list + 0x80000008);
+    COMBAT_DRAW_PAIR(0xDA380005, (u32)g_panel_list + 0x80000048);
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_panel_list + 0x80000088);
+    v = PANEL_VERTICES + D_800E79E0;
     right = 0xA0 - ((s32)(sx * (x1 + 1)) + ox);
     top = 0x78 - ((s32)(sy * y0) + oy);
     sl = s0 * 64;
@@ -780,14 +665,10 @@ void func_0004ce90(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 unused, u
     {
         CombatDrawCommand *g = g_display_list_cursor++;
         g->first = 0x01004008;
-        g->second = (u32)(g_active_frame_buffers->vtx + D_800E79E0);
+        g->second = (u32)(PANEL_VERTICES + D_800E79E0);
         D_800E79E0 += 4;
     }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0x06000204;
-        g->second = 0x406;
-    }
+    COMBAT_DRAW_PAIR(0x06000204, 0x406);
     D_80197B70();
 }
 
@@ -801,28 +682,16 @@ void func_0004d1c0(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 unused, u
     s32 sr;
     s32 tt;
     s32 tb;
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xE7000000;
-        g->second = 0;
-    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
     left = (s32)(D_80196AF4 * x0) + D_801939C8;
     top = D_801977D0 * y0 + D_80197AF4;
     right = (s32)(D_80196AF4 * (x1 + 1)) + D_801939C8 - 1;
     bottom = D_801977D0 * (y1 + 1) + D_80197AF4 - 1.0f;
-    func_000225d0(&g_active_frame_buffers->mtx[gCardMatrixCount], 0.0f, 320.0f, 240.0f, 0.0f, -100.0f, 100.0f, 1.0f);
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xDA380007;
-        g->second = (u32)&g_active_frame_buffers->mtx[gCardMatrixCount++] - 0x80000000;
-    }
-    guMtxIdent(&g_active_frame_buffers->mtx[gCardMatrixCount]);
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xDA380003;
-        g->second = (u32)&g_active_frame_buffers->mtx[gCardMatrixCount++] - 0x80000000;
-    }
-    v = g_active_frame_buffers->vtx + D_800E79E0;
+    func_000225d0(&g_active_frame_buffers->matrix_slots[gCardMatrixCount], 0.0f, 320.0f, 240.0f, 0.0f, -100.0f, 100.0f, 1.0f);
+    COMBAT_DRAW_PAIR(0xDA380007, (u32)&g_active_frame_buffers->matrix_slots[gCardMatrixCount++] - 0x80000000);
+    guMtxIdent(&g_active_frame_buffers->matrix_slots[gCardMatrixCount]);
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)&g_active_frame_buffers->matrix_slots[gCardMatrixCount++] - 0x80000000);
+    v = PANEL_VERTICES + D_800E79E0;
     sl = s0 * 64;
     tt = t0 * 64;
     sr = (s0 + x1 - x0) * 64;
@@ -870,17 +739,9 @@ void func_0004d1c0(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 unused, u
     {
         CombatDrawCommand *g = g_display_list_cursor++;
         g->first = 0x01004008;
-        g->second = (u32)(g_active_frame_buffers->vtx + D_800E79E0);
+        g->second = (u32)(PANEL_VERTICES + D_800E79E0);
         D_800E79E0 += 4;
     }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0x06000602;
-        g->second = 0x406;
-    }
-    {
-        CombatDrawCommand *g = g_display_list_cursor++;
-        g->first = 0xE7000000;
-        g->second = 0;
-    }
+    COMBAT_DRAW_PAIR(0x06000602, 0x406);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
 }

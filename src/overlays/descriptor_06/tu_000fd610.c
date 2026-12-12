@@ -1,7 +1,9 @@
 #include "common/types.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/ovl06_scene_calls.h"
 #include "game/ovl06_texture.h"
 #include "game/ovl06_tween.h"
+#include "game/title_image_header.h"
 
 typedef struct TweenFA5 {
     u16 state;
@@ -16,30 +18,32 @@ typedef struct TweenFA5 {
     void *bufB;
 } TweenFA5;
 
+/* The draw path also consumes the transform and the fields after the tween. */
 typedef struct {
-    u8 reserved[3], size;
-    u16 width, height;
-    u8 pixels[1];
-} Image;
+    u8 unk00[4];
+    void *image;
+    float x, y;
+    float field_10, field_14;
+    u8 unk18[0x1C];
+    s32 buffer_index;
+    void *buffers[2];
+    s32 radius, center_x, center_y;
+} TweenDraw;
+
+typedef struct {
+    u16 state;
+    u8 unk02[2];
+    float x, y;
+    void *image;
+    s16 alpha, elapsed, duration, start, end;
+} SpriteFade;
 
 typedef struct { s16 left, right; } Span;
 
 typedef float f32;
 
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
-
-typedef struct {
-    void *p0;
-    void *p1;
-    u8 (*mtx)[0x40];
-} FbSetFA5;
-
 extern s32 D_801B48A4[];
-extern Gfx *gTitleCardDisplayListCursor;
-extern FbSetFA5 *g_active_frame_buffers;
+extern CombatDrawCommand *gTitleCardDisplayListCursor;
 extern u16 gCardMatrixCount;
 
 void *func_000016C4(void *p);
@@ -49,14 +53,17 @@ void memset_00023780(void *destination, int bytes);
 void func_00028F60(f32 mf[4][4], f32 x, f32 y, f32 z);
 void guMtxF2L(f32 mf[4][4], void *m);
 
-void func_000fd610(u8 *p, s16 a, u16 *x, u16 *y) {
+void func_000fd610(u8 *record, s16 duration, u16 *from, u16 *to)
+{
+    TweenFA5 *tw = (TweenFA5 *)record;
     s32 i;
+
     for (i = 0; i < 4; i++) {
-        (*(u16 *)((u8 *)(p) + (0x24 + i * 2))) = *x++;
-        (*(u16 *)((u8 *)(p) + (0x2C + i * 2))) = *y++;
+        tw->from[i] = from[i];
+        tw->to[i] = to[i];
     }
-    (*(s16 *)((u8 *)(p) + (0x18))) = 0;
-    (*(s16 *)((u8 *)(p) + (0x1A))) = a;
+    tw->t = 0;
+    tw->n = duration;
 }
 
 void func_000fd64c(TweenFA5 *tw) {
@@ -106,15 +113,15 @@ void func_000fd64c(TweenFA5 *tw) {
 
 static void func_000FD77C(void *image, void *output, int radius, int center_x, int center_y)
 {
-    Image *source = image;
-    s32 x, y, decision, row, coordinate;
+    TitleImageHeader *source = image;
+    s32 x, y, decision, row, coordinate, scanline;
     Span *spans;
     u8 *src_pixels, *dst_pixels;
     s32 span_bytes, bits;
 
-    bits = source->width * source->height * D_801B48A4[source->size];
+    bits = source->width * source->height * D_801B48A4[source->field03];
     bits /= 8;
-    dst_pixels = ((Image *)output)->pixels;
+    dst_pixels = ((TitleImageHeader *)output)->pixels;
     memset_00023780(dst_pixels, bits);
     if (radius == 0)
         return;
@@ -141,18 +148,15 @@ static void func_000FD77C(void *image, void *output, int radius, int center_x, i
         if (spans[row].right >= source->width)
             spans[row].right = source->width - 1;
     }
-    {
-        s32 scanline;
     scanline = 0;
     src_pixels = source->pixels;
-    dst_pixels = ((Image *)output)->pixels;
+    dst_pixels = ((TitleImageHeader *)output)->pixels;
     for (; scanline < source->height; scanline++) {
         s32 offset;
         coordinate = spans[scanline].left;
         offset = scanline * source->width + coordinate;
         for (; coordinate <= spans[scanline].right; offset++, coordinate++)
             dst_pixels[offset] = src_pixels[offset];
-    }
     }
     resource_free(spans);
 }
@@ -161,6 +165,7 @@ static void func_000FD77C(void *image, void *output, int radius, int center_x, i
 
 void func_000FD9F8(TweenFA5 *tw) {
     f32 mf[4][4];
+
     switch (tw->state) {
         case 0:
         case 0xFFFD:
@@ -169,73 +174,79 @@ void func_000FD9F8(TweenFA5 *tw) {
             return;
     }
     {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xE7000000;
-        _g->w1 = 0;
+        CombatDrawCommand *command = gTitleCardDisplayListCursor++;
+        command->first = 0xE7000000;
+        command->second = 0;
     }
     {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xE200001C;
-        _g->w1 = 0x4041C8;
+        CombatDrawCommand *command = gTitleCardDisplayListCursor++;
+        command->first = 0xE200001C;
+        command->second = 0x4041C8;
     }
     {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xFC119623;
-        _g->w1 = 0xFF2FFFFF;
+        CombatDrawCommand *command = gTitleCardDisplayListCursor++;
+        command->first = 0xFC119623;
+        command->second = 0xFF2FFFFF;
     }
     {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xFA000000;
-        _g->w1 = ((u8)tw->cur[0] << 24) | ((u8)tw->cur[1] << 16) | ((u8)tw->cur[2] << 8) | (u8)tw->cur[3];
+        CombatDrawCommand *command = gTitleCardDisplayListCursor++;
+        command->first = 0xFA000000;
+        command->second = ((u8)tw->cur[0] << 24) | ((u8)tw->cur[1] << 16) | ((u8)tw->cur[2] << 8) | (u8)tw->cur[3];
     }
-    func_00028F60(mf, (*(f32 *)((u8 *)(tw) + (0x10))), (*(f32 *)((u8 *)(tw) + (0x14))), 1.0f);
-    mf[3][0] = (*(f32 *)((u8 *)(tw) + (8)));
-    mf[3][1] = (*(f32 *)((u8 *)(tw) + (0xC)));
+    func_00028F60(mf, ((TweenDraw *)tw)->field_10, ((TweenDraw *)tw)->field_14, 1.0f);
+    mf[3][0] = ((TweenDraw *)tw)->x;
+    mf[3][1] = ((TweenDraw *)tw)->y;
     mf[3][2] = 0.0f;
-    guMtxF2L(mf, g_active_frame_buffers->mtx[gCardMatrixCount]);
+    guMtxF2L(mf, g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix);
     {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xDA380000;
-        _g->w1 = (u32)g_active_frame_buffers->mtx[gCardMatrixCount++];
+        CombatDrawCommand *command = gTitleCardDisplayListCursor++;
+        command->first = 0xDA380000;
+        command->second = (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount++].matrix;
     }
     switch (tw->state) {
         case 1:
-            func_000fcd70((*(void * *)((u8 *)(tw) + (4))), 0, 0);
+            func_000fcd70(((TweenDraw *)tw)->image, 0, 0);
             break;
         case 2:
-            func_000FD77C((*(void * *)((u8 *)(tw) + (4))), (*(void * *)((u8 *)(tw) + (0x38 + (*(s32 *)((u8 *)(tw) + (0x34))) * 4))),
-                                     (*(s32 *)((u8 *)(tw) + (0x40))), (*(s32 *)((u8 *)(tw) + (0x44))), (*(s32 *)((u8 *)(tw) + (0x48))));
-            func_000fcd70((*(void * *)((u8 *)(tw) + (0x38 + (*(s32 *)((u8 *)(tw) + (0x34))) * 4))), 0, 0);
-            (*(s32 *)((u8 *)(tw) + (0x34))) ^= 1;
+            func_000FD77C(((TweenDraw *)tw)->image, ((TweenDraw *)tw)->buffers[((TweenDraw *)tw)->buffer_index],
+                          ((TweenDraw *)tw)->radius, ((TweenDraw *)tw)->center_x, ((TweenDraw *)tw)->center_y);
+            func_000fcd70(((TweenDraw *)tw)->buffers[((TweenDraw *)tw)->buffer_index], 0, 0);
+            ((TweenDraw *)tw)->buffer_index ^= 1;
             break;
     }
     {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xD8380002;
-        _g->w1 = 0x40;
+        CombatDrawCommand *command = gTitleCardDisplayListCursor++;
+        command->first = 0xD8380002;
+        command->second = 0x40;
     }
     {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xE7000000;
-        _g->w1 = 0;
+        CombatDrawCommand *command = gTitleCardDisplayListCursor++;
+        command->first = 0xE7000000;
+        command->second = 0;
     }
 }
 
-void func_000FDC4C(void *arg0, void *image, float x, float y, s16 alpha) {
-    *(void **)((unsigned char *)arg0 + 0xC) = image;
-    *(float *)((unsigned char *)arg0 + 4) = x;
-    *(float *)((unsigned char *)arg0 + 8) = y;
-    (*(signed short *)((signed char *)(arg0) + (0x16))) = 0;
-    (*(signed short *)((signed char *)(arg0) + (0x14))) = 0;
-    (*(signed short *)((signed char *)(arg0) + (0x12))) = 0;
-    (*(signed short *)((signed char *)(arg0) + (0))) = 1;
-    (*(unsigned short *)((signed char *)(arg0) + (0x18))) = alpha;
-    (*(unsigned short *)((signed char *)(arg0) + (0x10))) = alpha;
+void func_000FDC4C(void *record, void *image, float x, float y, s16 alpha)
+{
+    SpriteFade *sprite = record;
+
+    sprite->image = image;
+    sprite->x = x;
+    sprite->y = y;
+    sprite->start = 0;
+    sprite->duration = 0;
+    sprite->elapsed = 0;
+    sprite->state = 1;
+    sprite->end = alpha;
+    sprite->alpha = alpha;
 }
 
-void func_000FDC7C(void *arg0, signed short arg1, signed short arg2, signed short arg3) {
-    (*(signed short *)((signed char *)(arg0) + (0x12))) = 0;
-    (*(signed short *)((signed char *)(arg0) + (0x14))) = arg1;
-    (*(signed short *)((signed char *)(arg0) + (0x16))) = arg2;
-    (*(signed short *)((signed char *)(arg0) + (0x18))) = arg3;
+void func_000FDC7C(void *record, s16 duration, s16 start, s16 end)
+{
+    SpriteFade *sprite = record;
+
+    sprite->elapsed = 0;
+    sprite->duration = duration;
+    sprite->start = start;
+    sprite->end = end;
 }

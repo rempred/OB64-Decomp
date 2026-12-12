@@ -10,6 +10,7 @@
 #include "game/descriptor_15_image_scene.h"
 #include "game/descriptor_15_image_slots.h"
 #include "game/descriptor_15_indexed_pixels.h"
+#include "game/descriptor_15_pose_key.h"
 #include "game/descriptor_15_slot_state.h"
 #include "game/descriptor_15_texture.h"
 #include "game/framebuffer_list.h"
@@ -22,7 +23,9 @@
 typedef struct {
     u32 field00, count;
     Curve ***curves;
-    u8 pad0C[0x0C];
+    u16 (*records)[5];
+    void *field_10;
+    u32 *field_14;
     float **values;
 } CurveInput;
 
@@ -61,18 +64,6 @@ typedef struct {
     u16 sx;
     u16 sy;
 } Key1CE;
-
-typedef struct {
-    s32 a;
-    s32 b;
-    s32 c;
-    s32 d;
-    s32 e;
-    s32 f;
-    f32 sx;
-    f32 sy;
-    u8 index;
-} KeyOut1CE;
 
 typedef struct {
     s16 v[9];
@@ -350,7 +341,7 @@ void *func_001CEBE0(s32 id, s32 k, s32 *outSize) {
         out = func_00001330(size);
         func_0000A510(out, raw);
     }
-    if (outSize != ((void *)0)) {
+    if (outSize != 0) {
         *outSize = size;
     }
     func_000016C4(raw);
@@ -552,9 +543,9 @@ void func_001CF588(void) {
     raw = D_801B8088;
     D_801B8090 = 1;
     func_000016C4(raw[0]);
-    raw[0] = ((void *)0);
+    raw[0] = 0;
     func_000016C4(D_801B808C);
-    D_801B808C = ((void *)0);
+    D_801B808C = 0;
     if (D_801B8094 != 0) {
         func_000016C4((void *)D_801B8094);
         g_resource_state_word = 0;
@@ -803,43 +794,45 @@ void func_001D013C(void *root, SkelCE *s, MtxCE *out) {
     }
 }
 
-void func_001D01F0(void *mv) {
-    u8 *m = mv;
+void func_001D01F0(void *data)
+{
+    CurveInput *input = data;
     u32 i;
     u32 k;
-    u32 *p;
-    u32 *q;
-    (*(u32 *)((u8 *)(m) + (0x8))) += (u32)m;
-    (*(u32 *)((u8 *)(m) + (0xC))) += (u32)m;
-    (*(u32 *)((u8 *)(m) + (0x10))) += (u32)m;
-    if ((*(u32 *)((u8 *)(m) + (0x14))) != 0) {
-        (*(u32 *)((u8 *)(m) + (0x14))) += (u32)m;
+    u32 *entry;
+    u32 *curve;
+
+    input->curves = (Curve ***)((u32)input->curves + (u32)input);
+    input->records = (u16 (*)[5])((u32)input->records + (u32)input);
+    input->field_10 = (void *)((u32)input->field_10 + (u32)input);
+    if (input->field_14 != 0) {
+        input->field_14 = (u32 *)((u32)input->field_14 + (u32)input);
     }
-    (*(u32 *)((u8 *)(m) + (0x18))) += (u32)m;
-    for (i = 0; i < (*(u32 *)((u8 *)(m) + (4))); i++) {
-        p = (u32 *)(i * 4 + (u32)(*(u32 * *)((u8 *)(m) + (8))));
-        if (*p != 0) {
-            *p += (u32)m;
-            q = (u32 *)(*(u32 * *)((u8 *)(m) + (8)))[i];
-            for (k = 0; k < 10; k++, q++) {
-                if (*q != 0) {
-                    *q += (u32)m;
-                    *(u32 *)*q += (u32)m;
+    input->values = (float **)((u32)input->values + (u32)input);
+    for (i = 0; i < input->count; i++) {
+        entry = (u32 *)(i * sizeof(*input->curves) + (u32)input->curves);
+        if (*entry != 0) {
+            *entry += (u32)input;
+            curve = (u32 *)input->curves[i];
+            for (k = 0; k < 10; k++, curve++) {
+                if (*curve != 0) {
+                    *curve += (u32)input;
+                    *(u32 *)*curve += (u32)input;
                 }
             }
         }
     }
-    for (i = 0; i < (*(u32 *)((u8 *)(m) + (4))); i++) {
-        u16 f = *(u16 *)((*(u8 * *)((u8 *)(m) + (0xC))) + i * 10 + 2);
-        if (f & 0x8000) {
-            k = f & 0x7FFF;
-            (*(u32 * *)((u8 *)(m) + (0x14)))[k] += (u32)m;
+    for (i = 0; i < input->count; i++) {
+        u16 flags = input->records[i][1];
+        if (flags & 0x8000) {
+            k = flags & 0x7FFF;
+            input->field_14[k] += (u32)input;
         }
     }
-    for (i = 0; i < (*(u32 *)((u8 *)(m) + (4))); i++) {
-        p = (u32 *)(i * 4 + (u32)(*(u32 * *)((u8 *)(m) + (0x18))));
-        if (*p != 0) {
-            *p += (u32)m;
+    for (i = 0; i < input->count; i++) {
+        entry = (u32 *)(i * sizeof(*input->values) + (u32)input->values);
+        if (*entry != 0) {
+            *entry += (u32)input;
         }
     }
 }
@@ -850,7 +843,7 @@ void func_001D0348(SkelCE *s, void **out) {
         if (s->recs[i].h6 != 0) {
             out[i] = func_00001330(0x24);
         } else {
-            out[i] = ((void *)0);
+            out[i] = 0;
         }
     }
 }
@@ -865,8 +858,8 @@ u8 *func_001D03CC(u8 *t, u32 page) {
     u8 *e;
     u8 f;
     u8 g;
-    if (t == ((void *)0)) {
-        return ((void *)0);
+    if (t == 0) {
+        return 0;
     }
     f = t[3];
     w = *(u16 *)(t + 4);
@@ -908,7 +901,7 @@ u8 *func_001D03CC(u8 *t, u32 page) {
         }
         e = t + off;
     }
-    return ((void *)0);
+    return 0;
 }
 
 u8 *func_001D04F0(u8 *t, u32 page) {
@@ -916,8 +909,8 @@ u8 *func_001D04F0(u8 *t, u32 page) {
     u16 w;
     s32 h;
     s32 stride;
-    if (e == ((void *)0)) {
-        return ((void *)0);
+    if (e == 0) {
+        return 0;
     }
     w = *(u16 *)(t + 4);
     h = *(u16 *)(t + 6);
@@ -934,7 +927,7 @@ u8 *func_001D04F0(u8 *t, u32 page) {
         }
         return e + (stride * h + 8);
     }
-    return ((void *)0);
+    return 0;
 }
 
 u8 *func_001D059C(u8 *desc, u32 index) {
@@ -942,8 +935,8 @@ u8 *func_001D059C(u8 *desc, u32 index) {
     u32 h = *(u16 *)(desc + 6);
     u8 *tex = func_001D03CC(desc, index);
     u32 off;
-    if (tex == ((void *)0)) {
-        return ((void *)0);
+    if (tex == 0) {
+        return 0;
     }
     off = 8;
     if (tex[3] & 1) {
@@ -965,7 +958,7 @@ u8 *func_001D059C(u8 *desc, u32 index) {
     if (tex[3] & 4) {
         return tex + off;
     }
-    return ((void *)0);
+    return 0;
 }
 
 static inline u32 subtract_nibbles(u8 previous, u8 delta, u32 highMask)
@@ -1367,10 +1360,10 @@ void func_001D140C(void) {
 
 void func_001D143C(void) {
     u32 i, j;
-    if (D_801BA6F8 != ((void *)0)) {
+    if (D_801BA6F8 != 0) {
         for (i = 0; i < 10; i++) {
             for (j = 0; j < D_801BA6F8[i].count; j++) {
-                if (D_801BA6F8[i].parts[j] != ((void *)0)) {
+                if (D_801BA6F8[i].parts[j] != 0) {
                     func_000016C4(D_801BA6F8[i].parts[j]);
                 }
             }
@@ -1381,34 +1374,34 @@ void func_001D143C(void) {
             func_000016C4(D_801BA6F8[i].p28);
         }
         func_000016C4(D_801BA6F8);
-        D_801BA6F8 = ((void *)0);
+        D_801BA6F8 = 0;
     }
 }
 
-static s32 func_001D1554(s32 id, s32 anim, u32 k, KeyOut1CE *out) {
-    Ent1CE *e = D_801BA6F8;
-    s32 n = 9;
-    u8 *tab;
-    u16 *a;
+static s32 func_001D1554(s32 id, s32 animation, u32 index, KeyOut1CE *out) {
+    Ent1CE *entry = D_801BA6F8;
+    s32 remaining = 9;
+    u8 *table;
+    u16 *keys;
     Key1CE *key;
     do {
-        if (e->id != 0 && e->id == id) {
-            tab = e->p3C;
+        if (entry->id != 0 && entry->id == id) {
+            table = entry->p3C;
             goto found;
         }
-        e++;
-    } while (n--);
-    tab = ((void *)0);
+        entry++;
+    } while (remaining--);
+    table = 0;
 found:
-    if (tab != ((void *)0)) {
-        a = (u16 *)(tab + ((s32 *)tab)[anim]);
+    if (table != 0) {
+        keys = (u16 *)(table + ((s32 *)table)[animation]);
     } else {
-        a = ((void *)0);
+        keys = 0;
     }
-    if (k < *a++) {
-        a = (u16 *)((Key1CE *)a + k);
-        key = (Key1CE *)a;
-        out->index = k;
+    if (index < *keys++) {
+        keys = (u16 *)((Key1CE *)keys + index);
+        key = (Key1CE *)keys;
+        out->index = index;
         out->a = key->a;
         out->b = key->b;
         out->c = key->c;
@@ -1422,59 +1415,59 @@ found:
     return 0;
 }
 
-u8 func_001D1678(s32 id, s32 anim, u32 n, u8 *p1, u8 *p2, u8 *p3) {
-    Ent1CE *e = D_801BA6F8;
-    s32 k = 9;
-    u8 *tab;
-    u8 *c;
+u8 func_001D1678(s32 id, s32 animation, u32 index, u8 *p1, u8 *p2, u8 *p3) {
+    Ent1CE *entry = D_801BA6F8;
+    s32 remaining = 9;
+    u8 *table;
+    u8 *cursor;
     u32 count;
     u32 i;
     do {
-        if (e->id != 0 && e->id == id) {
-            tab = e->p38;
+        if (entry->id != 0 && entry->id == id) {
+            table = entry->p38;
             goto found;
         }
-        e++;
-    } while (k--);
-    tab = ((void *)0);
+        entry++;
+    } while (remaining--);
+    table = 0;
 found:
-    if (tab != ((void *)0)) {
-        c = (u8 *)(((s32 *)tab)[anim] + (s32)tab);
+    if (table != 0) {
+        cursor = (u8 *)(((s32 *)table)[animation] + (s32)table);
     } else {
-        c = ((void *)0);
+        cursor = 0;
     }
-    count = *c++;
+    count = *cursor++;
     for (i = 0; i < count; i++) {
-        if (i == n) {
-            switch (D_801B8098[c[0]]) {
+        if (i == index) {
+            switch (D_801B8098[cursor[0]]) {
                 case 2:
-                    if (p1 != ((void *)0)) {
-                        *p1 = c[1];
+                    if (p1 != 0) {
+                        *p1 = cursor[1];
                     }
                     break;
                 case 3:
-                    if (p1 != ((void *)0)) {
-                        *p1 = c[1];
+                    if (p1 != 0) {
+                        *p1 = cursor[1];
                     }
-                    if (p2 != ((void *)0)) {
-                        *p2 = c[2];
+                    if (p2 != 0) {
+                        *p2 = cursor[2];
                     }
                     break;
                 case 4:
-                    if (p1 != ((void *)0)) {
-                        *p1 = c[1];
+                    if (p1 != 0) {
+                        *p1 = cursor[1];
                     }
-                    if (p2 != ((void *)0)) {
-                        *p2 = c[2];
+                    if (p2 != 0) {
+                        *p2 = cursor[2];
                     }
-                    if (p3 != ((void *)0)) {
-                        *p3 = c[3];
+                    if (p3 != 0) {
+                        *p3 = cursor[3];
                     }
                     break;
             }
-            return c[0];
+            return cursor[0];
         }
-        c += D_801B8098[c[0]];
+        cursor += D_801B8098[cursor[0]];
     }
     return 0;
 }

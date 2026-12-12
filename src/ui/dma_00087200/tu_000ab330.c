@@ -1,11 +1,14 @@
-#include "game/army_org.h"
-#include "game/army_org_draw_calls.h"
-#include "game/combat_draw_commands.h"
-#include "common/types.h"
-#include "game/army_org_window.h"
 #include "common/bcopy.h"
+#include "common/types.h"
+#include "game/army_org.h"
 #include "game/army_org_class_panel_draw.h"
+#include "game/army_org_draw_calls.h"
+#include "game/army_org_list_cursor.h"
+#include "game/army_org_selection_list.h"
+#include "game/army_org_squad_panel.h"
+#include "game/army_org_window.h"
 #include "game/combat_draw.h"
+#include "game/combat_draw_commands.h"
 #include "game/scenario_panel_rect.h"
 
 typedef struct {
@@ -31,7 +34,7 @@ typedef struct {
 
 typedef struct {
     ListElement elements[8];
-    s32 field_50;
+    s32 selected;
     s32 count;
     s32 resource_index;
 } ListPage;
@@ -42,41 +45,49 @@ typedef struct {
 } PageData;
 
 typedef struct {
-    u8 reserved_000[0x34];
-    void *first[2];
-    u8 reserved_03C[4];
-    void *second[2];
+    ArmyOrgPanelAssets atlas;
+    u8 reserved_00C[0x30 - 0xC];
+    u8 *first_palette;
+    u8 *first[2];
+    u8 *second_palette;
+    u8 *second[2];
     u8 reserved_048[8];
     void *first_copy;
     void *second_copy;
-    u8 reserved_058[0x1AB8 - 0x58];
-    ListPage pages[2];
-    u8 reserved_1B70[0x1BD8 - 0x1B70];
+    u8 reserved_058[4];
+    u8 *cursor_texture;
+    u8 *backdrop;
+    u8 reserved_064[0x78 - 0x64];
+    s32 saved_selection;
+    u8 reserved_07C[0x9A - 0x7C];
+    u8 field_09A;
+    u8 reserved_09B[7];
+    u8 field_0A2, reserved_0A3;
+    u16 flags;
+    u8 reserved_0A6[0x12C - 0xA6];
+    u16 frame;
+    u8 reserved_12E[0x19E - 0x12E];
+    u16 field_19E;
+    u8 reserved_1A0[0x610 - 0x1A0];
+    CursorEntry *entries;
+    s16 base_x, base_y;
+    u8 reserved_618[0x64C - 0x618];
+    s32 cursor_index;
+    u8 reserved_650[0x10B8 - 0x650];
+    u8 field_10B8;
+    u8 reserved_10B9[0x10C6 - 0x10B9];
+    u16 field_10C6;
+    u8 reserved_10C8[0x1AB8 - 0x10C8];
+    ListPage pages[3];
+    s16 field_1BCC;
+    u8 reserved_1BCE[2];
+    s32 page_index;
+    u8 reserved_1BD4[4];
     u8 active;
 } PageWorkspace;
 
 /* The two resource keys select tables of keys for individually loaded entries. */
 enum { FIRST_TABLE_KEY = 0x01DEA00A, SECOND_TABLE_KEY = 0x01DEC07C };
-
-typedef struct {
-    u8 pad00[6];
-    s16 marker;
-    u8 icon;
-    u8 pad09;
-} MenuItem;
-
-typedef struct {
-    MenuItem items[8];
-    s32 selected;
-    s32 count;
-    s32 field_58;
-} MenuItems;
-
-typedef struct {
-    ArmyOrgPanelAssets atlas;
-    u8 reserved[0x60 - 0xC];
-    u8 *backdrop;
-} PageImages;
 
 extern CombatDrawCommand D_06005CD8[];
 extern u8 data_000db980[];
@@ -94,7 +105,6 @@ extern u8 D_800E9C0E;
 extern u8 D_06006420[];
 extern u8 D_06005B38[];
 extern u8 D_06005B78[];
-extern u8 D_801EE868[];
 extern CombatDrawVertex D_801EF118[];
 
 u8 *func_000b8e70(s32 id);
@@ -102,15 +112,14 @@ u8 func_000c1578(u16 squad, u16 slot);
 extern void *resource_alloc(u32 bytes);
 extern void memset_00023780(void *destination, s32 count);
 extern void func_000564b4(u8 *destination, s32 bank, s32 entry);
-extern void army_org_play_sound_effect(s32 sound);
 extern int sprintf(char *destination, const char *format, ...);
 void *resource_free(void *pointer);
 u32 resource_read_header_size(u32 key);
 void *resource_dma_read(void *destination, u32 key);
 void *resource_load_decompressed(u32 key);
 
-#define MENU_HALF(offset) (*(u16 *)(g_army_org_workspace + (offset)))
-#define MENU_BYTE(offset) (g_army_org_workspace[(offset)])
+#define PAGE_WORKSPACE ((PageWorkspace *)g_army_org_workspace)
+#define SELECTION (((ArmyOrgListWorkspace *)g_army_org_workspace)->selection)
 #define SHOW_SINGLE() { draw_x[0] = 155; draw_y[0] = 36; }
 #define SHOW_BOTH() { draw_x[0] = 155; draw_y[0] = 26; draw_x[1] = 155; draw_y[1] = 45; }
 
@@ -123,14 +132,14 @@ void func_000ab330(void)
 
     draw_x[0] = draw_x[1] = -1;
     window = func_000b8e70(2);
-    if (!window || *(u16 *)(window + 0xEA) || MENU_BYTE(0xA2)) {
+    if (!window || ((ArmyOrgWindow *)window)->type || PAGE_WORKSPACE->field_0A2) {
         return;
     }
     command = g_display_list_cursor;
     command->first = 0xDE000000;
     command->second = (u32)D_06005CD8;
-    page = MENU_HALF(0x134);
-    flags = MENU_HALF(0xA4);
+    page = SELECTION.lists[0].page;
+    flags = PAGE_WORKSPACE->flags;
     g_display_list_cursor = command + 1;
     if (flags & 0x200) {
         page = 0;
@@ -140,8 +149,8 @@ void func_000ab330(void)
     }
     switch (page) {
     case 1:
-        if (MENU_BYTE(0x9A) && (MENU_HALF(0x10C6) != 1 || !MENU_BYTE(0x10B8))) {
-            if (func_000c1578(MENU_HALF(0x18C), MENU_HALF(0x19A)) == ARMY_ORG_EMPTY_SLOT) {
+        if (PAGE_WORKSPACE->field_09A && (PAGE_WORKSPACE->field_10C6 != 1 || !PAGE_WORKSPACE->field_10B8)) {
+            if (func_000c1578(SELECTION.squad, SELECTION.formation_slot) == ARMY_ORG_EMPTY_SLOT) {
                 SHOW_SINGLE();
             } else {
                 SHOW_BOTH();
@@ -149,15 +158,15 @@ void func_000ab330(void)
         }
         break;
     case 0:
-        if (MENU_HALF(0x10C6) != 1 || !MENU_BYTE(0x10B8)) {
+        if (PAGE_WORKSPACE->field_10C6 != 1 || !PAGE_WORKSPACE->field_10B8) {
             SHOW_SINGLE();
         }
         break;
     case 2:
-        if (MENU_HALF(0x10C6) != 1 || !MENU_BYTE(0x10B8)) {
+        if (PAGE_WORKSPACE->field_10C6 != 1 || !PAGE_WORKSPACE->field_10B8) {
             SHOW_SINGLE();
-            if (MENU_HALF(0x19A) < ARMY_ORG_SQUAD_FORMATION_SLOTS &&
-                ARMY_ORG_WORKSPACE->squads[MENU_HALF(0x18C)].members[MENU_HALF(0x19A)] != ARMY_ORG_EMPTY_SLOT) {
+            if (SELECTION.formation_slot < ARMY_ORG_SQUAD_FORMATION_SLOTS &&
+                ARMY_ORG_WORKSPACE->squads[SELECTION.squad].members[SELECTION.formation_slot] != ARMY_ORG_EMPTY_SLOT) {
                 draw_y[0] = 26;
                 draw_x[1] = 155;
                 draw_y[1] = 45;
@@ -171,14 +180,14 @@ void func_000ab330(void)
         break;
     case 4:
         if (*(s32 *)(g_army_org_workspace + 0x1BD4) == 18) {
-            if (MENU_BYTE(0x9A) == 1 && MENU_HALF(0x19E) != MENU_HALF(0x198)) {
-                if (ARMY_ORG_WORKSPACE->legions[MENU_HALF(0x18E)].squads[MENU_HALF(0x198)] == ARMY_ORG_EMPTY_SLOT) {
+            if (PAGE_WORKSPACE->field_09A == 1 && PAGE_WORKSPACE->field_19E != SELECTION.legion_slot) {
+                if (ARMY_ORG_WORKSPACE->legions[SELECTION.legion].squads[SELECTION.legion_slot] == ARMY_ORG_EMPTY_SLOT) {
                     SHOW_SINGLE();
                 } else {
                     SHOW_BOTH();
                 }
             }
-        } else if (ARMY_ORG_WORKSPACE->legions[MENU_HALF(0x18E)].squads[MENU_HALF(0x198)] == ARMY_ORG_EMPTY_SLOT) {
+        } else if (ARMY_ORG_WORKSPACE->legions[SELECTION.legion].squads[SELECTION.legion_slot] == ARMY_ORG_EMPTY_SLOT) {
             SHOW_SINGLE();
         } else {
             SHOW_BOTH();
@@ -195,17 +204,17 @@ void func_000ab330(void)
 
 void func_000ab5ec(void)
 {
-    u8 *workspace = g_army_org_workspace;
-    CursorEntry *entries = *(CursorEntry **)(workspace + 0x610);
-    CursorEntry *entry = &entries[*(s32 *)(workspace + 0x64C)];
+    PageWorkspace *workspace = PAGE_WORKSPACE;
+    CursorEntry *entries = workspace->entries;
+    CursorEntry *entry = &entries[workspace->cursor_index];
     s32 x, y;
     u8 *texture;
     u16 frame;
     CombatDrawCommand *command;
     s32 base_x, base_y, offset_x, offset_y;
 
-    base_x = *(s16 *)(workspace + 0x614);
-    base_y = *(s16 *)(workspace + 0x616);
+    base_x = workspace->base_x;
+    base_y = workspace->base_y;
     offset_x = entry->x;
     offset_y = entry->y;
     x = base_x + offset_x;
@@ -213,8 +222,8 @@ void func_000ab5ec(void)
     command = g_display_list_cursor;
     command->first = 0xDE000000;
     command->second = (u32)(data_000db980 + 0xC0);
-    frame = *(u16 *)(workspace + 0x12C);
-    texture = *(u8 **)(workspace + 0x5C);
+    frame = workspace->frame;
+    texture = workspace->cursor_texture;
     g_display_list_cursor = command + 1;
     func_00087b30(texture + ((frame << 3) & 0x20), texture + 0x40, 32, 16, 1);
     if (entry->flags & 0x8000) {
@@ -483,17 +492,16 @@ void func_000ad1f8(s32 index, s32 key)
 }
 
 void func_000ad6a0(void) {
-    u8 *s = g_army_org_workspace;
+    PageWorkspace *workspace = PAGE_WORKSPACE;
     s32 i;
-    (*(s16 *)((u8 *)(s) + (0x1BCC))) = 0;
-    (*(s32 *)((u8 *)(s) + (0x1BD0))) = -1;
+
+    workspace->field_1BCC = 0;
+    workspace->page_index = -1;
     for (i = 0; i < 3; i++) {
-        (*(s32 *)((u8 *)(s + i * 0x5C) + (0x1B08))) = -1;
-        (*(s32 *)((u8 *)(s + i * 0x5C) + (0x1B0C))) = 0;
+        workspace->pages[i].selected = -1;
+        workspace->pages[i].count = 0;
     }
 }
-
-#define PAGE_WORKSPACE ((PageWorkspace *)g_army_org_workspace)
 
 #define CLEAR_RESOURCE(pointer) { \
     if (pointer) { \
@@ -553,15 +561,12 @@ void func_000ad6e0(s32 page, s32 layout, u8 both)
     resource_free(addresses);
 }
 
-void func_000ada30(s32 k, s32 a) {
-    u8 *b = g_army_org_workspace;
-    s32 o = k * 0x5C;
-    (*(s32 *)((u8 *)(b) + (0x78))) = (*(s32 *)((u8 *)(b + o) + (0x1B08)));
-    func_000ad6e0(k, a, 1);
-}
+void func_000ada30(s32 page, s32 layout) {
+    PageWorkspace *workspace = PAGE_WORKSPACE;
 
-#define MENU_FIELD(menu, type, offset) (*(type *)((menu) + (offset)))
-#define IMAGE(menu, offset) MENU_FIELD(menu, u8 *, offset)
+    workspace->saved_selection = workspace->pages[page].selected;
+    func_000ad6e0(page, layout, 1);
+}
 
 #define PAGE_COMMAND(base, index, opcode, argument) \
     { \
@@ -570,7 +575,7 @@ void func_000ada30(s32 k, s32 a) {
         (base)[index].second = (argument); \
     }
 
-static inline void draw_page_row(MenuItem *item, s32 x, s32 y, s32 active)
+static inline void draw_page_row(ListElement *item, s32 x, s32 y, s32 active)
 {
     if (active) {
         COMBAT_DRAW_PAIR(0xFA000000, -1);
@@ -578,7 +583,7 @@ static inline void draw_page_row(MenuItem *item, s32 x, s32 y, s32 active)
         COMBAT_DRAW_PAIR(0xFA000000, 0x606060FF);
     }
     func_00087200(x, y, 0x59);
-    if (item->marker >= 0) {
+    if (item->y >= 0) {
         func_00087200(x, y - 2, 0x7A);
     }
 }
@@ -597,16 +602,15 @@ static inline void place_page_vertices(CombatDrawVertex *quad, s32 delta)
 
 void func_000ada74(u8 *vertex_buffer, u16 mode)
 {
-    u8 *menu;
-    u8 *initial_menu;
-    MenuItems *list;
+    PageWorkspace *menu;
+    PageWorkspace *initial_menu;
+    ListPage *list;
     s32 y = 120, selected_x, start_x;
     s32 row, x;
-    MenuItem *item;
+    ListElement *item;
 
-    initial_menu = g_army_org_workspace;
-    list = (MenuItems *)(initial_menu +
-                         (MENU_FIELD(initial_menu, s32, 0x1BD0) * (s32)sizeof(MenuItems) + 0x1AB8));
+    initial_menu = PAGE_WORKSPACE;
+    list = &initial_menu->pages[initial_menu->page_index];
     if (mode == 1) {
         s32 delta;
         CombatDrawVertex *quad;
@@ -626,13 +630,13 @@ void func_000ada74(u8 *vertex_buffer, u16 mode)
         memcpy(quad, vertices, 4 * sizeof(CombatDrawVertex));
         {
             CombatDrawCommand *base = g_display_list_cursor;
-            u8 *text_menu = g_army_org_workspace;
+            PageWorkspace *text_menu = PAGE_WORKSPACE;
             base[0].first = 0xDE000000;
             base[0].second = (u32)D_06006420;
             g_display_list_cursor = base + 1;
             base[1].first = 0xFD180000;
             g_display_list_cursor = base + 2;
-            base[1].second = (u32)((PageImages *)text_menu)->backdrop;
+            base[1].second = (u32)text_menu->backdrop;
             COMBAT_DRAW_PAIR(0xF5180000, 0x07054150);
             COMBAT_DRAW_PAIR(0xE6000000, 0);
             COMBAT_DRAW_PAIR(0xF3000000, 0x073FF080);
@@ -668,15 +672,15 @@ void func_000ada74(u8 *vertex_buffer, u16 mode)
     }
     for (row = 0; row < list->count; ++row) {
         x = start_x + row * 18;
-        item = &list->items[row];
+        item = &list->elements[row];
         draw_page_row(item, x, y, row == list->selected);
     }
 
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801EE868);
-    menu = g_army_org_workspace;
-    func_00087dec(IMAGE(menu, 0x30), IMAGE(menu + menu[0x1BD8] * 4, 0x34), 16, 128);
+    menu = PAGE_WORKSPACE;
+    func_00087dec(menu->first_palette, menu->first[menu->active], 16, 128);
     for (row = 0; row < list->count; row++) {
-        s32 icon = list->items[row].icon;
+        s32 icon = list->elements[row].image_index;
         s32 digit_x = start_x + row * 18 + 1;
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         if (list->selected == row) {
@@ -689,9 +693,9 @@ void func_000ada74(u8 *vertex_buffer, u16 mode)
 
     if (D_800E9C0E) {
         COMBAT_DRAW_PAIR(0xDE000000, (u32)D_06005B78);
-        menu = g_army_org_workspace;
-        func_00087b30(IMAGE(menu, 0x3C),
-                      IMAGE(menu + menu[0x1BD8] * 4, 0x40) + list->items[list->selected].icon * 0x1A0, 64, 13,
+        menu = PAGE_WORKSPACE;
+        func_00087b30(menu->second_palette,
+                      menu->second[menu->active] + list->elements[list->selected].image_index * 0x1A0, 64, 13,
                       2);
         func_00087200(selected_x - 24, y + 24, 0x58);
     }

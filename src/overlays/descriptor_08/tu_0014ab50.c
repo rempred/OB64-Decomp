@@ -1,3 +1,4 @@
+#include "common/matrix_float.h"
 #include "game/ovl08_matrix_sprite.h"
 #include "game/ovl08_sprite.h"
 
@@ -58,7 +59,6 @@ extern CombatDrawCommand D_801FD6F8[];
 extern u8 *D_80214A6C;
 extern u8 *D_80214EAC;
 
-void func_00028900(float matrix[4][4], float angle, float x, float y, float z);
 void guMtxCatF(float a[4][4], float b[4][4], float result[4][4]);
 void guScale(void *matrix, float x, float y, float z);
 
@@ -475,35 +475,37 @@ void func_0014C59C(void *opaque)
     draw_indicator(opaque);
 }
 
+static __inline__ void load_sprite_strip(Ovl08Texture *texture)
+{
+    texture->cursor = &g_display_list_cursor;
+    texture->image = D_801F39A0 + 0x200;
+    texture->format = 2;
+    texture->size = 1;
+    texture->width = 48;
+    texture->height = 16;
+    texture->palette = 0;
+    texture->wrap_s = 2;
+    texture->wrap_t = 2;
+    texture->mask_s = 0;
+    texture->mask_t = 0;
+    texture->shift_s = 0;
+    texture->shift_t = 0;
+    func_0014AB50(texture);
+}
+
 void func_0014CC8C(Ovl08Sprite *sprite)
 {
     Ovl08Texture texture;
     s32 x, y;
     s16 left;
-    s32 top, delta;
+    s32 top;
     u32 texture_s;
     CombatDrawCommand *origin;
 
     ovl08_sprite_setup(sprite, D_801FD740);
     x = sprite->transform->x + 160.0f;
     y = 120.0f - (sprite->transform->y + (sprite->offset + 32.0f) * sprite->transform->scale_y);
-    {
-
-        texture.cursor = &g_display_list_cursor;
-        texture.image = D_801F39A0 + 0x200;
-        texture.format = 2;
-        texture.size = 1;
-        texture.width = 48;
-        texture.height = 16;
-        texture.palette = 0;
-        texture.wrap_s = 2;
-        texture.wrap_t = 2;
-        texture.mask_s = 0;
-        texture.mask_t = 0;
-        texture.shift_s = 0;
-        texture.shift_t = 0;
-    }
-    func_0014AB50(&texture);
+    load_sprite_strip(&texture);
     COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFFFF);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     {
@@ -540,30 +542,14 @@ void func_0014D050(Ovl08Sprite *sprite)
     Ovl08Texture texture;
     s32 x, y;
     s16 left;
-    s32 top, delta;
+    s32 top;
     u32 texture_s;
     CombatDrawCommand *origin;
 
     ovl08_sprite_setup(sprite, D_801FD740);
     x = sprite->transform->x + 160.0f;
     y = 120.0f - (sprite->transform->y + (sprite->offset + 32.0f) * sprite->transform->scale_y);
-    {
-
-        texture.cursor = &g_display_list_cursor;
-        texture.image = D_801F39A0 + 0x200;
-        texture.format = 2;
-        texture.size = 1;
-        texture.width = 48;
-        texture.height = 16;
-        texture.palette = 0;
-        texture.wrap_s = 2;
-        texture.wrap_t = 2;
-        texture.mask_s = 0;
-        texture.mask_t = 0;
-        texture.shift_s = 0;
-        texture.shift_t = 0;
-    }
-    func_0014AB50(&texture);
+    load_sprite_strip(&texture);
     COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFFFF);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     {
@@ -600,30 +586,14 @@ void func_0014D410(Ovl08Sprite *sprite)
     Ovl08Texture texture;
     s32 x, y;
     s16 left;
-    s32 top, delta;
+    s32 top;
     u32 texture_s;
     CombatDrawCommand *origin;
 
     ovl08_sprite_setup(sprite, D_801FD740);
     x = sprite->transform->x + sprite->offset * sprite->transform->scale_x + 160.0f;
     y = 120.0f - (sprite->transform->y + (sprite->offset_y + 32.0f) * sprite->transform->scale_y);
-    {
-
-        texture.cursor = &g_display_list_cursor;
-        texture.image = D_801F39A0 + 0x200;
-        texture.format = 2;
-        texture.size = 1;
-        texture.width = 48;
-        texture.height = 16;
-        texture.palette = 0;
-        texture.wrap_s = 2;
-        texture.wrap_t = 2;
-        texture.mask_s = 0;
-        texture.mask_t = 0;
-        texture.shift_s = 0;
-        texture.shift_t = 0;
-    }
-    func_0014AB50(&texture);
+    load_sprite_strip(&texture);
     COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFFFF);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     {

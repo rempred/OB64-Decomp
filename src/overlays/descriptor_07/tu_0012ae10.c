@@ -1,5 +1,6 @@
 #include "common/types.h"
 #include "game/army_records.h"
+#include "game/boot_euler_matrix.h"
 #include "game/map_unit.h"
 #include "game/ovl03_terrain_height.h"
 #include "game/route_record.h"
@@ -16,7 +17,18 @@ typedef struct { u8 reference; u8 pad[3]; f32 forward, sideways; } FormationEntr
 
 typedef struct RuntimeUnit RuntimeUnit;
 
-typedef struct MovementAux MovementAux;
+typedef struct MovementAux {
+    s32 start_cell, goal_cell;
+    s32 field08, field0C, field10, field14;
+    void *bounds;
+    u8 *cells;
+    void *buffer20;
+    s32 *buffer24;
+    s32 field28, field2C;
+    void *buffer30;
+    u8 pad34[8];
+    s32 field3C;
+} MovementAux;
 
 extern FormationEntry D_801EACE0[][5];
 extern f64 D_801EE830;
@@ -45,8 +57,6 @@ extern s32 D_801F0DAC;
 extern u8 *D_801F0DB0;
 extern u16 *D_801F0DB4;
 
-extern f32 func_00020bf0(f32);
-extern f32 sinf(f32);
 extern f32 hypotf(f32, f32);
 extern int func_0012E950(int);
 extern f32 func_8009CFE0(f32 first, f32 second);
@@ -165,76 +175,78 @@ f32 func_0012AEBC(Unit *unit)
     return hypotf(reference->pos[0] + x - unit->x, reference->pos[2] + z - unit->z) / 0.8f;
 }
 
+#define MAP_UNIT(p) ((MapUnit *)(p))
+/* The scalar stores during allocation preserve the order of the size loads. */
 #define FIELD(p, type, offset) (*(type *)((u8 *)(p) + (offset)))
 
 /* The current direct caller passes four words. The second word is unused
  * by this complete body; its pointee/meaning remains outside this view. */
 static void func_0012B1C4(RuntimeUnit *owner, void *unused, RuntimeUnit *unit, f32 *point)
 {
-    f32 previous = FIELD(unit, f32, 0x1C);
+    f32 previous = MAP_UNIT(unit)->target_angle;
     f32 dx, dz;
     f32 step;
 
-    if ((FIELD(owner, u32, 0x00) & 0xC000) != 0 ||
-        (FIELD(unit, u32, 0x00) & 0x00010000) != 0) {
-        dx = FIELD(unit, f32, 0x08) - point[0];
-        dz = FIELD(unit, f32, 0x10) - point[2];
+    if ((MAP_UNIT(owner)->flags & 0xC000) != 0 ||
+        (MAP_UNIT(unit)->flags & 0x00010000) != 0) {
+        dx = MAP_UNIT(unit)->pos[0] - point[0];
+        dz = MAP_UNIT(unit)->pos[2] - point[2];
         if (dx == 0.0f) {
             if (dz > 0.0f)
-                FIELD(unit, f32, 0x1C) = 0.75f;
+                MAP_UNIT(unit)->target_angle = 0.75f;
             else if (dz < 0.0f)
-                FIELD(unit, f32, 0x1C) = 0.25f;
+                MAP_UNIT(unit)->target_angle = 0.25f;
         } else if (dz == 0.0f) {
             if (dx > 0.0f)
-                FIELD(unit, f32, 0x1C) = 0.0f;
+                MAP_UNIT(unit)->target_angle = 0.0f;
             else if (dx < 0.0f)
-                FIELD(unit, f32, 0x1C) = 0.5f;
+                MAP_UNIT(unit)->target_angle = 0.5f;
         } else {
             f32 value = (f32)(D_801EE840 -
                             (f64)func_8009CFE0(dz, dx) / D_801EE838);
-            FIELD(unit, f32, 0x1C) = value;
+            MAP_UNIT(unit)->target_angle = value;
             if (value < 0.0f) {
                 do {
-                    FIELD(unit, f32, 0x1C) += 1.0f;
-                } while (FIELD(unit, f32, 0x1C) < 0.0f);
+                    MAP_UNIT(unit)->target_angle += 1.0f;
+                } while (MAP_UNIT(unit)->target_angle < 0.0f);
             }
             {
                 /* Retail carries the positive accumulator; the negative
                  * loop above reloads the stored value on each iteration. */
-                f32 rounded = FIELD(unit, f32, 0x1C);
+                f32 rounded = MAP_UNIT(unit)->target_angle;
                 if (rounded >= 1.0f) {
                     do {
                         rounded -= 1.0f;
-                        FIELD(unit, f32, 0x1C) = rounded;
+                        MAP_UNIT(unit)->target_angle = rounded;
                     } while (rounded >= 1.0f);
                 }
             }
         }
 
         if ((dx == 0.0f) & (dz == 0.0f))
-            FIELD(unit, f32, 0x1C) = FIELD(owner, f32, 0x18);
+            MAP_UNIT(unit)->target_angle = MAP_UNIT(owner)->angle;
 
         step = 1.0f;
-        if (FIELD(unit, s32, 0x88) != 0) {
-            s32 remaining = FIELD(unit, s32, 0x88) - 1;
-            FIELD(unit, f32, 0x1C) = previous;
-            FIELD(unit, s32, 0x88) = remaining;
+        if (MAP_UNIT(unit)->words_7c[3] != 0) {
+            s32 remaining = (s32)MAP_UNIT(unit)->words_7c[3] - 1;
+            MAP_UNIT(unit)->target_angle = previous;
+            MAP_UNIT(unit)->words_7c[3] = remaining;
             /* Keep the signed guards separate: a combined range expression
              * makes KMC fold these into a different unsigned test. */
             if (remaining >= 0) {
                 if (remaining < 6)
                     goto interpolate;
             }
-            FIELD(unit, s32, 0x88) = 5;
+            MAP_UNIT(unit)->words_7c[3] = 5;
         } else {
-            FIELD(unit, s32, 0x88) = 5;
+            MAP_UNIT(unit)->words_7c[3] = 5;
         }
     } else {
         step = 1.0f;
-        FIELD(unit, f32, 0x1C) = FIELD(owner, f32, 0x18);
+        MAP_UNIT(unit)->target_angle = MAP_UNIT(owner)->angle;
     }
 interpolate:
-    func_00106CE0(&FIELD(unit, f32, 0x18), &FIELD(unit, f32, 0x1C), step);
+    func_00106CE0(&MAP_UNIT(unit)->angle, &MAP_UNIT(unit)->target_angle, step);
 }
 
 /* The direct consumer supplies two unit pointers, a byte-valued selector,
@@ -357,12 +369,12 @@ static s32 map_unit_step_toward_target(RuntimeUnit *first, RuntimeUnit *second, 
 second_path:
     {
     f32 secondaryDistance, pointDistance;
-    secondaryDistance = func_0002CB80(FIELD(second, f32, 0x08) - current[0],
-                            FIELD(second, f32, 0x10) - current[2]);
+    secondaryDistance = func_0002CB80(MAP_UNIT(second)->pos[0] - current[0],
+                            MAP_UNIT(second)->pos[2] - current[2]);
     status = -2;
     if (0.8f < secondaryDistance) {
         f32 newY;
-        f64 value = (f64)FIELD(second, f32, 0x18);
+        f64 value = (f64)MAP_UNIT(second)->angle;
         f64 shifted = value - D_801EE848;
         f64 chosen;
         f32 turn;
@@ -374,13 +386,13 @@ second_path:
         turn = (f32)((f64)(turn + turn) * D_801EE850);
         point[0] = func_800907F0(turn) * 0.8f;
         point[2] = -(func_80092DB0(turn) * 0.8f);
-        point[0] += FIELD(second, f32, 0x08);
+        point[0] += MAP_UNIT(second)->pos[0];
         /* Assign the real Z component as the height argument. KMC then stores
          * its argument bits into the point in the call delay slot; a separate
          * statement stored from the FP scratch register before argument setup. */
         inputCursor = &D_800E7AB9;
         point[1] = func_801A63FC(inputCursor[0], point[0],
-                                 point[2] += FIELD(second, f32, 0x10));
+                                 point[2] += MAP_UNIT(second)->pos[2]);
         pointDistance = func_0002CB80(point[0] - current[0], point[2] - current[2]);
         if (0.005f < pointDistance) {
             f32 inputX = point[0];
@@ -445,25 +457,25 @@ second_path:
 first_path:
     {
     f32 firstDistance;
-    firstDistance = func_0002CB80(FIELD(first, f32, 0x08) - current[0],
-                            FIELD(first, f32, 0x10) - current[2]);
+    firstDistance = func_0002CB80(MAP_UNIT(first)->pos[0] - current[0],
+                            MAP_UNIT(first)->pos[2] - current[2]);
     status = -2;
     if (0.8f < firstDistance) {
         f32 newY;
         if (0.005f < firstDistance) {
-            f32 inputX = FIELD(first, f32, 0x08);
+            f32 inputX = MAP_UNIT(first)->pos[0];
             f32 previousX = current[0];
             f32 previousZ = current[2];
             workX = (inputX - previousX) * 0.005f / firstDistance;
-            workZ = (FIELD(first, f32, 0x10) - previousZ) * 0.005f / firstDistance;
+            workZ = (MAP_UNIT(first)->pos[2] - previousZ) * 0.005f / firstDistance;
             workX += previousX;
             workZ += previousZ;
             newY = func_801A63FC(D_800E7AB9, workX, workZ);
             status = -1;
         } else {
-            workX = FIELD(first, f32, 0x08);
-            workZ = FIELD(first, f32, 0x10);
-            newY = FIELD(first, f32, 0x0C);
+            workX = MAP_UNIT(first)->pos[0];
+            workZ = MAP_UNIT(first)->pos[2];
+            newY = MAP_UNIT(first)->pos[1];
             status = -1;
         }
         point[0] = workX;
@@ -513,8 +525,8 @@ static inline f32 member_angle(MapUnit *unit, f64 factor)
  \
     (z) -= func_800907F0(member_angle((unit), (factor))) * (weight); \
  \
-    (point)[0] = FIELD((unit), f32, 0x08) + (x); \
-    (point)[2] = FIELD((unit), f32, 0x10) + (z); \
+    (point)[0] = (unit)->pos[0] + (x); \
+    (point)[2] = (unit)->pos[2] + (z); \
     (point)[1] = func_801A63FC((heightSource)[0], (point)[0], (point)[2]); \
 } while (0)
 /* The later pass computes its first angle before the first weight. KMC
@@ -535,17 +547,17 @@ static inline f32 member_angle(MapUnit *unit, f64 factor)
  \
     (z) -= func_800907F0(member_angle((unit), (factor))) * (weight); \
  \
-    (point)[0] = FIELD((unit), f32, 0x08) + (x); \
-    (point)[2] = FIELD((unit), f32, 0x10) + (z); \
+    (point)[0] = (unit)->pos[0] + (x); \
+    (point)[2] = (unit)->pos[2] + (z); \
     (point)[1] = func_801A63FC((heightSource)[0], (point)[0], (point)[2]); \
 } while (0)
 
 static inline s32 point_index(f32 x, f32 z, u8 *bounds)
 {
-    f32 lowZ = FIELD(bounds, f32, 0);
-    f32 gridZ = (z - lowZ) * 64.0f / (FIELD(bounds, f32, 8) - lowZ);
-    f32 lowX = FIELD(bounds, f32, -4);
-    f32 gridX = (x - lowX) * 64.0f / (FIELD(bounds, f32, 4) - lowX);
+    f32 lowZ = ((f32 *)bounds)[0];
+    f32 gridZ = (z - lowZ) * 64.0f / (((f32 *)bounds)[2] - lowZ);
+    f32 lowX = ((f32 *)bounds)[-1];
+    f32 gridX = (x - lowX) * 64.0f / (((f32 *)bounds)[1] - lowX);
     return ((s32)gridZ << 6) + (s32)gridX;
 }
 
@@ -556,10 +568,10 @@ static inline s32 point_index(f32 x, f32 z, u8 *bounds)
  * deletion, after register allocation, leaving only its preparations. */
 static inline s32 tail_point_index(f32 x, f32 z, u8 *bounds, f32 scale)
 {
-    f32 lowZ = FIELD(bounds, f32, 0);
-    f64 gridZ = (z - lowZ) * (f64)scale / (FIELD(bounds, f32, 8) - lowZ);
-    f32 lowX = FIELD(bounds, f32, -4);
-    f64 gridX = (x - lowX) * (f64)scale / (FIELD(bounds, f32, 4) - lowX);
+    f32 lowZ = ((f32 *)bounds)[0];
+    f64 gridZ = (z - lowZ) * (f64)scale / (((f32 *)bounds)[2] - lowZ);
+    f32 lowX = ((f32 *)bounds)[-1];
+    f64 gridX = (x - lowX) * (f64)scale / (((f32 *)bounds)[1] - lowX);
     return ((s32)gridZ << 6) + (s32)gridX;
 }
 
@@ -671,7 +683,7 @@ void map_unit_update_legion_movement(f32 *initialPoint, u8 *group, s32 *state, s
             f32 coordinate = initialPoint[0];
             RouteRecord *record;
             leader = unit;
-            record = FIELD(leader, RouteRecord *, 0xA4);
+            record = ((RouteRecord *)leader->runtime_a0[1]);
             leader->pos[0] = coordinate;
             coordinate = initialPoint[1];
             leader->pos[1] = coordinate;
@@ -698,22 +710,22 @@ void map_unit_update_legion_movement(f32 *initialPoint, u8 *group, s32 *state, s
         flags = unit->flags;
         if (flags & 2)
             goto deferred_movement;
-        if (special != 0 && FIELD(leader, RouteRecord *, 0xA4) != 0) {
+        if (special != 0 && ((RouteRecord *)leader->runtime_a0[1]) != 0) {
             RouteRecord *record;
             switch (position) {
-            case 1: progress = FIELD(leader, RouteRecord *, 0xA4)->field1C + (step + step); break;
-            case 2: progress = FIELD(leader, RouteRecord *, 0xA4)->field1C + step; break;
-            case 3: progress = FIELD(leader, RouteRecord *, 0xA4)->field1C - step; break;
-            case 4: progress = FIELD(leader, RouteRecord *, 0xA4)->field1C - (step + step); break;
+            case 1: progress = ((RouteRecord *)leader->runtime_a0[1])->field1C + (step + step); break;
+            case 2: progress = ((RouteRecord *)leader->runtime_a0[1])->field1C + step; break;
+            case 3: progress = ((RouteRecord *)leader->runtime_a0[1])->field1C - step; break;
+            case 4: progress = ((RouteRecord *)leader->runtime_a0[1])->field1C - (step + step); break;
             }
             if ((rangeZero <= progress) & (progress < 1.0f)) {
-                record = FIELD(leader, RouteRecord *, 0xA4);
+                record = ((RouteRecord *)leader->runtime_a0[1]);
                 func_0011A9B8(progress, &point[0], &point[2], record->field08,
                     record->field00,
-                    FIELD(leader, RouteRecord *, 0xA4)->field04,
-                    FIELD(leader, RouteRecord *, 0xA4)->field0C,
-                    FIELD(leader, RouteRecord *, 0xA4)->field10,
-                    FIELD(leader, RouteRecord *, 0xA4)->field14);
+                    ((RouteRecord *)leader->runtime_a0[1])->field04,
+                    ((RouteRecord *)leader->runtime_a0[1])->field0C,
+                    ((RouteRecord *)leader->runtime_a0[1])->field10,
+                    ((RouteRecord *)leader->runtime_a0[1])->field14);
                 point[1] = func_801A63FC(D_800E7AB9, point[0], point[2]);
                 if ((leader->flags & 0xC000) == 0xC000) {
                     if (unit->waypoint_pos[0] != unit->pos[0] ||
@@ -830,10 +842,10 @@ next_member:
         u32 flags = leader->flags;
         if (!(flags & 0x8000)) {
             if (!(flags & 0x1000)) {
-                s32 remaining = FIELD(leader, s32, 0x88) - 1;
-                FIELD(leader, s32, 0x88) = remaining;
+                s32 remaining = (s32)leader->words_7c[3] - 1;
+                leader->words_7c[3] = remaining;
                 if (remaining < 0)
-                    FIELD(leader, s32, 0x88) = 0;
+                    leader->words_7c[3] = 0;
             }
         } else if (stationary == occupied - 1) {
             leader->flags = flags & ~0x8000U;
@@ -848,17 +860,17 @@ static inline f32 float_word(u32 word)
     return bits.value;
 }
 
-static inline RuntimeUnit *goal_view(RuntimeUnit *unit, s32 index)
+static inline MapUnit *goal_view(RuntimeUnit *unit, s32 index)
 {
-    return (RuntimeUnit *)((u8 *)unit + index * 12);
+    return (MapUnit *)((u8 *)unit + index * 12);
 }
 
 static inline s32 scaled_point_index(f32 x, f32 z, u8 *bounds, f32 scale)
 {
-    f32 lowZ = FIELD(bounds, f32, 0);
-    f32 gridZ = (z - lowZ) * scale / (FIELD(bounds, f32, 8) - lowZ);
-    f32 lowX = FIELD(bounds, f32, -4);
-    f32 gridX = (x - lowX) * scale / (FIELD(bounds, f32, 4) - lowX);
+    f32 lowZ = ((f32 *)bounds)[0];
+    f32 gridZ = (z - lowZ) * scale / (((f32 *)bounds)[2] - lowZ);
+    f32 lowX = ((f32 *)bounds)[-1];
+    f32 gridX = (x - lowX) * scale / (((f32 *)bounds)[1] - lowX);
     return ((s32)gridZ << 6) + (s32)gridX;
 }
 
@@ -869,9 +881,9 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
 {
     f32 point[2];
     s32 finished = 0;
-    void *record = FIELD(unit, void *, 0xA4);
-    f32 oldX = FIELD(unit, f32, 8);
-    f32 oldZ = FIELD(unit, f32, 16);
+    RouteRecord *record = (RouteRecord *)MAP_UNIT(unit)->runtime_a0[1];
+    f32 oldX = MAP_UNIT(unit)->pos[0];
+    f32 oldZ = MAP_UNIT(unit)->pos[2];
     u32 oldY = FIELD(unit, u32, 12);
     u32 oldProgress = 0;
     f32 dx, dz;
@@ -884,10 +896,10 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
             f32 height = func_801A63FC(selector, point[0], point[1]);
             f32 x = point[0];
             f32 z = point[1];
-            FIELD(unit, f32, 12) = height;
+            MAP_UNIT(unit)->pos[1] = height;
             amount = func_00106E48(unit,
-                FIELD(unit, f32, 8) = x,
-                FIELD(unit, f32, 16) = z);
+                MAP_UNIT(unit)->pos[0] = x,
+                MAP_UNIT(unit)->pos[2] = z);
         }
         if (mode == 0)
             amount *= 10.0f / (11.0f - (f32)context);
@@ -895,18 +907,18 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
             amount = 0.9f;
         if (30.0f < amount)
             amount = 30.0f;
-        FIELD(record, f32, 0x1C) += FIELD(record, f32, 0x18) * (35.0f - amount) / 100.0f;
-        if (1.0f <= FIELD(record, f32, 0x1C))
+        record->field1C += record->field18 * (35.0f - amount) / 100.0f;
+        if (1.0f <= record->field1C)
             finished = 1;
     } else {
         f32 distance;
         f32 minimumStep;
         union { u32 word; f32 value; } nextZ;
-        dx = FIELD(goal_view(unit, FIELD(unit, s32, 0x24) - 1), f32, 0x28) - oldX;
-        dz = FIELD(goal_view(unit, FIELD(unit, s32, 0x24) - 1), f32, 0x30) - oldZ;
+        dx = goal_view(unit, (s32)MAP_UNIT(unit)->word_24 - 1)->waypoint_pos[0] - oldX;
+        dz = goal_view(unit, (s32)MAP_UNIT(unit)->word_24 - 1)->waypoint_pos[2] - oldZ;
         distance = func_0002CB80(dx, dz);
         minimumStep = 0.01171875f;
-        amount = func_00106E48(unit, FIELD(unit, f32, 8), FIELD(unit, f32, 16));
+        amount = func_00106E48(unit, MAP_UNIT(unit)->pos[0], MAP_UNIT(unit)->pos[2]);
         if (mode == 0)
             amount *= 10.0f / (11.0f - (f32)context);
         else
@@ -917,59 +929,59 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
             f32 step = (minimumStep / distance) * (35.0f - amount) / 100.0f;
             dx *= step;
             dz *= step;
-            FIELD(unit, f32, 8) += dx;
-            nextZ.value = FIELD(unit, f32, 16) + dz;
-            FIELD(unit, f32, 12) = func_801A63FC(selector, FIELD(unit, f32, 8),
-                FIELD(unit, f32, 16) = nextZ.value);
+            MAP_UNIT(unit)->pos[0] += dx;
+            nextZ.value = MAP_UNIT(unit)->pos[2] + dz;
+            MAP_UNIT(unit)->pos[1] = func_801A63FC(selector, MAP_UNIT(unit)->pos[0],
+                MAP_UNIT(unit)->pos[2] = nextZ.value);
         } else {
-            FIELD(unit, f32, 8) = FIELD(goal_view(unit, FIELD(unit, s32, 0x24) - 1), f32, 0x28);
-            nextZ.value = FIELD(goal_view(unit, FIELD(unit, s32, 0x24) - 1), f32, 0x30);
-            FIELD(unit, f32, 12) = func_801A63FC(selector, FIELD(unit, f32, 8),
-                FIELD(unit, f32, 16) = nextZ.value);
+            MAP_UNIT(unit)->pos[0] = goal_view(unit, (s32)MAP_UNIT(unit)->word_24 - 1)->waypoint_pos[0];
+            nextZ.value = goal_view(unit, (s32)MAP_UNIT(unit)->word_24 - 1)->waypoint_pos[2];
+            MAP_UNIT(unit)->pos[1] = func_801A63FC(selector, MAP_UNIT(unit)->pos[0],
+                MAP_UNIT(unit)->pos[2] = nextZ.value);
             finished = 1;
         }
     }
-    dx = FIELD(unit, f32, 8) - oldX;
-    dz = FIELD(unit, f32, 16) - oldZ;
+    dx = MAP_UNIT(unit)->pos[0] - oldX;
+    dz = MAP_UNIT(unit)->pos[2] - oldZ;
     if (dx == 0.0f) {
         if (0.0f < dz)
-            FIELD(unit, f32, 0x1C) = 0.75f;
+            MAP_UNIT(unit)->target_angle = 0.75f;
         else if (dz < 0.0f)
-            FIELD(unit, f32, 0x1C) = 0.25f;
+            MAP_UNIT(unit)->target_angle = 0.25f;
     } else if (dz == 0.0f) {
         if (0.0f < dx)
-            FIELD(unit, f32, 0x1C) = 0.0f;
+            MAP_UNIT(unit)->target_angle = 0.0f;
         else if (dx < 0.0f)
-            FIELD(unit, f32, 0x1C) = 0.5f;
+            MAP_UNIT(unit)->target_angle = 0.5f;
     } else {
-        FIELD(unit, f32, 0x1C) = (f32)(D_801EE870 - (f64)func_8009CFE0(dz, dx) / D_801EE868);
-        while (FIELD(unit, f32, 0x1C) < 0.0f)
-            FIELD(unit, f32, 0x1C) += 1.0f;
-        while (1.0f <= FIELD(unit, f32, 0x1C))
-            FIELD(unit, f32, 0x1C) -= 1.0f;
+        MAP_UNIT(unit)->target_angle = (f32)(D_801EE870 - (f64)func_8009CFE0(dz, dx) / D_801EE868);
+        while (MAP_UNIT(unit)->target_angle < 0.0f)
+            MAP_UNIT(unit)->target_angle += 1.0f;
+        while (1.0f <= MAP_UNIT(unit)->target_angle)
+            MAP_UNIT(unit)->target_angle -= 1.0f;
     }
     if (mode == 0)
-        func_00106CE0(&FIELD(unit, f32, 0x18), &FIELD(unit, f32, 0x1C),
+        func_00106CE0(&MAP_UNIT(unit)->angle, &MAP_UNIT(unit)->target_angle,
             (f32)(6 - context) * 0.1f);
     else
-        func_00106CE0(&FIELD(unit, f32, 0x18), &FIELD(unit, f32, 0x1C), 0.5f);
-    if (FIELD(unit, f32, 0x18) != FIELD(unit, f32, 0x1C)) {
-        FIELD(unit, f32, 8) = oldX;
-        FIELD(unit, f32, 16) = oldZ;
+        func_00106CE0(&MAP_UNIT(unit)->angle, &MAP_UNIT(unit)->target_angle, 0.5f);
+    if (MAP_UNIT(unit)->angle != MAP_UNIT(unit)->target_angle) {
+        MAP_UNIT(unit)->pos[0] = oldX;
+        MAP_UNIT(unit)->pos[2] = oldZ;
         FIELD(unit, u32, 12) = oldY;
         if (record != 0)
             FIELD(record, u32, 0x1C) = oldProgress;
         finished = 0;
     }
     if (finished != 0) {
-        func_000016C4(FIELD(unit, void *, 0x68));
-        FIELD(unit, void *, 0x68) = 0;
-        func_000016C4(FIELD(unit, void *, 0xA0));
-        FIELD(unit, void *, 0xA0) = 0;
+        func_000016C4((void *)MAP_UNIT(unit)->runtime_68);
+        MAP_UNIT(unit)->runtime_68 = 0;
+        func_000016C4((void *)MAP_UNIT(unit)->runtime_a0[0]);
+        MAP_UNIT(unit)->runtime_a0[0] = 0;
         func_0011B344(unit);
-        if ((FIELD(unit, u32, 0) & 0x204) == 4) {
-            s32 *list = FIELD(unit, s32 *, 0xA8);
-            MapUnit *target = g_map_unit_ptrs[FIELD(unit, s32, 0x80)];
+        if ((MAP_UNIT(unit)->flags & 0x204) == 4) {
+            s32 *list = (s32 *)MAP_UNIT(unit)->runtime_a0[2];
+            MapUnit *target = g_map_unit_ptrs[(s32)MAP_UNIT(unit)->words_7c[1]];
             s32 noIdMatch = 1;
             u32 failedFlags;
             s32 offset = list != 0;
@@ -979,23 +991,23 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
                 offset = 0;
                 /* Keep the real byte offset first in address formation. */
                 do {
-                    if (*(s32 *)((u32)offset + (u32)list) == FIELD(unit, s32, 0x80)) {
-                        if ((FIELD(target, u32, 0) & 0x31) == 0x31) {
+                    if (*(s32 *)((u32)offset + (u32)list) == (s32)MAP_UNIT(unit)->words_7c[1]) {
+                        if ((target->flags & 0x31) == 0x31) {
                             s32 last;
-                            RuntimeUnit *goal;
+                            MapUnit *goal;
                             u8 *pointBase;
-                            FIELD(goal_view(unit, FIELD(unit, u8, 0x20) - 1), f32, 0x28) = FIELD(target, f32, 8);
-                            FIELD(goal_view(unit, FIELD(unit, u8, 0x20) - 1), f32, 0x30) = FIELD(target, f32, 16);
-                            FIELD(goal_view(unit, FIELD(unit, u8, 0x20) - 1), f32, 0x2C) = FIELD(target, f32, 12);
-                            last = FIELD(unit, u8, 0x20);
+                            goal_view(unit, MAP_UNIT(unit)->field_20 - 1)->waypoint_pos[0] = target->pos[0];
+                            goal_view(unit, MAP_UNIT(unit)->field_20 - 1)->waypoint_pos[2] = target->pos[2];
+                            goal_view(unit, MAP_UNIT(unit)->field_20 - 1)->waypoint_pos[1] = target->pos[1];
+                            last = MAP_UNIT(unit)->field_20;
                             goal = goal_view(unit, last - 1);
                             /* Capture the actual destination before computing its
                              * point index, so the result need not span that work. */
                             pointBase = (u8 *)unit + last * 4;
-                            FIELD(pointBase, s32, 0x54) = scaled_point_index(FIELD(goal, f32, 0x28), FIELD(goal, f32, 0x30), bounds, scale);
+                            FIELD(pointBase, s32, 0x54) = scaled_point_index(goal->waypoint_pos[0], goal->waypoint_pos[2], bounds, scale);
                             func_00106F34(unit);
-                            if (FIELD(unit, s32, 0x24) != FIELD(unit, u8, 0x20))
-                                ++FIELD(unit, s32, 0x24);
+                            if ((s32)MAP_UNIT(unit)->word_24 != MAP_UNIT(unit)->field_20)
+                                ++MAP_UNIT(unit)->word_24;
                             return;
                         }
                         /* Successful masks return above; this value is
@@ -1004,116 +1016,116 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
                         noIdMatch = 0;
                     }
                     offset += 4;
-                    list = FIELD(unit, s32 *, 0xA8);
+                    list = (s32 *)MAP_UNIT(unit)->runtime_a0[2];
                 } while (*(s32 *)((u32)offset + (u32)list) != -1);
             }
             /* Keep the two evidenced failure paths distinct through register
              * allocation. Late cross-jumping merges these equal flags loads,
              * retaining retail no-ID preparations with one executed read. */
             if (noIdMatch)
-                failedFlags = FIELD(unit, u32, 0);
+                failedFlags = MAP_UNIT(unit)->flags;
             else
-                failedFlags = FIELD(unit, u32, 0);
+                failedFlags = MAP_UNIT(unit)->flags;
             if (failedFlags & 8)
-                FIELD(unit, u32, 0x78) |= 2;
-            FIELD(unit, u32, 0) &= ~4U;
-            FIELD(unit, u32, 0) &= ~0x200U;
-            if (FIELD(unit, s32, 0x24) == FIELD(unit, u8, 0x20)) {
-                FIELD(unit, u32, 0) &= ~2U;
-                FIELD(unit, u8, 0x20) = 0;
-                FIELD(unit, s32, 0x6C) = 0;
-                if (!(FIELD(unit, u32, 0) & 8) && !(FIELD(unit, u32, 0x90) & 0x00FFFF00)) {
-                    FIELD(unit, u32, 0) |= 0x800000;
-                    FIELD(unit, f32, 0x4C) = FIELD(unit, f32, 8);
-                    FIELD(unit, f32, 0x50) = FIELD(unit, f32, 12);
-                    FIELD(unit, f32, 0x54) = FIELD(unit, f32, 16);
-                    FIELD(unit, s32, 0x64) = FIELD(unit, s32, 0x14);
+                MAP_UNIT(unit)->word_78 |= 2;
+            MAP_UNIT(unit)->flags &= ~4U;
+            MAP_UNIT(unit)->flags &= ~0x200U;
+            if ((s32)MAP_UNIT(unit)->word_24 == MAP_UNIT(unit)->field_20) {
+                MAP_UNIT(unit)->flags &= ~2U;
+                MAP_UNIT(unit)->field_20 = 0;
+                MAP_UNIT(unit)->word_6c = 0;
+                if (!(MAP_UNIT(unit)->flags & 8) && !(FIELD(unit, u32, 0x90) & 0x00FFFF00)) {
+                    MAP_UNIT(unit)->flags |= 0x800000;
+                    MAP_UNIT(unit)->dest_pos[0] = MAP_UNIT(unit)->pos[0];
+                    MAP_UNIT(unit)->dest_pos[1] = MAP_UNIT(unit)->pos[1];
+                    MAP_UNIT(unit)->dest_pos[2] = MAP_UNIT(unit)->pos[2];
+                    MAP_UNIT(unit)->home_tile = MAP_UNIT(unit)->map_cell;
                 }
                 return;
             }
-            --FIELD(unit, u8, 0x20);
+            --MAP_UNIT(unit)->field_20;
         }
-        if (FIELD(unit, s32, 0x24) != FIELD(unit, u8, 0x20)) {
-            ++FIELD(unit, s32, 0x24);
-            FIELD(unit, s32, 0x6C) = 1;
+        if ((s32)MAP_UNIT(unit)->word_24 != MAP_UNIT(unit)->field_20) {
+            ++MAP_UNIT(unit)->word_24;
+            MAP_UNIT(unit)->word_6c = 1;
             return;
         }
         {
-            u32 flags = FIELD(unit, u32, 0);
+            u32 flags = MAP_UNIT(unit)->flags;
             u32 cleared = flags;
-            FIELD(unit, u8, 0x20) = 0;
-            FIELD(unit, s32, 0x6C) = 0;
+            MAP_UNIT(unit)->field_20 = 0;
+            MAP_UNIT(unit)->word_6c = 0;
             cleared &= ~4U;
             cleared &= ~0x200U;
             cleared &= ~2U;
             cleared &= ~0x40000U;
-            FIELD(unit, u32, 0) = cleared;
+            MAP_UNIT(unit)->flags = cleared;
             /* The masks above preserve bit 8. Its known-clear snapshot
              * enters the actual clear body directly; other paths recheck. */
             if (mode != 0)
                 goto recheck_completion_flags;
             if (!(flags & 8))
                 goto clear_completion_fields;
-            if (FIELD(unit, u32, 0x78) & 2)
+            if (MAP_UNIT(unit)->word_78 & 2)
                 goto recheck_completion_flags;
             {
-                u8 value = FIELD(unit, u8, 0xB5);
+                u8 value = MAP_UNIT(unit)->bytes_b4[1];
                 if (value != 0xFF) {
-                    FIELD(unit, u8, 0xB5) = 0xFF;
-                    FIELD(unit, u32, 0) |= 2;
-                    FIELD(unit, f32, 0x1C) = (f32)value / 8.0f;
+                    MAP_UNIT(unit)->bytes_b4[1] = 0xFF;
+                    MAP_UNIT(unit)->flags |= 2;
+                    MAP_UNIT(unit)->target_angle = (f32)value / 8.0f;
                 }
-                FIELD(unit, u32, 0x78) |= 1;
-                if (FIELD(unit, u32, 0) & 0x800000)
-                    FIELD(unit, u32, 0x78) &= ~1U;
+                MAP_UNIT(unit)->word_78 |= 1;
+                if (MAP_UNIT(unit)->flags & 0x800000)
+                    MAP_UNIT(unit)->word_78 &= ~1U;
             }
             goto completion_flags_done;
 recheck_completion_flags:
-            if (FIELD(unit, u32, 0) & 8)
+            if (MAP_UNIT(unit)->flags & 8)
                 goto completion_flags_done;
 clear_completion_fields:
-                if (FIELD(unit, u8, 0x91) != 0)
-                    FIELD(unit, u8, 0x91) = 0;
+                if (MAP_UNIT(unit)->bytes_90[1] != 0)
+                    MAP_UNIT(unit)->bytes_90[1] = 0;
                 if (!(FIELD(unit, u32, 0x90) & 0x00FFFF00)) {
-                    FIELD(unit, u32, 0) |= 0x800000;
-                    FIELD(unit, f32, 0x4C) = FIELD(unit, f32, 8);
-                    FIELD(unit, f32, 0x50) = FIELD(unit, f32, 12);
-                    FIELD(unit, f32, 0x54) = FIELD(unit, f32, 16);
-                    FIELD(unit, s32, 0x64) = FIELD(unit, s32, 0x14);
+                    MAP_UNIT(unit)->flags |= 0x800000;
+                    MAP_UNIT(unit)->dest_pos[0] = MAP_UNIT(unit)->pos[0];
+                    MAP_UNIT(unit)->dest_pos[1] = MAP_UNIT(unit)->pos[1];
+                    MAP_UNIT(unit)->dest_pos[2] = MAP_UNIT(unit)->pos[2];
+                    MAP_UNIT(unit)->home_tile = MAP_UNIT(unit)->map_cell;
                 }
 completion_flags_done:
             ;
         }
         func_00131828(unit);
-    } else if (((FIELD(unit, u32, 0) & 0x204) == 4 && FIELD(unit, s32, 0x24) == FIELD(unit, u8, 0x20)) ||
-               (FIELD(unit, u8, 0x91) == 1 && FIELD(unit, s32, 0x84) != -1)) {
-        u32 value = FIELD(unit, u32, 0x8C);
+    } else if (((MAP_UNIT(unit)->flags & 0x204) == 4 && (s32)MAP_UNIT(unit)->word_24 == MAP_UNIT(unit)->field_20) ||
+               (MAP_UNIT(unit)->bytes_90[1] == 1 && (s32)MAP_UNIT(unit)->words_7c[2] != -1)) {
+        u32 value = MAP_UNIT(unit)->words_7c[4];
         if (value >= 0x5B) {
-            FIELD(unit, s32, 0x8C) = 0x5A;
+            MAP_UNIT(unit)->words_7c[4] = 0x5A;
         } else {
             s32 remaining = value - 1;
-            FIELD(unit, s32, 0x8C) = remaining;
+            MAP_UNIT(unit)->words_7c[4] = remaining;
             if (remaining < 0) {
                 s32 index;
-                FIELD(unit, s32, 0x8C) = 0x5A;
+                MAP_UNIT(unit)->words_7c[4] = 0x5A;
                 func_001072B8(unit);
                 /* The height selector is dead here; this later phase uses
                  * the same local word for its actual goal slot. */
                 selector = 3;
-                if ((FIELD(unit, u32, 0) & 0x204) == 4 && FIELD(unit, s32, 0x24) == FIELD(unit, u8, 0x20)) {
-                    index = FIELD(unit, s32, 0x80);
-                    selector = FIELD(unit, s32, 0x24) - 1;
+                if ((MAP_UNIT(unit)->flags & 0x204) == 4 && (s32)MAP_UNIT(unit)->word_24 == MAP_UNIT(unit)->field_20) {
+                    index = (s32)MAP_UNIT(unit)->words_7c[1];
+                    selector = (s32)MAP_UNIT(unit)->word_24 - 1;
                 } else {
-                    index = FIELD(unit, s32, 0x84);
+                    index = (s32)MAP_UNIT(unit)->words_7c[2];
                 }
                 if (func_0012FB64(unit, index)) {
-                    RuntimeUnit *goal = goal_view(unit, selector);
-                    FIELD(goal, f32, 0x28) = g_map_unit_ptrs[index]->pos[0];
-                    FIELD(goal, f32, 0x2C) = g_map_unit_ptrs[index]->pos[1];
-                    FIELD(goal, f32, 0x30) = g_map_unit_ptrs[index]->pos[2];
-                    FIELD(unit, s32, 0x58 + selector * 4) = g_map_unit_ptrs[index]->map_cell;
-                } else if ((FIELD(unit, u32, 0) & 0x204) != 4 || FIELD(unit, s32, 0x24) != FIELD(unit, u8, 0x20)) {
-                    FIELD(unit, s32, 0x84) = -1;
+                    MapUnit *goal = goal_view(unit, selector);
+                    goal->waypoint_pos[0] = g_map_unit_ptrs[index]->pos[0];
+                    goal->waypoint_pos[1] = g_map_unit_ptrs[index]->pos[1];
+                    goal->waypoint_pos[2] = g_map_unit_ptrs[index]->pos[2];
+                    MAP_UNIT(unit)->words_58[selector] = g_map_unit_ptrs[index]->map_cell;
+                } else if ((MAP_UNIT(unit)->flags & 0x204) != 4 || (s32)MAP_UNIT(unit)->word_24 != MAP_UNIT(unit)->field_20) {
+                    MAP_UNIT(unit)->words_7c[2] = (u32)-1;
                 }
             }
         }
@@ -1122,9 +1134,9 @@ completion_flags_done:
 
 static inline s32 current_goal(RuntimeUnit *unit)
 {
-    if (FIELD(unit, u8, 0x91) == 1 && FIELD(unit, s32, 0x84) != -1)
-        return FIELD(unit, s32, 0x64);
-    return *(s32 *)((u32)unit + (FIELD(unit, s32, 0x24) << 2) + 0x54);
+    if (MAP_UNIT(unit)->bytes_90[1] == 1 && (s32)MAP_UNIT(unit)->words_7c[2] != -1)
+        return MAP_UNIT(unit)->home_tile;
+    return *(s32 *)((u32)unit + ((s32)MAP_UNIT(unit)->word_24 << 2) + 0x54);
 }
 
 /* Numeric views retain the observed 64-byte auxiliary allocation, its four
@@ -1132,42 +1144,42 @@ static inline s32 current_goal(RuntimeUnit *unit)
 void func_0012D170(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
 {
     u32 clearMask = ~0x40000U;
-    u32 originalFlags = FIELD(unit, u32, 0x00);
+    u32 originalFlags = MAP_UNIT(unit)->flags;
     u32 clearedFlags = originalFlags & clearMask;
     MovementAux *aux;
     MovementAux *current;
-    FIELD(unit, u32, 0x00) = clearedFlags;
+    MAP_UNIT(unit)->flags = clearedFlags;
 
     if (originalFlags & 0x1000) {
-        FIELD(unit, u32, 0x00) = clearedFlags | 0x40000;
+        MAP_UNIT(unit)->flags = clearedFlags | 0x40000;
         func_00126D24(unit);
         return;
     }
-    if (FIELD(unit, u8, 0x20) == 0) {
+    if (MAP_UNIT(unit)->field_20 == 0) {
         u32 flags;
-        FIELD(unit, u32, 0x00) = clearedFlags | 0x40000;
-        func_00106CE0(&FIELD(unit, f32, 0x18), &FIELD(unit, f32, 0x1C),
+        MAP_UNIT(unit)->flags = clearedFlags | 0x40000;
+        func_00106CE0(&MAP_UNIT(unit)->angle, &MAP_UNIT(unit)->target_angle,
                      1.0f / (f32)func_0012E8EC(unit));
-        if (FIELD(unit, f32, 0x18) == FIELD(unit, f32, 0x1C)) {
-            flags = FIELD(unit, u32, 0x00);
+        if (MAP_UNIT(unit)->angle == MAP_UNIT(unit)->target_angle) {
+            flags = MAP_UNIT(unit)->flags;
             flags &= clearMask;
             flags &= ~2U;
-            FIELD(unit, u32, 0x00) = flags;
+            MAP_UNIT(unit)->flags = flags;
         }
         return;
     }
-    if ((FIELD(unit, u8, 0xB8) & 0xF0) == 0x10 &&
-        FIELD(unit, u8, 0xB9) != 0)
+    if ((MAP_UNIT(unit)->bytes_b8[0] & 0xF0) == 0x10 &&
+        MAP_UNIT(unit)->bytes_b8[1] != 0)
         return;
 
-    current = FIELD(unit, MovementAux *, 0xA0);
-    FIELD(unit, u32, 0x00) = clearedFlags | 0x40000;
+    current = (MovementAux *)MAP_UNIT(unit)->runtime_a0[0];
+    MAP_UNIT(unit)->flags = clearedFlags | 0x40000;
     if (current == 0) {
         if (*state != 0)
             return;
         aux = FIELD(unit, MovementAux *, 0xA0) = resource_alloc(0x40);
         if (aux != 0) {
-            FIELD(aux, s32, 0x00) = FIELD(unit, s32, 0x14);
+            FIELD(aux, s32, 0x00) = MAP_UNIT(unit)->map_cell;
             FIELD(aux, s32, 0x04) = current_goal(unit);
             FIELD(aux, s32, 0x10) = 0x3F;
             FIELD(aux, s32, 0x14) = 0x3F;
@@ -1183,9 +1195,9 @@ void func_0012D170(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
                 height *= 12;
                 FIELD(aux, void *, 0x30) = resource_alloc(width * height);
             }
-            FIELD(aux, s32, 0x3C) = 0;
-            FIELD(aux, s32, 0x28) = 0;
-            FIELD(aux, s32, 0x2C) = 0;
+            aux->field3C = 0;
+            aux->field28 = 0;
+            aux->field2C = 0;
         }
         {
             u32 row = selector;
@@ -1196,43 +1208,43 @@ void func_0012D170(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
             D_801F0DB0 = *(u8 **)(g_scenario_resource_containers + bank * 4);
         }
         if (aux != 0) {
-            if (FIELD(aux, void *, 0x1C) == 0 ||
-                FIELD(aux, void *, 0x20) == 0 ||
-                FIELD(aux, void *, 0x24) == 0)
+            if (aux->cells == 0 ||
+                aux->buffer20 == 0 ||
+                aux->buffer24 == 0)
                 goto allocation_failed;
-            if (FIELD(aux, void *, 0x30) != 0)
+            if (aux->buffer30 != 0)
                 goto allocation_ready;
         }
 allocation_failed:
         if (aux != 0) {
-            if (FIELD(aux, void *, 0x1C) != 0) {
-                resource_free(FIELD(aux, void *, 0x1C));
-                FIELD(aux, void *, 0x1C) = 0;
+            if (aux->cells != 0) {
+                resource_free(aux->cells);
+                aux->cells = 0;
             }
-            if (FIELD(aux, void *, 0x20) != 0) {
-                resource_free(FIELD(aux, void *, 0x20));
-                FIELD(aux, void *, 0x20) = 0;
+            if (aux->buffer20 != 0) {
+                resource_free(aux->buffer20);
+                aux->buffer20 = 0;
             }
-            if (FIELD(aux, void *, 0x24) != 0) {
-                resource_free(FIELD(aux, void *, 0x24));
-                FIELD(aux, void *, 0x24) = 0;
+            if (aux->buffer24 != 0) {
+                resource_free(aux->buffer24);
+                aux->buffer24 = 0;
             }
-            if (FIELD(aux, void *, 0x30) != 0) {
-                resource_free(FIELD(aux, void *, 0x30));
-                FIELD(aux, void *, 0x30) = 0;
+            if (aux->buffer30 != 0) {
+                resource_free(aux->buffer30);
+                aux->buffer30 = 0;
             }
         }
-        current = FIELD(unit, MovementAux *, 0xA0);
+        current = (MovementAux *)MAP_UNIT(unit)->runtime_a0[0];
         if (current != 0) {
             resource_free(current);
-            FIELD(unit, MovementAux *, 0xA0) = 0;
+            MAP_UNIT(unit)->runtime_a0[0] = 0;
         }
         return;
 allocation_ready:
-        current = FIELD(unit, MovementAux *, 0xA0);
+        current = (MovementAux *)MAP_UNIT(unit)->runtime_a0[0];
         goto dispatch;
     }
-    if (FIELD(current, s32, 0x28) != 0) {
+    if (current->field28 != 0) {
         if (*state != 0)
             return;
 dispatch:
@@ -1240,71 +1252,70 @@ dispatch:
         *state = 1;
         return;
     }
-    if (FIELD(unit, void *, 0x68) != 0) {
+    if ((void *)MAP_UNIT(unit)->runtime_68 != 0) {
         func_0012C788(D_800E7AB9, unit, context, 0);
         return;
     }
 
     aux = current;
-    if (FIELD(unit, u8, 0x91) == 1 && FIELD(unit, s32, 0x84) != -1) {
-        if (FIELD(FIELD(aux, u8 *, 0x1C), u8, FIELD(unit, s32, 0x64)) == 0) {
-            if ((FIELD(unit, u8, 0xB8) & 0xF0) != 0x10) {
-                FIELD(unit, u8, 0xB8) = 0x10;
-                FIELD(unit, u8, 0xB9) = 2;
+    if (MAP_UNIT(unit)->bytes_90[1] == 1 && (s32)MAP_UNIT(unit)->words_7c[2] != -1) {
+        if (aux->cells[MAP_UNIT(unit)->home_tile] == 0) {
+            if ((MAP_UNIT(unit)->bytes_b8[0] & 0xF0) != 0x10) {
+                MAP_UNIT(unit)->bytes_b8[0] = 0x10;
+                MAP_UNIT(unit)->bytes_b8[1] = 2;
                 func_001072B8(unit);
-                FIELD(unit, s32, 0x84) = -1;
+                MAP_UNIT(unit)->words_7c[2] = (u32)-1;
             }
         }
-    } else if ((FIELD(unit, u32, 0x00) & 0x204) == 4) {
+    } else if ((MAP_UNIT(unit)->flags & 0x204) == 4) {
         /* This volatile view keeps the observed byte read before the word
          * read. It adds no access and asserts no original qualifier or
          * concurrent access policy. */
-        u8 expectedCount = FIELD(unit, volatile u8, 0x20);
-        s32 index = FIELD(unit, s32, 0x24);
+        u8 expectedCount = ((volatile MapUnit *)unit)->field_20;
+        s32 index = MAP_UNIT(unit)->word_24;
         if (index == expectedCount &&
-            FIELD(FIELD(aux, u8 *, 0x1C), u8,
-                  *(s32 *)((u32)unit + (index << 2) + 0x54)) == 0) {
-            if ((FIELD(unit, u8, 0xB8) & 0xF0) != 0x10) {
+            aux->cells[*(s32 *)((u32)unit + (index << 2) + 0x54)] == 0) {
+            if ((MAP_UNIT(unit)->bytes_b8[0] & 0xF0) != 0x10) {
                 s32 position;
                 MapUnit **slot;
                 u8 *point;
-                FIELD(unit, u8, 0xB8) = 0x10;
-                FIELD(unit, u8, 0xB9) = 2;
+                MAP_UNIT(unit)->bytes_b8[0] = 0x10;
+                MAP_UNIT(unit)->bytes_b8[1] = 2;
                 func_001072B8(unit);
-                position = FIELD(unit, s32, 0x24) - 1;
-                slot = &g_map_unit_ptrs[FIELD(unit, s32, 0x80)];
+                position = (s32)MAP_UNIT(unit)->word_24 - 1;
+                slot = &g_map_unit_ptrs[(s32)MAP_UNIT(unit)->words_7c[1]];
                 point = (u8 *)unit + position * 12;
-                FIELD(point, f32, 0x28) = (*slot)->pos[0];
-                FIELD(point, f32, 0x2C) = (*slot)->pos[1];
-                FIELD(point, f32, 0x30) = (*slot)->pos[2];
-                FIELD(unit, s32, 0x58 + position * 4) = (*slot)->map_cell;
+                MAP_UNIT(point)->waypoint_pos[0] = (*slot)->pos[0];
+                MAP_UNIT(point)->waypoint_pos[1] = (*slot)->pos[1];
+                MAP_UNIT(point)->waypoint_pos[2] = (*slot)->pos[2];
+                MAP_UNIT(unit)->words_58[position] = (*slot)->map_cell;
             }
         }
     }
-    if ((FIELD(unit, u8, 0xB8) & 0xF0) == 0x10 &&
-        FIELD(unit, u8, 0xB9) != 0)
+    if ((MAP_UNIT(unit)->bytes_b8[0] & 0xF0) == 0x10 &&
+        MAP_UNIT(unit)->bytes_b8[1] != 0)
         return;
     {
         s32 *list;
-        if (FIELD(unit, u8, 0x91) == 1 && FIELD(unit, s32, 0x84) != -1)
-            list = func_00107D60(FIELD(unit, s32, 0x14), FIELD(unit, s32, 0x64),
-                                FIELD(aux, s32 *, 0x24));
+        if (MAP_UNIT(unit)->bytes_90[1] == 1 && (s32)MAP_UNIT(unit)->words_7c[2] != -1)
+            list = func_00107D60(MAP_UNIT(unit)->map_cell, MAP_UNIT(unit)->home_tile,
+                                aux->buffer24);
         else
-            list = func_00107D60(FIELD(unit, s32, 0x14),
-                                *(s32 *)((u32)unit + (FIELD(unit, s32, 0x24) << 2) + 0x54),
-                                FIELD(aux, s32 *, 0x24));
+            list = func_00107D60(MAP_UNIT(unit)->map_cell,
+                                *(s32 *)((u32)unit + ((s32)MAP_UNIT(unit)->word_24 << 2) + 0x54),
+                                aux->buffer24);
         if (list != 0) {
-            FIELD(unit, s32 *, 0x68) = list;
-            resource_free(FIELD(aux, void *, 0x1C));
-            FIELD(aux, void *, 0x1C) = 0;
-            resource_free(FIELD(aux, void *, 0x20));
-            FIELD(aux, void *, 0x20) = 0;
-            resource_free(FIELD(aux, void *, 0x24));
-            FIELD(aux, void *, 0x24) = 0;
-            resource_free(FIELD(aux, void *, 0x30));
-            FIELD(aux, void *, 0x30) = 0;
+            MAP_UNIT(unit)->runtime_68 = (u32)list;
+            resource_free(aux->cells);
+            aux->cells = 0;
+            resource_free(aux->buffer20);
+            aux->buffer20 = 0;
+            resource_free(aux->buffer24);
+            aux->buffer24 = 0;
+            resource_free(aux->buffer30);
+            aux->buffer30 = 0;
             func_0011AECC(unit);
-            FIELD(unit, s32, 0x6C) = 1;
+            MAP_UNIT(unit)->word_6c = 1;
         }
     }
     return;
@@ -1316,15 +1327,15 @@ static void func_0012D6FC(RuntimeUnit *unit, u8 selector, s32 *state)
     /* This pointer is shared by allocation and completed-route cleanup,
      * matching the original saved-pointer lifetime. */
     MovementAux *aux;
-    MovementAux *current = FIELD(unit, MovementAux *, 0xA0);
+    MovementAux *current = (MovementAux *)MAP_UNIT(unit)->runtime_a0[0];
 
     if (current == 0) {
         if (*state == 0) {
             aux = FIELD(unit, MovementAux *, 0xA0) = resource_alloc(0x40);
             if (aux != 0) {
                 s32 value;
-                FIELD(aux, s32, 0x00) = FIELD(unit, s32, 0x14);
-                value = *(s32 *)((u32)unit + (FIELD(unit, s32, 0x24) << 2) + 0x54);
+                FIELD(aux, s32, 0x00) = MAP_UNIT(unit)->map_cell;
+                value = *(s32 *)((u32)unit + ((s32)MAP_UNIT(unit)->word_24 << 2) + 0x54);
                 FIELD(aux, s32, 0x10) = 0x3F;
                 FIELD(aux, s32, 0x14) = 0x3F;
                 FIELD(aux, s32, 0x08) = 0;
@@ -1340,9 +1351,9 @@ static void func_0012D6FC(RuntimeUnit *unit, u8 selector, s32 *state)
                     height *= 12;
                     FIELD(aux, void *, 0x30) = resource_alloc(width * height);
                 }
-                FIELD(aux, s32, 0x3C) = 0;
-                FIELD(aux, s32, 0x28) = 0;
-                FIELD(aux, s32, 0x2C) = 0;
+                aux->field3C = 0;
+                aux->field28 = 0;
+                aux->field2C = 0;
             }
             {
                 u32 row = selector;
@@ -1356,66 +1367,66 @@ static void func_0012D6FC(RuntimeUnit *unit, u8 selector, s32 *state)
             }
 
             if (aux != 0) {
-                if (FIELD(aux, void *, 0x1C) == 0 || FIELD(aux, void *, 0x20) == 0 ||
-                    FIELD(aux, void *, 0x24) == 0)
+                if (aux->cells == 0 || aux->buffer20 == 0 ||
+                    aux->buffer24 == 0)
                     goto allocation_failed;
-                if (FIELD(aux, void *, 0x30) != 0)
+                if (aux->buffer30 != 0)
                     goto allocation_ready;
             }
 allocation_failed:
             if (aux != 0) {
-                if (FIELD(aux, void *, 0x1C) != 0) {
-                    resource_free(FIELD(aux, void *, 0x1C));
-                    FIELD(aux, void *, 0x1C) = 0;
+                if (aux->cells != 0) {
+                    resource_free(aux->cells);
+                    aux->cells = 0;
                 }
-                if (FIELD(aux, void *, 0x20) != 0) {
-                    resource_free(FIELD(aux, void *, 0x20));
-                    FIELD(aux, void *, 0x20) = 0;
+                if (aux->buffer20 != 0) {
+                    resource_free(aux->buffer20);
+                    aux->buffer20 = 0;
                 }
-                if (FIELD(aux, void *, 0x24) != 0) {
-                    resource_free(FIELD(aux, void *, 0x24));
-                    FIELD(aux, void *, 0x24) = 0;
+                if (aux->buffer24 != 0) {
+                    resource_free(aux->buffer24);
+                    aux->buffer24 = 0;
                 }
-                if (FIELD(aux, void *, 0x30) != 0) {
-                    resource_free(FIELD(aux, void *, 0x30));
-                    FIELD(aux, void *, 0x30) = 0;
+                if (aux->buffer30 != 0) {
+                    resource_free(aux->buffer30);
+                    aux->buffer30 = 0;
                 }
             }
-            if (FIELD(unit, MovementAux *, 0xA0) != 0) {
-                resource_free(FIELD(unit, MovementAux *, 0xA0));
-                FIELD(unit, MovementAux *, 0xA0) = 0;
+            if ((MovementAux *)MAP_UNIT(unit)->runtime_a0[0] != 0) {
+                resource_free((MovementAux *)MAP_UNIT(unit)->runtime_a0[0]);
+                MAP_UNIT(unit)->runtime_a0[0] = 0;
             }
             goto finished;
 allocation_ready:
-            current = FIELD(unit, MovementAux *, 0xA0);
+            current = (MovementAux *)MAP_UNIT(unit)->runtime_a0[0];
             goto dispatch;
         }
-    } else if (FIELD(current, s32, 0x28) != 0) {
+    } else if (current->field28 != 0) {
         if (*state == 0) {
 dispatch:
             func_00107E38(current);
             *state = 1;
         }
-    } else if (FIELD(unit, void *, 0x68) != 0) {
+    } else if ((void *)MAP_UNIT(unit)->runtime_68 != 0) {
         func_0012C788(D_800E7AB9, unit, 5, 1);
     } else {
         s32 *result;
         aux = current;
-        result = func_00107D60(FIELD(unit, s32, 0x14),
-                                  *(s32 *)((u32)unit + (FIELD(unit, s32, 0x24) << 2) + 0x54),
-                                  FIELD(aux, s32 *, 0x24));
+        result = func_00107D60(MAP_UNIT(unit)->map_cell,
+                                  *(s32 *)((u32)unit + ((s32)MAP_UNIT(unit)->word_24 << 2) + 0x54),
+                                  aux->buffer24);
         if (result != 0) {
-            FIELD(unit, s32 *, 0x68) = result;
-            resource_free(FIELD(aux, void *, 0x1C));
-            FIELD(aux, void *, 0x1C) = 0;
-            resource_free(FIELD(aux, void *, 0x20));
-            FIELD(aux, void *, 0x20) = 0;
-            resource_free(FIELD(aux, void *, 0x24));
-            FIELD(aux, void *, 0x24) = 0;
-            resource_free(FIELD(aux, void *, 0x30));
-            FIELD(aux, void *, 0x30) = 0;
+            MAP_UNIT(unit)->runtime_68 = (u32)result;
+            resource_free(aux->cells);
+            aux->cells = 0;
+            resource_free(aux->buffer20);
+            aux->buffer20 = 0;
+            resource_free(aux->buffer24);
+            aux->buffer24 = 0;
+            resource_free(aux->buffer30);
+            aux->buffer30 = 0;
             func_0011AECC(unit);
-            FIELD(unit, s32, 0x6C) = 1;
+            MAP_UNIT(unit)->word_6c = 1;
         }
     }
 finished:

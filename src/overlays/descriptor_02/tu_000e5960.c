@@ -1,6 +1,7 @@
 #include "common/syncprintf.h"
 #include "common/types.h"
 #include "game/boot_command_stream.h"
+#include "game/combat_draw_commands.h"
 #include "game/dialogue_text.h"
 #include "game/ovl02_dialogue.h"
 #include "game/ovl02_dialogue_calls.h"
@@ -21,8 +22,6 @@ typedef struct {
     s16 left, top, right, bottom;
     u16 field0E, field10, field12;
 } DialogueHeader;
-
-typedef struct { u32 w0, w1; } Gfx;
 
 typedef union {
     s32 packed;
@@ -66,8 +65,7 @@ extern u16 *D_800C4BDC;
 extern u16 *D_800C4C4C;
 extern char D_8019E22C[];
 extern u16 *D_800E8108;
-extern Gfx *g_display_list_cursor;
-extern Gfx D_801869C8[];
+extern CombatDrawCommand D_801869C8[];
 extern struct { s16 left, top, right, bottom; } D_800E7A36;
 extern struct { u8 unknown[6]; u8 style; } D_8019E198;
 extern u8 D_8019E19A;
@@ -96,7 +94,7 @@ extern void func_0004ef34(void *text, s32 x, s32 y);
 extern void func_000e4930(void);
 extern s32 func_000eacfc(s32 code);
 extern s32 func_000ea8ec(u8 *digits);
-extern s32 ui_set_scroll_window(s32 callback, s16 x, s16 y, s16 arg3, u16 arg4);
+extern s32 ui_set_scroll_window(s32 callback, s16 x, s16 y, s16, u16);
 extern int sprintf(char *buffer, const char *format, ...);
 extern s8 *strchr(const s8 *text, int code);
 extern char *strncpy(char *dst, const char *src, u32 count);
@@ -106,7 +104,7 @@ extern u8 func_0004f2e4(u8 code, s32 alternate);
 
 void func_000E659C(void);
 void func_000E65DC(void);
-void func_000E6620(int arg0);
+void func_000E6620(int slot);
 static void func_000E6B14(void);
 void func_000E6D90(void);
 static void func_000E93A4(s32 k);
@@ -360,8 +358,8 @@ void func_000E65DC(void) {
     func_000E6D90();
 }
 
-void func_000E6620(int arg0) {
-    *(signed char *)0x8019EE48 = (*(unsigned char *)((signed char *)(((arg0 * 0xA8) + 0x800F0000)) + (-0x7CA7))) & 3;
+void func_000E6620(int slot) {
+    *(s8 *)0x8019EE48 = ((u8 *)0x800E8359)[slot * 0xA8] & 3;
 }
 
 void func_000E6650(void)
@@ -466,19 +464,19 @@ void func_000E6650(void)
 }
 
 static void func_000E6B14(void) {
-    u8 k;
+    u8 mode;
     DIALOGUE->field50 = 0;
     if (DIALOGUE->field4F != 0) {
         DIALOGUE->textBuffer[DIALOGUE->lineOffsets[DIALOGUE->firstLine + DIALOGUE->rows] - 1] = 10;
     }
-    k = DIALOGUE->field3C;
-    if ((k == 3) | (k == 6)) {
+    mode = DIALOGUE->field3C;
+    if ((mode == 3) | (mode == 6)) {
         goto held;
     }
     if (DIALOGUE->field52 == 0) {
         goto idle;
     }
-    if (k != 7) {
+    if (mode != 7) {
         goto idle;
     }
 held:
@@ -525,7 +523,7 @@ held:
 
 #define CONTROL D_800E7AC1
 #define FLAGS D_800E7ABA
-#define EMIT(a,b) { Gfx *command = g_display_list_cursor++; command->w0 = (a); command->w1 = (b); }
+#define EMIT COMBAT_DRAW_PAIR
 /* Coordinate expressions retain separate reads of the shared dialogue object. */
 #define TEXT_X(x) (!(CONTROL & 4) ? \
     (DIALOGUE->style < 2 ? \
@@ -621,7 +619,7 @@ void func_000E6D90(void)
         func_000e48f0();
     }
     if (DIALOGUE->portrait >= 0) {
-        s32 left, top, right, bottom, coordinate, sourceX, sourceY;
+        s32 left, right, coordinate, sourceX;
         portraitAlpha = ((DIALOGUE->alpha + 1) * DIALOGUE->portraitAlpha) >> 8;
         if ((u32)portraitAlpha < 255) {
             func_000e495c(2);
@@ -668,7 +666,7 @@ void func_000E6D90(void)
         func_0004ef34(text, x, y);
     }
     if (DIALOGUE->field42 != 0 && DIALOGUE->field4F == 0) {
-        s32 left, top, right, bottom, coordinate, sourceX, sourceY;
+        s32 left, top, right, bottom, coordinate;
         func_000e495c(8);
         func_000E4FE4(0x02093576, 0, 4, DIALOGUE->field43 >> 6, 16);
         if (DIALOGUE->field42 == 1) {
@@ -689,7 +687,7 @@ void func_000E6D90(void)
             screenY = BOTTOM_Y(inputY);
             bottom = UNBOTTOM_Y(screenY);
         } else {
-            s32 baseX, inputX, screenX, inputY, screenY;
+            s32 inputX, screenX, inputY, screenY;
             left = TEXT_X(0);
             top = LINE_Y(DIALOGUE->field1C + 1);
             inputX = TEXT_X(0);
@@ -702,7 +700,7 @@ void func_000E6D90(void)
         func_0004cb6c(left, top, right, bottom, 0, 0, 0);
     }
     if (DIALOGUE->field44 != 0 && DIALOGUE->field4F == 0) {
-        s32 left, top, right, bottom, coordinate, sourceX, sourceY;
+        s32 left, top, right, bottom;
         func_000e495c(8);
         func_000E4BE0(0x02093576, 0, 5);
         /* Nine arguments: both source coordinates are on the caller's stack. */
@@ -715,7 +713,7 @@ void func_000E6D90(void)
     if (DIALOGUE->field4F != 0) {
         for (line = DIALOGUE->firstLine; line < DIALOGUE->firstLine + DIALOGUE->rows; line++) {
             if (DIALOGUE->lineFlags[line] != 0) {
-                s32 left, top, right, bottom, coordinate, sourceX, sourceY;
+                s32 left, top, right, bottom;
                 func_000e495c(8);
                 func_000E4BE0(0x02093576, 0, 5);
                 left = TEXT_X(0);

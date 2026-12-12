@@ -1,16 +1,16 @@
-#include "game/cutscene_scene.h"
-#include "game/resource_dispatcher.h"
 #include "common/types.h"
-#include "game/camera_f63_view.h"
-#include "game/dispatch_view.h"
 #include "game/battle_scene.h"
-#include "game/loader_scene.h"
-#include "game/boot_memory_copy.h"
-#include "game/resource_dispatcher_types.h"
-#include "game/combat_draw_commands.h"
-#include "game/descriptor_10_resource_header.h"
 #include "game/boot_archive_record.h"
+#include "game/boot_memory_copy.h"
+#include "game/camera_f63_view.h"
+#include "game/combat_draw_commands.h"
+#include "game/cutscene_scene.h"
+#include "game/descriptor_10_resource_header.h"
+#include "game/dispatch_view.h"
+#include "game/loader_scene.h"
 #include "game/resource_arena.h"
+#include "game/resource_dispatcher.h"
+#include "game/resource_dispatcher_types.h"
 
 typedef struct {
     float slope;
@@ -20,11 +20,6 @@ typedef struct {
 } LineParameters;
 
 typedef float f32;
-
-typedef struct Link2AE {
-    u8 unk00[0xC];
-    struct Link2AE *next;
-} Link2AE;
 
 typedef struct DispatchLink {
     u8 prefix[12];
@@ -71,8 +66,6 @@ typedef struct {
     s32 matrix[4][4];
     float x, y, offset_x, offset_y, angle, scale;
 } SceneTransform;
-
-typedef struct { u16 count, field02; u16 (*triplets04)[3]; s16 (*triplets08)[3]; float (*planes)[4]; } MeshTriplets;
 
 typedef struct { short x, y, z; } Vertex;
 
@@ -179,34 +172,36 @@ void func_002AF470(s16 x1, s16 y1, s16 x2, s16 y2, s32 mode0, s32 mode1)
     }
 }
 
-void func_002AF5C4(void) {
+void func_002AF5C4(void)
+{
     func_000016C4(g_cutscene_scene_manager->field_19B4);
-    g_cutscene_scene_manager->field_19B4 = ((void *)0);
+    g_cutscene_scene_manager->field_19B4 = 0;
 }
 
-void func_002AF5F4(void) {
+void func_002AF5F4(void)
+{
     f32 *c = (f32 *)g_cutscene_scene_manager->field_19B4;
     s32 i;
-    if (c != ((void *)0)) {
+    if (c != 0) {
         for (i = 0; i < 28; i++) {
-            if (g_cutscene_scene_manager->actors[i] != ((void *)0)) {
-                u8 *u = (u8 *)g_cutscene_scene_manager->actors[i];
+            if (g_cutscene_scene_manager->actors[i] != 0) {
+                struct BodyActor *u = g_cutscene_scene_manager->actors[i];
                 f32 a;
                 f32 b;
                 if (c[1] == 0.0f) {
                     a = c[0];
-                    b = (*(f32 *)((u8 *)(u) + (0x11C)));
+                    b = u->x;
                 } else if (c[0] == 0.0f) {
                     a = c[1];
-                    b = (*(f32 *)((u8 *)(u) + (0x124)));
+                    b = u->z;
                 } else {
-                    a = c[0] * (*(f32 *)((u8 *)(u) + (0x11C))) + c[1];
-                    b = (*(f32 *)((u8 *)(u) + (0x124)));
+                    a = c[0] * u->x + c[1];
+                    b = u->z;
                 }
                 if (a < b) {
-                    u[0x13E] = ((u8 *)c)[8];
+                    ((u8 *)u)[0x13E] = ((u8 *)c)[8];
                 } else {
-                    u[0x13E] = ((u8 *)c)[9];
+                    ((u8 *)u)[0x13E] = ((u8 *)c)[9];
                 }
             }
         }
@@ -238,7 +233,8 @@ void func_002AF6C0(void *source)
     D_801D0700 = scaled[2];
 }
 
-void func_002AF78C(void) {
+void func_002AF78C(void)
+{
     u8 *b;
     s16 i;
     if (D_8018FC19 == 0) {
@@ -252,27 +248,29 @@ void func_002AF78C(void) {
             CutsceneSceneManager *s = g_cutscene_scene_manager;
             u8 *e;
             (&s->field_1C54)[i] = e = buf + i * 0x58;
-            (*(f32 *)((u8 *)(e) + (0x54))) = one;
+            ((LayerTransform *)e)->scale = one;
             guMtxIdent((u8 *)(&g_cutscene_scene_manager->field_1C54)[i]);
         }
     }
 }
 
-void func_002AF854(void) {
+void func_002AF854(void)
+{
     if (D_8018FC19 == 0) {
         func_000016C4(g_cutscene_scene_manager->field_1C54);
     }
 }
 
-void func_002AF884(u8 *o) {
+void func_002AF884(u8 *o)
+{
     void *list[64];
-    Link2AE *p = (Link2AE *)(o + 8);
+    DispatchLink *p = (DispatchLink *)(o + 8);
     s32 n;
     s32 i;
-    if (o != ((void *)0)) {
+    if (o != 0) {
         if (o[0] == 'B' && o[1] == '5') {
             n = 0;
-            while (p->next != ((void *)0)) {
+            while (p->next != 0) {
                 list[n++] = p->next;
                 p = p->next;
             }
@@ -465,7 +463,8 @@ void func_002B04FC(s32 layer, s32 count)
 }
 
 /* Keep the width loads in each format branch for the retail call schedule. */
-static __inline__ s32 measure_record(u8 type, ImageRecord *item) {
+static __inline__ s32 measure_record(u8 type, ImageRecord *item)
+{
     s32 payload;
     if (type & 1) {
         payload = (int)func_00201E38(2, item->header.width) * item->header.height;
@@ -536,7 +535,8 @@ static void *func_002B0884(void *input)
     }
 }
 
-void *func_002B0BDC(s32 id) {
+void *func_002B0BDC(s32 id)
+{
     s32 size = D_8009DAF4(id);
     u8 *raw;
     void *out;
@@ -570,7 +570,7 @@ void *func_002B0BDC(s32 id) {
     done:
         out = func_002B0884(out);
     } else {
-        out = ((void *)0);
+        out = 0;
     }
     return out;
 }
@@ -658,7 +658,8 @@ void func_002B0E8C(s32 slot, s32 index, s32 group)
     }
 }
 
-int func_002B1014(void) {
+int func_002B1014(void)
+{
     return (*(int *)((signed char *)(*(void **)0x8022A974) + (0x1BB0))) == 0;
 }
 
@@ -764,27 +765,29 @@ static s32 func_002B118C(void)
     return 0;
 }
 
-void func_002B151C(void) {
-    CutsceneSceneManager *s = g_cutscene_scene_manager;
-    u8 *t = (u8 *)s->field_1B38[30];
+void func_002B151C(void)
+{
+    CutsceneSceneManager *scene = g_cutscene_scene_manager;
+    SceneAnimation *animation = scene->field_1B38[30];
     s32 i;
-    if (t != ((void *)0)) {
+    if (animation != 0) {
         for (i = 0; i < 20; i++) {
-            u8 *e = (u8 *)(&s->field_1C54)[i];
-            (*(f32 *)((u8 *)(e) + (0x48))) += ((f32 *)(t + 0xA4))[i * 2];
-            (*(f32 *)((u8 *)(e) + (0x4C))) += ((f32 *)(t + 0xA8))[i * 2];
-            (*(f32 *)((u8 *)(e) + (0x40))) += ((f32 *)(t + 0x144))[i * 2];
-            (*(f32 *)((u8 *)(e) + (0x44))) += ((f32 *)(t + 0x148))[i * 2];
-            (*(f32 *)((u8 *)(e) + (0x50))) += ((f32 *)(t + 0x1E4))[i];
-            (*(f32 *)((u8 *)(e) + (0x54))) += ((f32 *)(t + 0x234))[i];
+            SceneTransform *transform = (&scene->field_1C54)[i];
+            transform->offset_x += animation->sequence.values.offset_step[i][0];
+            transform->offset_y += animation->sequence.values.offset_step[i][1];
+            transform->x += animation->position_step[i][0];
+            transform->y += animation->position_step[i][1];
+            transform->angle += animation->angle_step[i];
+            transform->scale += animation->scale_step[i];
         }
-        if (--(*(s32 *)((u8 *)(t) + (0x284))) == 0) {
+        if (--animation->remaining == 0) {
             func_002B118C();
         }
     }
 }
 
-static void func_002B15E4(u8 *o, s32 b, s32 c) {
+static void func_002B15E4(u8 *o, s32 b, s32 c)
+{
     CombatDrawCommand *g;
     g = g_display_list_cursor++;
     g->first = 0xE7000000;
@@ -809,7 +812,8 @@ static void func_002B15E4(u8 *o, s32 b, s32 c) {
     D_801B77CC(D_80197178, &g_display_list_cursor, o, 1, b, c);
 }
 
-static void func_002B16E4(u8 *o) {
+static void func_002B16E4(u8 *o)
+{
     CombatDrawCommand *g;
     g = g_display_list_cursor++;
     g->first = 0xE7000000;
@@ -864,7 +868,7 @@ void func_002B19D8(s32 slot)
     s32 *coordinates = resource_alloc_tree_scan(resource_read_header_size(0x01890AFE));
     u8 *packed;
     u32 *header;
-    MeshTriplets *mesh;
+    Mesh *mesh;
     u32 index = 0;
 
     resource_dma_read(coordinates, 0x01890AFE);
@@ -875,28 +879,28 @@ void func_002B19D8(s32 slot)
     boot_lzss_decompress((u8 *)header, packed);
     resource_free(packed);
     g_cutscene_scene_manager->field_0010 = (u32)resource_alloc(sizeof(*mesh));
-    mesh = (MeshTriplets *)g_cutscene_scene_manager->field_0010;
+    mesh = (Mesh *)g_cutscene_scene_manager->field_0010;
     mesh->count = header[3];
-    mesh->triplets08 = resource_alloc(header[2] * 6);
+    mesh->vertices = resource_alloc(header[2] * 6);
     coordinates = (s32 *)(header + 4);
 
     for (; index < header[2]; index++) {
-        mesh->triplets08[index][2] = *coordinates++;
-        mesh->triplets08[index][1] = *coordinates++;
-        mesh->triplets08[index][0] = *coordinates++;
+        mesh->vertices[index].z = *coordinates++;
+        mesh->vertices[index].y = *coordinates++;
+        mesh->vertices[index].x = *coordinates++;
     }
-    mesh->triplets04 = resource_alloc(header[3] * 6);
+    mesh->triangles = resource_alloc(header[3] * 6);
     packed = (u8 *)header + (header[2] * 12 + 16);
     for (index = 0; index < header[3]; index++) {
-        mesh->triplets04[index][0] = *packed++ - 1;
-        mesh->triplets04[index][1] = *packed++ - 1;
-        mesh->triplets04[index][2] = *packed++ - 1;
+        mesh->triangles[index].corner[0] = *packed++ - 1;
+        mesh->triangles[index].corner[1] = *packed++ - 1;
+        mesh->triangles[index].corner[2] = *packed++ - 1;
     }
     mesh->planes = resource_alloc(header[3] * 16);
     for (index = 0; index < header[3]; index++) {
-        s16 *triplet = (s16 *)(index * 6 + (u32)mesh->triplets08);
-        func_002B17FC(mesh->triplets04[triplet[0]], mesh->triplets04[triplet[1]],
-                      mesh->triplets04[triplet[2]], mesh->planes[index]);
+        s16 *triplet = (s16 *)(index * 6 + (u32)mesh->vertices);
+        func_002B17FC(mesh->triangles[triplet[0]].corner, mesh->triangles[triplet[1]].corner,
+                      mesh->triangles[triplet[2]].corner, mesh->planes[index]);
     }
     resource_free(header);
 }
@@ -933,7 +937,6 @@ static int func_002B1C64(short x, short z)
         if (c->z > max_z) max_z = c->z;
         if (z > max_z) continue;
 
-
         dx[0] = a->x - x;
         dz[0] = a->z - z;
         dx[1] = b->x - x;
@@ -952,13 +955,14 @@ static int func_002B1C64(short x, short z)
     return match;
 }
 
-f32 func_002B1F78(f32 x, f32 z) {
+f32 func_002B1F78(f32 x, f32 z)
+{
     f32 r = 0.0f;
-    u8 *m = (u8 *)g_cutscene_scene_manager->field_0010;
-    if (m != ((void *)0)) {
+    Mesh *m = (Mesh *)g_cutscene_scene_manager->field_0010;
+    if (m != 0) {
         s32 k = func_002B1C64((s16)x, (s16)z);
-        if (k != (*(u16 *)((u8 *)(m) + (0)))) {
-            f32 *p = (f32 *)((*(u8 * *)((u8 *)(m) + (0xC))) + k * 16);
+        if (k != m->count) {
+            f32 *p = m->planes[k];
             f64 nn = p[0] * p[0] + p[1] * p[1] + p[2] * p[2];
             f64 d = p[0] * x + p[2] * z + p[3];
             if (d != 0.0) {
@@ -974,7 +978,8 @@ f32 func_002B1F78(f32 x, f32 z) {
     return r;
 }
 
-void func_002B20C4(s32 i, s32 v) {
+void func_002B20C4(s32 i, s32 v)
+{
     s32 end = i + 1;
     if (i == -1) {
         i = 0;
@@ -982,7 +987,7 @@ void func_002B20C4(s32 i, s32 v) {
     }
     for (; i < end; i++) {
         u8 *u = (u8 *)g_cutscene_scene_manager->actors[i];
-        if (u != ((void *)0)) {
+        if (u != 0) {
             u[0x145] = (u[0x145] & 0xFE) + v;
         }
     }

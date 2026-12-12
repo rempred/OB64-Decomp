@@ -1,4 +1,5 @@
 #include "common/ob64_runtime_strings.h"
+#include "game/army_org_inventory_menu.h"
 #include "game/army_records.h"
 #include "game/battle_clash.h"
 #include "game/character_record.h"
@@ -10,19 +11,7 @@ typedef struct { u8 rows[3][6]; } ByteRows;
 
 typedef struct { u8 rows[8][6]; } PackedRows;
 
-typedef struct {
-    u16 id;
-    u8 equipped;
-    u8 count;
-} Stock6D3;
-
-typedef struct {
-    u8 b[0x38];
-} Char6D3;
-
 typedef struct { u8 id, count; } StockPreset;
-
-typedef struct { u16 id; u8 reserved, count; } Stock;
 
 typedef struct { u8 field, units[5]; } UnitList;
 
@@ -39,8 +28,7 @@ extern u8 D_801939D0;
 extern u8 D_801939D1;
 extern u8 D_80196AA7[];
 extern u8 g_character_roster_order[];
-extern Stock6D3 g_equipment_inventory[];
-extern Char6D3 D_80193BC0_copy[];
+extern CharacterRecord56 D_80193BC0_copy[];
 extern u8 D_80190F81;
 extern s8 D_80196A58[];
 extern s8 D_8019C510[];
@@ -49,7 +37,6 @@ extern u8 D_80196AE9;
 extern s8 D_8019C624[][2];
 extern u8 D_8019C520[];
 extern StockPreset D_8019C618[];
-extern Stock g_item_inventory[];
 extern MemberPlacement D_8019C668[][5];
 extern UnitLists D_8019C8C4;
 extern s8 D_8019C6C4[][2];
@@ -99,42 +86,42 @@ void func_0006d3d0(void)
     bzero(g_character_roster_order, 0x64);
 }
 
-static inline u16 FreeStock6D3(void) {
+static inline u16 find_empty_equipment_slot(void) {
     s32 i;
     for (i = 0; i < 0x116; i++) {
-        if (g_equipment_inventory[i].id == 0) {
+        if (g_equipment_inventory[i].equipment_id == 0) {
             return i;
         }
     }
     return 0x1FF;
 }
 
-void func_0006d634(u8 *src, s32 n) {
+void func_0006d634(u8 *src, s32 count) {
     s32 i;
-    s32 j;
-    for (i = 0; i < n; i++) {
-        g_equipment_inventory[i].id = *(u16 *)(src + i * 4);
-        g_equipment_inventory[i].count = (src + i * 4)[2];
+    s32 equipment_slot;
+    for (i = 0; i < count; i++) {
+        g_equipment_inventory[i].equipment_id = ((InventoryEntry *)src)[i].equipment_id;
+        g_equipment_inventory[i].total_count = src[i * sizeof(InventoryEntry) + 2];
     }
     for (i = 0; i < 100; i++) {
-        u8 cls = D_80193BC0_copy[i].b[0x11];
-        u8 base = D_80193BC0_copy[i].b[0x12];
-        if (cls == 0) {
+        u8 primary_class = D_80193BC0_copy[i].record.primary_class_id;
+        u8 secondary_class = D_80193BC0_copy[i].record.secondary_class_id;
+        if (primary_class == 0) {
             continue;
         }
-        for (j = 0; j < 4; j++) {
-            u16 id = g_class_default_equipment_getters[j](cls, base);
-            u16 s;
+        for (equipment_slot = 0; equipment_slot < 4; equipment_slot++) {
+            u16 id = g_class_default_equipment_getters[equipment_slot](primary_class, secondary_class);
+            u16 slot;
             if (id == 0) {
                 continue;
             }
-            s = D_8016B6FC(id);
-            if (s == 0x1FF) {
-                s = FreeStock6D3();
+            slot = D_8016B6FC(id);
+            if (slot == 0x1FF) {
+                slot = find_empty_equipment_slot();
             }
-            g_equipment_inventory[s].id = id;
-            g_equipment_inventory[s].equipped++;
-            g_equipment_inventory[s].count++;
+            g_equipment_inventory[slot].equipment_id = id;
+            g_equipment_inventory[slot].equipped_count++;
+            g_equipment_inventory[slot].total_count++;
         }
     }
 }
@@ -234,8 +221,8 @@ void func_0006d96c(void)
         s32 slot;
         StockPreset *stock = D_8019C618;
         for (slot = 0; slot < 6; slot++) {
-            g_item_inventory[slot].id = stock[slot].id;
-            g_item_inventory[slot].count = stock[slot].count;
+            g_item_inventory[slot].field00 = stock[slot].id;
+            g_item_inventory[slot].field03 = stock[slot].count;
         }
     }
     func_0006d7d8(D_8019C668, 9);
@@ -350,8 +337,8 @@ void func_0006dcc4(void)
         s32 slot;
         StockPreset *stock = D_8019C618;
         for (slot = 0; slot < 6; slot++) {
-            g_item_inventory[slot].id = stock[slot].id;
-            g_item_inventory[slot].count = stock[slot].count;
+            g_item_inventory[slot].field00 = stock[slot].id;
+            g_item_inventory[slot].field03 = stock[slot].count;
         }
     }
     func_0006d7d8(D_8019C714, 5);
