@@ -377,7 +377,13 @@ function applyRegisteredAliasCorrection(authority, targets, registry, body) {
   const names=[body.symbol,...body.aliases].map(s=>s.toLowerCase());
   const hasTailCut = (row) => (row?.retainedPaddingCuts || (row?.retainedPadding ? [row.retainedPadding] : []))
     .some(c => c.retainedKind === 'original-asm-tail');
-  const related=targets.filter(t=>t.row?.retainedPadding && t.selectionKind==='registered-padding-producer' && (
+  const isStandaloneRetainedRow = (row) => {
+    if (!row?.retainedPadding) return false;
+    const p7Edge = require('../phase7_conventional').retainedPaddingSlices(row);
+    return !(authority?.multiOwnerContracts instanceof Map
+      && [...authority.multiOwnerContracts.values()].some((c) => c.owners.some((o) => o.sectionName === p7Edge.body.sectionName)));
+  };
+  const related=targets.filter(t=>isStandaloneRetainedRow(t.row) && (
     (hasTailCut(t.row)
       ? body.romStart<t.romEndExclusive&&body.romEndExclusive>t.romStart
       : body.romStart<t.row.romEndExclusive&&body.romEndExclusive>t.row.romStart)

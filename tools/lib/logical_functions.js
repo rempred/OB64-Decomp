@@ -261,7 +261,7 @@ function multiOwnerPhysicalInterface(target) {
     if (target.multiOwnerPhysicalInterface || (target.compilerTextFunctions && !target.atomicText
         && target.textOwners?.[0]?.ownerSymbolInSlice !== false
         && (target.multiOwner || target.multiOwnerContract || target.textOwners?.length > 1)
-        && ((target.row?.part?.name && target.row.part.name !== target.symbol) || target.textOwners?.[0]?.symbol !== target.symbol))) {
+        && (target.row?.part?.name !== target.symbol || target.textOwners?.[0]?.symbol !== target.symbol))) {
       fail('multi-owner physical interface authority missing');
     }
     return null;

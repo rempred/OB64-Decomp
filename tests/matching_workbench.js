@@ -45,6 +45,7 @@ const {
 const {
   CONFIG_PATH: PHASE7_CONFIG_PATH,
   ROOT,
+  retainedPaddingSlices,
   sha256File,
 } = require('../tools/lib/phase7_conventional');
 const { requestStore } = require('../tools/lib/matching/store');
@@ -1255,42 +1256,52 @@ async function acceptedModelTests() {
   const changedPlacementManifest = JSON.parse(JSON.stringify(workbench.modelManifest));
   changedPlacementManifest.conventionalBuild.sha256 = '0'.repeat(64);
   assert(digest(changedPlacementManifest) !== workbench.modelId, 'placement configuration drift did not invalidate the target model');
+  const multiOwnerSections = new Set([...workbench.multiOwnerContracts.values()].flatMap(contract => contract.owners.map(owner => owner.sectionName)));
   const executableCodeRows = workbench.model.rows.filter((row) => (
-    row.primaryClass === 'code' && row.part && row.slices.length === 1 && row.slices[0].executable
+    row.primaryClass === 'code' && row.part && (
+      (row.slices.length === 1 && row.slices[0].executable)
+      || (row.retainedPadding && multiOwnerSections.has(retainedPaddingSlices(row).body.sectionName))
+    )
   ));
   assert(workbench.targets.length === expectedPhysicalHeadCount(executableCodeRows, workbench.logicalRegistry.bodies)
     + workbench.targets.filter(target => target.selectionKind === 'executable-prefix').length
     + workbench.targets.filter(target => target.selectionKind === 'registered-padding-producer').length,
     'workbench target census does not equal physical heads minus validated logical continuations plus admitted split producers');
   const edgeRows = workbench.model.rows.filter(row => row.retainedPadding);
+  const standaloneEdgeRows = edgeRows.filter(row => !multiOwnerSections.has(retainedPaddingSlices(row).body.sectionName));
   const edgeTargets = workbench.targets.filter(target => target.selectionKind === 'registered-padding-producer');
   const rowSet=values=>values.map(value=>value.rowIndex??value.index).sort((a,b)=>a-b);
-  assert(JSON.stringify(rowSet(edgeRows))===JSON.stringify(rowSet(workbench.model.config.retainedPaddingCuts))
-    &&JSON.stringify(rowSet(edgeTargets))===JSON.stringify(rowSet(edgeRows)), 'registered complete producer row-set census');
-  for (const row of edgeRows) {
+  const uniqueRowSet=values=>[...new Set(rowSet(values))];
+  assert(JSON.stringify(rowSet(edgeRows))===JSON.stringify(uniqueRowSet(workbench.model.config.retainedPaddingCuts))
+    &&JSON.stringify(rowSet(edgeTargets))===JSON.stringify(rowSet(standaloneEdgeRows)), 'registered complete producer row-set census');
+  for (const row of standaloneEdgeRows) {
     const matches = edgeTargets.filter(target => target.rowIndex === row.index);
     assert(matches.length === 1, 'one admitted complete producer per unchanged physical owner');
     const target = matches[0], body = row.slices.find(slice => !slice.retainedPaddingId);
-    const retained = row.slices.find(slice => slice.retainedPaddingId);
+    const retainedSlices = row.slices.filter(slice => slice.retainedPaddingId);
     assert(target.logicalCoverageComplete && target.romStart === body.romStart && target.romEndExclusive === body.romEndExclusive
       && target.bytes === body.bytes && target.logicalFunctions.reduce((sum, fn) => sum + fn.bytes, 0) === body.bytes,
       'admitted producer must cover every complete body and exclude retained ASM');
-    const insideRetained = workbench.targets.filter(candidate => candidate.romStart >= retained.romStart && candidate.romStart < retained.romEndExclusive);
-    if (row.retainedPadding.retainedKind === 'original-asm-tail') {
-      assert(insideRetained.every(candidate => candidate.selectionKind === 'logical-body'),
-        'retained original-asm tail may only host scratch logical-body entries');
-    } else {
-      assert(insideRetained.length === 0,
-        'retained ASM padding must not enter matching target census');
-    }
-    const allowedTailStarts = new Set(insideRetained.map(candidate => candidate.romStart));
-    for (let address = retained.romStart; address < retained.romEndExclusive; address += 4) {
-      const sym = 'func_' + address.toString(16).toUpperCase().padStart(8, '0');
-      if (allowedTailStarts.has(address)) {
-        const resolved = resolveTarget(workbench, sym);
-        assert(resolved.selectionKind === 'logical-body' && resolved.romStart === address, 'retained original-asm tail logical-body lookup');
+    const cutById = new Map((row.retainedPaddingCuts || [row.retainedPadding]).map(cut => [cut.id, cut]));
+    for (const retained of retainedSlices) {
+      const cut = cutById.get(retained.retainedPaddingId) || row.retainedPadding;
+      const insideRetained = workbench.targets.filter(candidate => candidate.romStart >= retained.romStart && candidate.romStart < retained.romEndExclusive);
+      if (cut.retainedKind === 'original-asm-tail') {
+        assert(insideRetained.every(candidate => candidate.selectionKind === 'logical-body'),
+          'retained original-asm tail may only host scratch logical-body entries');
       } else {
-        expectError(/does not resolve/, () => resolveTarget(workbench, sym));
+        assert(insideRetained.length === 0,
+          'retained ASM padding must not enter matching target census');
+      }
+      const allowedTailStarts = new Set(insideRetained.map(candidate => candidate.romStart));
+      for (let address = retained.romStart; address < retained.romEndExclusive; address += 4) {
+        const sym = 'func_' + address.toString(16).toUpperCase().padStart(8, '0');
+        if (allowedTailStarts.has(address)) {
+          const resolved = resolveTarget(workbench, sym);
+          assert(resolved.selectionKind === 'logical-body' && resolved.romStart === address, 'retained original-asm tail logical-body lookup');
+        } else {
+          expectError(/does not resolve/, () => resolveTarget(workbench, sym));
+        }
       }
     }
   }

@@ -1,11 +1,16 @@
 'use strict';
 const assert=require('assert');
+const p7=require('../tools/lib/phase7_conventional');
 const tm=require('../tools/lib/matching/target_model');
 function run(w){
   const targets=w.targets.filter(t=>t.selectionKind==='registered-padding-producer');
   const rows=values=>values.map(v=>v.rowIndex??v.index).sort((a,b)=>a-b);
-  assert.deepStrictEqual(rows(targets),rows(w.model.config.retainedPaddingCuts));
-  assert.deepStrictEqual(rows(targets),rows(w.model.rows.filter(r=>r.retainedPadding)));
+  const uniqueRows=values=>[...new Set(rows(values))];
+  const retainedRows=w.model.rows.filter(r=>r.retainedPadding);
+  const multiOwnerSections=new Set([...w.multiOwnerContracts.values()].flatMap(c=>c.owners.map(o=>o.sectionName)));
+  const standaloneRetainedRows=retainedRows.filter(r=>!multiOwnerSections.has(p7.retainedPaddingSlices(r).body.sectionName));
+  assert.deepStrictEqual(uniqueRows(w.model.config.retainedPaddingCuts),rows(retainedRows));
+  assert.deepStrictEqual(rows(targets),rows(standaloneRetainedRows));
   let aliases=0,rejected=0;
   for(const target of targets){
     tm.assertExecutablePrefixSelection(w,target);

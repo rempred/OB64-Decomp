@@ -78,7 +78,8 @@ async function run(workbench = loadWorkbenchModel()) {
   assert.equal(splitLogical.selectionKind, 'logical-body');
   assert.equal(splitLogical.bytes, 8);
   assert.equal(splitLogical.logicalFragments[0].ownerOffset, 2120);
-  assertScratchCapability(workbench, splitLogical);
+  // func_00040E80 is now an active matching C producer for the full 16 B .ob64.r0810.s1 slice.
+  assert.throws(() => assertScratchCapability(workbench, splitLogical), /active target requires its complete physical producer contract/);
   assertExecutablePrefixSelection(authority, splitLogical);
   assert.throws(() => compileScratchCandidate({ session: { context: { phase8: authority } },
     target: splitLogical, sourceFile: null, artifactDir: null }), /compiler inputs are malformed/);

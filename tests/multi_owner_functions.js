@@ -19,6 +19,7 @@ function contract(count = 3) {
 function targetFor(functions) {
   const vma = 0x80100000;
   return { symbol: 'fixture_0', sectionName: '.ob64.r0001', bytes: 48, vramStartNumber: vma,
+    row: { part: { name: 'fixture_0' } },
     compilerTextFunctionsExplicit: true, compilerTextFunctions: functions,
     textOwners: [0, 1].map(index => ({ ownerIndex: index, logicalOffset: index * 24,
       logicalEnd: (index + 1) * 24, bytes: 24, sectionName: '.ob64.r000' + (index + 1),
