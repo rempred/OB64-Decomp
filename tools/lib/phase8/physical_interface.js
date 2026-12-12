@@ -346,7 +346,13 @@ function primaryCompilerFunctionBytes(target) {
   }
   if (targetTextOwners(target).length > 1) {
     const allowReviewed = require('../logical_functions').isAuthenticatedComposedReviewedPartition(functions);
-    validateCompilerFunctionPartition(functions, target.bytes, target.symbol, allowReviewed);
+    validateCompilerFunctionPartition(
+      functions,
+      target.bytes,
+      target.symbol,
+      allowReviewed,
+      target.translationUnit && target.isLocalFunction ? 'LOCAL' : 'GLOBAL',
+    );
     let end = 0;
     for (const [index, owner] of targetTextOwners(target).entries()) {
       if (owner.ownerIndex !== index || owner.logicalOffset !== end || !Number.isSafeInteger(owner.bytes)
