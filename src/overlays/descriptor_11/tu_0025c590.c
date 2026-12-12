@@ -51,7 +51,7 @@ extern volatile u8 g_func_0025CB60_byte_71;
 
 extern void *battle_roster_lookup_actor(u32);
 /* Accessed numeric prefixes. These views do not define allocation extents. */
-extern s32 func_0020C120(void *);
+extern s32 battle_actor_secondary_class_is_10_25_or_123(void *);
 
 s32 func_0025C590(s32 value)
 {
@@ -244,7 +244,7 @@ void func_0025CBA8(P05PairActor *actor, P05IntegerTriplet *values)
                 actor->secondary[(s16)i]->value_20 += offsets[1];
             }
         }
-    } else if (func_0020C120(actor) != 0) {
+    } else if (battle_actor_secondary_class_is_10_25_or_123(actor) != 0) {
         s32 first = -8;
         s32 second = 8;
 

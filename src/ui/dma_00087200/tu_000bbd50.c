@@ -35,7 +35,7 @@ extern u8 D_80193BD1[][0x38];
 void bzero(void *dest, s32 bytes);
 s32 func_000bedb8(s32 member, s32 new_class);
 unsigned char D_8016F520(int);
-u8 func_00045400(s32 item_id);
+u8 item_get_category(s32 item_id);
 s32 equipment_is_weapon(s32 equipment_id);
 int func_0016B6FC(int);
 unsigned char func_00195410_helper(int);
@@ -349,7 +349,7 @@ u16 func_000bc464(u16 filter)
             if (!(present & stocked)) {
                 continue;
             }
-            category = func_00045400(id);
+            category = item_get_category(id);
             include_entry = item_matches_filter(filter, category);
         } else {
             u16 id = g_equipment_inventory[index].equipment_id;

@@ -110,7 +110,7 @@ void guScale(void *, float, float, float);
 void guTranslate(void *, float, float, float);
 void func_00028740(void *, void *, void *);
 int func_0029EAFC(struct SceneActor *, u8, u8);
-s32 func_0020C120(void *unit);
+s32 battle_actor_secondary_class_is_10_25_or_123(void *unit);
 void *func_0002CD70(void *destination, s32 value, u32 count);
 void func_00023780(void *destination, s32 count);
 s32 equipment_find_weapon(s32 item0, s32 item1, s32 item2, s32 item3);
@@ -318,7 +318,7 @@ static __inline__ u8 classify_body(Actor *actor, Actor *parent, s32 checkParent)
         }
         unit = &g_battle_scene_context->roster[unitIndex];
         if (unit->primary_class_id.word != 0) {
-            kind = func_0020C120(unit);
+            kind = battle_actor_secondary_class_is_10_25_or_123(unit);
             if (kind == 1) {
                 if (actor->sourceIndex == kind) {
                     return 2;

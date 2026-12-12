@@ -333,9 +333,9 @@ void cutscene_panel_scene_init(void)
     bzero(D_8023E5D0, 0x2F);
     data_00299e50.field06 = -1;
     data_00299e50.field00 = 0;
-    func_00047ee0(0x43, 0);
-    func_00047ee0(0x43, 1);
-    func_00047ee0(0x43, 2);
+    story_event_run_entry_with_saved_context(0x43, 0);
+    story_event_run_entry_with_saved_context(0x43, 1);
+    story_event_run_entry_with_saved_context(0x43, 2);
     func_0028aa4c();
 
     g_cutscene_panel_params = func_00070F30(sizeof(PanelParameters));

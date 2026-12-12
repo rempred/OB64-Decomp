@@ -104,10 +104,10 @@ void boot_resource_probe_dispatch_apply(s32 key);
 void func_0003fd74(SoundChannel *channel, s32 duration);
 void func_00054d64(s32 key, u16 id, s16 left, s16 top, s16 right, s16 bottom);
 void boot_resource_probe_finalize(s32 id);
-s32 func_00046694(s32 mask);
-void func_00048294(void);
+s32 story_event_read_masked_rom_word(s32 mask);
+void story_event_reload_programs(void);
 s32 func_0004813c(s32 mask);
-void func_000466f4(void);
+void story_event_free_programs(void);
 void boot_resource_probe_dispatch_prepare(s32 id);
 void func_00051e10(void);
 void func_0004f1bc(void);
@@ -1384,7 +1384,7 @@ void func_001E001C(void)
         selection = D_801B8BD0[image_scene->selection];
         if (selection != 15) {
             D_80187031 = selection;
-        } else if (func_00046694(0x80) == 0 && image_scene->entries[2].source != 0) {
+        } else if (story_event_read_masked_rom_word(0x80) == 0 && image_scene->entries[2].source != 0) {
             boot_resource_probe_finalize(D_801B8BD0[2]);
         }
     }
@@ -1395,9 +1395,9 @@ void func_001E001C(void)
         D_800C4BBC[2] = 5;
     } else if (D_801936AA == 0x35) {
         D_800C4BBC[2] = 5;
-        func_00048294();
+        story_event_reload_programs();
         func_0004813c(1);
-        func_000466f4();
+        story_event_free_programs();
         g_state_slot_status = 2;
     } else {
         g_state_slot_status = 0x8005;

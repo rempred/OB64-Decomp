@@ -181,7 +181,7 @@ void *resource_dma_read(void *, u32);
 void *resource_free(void *);
 void func_000c5630(void);
 void func_000c3dac(void);
-s32 func_00046694(s32);
+s32 story_event_read_masked_rom_word(s32);
 s32 func_0005c110(s32);
 s32 func_000bbadc(u8 *a, u8 *b);
 void func_000ada30(s32, s32);
@@ -549,7 +549,7 @@ dispatch:
         func_000c3dac();
         resource_free(MENU_WORK->resource_80);
         MENU_WORK->level_5E6 = 0x10U;
-        if ((func_00046694(0x20) != 0) && (func_0005c110(0x20) != 0)) {
+        if ((story_event_read_masked_rom_word(0x20) != 0) && (func_0005c110(0x20) != 0)) {
             if (D_800E79B0 & 8) {
                 for (inventoryIndex = 0; inventoryIndex < 40; inventoryIndex++) {
                     ScenarioInventory *item = &g_item_inventory[inventoryIndex];

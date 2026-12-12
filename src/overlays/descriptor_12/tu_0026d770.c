@@ -180,7 +180,7 @@ extern float D_80220EE0[16];
 extern void guTranslateF(void *, float, float, float);
 extern void func_00023780(void *destination, u32 bytes);
 extern void *func_000016C4(void *);
-extern void func_0020BDCC(s16, s32);
+extern void battle_call_callback_f4(s16, s32);
 extern void *func_00001330(u32);
 
 void func_0026d770(void *stateView)
@@ -358,7 +358,7 @@ static __inline__ void p02_message_1006(P02StateDCF0 *state)
     func_0026C3F8(object->value_1C);
     pointer = object->value_1C;
     func_0025F150(pointer, &target);
-    func_0020BDCC((s16)state->value_28, 10);
+    battle_call_callback_f4((s16)state->value_28, 10);
     value = 0xE0;
     switch (state->value_2C) {
     case 14: value = 0xE2; break;
@@ -639,7 +639,7 @@ static __inline__ void p02_message_1009(P02StateE64C *state)
     object = func_0026a45c(0x43);
     object->flags_0A |= 0x8000;
     func_0025F058(matrix, object->value_1C);
-    func_0020BDCC((s16)state->value_1C, 10);
+    battle_call_callback_f4((s16)state->value_1C, 10);
     value = 0xE6;
     switch (state->value_20) {
     case 22: value = 0xE8; break;
@@ -728,7 +728,7 @@ s32 func_0026e64c(u32 command, void *payload)
         func_0026241C(state->value_24, 13, 25);
         actor = battle_roster_lookup_actor(state->value_1C);
         func_0026C7C4(actor, &target);
-        target.y += (float)(func_0020D590((struct SupplementBoundsRecord *)actor) / 2);
+        target.y += (float)(battle_actor_get_pose_y_offset((struct SupplementBoundsRecord *)actor) / 2);
         motion = state->value_2C;
         motion->value_0C.x = target.x - state->value_0C.x;
         motion->value_0C.y = target.y - state->value_0C.y;

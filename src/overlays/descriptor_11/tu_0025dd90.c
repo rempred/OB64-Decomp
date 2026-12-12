@@ -39,8 +39,8 @@ extern u8 *volatile p01_list_input_80220F6C;
 extern s16 p01_selector_80220F70;
 extern ActionRecord g_battle_action_table[];
 
-u8 func_002014C4(u32 value);
-void func_0020BDCC(s16 value, s32 argument);
+u8 battle_effect_id_to_attack_id(u32 value);
+void battle_call_callback_f4(s16 value, s32 argument);
 
 s32 func_0025DD90(u16 message, P04TwoByteState *state)
 {
@@ -130,7 +130,7 @@ int func_0025DFE0(u32 message, void *payload)
         func_00262830(0x1000);
         break;
     case 0x1000: {
-        u8 index = func_002014C4((u8)state->selector);
+        u8 index = battle_effect_id_to_attack_id((u8)state->selector);
         func_00262C64(15, g_battle_action_table[index].field_02 == 5 ? 0x1002 : 0x1001);
         break;
     }
@@ -146,7 +146,7 @@ int func_0025DFE0(u32 message, void *payload)
         case 0x79: {
             u8 value = state->list[state->index];
             if (value == 0xFF) {
-                func_0020BDCC(value, -1);
+                battle_call_callback_f4(value, -1);
             }
         }
         /* Fall through to the terminal message. */
@@ -155,7 +155,7 @@ int func_0025DFE0(u32 message, void *payload)
             break;
         }
         for (index = state->index; state->list[index] != 0xFF; index++) {
-            func_0020BDCC(state->list[index], 0);
+            battle_call_callback_f4(state->list[index], 0);
         }
         func_00262C64(5, next);
         break;
@@ -164,7 +164,7 @@ int func_0025DFE0(u32 message, void *payload)
         u8 value = state->list[state->index];
         s16 next = 0x1002;
         if (value != 0xFF) {
-            func_0020BDCC(value, 0);
+            battle_call_callback_f4(value, 0);
         }
         if (state->list[++state->index] == 0xFF) {
             next = state->selector == 0x6B ? 0x1003 : 0x1005;
@@ -173,7 +173,7 @@ int func_0025DFE0(u32 message, void *payload)
         break;
     }
     case 0x1003:
-        func_0020BDCC(state->source[0], 0);
+        battle_call_callback_f4(state->source[0], 0);
         func_00262C64(5, 0x1005);
         break;
     case 0x1005:

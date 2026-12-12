@@ -56,7 +56,7 @@ extern void *resource_free(void *record);
 extern void *resource_alloc(u32 bytes);
 s32 func_00023350(const void *first, const void *second, u32 bytes);
 void bzero(void *destination, int length);
-void func_00042c90(Bits42 *bits);
+void save_reset_probe_bits(Bits42 *bits);
 void boot_resource_probe_small_record_copy_flag(const void *source);
 void boot_resource_probe_indexed_record_copy_flag(s32 id, const void *source);
 void boot_resource_probe_large_record_copy_flag(const void *source);
@@ -333,7 +333,7 @@ void boot_resource_probe_id_materialize(s32 id)
     if (id == 14) {
         ProbeBitsRecord *small = resource_alloc(sizeof(*small));
         bzero(small, sizeof(*small));
-        func_00042c90(&small->bits);
+        save_reset_probe_bits(&small->bits);
         func_00005D9C(14, small);
         boot_resource_probe_small_record_copy_flag(small);
         resource_free(small);

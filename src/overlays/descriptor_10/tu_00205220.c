@@ -18,7 +18,7 @@ static const CombatPoseBounds D_801D03A0 = { 1000, 1000, -1000, -1000 };
 CombatPosePoolRecord *D_801D0728;
 
 extern int func_002015C8(int, int, int, int);
-extern int func_0020161C(int, int, int, int);
+extern int battle_art_get_body_variant(int, int, int, int);
 extern int equipment_get_element(int);
 extern u32 func_8009DAF4(u32);
 extern void *func_80071C04(u32);
@@ -348,8 +348,8 @@ static CombatPosePoolRecord *func_00205C88(CombatPosePoolRecord *record,
     record->field_6C = resource_load_decompressed(record->field_08[3]);
     record->field_50 = record->field_48[0] >> 2;
     record->field_4C = record->field_44[0] >> 2;
-    record->field_0C = func_0020161C(key, variant_key, selector_c, selector_d);
-    record->field_10 = (u8)func_0020156C((u16)variant);
+    record->field_0C = battle_art_get_body_variant(key, variant_key, selector_c, selector_d);
+    record->field_10 = (u8)battle_art_get_equipment_variant((u16)variant);
     record->field_14 = (u8)equipment_get_element((u16)variant);
     record->field_1C = decoded[0];
     record->field_18 = decoded[0] + 10;
@@ -613,11 +613,11 @@ void *func_00206340(int key, int variant_key, CombatPoseIndexedRecord *request,
         if (kind < 2) {
             switch (kind) {
             case 0:
-                selected = func_0020161C(key, variant_key, selector_c, selector_d);
+                selected = battle_art_get_body_variant(key, variant_key, selector_c, selector_d);
                 previous = record->field_0C;
                 break;
             case 1:
-                selected = (u8)func_0020156C((u16)variant);
+                selected = (u8)battle_art_get_equipment_variant((u16)variant);
                 previous = record->field_10;
                 break;
             }
@@ -820,11 +820,11 @@ void *func_00206BE0(int key, int variant_key, CombatPoseIndexedRecord *request,
         if (kind < 2) {
             switch (kind) {
             case 0:
-                selected = func_0020161C(key, variant_key, selector_c, selector_d);
+                selected = battle_art_get_body_variant(key, variant_key, selector_c, selector_d);
                 previous = record->field_0C;
                 break;
             case 1:
-                selected = (u8)func_0020156C((u16)variant);
+                selected = (u8)battle_art_get_equipment_variant((u16)variant);
                 previous = record->field_10;
                 break;
             }
@@ -1016,7 +1016,7 @@ static __inline__ int resolve_variant(int a, int variant)
 static __inline__ CombatPosePoolRecord *find_0C(int key, int variant_key, int selector_c, int selector_d)
 {
     int handle = func_002015C8(key, variant_key, selector_c, selector_d);
-    int selected = func_0020161C(key, variant_key, selector_c, selector_d);
+    int selected = battle_art_get_body_variant(key, variant_key, selector_c, selector_d);
     CombatPosePoolRecord *record;
     u32 i;
     for (i = 0, record = D_801D0728; i < 20; i++, record++) {
@@ -1041,7 +1041,7 @@ static __inline__ CombatPosePoolRecord *name(int key, int variant_key, int selec
     } \
     return 0; \
 }
-DEFINE_VARIANT_LOOKUP(find_10, field_10, func_0020156C)
+DEFINE_VARIANT_LOOKUP(find_10, field_10, battle_art_get_equipment_variant)
 DEFINE_VARIANT_LOOKUP(find_14, field_14, equipment_get_element)
 
 void func_00207658(int *key, int *variant_key, int *selector_d, int *selector_c, int *variants, u32 count)
@@ -1398,7 +1398,7 @@ void *func_00208900(int slot, int key, int variant, int directoryIndex,
     for (index = 0; index < 20; index++) {
         record = &D_801D0728[index];
         if (record->field_00 == handle &&
-            func_0020161C(key, variant, selector_c, selector_d) == record->field_0C)
+            battle_art_get_body_variant(key, variant, selector_c, selector_d) == record->field_0C)
             break;
     }
     /* The original waits on this fixed failure condition without rescanning. */

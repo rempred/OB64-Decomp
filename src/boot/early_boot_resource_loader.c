@@ -64,7 +64,7 @@ void func_00049510(void);
 void set_dl_cursor(int value);
 void func_00051cc0(void);
 void func_0005ac70(void);
-void func_00042800(void);
+void calendar_init_default_state(void);
 u8 *boot_resource_probe_init(void);
 void boot_resource_probe_dispatch_apply(s32 id);
 void boot_state_global_reset(void);
@@ -171,7 +171,7 @@ void early_boot_resource_loader(void *argument)
         g_panel_list = 0;
         func_00051cc0();
         func_0005ac70();
-        func_00042800();
+        calendar_init_default_state();
         func_00023780(D_80197168, 0x10U);
         boot_resource_probe_init();
         boot_resource_probe_dispatch_apply(0xE);

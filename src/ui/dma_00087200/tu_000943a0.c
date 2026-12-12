@@ -86,9 +86,9 @@ int func_0005148c(void *text);
 int strlen(const s8 *text);
 int equipment_get_inflict_flags(int equipment_id);
 u8 equipment_get_protect_flags(int equipment_id);
-u8 func_00045400(int equipment_id);
-u8 func_00045420(s32 item);
-u8 func_00045460(s32 item);
+u8 item_get_category(int equipment_id);
+u8 item_get_squad_pack_exclusion(s32 item);
+u8 item_get_use_flags(s32 item);
 void func_00087908(s32 left, s32 top, s32 right, s32 bottom);
 u16 func_000bb584(u8 remove, u16 id);
 u16 func_000bb694(u8 remove, u16 equipment);
@@ -278,10 +278,10 @@ void func_000943a0(s32 unused, s32 address, u8 page)
         }
     } else {
         id = g_item_inventory[ROW_INDEX(state, SELECTION(state))].field00;
-        func_0004ef34(D_801EE46C[func_00045400(id)], x + 4, y + 4);
-        func_0004ef34(D_801EE480[func_00045400(id)], x + 32, y + 17);
+        func_0004ef34(D_801EE46C[item_get_category(id)], x + 4, y + 4);
+        func_0004ef34(D_801EE480[item_get_category(id)], x + 32, y + 17);
         func_0004ef34(D_801EEE1C, x + 4, y + 34);
-        func_0004ef34(D_801EE494[func_00045440(id)], x + 32, y + 47);
+        func_0004ef34(D_801EE494[item_get_target_mode(id)], x + 32, y + 47);
     }
 }
 
@@ -353,7 +353,7 @@ static inline void draw_inventory(ArmyOrgWindow *window, u8 page)
                 item = &g_item_inventory[index].field00;
             }
             if (g_army_org_workspace[0x1E2C] & 1) {
-                if (CATEGORY(g_army_org_workspace) >= 7 && !(func_00045460(*item) & 1)) {
+                if (CATEGORY(g_army_org_workspace) >= 7 && !(item_get_use_flags(*item) & 1)) {
                     dim++;
                 }
             }
@@ -409,11 +409,11 @@ static inline void draw_inventory(ArmyOrgWindow *window, u8 page)
                 switch (g_army_org_workspace[0x1DFE]) {
                 case 0:
                     if ((u8)D_801EE404[equipment_get_category(id)][0] == 14) {
-                        memcpy(D_801EE480[func_00045400(id)], label, 5);
+                        memcpy(D_801EE480[item_get_category(id)], label, 5);
                         label[5] = 15;
                         label[6] = 0;
                     } else {
-                        memcpy(D_801EE480[func_00045400(id)], label, 4);
+                        memcpy(D_801EE480[item_get_category(id)], label, 4);
                         label[4] = 0;
                     }
                     break;
@@ -505,7 +505,7 @@ static inline void draw_inventory(ArmyOrgWindow *window, u8 page)
             } else {
                 switch (g_army_org_workspace[0x1DFE]) {
                 case 3:
-                    if (!func_00045420(g_item_inventory[index].field00)) {
+                    if (!item_get_squad_pack_exclusion(g_item_inventory[index].field00)) {
                         func_00088304(x + 111, top + 24, g_item_inventory[index].field02, 2);
                     } else {
                         func_00087200(x + 112, top + 27, 57);

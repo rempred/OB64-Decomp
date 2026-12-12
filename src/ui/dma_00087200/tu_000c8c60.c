@@ -116,8 +116,8 @@ void *func_00001330(u32);
 void *func_000016C4(void *);
 void *resource_load_decompressed(u32 key);
 s32 rand(void);
-u8 func_00045440(s32);
-u8 func_00045460(s32);
+u8 item_get_target_mode(s32);
+u8 item_get_use_flags(s32);
 u16 func_000c4650(u16);
 void func_000c4a40(void *, s32);
 void func_000b1f00(void);
@@ -599,7 +599,7 @@ void func_000c9850(void)
         switch (action) {
         case 1: {
             entry = ROW_INDEX(g_army_org_workspace, SELECTION(selection_state));
-            if (!(func_00045460(g_item_inventory[entry].field00) & 1))
+            if (!(item_get_use_flags(g_item_inventory[entry].field00) & 1))
                 func_000b4a70(0x40018);
             else if (g_item_inventory[entry].field03 == g_item_inventory[entry].field02)
                 func_000b4a70(0x40017);
@@ -616,7 +616,7 @@ void func_000c9850(void)
                     INVENTORY(clear_state)->results[slot_index] = 0;
                     INVENTORY(clear_state)->effects[slot_index].field_0F = 0;
                 }
-                target_mode = func_00045440(item);
+                target_mode = item_get_target_mode(item);
                 if (target_mode == 1) {
                     u8 *single_state, *single_current;
                     next_state = 2;
@@ -865,7 +865,7 @@ void func_000c9850(void)
         timer = INVENTORY(g_army_org_workspace)->timer;
         if (timer == 1) {
             item = g_item_inventory[ROW_INDEX(g_army_org_workspace, selection->position)].field00;
-            if (func_00045440(item) == timer) {
+            if (item_get_target_mode(item) == timer) {
                 s32 value;
                 if (INVENTORY(g_army_org_workspace)->results[0] < 0)
                     value = INVENTORY(g_army_org_workspace)->results[0];

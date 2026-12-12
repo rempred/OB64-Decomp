@@ -1,3 +1,27 @@
+/*
+ * Battle turn resolution and command scheduling
+ *
+ * battle_build_command_stream walks the 20 actors in BattleSceneContext through successive
+ * action passes. A BattleResolutionRecord holds up to three actors in a formation row. Each
+ * turn updates the working roster and emits commands for playback. A 0x16 command describes
+ * a group, 0x1F queues an individual strike result and 0x20 marks the group end.
+ *
+ * BattleCommandStream.word_00 is the current pass. The word at +0x828 sets a lower bound on
+ * start times. Command 0x1C records an action spent, even on several paths that return
+ * zero. Movement timing below is enabled when func_0020BFE4 reads 1 at 0x800E9C12.
+ * Durations use stream time units.
+ *
+ * To tune initiative, see the scoring rule for three actors and tie comparison in
+ * battle_build_row_action_order. For combination frequency, see the squad unity test in
+ * battle_try_resolve_combined_row_attack. For support strength, see the integer target
+ * factor and divisor 12 in battle_schedule_legion_support_attack.
+ *
+ * Direct criticals double the amount in battle_actor_resolve_approach_attack, func_0022BFF8
+ * and func_0022C78C. Failed damage rolls halve the packet amount before clamping it in
+ * func_0022D14C, battle_try_resolve_combined_row_attack and func_00232458. These paths read
+ * 16-byte rows from g_battle_action_table. BattleDispatchDescriptor keeps each target's hit
+ * numerator, amount and extra result together.
+ */
 #include "common/bcopy.h"
 #include "common/types.h"
 #include "game/army_records.h"
@@ -20,6 +44,7 @@
 
 typedef float f32;
 
+/* === Roster and command stream views === */
 #define BATTLE_SCENE (*(BattleSceneContext **)0x801CE8BC)
 #define COMMAND_STREAM (*(BattleCommandStream **)0x801CE8C0)
 
@@ -39,6 +64,10 @@ typedef struct {
     s32 buffer[6];
 } LocalData;
 
+/*
+ * A packet holds up to ten target entries. The raw offsets and typed descriptor below refer
+ * to the same 0x80 bytes.
+ */
 typedef union {
     BattleDispatchDescriptor descriptor;
     u8 bytes[128];
@@ -46,6 +75,11 @@ typedef union {
     s32 words[32];
 } LocalPacket;
 
+/*
+ * Local view of a 0xF8-byte roster slot. The target at +0x68 can also encode a formation
+ * position. The words at +0x84, +0x88 and +0x8C track lead time, active duration and the
+ * path's return or remaining duration.
+ */
 typedef struct ResolutionObject {
     u8 *primary_children[3];
     u8 unknown0C[0x14];
@@ -157,6 +191,7 @@ typedef struct DispatchLists {
 
 struct Opt1F;
 
+/* Secondary class 0xA4 uses this counter modulo three in place of formation rank. */
 /* Retail byte access at 0x801CE8F8; the original data ASM owns its storage. */
 extern u8 D_801CE8F8;
 extern InputRecord g_battle_action_table[];
@@ -166,24 +201,24 @@ extern const float D_801F68D0[];
 extern u8 D_801939CC;
 
 void *battle_roster_lookup_actor(unsigned int actor_index);
-void func_0021D230(s32 actor, s32 start_time, void *event_flags, s32 parameter);
-void func_0021D25C(s32 actor, s32 start_time, void *event_flags, s32 parameter, s32 value);
-s32 func_002224F4(void);
-s32 func_0022257C(void *actor, s32 start_time, s32 *event_flags);
-s32 func_00239AA4(struct BattleUnit *actor, unsigned int battle_flags);
-s32 func_0020C24C(void *);
-s32 func_0020C284(void *);
-s32 func_0020D444(s32, s32);
-void func_0021D200(s32, s32, void *);
-void func_0021D28C(s32, s32, void *, s32, s32, s32);
+void battle_command_insert_1_payload_word(s32 actor, s32 start_time, void *event_flags, s32 parameter);
+void battle_command_insert_2_payload_words(s32 actor, s32 start_time, void *event_flags, s32 parameter, s32 value);
+s32 battle_write_back_and_query_result_flags(void);
+s32 battle_evaluate_playback_length(void *actor, s32 start_time, s32 *event_flags);
+s32 battle_actor_matches_result_selector(struct BattleUnit *actor, unsigned int battle_flags);
+s32 battle_actor_primary_class_is_135_136_or_161(void *);
+s32 battle_actor_unit_size_is_two(void *);
+s32 battle_count_soldiers_from_hp(s32, s32);
+void battle_command_insert_actor_only(s32, s32, void *);
+void battle_command_insert_3_payload_words(s32, s32, void *, s32, s32, s32);
 s32 func_0002CBCC(void);
-void func_0021D2C0(s32, s32, void *, s32, s32, s32, s32);
-void func_0021D784(void *record);
-void func_0021D7A8(void *record);
+void battle_command_insert_4_payload_words(s32, s32, void *, s32, s32, s32, s32);
+void battle_actor_increase_stat_modifier(void *record);
+void battle_actor_decrease_stat_modifier(void *record);
 void func_0021D7CC(void *record);
 unsigned int func_00022e60(void);
 s32 equipment_get_element(s32);
-s32 func_00201798(s32, s32, s32, s32);
+s32 battle_art_get_action_pose_selector(s32, s32, s32, s32);
 s32 func_0020BFE4(void);
 u16 battle_actor_find_weapon(void *);
 s32 battle_roster_find_actor_index(void *);
@@ -196,37 +231,44 @@ void memset_00023780(void *, s32);
 int rand(void);
 s32 equipment_get_inflict_flags(s32);
 s32 class_get_row_attack_id(s32, s32, s32);
-s32 func_0020144C(u8);
-u8 func_002014C4(u32);
+s32 battle_attack_id_to_effect_id(u8);
+u8 battle_effect_id_to_attack_id(u32);
 s32 battle_formation_row_to_world_x(s32);
 u8 battle_formation_row_to_rank(s32);
-void func_0021D334(s32, s32, void *, s32, s32, s32, s32, s32, s32);
+void battle_command_insert_6_payload_words(s32, s32, void *, s32, s32, s32, s32, s32, s32);
 void battle_target_to_formation_pos(s32, s32 *, s32 *);
 s32 attack_get_category(s32);
 u8 attack_resolve_effective_category(u8 *, s32, s32, s32, u8, u16, u16, u16, u16);
-s32 func_0020C120(void *);
+s32 battle_actor_secondary_class_is_10_25_or_123(void *);
 s32 battle_actor_can_trigger_persuasion(void *);
 void func_00023780(void *, u32);
-int func_0020C364(int);
-int func_0020F8DC(void);
+int battle_effect_id_is_32_to_35_or_103(int);
+int battle_roster_should_stop_actions(void);
 int battle_choose_best_pattern_target(int, int, int, int);
-u8 func_002397D4(ResolutionRecord *, u32, u8 *);
+u8 battle_resolve_combined_action_code(ResolutionRecord *, u32, u8 *);
 int battle_count_legion_support_soldiers(int);
 u8 class_get_front_row_attack_id(int, int);
 void func_002101DC(void *, int, int, int (*)(const void *, const void *));
-int func_0020BF6C(void);
-void func_0021D1CC(int, int);
+int battle_get_clash_flag_40(void);
+void battle_command_insert_without_actor(int, int);
 void battle_load_lookup_tables(void);
 void battle_free_lookup_tables(void);
-struct Opt1F *func_001F21A4(int);
-int func_0020BF7C(void);
+struct Opt1F *battle_get_enabled_attack_option(int);
+int battle_get_clash_flag_08(void);
 /* The getter produces a full zero-extended word, as declared by its existing callers. */
-    extern int func_0020BF8C(void);
-int func_0020F80C(void);
+    extern int battle_get_session_flags(void);
+int battle_roster_either_side_has_no_eligible_actors(void);
 int battle_choose_legion_support_first_side(void);
 
 int func_002331AC(const void *left_slot, const void *right_slot);
 
+/* === Defeat and displacement === */
+/*
+ * Set the actor's HP to zero, clear status bits 1 through 5 and mark defeat. Starting at
+ * start_time, schedule the selected response and retain the later of its end and the
+ * actor's existing time. event_flags selects the special pair for secondary classes 45
+ * through 48.
+ */
 void battle_actor_schedule_defeat(void *actor, s32 start_time, u8 event_flags)
 {
     s32 battle_flags;
@@ -239,9 +281,10 @@ void battle_actor_schedule_defeat(void *actor, s32 start_time, u8 event_flags)
     battle_flags = ((BattleRosterRecord *)actor)->battle_flags & ~0x3E;
     ((BattleRosterRecord *)actor)->hp = 0;
     ((BattleRosterRecord *)actor)->battle_flags = battle_flags | 1;
-    result = func_002224F4();
+    result = battle_write_back_and_query_result_flags();
     BATTLE_SCENE->result_flags = result;
     actor_index = 0;
+    /* A nonzero low half ends the available actions of every present, undefeated actor. */
     if ((u16)result != 0) {
         do {
             other_actor = battle_roster_lookup_actor(actor_index);
@@ -251,22 +294,24 @@ void battle_actor_schedule_defeat(void *actor, s32 start_time, u8 event_flags)
                 other_actor->actions_used = other_actor->action_limit;
             }
         } while (actor_index < 20);
-        if (func_00239AA4(actor, BATTLE_SCENE->result_flags) != 0) {
-            func_0021D25C(0x1D, start_time, actor, 0xFF, 0x24);
-            first_end_time = start_time + func_0022257C((u8 *)((BattleRosterRecord *)actor)->primary_children[0] + 0x44, 0x24, 0);
+        /* A matching result plays selector 0x24 in place of the usual two commands. */
+        if (battle_actor_matches_result_selector(actor, BATTLE_SCENE->result_flags) != 0) {
+            battle_command_insert_2_payload_words(0x1D, start_time, actor, 0xFF, 0x24);
+            first_end_time = start_time + battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)actor)->primary_children[0] + 0x44, 0x24, 0);
             if (((BattleRosterRecord *)actor)->scheduled_time < first_end_time) {
                 ((BattleRosterRecord *)actor)->scheduled_time = first_end_time;
             }
             return;
         }
     }
-    duration = func_0022257C((u8 *)((BattleRosterRecord *)actor)->primary_children[0] + 0x44, 0x1D, 0);
+    duration = battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)actor)->primary_children[0] + 0x44, 0x1D, 0);
+    /* Only the combination of this class range and mask 0x10 selects 0x30 and 0x31. */
     if (battle_actor_secondary_class_is_45_to_48(actor) != 0 && (event_flags & 0x10)) {
-        func_0021D230(0x30, start_time, actor, 0xFF);
-        func_0021D230(0x31, start_time + duration, actor, 0xFF);
+        battle_command_insert_1_payload_word(0x30, start_time, actor, 0xFF);
+        battle_command_insert_1_payload_word(0x31, start_time + duration, actor, 0xFF);
     } else {
-        func_0021D230(0x13, start_time, actor, 0xFF);
-        func_0021D230(0x14, start_time + duration, actor, 0xFF);
+        battle_command_insert_1_payload_word(0x13, start_time, actor, 0xFF);
+        battle_command_insert_1_payload_word(0x14, start_time + duration, actor, 0xFF);
     }
     end_time = start_time + duration;
     if (((BattleRosterRecord *)actor)->scheduled_time < end_time) {
@@ -274,6 +319,11 @@ void battle_actor_schedule_defeat(void *actor, s32 start_time, u8 event_flags)
     }
 }
 
+/*
+ * Move record one row back, adding one on side zero and subtracting one on side one. Move
+ * world X and each present primary child by the same signed step of 38. Column, Z and
+ * secondary children stay unchanged.
+ */
 static void battle_actor_shift_back_row(BattleRosterRecord *record)
 {
     u32 index;
@@ -293,6 +343,7 @@ static void battle_actor_shift_back_row(BattleRosterRecord *record)
             if (entry != 0) {
                 entry->pos[0] += 0x26;
                 entry = *cursor;
+                /* Mirror the new child X as a signed halfword at +0x28. */
                 *(s16 *)entry->field28 = entry->pos[0];
             }
             cursor++;
@@ -314,13 +365,18 @@ static void battle_actor_shift_back_row(BattleRosterRecord *record)
     }
 }
 
+/*
+ * Return one if actor can shift a row. Reject primary classes 135, 136 and 161, a nonzero
+ * byte at 0x801936E0, the rear edge or an occupied destination. Two rows back, check the
+ * same and both adjacent columns for conflicts involving size two.
+ */
 static s32 battle_actor_can_shift_back_row(BattleRosterRecord *actor)
 {
     s32 forward_row, back_row;
     s32 neighbor_column, neighbor_row, result, predicate;
     void *entry;
     result = 1;
-    if (func_0020C24C(actor) != 0) {
+    if (battle_actor_primary_class_is_135_136_or_161(actor) != 0) {
         return 0;
     }
     if (*(u8 *)0x801936E0 != 0) {
@@ -337,7 +393,8 @@ static s32 battle_actor_can_shift_back_row(BattleRosterRecord *actor)
             result = 0;
             goto done;
         }
-        if (func_0020C284(actor) != 0) {
+        /* A size two mover needs all three positions clear of active actors. */
+        if (battle_actor_unit_size_is_two(actor) != 0) {
             result = battle_actor_is_absent_or_has_flag_0(battle_roster_find_actor_at_position(actor->formation_column,
                 actor->formation_row + 2)) != 0;
             if (battle_actor_is_absent_or_has_flag_0(battle_roster_find_actor_at_position(actor->formation_column + 1,
@@ -350,19 +407,21 @@ static s32 battle_actor_can_shift_back_row(BattleRosterRecord *actor)
             }
             goto done;
         }
+        /* For any other mover, only a size two occupant blocks at this distance. */
         entry = battle_roster_find_actor_at_position(actor->formation_column, actor->formation_row + 2);
         if (battle_actor_is_absent_or_has_flag_0(entry) == 0) {
-            result = func_0020C284(entry) == 0;
+            result = battle_actor_unit_size_is_two(entry) == 0;
         }
         entry = battle_roster_find_actor_at_position(actor->formation_column + 1, actor->formation_row + 2);
         if (battle_actor_is_absent_or_has_flag_0(entry) == 0) {
-            result &= 0 - (func_0020C284(entry) == 0);
+            result &= 0 - (battle_actor_unit_size_is_two(entry) == 0);
         }
         neighbor_column = actor->formation_column;
         neighbor_row = actor->formation_row;
         neighbor_column--;
         neighbor_row += 2;
     } else {
+        /* Mirror the same tests toward row zero on the opposite side. */
         back_row = actor->formation_row;
         if (back_row == 0) {
             result = 0;
@@ -373,7 +432,7 @@ static s32 battle_actor_can_shift_back_row(BattleRosterRecord *actor)
             result = 0;
             goto done;
         }
-        if (func_0020C284(actor) != 0) {
+        if (battle_actor_unit_size_is_two(actor) != 0) {
             result = battle_actor_is_absent_or_has_flag_0(battle_roster_find_actor_at_position(actor->formation_column,
                 actor->formation_row - 2)) != 0;
             if (battle_actor_is_absent_or_has_flag_0(battle_roster_find_actor_at_position(actor->formation_column + 1,
@@ -388,26 +447,33 @@ static s32 battle_actor_can_shift_back_row(BattleRosterRecord *actor)
         }
         entry = battle_roster_find_actor_at_position(actor->formation_column, actor->formation_row - 2);
         if (battle_actor_is_absent_or_has_flag_0(entry) == 0) {
-            result = func_0020C284(entry) == 0;
+            result = battle_actor_unit_size_is_two(entry) == 0;
         }
         entry = battle_roster_find_actor_at_position(actor->formation_column + 1, actor->formation_row - 2);
         if (battle_actor_is_absent_or_has_flag_0(entry) == 0) {
-            result &= 0 - (func_0020C284(entry) == 0);
+            result &= 0 - (battle_actor_unit_size_is_two(entry) == 0);
         }
         neighbor_column = actor->formation_column;
         neighbor_row = actor->formation_row;
         neighbor_column--;
         neighbor_row -= 2;
     }
+    /* Both directions finish the remaining column at the same distance. */
     entry = battle_roster_find_actor_at_position(neighbor_column, neighbor_row);
     if (battle_actor_is_absent_or_has_flag_0(entry) == 0) {
-        predicate = func_0020C284(entry) == 0;
+        predicate = battle_actor_unit_size_is_two(entry) == 0;
         result = result & (0 - predicate);
     }
 done:
     return result;
 }
 
+/* === HP changes and status effects === */
+/*
+ * Apply packet amount to record and assign field94 as its scheduled time. On survival,
+ * adjust requests a row shift. Lethal damage clears status bits and sets defeat. unused1
+ * and unused4 have no effect.
+ */
 static void func_0022A7B8(void *record, s32 unused1, s32 field94, s32 amount, s32 unused4, s32 adjust)
 {
     s32 result;
@@ -422,6 +488,10 @@ static void func_0022A7B8(void *record, s32 unused1, s32 field94, s32 amount, s3
     if (battle_actor_secondary_class_is_one(record) != 0) {
         remaining = ((BattleRosterRecord *)record)->hp;
         if (amount >= remaining) {
+            /*
+             * Secondary class 1 loses both sets of three child pointers and skips the
+             * result query below.
+             */
             clearIndex = 0;
             do {
                 ((s32 *)record)[clearIndex] = 0;
@@ -433,9 +503,13 @@ static void func_0022A7B8(void *record, s32 unused1, s32 field94, s32 amount, s3
             ((BattleRosterRecord *)record)->battle_flags = (((BattleRosterRecord *)record)->battle_flags & ~0x3E) | 1;
             return;
         }
+        /*
+         * Both counts use HP after subtraction. With stable inputs they agree, so this
+         * branch removes no children on a surviving packet hit.
+         */
         /* Retail calls twice and reloads both fields between the calls. */
-        first = func_0020D444(remaining - amount, ((BattleRosterRecord *)record)->max_hp);
-        second = func_0020D444(((BattleRosterRecord *)record)->hp - amount, ((BattleRosterRecord *)record)->max_hp);
+        first = battle_count_soldiers_from_hp(remaining - amount, ((BattleRosterRecord *)record)->max_hp);
+        second = battle_count_soldiers_from_hp(((BattleRosterRecord *)record)->hp - amount, ((BattleRosterRecord *)record)->max_hp);
         remaining = 0;
         if (second != first) {
             mask = ((1 << second) - 1) ^ ((1 << first) - 1);
@@ -467,7 +541,7 @@ store_remaining:
     ((BattleRosterRecord *)record)->hp = 0;
     ((BattleRosterRecord *)record)->scheduled_time = field94;
     ((BattleRosterRecord *)record)->battle_flags = (((BattleRosterRecord *)record)->battle_flags & ~0x3E) | 1;
-    result = func_002224F4();
+    result = battle_write_back_and_query_result_flags();
     BATTLE_SCENE->result_flags = result;
     first = 0;
     if ((u16)result) {
@@ -482,6 +556,11 @@ store_remaining:
     }
 }
 
+/*
+ * Schedule a survivor's response from initial_time and extend the record's end time.
+ * Nonzero mode enables a luck check before applying incoming weapon flags. The 0x1A command
+ * also uses parameter.
+ */
 static void func_0022A964(void *record, s32 initial_time, s32 mode, s32 parameter, u8 flags) {
     s32 event_code;
     u32 sample0;
@@ -500,44 +579,60 @@ static void func_0022A964(void *record, s32 initial_time, s32 mode, s32 paramete
         if (mode != 0) {
             event_code = 0xD;
         }
-        func_0021D230(event_code, time, record, 0xFF);
-        time += func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44,
+        battle_command_insert_1_payload_word(event_code, time, record, 0xFF);
+        /*
+         * Mode zero uses selector 0x1A after command 0x12. Other modes use selector 0x12
+         * after 0x0D.
+         */
+        time += battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44,
             ((0 - (mode == 0)) & 0x1A) | 0x12, 0);
     } else {
-        func_0021D200(0x2C, time, record);
+        battle_command_insert_actor_only(0x2C, time, record);
     }
     if (mode != 0) {
         if (battle_actor_has_flag_2(record) != 0) {
             if (battle_actor_has_flag_3(record) == 0) {
                 if (battle_actor_has_flag_1(record) == 0) {
+                    /*
+                     * A roll equal to luck clears actor bit 2. Even luck zero succeeds on
+                     * residue zero.
+                     */
                     field30 = ((BattleRosterRecord *)record)->luck;
                     sample0 = func_0002CBCC();
                     sample1 = func_0002CBCC();
                     if (field30 >= (u32) ((((sample0 << 0x12) & 0x0C000000) | (sample1 << 0xF) | func_0002CBCC()) % 100)) {
-                        func_0021D230(0x26, time, record, 0xFF);
+                        battle_command_insert_1_payload_word(0x26, time, record, 0xFF);
                         ((BattleRosterRecord *)record)->battle_flags = (((BattleRosterRecord *)record)->battle_flags & ~4);
-                        time += func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x23, 0);
+                        time += battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x23, 0);
                         if (battle_actor_has_flag_4(record) != 0) {
-                            func_0021D230(0x27, time, record, 0xFF);
+                            battle_command_insert_1_payload_word(0x27, time, record, 0xFF);
                         }
                     }
                 }
             }
         }
     }
+    /*
+     * Test weapon masks 8, 4 and 2 in order. A blocked choice resumes the current status
+     * pose without trying a lower priority mask.
+     */
     mode_bits = flags & 0xE;
     if (mode_bits != 0) {
         if (flags & 8) {
             if (battle_actor_has_flag_1(record) == 0) {
-                func_0021D230(0x23, time, record, 0xFF);
-                time += func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x26, 0);
+                battle_command_insert_1_payload_word(0x23, time, record, 0xFF);
+                time += battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x26, 0);
+                /*
+                 * Add 22 after selector 0x26. Mask 8 replaces actor bits 2 through 4 with
+                 * bit 1 and prompts a result query.
+                 */
                 time += 0x16;
-                func_0021D200(0x2C, time, record);
+                battle_command_insert_actor_only(0x2C, time, record);
                 ((BattleRosterRecord *)record)->battle_flags = ((((BattleRosterRecord *)record)->battle_flags & ~0x1C) | 2);
                 if (((BattleRosterRecord *)record)->scheduled_time < time) {
                     ((BattleRosterRecord *)record)->scheduled_time = time;
                 }
-                scan_mask = func_002224F4();
+                scan_mask = battle_write_back_and_query_result_flags();
                 BATTLE_SCENE->result_flags = scan_mask;
                 if (scan_mask & 0xFFFF) {
                     index = 0;
@@ -549,9 +644,9 @@ static void func_0022A964(void *record, s32 initial_time, s32 mode, s32 paramete
                             entry->actions_used = entry->action_limit;
                         }
                     } while (index < 0x14);
-                    if (func_00239AA4(record, BATTLE_SCENE->result_flags) != 0) {
-                        func_0021D25C(0x1D, time, record, 0xFF, 0x24);
-                        next_time = time + func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x24, 0);
+                    if (battle_actor_matches_result_selector(record, BATTLE_SCENE->result_flags) != 0) {
+                        battle_command_insert_2_payload_words(0x1D, time, record, 0xFF, 0x24);
+                        next_time = time + battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x24, 0);
                         if (((BattleRosterRecord *)record)->scheduled_time < next_time) {
                             ((BattleRosterRecord *)record)->scheduled_time = next_time;
                         }
@@ -562,8 +657,12 @@ static void func_0022A964(void *record, s32 initial_time, s32 mode, s32 paramete
             }
         } else if (flags & 4) {
             if ((battle_actor_has_flag_1(record) == 0) && (battle_actor_has_flag_3(record) == 0)) {
-                func_0021D28C(0x1A, time, record, 0xFF, time + 0x64, parameter & 0xFF);
-                time = time + func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x20, 0);
+                /*
+                 * Mask 4 sets actor bit 3. Only the low bytes of time + 100 and parameter
+                 * reach the stream.
+                 */
+                battle_command_insert_3_payload_words(0x1A, time, record, 0xFF, time + 0x64, parameter & 0xFF);
+                time = time + battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x20, 0);
                 ((BattleRosterRecord *)record)->battle_flags = ((((BattleRosterRecord *)record)->battle_flags & ~0x14) | 8);
                 if (((BattleRosterRecord *)record)->scheduled_time < time) {
                     ((BattleRosterRecord *)record)->scheduled_time = time;
@@ -573,8 +672,9 @@ static void func_0022A964(void *record, s32 initial_time, s32 mode, s32 paramete
             }
         } else if ((flags & 2) && (battle_actor_has_flag_1(record) == 0) && (battle_actor_has_flag_3(record) == 0) &&
             (battle_actor_has_flag_2(record) == 0)) {
-            func_0021D230(0x25, time, record, 0xFF);
-            time = time + func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x22, 0);
+            /* Mask 2 needs bits 1 through 3 clear and replaces actor bit 4 with bit 2. */
+            battle_command_insert_1_payload_word(0x25, time, record, 0xFF);
+            time = time + battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x22, 0);
             ((BattleRosterRecord *)record)->battle_flags = ((((BattleRosterRecord *)record)->battle_flags & ~0x10) | 4);
             if (((BattleRosterRecord *)record)->scheduled_time < time) {
                 ((BattleRosterRecord *)record)->scheduled_time = time;
@@ -586,11 +686,11 @@ static void func_0022A964(void *record, s32 initial_time, s32 mode, s32 paramete
 default_path:
         if (battle_actor_has_flag_1(record) == 0) {
             if (battle_actor_has_flag_3(record) != 0) {
-                func_0021D25C(0x1D, time, record, 0xFF, 0x20);
-                time += func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x20, 0);
+                battle_command_insert_2_payload_words(0x1D, time, record, 0xFF, 0x20);
+                time += battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x20, 0);
             } else if (battle_actor_has_flag_2(record) != 0) {
-                func_0021D25C(0x1D, time, record, 0xFF, 0x22);
-                time += func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x22, 0);
+                battle_command_insert_2_payload_words(0x1D, time, record, 0xFF, 0x22);
+                time += battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x22, 0);
             }
         }
         if (((BattleRosterRecord *)record)->scheduled_time < time) {
@@ -599,6 +699,11 @@ default_path:
     }
 }
 
+/*
+ * Encode amount high byte first at time, then update HP and schedule the reaction. With bit
+ * 1 clear, add offset to the duration of selector 0x11 for nonzero mode or 0x19 for zero
+ * mode. Forward parameter and flags to the survivor path or flags to defeat.
+ */
 static void battle_actor_schedule_damage(void *record, s32 offset, s32 time, s32 amount, s32 parameter, u8 flags,
     s32 mode, s32 adjust) {
     s32 event_code;
@@ -614,7 +719,7 @@ static void battle_actor_schedule_damage(void *record, s32 offset, s32 time, s32
     u8 *cursor;
 
     if (battle_actor_has_flag_1(record) == 0) {
-        delta = func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44,
+        delta = battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44,
             ((0 - (mode == 0)) & 0x19) | 0x11, 0) + offset;
         if (mode != 0) {
             if (adjust == 0) {
@@ -623,38 +728,50 @@ static void battle_actor_schedule_damage(void *record, s32 offset, s32 time, s32
             }
             goto adjust_record;
         }
+        /* Mode zero with bit 1 clear bypasses the adjustment even if requested. */
         event_code = 0x10;
         goto emit_event;
     }
+    /* Actor bit 1 fixes the delay at six regardless of mode and offset. */
     delta = 6;
     if (adjust != 0) {
 adjust_record:
-        func_0021D2C0(0x32, time, record, 0xFF, amount >> 8, amount & 0xFF, parameter);
+        /* Apply the shift before testing whether the hit is lethal. */
+        battle_command_insert_4_payload_words(0x32, time, record, 0xFF, amount >> 8, amount & 0xFF, parameter);
         battle_actor_shift_back_row(record);
     } else {
         event_code = 0xC;
 emit_event:
-        func_0021D2C0(event_code, time, record, 0xFF, amount >> 8, amount & 0xFF, parameter);
+        battle_command_insert_4_payload_words(event_code, time, record, 0xFF, amount >> 8, amount & 0xFF, parameter);
     }
     if (battle_actor_secondary_class_is_one(record) != 0) {
         field20 = ((BattleRosterRecord *)record)->hp;
         if (amount >= (s32) field20) {
             goto zero_remaining;
         }
-        first_count = func_0020D444(field20 - amount, ((BattleRosterRecord *)record)->max_hp);
-        second_count = func_0020D444(((BattleRosterRecord *)record)->hp, ((BattleRosterRecord *)record)->max_hp);
+        /*
+         * For max HP of at least three, each complete group spans max_hp / 3 rounded down.
+         * Count a partial group too and cap the count at three.
+         */
+        first_count = battle_count_soldiers_from_hp(field20 - amount, ((BattleRosterRecord *)record)->max_hp);
+        second_count = battle_count_soldiers_from_hp(((BattleRosterRecord *)record)->hp, ((BattleRosterRecord *)record)->max_hp);
         ((BattleRosterRecord *)record)->hp = (((BattleRosterRecord *)record)->hp - amount);
         if (second_count != first_count) {
+            /*
+             * XOR the masks before and after damage. Going from three groups to one selects
+             * children 1 and 2 with mask 0x06.
+             */
             changed_bits = ((1 << second_count) - 1) ^ ((1 << first_count) - 1);
-            func_0021D230(0x13, time + delta, record, changed_bits);
-            delta += func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x1D, 0);
-            func_0021D230(0x15, time + delta, record, changed_bits);
+            battle_command_insert_1_payload_word(0x13, time + delta, record, changed_bits);
+            delta += battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x1D, 0);
+            battle_command_insert_1_payload_word(0x15, time + delta, record, changed_bits);
             index = 0;
             cursor = record;
             do {
                 bit = (changed_bits >> index) & 1;
                 index += 1;
                 if (bit) {
+                    /* Clear matching primary and secondary pointers, 0x0C bytes apart. */
                     *(s32 *)((u8 *)cursor + 0) = 0;
                     *(s32 *)((u8 *)cursor + 0xC) = 0;
                 }
@@ -679,11 +796,16 @@ emit_event:
             return;
         }
 zero_remaining:
+        /* Damage equal to current HP also reaches defeat. */
         time += delta;
         battle_actor_schedule_defeat(record, time, flags);
     }
 }
 
+/*
+ * Apply the packet effect in *state to record, writing zero back on rejection. Code 7 alone
+ * can pass the initial defeat check. Unhandled codes otherwise survive unchanged.
+ */
 static void func_0022B06C(void *record, u8 *state)
 {
     s32 result;
@@ -699,8 +821,12 @@ static void func_0022B06C(void *record, u8 *state)
             *state = 0;
             break;
         }
+        /*
+         * Code 3 sets bit 1 and can exhaust the entire roster's actions through the result
+         * query.
+         */
         ((BattleRosterRecord *)record)->battle_flags |= 2;
-        result = func_002224F4();
+        result = battle_write_back_and_query_result_flags();
         BATTLE_SCENE->result_flags = result;
         index = 0;
         if ((u16)result != 0) {
@@ -718,6 +844,7 @@ static void func_0022B06C(void *record, u8 *state)
         }
         break;
     case 8:
+        /* Code 8 rejects masks 0x02 and 0x08. Code 4 also rejects 0x04. */
         flags = ((BattleRosterRecord *)record)->battle_flags;
         if (flags & 0xA) {
             *state = 0;
@@ -734,6 +861,7 @@ static void func_0022B06C(void *record, u8 *state)
         ((BattleRosterRecord *)record)->battle_flags = flags | 4;
         break;
     case 10:
+        /* Code 10 applies the stat penalty only when bits 1 through 4 are all clear. */
         flags = ((BattleRosterRecord *)record)->battle_flags;
         if (flags & 0x1E) {
             *state = 0;
@@ -742,10 +870,11 @@ static void func_0022B06C(void *record, u8 *state)
         result = flags | 0x10;
         goto store_flags;
     case 5:
-        func_0021D784(record);
+        /* Codes 5 and 6 adjust the accumulated stat rate by plus or minus 0.1f. */
+        battle_actor_increase_stat_modifier(record);
         break;
     case 6:
-        func_0021D7A8(record);
+        battle_actor_decrease_stat_modifier(record);
         break;
     case 11:
         flags = ((BattleRosterRecord *)record)->battle_flags;
@@ -754,6 +883,10 @@ static void func_0022B06C(void *record, u8 *state)
         }
         result = flags & ~0x3E;
 store_flags:
+        /*
+         * Adding mask 0x10 and clearing mask 0x3E both recalculate without changing the
+         * accumulated rate.
+         */
         ((BattleRosterRecord *)record)->battle_flags = result;
         func_0021D7CC(record);
         break;
@@ -769,7 +902,14 @@ clear:
     }
 }
 
-s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
+/* === Direct attacks === */
+/*
+ * Choose a target starting with the front row and spend one action. A missing target
+ * returns zero after spending the turn. Otherwise return one, even for a miss or an action
+ * without a damage check. Read the requested time from *outWord and write the next
+ * scheduling time there.
+ */
+s32 battle_actor_resolve_approach_attack(BattleRosterRecord *source, s32 *outWord)
 {
     LocalData data;
     u32 action_byte;
@@ -844,13 +984,17 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
     u32 alignment_delta;
 
     secondary_class_change = 0;
+    /*
+     * Read action byte 2 at 0x8018AA82 + 16 * action_id. Zero bypasses the hit and damage
+     * checks.
+     */
     action_category = (*(u8 *)((s8 *)((((s32)source->action_id * 0x10) + 0x80190000)) + (-0x557E)));
     memset_00023780(&data.buffer[0], 0x18);
     approach_time = 0;
     /* Zero before use, after buffer/offset initialization. This order retains
      * the original entry stores under the pinned compiler. */
     return_duration = 0;
-    target_index = func_00233ED4(source);
+    target_index = battle_select_front_row_first_target_index(source);
     ((ResolutionObject *)source)->target_actor_index = target_index;
     if (target_index < 0) {
         early_sched_time = source->scheduled_time;
@@ -860,6 +1004,9 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
         }
         early_bound = *(u32 *)0x801CE8C0;
         source->scheduled_time = early_sched_time;
+        /*
+         * The word at stream +0x828 is an unsigned lower bound shared across action groups.
+         */
         early_bound = *(u32 *)&((BattleCommandStream *)early_bound)->field_825[3];
         if (early_bound < (u32)early_sched_time) {
             clamped_early_time = (u32)early_sched_time;
@@ -867,7 +1014,7 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
             clamped_early_time = early_bound;
         }
         source->scheduled_time = (s32)clamped_early_time;
-        func_0021D200(0x1C, (s32)clamped_early_time, source);
+        battle_command_insert_actor_only(0x1C, (s32)clamped_early_time, source);
         actions_used = source->actions_used;
         next_out_time = source->scheduled_time;
         actions_used += 1;
@@ -877,6 +1024,7 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
     } else if (action_category == 0) {
         start_time = *outWord;
         idle_sched_time = source->scheduled_time;
+        /* The sign mask replaces a negative requested start with zero. */
         start_time = start_time & ((s32)~start_time >> 0x1F);
         if (start_time < idle_sched_time) {
             start_time = idle_sched_time;
@@ -893,22 +1041,23 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
             clamped_idle_time = default_bound;
         }
         source->scheduled_time = (s32)clamped_idle_time;
-        func_0021D200(0x1C, (s32)clamped_idle_time, source);
+        battle_command_insert_actor_only(0x1C, (s32)clamped_idle_time, source);
         start_time = source->scheduled_time;
         source->actions_used++;
         if (func_0020BFE4() != 0) {
             child_record_ptr = source->primary_children[0];
             data.state.copy = *(LocalCopy *)(child_record_ptr + 0x44);
-            idle_art_id = func_00201798(source->primary_class_id.word, source->secondary_class_id.word,
+            idle_art_id = battle_art_get_action_pose_selector(source->primary_class_id.word, source->secondary_class_id.word,
                 (s32)source->action_id, 0) & 0xFF;
             func_001F0E64(&data.state.record, idle_art_id);
             anim_duration = func_001F197C(source, &data.state.evaluator, 0);
-            func_0021D25C(0x1D, start_time, source, 0xFF, idle_art_id);
+            battle_command_insert_2_payload_words(0x1D, start_time, source, 0xFF, idle_art_id);
         } else {
+            /* With movement off, this branch lasts ten units and queues 0x36. */
             anim_duration = 0xA;
         }
         if (func_0020BFE4() == 0) {
-            func_0021D28C(0x36, start_time, source, 0xE, 0, (s32)source->action_id);
+            battle_command_insert_3_payload_words(0x36, start_time, source, 0xE, 0, (s32)source->action_id);
         }
         ((ResolutionObject *)source)->field88 = anim_duration;
         ((ResolutionObject *)source)->field84 = 0;
@@ -919,15 +1068,21 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
         return 1;
     } else {
         target_actor = battle_roster_lookup_actor(target_index);
+        /* Save the original formation for the return trip before a possible row shift. */
         target_col = ((u8 *)&target_actor->formation_column)[3];
         target_row = ((u8 *)&target_actor->formation_row)[3];
         if (func_0020BFE4() != 0) {
-            approach_time = func_0022222C(source, target_actor, (s32)source->world_x, (s32)source->world_z);
+            approach_time = battle_actor_compute_target_approach_time(source, target_actor, (s32)source->world_x, (s32)source->world_z);
+            /* Classes 71 and 72 subtract 15 now and add five after command 0x22. */
             if (battle_actor_secondary_class_is_71_or_72(source) != 0) {
                 approach_time -= 0xF;
             }
         }
         sched_time = source->scheduled_time;
+        /*
+         * Start no earlier than zero or the source's time. Arrival must reach both the
+         * requested time and the target's time before the stream bound is applied.
+         */
         start_time = *outWord - approach_time;
         start_time = start_time & ((s32)~start_time >> 0x1F);
         if (start_time < sched_time) {
@@ -949,44 +1104,50 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
             clamped_attack_time = loaded;
         }
         source->scheduled_time = (s32)clamped_attack_time;
-        func_0021D200(0x1C, (s32)clamped_attack_time, source);
+        battle_command_insert_actor_only(0x1C, (s32)clamped_attack_time, source);
         start_time = source->scheduled_time;
         source->actions_used++;
         if (func_0020BFE4() != 0) {
             if (battle_actor_secondary_class_is_one(source) != 0) {
-                func_0021D28C(3, start_time, source, 0xFF, ((ResolutionObject *)source)->target_actor_index, 5);
+                battle_command_insert_3_payload_words(3, start_time, source, 0xFF, ((ResolutionObject *)source)->target_actor_index, 5);
             } else {
-                func_0021D28C(2, start_time, source, 0xFF, ((ResolutionObject *)source)->target_actor_index, 5);
+                battle_command_insert_3_payload_words(2, start_time, source, 0xFF, ((ResolutionObject *)source)->target_actor_index, 5);
             }
+            /* Movement types other than 1 append selector 6 to travel time. */
             if (class_get_movement_type(source->primary_class_id.bytes.low,
                                         source->secondary_class_id.bytes.low) != 1) {
                 move_child_ptr = source->primary_children[0];
                 data.state.copy = *(LocalCopy *)(move_child_ptr + 0x44);
                 func_001F0E64(&data.state.record, 6);
                 step_anim_time = func_001F197C(source, &data.state.evaluator, 0);
-                func_0021D25C(5, start_time + approach_time, source, 0xFF, 6);
+                battle_command_insert_2_payload_words(5, start_time + approach_time, source, 0xFF, 6);
                 approach_time += step_anim_time;
             }
         }
-        attacker_accuracy = func_002361EC(source);
+        attacker_accuracy = battle_compute_accuracy_power(source);
         hit_flag = battle_compute_hit_chance(source, target_actor, attacker_accuracy,
             battle_compute_evasion_power(target_actor));
+        /*
+         * Combine three draws before reducing modulo 100. Equality with the hit threshold
+         * misses.
+         */
         rand_hi = rand();
         rand_mid = rand();
         hit_flag = (u32)((((rand_hi << 0x12) & 0x0C000000) | (rand_mid << 0xF) | rand()) % 100) < hit_flag;
         data.state.copy = *(LocalCopy *)((u8 *)source->primary_children[0] + 0x44);
         art_mode = 0;
         if (hit_flag == 0) {
-            if (func_00201584(target_actor->primary_class_id.word, target_actor->secondary_class_id.word) & 0xFF) {
+            if (battle_art_get_class_response_byte(target_actor->primary_class_id.word, target_actor->secondary_class_id.word) & 0xFF) {
                 art_mode = 2;
             } else {
                 art_mode = 1;
             }
         }
-        attack_art_id = func_00201798(source->primary_class_id.word, source->secondary_class_id.word,
+        attack_art_id = battle_art_get_action_pose_selector(source->primary_class_id.word, source->secondary_class_id.word,
             (s32)source->action_id, art_mode);
         func_001F0E64(&data.state.record, attack_art_id & 0xFF);
         eval_duration = func_001F197C(source, &data.state.evaluator, &data.buffer[0]);
+        /* Count every nonnegative marker before the evaluator's -1 terminator. */
         entry_count = 0;
         anim_duration = eval_duration;
         if (data.buffer[0] >= 0) {
@@ -998,27 +1159,31 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
         }
         if (func_0020BFE4() != 0) {
             if (battle_actor_secondary_class_is_71_or_72(source) != 0) {
-                func_0021D200(0x22, start_time + approach_time, source);
+                battle_command_insert_actor_only(0x22, start_time + approach_time, source);
                 approach_time += 5;
                 special_start_time = start_time + approach_time;
-                func_0021D28C(0x21, special_start_time, source, 0xFF, attack_art_id & 0xFF,
+                battle_command_insert_3_payload_words(0x21, special_start_time, source, 0xFF, attack_art_id & 0xFF,
                     ((ResolutionObject *)source)->target_actor_index);
-                func_0021D25C(5, special_start_time + data.buffer[0], source, 0xFF, 0xFF);
+                battle_command_insert_2_payload_words(5, special_start_time + data.buffer[0], source, 0xFF, 0xFF);
             } else {
                 if (hit_flag != 0) {
-                    func_0021D28C(6, start_time + approach_time, source, 0xFF, attack_art_id & 0xFF,
+                    battle_command_insert_3_payload_words(6, start_time + approach_time, source, 0xFF, attack_art_id & 0xFF,
                         (s32)source->action_id);
                 } else {
-                    func_0021D28C(7, start_time + approach_time, source, 0xFF, attack_art_id & 0xFF,
+                    battle_command_insert_3_payload_words(7, start_time + approach_time, source, 0xFF, attack_art_id & 0xFF,
                         (s32)source->action_id);
                 }
             }
         } else {
             if (hit_flag != 0) {
-                func_0021D28C(6, start_time + approach_time, source, 0, 0, (s32)source->action_id);
+                battle_command_insert_3_payload_words(6, start_time + approach_time, source, 0, 0, (s32)source->action_id);
             } else {
-                func_0021D28C(7, start_time + approach_time, source, 0, 0, (s32)source->action_id);
+                battle_command_insert_3_payload_words(7, start_time + approach_time, source, 0, 0, (s32)source->action_id);
             }
+            /*
+             * Override only marker zero and the duration. A later last marker still
+             * determines contact.
+             */
             anim_duration = 0xF;
             data.buffer[0] = 0xA;
         }
@@ -1031,16 +1196,21 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
         } else {
             weapon_element = 0;
         }
+        /*
+         * On a hit, only the last marker applies damage. Earlier markers schedule
+         * reactions.
+         */
         last_hit_time = start_time + approach_time + data.buffer[entry_count - 1];
         if (hit_flag != 0) {
-            func_0021D230(0x3E, last_hit_time, source, weapon_element);
+            battle_command_insert_1_payload_word(0x3E, last_hit_time, source, weapon_element);
             if (func_0020BFE4() != 0) {
-                func_0021D2C0(0x17, last_hit_time, 0, 0x5D, (s32)weapon_element,
+                battle_command_insert_4_payload_words(0x17, last_hit_time, 0, 0x5D, (s32)weapon_element,
                     battle_roster_find_actor_index(source), ((ResolutionObject *)source)->target_actor_index);
             }
             if (last_hit_time < window_start) {
                 window_start = last_hit_time;
             }
+            /* Extend the window through 25 units of hit effect or five with movement off. */
             if (func_0020BFE4() != 0) {
                 fx_duration = 0x19;
             } else {
@@ -1050,19 +1220,23 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
             if (window_end < fx_end_time) {
                 window_end = fx_end_time;
             }
-        } else if (func_00201584(target_actor->primary_class_id.word, target_actor->secondary_class_id.word) & 0xFF) {
+        } else if (battle_art_get_class_response_byte(target_actor->primary_class_id.word, target_actor->secondary_class_id.word) & 0xFF) {
             if (battle_actor_is_side_one(target_actor) != 0) {
                 miss_fx_id = 0x60;
             } else {
                 miss_fx_id = 0x5F;
             }
             if (func_0020BFE4() != 0) {
-                func_0021D2C0(0x17, last_hit_time, 0, miss_fx_id, (s32)weapon_element,
+                battle_command_insert_4_payload_words(0x17, last_hit_time, 0, miss_fx_id, (s32)weapon_element,
                     battle_roster_find_actor_index(source), ((ResolutionObject *)source)->target_actor_index);
             }
             if (last_hit_time < window_start) {
                 window_start = last_hit_time;
             }
+            /*
+             * The response window lasts 15 or five units because 0x0F already includes bit
+             * mask 5.
+             */
             missMask = 0xF;
             if (func_0020BFE4() == 0) missMask = 0;
             missMask |= 5;
@@ -1073,35 +1247,47 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
         }
         multi_hit_count = 0;
         if (hit_flag != 0) {
+            /*
+             * The critical threshold is (source luck minus target luck) / 2 + 5. A positive
+             * threshold needs rand() % 100 below it. Child hit rolls are separate.
+             */
             is_critical = battle_actor_roll_luck_advantage(source, target_actor);
             if (battle_actor_secondary_class_is_one(source) != 0) {
                 index = 0;
                 do {
                     if (source->primary_children[index] != 0) {
-                        multi_accuracy = func_002361EC(source);
+                        multi_accuracy = battle_compute_accuracy_power(source);
                         multi_hit_chance = battle_compute_hit_chance(source, target_actor, multi_accuracy,
                             battle_compute_evasion_power(target_actor));
                         multi_hit_count += ((s32)func_00022e60() % 100) < (s32)multi_hit_chance;
                     }
                     index += 1;
                 } while ((u32)index < 3U);
+                /*
+                 * Truncate physical power times D_801F68D0[successful children] before
+                 * computing damage. Even zero successes indexes the table.
+                 */
                 damage_amount = battle_compute_attack_amount(source, target_actor,
                     (f32)(s32)((f32)battle_compute_physical_attack_power(source,
                     target_actor) * (*(f32 *)((s8 *)(((multi_hit_count * 4) + 0x801F0000)) + (0x68D0)))), 0, 0, 0);
             } else {
                 damage_amount = battle_resolve_single_attack_amount(source, target_actor, 0, 0, 0);
             }
-            hit_react_duration = func_0022257C((u8 *)target_actor->primary_children[0] + 0x44, 0x11, 0);
+            hit_react_duration = battle_evaluate_playback_length((u8 *)target_actor->primary_children[0] + 0x44, 0x11, 0);
             for (index = 0; index < entry_count - 1; index++) {
                 if (battle_actor_has_flag_1(target_actor) != 0) {
-                    func_0021D230(0x2D, start_time + approach_time + data.buffer[index], target_actor, 0xFFU);
+                    battle_command_insert_1_payload_word(0x2D, start_time + approach_time + data.buffer[index], target_actor, 0xFFU);
                 } else {
-                    func_0021D25C(0x1D, start_time + approach_time + data.buffer[index], target_actor, 0xFF, 0x11);
+                    battle_command_insert_2_payload_words(0x1D, start_time + approach_time + data.buffer[index], target_actor, 0xFF, 0x11);
                     {
                         s32 nextWord = data.buffer[index + 1];
                         hit_offset = data.buffer[index];
+                        /*
+                         * Insert the recovery pose only if the next marker is strictly
+                         * farther away than the reaction length.
+                         */
                         if (hit_react_duration < (nextWord - hit_offset)) {
-                            func_0021D25C(0x1D, start_time + approach_time + hit_offset + hit_react_duration,
+                            battle_command_insert_2_payload_words(0x1D, start_time + approach_time + hit_offset + hit_react_duration,
                                 target_actor, 0xFF, 0x12);
                         }
                     }
@@ -1109,10 +1295,14 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
             }
             if (is_critical != 0) {
                 if (func_0020BFE4() != 0) {
-                    func_0021D200(0x33, (start_time + approach_time + data.buffer[entry_count - 1]) - 0xA, target_actor);
+                    battle_command_insert_actor_only(0x33, (start_time + approach_time + data.buffer[entry_count - 1]) - 0xA, target_actor);
                 }
-                func_0021D25C(0x34, start_time + approach_time + data.buffer[entry_count - 1], target_actor, 0xFF,
+                battle_command_insert_2_payload_words(0x34, start_time + approach_time + data.buffer[entry_count - 1], target_actor, 0xFF,
                     (s32)weapon_element);
+                /*
+                 * Double the resolved amount without reapplying its cap. Only a critical
+                 * can request displacement below.
+                 */
                 damage_amount *= 2;
             }
             if (weapon_element == 2) {
@@ -1125,7 +1315,11 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
                 s32 *copy_tail = (s32 *)((u8 *)&data + 76);
                 last = copy_tail + entry_count;
             }
-            hit_flag = func_00237890(source, target_actor);
+            /*
+             * This path still computes the weapon mask when element 2 has selected a class
+             * change.
+             */
+            hit_flag = battle_compute_unblocked_weapon_inflict_mask(source, target_actor);
             if (is_critical != 0) {
                 crit_bonus = battle_actor_can_shift_back_row(target_actor);
             } else {
@@ -1134,17 +1328,21 @@ s32 func_0022B1F4(BattleRosterRecord *source, s32 *outWord)
             action_base_time = start_time + approach_time;
             battle_actor_schedule_damage(target_actor, 0, action_base_time + *last, damage_amount, action_byte,
                 hit_flag & 0xFF, 1, crit_bonus);
+            /*
+             * A side zero source outside class 1 can gain or lose alignment on defeat.
+             * Schedule its delta at the end of the attack pose.
+             */
             if ((battle_actor_is_absent_or_has_flag_0(target_actor) != 0) &&
                 (battle_actor_is_side_zero(source) != 0) && (battle_actor_secondary_class_is_one(source) == 0)) {
                 alignment_delta = battle_compute_alignment_delta(source, target_actor);
                 if (alignment_delta != 0) {
                     source->alignment = (u8)(source->alignment + alignment_delta);
-                    func_0021D230(0x3F, action_base_time + anim_duration, source, alignment_delta);
+                    battle_command_insert_1_payload_word(0x3F, action_base_time + anim_duration, source, alignment_delta);
                 }
             }
             if ((secondary_class_change != 0) && (battle_actor_is_absent_or_has_flag_0(target_actor) == 0) &&
                 (battle_actor_has_flag_1(target_actor) == 0)) {
-                func_0023431C(target_actor, start_time + approach_time + data.buffer[entry_count - 1],
+                battle_schedule_and_apply_secondary_class_change(target_actor, start_time + approach_time + data.buffer[entry_count - 1],
                     secondary_class_change);
                 status_end_time = target_actor->scheduled_time;
                 if (window_end < status_end_time) {
@@ -1162,12 +1360,12 @@ hit_bound_update:
             }
             goto after_bound_update;
         } else {
-            can_guard = func_00201584(target_actor->primary_class_id.word, target_actor->secondary_class_id.word) & 0xFF;
+            can_guard = battle_art_get_class_response_byte(target_actor->primary_class_id.word, target_actor->secondary_class_id.word) & 0xFF;
             data.state.copy = *(LocalCopy *)((u8 *)target_actor->primary_children[0] + 0x44);
             func_001F0E64(&data.state.record, ((0 - (can_guard == 0)) & 0x17) | 0x15);
             hit_flag = func_001F197C(target_actor, &data.state.evaluator, 0);
             miss_base_time = start_time + approach_time;
-            func_0021D230(0xE, miss_base_time + data.buffer[0], target_actor, 0xFFU);
+            battle_command_insert_1_payload_word(0xE, miss_base_time + data.buffer[0], target_actor, 0xFFU);
             target_child_ptr = target_actor->primary_children[0];
             evade_recover_time = miss_base_time + data.buffer[entry_count - 1] + hit_flag;
             data.state.copy = *(LocalCopy *)(target_child_ptr + 0x44);
@@ -1177,7 +1375,11 @@ hit_bound_update:
             }
             func_001F0E64(&data.state.record, recover_anim_id);
             step_anim_time = func_001F197C(target_actor, &data.state.evaluator, 0);
-            func_0021D230(0xF, evade_recover_time, target_actor, 0xFFU);
+            battle_command_insert_1_payload_word(0xF, evade_recover_time, target_actor, 0xFFU);
+            /*
+             * The first miss duration enters twice. The lower bound is last contact plus
+             * twice the first duration plus the second.
+             */
             hit_flag += step_anim_time;
             evade_end_time = evade_recover_time + hit_flag;
             if (target_actor->scheduled_time < evade_end_time) {
@@ -1190,12 +1392,16 @@ hit_bound_update:
         }
 after_bound_update:
         if (func_0020BFE4() != 0) {
-            return_duration = func_002223E0(source, target_actor, target_col, target_row, (s32)source->world_x,
+            return_duration = battle_actor_compute_target_return_time(source, target_actor, target_col, target_row, (s32)source->world_x,
                 (s32)source->world_z);
-            func_0021D25C(8, start_time + approach_time + anim_duration, source, 0xFF,
+            battle_command_insert_2_payload_words(8, start_time + approach_time + anim_duration, source, 0xFF,
                           (source->secondary_class_id.word == 0x4A) ? 7 : 0xB);
-            func_0021D25C(9, start_time + approach_time + anim_duration + return_duration, source, 0xFF, 0xC);
+            battle_command_insert_2_payload_words(9, start_time + approach_time + anim_duration + return_duration, source, 0xFF, 0xC);
         }
+        /*
+         * The actor waits for its own return. The caller advances by approach plus the
+         * active window, with any positive remainder stored separately at +0x8C.
+         */
         ((ResolutionObject *)source)->field84 = approach_time;
         active_window = window_end - window_start;
         ((ResolutionObject *)source)->field88 = active_window;
@@ -1212,6 +1418,11 @@ after_bound_update:
     return 1;
 }
 
+/*
+ * Resolve action kind 1 for record. Spend the action and return zero if no target is found,
+ * one for either a hit or miss. The input time constrains the start or first marker.
+ * Publish the later of the attack and target end times through out_time.
+ */
 static s32 func_0022BFF8(void *record, s32 *out_time) {
     s32 buffer[6];
     s32 *time_out;
@@ -1265,7 +1476,7 @@ static s32 func_0022BFF8(void *record, s32 *out_time) {
     time_out = out_time;
     secondary_result = 0;
     memset_00023780(buffer, 0x18);
-    target_index = func_00233F38(record);
+    target_index = battle_select_kind_1_target_index(record);
     ((ResolutionObject *)record)->target_actor_index = target_index;
     if (target_index < 0) {
         early_record_time = ((BattleRosterRecord *)record)->scheduled_time;
@@ -1279,18 +1490,22 @@ static s32 func_0022BFF8(void *record, s32 *out_time) {
         if (early_loaded < (u32)early_record_time) early_latest_time = early_record_time;
         else early_latest_time = early_loaded;
         ((BattleRosterRecord *)record)->scheduled_time = early_latest_time;
-        func_0021D200(0x1C, (s32) early_latest_time, record);
+        battle_command_insert_actor_only(0x1C, (s32) early_latest_time, record);
         ((BattleRosterRecord *)record)->actions_used = (((BattleRosterRecord *)record)->actions_used + 1);
         *time_out = ((BattleRosterRecord *)record)->scheduled_time;
         return 0;
     }
     target = battle_roster_lookup_actor(target_index);
-    stream_code = func_00201798(((BattleRosterRecord *)record)->primary_class_id.word,
+    stream_code = battle_art_get_action_pose_selector(((BattleRosterRecord *)record)->primary_class_id.word,
         ((BattleRosterRecord *)record)->secondary_class_id.word, (s32)((BattleRosterRecord *)record)->action_id,
         0) & 0xFF;
-    duration = func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, stream_code, buffer);
+    duration = battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, stream_code, buffer);
     if (func_0020BFE4() != 0) {
         record_time0 = ((BattleRosterRecord *)record)->scheduled_time;
+        /*
+         * In this mode the first marker must reach both the requested and target times. The
+         * other branch constrains the start without consulting target time.
+         */
         time = *time_out - buffer[0];
         time = time & ((s32) ~time >> 0x1F);
         if (time < record_time0) {
@@ -1323,19 +1538,20 @@ static s32 func_0022BFF8(void *record, s32 *out_time) {
     if (loaded < (u32)record_time2) latest_time = record_time2;
     else latest_time = loaded;
     ((BattleRosterRecord *)record)->scheduled_time = latest_time;
-    func_0021D200(0x1C, (s32) latest_time, record);
+    battle_command_insert_actor_only(0x1C, (s32) latest_time, record);
     time = ((BattleRosterRecord *)record)->scheduled_time;
     ((BattleRosterRecord *)record)->actions_used = (((BattleRosterRecord *)record)->actions_used + 1);
-    source_value = func_002361EC(record);
+    source_value = battle_compute_accuracy_power(record);
     check_value = battle_compute_hit_chance(record, target,  source_value,  battle_compute_evasion_power(target));
     sample0 = rand();
     sample1 = rand();
     check_value = (u32) ((((sample0 << 0x12) & 0x0C000000) | (sample1 << 0xF) | rand()) % 100) < check_value;
-    func_0021D230(0x3E, time, record, field_code & 0xFF);
+    /* Both outcomes emit the element and command 6. */
+    battle_command_insert_1_payload_word(0x3E, time, record, field_code & 0xFF);
     if (func_0020BFE4() != 0) {
-        func_0021D28C(6, time, record, 0xFF, stream_code, (s32)((BattleRosterRecord *)record)->action_id);
+        battle_command_insert_3_payload_words(6, time, record, 0xFF, stream_code, (s32)((BattleRosterRecord *)record)->action_id);
     } else {
-        func_0021D28C(6, time, record, 0, 0, (s32)((BattleRosterRecord *)record)->action_id);
+        battle_command_insert_3_payload_words(6, time, record, 0, 0, (s32)((BattleRosterRecord *)record)->action_id);
         duration = 0xF;
         buffer[0] = 0xA;
     }
@@ -1343,12 +1559,14 @@ static s32 func_0022BFF8(void *record, s32 *out_time) {
     first_time = time + buffer[0];
     if (func_0020BFE4() != 0) {
         source_code0 = battle_roster_find_actor_index(record);
-        func_0021D2C0(0x17, time + buffer[0], 0, 0x5E, field_code & 0xFF, source_code0,
+        battle_command_insert_4_payload_words(0x17, time + buffer[0], 0, 0x5E, field_code & 0xFF, source_code0,
             battle_roster_find_actor_index(target));
     }
+    /* Compute the amount even on a miss, before choosing the response. */
     value = battle_resolve_single_attack_amount(record, target, 0, 0, 0);
     if (check_value != 0) {
         if (func_0020BFE4() != 0) {
+            /* Delay contact by the absolute row difference when movement is enabled. */
             record58_0 = ((BattleRosterRecord *)record)->formation_row;
             target58_0 = target->formation_row;
             distance = record58_0 - target58_0;
@@ -1359,14 +1577,18 @@ static s32 func_0022BFF8(void *record, s32 *out_time) {
         check_value = battle_actor_roll_luck_advantage(record, target);
         if (check_value != 0) {
             if (func_0020BFE4() != 0) {
-                func_0021D200(0x33, (time + buffer[0] + distance) - 0xA, target);
+                battle_command_insert_actor_only(0x33, (time + buffer[0] + distance) - 0xA, target);
             }
-            func_0021D25C(0x34, time + buffer[0] + distance, target, 0xFF, field_code & 0xFF);
+            battle_command_insert_2_payload_words(0x34, time + buffer[0] + distance, target, 0xFF, field_code & 0xFF);
             value *= 2;
         }
         if (selector_id != 0) {
             aux_value = equipment_get_inflict_flags(selector_id);
         }
+        /*
+         * Element 2 requests trigger 2. Otherwise only an inflict byte equal to 8 requests
+         * trigger 0. A selected change suppresses the usual weapon mask.
+         */
         code_byte = field_code & 0xFF;
         if (code_byte == 2) {
             secondary_selector = 2;
@@ -1378,7 +1600,7 @@ static s32 func_0022BFF8(void *record, s32 *out_time) {
         }
         aux_value = 0;
         if (secondary_result == 0) {
-            aux_value = func_00237890(record, target);
+            aux_value = battle_compute_unblocked_weapon_inflict_mask(record, target);
         }
         action_byte = field_code & 0xFF;
         if (check_value != 0) {
@@ -1390,7 +1612,7 @@ static s32 func_0022BFF8(void *record, s32 *out_time) {
             adjust);
         if (func_0020BFE4() != 0) {
             source_code1 = battle_roster_find_actor_index(record);
-            func_0021D2C0(0x17, (time + buffer[0] + distance) - 3, 0, 0x5D, field_code & 0xFF, source_code1,
+            battle_command_insert_4_payload_words(0x17, (time + buffer[0] + distance) - 3, 0, 0x5D, field_code & 0xFF, source_code1,
                 battle_roster_find_actor_index(target));
         }
         if ((battle_actor_is_absent_or_has_flag_0(target) != 0) && (battle_actor_is_side_zero(record) != 0) &&
@@ -1398,12 +1620,12 @@ static s32 func_0022BFF8(void *record, s32 *out_time) {
             increment = battle_compute_alignment_delta(record, target);
             if (increment != 0) {
                 ((BattleRosterRecord *)record)->alignment = (((BattleRosterRecord *)record)->alignment + increment);
-                func_0021D230(0x3F, time + buffer[0] + distance, record, increment);
+                battle_command_insert_1_payload_word(0x3F, time + buffer[0] + distance, record, increment);
             }
         }
         if ((secondary_result != 0) && (battle_actor_is_absent_or_has_flag_0(target) == 0) &&
             (battle_actor_has_flag_1(target) == 0)) {
-            func_0023431C(target, time + buffer[0] + distance, secondary_result);
+            battle_schedule_and_apply_secondary_class_change(target, time + buffer[0] + distance, secondary_result);
             target_time2 = target->scheduled_time;
             if (end_time < target_time2) {
                 end_time = target_time2;
@@ -1413,7 +1635,7 @@ static s32 func_0022BFF8(void *record, s32 *out_time) {
             goto merge_end_time;
         }
     } else {
-        aux_value = func_00201584(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF;
+        aux_value = battle_art_get_class_response_byte(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF;
         if (func_0020BFE4() != 0) {
             record58_1 = ((BattleRosterRecord *)record)->formation_row;
             target58_1 = target->formation_row;
@@ -1422,27 +1644,31 @@ static s32 func_0022BFF8(void *record, s32 *out_time) {
                 offset = target58_1 - record58_1;
             }
         } else { offset = 4; }
-        offset = offset - ((func_00201584(((BattleRosterRecord *)record)->primary_class_id.word,
+        /*
+         * The source response byte subtracts four or three. The target response byte
+         * selects the two reaction poses.
+         */
+        offset = offset - ((battle_art_get_class_response_byte(((BattleRosterRecord *)record)->primary_class_id.word,
             ((BattleRosterRecord *)record)->secondary_class_id.word) & 0xFF) ? 4 : 3);
         check_value = time + buffer[0] + offset;
-        func_0021D230(0xE, check_value, target, 0xFF);
-        value = func_0022257C((u8 *)target->primary_children[0] + 0x44, ((0 - (aux_value == 0)) & 0x17) | 0x15, 0);
-        if ((func_00201584(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF) &&
+        battle_command_insert_1_payload_word(0xE, check_value, target, 0xFF);
+        value = battle_evaluate_playback_length((u8 *)target->primary_children[0] + 0x44, ((0 - (aux_value == 0)) & 0x17) | 0x15, 0);
+        if ((battle_art_get_class_response_byte(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF) &&
             (func_0020BFE4() != 0)) {
             if (battle_actor_is_side_one(target) != 0) {
                 event_selector = 0x60;
             } else { event_selector = 0x5F; }
             source_code2 = battle_roster_find_actor_index(record);
-            func_0021D2C0(0x17, check_value, 0, event_selector, field_code & 0xFF, source_code2,
+            battle_command_insert_4_payload_words(0x17, check_value, 0, event_selector, field_code & 0xFF, source_code2,
                 battle_roster_find_actor_index(target));
         }
-        func_0021D230(0xF, check_value + value, target, 0xFF);
+        battle_command_insert_1_payload_word(0xF, check_value + value, target, 0xFF);
         bridge_data = (u8 *)target->primary_children[0] + 0x44;
         bridge_selector = 0x18;
         if (aux_value != 0) {
             bridge_selector = 0x16;
         }
-        value += func_0022257C(bridge_data, bridge_selector, 0);
+        value += battle_evaluate_playback_length(bridge_data, bridge_selector, 0);
         target->scheduled_time = check_value + value;
 merge_end_time:
         target_time3 = target->scheduled_time;
@@ -1450,6 +1676,10 @@ merge_end_time:
             end_time = target_time3;
         }
     }
+    /*
+     * The active interval starts at the first marker. Only the caller's time includes the
+     * lead, so the actor can be scheduled earlier by that amount.
+     */
     tail_end = end_time - first_time;
     tail_pre = buffer[0];
     ((ResolutionObject *)record)->field88 = tail_end;
@@ -1465,6 +1695,11 @@ merge_end_time:
     return result;
 }
 
+/*
+ * Resolve the paired child attack for secondary class 10, 25 or 123. A failed target search
+ * spends the action and returns zero. Otherwise one roll controls both children. Return one
+ * and advance *out_time by the lead and active window from the chosen start.
+ */
 static s32 func_0022C78C(void *record, s32 *out_time) {
     union {
         LocalCopy copy;
@@ -1532,7 +1767,7 @@ static s32 func_0022C78C(void *record, s32 *out_time) {
     local_effect = 0;
     return_duration = 0;
     memset_00023780(local_buffer, 0x18);
-    target_index = func_00233ED4(record);
+    target_index = battle_select_front_row_first_target_index(record);
     ((ResolutionObject *)record)->target_actor_index = target_index;
     if (target_index < 0) {
         early_record_time = ((BattleRosterRecord *)record)->scheduled_time;
@@ -1546,7 +1781,7 @@ static s32 func_0022C78C(void *record, s32 *out_time) {
         if (early_loaded < (u32)early_record_time) early_latest_time = early_record_time;
         else early_latest_time = early_loaded;
         ((BattleRosterRecord *)record)->scheduled_time = early_latest_time;
-        func_0021D200(0x1C, (s32) early_latest_time, record);
+        battle_command_insert_actor_only(0x1C, (s32) early_latest_time, record);
         ((BattleRosterRecord *)record)->actions_used = (((BattleRosterRecord *)record)->actions_used + 1);
         *time_out = ((BattleRosterRecord *)record)->scheduled_time;
         return 0;
@@ -1554,7 +1789,7 @@ static s32 func_0022C78C(void *record, s32 *out_time) {
     target = battle_roster_lookup_actor(target_index);
     target_column_low = ((u8 *)&target->formation_column)[3];
     target_row_low = ((u8 *)&target->formation_row)[3];
-    source_value = func_002361EC(record);
+    source_value = battle_compute_accuracy_power(record);
     check_value = battle_compute_hit_chance(record, target,  source_value,  battle_compute_evasion_power(target));
     sample0 = rand();
     sample1 = rand();
@@ -1562,22 +1797,26 @@ static s32 func_0022C78C(void *record, s32 *out_time) {
     local.copy = *(LocalCopy *)((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44);
     mode0 = 0;
     if (check_value == 0) {
-        if (func_00201584(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF) {
+        if (battle_art_get_class_response_byte(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF) {
             mode0 = 2;
         } else {
             mode0 = 1;
         }
     }
-    stream_code0 = func_00201798(((BattleRosterRecord *)record)->primary_class_id.word,
+    stream_code0 = battle_art_get_action_pose_selector(((BattleRosterRecord *)record)->primary_class_id.word,
         ((BattleRosterRecord *)record)->secondary_class_id.word, (s32)((BattleRosterRecord *)record)->action_id, mode0);
     func_001F0E64(&local.record, stream_code0 & 0xFF);
     func_001F197C(record, &local.evaluator, local_buffer);
     if (func_0020BFE4() != 0) {
         second_child = ((BattleRosterRecord *)record)->primary_children[1];
-        time = func_0022222C(record, target, second_child->pos[0], second_child->pos[2]);
+        time = battle_actor_compute_target_approach_time(record, target, second_child->pos[0], second_child->pos[2]);
     } else {
         local_buffer[0] = 0;
     }
+    /*
+     * The lead combines child zero's first marker and child one's travel time. Both terms
+     * are zero with movement off.
+     */
     offset = time + local_buffer[0];
     record_time = *time_out;
     time = record_time - offset;
@@ -1599,42 +1838,45 @@ static s32 func_0022C78C(void *record, s32 *out_time) {
     if (loaded < (u32)record_time) latest_time = record_time;
     else latest_time = loaded;
     ((BattleRosterRecord *)record)->scheduled_time = latest_time;
-    func_0021D200(0x1C, (s32) latest_time, record);
+    battle_command_insert_actor_only(0x1C, (s32) latest_time, record);
     time = ((BattleRosterRecord *)record)->scheduled_time;
     ((BattleRosterRecord *)record)->actions_used = (((BattleRosterRecord *)record)->actions_used + 1);
     if (func_0020BFE4() != 0) {
-        func_0021D25C(0x1D, time, record, 1, stream_code0 & 0xFF);
-        func_0021D25C(0x1D, time, record, 2, 7);
-        func_0021D28C(2, time + local_buffer[0], record, 2, ((ResolutionObject *)record)->target_actor_index, 5);
+        /* Masks 1 and 2 select separate children. Only child one moves toward the target. */
+        battle_command_insert_2_payload_words(0x1D, time, record, 1, stream_code0 & 0xFF);
+        battle_command_insert_2_payload_words(0x1D, time, record, 2, 7);
+        battle_command_insert_3_payload_words(2, time + local_buffer[0], record, 2, ((ResolutionObject *)record)->target_actor_index, 5);
     }
     entry1 = ((BattleRosterRecord *)record)->primary_children[1];
     local.copy = *(LocalCopy *)((u8 *)((BattleRosterRecord *)record)->primary_children[1] + 0x44);
     mode1 = 0;
     if (check_value == 0) {
-        if (func_00201584(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF) {
+        if (battle_art_get_class_response_byte(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF) {
             mode1 = 2;
         } else {
             mode1 = 1;
         }
     }
     time2 = time + offset;
-    stream_code1 = func_00201798(((BattleRosterRecord *)record)->primary_class_id.word,
+    stream_code1 = battle_art_get_action_pose_selector(((BattleRosterRecord *)record)->primary_class_id.word,
         ((BattleRosterRecord *)record)->secondary_class_id.word, (s32)((BattleRosterRecord *)record)->action_id,
         mode1) & 0xFF;
     func_001F0E64(&local.record, stream_code1);
+    /* Child one's marker replaces child zero's marker for damage timing. */
     local_duration = func_001F197C(record, &local.evaluator, local_buffer);
     if (func_0020BFE4() != 0) {
         if (check_value != 0) {
-            func_0021D28C(6, time2, record, 2, stream_code1, (s32)((BattleRosterRecord *)record)->action_id);
+            battle_command_insert_3_payload_words(6, time2, record, 2, stream_code1, (s32)((BattleRosterRecord *)record)->action_id);
         } else {
-            func_0021D28C(7, time2, record, 2, stream_code1, (s32)((BattleRosterRecord *)record)->action_id);
+            battle_command_insert_3_payload_words(7, time2, record, 2, stream_code1, (s32)((BattleRosterRecord *)record)->action_id);
         }
     } else {
         if (check_value != 0) {
-            func_0021D28C(6, time2, record, 0, 0, (s32)((BattleRosterRecord *)record)->action_id);
+            battle_command_insert_3_payload_words(6, time2, record, 0, 0, (s32)((BattleRosterRecord *)record)->action_id);
         } else {
-            func_0021D28C(7, time2, record, 0, 0, (s32)((BattleRosterRecord *)record)->action_id);
+            battle_command_insert_3_payload_words(7, time2, record, 0, 0, (s32)((BattleRosterRecord *)record)->action_id);
         }
+        /* The shortened path uses duration 20 and contact at 15. */
         local_duration = 0x14;
         local_buffer[0] = 0xF;
     }
@@ -1646,6 +1888,9 @@ static s32 func_0022C78C(void *record, s32 *out_time) {
      * GCC operand order. Direct sums commute the addu at retail +0x450. */
     buffer_add = (s32)(0U - (u32)buffer_add);
     buffer_add = (s32)((u32)time2 - (u32)buffer_add);
+    /*
+     * Start the effect five units before contact. The damage command still uses the marker.
+     */
     event_start = buffer_add - 5;
     local_start = time2;
     if (check_value != 0) {
@@ -1654,9 +1899,9 @@ static s32 func_0022C78C(void *record, s32 *out_time) {
          * register allocation (15 native word differences). */
         allocation_value = (u32)code_byte | (u32)event_start;
         code_byte = allocation_value & (u32)code_byte;
-        func_0021D230(0x3E, time, record, code_byte);
+        battle_command_insert_1_payload_word(0x3E, time, record, code_byte);
         if (func_0020BFE4() != 0) {
-            func_0021D2C0(0x17, event_start, 0, 0x5D, code_byte, battle_roster_find_actor_index(record),
+            battle_command_insert_4_payload_words(0x17, event_start, 0, 0x5D, code_byte, battle_roster_find_actor_index(record),
                 ((ResolutionObject *)record)->target_actor_index);
         }
         if (event_start < local_start) {
@@ -1670,14 +1915,14 @@ static s32 func_0022C78C(void *record, s32 *out_time) {
         candidate_end_time = event_delta + event_start;
         goto merge_event_end;
     }
-    if (func_00201584(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF) {
+    if (battle_art_get_class_response_byte(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF) {
         if (battle_actor_is_side_one(target) != 0) {
             event_selector = 0x60;
         } else {
             event_selector = 0x5F;
         }
         if (func_0020BFE4() != 0) {
-            func_0021D2C0(0x17, event_start, 0, event_selector, field_code & 0xFF,
+            battle_command_insert_4_payload_words(0x17, event_start, 0, event_selector, field_code & 0xFF,
                 battle_roster_find_actor_index(record), ((ResolutionObject *)record)->target_actor_index);
         }
         if (event_start < local_start) {
@@ -1693,15 +1938,20 @@ merge_event_end:
         }
     }
     if (check_value != 0) {
+        /*
+         * Roll luck before computing the amount. A critical doubles it and permits a row
+         * shift.
+         */
         local_hit = battle_actor_roll_luck_advantage(record, target);
         check_value = battle_resolve_single_attack_amount(record, target, 0, 0, 0);
         if (local_hit != 0) {
             if (func_0020BFE4() != 0) {
-                func_0021D200(0x33, (time + offset + local_buffer[0]) - 0xA, target);
+                battle_command_insert_actor_only(0x33, (time + offset + local_buffer[0]) - 0xA, target);
             }
-            func_0021D25C(0x34, time + offset + local_buffer[0], target, 0xFF, field_code & 0xFF);
+            battle_command_insert_2_payload_words(0x34, time + offset + local_buffer[0], target, 0xFF, field_code & 0xFF);
             check_value *= 2;
         }
+        /* As in kind 1, a selected change replaces the ordinary weapon infliction test. */
         selector0 = equipment_get_inflict_flags(battle_actor_find_weapon(record) & 0xFFFF);
         if ((field_code & 0xFF) == 2) {
             secondary_selector = 2;
@@ -1713,7 +1963,7 @@ merge_event_end:
         }
         aux_value = 0;
         if (local_effect == 0) {
-            aux_value = func_00237890(record, target);
+            aux_value = battle_compute_unblocked_weapon_inflict_mask(record, target);
         }
         action_byte = field_code & 0xFF;
         if (local_hit != 0) {
@@ -1728,27 +1978,28 @@ merge_event_end:
         check_value = allocation_value & check_value;
         battle_actor_schedule_damage(target, 0, time0 + local_buffer[0], check_value, action_byte, aux_value & 0xFF, 1,
             adjust);
+        /* Alignment and any surviving class change use the end of child one's attack pose. */
         if ((battle_actor_is_absent_or_has_flag_0(target) != 0) && (battle_actor_is_side_zero(record) != 0) &&
             (battle_actor_secondary_class_is_one(record) == 0)) {
             increment = battle_compute_alignment_delta(record, target);
             if (increment != 0) {
                 event_time = time0 + local_duration;
                 ((BattleRosterRecord *)record)->alignment = (((BattleRosterRecord *)record)->alignment + increment);
-                func_0021D230(0x3F, event_time, record, increment);
+                battle_command_insert_1_payload_word(0x3F, event_time, record, increment);
             }
         }
         if ((local_effect != 0) && (battle_actor_is_absent_or_has_flag_0(target) == 0) &&
             (battle_actor_has_flag_1(target) == 0)) {
-            func_0023431C(target, time + offset + local_duration, local_effect);
+            battle_schedule_and_apply_secondary_class_change(target, time + offset + local_duration, local_effect);
             goto merge_target_end;
         }
     } else {
-        selector0 = func_00201584(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF;
+        selector0 = battle_art_get_class_response_byte(target->primary_class_id.word, target->secondary_class_id.word) & 0xFF;
         time3 = time + offset + local_buffer[0];
         local.copy = *(LocalCopy *)((u8 *)target->primary_children[0] + 0x44);
         func_001F0E64(&local.record, ((0 - (selector0 == 0)) & 0x17) | 0x15);
         check_value = func_001F197C(target, &local.evaluator, 0);
-        func_0021D230(0xE, time3, target, 0xFF);
+        battle_command_insert_1_payload_word(0xE, time3, target, 0xFF);
         time4 = time3 + check_value;
         local.copy = *(LocalCopy *)((u8 *)target->primary_children[0] + 0x44);
         bridge_selector = 0x18;
@@ -1757,13 +2008,15 @@ merge_event_end:
         }
         func_001F0E64(&local.record, bridge_selector);
         duration0 = func_001F197C(target, &local.evaluator, 0);
-        func_0021D230(0xF, time4, target, 0xFF);
+        battle_command_insert_1_payload_word(0xF, time4, target, 0xFF);
+        /* The miss end includes the first reaction length twice and the second once. */
         check_value += duration0;
         candidate_end_time = time4 + check_value;
         if (target->scheduled_time < candidate_end_time) {
             target->scheduled_time = candidate_end_time;
         }
 merge_target_end:
+        /* Only misses and scheduled class changes merge the target's end into this window. */
         target_time1 = target->scheduled_time;
         if (end_time < target_time1) {
             end_time = target_time1;
@@ -1782,12 +2035,13 @@ merge_target_end:
     if (func_0020BFE4() != 0) {
         return_column = target_column_low;
         return_row = target_row_low;
-        return_duration = func_002223E0(record, target, return_column, return_row,
+        return_duration = battle_actor_compute_target_return_time(record, target, return_column, return_row,
             ((ChildView *)((BattleRosterRecord *)record)->primary_children[1])->pos[0],
             ((ChildView *)((BattleRosterRecord *)record)->primary_children[1])->pos[2]);
-        func_0021D25C(8, time5, record, 2, 0xB);
+        battle_command_insert_2_payload_words(8, time5, record, 2, 0xB);
     }
-    func_0021D25C(9, time5 + return_duration, record, 2, 0xC);
+    /* Complete the return even when the travel calculation was skipped. */
+    battle_command_insert_2_payload_words(9, time5 + return_duration, record, 2, 0xC);
     ((ResolutionObject *)record)->field84 = offset;
     end_delta = end_time - local_start;
     ((ResolutionObject *)record)->field88 = end_delta;
@@ -1804,6 +2058,13 @@ merge_target_end:
     return 1;
 }
 
+/* === Single actor target packets === */
+/*
+ * Build a packet for source, simulate each result and queue the matching strike commands.
+ * Return zero after spending the action on an empty packet unless the action is 0x29.
+ * Otherwise return one and advance *out_time through the group and any excluded actors'
+ * returns.
+ */
 static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
 {
     struct {
@@ -1935,10 +2196,11 @@ static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
     cast_anim_id = 0;
     effect_amount = 0;
     memset_00023780(&prefix.buffer[0], 0x18);
-    effect_id = func_0020144C(((u8 *)&source->action_id)[3]) & 0xFF;
+    effect_id = battle_attack_id_to_effect_id(((u8 *)&source->action_id)[3]) & 0xFF;
     excluded_count = 0;
     has_target_slot = 0;
     battle_build_action_target_packet(&prefix.packet.descriptor, ((u8 *)&source->action_id)[3], source);
+    /* Element is byte 1 of each 16 byte action row at 0x8018AA80. */
     raw_element = (*(u8 *)((s8 *)((((s32)source->action_id * 0x10) + 0x80190000)) + (-0x557F)));
     element_id = raw_element;
     target_actor = 0;
@@ -1946,6 +2208,10 @@ static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
     step_anim_time = 0;
     approach_time = 0;
     max_end_time = 0;
+    /*
+     * Map 9 and 13 to 1, 10 and 14 to 2, 11 to 3 and 12 to 4. Code 8 instead asks the
+     * source for an equipment element.
+     */
     if ((u32)(raw_element - 9) < 6U) {
         switch (element_id) {
         case 11:
@@ -1964,8 +2230,12 @@ static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
             break;
         }
     } else if (element_id == 8) {
-        element_id = (u8)func_00233568(source);
+        element_id = (u8)battle_actor_resolve_equipment_element(source);
     }
+    /*
+     * Action 0x29 sets aside movement type 1 actors with bits 1 through 3 clear. Compact
+     * the other IDs and both selectors together. The excluded list has six slots.
+     */
     if ((s32)source->action_id == 0x29) {
         retained_count = 0;
         excluded_count = 0;
@@ -2005,16 +2275,24 @@ static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
                     ? (u32)empty_sched_time : empty_bound;
             }
             source->scheduled_time = (s32)clamped_empty_time;
-            func_0021D200(0x1C, (s32)clamped_empty_time, source);
+            battle_command_insert_actor_only(0x1C, (s32)clamped_empty_time, source);
             source->actions_used++;
             *out_time = source->scheduled_time;
             return 0;
         }
     }
+    /*
+     * For roster IDs the evaluator replaces accuracy selectors with hit numerators and
+     * fills the signed amount array. Only the first contributor is present.
+     */
     battle_evaluate_combined_attack_amounts(&prefix.packet.descriptor, source, (BattleRosterRecord *)0,
         (BattleRosterRecord *)0);
     if (func_0020BFE4() != 0) {
         if ((u32)(source->action_kind - 4) < 2U) {
+            /*
+             * Each four-byte row gives an action, secondary class, pose flags and marker
+             * time. A zero action ends the scan. Later matches can replace earlier ones.
+             */
             u8 *animation_table = *(u8 **)0x801D073C;
             prefix.buffer[0] = 0;
             cast_anim_id = 0;
@@ -2025,17 +2303,21 @@ static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
                     anim_entry = (u8 *)((u32)entry_offset + (u32)animation_table);
                     if ((anim_entry[0] == (s32)source->action_id) && (anim_entry[1] == source->secondary_class_id.word)) {
                         anim_flags = anim_entry[2];
+                        /*
+                         * Low six bits select the pose. Increment for 0x80 on a false
+                         * column comparison or 0x40 on a true comparison.
+                         */
                         base_anim_id = anim_flags & 0x3F;
                         cast_anim_id = base_anim_id;
-                        if ((anim_flags & 0x80) && (func_0020D6F8(source,
+                        if ((anim_flags & 0x80) && (battle_formation_compare_columns_by_side(source,
                             battle_roster_lookup_actor(prefix.packet.descriptor.ids[0])) == 0)) {
                             cast_anim_id = base_anim_id + 1;
                         }
-                        if (((*(u8 **)0x801D073C)[entry_offset + 2] & 0x40) && (func_0020D6F8(source,
+                        if (((*(u8 **)0x801D073C)[entry_offset + 2] & 0x40) && (battle_formation_compare_columns_by_side(source,
                             battle_roster_lookup_actor(prefix.packet.descriptor.ids[0])) != 0)) {
                             cast_anim_id += 1;
                         }
-                        anim_duration = func_0022257C((u8 *)source->primary_children[0] + 0x44, cast_anim_id, 0);
+                        anim_duration = battle_evaluate_playback_length((u8 *)source->primary_children[0] + 0x44, cast_anim_id, 0);
                         prefix.buffer[0] = (s32)(*(u8 **)0x801D073C)[entry_offset + 3];
                     }
                     entry_offset += 4;
@@ -2044,7 +2326,7 @@ static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
             }
         }
         if (source->action_kind == 5) {
-            if (func_0020C24C(source) == 0) {
+            if (battle_actor_primary_class_is_135_136_or_161(source) == 0) {
                 target_actor = battle_roster_lookup_actor(prefix.packet.descriptor.ids[0]);
                 dst_x = (s32)target_actor->world_x;
                 src_x = (s32)source->world_x;
@@ -2058,6 +2340,7 @@ static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
                 if (delta_z <= 0) {
                     delta_z = src_z - dst_z;
                 }
+                /* Intersect the approach with row 5 on side zero or row 3 otherwise. */
                 mid_x = battle_formation_row_to_world_x(
                     battle_actor_is_side_zero(source) != 0 ? 5 : 3);
                 start_x = (s32)source->world_x;
@@ -2065,6 +2348,10 @@ static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
                 /* The real divide/store tails merge after reload in GCC 2.7.2.
                  * Their join keeps the predicate loads out of the divide block
                  * and preserves the required quotient reload in both Y arms. */
+                /*
+                 * Scale absolute Z distance by the fraction of X distance traveled, using
+                 * integer division. This assumes delta_x is nonzero.
+                 */
                 if (mid_dx > 0) {
                     mid_z = (s32)(delta_z * mid_dx) / delta_x;
                 } else {
@@ -2077,8 +2364,8 @@ static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
                 } else {
                     mid_z += actor_z;
                 }
-                approach_time = func_00222190(source, (s32)source->world_x, (s32)source->world_z, mid_x, mid_z);
-                step_dur = func_0022257C((u8 *)source->primary_children[0] + 0x44, 6U, 0);
+                approach_time = battle_actor_compute_approach_time(source, (s32)source->world_x, (s32)source->world_z, mid_x, mid_z);
+                step_dur = battle_evaluate_playback_length((u8 *)source->primary_children[0] + 0x44, 6U, 0);
                 step_anim_time = step_dur;
                 approach_time += step_dur;
             } else {
@@ -2087,17 +2374,25 @@ static s32 func_0022D14C(BattleRosterRecord *source, s32 *out_time)
         } else {
 check_action_kind:
             if (source->action_kind == 3) {
-                cast_anim_id = func_00201798(source->primary_class_id.word, source->secondary_class_id.word,
+                cast_anim_id = battle_art_get_action_pose_selector(source->primary_class_id.word, source->secondary_class_id.word,
                     class_get_row_attack_id(source->primary_class_id.bytes.low, source->secondary_class_id.bytes.low,
                     battle_formation_row_to_rank(source->formation_row) & 0xFF) & 0xFF, 0);
-                anim_duration = func_0022257C((u8 *)source->primary_children[0] + 0x44, cast_anim_id, &prefix.buffer[0]);
+                anim_duration = battle_evaluate_playback_length((u8 *)source->primary_children[0] + 0x44, cast_anim_id, &prefix.buffer[0]);
             }
         }
     } else {
+        /*
+         * Without movement, the lead is just the five unit marker and the pose duration
+         * stays zero.
+         */
         prefix.buffer[0] = 5;
         approach_time = 0;
     }
     actor_sched_time = source->scheduled_time;
+    /*
+     * Subtract travel and marker from the requested time. The start itself must still reach
+     * zero, source availability, all target times and the shared bound.
+     */
     adjusted_out_time = *out_time - (prefix.buffer[0] + approach_time);
     clamped_out_time = adjusted_out_time & ((s32)~adjusted_out_time >> 0x1F);
     start_time = clamped_out_time;
@@ -2109,6 +2404,10 @@ check_action_kind:
         sched_word_ptr = prefix.packet.words;
         do {
             target_slot_id = sched_word_ptr[4];
+            /*
+             * IDs below 20 select roster slots. Larger IDs resolve through the occupant of
+             * a formation position.
+             */
             if (target_slot_id < 0x14) {
                 sched_actor = battle_roster_lookup_actor(target_slot_id);
             } else {
@@ -2136,14 +2435,15 @@ check_action_kind:
             ? (u32)final_sched_time : global_bound;
     }
     source->scheduled_time = (s32)clamped_final_time;
-    func_0021D200(0x1C, (s32)clamped_final_time, source);
+    battle_command_insert_actor_only(0x1C, (s32)clamped_final_time, source);
     start_time = source->scheduled_time;
     action_time = start_time;
     source->actions_used++;
+    /* Secondary class 0xA4 always sends 8 for command 0x3E. */
     if (source->secondary_class_id.word == 0xA4) {
-        func_0021D230(0x3E, start_time, source, 8);
+        battle_command_insert_1_payload_word(0x3E, start_time, source, 8);
     } else {
-        func_0021D230(0x3E, start_time, source, element_id);
+        battle_command_insert_1_payload_word(0x3E, start_time, source, element_id);
     }
     if (func_0020BFE4() != 0) {
         s32 normal_emit_code;
@@ -2156,31 +2456,40 @@ check_action_kind:
             action_time = type5SumValue;
             row_attack_id = class_get_row_attack_id(source->primary_class_id.bytes.low,
                 source->secondary_class_id.bytes.low, row_slot);
-            func_0021D28C(4, start_time, source, 0xFF, prefix.packet.descriptor.ids[0], (s32)action_kind_val);
-            func_0021D25C(5, action_time - step_anim_time, source, 0xFF, 6);
-            func_0021D2C0(0xB, action_time, source, 0xFF, row_attack_id & 0xFF, effect_id, cast_anim_id);
+            battle_command_insert_3_payload_words(4, start_time, source, 0xFF, prefix.packet.descriptor.ids[0], (s32)action_kind_val);
+            battle_command_insert_2_payload_words(5, action_time - step_anim_time, source, 0xFF, 6);
+            battle_command_insert_4_payload_words(0xB, action_time, source, 0xFF, row_attack_id & 0xFF, effect_id, cast_anim_id);
             goto event_b_done;
         }
         normal_emit_code = class_get_row_attack_id(source->primary_class_id.bytes.low,
             source->secondary_class_id.bytes.low, battle_formation_row_to_rank(source->formation_row) & 0xFF) & 0xFF;
         emit_extra = cast_anim_id;
-        func_0021D2C0(0xB, start_time, source, 0xFF, normal_emit_code, effect_id, emit_extra);
+        battle_command_insert_4_payload_words(0xB, start_time, source, 0xFF, normal_emit_code, effect_id, emit_extra);
+        /* Primary class 0x87 repeats this command on the next roster record. */
         if (source->primary_class_id.word == 0x87) {
-            func_0021D2C0(0xB, start_time, source + 1, 0xFF, normal_emit_code, effect_id, emit_extra);
+            battle_command_insert_4_payload_words(0xB, start_time, source + 1, 0xFF, normal_emit_code, effect_id, emit_extra);
         }
     } else {
         emit_code = class_get_row_attack_id(source->primary_class_id.bytes.low, source->secondary_class_id.bytes.low,
             battle_formation_row_to_rank(source->formation_row) & 0xFF) & 0xFF;
-        func_0021D2C0(0xB, start_time, source, 0, emit_code, effect_id, 0);
+        battle_command_insert_4_payload_words(0xB, start_time, source, 0, emit_code, effect_id, 0);
         if (source->primary_class_id.word == 0x87) {
-            func_0021D2C0(0xB, start_time, source + 1, 0, emit_code, effect_id, 0);
+            battle_command_insert_4_payload_words(0xB, start_time, source + 1, 0, emit_code, effect_id, 0);
         }
     }
 event_b_done:
     group_stream = COMMAND_STREAM;
     group_stream->group++;
     raw_target_slot = ((ResolutionObject *)source)->target_actor_index;
+    /*
+     * Queue results one unit after the effect marker. Undo this increment before inserting
+     * the group's 0x16 command.
+     */
     start_time += 1;
+    /*
+     * Preserve positions from 47 up, or from 20 to 46 when the occupant differs from the
+     * first actor. Only some patterns use this extra list entry.
+     */
     if (raw_target_slot >= 0x2F) {
         has_target_slot = 1;
     } else if (raw_target_slot >= 0x14) {
@@ -2206,13 +2515,17 @@ event_b_done:
                     rand_hi_dodge |= rand_mid_dodge;
                     rand_hi_dodge |= random_low;
                 }
+                /*
+                 * Excluded actors begin 0 to 2 units after the result time, subject to
+                 * their own schedules.
+                 */
                 dodge_time = excluded_time_base + prefix.buffer[0] + (rand_hi_dodge % 3);
                 excluded_actor = prefix.excluded[target_idx];
                 excl_sched_time = excluded_actor->scheduled_time;
                 if (dodge_time < excl_sched_time) {
                     dodge_time = excl_sched_time;
                 }
-                func_0021D230(0x2E, dodge_time, excluded_actor, 0xFFU);
+                battle_command_insert_1_payload_word(0x2E, dodge_time, excluded_actor, 0xFFU);
                 target_idx += 1;
             } while (target_idx < excluded_count);
         }
@@ -2229,6 +2542,10 @@ event_b_done:
             class_change_id = 0;
             target_actor = battle_roster_lookup_actor(target_slot_ptr[4]);
             if (target_actor != 0) {
+                /*
+                 * A null lookup skips this iteration. A defeated actor is removed from all
+                 * four parallel input arrays and the shifted entry is retried.
+                 */
                 if (battle_actor_is_absent_or_has_flag_0(target_actor) != 0) {
                     compact_idx = target_idx;
                     if (target_idx < (prefix.packet.descriptor.count - 1)) {
@@ -2269,12 +2586,20 @@ event_b_done:
                     u32 hit_roll;
                     s32 evasion_power = battle_compute_evasion_power(target_actor);
                     target_half_ptr = (void *)((u32)(target_idx * 2) + (u32)packet_words);
+                    /*
+                     * Halfword indices 28 and 48 address the numerator at +0x38 and signed
+                     * amount at +0x60 for this target.
+                     */
                     hit_chance = battle_compute_hit_chance(source, target_actor, target_half_ptr[28], evasion_power);
                     rand_hi_hit = rand();
                     rand_mid_hit = rand();
                     hit_roll = ((rand_hi_hit << 0x12) & 0x0C000000) | (rand_mid_hit << 0xF) | rand();
                     effect_amount = (u32)(s16)target_half_ptr[48];
                     target_hit = hit_chance > (hit_roll % 100U);
+                    /*
+                     * Effect 4 overrides the amount with half current HP rounded down and
+                     * clamped to [1, 9999].
+                     */
                     if (prefix.packet.descriptor.header[2] == 4) {
                         half_hp = (u16)target_actor->hp >> 1;
                         effect_amount = half_hp;
@@ -2285,16 +2610,26 @@ event_b_done:
                             effect_amount = 0x270F;
                         }
                     }
+                    /*
+                     * Test 9 zeroes only the amount for classes 45 through 48. Test 3
+                     * replaces the roll with an equipment category check. Successful
+                     * outcomes still face protection.
+                     */
                     if (prefix.packet.descriptor.header[3] == 9) {
                         effect_amount &= 0 - (battle_actor_secondary_class_is_45_to_48(target_actor) == 0);
                     } else if (prefix.packet.descriptor.header[3] == 3) {
-                        target_hit = func_0020C3B4(target_actor) == 0;
+                        target_hit = battle_actor_has_equipment_category_14_or_15(target_actor) == 0;
                     }
                     if (target_hit != 0) {
-                        target_hit = func_002379AC(prefix.packet.descriptor.header[1], target_actor);
+                        target_hit = battle_effect_passes_protection_check(prefix.packet.descriptor.header[1], target_actor);
                     }
                     apply_secondary = 0;
                     coords.value = 0;
+                    /*
+                     * Extra path 8 uses header[5] as the effect and header[7] as its test.
+                     * Cases 4 and 11 require a hit and a fresh roll below half or a quarter
+                     * of the original chance. Case 5 copies the hit.
+                     */
                     if (prefix.packet.descriptor.header[4] == 8) {
                         coords.value = prefix.packet.descriptor.header[5];
                         switch (prefix.packet.descriptor.header[7]) {
@@ -2316,6 +2651,10 @@ event_b_done:
                             apply_secondary = target_hit;
                             break;
                         case 6:
+                            /*
+                             * Case 6 also requires lethal or equal damage. Case 2 enters
+                             * directly at success regardless of the hit.
+                             */
                             if ((target_hit != 0) && ((s32)effect_amount >= (s32)target_actor->hp)) {
                             case 2:
                                 apply_secondary = 1;
@@ -2332,15 +2671,23 @@ event_b_done:
                             break;
                         }
                         if (apply_secondary != 0) {
-                            apply_secondary = func_002379AC(coords.value, target_actor);
+                            apply_secondary = battle_effect_passes_protection_check(coords.value, target_actor);
                         }
                     }
                     {
                         u8 *publicationByte = &prefix.packet.descriptor.secondary[0];
                         publicationByte += target_idx;
+                        /*
+                         * Save the protection result for the list before func_0022B06C can
+                         * reject the effect byte.
+                         */
                         *publicationByte = apply_secondary;
                     }
                     {
+                        /*
+                         * Primary kind 1 deals damage. The 0x1F result kind instead tells
+                         * contact playback which response to run.
+                         */
                         if (prefix.packet.descriptor.header[1] == 1) {
                             /* Keep the time store in each real hit arm. The pinned
                              * compiler retains their join during scheduling, then
@@ -2350,7 +2697,12 @@ event_b_done:
                                 func_0022A7B8(target_actor, 0, hit_base_time + prefix.buffer[0], effect_amount,
                                     element_arg, 0);
                                 class_change_mode = -1;
-                                effect_elem_byte = (*(u8 *)((s8 *)((((func_002014C4((u8)effect_id) & 0xFF) * 0x10) + 0x80190000)) + (-0x557F))) & 0xFF;
+                                effect_elem_byte = (*(u8 *)((s8 *)((((battle_effect_id_to_attack_id((u8)effect_id) & 0xFF) * 0x10) + 0x80190000)) + (-0x557F))) & 0xFF;
+                                /*
+                                 * Extra code 3 takes priority for trigger 0, even before
+                                 * testing apply_secondary here. Otherwise the mapped
+                                 * attack's raw element 10 or 2 selects trigger 1 or 2.
+                                 */
                                 if (coords.value == 3) {
                                     class_change_mode = 0;
                                 } else {
@@ -2379,6 +2731,10 @@ event_b_done:
                                             scan_word_ptr++;
                                         } while (dup_scan_idx < prefix.packet.descriptor.count);
                                     }
+                                    /*
+                                     * The scan includes this occurrence. A count of one
+                                     * means this is the last appearance of the target.
+                                     */
                                     if ((dup_count ^ 1) == 0) {
                                         class_change_id = battle_find_triggered_class_change(target_actor,
                                             class_change_mode);
@@ -2387,7 +2743,11 @@ event_b_done:
                                 if ((class_change_id != 0) &&
                                     (battle_actor_is_absent_or_has_flag_0(target_actor) == 0) &&
                                     (battle_actor_has_flag_1(target_actor) == 0)) {
-                                    func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xD,
+                                    /*
+                                     * Kind 13 puts the replacement class in the final byte
+                                     * where kind 0 carries an extra effect.
+                                     */
+                                    battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xD,
                                         (s32)effect_amount >> 8, (s32)((u8)effect_amount), element_arg,
                                         COMMAND_STREAM->group, (s32)((u8)class_change_id));
                                     battle_roster_change_actor_secondary_class(target_actor, class_change_id);
@@ -2395,12 +2755,16 @@ event_b_done:
                                     if (apply_secondary != 0) {
                                         func_0022B06C(target_actor, &coords.value);
                                     }
-                                    func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0,
+                                    battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0,
                                         (s32)effect_amount >> 8, ((u8)effect_amount), element_arg,
                                         COMMAND_STREAM->group, apply_secondary ? coords.value : 0);
                                 }
                                 target_actor->scheduled_time = hit_base_time + prefix.buffer[0];
                             } else {
+                                /*
+                                 * A failed damage roll still deals half the signed amount
+                                 * clamped to [1, 9999]. Even an input of zero becomes one.
+                                 */
                                 halved_amount = (s32)effect_amount / 2;
                                 effect_amount = halved_amount;
                                 if (halved_amount <= 0) {
@@ -2409,7 +2773,7 @@ event_b_done:
                                 if ((s32)effect_amount >= 0x2710) {
                                     effect_amount = 0x270F;
                                 }
-                                func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 1,
+                                battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 1,
                                     (s32)effect_amount >> 8, (s32)((u8)effect_amount), element_arg,
                                     COMMAND_STREAM->group, 0);
                                 func_0022A7B8(target_actor, 0, hit_base_time + prefix.buffer[0], effect_amount,
@@ -2422,23 +2786,34 @@ event_b_done:
                                 alignment_delta = battle_compute_alignment_delta(source, target_actor);
                                 if (alignment_delta != 0) {
                                     source->alignment = (u8)(source->alignment + alignment_delta);
-                                    func_0021D230(0x3F, action_time, source, alignment_delta);
+                                    battle_command_insert_1_payload_word(0x3F, action_time, source, alignment_delta);
                                 }
                             }
                         } else if (prefix.packet.descriptor.header[1] == 2) {
-                            target_actor->hp = (u16)(target_actor->hp + func_0020D4C8(target_actor, effect_amount));
+                            /*
+                             * Healing ignores the primary roll. Limit HP gain locally but
+                             * queue the requested amount. Validate the extra byte even if
+                             * its secondary test failed.
+                             */
+                            target_actor->hp = (u16)(target_actor->hp + battle_actor_limit_hp_gain(target_actor, effect_amount));
                             func_0022B06C(target_actor, &coords.value);
-                            func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 2,
+                            battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 2,
                                 (s32)effect_amount >> 8, ((u8)effect_amount), element_arg, COMMAND_STREAM->group,
                                 coords.value);
                             target_actor->scheduled_time = hit_base_time + prefix.buffer[0];
                         } else if (prefix.packet.descriptor.header[1] == 8) {
                             if (target_hit != 0) {
+                                /*
+                                 * Primary kinds 8, 10 and 4 set masks 8, 0x10 and 4 and
+                                 * queue results 3, 7 and 4. On failure, existing bits 1
+                                 * through 3 select result 15 with extra 0x0D instead of
+                                 * result 6.
+                                 */
                                 target_actor->battle_flags |= 8;
                                 if (apply_secondary != 0) {
                                     func_0022B06C(target_actor, &coords.value);
                                 }
-                                func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 3, 0, 0,
+                                battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 3, 0, 0,
                                     element_arg, COMMAND_STREAM->group, apply_secondary ? coords.value : 0);
                             } else if ((battle_actor_has_flag_1(target_actor) != 0) ||
                                 (battle_actor_has_flag_3(target_actor) != 0) ||
@@ -2448,21 +2823,25 @@ event_b_done:
                                 s32 mode8_extra = prefix.buffer[0];
                                 s32 mode8_time = mode8_extra;
                                 mode8_extra = 0xD;
-                                func_0021D334(0x1F, hit_base_time + mode8_time, target_actor, 0xF, 0, 0, element_arg,
+                                battle_command_insert_6_payload_words(0x1F, hit_base_time + mode8_time, target_actor, 0xF, 0, 0, element_arg,
                                     COMMAND_STREAM->group, mode8_extra);
                             } else {
-                                func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 6, 0, 0,
+                                battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 6, 0, 0,
                                     element_arg, COMMAND_STREAM->group, 0);
                             }
                             target_actor->scheduled_time = hit_base_time + prefix.buffer[0];
                         } else if (prefix.packet.descriptor.header[1] == 10) {
                             if (target_hit != 0) {
                                 target_actor->battle_flags |= 0x10;
+                                /*
+                                 * Rebuild stats immediately so later actions use the
+                                 * effective penalty.
+                                 */
                                 func_0021D7CC(target_actor);
                                 if (apply_secondary != 0) {
                                     func_0022B06C(target_actor, &coords.value);
                                 }
-                                func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 7, 0, 0,
+                                battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 7, 0, 0,
                                     element_arg, COMMAND_STREAM->group, apply_secondary ? coords.value : 0);
                             } else if ((battle_actor_has_flag_1(target_actor) != 0) ||
                                 (battle_actor_has_flag_3(target_actor) != 0) ||
@@ -2471,10 +2850,10 @@ event_b_done:
                                 s32 mode10_extra = prefix.buffer[0];
                                 s32 mode10_time = mode10_extra;
                                 mode10_extra = 0xD;
-                                func_0021D334(0x1F, hit_base_time + mode10_time, target_actor, 0xF, 0, 0, element_arg,
+                                battle_command_insert_6_payload_words(0x1F, hit_base_time + mode10_time, target_actor, 0xF, 0, 0, element_arg,
                                     COMMAND_STREAM->group, mode10_extra);
                             } else {
-                                func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 6, 0, 0,
+                                battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 6, 0, 0,
                                     element_arg, COMMAND_STREAM->group, 0);
                             }
                             target_actor->scheduled_time = hit_base_time + prefix.buffer[0];
@@ -2484,26 +2863,31 @@ event_b_done:
                                 if (apply_secondary != 0) {
                                     func_0022B06C(target_actor, &coords.value);
                                 }
-                                func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 4, 0, 0,
+                                battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 4, 0, 0,
                                     element_arg, COMMAND_STREAM->group, apply_secondary ? coords.value : 0);
                             } else if ((battle_actor_has_flag_1(target_actor) != 0) ||
                                 (battle_actor_has_flag_3(target_actor) != 0) ||
                                 (battle_actor_has_flag_2(target_actor) != 0)) {
-                                func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xF, 0, 0,
+                                battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xF, 0, 0,
                                     element_arg, COMMAND_STREAM->group, 0xD);
                             } else {
                                 /* Keep each default call in its real mode arm. Sharing the call
                                  * in C changes later scratch-register choices in GCC 2.7.2. */
-                                func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 6, 0, 0,
+                                battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 6, 0, 0,
                                     element_arg, COMMAND_STREAM->group, coords.value);
                             }
                             target_actor->scheduled_time = hit_base_time + prefix.buffer[0];
                         } else if (prefix.packet.descriptor.header[1] == 3) {
                             if (target_hit != 0) {
+                                /*
+                                 * Primary kind 3 tries trigger 0 first. Queue kind 14 for a
+                                 * replacement or kind 11 for actor bit 1, then query the
+                                 * result in either case.
+                                 */
                                 transform_class = battle_find_triggered_class_change(target_actor, 0);
                                 class_change_id = transform_class;
                                 if (transform_class != 0) {
-                                    func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xE, 0, 0,
+                                    battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xE, 0, 0,
                                         element_arg, COMMAND_STREAM->group, (s32)((u8)class_change_id));
                                     battle_roster_change_actor_secondary_class(target_actor, class_change_id);
                                 } else {
@@ -2511,11 +2895,11 @@ event_b_done:
                                     if (apply_secondary != 0) {
                                         func_0022B06C(target_actor, &coords.value);
                                     }
-                                    func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xB, 0, 0,
+                                    battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xB, 0, 0,
                                         element_arg, COMMAND_STREAM->group, apply_secondary ? coords.value : 0);
                                 }
                                 target_actor->scheduled_time = (s32)(hit_base_time + prefix.buffer[0]);
-                                outcome_flags = func_002224F4();
+                                outcome_flags = battle_write_back_and_query_result_flags();
                                 BATTLE_SCENE->result_flags = outcome_flags;
                                 finish_idx = 0;
                                 if (outcome_flags & 0xFFFF) {
@@ -2531,10 +2915,10 @@ event_b_done:
                                 if ((battle_actor_has_flag_1(target_actor) != 0) ||
                                     (battle_actor_has_flag_3(target_actor) != 0) ||
                                     (battle_actor_has_flag_2(target_actor) != 0)) {
-                                    func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xF, 0, 0,
+                                    battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 0xF, 0, 0,
                                         element_arg, COMMAND_STREAM->group, 0xD);
                                 } else {
-                                    func_0021D334(0x1F, hit_base_time + prefix.buffer[0], target_actor, 6, 0, 0,
+                                    battle_command_insert_6_payload_words(0x1F, hit_base_time + prefix.buffer[0], target_actor, 6, 0, 0,
                                         element_arg, COMMAND_STREAM->group, coords.value);
                                 }
                                 target_actor->scheduled_time = hit_base_time + prefix.buffer[0];
@@ -2551,25 +2935,33 @@ event_b_done:
         } while (target_idx < prefix.packet.descriptor.count);
     }
 
+    /*
+     * Path 11 targets the source. The secondary amount call uses the target and amount left
+     * by the loop, without summing hits. Code 1 damages and code 2 heals.
+     */
     if (prefix.packet.descriptor.header[4] == 0xB) {
         if (prefix.packet.descriptor.header[5] == 1) {
             recoil_damage = battle_resolve_single_attack_amount(source, target_actor, 1, effect_amount, 0);
             effect_amount = recoil_damage;
             recoil_base_time = start_time + approach_time;
-            func_0021D334(0x1F, recoil_base_time + prefix.buffer[0], source, 0, recoil_damage >> 8,
+            battle_command_insert_6_payload_words(0x1F, recoil_base_time + prefix.buffer[0], source, 0, recoil_damage >> 8,
                 (s32)((u8)effect_amount), (s32)element_id, COMMAND_STREAM->group, 0);
             func_0022A7B8(source, 0, recoil_base_time + prefix.buffer[0], (u32)effect_amount, (s32)element_id, 0);
         } else if (prefix.packet.descriptor.header[5] == 2) {
             recoil_heal = battle_resolve_single_attack_amount(source, target_actor, 1, effect_amount, 0);
             effect_amount = recoil_heal;
-            func_0021D334(0x1F, start_time + approach_time + prefix.buffer[0], source, 2, recoil_heal >> 8,
+            battle_command_insert_6_payload_words(0x1F, start_time + approach_time + prefix.buffer[0], source, 2, recoil_heal >> 8,
                 (s32)((u8)effect_amount), (s32)element_id, COMMAND_STREAM->group, 0);
-            source->hp = (u16)(source->hp + func_0020D4C8(source, effect_amount));
+            source->hp = (u16)(source->hp + battle_actor_limit_hp_gain(source, effect_amount));
         }
     }
     pair[0] = battle_roster_find_actor_index(source);
     out_list_len = 0;
     start_time -= 1;
+    /*
+     * Patterns 8, 9 and 10 omit the optional position prefix. Other patterns give that
+     * prefix a zero effect flag.
+     */
     if (prefix.packet.descriptor.header[8] != 8 && prefix.packet.descriptor.header[8] != 9) {
         if ((prefix.packet.descriptor.header[8] & 0xFF) != 0xA) {
             if (has_target_slot != 0) {
@@ -2588,16 +2980,24 @@ event_b_done:
     ids[out_list_len] = -1;
     pair[1] = -1;
     emit_base_time = start_time + approach_time;
-    func_0021D2C0(0x16, emit_base_time + prefix.buffer[0], 0, effect_id, (s32)&pair[0], (s32)&ids[0], (s32)&effects[0]);
-    if ((func_0020BFE4() != 0) && (source->action_kind == 5) && (func_0020C24C(source) == 0)) {
-        return_duration = func_00222344(source, mid_x, mid_z, (s32)source->world_x, (s32)source->world_z);
-        func_0021D28C(0xA, emit_base_time + anim_duration, source, 0xFF, 0xB, return_duration);
-        return_duration += func_0022257C((u8 *)source->primary_children[0] + 0x44, 0xCU, 0);
+    /*
+     * The three terminated lists hold source IDs, target IDs and per target secondary test
+     * results.
+     */
+    battle_command_insert_4_payload_words(0x16, emit_base_time + prefix.buffer[0], 0, effect_id, (s32)&pair[0], (s32)&ids[0], (s32)&effects[0]);
+    if ((func_0020BFE4() != 0) && (source->action_kind == 5) && (battle_actor_primary_class_is_135_136_or_161(source) == 0)) {
+        return_duration = battle_actor_compute_return_time(source, mid_x, mid_z, (s32)source->world_x, (s32)source->world_z);
+        battle_command_insert_3_payload_words(0xA, emit_base_time + anim_duration, source, 0xFF, 0xB, return_duration);
+        return_duration += battle_evaluate_playback_length((u8 *)source->primary_children[0] + 0x44, 0xCU, 0);
     }
     impact_time = start_time + approach_time + prefix.buffer[0];
     if (max_end_time < impact_time) {
         max_end_time = impact_time;
     }
+    /*
+     * Lead is approach plus marker. The active window covers at least the pose duration and
+     * any target time beyond impact. Return time is stored separately.
+     */
     ((ResolutionObject *)source)->field84 = (s32)(approach_time + prefix.buffer[0]);
     elapsed_window = ((max_end_time - start_time) - approach_time) - prefix.buffer[0];
     ((ResolutionObject *)source)->field88 =
@@ -2605,18 +3005,23 @@ event_b_done:
     ((ResolutionObject *)source)->field8C = return_duration;
     actor_end_time = start_time + approach_time + prefix.buffer[0] + ((ResolutionObject *)source)->field88;
     source->scheduled_time = actor_end_time;
+    /* Reserve 512 units before group end. Strike contact can shorten the encoded waits. */
     next_global_time = actor_end_time + 0x200;
     *out_time = next_global_time;
     end_stream = COMMAND_STREAM;
     *(u32 *)&end_stream->field_825[3] = (u32)next_global_time;
-    func_0021D230(0x20, *out_time, 0, end_stream->group);
+    battle_command_insert_1_payload_word(0x20, *out_time, 0, end_stream->group);
     start_time = *out_time;
     if (func_0020BFE4() != 0) {
         for (target_idx = 0; target_idx < excluded_count; target_idx++) {
             rand_hi_excl = rand();
             rand_mid_excl = rand();
+            /*
+             * Return excluded actors 0 to 5 units after group end, then allow ten more
+             * units. This can raise *out_time beyond the stored bound.
+             */
             excl_return_time = *out_time + ((((rand_hi_excl << 0x12) & 0x0C000000) | (rand_mid_excl << 0xF) | rand()) % 6);
-            func_0021D230(0x2F, excl_return_time, prefix.excluded[target_idx], 0xFFU);
+            battle_command_insert_1_payload_word(0x2F, excl_return_time, prefix.excluded[target_idx], 0xFFU);
             prefix.excluded[target_idx]->scheduled_time = excl_return_time + 0xA;
             excl_end_time = prefix.excluded[target_idx]->scheduled_time;
             if (start_time < excl_end_time) {
@@ -2628,6 +3033,12 @@ event_b_done:
     return 1;
 }
 
+/* === Recovery and individual turns === */
+/*
+ * Spend record's turn on a bit 3 recovery attempt. Always return one. Success clears 0x08,
+ * records elapsed duration at +0x88 and advances *out_time. Failure leaves the caller's
+ * time unchanged.
+ */
 static s32 func_0022EC08(void *record, s32 *out_time)
 {
     s32 time;
@@ -2656,23 +3067,28 @@ static s32 func_0022EC08(void *record, s32 *out_time)
         cap = loaded;
     }
     ((BattleRosterRecord *)record)->scheduled_time = cap;
-    func_0021D200(0x1C, cap, record);
+    battle_command_insert_actor_only(0x1C, cap, record);
 
     time = ((BattleRosterRecord *)record)->scheduled_time;
     chance = ((BattleRosterRecord *)record)->luck;
     ((BattleRosterRecord *)record)->actions_used += 1;
     random0 = func_0002CBCC();
     random1 = func_0002CBCC();
+    /*
+     * Three draws produce a residue from 0 to 99. Equality succeeds, so luck 99 always
+     * passes this comparison.
+     */
     if (chance >= ((((random0 << 18) & 0x0C000000U) |
                     (random1 << 15) | (u32)func_0002CBCC()) % 100U)) {
-        func_0021D230(0x1B, time, record, 0xFF);
+        battle_command_insert_1_payload_word(0x1B, time, record, 0xFF);
         ((BattleRosterRecord *)record)->battle_flags &= ~8;
-        time += func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x21, 0);
+        time += battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x21, 0);
+        /* Bit 2 takes precedence over bit 4 when resuming a remaining status. */
         if (battle_actor_has_flag_2(record) != 0) {
-            func_0021D230(0x25, time, record, 0xFF);
-            time += func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x22, 0);
+            battle_command_insert_1_payload_word(0x25, time, record, 0xFF);
+            time += battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x22, 0);
         } else if (battle_actor_has_flag_4(record) != 0) {
-            func_0021D230(0x27, time, record, 0xFF);
+            battle_command_insert_1_payload_word(0x27, time, record, 0xFF);
         }
         current = ((BattleRosterRecord *)record)->scheduled_time;
         result = 1;
@@ -2686,6 +3102,11 @@ static s32 func_0022EC08(void *record, s32 *out_time)
     return 1;
 }
 
+/*
+ * Spend record's turn on a bit 2 recovery attempt and return one either way. If the residue
+ * is at most luck, clear 0x04 and advance *out_time by selector 0x23 from the scheduled
+ * start. This path leaves +0x88 alone.
+ */
 static s32 func_0022EDD4(void *record, s32 *out_time)
 {
     s32 time;
@@ -2714,7 +3135,7 @@ static s32 func_0022EDD4(void *record, s32 *out_time)
         cap = loaded;
     }
     ((BattleRosterRecord *)record)->scheduled_time = cap;
-    func_0021D200(0x1C, cap, record);
+    battle_command_insert_actor_only(0x1C, cap, record);
 
     time = ((BattleRosterRecord *)record)->scheduled_time;
     chance = ((BattleRosterRecord *)record)->luck;
@@ -2723,11 +3144,11 @@ static s32 func_0022EDD4(void *record, s32 *out_time)
     random1 = func_0002CBCC();
     if (chance >= ((((random0 << 18) & 0x0C000000U) |
                     (random1 << 15) | (u32)func_0002CBCC()) % 100U)) {
-        func_0021D230(0x26, time, record, 0xFF);
+        battle_command_insert_1_payload_word(0x26, time, record, 0xFF);
         ((BattleRosterRecord *)record)->battle_flags &= ~4;
-        time += func_0022257C((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x23, 0);
+        time += battle_evaluate_playback_length((u8 *)((BattleRosterRecord *)record)->primary_children[0] + 0x44, 0x23, 0);
         if (battle_actor_has_flag_4(record) != 0) {
-            func_0021D230(0x27, time, record, 0xFF);
+            battle_command_insert_1_payload_word(0x27, time, record, 0xFF);
         }
         result = 1;
         ((BattleRosterRecord *)record)->scheduled_time = time;
@@ -2737,6 +3158,11 @@ static s32 func_0022EDD4(void *record, s32 *out_time)
     return 1;
 }
 
+/*
+ * Select the class attack for the actor's formation rank. Store its kind and ID on record.
+ * Only categories 3 through 5 enter the remapping path and receive a mapped effect ID at
+ * +0x80. Others store -1 there.
+ */
 void func_0022EF50(void *record)
 {
     BattleRosterRecord *actor = record;
@@ -2761,6 +3187,7 @@ void func_0022EF50(void *record)
         battle_formation_row_to_rank(actor->formation_row) & 0xFF);
     selected_code = initial_selection;
     kind = attack_get_category(initial_selection & 0xFF);
+    /* Secondary class 0xA4 cycles through three rank choices using the shared byte. */
     if (actor->secondary_class_id.word == 0xA4) {
         special_selection = class_get_row_attack_id(
             actor->primary_class_id.bytes.low, 0xA4U, (*(u8 *)0x801CE8F8 % 3) & 0xFF);
@@ -2772,11 +3199,19 @@ void func_0022EF50(void *record)
         goto unchanged;
     }
     initial_code = selected_code;
+    /*
+     * Actions 0x31 and 0x32 force kind 3. Use 0x39 if the search starting at the rear row
+     * finds no target.
+     */
     if ((u32) (initial_code - 0x31) < 2U) {
         ((BattleRosterRecord *)record)->action_kind = 3;
-        other_record = battle_roster_lookup_actor(func_00233F94(record));
+        other_record = battle_roster_lookup_actor(battle_select_rear_row_first_target_index(record));
         selected_code = 0x39;
         if (other_record != 0) {
+            /*
+             * Score five candidate IDs on the same actor and target. Flag 2 forces the
+             * amount variation factor to 1.
+             */
             ((BattleRosterRecord *)record)->action_id = 0x39;
             score_39 = battle_resolve_single_attack_amount(record, other_record, 0, 0, 2);
             ((BattleRosterRecord *)record)->action_id = 0x41;
@@ -2787,6 +3222,10 @@ void func_0022EF50(void *record)
             score_51 = battle_resolve_single_attack_amount(record, other_record, 0, 0, 2);
             ((BattleRosterRecord *)record)->action_id = 0x5D;
             score_5d = battle_resolve_single_attack_amount(record, other_record, 0, 0, 2);
+            /*
+             * Keep the largest score. Ties prefer 0x39, 0x41, 0x49, 0x51 and 0x5D in that
+             * order.
+             */
             if ((score_39 >= score_41) & (score_39 >= score_49)) {
                 if ((score_39 >= score_51) & (score_39 >= score_5d)) {
                     selected_code = 0x39;
@@ -2817,6 +3256,10 @@ chosen:
     } else {
         initial_code &= 0xFF;
         if (initial_code == 0x91) {
+            /*
+             * Action 0x91 becomes kind 4 with ID 0x92 plus weapon element for elements 1
+             * through 6, or 0x92 otherwise.
+             */
             table_index = equipment_get_element(battle_actor_find_weapon(record) & 0xFFFF) & 0xFF;
             switch (table_index) {
             case 1:
@@ -2845,6 +3288,7 @@ chosen:
             selected_code = table_code;
             selected_kind = 4;
         } else {
+            /* This lookup can change the selected ID as well as the category. */
             selected_kind = attack_resolve_effective_category(
                 &selected_code, actor->primary_class_id.bytes.low,
                 actor->secondary_class_id.bytes.low, initial_code,
@@ -2861,7 +3305,7 @@ selected:
     /* Retail reloads this byte at the common publication tail. The local
      * volatile read preserves that observed load instead of reusing its value. */
     ((ResolutionObject *)record)->field80 =
-        (s32)(func_0020144C(*(volatile u8 *)&selected_code) & 0xFF);
+        (s32)(battle_attack_id_to_effect_id(*(volatile u8 *)&selected_code) & 0xFF);
     return;
 unchanged:
     ((BattleRosterRecord *)record)->action_kind = kind;
@@ -2871,6 +3315,12 @@ unchanged:
     return;
 }
 
+/*
+ * Resolve one actor using *out_time as the shared schedule. Null and exhausted actors
+ * return zero without spending an action. A blocked actor or one on the wrong pass can
+ * spend a turn and still return zero. Recovery and persuasion return one. Other turns
+ * return the attack handler's result.
+ */
 static s32 battle_actor_resolve_turn(void *record, s32 *out_time)
 {
     s32 count, limit, current, requested, flags, scan_index, predicate, result;
@@ -2898,6 +3348,10 @@ static s32 battle_actor_resolve_turn(void *record, s32 *out_time)
     }
 
     global = g_battle_command_stream;
+    /*
+     * Allocate a wait tag before testing bits 0 and 1. Either bit spends the turn at the
+     * latest of the actor time, requested time and stream bound.
+     */
     global->wait++;
     if (battle_actor_is_absent_or_has_flag_0(record) != 0 || battle_actor_has_flag_1(record) != 0) {
         current = ((BattleRosterRecord *)record)->scheduled_time;
@@ -2909,7 +3363,7 @@ static s32 battle_actor_resolve_turn(void *record, s32 *out_time)
         if (early_loaded < (u32)current) cap = current;
         else cap = early_loaded;
         ((BattleRosterRecord *)record)->scheduled_time = cap;
-        func_0021D200(0x1C, cap, record);
+        battle_command_insert_actor_only(0x1C, cap, record);
         count = ((BattleRosterRecord *)record)->actions_used;
         return_time = ((BattleRosterRecord *)record)->scheduled_time;
         result = 0;
@@ -2919,6 +3373,7 @@ static s32 battle_actor_resolve_turn(void *record, s32 *out_time)
         return result;
     }
     flags = ((BattleRosterRecord *)record)->battle_flags;
+    /* Recovery takes priority over the pass check, with bit 3 tested first. */
     if (flags & 8) return func_0022EC08(record, out_time);
     if (flags & 4) return func_0022EDD4(record, out_time);
 
@@ -2933,7 +3388,7 @@ static s32 battle_actor_resolve_turn(void *record, s32 *out_time)
         if (middle_loaded < (u32)current) cap = current;
         else cap = middle_loaded;
         ((BattleRosterRecord *)record)->scheduled_time = cap;
-        func_0021D200(0x1C, cap, record);
+        battle_command_insert_actor_only(0x1C, cap, record);
         count = ((BattleRosterRecord *)record)->actions_used;
         return_time = ((BattleRosterRecord *)record)->scheduled_time;
         result = 0;
@@ -2942,6 +3397,10 @@ static s32 battle_actor_resolve_turn(void *record, s32 *out_time)
         *out_time = return_time;
         return result;
     }
+    /*
+     * The persuasion trigger compares integer HP percent to a class threshold. Mark the
+     * request at +0x6088 and exhaust actions here. The outcome is decided elsewhere.
+     */
     if (battle_actor_can_trigger_persuasion(record) != 0) {
         scan_index = 0;
         do {
@@ -2959,9 +3418,10 @@ static s32 battle_actor_resolve_turn(void *record, s32 *out_time)
         if (scan_loaded < (u32)scan_current) scan_cap = scan_current;
         else scan_cap = scan_loaded;
         ((BattleRosterRecord *)record)->scheduled_time = scan_cap;
-        func_0021D200(0x1C, scan_cap, record);
+        battle_command_insert_actor_only(0x1C, scan_cap, record);
         final_count = ((BattleRosterRecord *)record)->actions_used;
         final_time = ((BattleRosterRecord *)record)->scheduled_time;
+        /* The triggering actor spends one more action after being set to its limit. */
         final_count++;
         ((BattleRosterRecord *)record)->actions_used = final_count;
         *out_time = final_time;
@@ -2970,20 +3430,29 @@ static s32 battle_actor_resolve_turn(void *record, s32 *out_time)
         return_global->field_6088 = 1;
         return result;
     }
+    /* Advance class 0xA4's counter before selecting its row attack. */
     if (((BattleRosterRecord *)record)->secondary_class_id.word == 0xA4) D_801CE8F8++;
     func_0022EF50(record);
     mode = ((BattleRosterRecord *)record)->action_kind;
     if (mode == 0) {
-        if (func_0020C120(record) != 0) result = func_0022C78C(record, out_time);
-        else result = func_0022B1F4(record, out_time);
+        if (battle_actor_secondary_class_is_10_25_or_123(record) != 0) result = func_0022C78C(record, out_time);
+        else result = battle_actor_resolve_approach_attack(record, out_time);
     } else if (mode == 1) result = func_0022BFF8(record, out_time);
     else result = func_0022D14C(record, out_time);
     if (result != 0) return result;
+    /* Clear the stored target only on this failed dispatch path. */
     ((ResolutionObject *)record)->target_actor_index = -1;
     return 0;
 }
 
-int func_0022F580(BattleResolutionRecord *input, int *outTime)
+/* === Combined row actions === */
+/*
+ * Try to resolve input as one combined attack. Return one after scheduling the group or if
+ * an excluded actor ends combat first. Return zero to let the caller try individual turns.
+ * An empty expansion can already have spent the selected actors' turns and advanced
+ * *outTime.
+ */
+int battle_try_resolve_combined_row_attack(BattleResolutionRecord *input, int *outTime)
 {
     ResolutionScratch local;
     ResolutionObject *excluded;
@@ -3055,6 +3524,10 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
     excluded = 0;
     suppress = 0;
     maximum = 0;
+    /*
+     * Read the first slot's squad unity from its side's source. The gate accepts a roll
+     * equal to unity, so zero still admits residue zero.
+     */
     if (battle_actor_is_side_zero((ResolutionObject *)input->actors[0]) != 0)
         initial = &g_squad_records[g_battle_side0_source.squad_index];
     else
@@ -3069,6 +3542,10 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
 
     survivors = 0;
     selectedCount = 0;
+    /*
+     * Count actors with low four flags clear and an action on this pass. Only kind 3 with
+     * raw element below 7 enters the candidate list.
+     */
     for (i = 0; i < 3; ++i) {
         first_actor = (ResolutionObject *)input->actors[i];
         if (battle_actor_is_absent_or_has_flag_0(first_actor) != 0 || battle_actor_has_flag_1(first_actor) != 0 ||
@@ -3086,18 +3563,26 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
             if (local.raw[selectedCount] >= 7) {
                 excluded = first_actor;
             } else {
-                if (func_0020C364(first_actor->field80) != 0)
-                    first_actor->target_actor_index = func_002340EC(first_actor);
+                /*
+                 * Effects 32 through 35 and 103 select by recoverable HP ratio. Others use
+                 * a rear row first search.
+                 */
+                if (battle_effect_id_is_32_to_35_or_103(first_actor->field80) != 0)
+                    first_actor->target_actor_index = battle_select_target_by_recoverable_hp_ratio(first_actor);
                 else
-                    first_actor->target_actor_index = func_00233F94((BattleRosterRecord *)first_actor);
+                    first_actor->target_actor_index = battle_select_rear_row_first_target_index((BattleRosterRecord *)first_actor);
                 local.selectedList.values[selectedCount++] = first_actor;
             }
         }
     }
     if (selectedCount < 2)
         return 0;
-    if (func_0020D814(local.selectedList.values[0]) == 1)
+    if (battle_actor_get_targeting_tactic(local.selectedList.values[0]) == 1)
         return 0;
+    /*
+     * A pair must agree. For three candidates retain the matching pair if exactly two
+     * agree. Three distinct target IDs fall through with all three still selected.
+     */
     if (selectedCount == 2) {
         if (local.selectedList.values[0]->target_actor_index != local.selectedList.values[1]->target_actor_index)
             return 0;
@@ -3125,14 +3610,22 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         recordBase[i].bytes[0] = local.selectedList.values[i]->field80;
     }
     recordPointer = local.records;
-    rawResult = func_002397D4(recordPointer, selectedCount, &local.tail.fields.mode);
+    /*
+     * The lookup filters by kind and group, marks chosen records at byte 3 and supplies a
+     * pattern. Code 0xFF means the combination failed.
+     */
+    rawResult = battle_resolve_combined_action_code(recordPointer, selectedCount, &local.tail.fields.mode);
     quotientWork = rawResult;
     if (quotientWork == 0xFF)
         return 0;
-    rawInput = func_002014C4(quotientWork);
+    rawInput = battle_effect_id_to_attack_id(quotientWork);
+    /*
+     * Resolve an excluded or unmarked actor before the combined attack. Its turn can end
+     * the battle.
+     */
     if (selectedCount == 2 && survivors == 3) {
         battle_actor_resolve_turn(excluded, outTime);
-        if (func_0020F8DC() != 0)
+        if (battle_roster_should_stop_actions() != 0)
             return 1;
     } else if (selectedCount == 3 && survivors == 3) {
         local.tail.fields.temporaryList = D_801F6C74;
@@ -3142,7 +3635,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                 local.tail.fields.temporaryList.values[compactCount++] = local.selectedList.values[i];
             else {
                 battle_actor_resolve_turn(local.selectedList.values[i], outTime);
-                if (func_0020F8DC() != 0)
+                if (battle_roster_should_stop_actions() != 0)
                     return 1;
             }
         }
@@ -3152,10 +3645,14 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
     for (i = 0; i < selectedCount; ++i) {
         local.raw[i] = g_battle_action_table[local.selectedList.values[i]->action_id].bytes[1];
         if (local.raw[i] == 8)
-            local.raw[i] = func_00233568(local.selectedList.values[i]);
+            local.raw[i] = battle_actor_resolve_equipment_element(local.selectedList.values[i]);
     }
     func_00023780(&local.descriptor, 0x80);
     rawResultWord = rawResult;
+    /*
+     * Copy action bytes 2 through 9 into header slots 0 through 7. Slot 8 holds the pattern
+     * separately.
+     */
     local.descriptor.header[0] = g_battle_action_table[rawInput].bytes[2];
     local.descriptor.header[1] = g_battle_action_table[rawInput].bytes[3];
     local.descriptor.header[2] = g_battle_action_table[rawInput].bytes[4];
@@ -3164,17 +3661,22 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
     local.descriptor.header[5] = g_battle_action_table[rawInput].bytes[7];
     local.descriptor.header[6] = g_battle_action_table[rawInput].bytes[8];
     local.descriptor.header[7] = g_battle_action_table[rawInput].bytes[9];
-    if (func_0020C364(rawResultWord) != 0) {
-        producer = func_002340EC(local.selectedList.values[0]);
+    /* The recoverable HP search inverts the side argument used for the other patterns. */
+    if (battle_effect_id_is_32_to_35_or_103(rawResultWord) != 0) {
+        producer = battle_select_target_by_recoverable_hp_ratio(local.selectedList.values[0]);
         side = battle_actor_is_side_zero(local.selectedList.values[0]) == 0;
         producer = battle_choose_best_pattern_target(producer, local.tail.fields.mode, side, rawResultWord);
     } else {
-        producer = func_00233F94((BattleRosterRecord *)local.selectedList.values[0]);
+        producer = battle_select_rear_row_first_target_index((BattleRosterRecord *)local.selectedList.values[0]);
         side = battle_actor_is_side_zero(local.selectedList.values[0]);
         producer = battle_choose_best_pattern_target(producer, local.tail.fields.mode, side, rawResultWord);
     }
     local.descriptor.header[8] = local.tail.fields.mode;
     battle_expand_target_pattern(&local.descriptor, local.tail.fields.mode, producer);
+    /*
+     * With no targets, allocate a wait tag and spend an action per contributor. No strike
+     * group follows.
+     */
     if (local.descriptor.count == 0) {
         for (i = 0; i < selectedCount; ++i) {
             g_battle_command_stream->wait++;
@@ -3193,7 +3695,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                     if ((u32)contextZero < (u32)zeroWork)
                         publication = zeroWork;
                     first_actor->scheduled_time = publication;
-                    func_0021D200(0x1C, publication, first_actor);
+                    battle_command_insert_actor_only(0x1C, publication, first_actor);
                 }
             }
             first_actor->actions_used++;
@@ -3203,6 +3705,10 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         }
         return 0;
     }
+    /*
+     * The amount calculation always receives three slots. Reducing three candidates to a
+     * pair above changes the count but leaves slot 2 populated.
+     */
     battle_evaluate_combined_attack_amounts(&local.descriptor, (BattleRosterRecord *)local.selectedList.values[0],
         (BattleRosterRecord *)local.selectedList.values[1], (BattleRosterRecord *)local.selectedList.values[2]);
     narrowed = func_0025FD00((u16)rawResult);
@@ -3213,13 +3719,21 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         *destination++ = *source++;
     } while (source != sourceEnd);
     func_001F0E64(&local.copiedState.record,
-        func_00201798(local.selectedList.values[0]->primary_class_id, local.selectedList.values[0]->secondary_class_id,
+        battle_art_get_action_pose_selector(local.selectedList.values[0]->primary_class_id, local.selectedList.values[0]->secondary_class_id,
                       local.selectedList.values[0]->action_id, 0) & 0xFF);
+    /*
+     * Use the first contributor's duration and first marker for everyone, or 10 and 5 with
+     * movement off.
+     */
     duration = func_001F197C(local.selectedList.values[0], &local.copiedState.evaluator, local.tail.words);
     if (func_0020BFE4() == 0) {
         duration = 10;
         local.tail.words[0] = 5;
     }
+    /*
+     * Work back from the requested marker, then raise the start to every participant and
+     * target time.
+     */
     time = *outTime - local.tail.words[0];
     for (i = 0; i < selectedCount; ++i)
         if (time < local.selectedList.values[i]->scheduled_time)
@@ -3235,12 +3749,16 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         if (time < resolved_actor->scheduled_time)
             time = resolved_actor->scheduled_time;
     }
+    /*
+     * One wait tag covers the whole group. Each participant still spends an action and
+     * sends its own row attack and element.
+     */
     g_battle_command_stream->wait++;
     for (i = 0; i < selectedCount; ++i) {
         action = (u8)class_get_row_attack_id(((u8 *)&local.selectedList.values[i]->primary_class_id)[3],
                               ((u8 *)&local.selectedList.values[i]->secondary_class_id)[3],
                               battle_formation_row_to_rank(local.selectedList.values[i]->formation_row) & 0xFF);
-        actionResult = func_00201798(local.selectedList.values[i]->primary_class_id,
+        actionResult = battle_art_get_action_pose_selector(local.selectedList.values[i]->primary_class_id,
                                     local.selectedList.values[i]->secondary_class_id, action, 0) & 0xFF;
         first_actor = local.selectedList.values[i];
         objectTime = first_actor->scheduled_time;
@@ -3253,22 +3771,27 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
             if ((u32)contextSelected < (u32)objectTime)
                 publication = objectTime;
             first_actor->scheduled_time = publication;
-            func_0021D200(0x1C, publication, first_actor);
+            battle_command_insert_actor_only(0x1C, publication, first_actor);
         }
         first_actor->actions_used++;
         contextSelected = first_actor->scheduled_time;
         time = contextSelected;
         local.tail.fields.selectedTimes[i] = time;
         if (func_0020BFE4() != 0)
-            func_0021D2C0(0xB, time, local.selectedList.values[i], 0xFF, action, rawResult, actionResult);
+            battle_command_insert_4_payload_words(0xB, time, local.selectedList.values[i], 0xFF, action, rawResult, actionResult);
         else
-            func_0021D2C0(0xB, time, local.selectedList.values[i], 0, action, rawResult, 0);
-        func_0021D230(0x3E, time, local.selectedList.values[i], local.raw[i]);
+            battle_command_insert_4_payload_words(0xB, time, local.selectedList.values[i], 0, action, rawResult, 0);
+        battle_command_insert_1_payload_word(0x3E, time, local.selectedList.values[i], local.raw[i]);
     }
     g_battle_command_stream->group++;
+    /* Delay all 0x1F results by one relative to the 0x16 lists below. */
     ++time;
     if (local.descriptor.header[8] != 8 && local.descriptor.header[8] != 9 &&
         local.descriptor.header[8] != 10) {
+        /*
+         * Despite its name, suppress requests a position prefix. IDs from 47 up qualify
+         * directly. IDs 20 to 46 need an empty position or a defeated occupant.
+         */
         if (producer >= 47)
             suppress = 1;
         else if (producer >= 20) {
@@ -3286,6 +3809,10 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         object = battle_roster_lookup_actor(((int *)secondary)[14]);
         if (object == 0)
             continue;
+        /*
+         * Remove a defeated target and retry the shifted entry. Null lookups above leave
+         * the list intact.
+         */
         if (battle_actor_is_absent_or_has_flag_0(object) != 0) {
             deletionIndex = i;
             if (deletionIndex < local.descriptor.count - 1) {
@@ -3307,6 +3834,10 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         /* The real halfword address stays live through the three random calls. */
         halfAddress = i * 2;
         halfAddress += (int)&local;
+        /*
+         * Use the first actor with the packet's evaluated accuracy numerator and this
+         * target's evasion.
+         */
         threshold = battle_compute_hit_chance((BattleRosterRecord *)local.selectedList.values[0],
             (BattleRosterRecord *)object,
                                   ((u16 *)halfAddress)[48],  initialThreshold);
@@ -3316,6 +3847,10 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         mainMix = ((mainFirst << 18) & 0x0C000000U) | (mainSecond << 15) | third;
         value = ((s16 *)halfAddress)[68];
         primary = (u32)threshold > (mainMix % 100U);
+        /*
+         * Test 9 clears both amount and hit for classes 45 through 48. Test 8 replaces the
+         * original roll with a fresh roll against three quarters of the threshold.
+         */
         if (local.descriptor.header[3] == 9) {
             if (battle_actor_secondary_class_is_45_to_48(object) != 0) {
                 value = 0;
@@ -3330,12 +3865,17 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
             primary = (u32)primary > (rerollMix % 100U);
         }
         if (primary != 0)
-            primary = func_002379AC(local.descriptor.header[1], object);
+            primary = battle_effect_passes_protection_check(local.descriptor.header[1], object);
         local.descriptor.primary[i] = primary;
         secondary = 0;
         local.tail.fields.modifier = 0;
         if (local.descriptor.header[4] == 8) {
             local.tail.fields.modifier = local.descriptor.header[5];
+            /*
+             * Test 2 needs no hit. Tests 4 and 11 reroll at half or quarter chance after a
+             * hit. Test 5 copies the hit and 6 also requires lethal damage. Protection
+             * still applies.
+             */
             switch (local.descriptor.header[7]) {
             case 4:
                 if (primary != 0) {
@@ -3372,13 +3912,17 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                 break;
             }
             if (secondary != 0)
-                secondary = func_002379AC(local.tail.fields.modifier, object);
+                secondary = battle_effect_passes_protection_check(local.tail.fields.modifier, object);
         }
         local.descriptor.secondary[i] = secondary;
         if (local.descriptor.header[1] == 1) {
             if (primary != 0) {
                 func_0022A7B8(object, 0, time + local.tail.words[0], value, narrowed, 0);
                 mode = -1;
+                /*
+                 * Raw combined element 10 requests trigger 1 and element 2 requests trigger
+                 * 2. Only the final occurrence of this target can change class.
+                 */
                 if (g_battle_action_table[rawInput].bytes[1] == 10)
                     mode = 1;
                 else if (g_battle_action_table[rawInput].bytes[1] == 2)
@@ -3394,7 +3938,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                 }
                 if (special != 0 && battle_actor_is_absent_or_has_flag_0(object) == 0 &&
                     battle_actor_has_flag_1(object) == 0) {
-                    func_0021D334(0x1F, time + local.tail.words[0], object, 13,
+                    battle_command_insert_6_payload_words(0x1F, time + local.tail.words[0], object, 13,
                         value >> 8, value & 0xFF, narrowed, g_battle_command_stream->group, (u8)special);
                     battle_roster_change_actor_secondary_class(object, special);
                 } else {
@@ -3402,69 +3946,89 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                         func_0022B06C(object, &local.tail.fields.modifier);
                     else
                         local.tail.fields.modifier = 0;
-                    func_0021D334(0x1F, time + local.tail.words[0], object, 0,
+                    battle_command_insert_6_payload_words(0x1F, time + local.tail.words[0], object, 0,
                         value >> 8, value & 0xFF, narrowed, g_battle_command_stream->group,
                         local.tail.fields.modifier);
                     object->scheduled_time = time + local.tail.words[0];
                 }
             } else {
+                /*
+                 * Failed damage checks still apply half the amount, truncated and clamped
+                 * to [1, 9999].
+                 */
                 value /= 2;
                 if (value <= 0)
                     value = 1;
                 if (value >= 10000)
                     value = 9999;
-                func_0021D334(0x1F, time + local.tail.words[0], object, 1,
+                battle_command_insert_6_payload_words(0x1F, time + local.tail.words[0], object, 1,
                     value >> 8, value & 0xFF, narrowed, g_battle_command_stream->group, 0);
                 func_0022A7B8(object, 0, time + local.tail.words[0], value, narrowed, 0);
                 object->scheduled_time = time + local.tail.words[0];
             }
             if (battle_actor_is_absent_or_has_flag_0(object) != 0 &&
                 battle_actor_is_side_zero(local.selectedList.values[0]) != 0) {
+                /*
+                 * Evaluate alignment separately for each participant and queue each delta
+                 * at that actor's start time.
+                 */
                 for (transferIndex = 0; transferIndex < selectedCount; ++transferIndex) {
                     k = battle_compute_alignment_delta((BattleRosterRecord *)local.selectedList.values[transferIndex],
                         (BattleRosterRecord *)object);
                     if (k != 0) {
                         local.selectedList.values[transferIndex]->alignment += k;
-                        func_0021D230(0x3F, local.tail.fields.selectedTimes[transferIndex],
+                        battle_command_insert_1_payload_word(0x3F, local.tail.fields.selectedTimes[transferIndex],
                             local.selectedList.values[transferIndex], k);
                     }
                 }
             }
         } else if (local.descriptor.header[1] == 2) {
-            k = func_0020D4C8(object, value);
+            /*
+             * Healing ignores the primary roll but only a successful secondary test can
+             * apply the extra effect here.
+             */
+            k = battle_actor_limit_hp_gain(object, value);
             object->hp += k;
             if (secondary != 0)
                 func_0022B06C(object, &local.tail.fields.modifier);
             else
                 local.tail.fields.modifier = 0;
-            func_0021D334(0x1F, time + local.tail.words[0], object, 2,
+            battle_command_insert_6_payload_words(0x1F, time + local.tail.words[0], object, 2,
                 value >> 8, value & 0xFF, narrowed, g_battle_command_stream->group, local.tail.fields.modifier);
             object->scheduled_time = time + local.tail.words[0];
         } else if (local.descriptor.header[1] == 8) {
+            /*
+             * A miss for any of the three status kinds queues result 6, even on an actor
+             * with a status already set.
+             */
             if (primary != 0) {
                 object->battle_flags |= 8;
                 if (secondary != 0)
                     func_0022B06C(object, &local.tail.fields.modifier);
                 else
                     local.tail.fields.modifier = 0;
-                func_0021D334(0x1F, time + local.tail.words[0], object, 3,
+                battle_command_insert_6_payload_words(0x1F, time + local.tail.words[0], object, 3,
                     0, 0, narrowed, g_battle_command_stream->group, local.tail.fields.modifier);
             } else {
-                func_0021D334(0x1F, time + local.tail.words[0], object, 6,
+                battle_command_insert_6_payload_words(0x1F, time + local.tail.words[0], object, 6,
                     0, 0, narrowed, g_battle_command_stream->group, 0);
             }
             object->scheduled_time = time + local.tail.words[0];
         } else if (local.descriptor.header[1] == 10) {
             if (primary != 0) {
+                /*
+                 * This arm sets mask 0x10 without the immediate stat refresh used by the
+                 * single source path.
+                 */
                 object->battle_flags |= 16;
                 if (secondary != 0)
                     func_0022B06C(object, &local.tail.fields.modifier);
                 else
                     local.tail.fields.modifier = 0;
-                func_0021D334(0x1F, time + local.tail.words[0], object, 7,
+                battle_command_insert_6_payload_words(0x1F, time + local.tail.words[0], object, 7,
                     0, 0, narrowed, g_battle_command_stream->group, local.tail.fields.modifier);
             } else {
-                func_0021D334(0x1F, time + local.tail.words[0], object, 6,
+                battle_command_insert_6_payload_words(0x1F, time + local.tail.words[0], object, 6,
                     0, 0, narrowed, g_battle_command_stream->group, 0);
             }
             object->scheduled_time = time + local.tail.words[0];
@@ -3475,10 +4039,10 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
                     func_0022B06C(object, &local.tail.fields.modifier);
                 else
                     local.tail.fields.modifier = 0;
-                func_0021D334(0x1F, time + local.tail.words[0], object, 4,
+                battle_command_insert_6_payload_words(0x1F, time + local.tail.words[0], object, 4,
                     0, 0, narrowed, g_battle_command_stream->group, local.tail.fields.modifier);
             } else {
-                func_0021D334(0x1F, time + local.tail.words[0], object, 6,
+                battle_command_insert_6_payload_words(0x1F, time + local.tail.words[0], object, 6,
                     0, 0, narrowed, g_battle_command_stream->group, local.tail.fields.modifier);
             }
             object->scheduled_time = time + local.tail.words[0];
@@ -3486,6 +4050,7 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         if (maximum < object->scheduled_time)
             maximum = object->scheduled_time;
     }
+    /* Return to the group marker's time base before emitting the three lists. */
     --time;
     outputCount = 0;
     for (i = 0; i < selectedCount; ++i)
@@ -3504,11 +4069,15 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
     }
     local.tail.fields.flags[outputCount] = -1;
     local.tail.fields.ids[outputCount] = -1;
-    func_0021D2C0(0x16, time + local.tail.words[0], 0, rawResult,
+    battle_command_insert_4_payload_words(0x16, time + local.tail.words[0], 0, rawResult,
         (int)local.tail.fields.selectedIds, (int)local.tail.fields.ids, (int)local.tail.fields.flags);
     if (maximum < time + local.tail.words[0])
         maximum = time + local.tail.words[0];
     for (i = 0; i < selectedCount; ++i) {
+        /*
+         * Use the greater of pose duration and time from the marker to the last target end.
+         * All contributors have zero return duration here.
+         */
         local.selectedList.values[i]->field84 = local.tail.words[0];
         if (duration >= maximum - time - local.tail.words[0])
             local.selectedList.values[i]->field88 = duration;
@@ -3519,12 +4088,19 @@ int func_0022F580(BattleResolutionRecord *input, int *outTime)
         if ((u32)*outTime < (u32)local.selectedList.values[i]->scheduled_time)
             *outTime = local.selectedList.values[i]->scheduled_time;
     }
+    /* Add the group reserve to the latest published time and make it the new stream bound. */
     *outTime += 0x200;
     *(int *)&g_battle_command_stream->field_825[3] = *outTime;
-    func_0021D230(0x20, *outTime, 0, g_battle_command_stream->group);
+    battle_command_insert_1_payload_word(0x20, *outTime, 0, g_battle_command_stream->group);
     return 1;
 }
 
+/* === Soldier attacks on a shared target === */
+/*
+ * Try a shared attack by two or three secondary class 1 actors in input. Return one for an
+ * attack or a stop after the excluded turn, zero when no valid group proceeds. The first
+ * member sets the timing reference for *outTime.
+ */
 int func_00230A9C(BattleResolutionRecord *input, int *outTime)
 {
     int raw[3];
@@ -3587,6 +4163,10 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
 
     func_00023780(work.words, 8);
     auxiliaryGuard = 0;
+    /*
+     * A slot keeps target -1 unless it can act on this pass with bits 0 through 3 clear and
+     * finds a target.
+     */
     for (i = 0; i < 3; ++i) {
         raw[i] = -1;
         if (battle_actor_secondary_class_is_one(input->actors[i]) == 0)
@@ -3603,12 +4183,13 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
             continue;
         if (((ResolutionObject *)input->actors[i])->actions_used >= ((ResolutionObject *)input->actors[i])->action_limit)
             continue;
-        firstResult = func_00233ED4(input->actors[i]);
+        firstResult = battle_select_front_row_first_target_index(input->actors[i]);
         firstDestination = ((ResolutionObject *)input->actors[i]);
         raw[i] = firstResult;
         firstDestination->target_actor_index = firstResult;
     }
 
+    /* Prefer all three, then test pairs in slot order (0,1), (0,2), (1,2). */
     if (raw[0] != -1 && raw[0] == raw[1] && raw[0] == raw[2]) {
         for (i = 0; i < 3; ++i)
             selected[i] = ((ResolutionObject *)input->actors[i]);
@@ -3639,13 +4220,17 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
         }
         selectedCount = 2;
         target = pendingTarget;
+        /*
+         * Resolve a spare actor before checking tactic 1 or rechecking the target. A failed
+         * group can therefore still change the schedule.
+         */
         if (excluded != 0) {
             battle_actor_resolve_turn(excluded, outTime);
-            if (func_0020F8DC() != 0)
+            if (battle_roster_should_stop_actions() != 0)
                 return 1;
         }
     }
-    if (func_0020D814(selected[0]) == 1)
+    if (battle_actor_get_targeting_tactic(selected[0]) == 1)
         return 0;
     if (battle_actor_is_absent_or_has_flag_0(target) != 0)
         return 0;
@@ -3654,13 +4239,17 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
     for (i = 0; i < selectedCount; ++i)
         func_0022EF50(selected[i]);
 
+    /*
+     * Aim for the later of target time and requested time. Subtract each travel time to
+     * obtain proposed starts.
+     */
     if ((u32)target->scheduled_time < (u32)*outTime)
         base = *outTime;
     else
         base = target->scheduled_time;
     if (func_0020BFE4() != 0) {
         for (i = 0; i < selectedCount; ++i) {
-            values[i] = func_0022222C((BattleRosterRecord *)selected[i], (BattleRosterRecord *)target,
+            values[i] = battle_actor_compute_target_approach_time((BattleRosterRecord *)selected[i], (BattleRosterRecord *)target,
                                      selected[i]->world_x, selected[i]->world_z);
             scheduled[i] = base - values[i];
         }
@@ -3670,6 +4259,10 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
             scheduled[i] = base;
         }
     }
+    /*
+     * Shift all proposed starts by the largest positive shortfall against actor
+     * availability. Each start still gets its own unsigned stream bound.
+     */
     base = 0;
     for (i = 0; i < selectedCount; ++i) {
         deficitObjectTime = selected[i]->scheduled_time;
@@ -3691,19 +4284,20 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
             else
                 publication = *(int *)&g_battle_command_stream->field_825[3];
             object->scheduled_time = publication;
-            func_0021D200(0x1C, publication, object);
+            battle_command_insert_actor_only(0x1C, publication, object);
             object->actions_used++;
             scheduled[i] = object->scheduled_time;
             ++i;
         } while (i < selectedCount);
     }
+    /* All participants send the first actor's weapon element. */
     narrowed = equipment_get_element((u16)battle_actor_find_weapon(selected[0]));
     for (i = 0; i < selectedCount; ++i)
-        func_0021D230(0x3E, scheduled[i], selected[i], (u8)narrowed);
+        battle_command_insert_1_payload_word(0x3E, scheduled[i], selected[i], (u8)narrowed);
 
     if (func_0020BFE4() != 0) {
         for (i = 0; i < selectedCount; ++i)
-            func_0021D28C(3, scheduled[i], selected[i], 0xFF,
+            battle_command_insert_3_payload_words(3, scheduled[i], selected[i], 0xFF,
                          selected[i]->target_actor_index, 5);
         source = (StateBlock *)(selected[0]->primary_children[0] + 0x44);
         sourceEnd = (StateBlock *)(selected[0]->primary_children[0] + 0x94);
@@ -3712,14 +4306,16 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
             *destination++ = *source++;
         } while (source != sourceEnd);
         func_001F0E64(&work.fields.state.record, 6);
+        /* Add the first actor's selector 6 duration to every approach. */
         base = func_001F197C(selected[0], &work.fields.state.evaluator, 0);
         for (i = 0; i < selectedCount; ++i) {
-            func_0021D25C(5, scheduled[i] + values[i], selected[i], 0xFF, 6);
+            battle_command_insert_2_payload_words(5, scheduled[i] + values[i], selected[i], 0xFF, 6);
             values[i] += base;
         }
     }
 
-    firstOperand = func_002361EC((BattleRosterRecord *)selected[0]);
+    /* One hit roll and one pose selection drive all participants. */
+    firstOperand = battle_compute_accuracy_power((BattleRosterRecord *)selected[0]);
     threshold = battle_compute_evasion_power((BattleRosterRecord *)target);
     /* The cutoff is consumed before this word becomes the decision. */
     decision = battle_compute_hit_chance((BattleRosterRecord *)selected[0], (BattleRosterRecord *)target,
@@ -3738,12 +4334,12 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
     } while (source != sourceEnd);
     rawMode = 0;
     if (decision == 0) {
-        if (func_00201584(target->primary_class_id, target->secondary_class_id) != 0)
+        if (battle_art_get_class_response_byte(target->primary_class_id, target->secondary_class_id) != 0)
             rawMode = 2;
         else
             rawMode = 1;
     }
-    selector = (u8)func_00201798(selected[0]->primary_class_id, selected[0]->secondary_class_id,
+    selector = (u8)battle_art_get_action_pose_selector(selected[0]->primary_class_id, selected[0]->secondary_class_id,
                                 selected[0]->action_id, rawMode);
     func_001F0E64(&work.fields.state.record, selector);
     duration = func_001F197C(selected[0], &work.fields.state.evaluator, work.words);
@@ -3754,27 +4350,31 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
     for (i = 0; i < selectedCount; ++i) {
         if (func_0020BFE4() != 0) {
             if (decision != 0)
-                func_0021D28C(6, scheduled[i] + values[i], selected[i], 0xFF,
+                battle_command_insert_3_payload_words(6, scheduled[i] + values[i], selected[i], 0xFF,
                              selector, selected[i]->action_id);
             else
-                func_0021D28C(7, scheduled[i] + values[i], selected[i], 0xFF,
+                battle_command_insert_3_payload_words(7, scheduled[i] + values[i], selected[i], 0xFF,
                              selector, selected[i]->action_id);
         } else {
             if (decision != 0)
-                func_0021D28C(6, scheduled[i], selected[i], 0,
+                battle_command_insert_3_payload_words(6, scheduled[i], selected[i], 0,
                              0, selected[i]->action_id);
             else
-                func_0021D28C(7, scheduled[i], selected[i], 0,
+                battle_command_insert_3_payload_words(7, scheduled[i], selected[i], 0,
                              0, selected[i]->action_id);
         }
     }
     startTime = scheduled[0] + values[0];
     endTime = startTime + duration;
+    /*
+     * Effects start five units before the first actor's marker. Actual damage is scheduled
+     * at the marker.
+     */
     endpoint = startTime + work.words[0] - 5;
     if (decision != 0) {
         if (func_0020BFE4() != 0) {
             source_index = battle_roster_find_actor_index(selected[0]);
-            func_0021D2C0(0x17, endpoint, 0, 0x5D, (u8)narrowed,
+            battle_command_insert_4_payload_words(0x17, endpoint, 0, 0x5D, (u8)narrowed,
                          source_index, selected[0]->target_actor_index);
         }
         if (endpoint < startTime)
@@ -3782,11 +4382,11 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
         successExtra = func_0020BFE4() != 0 ? 25 : 5;
         if (endTime < successExtra + endpoint)
             endTime = successExtra + endpoint;
-    } else if (func_00201584(target->primary_class_id, target->secondary_class_id) != 0) {
+    } else if (battle_art_get_class_response_byte(target->primary_class_id, target->secondary_class_id) != 0) {
         subtype = battle_actor_is_side_one(target) != 0 ? 0x60 : 0x5F;
         if (func_0020BFE4() != 0) {
             source_index = battle_roster_find_actor_index(selected[0]);
-            func_0021D2C0(0x17, endpoint, 0, subtype, (u8)narrowed,
+            battle_command_insert_4_payload_words(0x17, endpoint, 0, subtype, (u8)narrowed,
                          source_index, selected[0]->target_actor_index);
         }
         if (endpoint < startTime)
@@ -3798,10 +4398,14 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
 
     if (decision != 0) {
         hitCount = 0;
+        /*
+         * Each present child gets a new roll using the first actor's accuracy, even for the
+         * other actors' children. Up to nine successes contribute.
+         */
         for (i = 0; i < selectedCount; ++i) {
             for (j = 0; j < 3; ++j) {
                 if (selected[i]->primary_children[j] != 0) {
-                    innerOperand = func_002361EC((BattleRosterRecord *)selected[0]);
+                    innerOperand = battle_compute_accuracy_power((BattleRosterRecord *)selected[0]);
                     threshold = battle_compute_evasion_power((BattleRosterRecord *)target);
                     innerResult = battle_compute_hit_chance((BattleRosterRecord *)selected[0], (BattleRosterRecord *)target,
                                               innerOperand,  threshold);
@@ -3811,6 +4415,10 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
                 }
             }
         }
+        /*
+         * Scale only the first actor's physical power, then truncate before the amount
+         * calculation.
+         */
         rounded = (float)(int)((float)battle_compute_physical_attack_power((BattleRosterRecord *)selected[0],
             (BattleRosterRecord *)target) *
                               D_801F68D0[hitCount]);
@@ -3818,6 +4426,7 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
          * The guard's original source-level purpose is unknown. */
         result = battle_compute_attack_amount((BattleRosterRecord *)selected[0], (BattleRosterRecord *)target, rounded,
             0, 0, 0);
+        /* The guard stays zero here. There is no luck double or row shift on this path. */
         if (auxiliaryGuard != 0)
             auxiliary = battle_actor_can_shift_back_row((BattleRosterRecord *)target);
         else
@@ -3827,7 +4436,7 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
         if (endTime < target->scheduled_time)
             endTime = target->scheduled_time;
     } else {
-        followup = (u8)func_00201584(target->primary_class_id, target->secondary_class_id);
+        followup = (u8)battle_art_get_class_response_byte(target->primary_class_id, target->secondary_class_id);
         source = (StateBlock *)(target->primary_children[0] + 0x44);
         sourceEnd = (StateBlock *)(target->primary_children[0] + 0x94);
         destination = work.fields.state.blocks;
@@ -3835,9 +4444,9 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
             *destination++ = *source++;
         } while (source != sourceEnd);
         failureState = work.fields.state.blocks;
-        func_001F0E04(&work.fields.state.panel, followup == 0 ? 0x17 : 0x15);
+        battle_pose_reset_state(&work.fields.state.panel, followup == 0 ? 0x17 : 0x15);
         firstEvaluation = func_001F197C(target, &work.fields.state.evaluator, 0);
-        func_0021D230(0xE, scheduled[0] + values[0] + work.words[0], target, 0xFF);
+        battle_command_insert_1_payload_word(0xE, scheduled[0] + values[0] + work.words[0], target, 0xFF);
         objectTime = scheduled[0] + values[0] + work.words[0] + firstEvaluation;
         source = (StateBlock *)(target->primary_children[0] + 0x44);
         failureSourceEnd = (StateBlock *)(target->primary_children[0] + 0x94);
@@ -3850,21 +4459,29 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
             failureSelector = 0x16;
         func_001F0E64(&work.fields.state.record, failureSelector);
         secondEvaluation = func_001F197C(target, &work.fields.state.evaluator, 0);
-        func_0021D230(0xF, objectTime, target, 0xFF);
+        battle_command_insert_1_payload_word(0xF, objectTime, target, 0xFF);
+        /*
+         * objectTime already includes the first duration. The end test adds both durations
+         * again.
+         */
         firstEvaluation += secondEvaluation;
         if (target->scheduled_time < objectTime + firstEvaluation)
             target->scheduled_time = objectTime + firstEvaluation;
         if (endTime < target->scheduled_time)
             endTime = target->scheduled_time;
     }
+    /*
+     * The active window is shared, but each actor has its own return time and nonnegative
+     * remaining duration.
+     */
     for (i = 0; i < selectedCount; ++i) {
         secondEvaluation = 0;
         if (func_0020BFE4() != 0) {
-            secondEvaluation = func_002223E0((BattleRosterRecord *)selected[i], (BattleRosterRecord *)target,
+            secondEvaluation = battle_actor_compute_target_return_time((BattleRosterRecord *)selected[i], (BattleRosterRecord *)target,
                 formation_column_low, formation_row_low,
                                              selected[i]->world_x, selected[i]->world_z);
-            func_0021D25C(8, scheduled[i] + values[i] + duration, selected[i], 0xFF, 11);
-            func_0021D25C(9, scheduled[i] + values[i] + duration + secondEvaluation,
+            battle_command_insert_2_payload_words(8, scheduled[i] + values[i] + duration, selected[i], 0xFF, 11);
+            battle_command_insert_2_payload_words(9, scheduled[i] + values[i] + duration + secondEvaluation,
                          selected[i], 0xFF, 12);
         }
         selected[i]->field84 = values[i];
@@ -3878,6 +4495,12 @@ int func_00230A9C(BattleResolutionRecord *input, int *outTime)
     return 1;
 }
 
+/* === Legion support === */
+/*
+ * Schedule support from side_selector against all present undefeated opponents. Return zero
+ * for a side already marked, no soldiers or no targets. On success mark the side, advance
+ * *outTime through the attack and return one.
+ */
 static int battle_schedule_legion_support_attack(int *outTime, int side_selector)
 {
     BattleRosterRecord temporary_actor;
@@ -3923,6 +4546,7 @@ static int battle_schedule_legion_support_attack(int *outTime, int side_selector
     /* difference is still zero: this tests every nonzero 32-bit selector.
        KMC retains this comparison allocation after folding the test,
        preserving the retail frame without another emitted instruction. */
+    /* The resolution byte tracks side zero with mask 1 and the other side with mask 2. */
     if ((u32)side_selector > (u32)difference)
         bit = g_battle_command_stream->resolution_byte & 2;
     else
@@ -3950,6 +4574,10 @@ static int battle_schedule_legion_support_attack(int *outTime, int side_selector
     if (count == 0)
         return 0;
 
+    /*
+     * Request one slot for 1 to 3 soldiers, two for 4 to 6, three for 7 to 9 and four from
+     * 10 upward.
+     */
     requested = 1;
     if ((u32)(quantity - 1) >= 3) {
         if ((u32)(quantity - 4) < 3)
@@ -3975,14 +4603,23 @@ static int battle_schedule_legion_support_attack(int *outTime, int side_selector
         bit = context->resolution_byte | 1;
         context->resolution_byte = bit;
     }
+    /* Use member zero with kind 0 and the front attack for class pair (1, 1). */
     temporary_actor.action_kind = 0;
     temporary_actor.action_id = class_get_front_row_attack_id(1, 1) & 0xFF;
+    /*
+     * Divide (targets + 5) by twice the target count as integers first. Multiply that
+     * factor by the soldier count, divide by 12.0 and truncate again.
+     */
     countOrAmount = (int)(((float)((count + 5) / (count * 2)) *
                         (float)quantity) / 12.0f);
     maximum = *outTime;
     for (i = 0; i < count; ++i) {
         if (maximum < selected[i]->scheduled_time)
             maximum = selected[i]->scheduled_time;
+        /*
+         * With two targets and eleven soldiers the scale is zero, so both clamped amounts
+         * are one. No separate accuracy or critical roll occurs here.
+         */
         value = countOrAmount * battle_resolve_single_attack_amount(&temporary_actor, selected[i], 0, 0, 0);
         calculated[i] = value;
         if (value <= 0)
@@ -3996,6 +4633,10 @@ static int battle_schedule_legion_support_attack(int *outTime, int side_selector
     g_battle_command_stream->wait++;
     objectDuration = 0;
     i = 0;
+    /*
+     * Search the scene roster at +0x1C4 in 0xF8 byte steps. The later loop assumes enough
+     * slots with primary class zero.
+     */
     offset = 0x1C4;
     scene_bytes = (u8 *)g_battle_scene_context;
     for (; i < 20; ++i, offset += 0xF8) {
@@ -4008,18 +4649,30 @@ static int battle_schedule_legion_support_attack(int *outTime, int side_selector
                 break;
         }
     }
+    /*
+     * Only the target pointers are sorted. The previously calculated amounts remain in scan
+     * order and are consumed by index below.
+     */
     func_002101DC(&selected[0], count, 4, func_002331AC);
     for (i = 0; i < requested; ++i) {
+        /*
+         * Command 0x3B takes up to three soldiers per slot. All slots receive 0x3C together
+         * 45 units later.
+         */
         remaining = quantity - 3;
         chunk = 3;
         if (remaining < 0)
             chunk = quantity;
-        func_0021D2C0(0x3B, maximum, allocated[i], 0xFF,
+        battle_command_insert_4_payload_words(0x3B, maximum, allocated[i], 0xFF,
                      chunk, side_selector, i);
-        func_0021D230(0x3C, maximum + 45, allocated[i], 0xFF);
+        battle_command_insert_1_payload_word(0x3C, maximum + 45, allocated[i], 0xFF);
         quantity = remaining;
     }
     maximum += 45;
+    /*
+     * The temporary actor starts ten rows from row 4 in either direction. Both travel
+     * calculations divide distance by 15.
+     */
     if (side_selector != 0)
         temporary_actor.formation_row = 14;
     else
@@ -4036,6 +4689,7 @@ static int battle_schedule_legion_support_attack(int *outTime, int side_selector
             duration[i] = battle_actor_scaled_distance_from_center_row(actor, 15);
             stepValue = calculated[i];
             prior[i] = actor->scheduled_time;
+            /* Apply damage at entry time plus 45 plus this target's travel duration. */
             stepTime = maximum + duration[i];
             battle_actor_schedule_damage(actor, 0, stepTime, stepValue, 0, 0, 1, 0);
             ++i;
@@ -4044,8 +4698,14 @@ static int battle_schedule_legion_support_attack(int *outTime, int side_selector
     for (i = 0; i < requested; ++i) {
         scheduled_actor = allocated[i];
         difference = objectDuration - duration[0];
-        func_0021D230(0x3D, maximum + objectDuration, scheduled_actor, 0xFF);
+        battle_command_insert_1_payload_word(0x3D, maximum + objectDuration, scheduled_actor, 0xFF);
     }
+    /*
+     * Start at the temporary actor's end. Raise each actor to at least its prior time plus
+     * the gap between the temporary and first target durations. Then take the unsigned
+     * maximum with the running end and store it in both. Earlier actors are never
+     * revisited.
+     */
     *outTime = maximum + duration[0] + difference;
     for (i = 0; i < count; ++i) {
         actor = selected[i];
@@ -4062,6 +4722,11 @@ static int battle_schedule_legion_support_attack(int *outTime, int side_selector
     return 1;
 }
 
+/* === Row initiative === */
+/*
+ * Return one if actor contributes agility this pass. Occupying a row requires bit 0 clear,
+ * but scoring additionally excludes bit 1.
+ */
 static inline int object_qualified(BattleRosterRecord *actor)
 {
     if (actor == 0)
@@ -4074,6 +4739,11 @@ static inline int object_qualified(BattleRosterRecord *actor)
 }
 
 /* Group eligible actors by formation row and prioritize groups by agility. */
+/*
+ * Fill six records for rows 0, 1, 2, 6, 7 and 8. Select one front row per side by position
+ * and move the higher scoring one to records[0]. Adjacent swaps preserve the relative order
+ * of the other rows.
+ */
 void battle_build_row_action_order(BattleResolutionRecord *records)
 {
     BattleRosterRecord *actor;
@@ -4108,6 +4778,10 @@ void battle_build_row_action_order(BattleResolutionRecord *records)
             records[record_index].actors[0] = actor;
             continue;
         }
+        /*
+         * Only strictly greater agility displaces an actor from the first two slots. The
+         * remaining actor takes the third.
+         */
         displaced_actor = records[record_index].actors[0];
         if (displaced_actor->agility < actor->agility) {
             records[record_index].actors[0] = actor;
@@ -4126,6 +4800,10 @@ void battle_build_row_action_order(BattleResolutionRecord *records)
         records[record_index].actors[2] = actor;
     }
 
+    /*
+     * Sum the agility of up to two qualifying actors. With all three, use third + (first +
+     * second) / 2, dropping the fraction. For example, 90, 70 and 40 score 120.
+     */
     for (i = 0; i < 6; ++i) {
         int score;
         if (object_qualified(records[i].actors[0])) {
@@ -4155,6 +4833,10 @@ void battle_build_row_action_order(BattleResolutionRecord *records)
         records[i].agility_score = score;
     }
 
+    /*
+     * Only the largest occupied row below 6 and the smallest occupied row at or above 6
+     * compete, even if another row scores higher.
+     */
     lower_side_record = -1;
     upper_side_record = -1;
     for (i = 0; i < 6; ++i) {
@@ -4184,6 +4866,7 @@ void battle_build_row_action_order(BattleResolutionRecord *records)
         int aboveScore = aboveRecord->agility_score;
         int belowScore = belowRecord->agility_score;
         i = lower_side_record;
+        /* Equal scores favor the row in the 6 to 8 range. */
         if (aboveScore >= belowScore)
             i = upper_side_record;
     } else {
@@ -4199,6 +4882,10 @@ void battle_build_row_action_order(BattleResolutionRecord *records)
 }
 
 /* Move the selected actor's row to the front, rebuilding the list if needed. */
+/*
+ * With clash bit 0x40 and the request at +0x6074, prioritize the first present undefeated
+ * side one actor in roster order. Only finding that actor in records clears the request.
+ */
 void battle_prioritize_side_one_row(BattleResolutionRecord *records)
 {
     BattleRosterRecord *actor;
@@ -4206,7 +4893,7 @@ void battle_prioritize_side_one_row(BattleResolutionRecord *records)
     int i;
     u32 j;
 
-    if (!func_0020BF6C())
+    if (!battle_get_clash_flag_40())
         return;
     if (!g_battle_scene_context->field_6074)
         return;
@@ -4234,11 +4921,21 @@ void battle_prioritize_side_one_row(BattleResolutionRecord *records)
         }
     }
 
+    /*
+     * A missing row costs one recorded use before the recursive retry. There is no lower
+     * bound check here.
+     */
     --actor->actions_used;
     battle_build_row_action_order(records);
     battle_prioritize_side_one_row(records);
 }
 
+/* === Opening action === */
+/*
+ * Use input[2] as the attack and input[1] as the effect. Resolve pattern 10 with a
+ * temporary actor and clear its slot on exit. Empty expansion returns zero. Otherwise queue
+ * the group, add 0x200 to *outTime and return one.
+ */
 static int func_00232458(u8 *input, int *outTime)
 {
     DispatchDescriptor descriptor;
@@ -4289,18 +4986,23 @@ static int func_00232458(u8 *input, int *outTime)
     i = 0;
     global = (u8 *)g_battle_scene_context;
     offset = 0x1C4;
+    /*
+     * Both class words must be zero. There is no failure branch if every roster slot is
+     * occupied.
+     */
     for (; i < 20; ++i, offset += 0xF8) {
         temporary_actor = (BattleRosterRecord *)(global + offset);
         if (temporary_actor->primary_class_id.word == 0 && temporary_actor->secondary_class_id.word == 0)
             break;
     }
+    /* Set up army member 1 at column 1, row 7 as a kind 3 source. */
     battle_roster_init_actor_from_army_member(temporary_actor, 1);
     temporary_actor->formation_row = 7;
     temporary_actor->formation_column = 1;
     initialInput2 = input[2];
     temporary_actor->action_kind = 3;
     temporary_actor->action_id = initialInput2;
-    identifierOrNumerator = func_00233F94(temporary_actor);
+    identifierOrNumerator = battle_select_rear_row_first_target_index(temporary_actor);
     side = battle_actor_is_side_zero(temporary_actor);
     /* The real fourth producer argument and later scan limit have disjoint uses. */
     producerInputOrRepeatLimit = input[1];
@@ -4312,11 +5014,15 @@ static int func_00232458(u8 *input, int *outTime)
         func_00023780(temporary_actor, 0xF8);
         return 0;
     }
+    /*
+     * The same temporary actor supplies all three power inputs. Command 0x40 starts at zero
+     * and results use time one.
+     */
     battle_evaluate_combined_attack_amounts(&descriptor, temporary_actor, temporary_actor, temporary_actor);
     narrowed = (s16)func_0025FD00((u16)input[1]);
     time = 1;
     g_battle_command_stream->wait++;
-    func_0021D1CC(0x40, 0);
+    battle_command_insert_without_actor(0x40, 0);
     g_battle_command_stream->group++;
     maximum = 0;
     for (i = 0; i < descriptor.count; ++i) {
@@ -4327,6 +5033,10 @@ static int func_00232458(u8 *input, int *outTime)
         actor = battle_roster_lookup_actor(((int *)secondary)[4]);
         if (actor == 0)
             continue;
+        /*
+         * Repeated targets can already be defeated by earlier hits. Compact the descriptor
+         * and retry this index.
+         */
         if (battle_actor_is_absent_or_has_flag_0(actor) != 0) {
             j = i;
             if (j < descriptor.count - 1) {
@@ -4351,12 +5061,21 @@ static int func_00232458(u8 *input, int *outTime)
         third = rand();
         mainMix = ((mainFirst << 18) & 0x0C000000U) | (mainSecond << 15) | third;
         value = ((s16 *)valueAddress)[48];
+        /*
+         * The opening primary uses the roll directly. Only the extra effect goes through
+         * the protection test here.
+         */
         primary = (u32)threshold > mainMix % 100U;
         descriptor.primary[i] = primary;
         secondary = 0;
         lists.modifier = 0;
         if (descriptor.header[4] == 8) {
             lists.modifier = descriptor.header[5];
+            /*
+             * Selector 2 always passes to protection. Selectors 4, 5, 6 and 11 need a hit
+             * plus a half chance roll, no further test, lethal damage or a quarter chance
+             * roll respectively.
+             */
             switch (descriptor.header[7]) {
             case 4:
                 if (primary != 0) {
@@ -4401,7 +5120,7 @@ static int func_00232458(u8 *input, int *outTime)
                 break;
             }
             if (secondary != 0)
-                secondary = func_002379AC(lists.modifier, actor);
+                secondary = battle_effect_passes_protection_check(lists.modifier, actor);
         }
         descriptor.secondary[i] = secondary;
         if (primary != 0) {
@@ -4423,28 +5142,37 @@ static int func_00232458(u8 *input, int *outTime)
                         repeatCount += repeatDescriptor->ids[i] == repeatDescriptor->ids[repeatCursor];
                     repeated = repeatCount;
                 }
+                /*
+                 * Pattern 10 can draw the same actor repeatedly. Check a class change only
+                 * on its final occurrence.
+                 */
                 repeatPredicate = repeated ^ 1;
                 if (repeatPredicate == 0)
                     special = battle_find_triggered_class_change((BattleRosterRecord *)actor,  mode);
             }
             if (special != 0 && battle_actor_is_absent_or_has_flag_0(actor) == 0 && battle_actor_has_flag_1(actor) == 0) {
-                func_0021D334(0x1F, time, actor, 13, value >> 8, value & 0xFF,
+                battle_command_insert_6_payload_words(0x1F, time, actor, 13, value >> 8, value & 0xFF,
                              narrowed, g_battle_command_stream->group, (u8)special);
                 battle_roster_change_actor_secondary_class(actor, special);
             } else {
+                /*
+                 * Only success applies the extra locally. A failed test can still leave
+                 * header[5] in the kind 0 payload.
+                 */
                 if (secondary != 0)
                     func_0022B06C(actor, &lists.modifier);
-                func_0021D334(0x1F, time, actor, 0, value >> 8, value & 0xFF,
+                battle_command_insert_6_payload_words(0x1F, time, actor, 0, value >> 8, value & 0xFF,
                              narrowed, g_battle_command_stream->group, lists.modifier);
                 actor->scheduled_time = time;
             }
         } else {
+            /* Apply the same half amount and [1, 9999] clamp as other damage packets. */
             value /= 2;
             if (value <= 0)
                 value = 1;
             if (value >= 10000)
                 value = 9999;
-            func_0021D334(0x1F, time, actor, 1, value >> 8, value & 0xFF,
+            battle_command_insert_6_payload_words(0x1F, time, actor, 1, value >> 8, value & 0xFF,
                          narrowed, g_battle_command_stream->group, 0);
             func_0022A7B8(actor, 0, time, value, narrowed, 0);
             actor->scheduled_time = time;
@@ -4452,6 +5180,10 @@ static int func_00232458(u8 *input, int *outTime)
         if (maximum < actor->scheduled_time)
             maximum = actor->scheduled_time;
     }
+    /*
+     * Find a side zero source for playback, excluding the temporary slot and actors with
+     * bit 12 set.
+     */
     for (i = 0; i < 20; ++i) {
         scanObject = battle_roster_lookup_actor(i);
         if (battle_actor_is_absent_or_has_flag_0(scanObject) != 0)
@@ -4464,22 +5196,23 @@ static int func_00232458(u8 *input, int *outTime)
     lists.single[0] = battle_roster_find_actor_index(scanObject);
     lists.single[1] = -1;
     --time;
+    /* The 0x16 list has zero flags for all targets regardless of their secondary results. */
     for (i = 0; i < descriptor.count; ++i) {
         lists.ids[i] = descriptor.ids[i];
         lists.flags[i] = 0;
     }
     lists.flags[i] = -1;
     lists.ids[i] = -1;
-    func_0021D2C0(0x16, time, 0, input[1],
+    battle_command_insert_4_payload_words(0x16, time, 0, input[1],
         (int)lists.single, (int)lists.ids, (int)lists.flags);
-    func_0021D230(0x3E, time, scanObject, 8);
+    battle_command_insert_1_payload_word(0x3E, time, scanObject, 8);
     /* This final maximum update is otherwise dead. KMC late jump cleanup
        leaves its spill reload in the retail code; it does not set outTime. */
     if (maximum < time)
         maximum = time;
     *outTime += 0x200;
     *(int *)&g_battle_command_stream->field_825[3] = *outTime;
-    func_0021D230(0x20, *outTime, 0, g_battle_command_stream->group);
+    battle_command_insert_1_payload_word(0x20, *outTime, 0, g_battle_command_stream->group);
     func_00023780(temporary_actor, 0xF8);
     return 1;
 }
@@ -4488,11 +5221,18 @@ static int func_00232458(u8 *input, int *outTime)
  * An inline parameter keeps these two output addresses as direct call arguments.
  * A separate early address invariant changes LOOP hoisting and the saved frame.
  */
+/* Attempt support for side and retain any update to *outTime, ignoring the success code. */
 static inline void resolve_side(int *outTime, int side)
 {
     battle_schedule_legion_support_attack(outTime, side);
 }
 
+/* === Command stream construction === */
+/*
+ * Simulate turns on the scene roster, write timed commands and reset the playback cursor
+ * and clocks. Callers that need the starting actors again can restore a snapshot, as the
+ * persuasion sequence does.
+ */
 void battle_build_command_stream(void)
 {
     struct {
@@ -4519,6 +5259,10 @@ void battle_build_command_stream(void)
     int savedValue;
 
     battle_load_lookup_tables();
+    /*
+     * Reset group state, pass and time bound. The per side support mask in resolution_byte
+     * survives this initialization.
+     */
     g_battle_command_stream->group = 0;
     g_battle_command_stream->field_822 = 0;
     initialContext = g_battle_command_stream;
@@ -4538,10 +5282,14 @@ void battle_build_command_stream(void)
             actor->scheduled_time = 0;
     }
 
+    /*
+     * A nonzero halfword requests an opening action. Index with its low byte and consume
+     * the option bit and request even if expansion fails.
+     */
     descriptorIndex = *(u16 *)g_battle_scene_context->field_6076;
     work.outTime = 0;
     if (descriptorIndex != 0) {
-        descriptor = (u8 *)func_001F21A4(descriptorIndex & 0xFF);
+        descriptor = (u8 *)battle_get_enabled_attack_option(descriptorIndex & 0xFF);
         /* The original has no local bit-index guard; its byte domain is upstream. */
         D_801939CC &= ~(1u << descriptor[0]);
         func_00232458(descriptor, &work.outTime);
@@ -4549,7 +5297,11 @@ void battle_build_command_stream(void)
     }
 
     for (;;) {
-        if (g_battle_scene_context->forced_result_mode != 0 || func_0020F8DC() != 0)
+        /*
+         * Stop on a forced result, an empty eligible side or no eligible actor with actions
+         * left. The roster checks exclude actor bits 0, 1 and 12.
+         */
+        if (g_battle_scene_context->forced_result_mode != 0 || battle_roster_should_stop_actions() != 0)
             break;
         battle_build_row_action_order(work.records);
         battle_prioritize_side_one_row(work.records);
@@ -4560,14 +5312,18 @@ void battle_build_command_stream(void)
                 empty = work.records[0].actors[0] == 0;
                 goto record_ready;
             }
+            /*
+             * An empty head advances the pass. Only a clear session word and clear clash
+             * mask 0x08 permit support between passes.
+             */
             g_battle_command_stream->word_00++;
             {
                 int firstQuantity;
                 int secondQuantity;
                 int side;
                 int complete;
-                if (func_0020BF8C() == 0) {
-                    if (func_0020BF7C() == 0) {
+                if (battle_get_session_flags() == 0) {
+                    if (battle_get_clash_flag_08() == 0) {
                         firstQuantity = battle_count_legion_support_soldiers(0);
                         secondQuantity = battle_count_legion_support_soldiers(1);
                         savedValue = (firstQuantity != 0) + (secondQuantity != 0);
@@ -4581,15 +5337,20 @@ void battle_build_command_stream(void)
                     complete = 0;
                     goto missing_head_checked;
                 }
+                /*
+                 * The helper compares first member intelligence when both sources exist.
+                 * Try the opposite side only when both quantities were nonzero and combat
+                 * continues.
+                 */
                 side = battle_choose_legion_support_first_side();
                 resolve_side(&work.outTime, side);
-                if (func_0020F8DC() != 0) {
+                if (battle_roster_should_stop_actions() != 0) {
                     complete = 1;
                     goto missing_head_checked;
                 }
                 if (savedValue == 2) {
                     resolve_side(&work.outTime, side == 0);
-                    if (func_0020F8DC() != 0) {
+                    if (battle_roster_should_stop_actions() != 0) {
                         complete = 1;
                         goto missing_head_checked;
                     }
@@ -4601,6 +5362,10 @@ missing_head_checked:
                     break;
                 }
             }
+            /*
+             * Rebuild after each empty pass. The side one override runs only outside this
+             * retry loop.
+             */
             battle_build_row_action_order(work.records);
             /* Test before decrement: the missing-head path may run four times. */
             oldRetry = retries;
@@ -4610,30 +5375,38 @@ missing_head_checked:
 record_ready:
         if (empty | stopped)
             break;
+        /*
+         * Try the shared soldier target first, then a combined action. Either success skips
+         * the individual turns for this row.
+         */
         selected = work.records[0];
         if (func_00230A9C(&selected, &work.outTime) != 0 ||
-            func_0022F580(&selected, &work.outTime) != 0) {
-            if (func_0020F8DC() != 0)
+            battle_try_resolve_combined_row_attack(&selected, &work.outTime) != 0) {
+            if (battle_roster_should_stop_actions() != 0)
                 break;
             continue;
         }
         if (selected.actors[0] == 0)
             continue;
         battle_actor_resolve_turn(selected.actors[0], &work.outTime);
-        if (func_0020F8DC() != 0)
+        if (battle_roster_should_stop_actions() != 0)
             break;
         if (selected.actors[1] == 0)
             continue;
         battle_actor_resolve_turn(selected.actors[1], &work.outTime);
-        if (func_0020F8DC() != 0)
+        if (battle_roster_should_stop_actions() != 0)
             break;
         if (selected.actors[2] == 0)
             continue;
         battle_actor_resolve_turn(selected.actors[2], &work.outTime);
-        if (func_0020F8DC() != 0)
+        if (battle_roster_should_stop_actions() != 0)
             break;
     }
 
+    /*
+     * Use the latest actor time or group bound for the final command. The running row time
+     * is not consulted here.
+     */
     maximum = 0;
     for (i = 0; i < 20; ++i) {
         actor = battle_roster_lookup_actor(i);
@@ -4646,10 +5419,15 @@ record_ready:
         finalTime = globalTime;
     savedValue = finalTime;
     g_battle_scene_context->field_6086 = 0;
-    if ((func_0020BF7C() != 0 || func_0020BF8C() != 0) &&
-        (func_0020F80C() != 0 || g_battle_scene_context->forced_result_mode != 0))
+    /*
+     * Set +0x6086 only in these clash or session modes when a side is empty or a result is
+     * forced.
+     */
+    if ((battle_get_clash_flag_08() != 0 || battle_get_session_flags() != 0) &&
+        (battle_roster_either_side_has_no_eligible_actors() != 0 || g_battle_scene_context->forced_result_mode != 0))
         g_battle_scene_context->field_6086 = 1;
-    func_0021D1CC(0x41, (u32)savedValue + 20);
+    /* Leave 20 units after the last scheduled bound before stopping playback. */
+    battle_command_insert_without_actor(0x41, (u32)savedValue + 20);
     battle_free_lookup_tables();
     finalContext = g_battle_command_stream;
     finalContext->group = 0;
@@ -4660,6 +5438,10 @@ record_ready:
     g_battle_command_stream->word_00 = 0;
 }
 
+/*
+ * Compare two support target pointer slots by row. Return a signed difference for ascending
+ * rows on side zero or descending rows on side one.
+ */
 int func_002331AC(const void *left_slot, const void *right_slot)
 {
     BattleRosterRecord *left = *(BattleRosterRecord *const *)left_slot;

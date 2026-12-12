@@ -26,10 +26,10 @@ int func_002AA608(u8 *);
 void func_00205760(int);
 void func_00205778(int);
 void *resource_free(void *);
-void func_00201D24(void);
+void battle_art_free_scene_tables(void);
 void func_001FF108(void);
 void func_002091F4(void);
-void func_001F34B0(void);
+void battle_scene_release_cached_resources(void);
 void func_00205228(void);
 void func_00204F2C(void);
 void func_002057DC(void);
@@ -116,10 +116,10 @@ void func_002ADAF4(void)
 void func_002ADF30(void)
 {
     if (g_battle_scene_context != 0) {
-        func_00201D24();
+        battle_art_free_scene_tables();
         func_001FF108();
         func_002091F4();
-        func_001F34B0();
+        battle_scene_release_cached_resources();
         func_00205228();
         func_00204F2C();
         func_002057DC();

@@ -63,9 +63,9 @@ void func_00019fc0(void);
 void func_0001a050(void);
 void chaos_frame_adjust(s8);
 s32 event_flag_test(s16);
-void func_000466f4(void);
-s32 func_00048024(void);
-void func_00048294(void);
+void story_event_free_programs(void);
+s32 story_event_resume_dispatch(void);
+void story_event_reload_programs(void);
 void func_0004ecfc(void);
 s32 func_0026285C(void *, u16);
 void cutscene_sound_handle_request(s32, s32, s32);
@@ -929,13 +929,13 @@ s32 func_00284288(void) {
             { s32 *args = SCRIPT_WORDS(stream, cursor);
                 s32 index = args[1];
                 s32 value = args[2];
-                func_001F0E04((struct Panel1F *)(D_801D07D0 + index * 0x64 + 0x14), value);
+                battle_pose_reset_state((struct Panel1F *)(D_801D07D0 + index * 0x64 + 0x14), value);
                 cursor += 2;
             }
             break;
         case 0x61:
             cursor += 2;
-            func_001F0E04(
+            battle_pose_reset_state(
                 (struct Panel1F *)(*(s32 *)((words[1] * 0xF8) + D_801D07D8) + 0x44),
                 words[2]);
             break;
@@ -1299,9 +1299,9 @@ s32 func_00284288(void) {
             break;
         case 0xBB:
             { s32 next_id;
-                func_00048294();
-                func_00048024();
-                func_000466f4();
+                story_event_reload_programs();
+                story_event_resume_dispatch();
+                story_event_free_programs();
                 value_bb = D_8018F1A0 & 0x3FFF;
                 D_8022A994 = value_bb;
                 D_8022AC80 = func_00283E14(value_bb);

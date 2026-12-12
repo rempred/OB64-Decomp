@@ -69,7 +69,7 @@ void func_80093380(void *destination, u32 bytes);
 void func_801D0840(void);
 void func_0027B2EC(void);
 void func_8007337C(void);
-void func_0020BCE0(void);
+void battle_install_default_callbacks(void);
 s16 D_8022857C(void);
 void D_80226DA8(FbSet27 *frame);
 void D_80226CC0(void);
@@ -128,7 +128,7 @@ void func_0004e010(void)
     func_0027B2EC();
     func_80073164(0, 0x10, 0x10, 0x200, 0x10, 0x800, 0x1900);
     func_8007337C();
-    func_0020BCE0();
+    battle_install_default_callbacks();
 }
 
 void func_0004e150(void) {

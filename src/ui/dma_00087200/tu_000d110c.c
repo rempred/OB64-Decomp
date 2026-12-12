@@ -64,7 +64,7 @@ s32 func_000c977c(u8 *positions, u16 *slot, u8 mode);
 void func_000b8980(void);
 void func_000b8d70(void);
 u8 equipment_get_rank(s32 equipment);
-u8 func_000431a8(s32 primary, s32 secondary);
+u8 class_get_equipment_slot_lock_mask(s32 primary, s32 secondary);
 void func_000bb2f4(u8 *record, u16 slot, s32 item);
 
 #define WORK g_army_org_workspace
@@ -404,7 +404,7 @@ refresh_member:
                 primary = character->primary_class_id;
                 secondary = character->secondary_class_id;
                 if (army_org_get_character_equipment(0, member, (u8)SLOT(WORK))
-                    && !((func_000431a8(primary, secondary) >> (SLOT(WORK) - 1)) & 1)) {
+                    && !((class_get_equipment_slot_lock_mask(primary, secondary) >> (SLOT(WORK) - 1)) & 1)) {
                     army_org_play_sound_effect(6);
                     EQUIPMENT(WORK)->field_10C4 = 0;
                     WORK[0x9A] = 1;
@@ -486,7 +486,7 @@ refresh_member:
                 func_000b4a70(0x40062);
                 break;
             }
-            if ((func_000431a8(primary, secondary) >> (SLOT(WORK) - 1)) & 1) {
+            if ((class_get_equipment_slot_lock_mask(primary, secondary) >> (SLOT(WORK) - 1)) & 1) {
                 func_000b4a70(0x4000C);
                 break;
             }

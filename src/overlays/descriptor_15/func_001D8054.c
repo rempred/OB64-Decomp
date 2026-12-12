@@ -15,7 +15,7 @@ extern float D_801B81B4, D_801B81B8, D_801B81BC, D_801B81C0, D_801B81C4, D_801B8
 extern float D_801B81CC, D_801B81D0, D_801B81D4;
 float __builtin_sqrtf(float value);
 float func_0002d3e0(float horizontal, float depth);
-s32 func_00046694(s32 mask);
+s32 story_event_read_masked_rom_word(s32 mask);
 s32 func_001D7808(void);
 /* Fixed-address entry func_001D7258 in the func_001D7210 owner. */
 void func_801A0D58(void);
@@ -128,7 +128,7 @@ s32 func_001D8054(void)
     position_slot(SELECTED, *(s16 *)(D_801B81B0 + 0x76A), *(s16 *)(D_801B81B0 + 0x76C));
     func_001D52E8();
     update_parts();
-    if (func_00046694(2)) {
+    if (story_event_read_masked_rom_word(2)) {
         if (!D_801BA6E1) {
             if (D_800E8100 && (u32)(D_801BA6EC - 1) < 2) {
                 if (D_801BA6EC == 1) D_801BA6EC = 2;

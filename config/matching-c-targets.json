@@ -58,34 +58,40 @@
       "translationUnit": "tu_00282fe0"
     },
     {
-      "symbol": "func_00047dd8",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "story_event_run_world_map_entry",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00047dd8"
     },
     {
-      "symbol": "func_00048294",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "story_event_reload_programs",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_00048294"
     },
     {
-      "symbol": "func_00047ee0",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "story_event_run_entry_with_saved_context",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_00047ee0"
     },
     {
-      "symbol": "func_00046738",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "story_event_map_scene_request",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046738"
     },
     {
-      "symbol": "func_00048024",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "story_event_resume_dispatch",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_00048024"
     },
     {
-      "symbol": "func_00046854",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "story_event_run_program",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046854"
     },
     {
       "symbol": "func_00289D24",
@@ -334,7 +340,7 @@
     },
     {
       "symbol": "army_resolve_squad_movement_type",
-      "source": "src/engine/tu_00040e90.c",
+      "source": "src/engine/army_progress_and_movement.c",
       "ownerSymbol": "func_00040f88",
       "translationUnit": "tu_00040e90"
     },
@@ -379,60 +385,63 @@
     },
     {
       "symbol": "func_0020FC7C",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_roster_init_actor_from_scenario_member",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
-      "symbol": "func_0020D590",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_get_pose_y_offset",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020D590"
     },
     {
       "symbol": "battle_free_lookup_tables",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
       "ownerSymbol": "func_00210930",
       "translationUnit": "tu_00210200"
     },
     {
       "symbol": "battle_class_has_status_immunity",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
       "ownerSymbol": "func_0021062C",
       "translationUnit": "tu_00210200"
     },
     {
       "symbol": "battle_load_lookup_tables",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
       "ownerSymbol": "func_0021088C",
       "translationUnit": "tu_00210200"
     },
     {
-      "symbol": "func_0020CBDC",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_roster_setup_actor_at_formation_position",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020CBDC"
     },
     {
       "symbol": "func_001F0E64",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_001F3C00",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
-      "symbol": "func_001F1218",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_pose_advance_script",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F1218"
     },
     {
       "symbol": "func_001F197C",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
@@ -604,7 +613,7 @@
     },
     {
       "symbol": "character_init_stats_to_level",
-      "source": "src/engine/tu_00044340.c",
+      "source": "src/engine/attack_resolution_and_character_growth.c",
       "ownerSymbol": "func_0004501c",
       "translationUnit": "tu_00044340"
     },
@@ -619,9 +628,10 @@
       "translationUnit": "tu_00012530"
     },
     {
-      "symbol": "func_000490ec",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "legion_init_first_event_record",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_000490ec"
     },
     {
       "symbol": "boot_state_slot_noop_return_tail",
@@ -649,12 +659,12 @@
     },
     {
       "symbol": "func_00042714",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "translationUnit": "tu_000420d0"
     },
     {
       "symbol": "func_00046334",
-      "source": "src/engine/tu_00046090.c",
+      "source": "src/engine/army_and_map_accessors.c",
       "translationUnit": "tu_00046090"
     },
     {
@@ -699,17 +709,17 @@
     },
     {
       "symbol": "func_0005aff0",
-      "source": "src/engine/tu_0005aff0.c",
+      "source": "src/engine/mission_suspend_payload.c",
       "translationUnit": "tu_0005aff0"
     },
     {
       "symbol": "func_0005aff8",
-      "source": "src/engine/tu_0005aff0.c",
+      "source": "src/engine/mission_suspend_payload.c",
       "translationUnit": "tu_0005aff0"
     },
     {
       "symbol": "func_0005b000",
-      "source": "src/engine/tu_0005aff0.c",
+      "source": "src/engine/mission_suspend_payload.c",
       "translationUnit": "tu_0005aff0"
     },
     {
@@ -970,9 +980,10 @@
       "translationUnit": "tu_00042c30"
     },
     {
-      "symbol": "func_000484b4",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "story_event_set_context_halfword_08",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_000484b4"
     },
     {
       "symbol": "func_00050614",
@@ -1045,18 +1056,20 @@
       "translationUnit": "tu_00205220"
     },
     {
-      "symbol": "func_0020BF8C",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_get_session_flags",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BF8C"
     },
     {
-      "symbol": "func_0020BF98",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_get_session_class_selector",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BF98"
     },
     {
       "symbol": "func_0020C3A8",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
@@ -1164,28 +1177,31 @@
       "source": "src/lib/func_0001a050.c"
     },
     {
-      "symbol": "func_0004624c",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "army_get_player_soldier_status_flags",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_0004624c"
     },
     {
-      "symbol": "func_00046270",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "army_get_scenario_soldier_status_flags",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046270"
     },
     {
-      "symbol": "func_00046280",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "dialogue_get_result_byte",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046280"
     },
     {
       "symbol": "func_00046314",
-      "source": "src/engine/tu_00046090.c",
+      "source": "src/engine/army_and_map_accessors.c",
       "translationUnit": "tu_00046090"
     },
     {
       "symbol": "func_00046324",
-      "source": "src/engine/tu_00046090.c",
+      "source": "src/engine/army_and_map_accessors.c",
       "translationUnit": "tu_00046090"
     },
     {
@@ -1243,35 +1259,40 @@
       "translationUnit": "tu_001bde70"
     },
     {
-      "symbol": "func_001F0F5C",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_compare_first_byte",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F0F5C"
     },
     {
-      "symbol": "func_0020BF6C",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_get_clash_flag_40",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BF6C"
     },
     {
-      "symbol": "func_0020BF7C",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_get_clash_flag_08",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BF7C"
     },
     {
       "symbol": "battle_formation_row_to_rank",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "ownerSymbol": "func_0020D434",
       "translationUnit": "tu_0020bce0"
     },
     {
-      "symbol": "func_00239B74",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
-      "translationUnit": "tu_00237810"
+      "symbol": "battle_compare_combination_records_by_group",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
+      "translationUnit": "tu_00237810",
+      "ownerSymbol": "func_00239B74"
     },
     {
-      "symbol": "func_00239B84",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
-      "translationUnit": "tu_00237810"
+      "symbol": "battle_compare_combination_records_by_kind",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
+      "translationUnit": "tu_00237810",
+      "ownerSymbol": "func_00239B84"
     },
     {
       "symbol": "func_0025F73C",
@@ -1363,88 +1384,103 @@
     },
     {
       "symbol": "func_0004649c",
-      "source": "src/engine/tu_00046090.c",
+      "source": "src/engine/army_and_map_accessors.c",
       "translationUnit": "tu_00046090"
     },
     {
       "symbol": "func_000464ac",
-      "source": "src/engine/tu_00046090.c",
+      "source": "src/engine/army_and_map_accessors.c",
       "translationUnit": "tu_00046090"
     },
     {
-      "symbol": "func_00046238",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "army_get_player_soldier_hp",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046238"
     },
     {
-      "symbol": "func_0004625c",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "army_get_scenario_soldier_hp",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_0004625c"
     },
     {
-      "symbol": "func_000464bc",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "cutscene_set_translation_entry",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000464bc"
     },
     {
-      "symbol": "func_0004650c",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_get_item_total_count_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_0004650c"
     },
     {
-      "symbol": "func_00046520",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_get_item_id_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046520"
     },
     {
-      "symbol": "func_00046534",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_get_item_equipped_count_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046534"
     },
     {
-      "symbol": "func_00046568",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_get_equipment_total_count_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046568"
     },
     {
-      "symbol": "func_0004657c",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_get_equipment_id_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_0004657c"
     },
     {
-      "symbol": "func_00046590",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_get_equipment_equipped_count_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046590"
     },
     {
-      "symbol": "func_000465dc",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_set_item_total_count_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_000465dc"
     },
     {
-      "symbol": "func_000465f0",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_set_item_id_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_000465f0"
     },
     {
-      "symbol": "func_00046604",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_set_item_equipped_count_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046604"
     },
     {
-      "symbol": "func_00046618",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_set_equipment_total_count_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046618"
     },
     {
-      "symbol": "func_0004662c",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_set_equipment_id_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_0004662c"
     },
     {
-      "symbol": "func_00046640",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_set_equipment_equipped_count_at_index",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046640"
     },
     {
       "symbol": "func_0004e434",
@@ -1532,7 +1568,7 @@
     },
     {
       "symbol": "func_0020BFE4",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
@@ -1576,97 +1612,97 @@
     },
     {
       "symbol": "attack_get_name",
-      "source": "src/engine/tu_00044340.c",
+      "source": "src/engine/attack_resolution_and_character_growth.c",
       "ownerSymbol": "func_00044340",
       "translationUnit": "tu_00044340"
     },
     {
       "symbol": "attack_get_category",
-      "source": "src/engine/tu_00044340.c",
+      "source": "src/engine/attack_resolution_and_character_growth.c",
       "ownerSymbol": "func_00044358",
       "translationUnit": "tu_00044340"
     },
     {
       "symbol": "equipment_get_inflict_flags",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045480",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_protect_flags",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045498",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_name",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000454b0",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_category",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000454c8",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_rank",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045514",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_price",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_0004552c",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_luck_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045544",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_physical_resistance_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_0004573c",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_air_resistance_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045754",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_fire_resistance_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_0004576c",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_earth_resistance_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045784",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_water_resistance_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_0004579c",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_virtue_resistance_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000457b4",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_bane_resistance_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000457cc",
       "translationUnit": "tu_000453e0"
     },
@@ -1675,9 +1711,10 @@
       "source": "src/lib/func_000fb83c.c"
     },
     {
-      "symbol": "func_00201538",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_get_resolution_kind",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201538"
     },
     {
       "symbol": "func_00205748",
@@ -1716,67 +1753,75 @@
     },
     {
       "symbol": "equipment_get_hp_growth_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000457e4",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_agility_growth_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045840",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_dexterity_growth_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_0004585c",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_luck_growth_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000458b8",
       "translationUnit": "tu_000453e0"
     },
     {
-      "symbol": "func_000458d4",
-      "source": "src/engine/tu_000453e0.c",
-      "translationUnit": "tu_000453e0"
+      "symbol": "equipment_get_class_change_purchase_block_flag",
+      "source": "src/engine/item_and_equipment_queries.c",
+      "translationUnit": "tu_000453e0",
+      "ownerSymbol": "func_000458d4"
     },
     {
-      "symbol": "func_000460b8",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_player_hp",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000460b8"
     },
     {
-      "symbol": "func_000460d4",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_player_primary_class_id",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000460d4"
     },
     {
-      "symbol": "func_000460f0",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_player_secondary_class_id",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000460f0"
     },
     {
-      "symbol": "func_0004610c",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_player_status_flags",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_0004610c"
     },
     {
-      "symbol": "func_00046128",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_player_gender",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046128"
     },
     {
-      "symbol": "func_00046358",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_player_alignment",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046358"
     },
     {
-      "symbol": "func_000465a4",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "character_get_player_element",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_000465a4"
     },
     {
       "symbol": "func_000fd23c",
@@ -1790,18 +1835,18 @@
     },
     {
       "symbol": "func_00201550",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
       "translationUnit": "tu_00201430"
     },
     {
       "symbol": "battle_formation_column_to_world_z",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "ownerSymbol": "func_0020BF34",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_formation_row_to_world_x",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "ownerSymbol": "func_0020BF50",
       "translationUnit": "tu_0020bce0"
     },
@@ -1852,86 +1897,96 @@
     },
     {
       "symbol": "item_get_name",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000453e0",
       "translationUnit": "tu_000453e0"
     },
     {
-      "symbol": "func_00045400",
-      "source": "src/engine/tu_000453e0.c",
-      "translationUnit": "tu_000453e0"
+      "symbol": "item_get_category",
+      "source": "src/engine/item_and_equipment_queries.c",
+      "translationUnit": "tu_000453e0",
+      "ownerSymbol": "func_00045400"
     },
     {
-      "symbol": "func_00045420",
-      "source": "src/engine/tu_000453e0.c",
-      "translationUnit": "tu_000453e0"
+      "symbol": "item_get_squad_pack_exclusion",
+      "source": "src/engine/item_and_equipment_queries.c",
+      "translationUnit": "tu_000453e0",
+      "ownerSymbol": "func_00045420"
     },
     {
-      "symbol": "func_00045440",
-      "source": "src/engine/tu_000453e0.c",
-      "translationUnit": "tu_000453e0"
+      "symbol": "item_get_target_mode",
+      "source": "src/engine/item_and_equipment_queries.c",
+      "translationUnit": "tu_000453e0",
+      "ownerSymbol": "func_00045440"
     },
     {
-      "symbol": "func_00045460",
-      "source": "src/engine/tu_000453e0.c",
-      "translationUnit": "tu_000453e0"
+      "symbol": "item_get_use_flags",
+      "source": "src/engine/item_and_equipment_queries.c",
+      "translationUnit": "tu_000453e0",
+      "ownerSymbol": "func_00045460"
     },
     {
       "symbol": "func_00045800",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_intelligence_growth_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045820",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_vitality_growth_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045878",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_mentality_growth_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045898",
       "translationUnit": "tu_000453e0"
     },
     {
-      "symbol": "func_00046218",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "squad_get_flags",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046218"
     },
     {
-      "symbol": "func_00046290",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "stage_site_get_flag_0x02",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046290"
     },
     {
-      "symbol": "func_000462b0",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "stage_site_get_flag_0x04",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000462b0"
     },
     {
-      "symbol": "func_000463b8",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "squad_set_flags",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000463b8"
     },
     {
       "symbol": "func_000F3E90",
       "source": "src/lib/func_000F3E90.c"
     },
     {
-      "symbol": "func_00201B6C",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_scene_get_pose_point_y",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201B6C"
     },
     {
-      "symbol": "func_00201B8C",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_scene_get_pose_point_z",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201B8C"
     },
     {
       "symbol": "func_00262308",
@@ -1953,34 +2008,40 @@
       "compilationGroup": "library_l7_string"
     },
     {
-      "symbol": "func_00046144",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_scenario_hp",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046144"
     },
     {
-      "symbol": "func_00046168",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_scenario_primary_class_id",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046168"
     },
     {
-      "symbol": "func_0004618c",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_scenario_secondary_class_id",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_0004618c"
     },
     {
-      "symbol": "func_000461b0",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_scenario_status_flags",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000461b0"
     },
     {
-      "symbol": "func_000461d4",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "character_get_scenario_gender",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000461d4"
     },
     {
-      "symbol": "func_000462d0",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "stage_site_has_neither_control_flag",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000462d0"
     },
     {
       "symbol": "func_000b34a0",
@@ -2003,14 +2064,16 @@
       "translationUnit": "tu_00145290"
     },
     {
-      "symbol": "func_001F0F6C",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_append_primary_node",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F0F6C"
     },
     {
-      "symbol": "func_001F102C",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_append_secondary_node",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F102C"
     },
     {
       "symbol": "func_000143dc",
@@ -2033,9 +2096,10 @@
       "translationUnit": "tu_00145eb0"
     },
     {
-      "symbol": "func_00201B18",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_get_attack_label_index",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201B18"
     },
     {
       "symbol": "func_0029C19C",
@@ -2067,29 +2131,33 @@
     },
     {
       "symbol": "equipment_get_element",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000454e0",
       "translationUnit": "tu_000453e0"
     },
     {
-      "symbol": "func_000463d8",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "stage_site_set_flag_0x02",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000463d8"
     },
     {
-      "symbol": "func_00046404",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "stage_site_set_flag_0x04",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046404"
     },
     {
-      "symbol": "func_00046430",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "stage_site_clear_control_flags",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046430"
     },
     {
-      "symbol": "func_00048abc",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "world_map_test_path_flag",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_00048abc"
     },
     {
       "symbol": "func_0004c7d4",
@@ -2294,13 +2362,13 @@
     },
     {
       "symbol": "class_get_row_attack_id",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00044130",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "character_apply_level_up",
-      "source": "src/engine/tu_00044340.c",
+      "source": "src/engine/attack_resolution_and_character_growth.c",
       "translationUnit": "tu_00044340"
     },
     {
@@ -2344,9 +2412,10 @@
       "translationUnit": "tu_00156e90"
     },
     {
-      "symbol": "func_001F10F0",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_advance_child_xz_motion",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F10F0"
     },
     {
       "symbol": "func_001FF830",
@@ -2373,19 +2442,22 @@
       "translationUnit": "tu_00208d80"
     },
     {
-      "symbol": "func_0020C180",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_class_is_undead",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020C180"
     },
     {
-      "symbol": "func_0020C364",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_effect_id_is_32_to_35_or_103",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020C364"
     },
     {
-      "symbol": "func_00210464",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
-      "translationUnit": "tu_00210200"
+      "symbol": "battle_sum_descending_range",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
+      "translationUnit": "tu_00210200",
+      "ownerSymbol": "func_00210464"
     },
     {
       "symbol": "func_0023B680",
@@ -2478,337 +2550,343 @@
     },
     {
       "symbol": "inventory_find_equipment_index",
-      "source": "src/engine/tu_00041098.c",
+      "source": "src/engine/inventory_and_roster.c",
       "ownerSymbol": "func_000415fc",
       "translationUnit": "tu_00041098"
     },
     {
       "symbol": "inventory_find_item_index",
-      "source": "src/engine/tu_00041098.c",
+      "source": "src/engine/inventory_and_roster.c",
       "ownerSymbol": "func_00041638",
       "translationUnit": "tu_00041098"
     },
     {
       "symbol": "class_get_item_capacity",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043100",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_element",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043154",
       "translationUnit": "tu_00043100"
     },
     {
-      "symbol": "func_000431a8",
-      "source": "src/engine/tu_00043100.c",
-      "translationUnit": "tu_00043100"
+      "symbol": "class_get_equipment_slot_lock_mask",
+      "source": "src/engine/class_table_queries.c",
+      "translationUnit": "tu_00043100",
+      "ownerSymbol": "func_000431a8"
     },
     {
-      "symbol": "func_000431fc",
-      "source": "src/engine/tu_00043100.c",
-      "translationUnit": "tu_00043100"
+      "symbol": "class_get_physical_attack_coefficient",
+      "source": "src/engine/class_table_queries.c",
+      "translationUnit": "tu_00043100",
+      "ownerSymbol": "func_000431fc"
     },
     {
-      "symbol": "func_00043250",
-      "source": "src/engine/tu_00043100.c",
-      "translationUnit": "tu_00043100"
+      "symbol": "class_get_magic_attack_coefficient",
+      "source": "src/engine/class_table_queries.c",
+      "translationUnit": "tu_00043100",
+      "ownerSymbol": "func_00043250"
     },
     {
-      "symbol": "func_000432a4",
-      "source": "src/engine/tu_00043100.c",
-      "translationUnit": "tu_00043100"
+      "symbol": "class_get_physical_defense_coefficient",
+      "source": "src/engine/class_table_queries.c",
+      "translationUnit": "tu_00043100",
+      "ownerSymbol": "func_000432a4"
     },
     {
-      "symbol": "func_000432f8",
-      "source": "src/engine/tu_00043100.c",
-      "translationUnit": "tu_00043100"
+      "symbol": "class_get_magic_defense_coefficient",
+      "source": "src/engine/class_table_queries.c",
+      "translationUnit": "tu_00043100",
+      "ownerSymbol": "func_000432f8"
     },
     {
       "symbol": "class_get_base_max_hp",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_0004334c",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_max_hp_growth",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_000433a0",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_base_strength",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_000433f4",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_strength_growth",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043448",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_base_vitality",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_0004349c",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_vitality_growth",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_000434f0",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_base_intelligence",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043544",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_intelligence_growth",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043598",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_base_mentality",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_000435ec",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_mentality_growth",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043640",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_base_agility",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043694",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_agility_growth",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_000436e8",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_base_dexterity",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_0004373c",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_dexterity_growth",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043790",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_base_luck",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_000437e4",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_base_alignment",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043838",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_physical_resistance",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_0004388c",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_air_resistance",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_000438e0",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_fire_resistance",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043934",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_earth_resistance",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043988",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_water_resistance",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_000439dc",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_virtue_resistance",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043a30",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_bane_resistance",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043a84",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_movement_type",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043ad8",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_front_row_attack_id",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043b2c",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_front_row_attack_count",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043b80",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_middle_row_attack_id",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043bd4",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_middle_row_attack_count",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043c20",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_rear_row_attack_id",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043c74",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_rear_row_attack_count",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043cc8",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_unit_size",
-      "source": "src/engine/tu_00043100.c",
+      "source": "src/engine/class_table_queries.c",
       "ownerSymbol": "func_00043d1c",
       "translationUnit": "tu_00043100"
     },
     {
       "symbol": "class_get_body_code",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00043d70",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "class_get_leadership",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00043dc4",
       "translationUnit": "tu_00043d70"
     },
     {
-      "symbol": "func_00043e18",
-      "source": "src/engine/tu_00043d70.c",
-      "translationUnit": "tu_00043d70"
+      "symbol": "class_get_icon_index",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
+      "translationUnit": "tu_00043d70",
+      "ownerSymbol": "func_00043e18"
     },
     {
       "symbol": "class_get_default_equipment_slot_0",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00043e88",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "class_get_default_equipment_slot_1",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00043edc",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "class_get_default_equipment_slot_2",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00043f30",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "class_get_default_equipment_slot_3",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00043f84",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "class_get_front_row_attack_name",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00043fd8",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "class_get_middle_row_attack_name",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00044040",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "class_get_rear_row_attack_name",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00044074",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "class_get_name",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_000440dc",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "class_get_row_attack_count",
-      "source": "src/engine/tu_00043d70.c",
+      "source": "src/engine/class_defaults_and_row_attacks.c",
       "ownerSymbol": "func_00044238",
       "translationUnit": "tu_00043d70"
     },
     {
       "symbol": "attack_get_effective_element",
-      "source": "src/engine/tu_00044340.c",
+      "source": "src/engine/attack_resolution_and_character_growth.c",
       "ownerSymbol": "func_00044370",
       "translationUnit": "tu_00044340"
     },
     {
       "symbol": "attack_resolve_effective_category",
-      "source": "src/engine/tu_00044340.c",
+      "source": "src/engine/attack_resolution_and_character_growth.c",
       "ownerSymbol": "func_0004440c",
       "translationUnit": "tu_00044340"
     },
     {
       "symbol": "event_flag_test",
-      "source": "src/engine/tu_00045cb0.c",
+      "source": "src/engine/event_flags_and_army_rules.c",
       "ownerSymbol": "func_00045df4",
       "translationUnit": "tu_00045cb0"
     },
     {
       "symbol": "class_resolve_history_at_level",
-      "source": "src/engine/tu_00044340.c",
+      "source": "src/engine/attack_resolution_and_character_growth.c",
       "ownerSymbol": "func_00044934",
       "translationUnit": "tu_00044340"
     },
     {
       "symbol": "character_get_slot_equipment",
-      "source": "src/engine/tu_00044340.c",
+      "source": "src/engine/attack_resolution_and_character_growth.c",
       "ownerSymbol": "func_000449ec",
       "translationUnit": "tu_00044340"
     },
@@ -2872,12 +2950,12 @@
     },
     {
       "symbol": "battle_actor_is_side_one",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_roster_lookup_actor",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
@@ -2898,9 +2976,10 @@
       "translationUnit": "tu_0004e360"
     },
     {
-      "symbol": "func_0004820c",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "story_event_start_group_at_step",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_0004820c"
     },
     {
       "symbol": "func_001FFA8C",
@@ -2908,9 +2987,10 @@
       "translationUnit": "tu_001f8d70"
     },
     {
-      "symbol": "func_001F2134",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_prepare_roster",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F2134"
     },
     {
       "symbol": "func_002AE4DC",
@@ -2924,12 +3004,12 @@
     },
     {
       "symbol": "func_0004813C",
-      "source": "src/engine/tu_00047ee0.c",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
       "translationUnit": "tu_00047ee0"
     },
     {
       "symbol": "func_00047a94",
-      "source": "src/engine/tu_000464d0.c",
+      "source": "src/engine/story_event_interpreter.c",
       "translationUnit": "tu_000464d0"
     },
     {
@@ -3011,54 +3091,64 @@
       "translationUnit": "tu_0029eab0"
     },
     {
-      "symbol": "func_0021D1CC",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_insert_without_actor",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021D1CC"
     },
     {
-      "symbol": "func_0021D200",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_insert_actor_only",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021D200"
     },
     {
-      "symbol": "func_0021D230",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_insert_1_payload_word",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021D230"
     },
     {
-      "symbol": "func_0021D25C",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_insert_2_payload_words",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021D25C"
     },
     {
-      "symbol": "func_0021D28C",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_insert_3_payload_words",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021D28C"
     },
     {
-      "symbol": "func_0021D2C0",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_insert_4_payload_words",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021D2C0"
     },
     {
-      "symbol": "func_0021D2F8",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_insert_5_payload_words",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021D2F8"
     },
     {
-      "symbol": "func_0021D334",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_insert_6_payload_words",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021D334"
     },
     {
-      "symbol": "func_0021CA18",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_previous_offset",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021CA18"
     },
     {
-      "symbol": "func_0021CB30",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_seek_time",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021CB30"
     },
     {
       "symbol": "func_0021C8DC",
@@ -3066,39 +3156,43 @@
     },
     {
       "symbol": "battle_command_next_offset",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
       "ownerSymbol": "func_0021C970",
       "translationUnit": "tu_0021c970"
     },
     {
-      "symbol": "func_0021CA88",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_command_offset_at_time",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021CA88"
     },
     {
       "symbol": "func_0021D374",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
       "translationUnit": "tu_0021c970"
     },
     {
       "symbol": "func_0021CBC4",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
       "translationUnit": "tu_0021c970"
     },
     {
-      "symbol": "func_001F34B0",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_release_cached_resources",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F34B0"
     },
     {
-      "symbol": "func_001F3540",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_teardown",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F3540"
     },
     {
-      "symbol": "func_001F309C",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_init",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F309C"
     },
     {
       "symbol": "func_001FFE80",
@@ -3117,22 +3211,22 @@
     },
     {
       "symbol": "func_002158E4",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "translationUnit": "tu_00213b50"
     },
     {
       "symbol": "func_002159D0",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "translationUnit": "tu_00213b50"
     },
     {
       "symbol": "func_00215CF0",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "translationUnit": "tu_00213b50"
     },
     {
       "symbol": "func_00217BA8",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "translationUnit": "tu_00213b50"
     },
     {
@@ -3140,9 +3234,10 @@
       "source": "src/battle/battle_roster_write_back_members.c"
     },
     {
-      "symbol": "func_002224F4",
-      "source": "src/battle/loader_00213b10/tu_00222190.c",
-      "translationUnit": "tu_00222190"
+      "symbol": "battle_write_back_and_query_result_flags",
+      "source": "src/battle/loader_00213b10/battle_movement_timing_and_result_flags.c",
+      "translationUnit": "tu_00222190",
+      "ownerSymbol": "func_002224F4"
     },
     {
       "symbol": "func_0021824C",
@@ -3165,54 +3260,62 @@
       "source": "src/battle/func_0021840C.c"
     },
     {
-      "symbol": "func_0020156C",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_art_get_equipment_variant",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_0020156C"
     },
     {
-      "symbol": "func_00201584",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_art_get_class_response_byte",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201584"
     },
     {
       "symbol": "func_002015C8",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
       "translationUnit": "tu_00201430"
     },
     {
-      "symbol": "func_0020161C",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_art_get_body_variant",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_0020161C"
     },
     {
-      "symbol": "func_00201670",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_art_get_movement_speed_0",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201670"
     },
     {
-      "symbol": "func_002016F4",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_art_get_movement_speed_1",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_002016F4"
     },
     {
       "symbol": "func_00201778",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
       "translationUnit": "tu_00201430"
     },
     {
-      "symbol": "func_00201798",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_art_get_action_pose_selector",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201798"
     },
     {
-      "symbol": "func_00201838",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_art_get_source_distance_adjustment",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201838"
     },
     {
-      "symbol": "func_001F114C",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_actor_advance_child_poses",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F114C"
     },
     {
       "symbol": "func_00208DC8",
@@ -3221,13 +3324,14 @@
     },
     {
       "symbol": "func_0020F3D4",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
-      "symbol": "func_00201D24",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_art_free_scene_tables",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201D24"
     },
     {
       "symbol": "func_00201D8C",
@@ -3246,9 +3350,10 @@
       "source": "src/lib/func_00201E9C.c"
     },
     {
-      "symbol": "func_00201BAC",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_art_load_scene_tables",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201BAC"
     },
     {
       "symbol": "func_002043C4",
@@ -3422,33 +3527,33 @@
     },
     {
       "symbol": "battle_actor_is_side_zero",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_has_flag_10",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_find_weapon",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "ownerSymbol": "func_0020C448",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "func_002103EC",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
       "translationUnit": "tu_00210200"
     },
     {
       "symbol": "func_001F89B4",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_0020C4B8",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
@@ -3463,22 +3568,22 @@
     },
     {
       "symbol": "func_001F5654",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_001F6098",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "battle_roster_build_scene_actors",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "func_001F7ADC",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
@@ -3502,9 +3607,10 @@
       "translationUnit": "tu_00205220"
     },
     {
-      "symbol": "func_001F0C24",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_get_cached_attack_label",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F0C24"
     },
     {
       "symbol": "boot_resource_global_handle_release",
@@ -3522,7 +3628,7 @@
     },
     {
       "symbol": "func_0022431C",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
@@ -3932,93 +4038,96 @@
     },
     {
       "symbol": "func_0022B06C",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "func_0022D14C",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "func_0022EF50",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
-      "symbol": "func_0022257C",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
-      "translationUnit": "tu_00222530"
+      "symbol": "battle_evaluate_playback_length",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
+      "translationUnit": "tu_00222530",
+      "ownerSymbol": "func_0022257C"
     },
     {
-      "symbol": "func_00222604",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
-      "translationUnit": "tu_00222530"
+      "symbol": "battle_actor_allows_strike_followup",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
+      "translationUnit": "tu_00222530",
+      "ownerSymbol": "func_00222604"
     },
     {
       "symbol": "battle_actor_schedule_defeat",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "ownerSymbol": "func_0022A280",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "battle_actor_shift_back_row",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "ownerSymbol": "func_0022A414",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "battle_actor_can_shift_back_row",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "ownerSymbol": "func_0022A4E0",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "func_0022A7B8",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "func_0022A964",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "battle_actor_schedule_damage",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "ownerSymbol": "func_0022ADFC",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "func_0022BFF8",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "func_0022C78C",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "func_0022EC08",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "func_0022EDD4",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "battle_actor_resolve_turn",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "ownerSymbol": "func_0022F2BC",
       "translationUnit": "tu_0022a280"
     },
     {
-      "symbol": "func_0023A5EC",
-      "source": "src/lib/loader_0023a3a0/tu_0023a3a0.c",
-      "translationUnit": "tu_0023a3a0"
+      "symbol": "battle_build_side_one_squad_from_template",
+      "source": "src/lib/loader_0023a3a0/battle_scenario_squad_setup.c",
+      "translationUnit": "tu_0023a3a0",
+      "ownerSymbol": "func_0023A5EC"
     },
     {
       "symbol": "func_00249A14",
@@ -4026,7 +4135,7 @@
     },
     {
       "symbol": "character_assign_name",
-      "source": "src/engine/tu_00041098.c",
+      "source": "src/engine/inventory_and_roster.c",
       "ownerSymbol": "func_00041c20",
       "translationUnit": "tu_00041098"
     },
@@ -4406,29 +4515,34 @@
       "translationUnit": "tu_00127f60"
     },
     {
-      "symbol": "func_00222530",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
-      "translationUnit": "tu_00222530"
+      "symbol": "battle_sync_child_pair_height",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
+      "translationUnit": "tu_00222530",
+      "ownerSymbol": "func_00222530"
     },
     {
-      "symbol": "func_00222190",
-      "source": "src/battle/loader_00213b10/tu_00222190.c",
-      "translationUnit": "tu_00222190"
+      "symbol": "battle_actor_compute_approach_time",
+      "source": "src/battle/loader_00213b10/battle_movement_timing_and_result_flags.c",
+      "translationUnit": "tu_00222190",
+      "ownerSymbol": "func_00222190"
     },
     {
-      "symbol": "func_0022222C",
-      "source": "src/battle/loader_00213b10/tu_00222190.c",
-      "translationUnit": "tu_00222190"
+      "symbol": "battle_actor_compute_target_approach_time",
+      "source": "src/battle/loader_00213b10/battle_movement_timing_and_result_flags.c",
+      "translationUnit": "tu_00222190",
+      "ownerSymbol": "func_0022222C"
     },
     {
-      "symbol": "func_00222344",
-      "source": "src/battle/loader_00213b10/tu_00222190.c",
-      "translationUnit": "tu_00222190"
+      "symbol": "battle_actor_compute_return_time",
+      "source": "src/battle/loader_00213b10/battle_movement_timing_and_result_flags.c",
+      "translationUnit": "tu_00222190",
+      "ownerSymbol": "func_00222344"
     },
     {
-      "symbol": "func_002223E0",
-      "source": "src/battle/loader_00213b10/tu_00222190.c",
-      "translationUnit": "tu_00222190"
+      "symbol": "battle_actor_compute_target_return_time",
+      "source": "src/battle/loader_00213b10/battle_movement_timing_and_result_flags.c",
+      "translationUnit": "tu_00222190",
+      "ownerSymbol": "func_002223E0"
     },
     {
       "symbol": "func_0021EAF0",
@@ -4471,9 +4585,10 @@
       "source": "src/battle/func_0021EBBC.c"
     },
     {
-      "symbol": "func_0022B1F4",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
-      "translationUnit": "tu_0022a280"
+      "symbol": "battle_actor_resolve_approach_attack",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
+      "translationUnit": "tu_0022a280",
+      "ownerSymbol": "func_0022B1F4"
     },
     {
       "symbol": "func_00195D9C",
@@ -4519,41 +4634,42 @@
       "translationUnit": "tu_0012ae10"
     },
     {
-      "symbol": "func_0022F580",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
-      "translationUnit": "tu_0022a280"
+      "symbol": "battle_try_resolve_combined_row_attack",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
+      "translationUnit": "tu_0022a280",
+      "ownerSymbol": "func_0022F580"
     },
     {
       "symbol": "func_00230A9C",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "battle_schedule_legion_support_attack",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "ownerSymbol": "func_002317C8",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "battle_build_row_action_order",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "ownerSymbol": "func_00231CC0",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "battle_prioritize_side_one_row",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "ownerSymbol": "func_00232280",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "func_00232458",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "battle_build_command_stream",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "ownerSymbol": "func_00232D7C",
       "translationUnit": "tu_0022a280"
     },
@@ -4610,7 +4726,7 @@
     },
     {
       "symbol": "character_build_from_class",
-      "source": "src/lib/loader_0023a3a0/tu_0023a3a0.c",
+      "source": "src/lib/loader_0023a3a0/battle_scenario_squad_setup.c",
       "ownerSymbol": "func_0023A3A0",
       "translationUnit": "tu_0023a3a0"
     },
@@ -5604,19 +5720,19 @@
     },
     {
       "symbol": "equipment_is_weapon",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000458f0",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_find_weapon",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045934",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_find_spellbook",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_00045a50",
       "translationUnit": "tu_000453e0"
     },
@@ -5637,24 +5753,24 @@
     },
     {
       "symbol": "func_00042dc4",
-      "source": "src/engine/tu_00042c90.c",
+      "source": "src/engine/save_roster_and_probe_bits.c",
       "translationUnit": "tu_00042c90"
     },
     {
       "symbol": "save_encode_player_roster",
-      "source": "src/engine/tu_00042c90.c",
+      "source": "src/engine/save_roster_and_probe_bits.c",
       "ownerSymbol": "func_00042e64",
       "translationUnit": "tu_00042c90"
     },
     {
       "symbol": "save_decode_scenario_roster",
-      "source": "src/engine/tu_00042c90.c",
+      "source": "src/engine/save_roster_and_probe_bits.c",
       "ownerSymbol": "func_00042f68",
       "translationUnit": "tu_00042c90"
     },
     {
       "symbol": "func_00043000",
-      "source": "src/engine/tu_00042c90.c",
+      "source": "src/engine/save_roster_and_probe_bits.c",
       "translationUnit": "tu_00042c90"
     },
     {
@@ -5843,14 +5959,16 @@
       "translationUnit": "tu_0004e360"
     },
     {
-      "symbol": "func_0020144C",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_attack_id_to_effect_id",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_0020144C"
     },
     {
-      "symbol": "func_0020BD8C",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_call_callback_f3",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BD8C"
     },
     {
       "symbol": "func_0025F800",
@@ -8144,7 +8262,7 @@
     },
     {
       "symbol": "func_00041098",
-      "source": "src/engine/tu_00041098.c",
+      "source": "src/engine/inventory_and_roster.c",
       "translationUnit": "tu_00041098"
     },
     {
@@ -8163,13 +8281,14 @@
     },
     {
       "symbol": "battle_roster_init_actor_from_army_member",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
-      "symbol": "func_0020C120",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_secondary_class_is_10_25_or_123",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020C120"
     },
     {
       "symbol": "func_002AD574",
@@ -9164,48 +9283,49 @@
     },
     {
       "symbol": "calendar_is_leap_year",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "ownerSymbol": "func_000420d0",
       "translationUnit": "tu_000420d0"
     },
     {
       "symbol": "calendar_increment_clock_second",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "ownerSymbol": "func_00042428",
       "translationUnit": "tu_000420d0"
     },
     {
       "symbol": "calendar_increment_day",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "ownerSymbol": "func_000424bc",
       "translationUnit": "tu_000420d0"
     },
     {
       "symbol": "calendar_decrement_day",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "ownerSymbol": "func_0004260c",
       "translationUnit": "tu_000420d0"
     },
     {
       "symbol": "calendar_step_stage_clock",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "ownerSymbol": "func_0004271c",
       "translationUnit": "tu_000420d0"
     },
     {
-      "symbol": "func_00042800",
-      "source": "src/engine/tu_000420d0.c",
-      "translationUnit": "tu_000420d0"
+      "symbol": "calendar_init_default_state",
+      "source": "src/engine/calendar_and_play_time.c",
+      "translationUnit": "tu_000420d0",
+      "ownerSymbol": "func_00042800"
     },
     {
       "symbol": "calendar_reset_play_time",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "ownerSymbol": "func_00042a08",
       "translationUnit": "tu_000420d0"
     },
     {
       "symbol": "calendar_read_play_time",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "ownerSymbol": "func_00042a44",
       "translationUnit": "tu_000420d0"
     },
@@ -9215,58 +9335,62 @@
       "translationUnit": "tu_00042c30"
     },
     {
-      "symbol": "func_00042c90",
-      "source": "src/engine/tu_00042c90.c",
-      "translationUnit": "tu_00042c90"
+      "symbol": "save_reset_probe_bits",
+      "source": "src/engine/save_roster_and_probe_bits.c",
+      "translationUnit": "tu_00042c90",
+      "ownerSymbol": "func_00042c90"
     },
     {
-      "symbol": "func_00042ccc",
-      "source": "src/engine/tu_00042c90.c",
-      "translationUnit": "tu_00042c90"
+      "symbol": "save_load_probe_bits",
+      "source": "src/engine/save_roster_and_probe_bits.c",
+      "translationUnit": "tu_00042c90",
+      "ownerSymbol": "func_00042ccc"
     },
     {
-      "symbol": "func_00042cf4",
-      "source": "src/engine/tu_00042c90.c",
-      "translationUnit": "tu_00042c90"
+      "symbol": "save_store_probe_bits",
+      "source": "src/engine/save_roster_and_probe_bits.c",
+      "translationUnit": "tu_00042c90",
+      "ownerSymbol": "func_00042cf4"
     },
     {
-      "symbol": "func_00042d40",
-      "source": "src/engine/tu_00042c90.c",
-      "translationUnit": "tu_00042c90"
+      "symbol": "save_init_options_and_encode_player_roster",
+      "source": "src/engine/save_roster_and_probe_bits.c",
+      "translationUnit": "tu_00042c90",
+      "ownerSymbol": "func_00042d40"
     },
     {
       "symbol": "equipment_get_strength_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_0004555c",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_vitality_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000455ac",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_intelligence_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000455fc",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_mentality_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_0004564c",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_agility_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_0004569c",
       "translationUnit": "tu_000453e0"
     },
     {
       "symbol": "equipment_get_dexterity_bonus",
-      "source": "src/engine/tu_000453e0.c",
+      "source": "src/engine/item_and_equipment_queries.c",
       "ownerSymbol": "func_000456ec",
       "translationUnit": "tu_000453e0"
     },
@@ -9278,162 +9402,187 @@
     },
     {
       "symbol": "chaos_frame_adjust",
-      "source": "src/engine/tu_00045cb0.c",
+      "source": "src/engine/event_flags_and_army_rules.c",
       "ownerSymbol": "func_00045cb0",
       "translationUnit": "tu_00045cb0"
     },
     {
-      "symbol": "func_00045cfc",
-      "source": "src/engine/tu_00045cb0.c",
-      "translationUnit": "tu_00045cb0"
+      "symbol": "calendar_record_event_on_current_date",
+      "source": "src/engine/event_flags_and_army_rules.c",
+      "translationUnit": "tu_00045cb0",
+      "ownerSymbol": "func_00045cfc"
     },
     {
       "symbol": "event_flag_set",
-      "source": "src/engine/tu_00045cb0.c",
+      "source": "src/engine/event_flags_and_army_rules.c",
       "ownerSymbol": "func_00045d78",
       "translationUnit": "tu_00045cb0"
     },
     {
       "symbol": "class_ids_are_equivalent",
-      "source": "src/engine/tu_00045cb0.c",
+      "source": "src/engine/event_flags_and_army_rules.c",
       "ownerSymbol": "func_00045e5c",
       "translationUnit": "tu_00045cb0"
     },
     {
       "symbol": "army_clear_scenario_records",
-      "source": "src/engine/tu_00045cb0.c",
+      "source": "src/engine/event_flags_and_army_rules.c",
       "ownerSymbol": "func_00045f30",
       "translationUnit": "tu_00045cb0"
     },
     {
-      "symbol": "func_00046090",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "squad_get_member_index",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046090"
     },
     {
-      "symbol": "func_000461f8",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "event_flag_test_word_argument",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000461f8"
     },
     {
-      "symbol": "func_000462f4",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "world_map_read_path_flag_byte",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_000462f4"
     },
     {
-      "symbol": "func_0004633c",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "stage_flag_read_indexed",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_0004633c"
     },
     {
-      "symbol": "func_00046374",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "squad_set_member_index",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_00046374"
     },
     {
-      "symbol": "func_0004639c",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "event_flag_set_indexed",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_0004639c"
     },
     {
-      "symbol": "func_0004645c",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "world_map_write_node_kind_indexed",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_0004645c"
     },
     {
-      "symbol": "func_0004647c",
-      "source": "src/engine/tu_00046090.c",
-      "translationUnit": "tu_00046090"
+      "symbol": "world_map_write_path_flag_indexed",
+      "source": "src/engine/army_and_map_accessors.c",
+      "translationUnit": "tu_00046090",
+      "ownerSymbol": "func_0004647c"
     },
     {
-      "symbol": "func_000464d0",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "stage_flag_write_indexed",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_000464d0"
     },
     {
-      "symbol": "func_000464ec",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_lookup_item_slot_u16",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_000464ec"
     },
     {
-      "symbol": "func_00046548",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "inventory_lookup_equipment_slot_u16",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046548"
     },
     {
-      "symbol": "func_000465c0",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "story_event_probe_rom_mask",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_000465c0"
     },
     {
-      "symbol": "func_00046654",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "character_delete_record_indexed",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046654"
     },
     {
-      "symbol": "func_00046674",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "world_map_write_node_marker_indexed",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046674"
     },
     {
-      "symbol": "func_00046694",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "story_event_read_masked_rom_word",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_00046694"
     },
     {
-      "symbol": "func_000466f4",
-      "source": "src/engine/tu_000464d0.c",
-      "translationUnit": "tu_000464d0"
+      "symbol": "story_event_free_programs",
+      "source": "src/engine/story_event_interpreter.c",
+      "translationUnit": "tu_000464d0",
+      "ownerSymbol": "func_000466f4"
     },
     {
-      "symbol": "func_00048268",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "story_event_reset_context",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_00048268"
     },
     {
-      "symbol": "func_000484c0",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "class_blocks_event_promotion",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_000484c0"
     },
     {
       "symbol": "inventory_add_equipment",
-      "source": "src/engine/tu_00047ee0.c",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
       "ownerSymbol": "func_00048700",
       "translationUnit": "tu_00047ee0"
     },
     {
-      "symbol": "func_000487ec",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "inventory_get_available_item_count",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_000487ec"
     },
     {
-      "symbol": "func_0004883c",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "inventory_get_available_equipment_count",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_0004883c"
     },
     {
-      "symbol": "func_0004888c",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "inventory_get_item_total_count",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_0004888c"
     },
     {
-      "symbol": "func_00048928",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "army_remove_class_or_queue_roster_request",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_00048928"
     },
     {
-      "symbol": "func_000491e0",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "calendar_shift_days_with_story_events",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_000491e0"
     },
     {
-      "symbol": "func_000492a0",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "story_event_read_scene_trailer_code",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_000492a0"
     },
     {
       "symbol": "func_00049390",
-      "source": "src/engine/tu_00047ee0.c",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
       "translationUnit": "tu_00047ee0"
     },
     {
@@ -11472,68 +11621,77 @@
       "translationUnit": "tu_001ed1d0"
     },
     {
-      "symbol": "func_001F0A30",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_request_menu_sound_0",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F0A30"
     },
     {
-      "symbol": "func_001F0A54",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_request_menu_sound_1",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F0A54"
     },
     {
-      "symbol": "func_001F0A78",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_request_menu_sound_2",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F0A78"
     },
     {
-      "symbol": "func_001F0A9C",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_get_cached_resource",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F0A9C"
     },
     {
-      "symbol": "func_001F0E04",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_pose_reset_state",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F0E04"
     },
     {
-      "symbol": "func_001F1050",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_remove_secondary_node",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F1050"
     },
     {
       "symbol": "func_001F1D5C",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
-      "symbol": "func_001F21A4",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_get_enabled_attack_option",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F21A4"
     },
     {
-      "symbol": "func_001F2214",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_count_enabled_attack_options",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F2214"
     },
     {
       "symbol": "battle_show_class_change_message",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_001F3078",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
-      "symbol": "func_001F3714",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_draw_centered_message",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F3714"
     },
     {
       "symbol": "func_001F70CC",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
@@ -11587,34 +11745,40 @@
       "translationUnit": "tu_001f8d70"
     },
     {
-      "symbol": "func_00201430",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_get_attack_name_at_offset_37",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201430"
     },
     {
-      "symbol": "func_002014C4",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_effect_id_to_attack_id",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_002014C4"
     },
     {
-      "symbol": "func_002018A0",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_art_get_target_distance_adjustment",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_002018A0"
     },
     {
-      "symbol": "func_00201908",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_scene_decode_unit_row",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201908"
     },
     {
-      "symbol": "func_00201B38",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_scene_get_secondary_child_alpha",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201B38"
     },
     {
-      "symbol": "func_00201B4C",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_scene_get_pose_point_x",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_00201B4C"
     },
     {
       "symbol": "func_00201D50",
@@ -11630,214 +11794,238 @@
       "translationUnit": "tu_00208d80"
     },
     {
-      "symbol": "func_0020BCE0",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_install_default_callbacks",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BCE0"
     },
     {
-      "symbol": "func_0020BCF4",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_call_callback_f0",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BCF4"
     },
     {
-      "symbol": "func_0020BD2C",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_dispatch_frame_address",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BD2C"
     },
     {
-      "symbol": "func_0020BD5C",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_dispatch_state_selector",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BD5C"
     },
     {
-      "symbol": "func_0020BDCC",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_call_callback_f4",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BDCC"
     },
     {
-      "symbol": "func_0020BFA4",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_get_side_source_flag_02",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BFA4"
     },
     {
-      "symbol": "func_0020C050",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_roster_xor_side_zero_checks",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020C050"
     },
     {
       "symbol": "battle_actor_has_flag_12",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_has_flag_9",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_secondary_class_is_one",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_secondary_class_is_71_or_72",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_secondary_class_is_45_to_48",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
-      "symbol": "func_0020C1F8",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_secondary_class_is_2_to_35",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020C1F8"
     },
     {
-      "symbol": "func_0020C214",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_secondary_class_is_56_to_68_or_164",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020C214"
     },
     {
-      "symbol": "func_0020C24C",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_primary_class_is_135_136_or_161",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020C24C"
     },
     {
-      "symbol": "func_0020C284",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_unit_size_is_two",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020C284"
     },
     {
       "symbol": "battle_actor_is_absent_or_has_flag_0",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_has_flag_5",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_has_flag_3",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_has_flag_2",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_has_flag_1",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_actor_has_flag_4",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
-      "symbol": "func_0020C3B4",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_has_equipment_category_14_or_15",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020C3B4"
     },
     {
       "symbol": "func_0020C6C4",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_roster_find_first_side_one_with_flag_9",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_roster_find_first_side_zero_with_flag_9",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_roster_find_first_side_one",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
-      "symbol": "func_0020CA68",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_create_child_pair",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020CA68"
     },
     {
-      "symbol": "func_0020CB64",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_apply_class_33_peer_attack_bonus",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020CB64"
     },
     {
-      "symbol": "func_0020D444",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_count_soldiers_from_hp",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020D444"
     },
     {
-      "symbol": "func_0020D490",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_get_soldier_group_hp_capacity",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020D490"
     },
     {
       "symbol": "battle_roster_find_actor_index_at_position",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
-      "symbol": "func_0020D6F8",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_formation_compare_columns_by_side",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020D6F8"
     },
     {
       "symbol": "battle_roster_find_actor_index",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
       "symbol": "battle_roster_find_actor_at_position",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
-      "symbol": "func_0020D814",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_get_targeting_tactic",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020D814"
     },
     {
-      "symbol": "func_0020D9C4",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_scene_run_secondary_child_callbacks",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020D9C4"
     },
     {
-      "symbol": "func_0020F1D8",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_effect_free_pool",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020F1D8"
     },
     {
-      "symbol": "func_0020F5B4",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_load_resource_by_id",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020F5B4"
     },
     {
-      "symbol": "func_0020F80C",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_roster_either_side_has_no_eligible_actors",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020F80C"
     },
     {
-      "symbol": "func_0020F8DC",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_roster_should_stop_actions",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020F8DC"
     },
     {
-      "symbol": "func_0020F9AC",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_side_zero_squad_has_item",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020F9AC"
     },
     {
       "symbol": "func_002101DC",
@@ -11845,14 +12033,16 @@
       "translationUnit": "tu_0020fdc0"
     },
     {
-      "symbol": "func_0021048C",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
-      "translationUnit": "tu_00210200"
+      "symbol": "battle_sum_one_to_n",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
+      "translationUnit": "tu_00210200",
+      "ownerSymbol": "func_0021048C"
     },
     {
-      "symbol": "func_002104E8",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
-      "translationUnit": "tu_00210200"
+      "symbol": "battle_count_decimal_digits",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
+      "translationUnit": "tu_00210200",
+      "ownerSymbol": "func_002104E8"
     },
     {
       "symbol": "func_00210AE8",
@@ -11885,160 +12075,175 @@
       "translationUnit": "tu_00213b10"
     },
     {
-      "symbol": "func_00223874",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
-      "translationUnit": "tu_00222530"
+      "symbol": "battle_actor_schedule_healing_contact",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
+      "translationUnit": "tu_00222530",
+      "ownerSymbol": "func_00223874"
     },
     {
       "symbol": "func_0022390C",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
-      "symbol": "func_00223978",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
-      "translationUnit": "tu_00222530"
+      "symbol": "battle_actor_schedule_flag_2_contact",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
+      "translationUnit": "tu_00222530",
+      "ownerSymbol": "func_00223978"
     },
     {
       "symbol": "func_002239D8",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
       "symbol": "func_002242E4",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
       "symbol": "func_0022472C",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
       "symbol": "battle_get_active_side_legion_desc",
-      "source": "src/battle/loader_00213b10/tu_00224790.c",
+      "source": "src/battle/loader_00213b10/battle_legion_support_and_roster_replacement.c",
       "ownerSymbol": "func_00224790",
       "translationUnit": "tu_00224790"
     },
     {
-      "symbol": "func_00224860",
-      "source": "src/battle/loader_00213b10/tu_00224790.c",
-      "translationUnit": "tu_00224790"
+      "symbol": "battle_get_active_side_legion_formation",
+      "source": "src/battle/loader_00213b10/battle_legion_support_and_roster_replacement.c",
+      "translationUnit": "tu_00224790",
+      "ownerSymbol": "func_00224860"
     },
     {
-      "symbol": "func_002248B0",
-      "source": "src/battle/loader_00213b10/tu_00224790.c",
-      "translationUnit": "tu_00224790"
+      "symbol": "battle_actor_prepare_class_poses",
+      "source": "src/battle/loader_00213b10/battle_legion_support_and_roster_replacement.c",
+      "translationUnit": "tu_00224790",
+      "ownerSymbol": "func_002248B0"
     },
     {
       "symbol": "battle_choose_legion_support_first_side",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
       "ownerSymbol": "func_0023370C",
       "translationUnit": "tu_00233210"
     },
     {
       "symbol": "battle_select_highest_threat_candidate",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
       "ownerSymbol": "func_00233B6C",
       "translationUnit": "tu_00233210"
     },
     {
-      "symbol": "func_00233ED4",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_select_front_row_first_target_index",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_00233ED4"
     },
     {
-      "symbol": "func_00233F38",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_select_kind_1_target_index",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_00233F38"
     },
     {
-      "symbol": "func_00233F94",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_select_rear_row_first_target_index",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_00233F94"
     },
     {
-      "symbol": "func_002340EC",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_select_target_by_recoverable_hp_ratio",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_002340EC"
     },
     {
       "symbol": "battle_roster_change_actor_secondary_class",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
       "translationUnit": "tu_00233210"
     },
     {
       "symbol": "battle_actor_scaled_distance_from_center_row",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
       "translationUnit": "tu_00233210"
     },
     {
-      "symbol": "func_00234614",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_get_attack_row_modifier",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_00234614"
     },
     {
-      "symbol": "func_0023466C",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_compute_class_or_equipment_attack_bonus",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_0023466C"
     },
     {
-      "symbol": "func_00234714",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_compute_class_or_equipment_defense_bonus",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_00234714"
     },
     {
-      "symbol": "func_0023559C",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
-      "translationUnit": "tu_002351d4"
+      "symbol": "battle_compute_leader_bonus_after_fatigue",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
+      "translationUnit": "tu_002351d4",
+      "ownerSymbol": "func_0023559C"
     },
     {
       "symbol": "func_0023683C",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
       "translationUnit": "tu_002351d4"
     },
     {
       "symbol": "battle_resolve_single_attack_amount",
-      "source": "src/battle/loader_0022a280/tu_0023697c.c",
+      "source": "src/battle/loader_0022a280/battle_attack_amount.c",
       "ownerSymbol": "func_00237750",
       "translationUnit": "tu_0023697c"
     },
     {
       "symbol": "battle_actor_roll_luck_advantage",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
       "translationUnit": "tu_00237810"
     },
     {
-      "symbol": "func_00237890",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
-      "translationUnit": "tu_00237810"
+      "symbol": "battle_compute_unblocked_weapon_inflict_mask",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
+      "translationUnit": "tu_00237810",
+      "ownerSymbol": "func_00237890"
     },
     {
-      "symbol": "func_002379AC",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
-      "translationUnit": "tu_00237810"
+      "symbol": "battle_effect_passes_protection_check",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
+      "translationUnit": "tu_00237810",
+      "ownerSymbol": "func_002379AC"
     },
     {
       "symbol": "battle_target_to_formation_pos",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
       "ownerSymbol": "func_00237D5C",
       "translationUnit": "tu_00237810"
     },
     {
       "symbol": "func_00237E18",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
       "translationUnit": "tu_00237810"
     },
     {
       "symbol": "battle_actor_has_clear_front_lane",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
       "ownerSymbol": "func_00238798",
       "translationUnit": "tu_00237810"
     },
     {
-      "symbol": "func_00239AA4",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
-      "translationUnit": "tu_00237810"
+      "symbol": "battle_actor_matches_result_selector",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
+      "translationUnit": "tu_00237810",
+      "ownerSymbol": "func_00239AA4"
     },
     {
       "symbol": "func_0023B220",
@@ -12830,7 +13035,7 @@
     },
     {
       "symbol": "func_000488cc",
-      "source": "src/engine/tu_00047ee0.c",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
       "translationUnit": "tu_00047ee0"
     },
     {
@@ -12874,14 +13079,16 @@
       "translationUnit": "tu_00014530"
     },
     {
-      "symbol": "func_00048a68",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "world_map_set_path_flag",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_00048a68"
     },
     {
-      "symbol": "func_00048af0",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "world_map_set_node_marker",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_00048af0"
     },
     {
       "symbol": "func_00051400",
@@ -13002,9 +13209,10 @@
       "translationUnit": "tu_001bbfb0"
     },
     {
-      "symbol": "func_002104AC",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
-      "translationUnit": "tu_00210200"
+      "symbol": "battle_copy_bytes_backward",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
+      "translationUnit": "tu_00210200",
+      "ownerSymbol": "func_002104AC"
     },
     {
       "symbol": "func_00240048",
@@ -13063,13 +13271,14 @@
       "translationUnit": "tu_0012da10"
     },
     {
-      "symbol": "func_00048a10",
-      "source": "src/engine/tu_00047ee0.c",
-      "translationUnit": "tu_00047ee0"
+      "symbol": "world_map_set_node_kind",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
+      "translationUnit": "tu_00047ee0",
+      "ownerSymbol": "func_00048a10"
     },
     {
       "symbol": "character_promote_matching_class",
-      "source": "src/engine/tu_00047ee0.c",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
       "ownerSymbol": "func_00048fbc",
       "translationUnit": "tu_00047ee0"
     },
@@ -13615,38 +13824,43 @@
       "translationUnit": "tu_001ed1d0"
     },
     {
-      "symbol": "func_001F0B40",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_tick_resource_caches",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F0B40"
     },
     {
-      "symbol": "func_001F22A8",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_draw_attack_option_list",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F22A8"
     },
     {
-      "symbol": "func_001F2548",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_move_attack_option_cursor",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F2548"
     },
     {
-      "symbol": "func_001F2BC0",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_show_attack_name_panel",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F2BC0"
     },
     {
-      "symbol": "func_001F2E48",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_show_message",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F2E48"
     },
     {
       "symbol": "func_001F3790",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_001F8A54",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
@@ -13713,28 +13927,31 @@
       "source": "src/overlays/descriptor_10/func_00202074.c"
     },
     {
-      "symbol": "func_0020BDFC",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_resolve_row_attack_element",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020BDFC"
     },
     {
-      "symbol": "func_0020F0BC",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_effect_init_pool",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020F0BC"
     },
     {
       "symbol": "func_0020F2A8",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
-      "symbol": "func_0020F6C4",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_load_indexed_resource",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020F6C4"
     },
     {
       "symbol": "func_0020FA04",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
       "translationUnit": "tu_0020bce0"
     },
     {
@@ -13763,89 +13980,90 @@
       "translationUnit": "tu_00210970"
     },
     {
-      "symbol": "func_00222CA8",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
-      "translationUnit": "tu_00222530"
+      "symbol": "battle_command_clear_pending_source_effect",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
+      "translationUnit": "tu_00222530",
+      "ownerSymbol": "func_00222CA8"
     },
     {
       "symbol": "func_00223B78",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
       "symbol": "func_002244A8",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
       "symbol": "battle_compute_alignment_delta",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
       "ownerSymbol": "func_00233210",
       "translationUnit": "tu_00233210"
     },
     {
       "symbol": "battle_adjust_side_zero_alignments",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
       "ownerSymbol": "func_002333B4",
       "translationUnit": "tu_00233210"
     },
     {
       "symbol": "battle_compute_leader_class_bonus",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
       "ownerSymbol": "func_002347B8",
       "translationUnit": "tu_00233210"
     },
     {
       "symbol": "battle_compute_evasion_modifier",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
       "ownerSymbol": "func_00235610",
       "translationUnit": "tu_002351d4"
     },
     {
       "symbol": "battle_compute_physical_attack_power",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
       "ownerSymbol": "func_00235754",
       "translationUnit": "tu_002351d4"
     },
     {
       "symbol": "battle_compute_physical_defense_power",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
       "ownerSymbol": "func_002359A4",
       "translationUnit": "tu_002351d4"
     },
     {
       "symbol": "battle_compute_dexterity_attack_power",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
       "ownerSymbol": "func_00235BB0",
       "translationUnit": "tu_002351d4"
     },
     {
       "symbol": "battle_compute_magic_attack_power",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
       "ownerSymbol": "func_00235DC8",
       "translationUnit": "tu_002351d4"
     },
     {
       "symbol": "battle_compute_magic_defense_power",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
       "ownerSymbol": "func_00235FE0",
       "translationUnit": "tu_002351d4"
     },
     {
       "symbol": "battle_compute_evasion_power",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
       "ownerSymbol": "func_002363FC",
       "translationUnit": "tu_002351d4"
     },
     {
       "symbol": "battle_compute_hit_chance",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
       "ownerSymbol": "func_002365BC",
       "translationUnit": "tu_002351d4"
     },
     {
       "symbol": "battle_find_triggered_class_change",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
       "ownerSymbol": "func_00237AF8",
       "translationUnit": "tu_00237810"
     },
@@ -14512,28 +14730,32 @@
       "translationUnit": "tu_001ed1d0"
     },
     {
-      "symbol": "func_002019F4",
-      "source": "src/overlays/descriptor_10/tu_00201430.c",
-      "translationUnit": "tu_00201430"
+      "symbol": "battle_scene_decode_object_row",
+      "source": "src/overlays/descriptor_10/battle_art_tables.c",
+      "translationUnit": "tu_00201430",
+      "ownerSymbol": "func_002019F4"
     },
     {
       "symbol": "func_00202A2C",
       "source": "src/overlays/descriptor_10/func_00202A2C.c"
     },
     {
-      "symbol": "func_00210730",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
-      "translationUnit": "tu_00210200"
+      "symbol": "battle_lookup_combined_attack_group_mask",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
+      "translationUnit": "tu_00210200",
+      "ownerSymbol": "func_00210730"
     },
     {
-      "symbol": "func_0021079C",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
-      "translationUnit": "tu_00210200"
+      "symbol": "battle_lookup_combined_attack_code_and_pattern",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
+      "translationUnit": "tu_00210200",
+      "ownerSymbol": "func_0021079C"
     },
     {
-      "symbol": "func_00210820",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
-      "translationUnit": "tu_00210200"
+      "symbol": "battle_lookup_combined_attack_kind_mask",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
+      "translationUnit": "tu_00210200",
+      "ownerSymbol": "func_00210820"
     },
     {
       "symbol": "func_0021181C",
@@ -14542,38 +14764,40 @@
     },
     {
       "symbol": "func_00223514",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
       "symbol": "func_00223A38",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
       "symbol": "func_00223D9C",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
       "symbol": "func_00224004",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
       "symbol": "func_0022434C",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
-      "symbol": "func_00233568",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_actor_resolve_equipment_element",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_00233568"
     },
     {
-      "symbol": "func_002337E4",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_collect_column_target_candidates",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_002337E4"
     },
     {
       "symbol": "func_0023E06C",
@@ -14749,7 +14973,7 @@
     },
     {
       "symbol": "battle_recruit_side_one_member",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "ownerSymbol": "func_002142C4",
       "translationUnit": "tu_00213b50"
     },
@@ -16469,14 +16693,15 @@
     },
     {
       "symbol": "battle_can_promote_soldier_to_character",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "ownerSymbol": "func_00214560",
       "translationUnit": "tu_00213b50"
     },
     {
-      "symbol": "func_00215134",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
-      "translationUnit": "tu_00213b50"
+      "symbol": "battle_roster_check_regeneration_conflicts",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
+      "translationUnit": "tu_00213b50",
+      "ownerSymbol": "func_00215134"
     },
     {
       "symbol": "func_002183D8",
@@ -17208,24 +17433,24 @@
     },
     {
       "symbol": "mission_suspend_restore_payload",
-      "source": "src/engine/tu_0005aff0.c",
+      "source": "src/engine/mission_suspend_payload.c",
       "ownerSymbol": "func_0005b008",
       "translationUnit": "tu_0005aff0"
     },
     {
       "symbol": "func_0005b864",
-      "source": "src/engine/tu_0005aff0.c",
+      "source": "src/engine/mission_suspend_payload.c",
       "translationUnit": "tu_0005aff0"
     },
     {
       "symbol": "character_delete_record",
-      "source": "src/engine/tu_00041098.c",
+      "source": "src/engine/inventory_and_roster.c",
       "ownerSymbol": "func_0004196c",
       "translationUnit": "tu_00041098"
     },
     {
       "symbol": "battle_actor_apply_stat_modifier",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
       "ownerSymbol": "func_0021D450",
       "translationUnit": "tu_0021c970"
     },
@@ -17241,107 +17466,114 @@
     },
     {
       "symbol": "battle_consume_strike_contact",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "ownerSymbol": "func_002226D4",
       "translationUnit": "tu_00222530"
     },
     {
       "symbol": "battle_compute_physical_attack_modifier",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
       "ownerSymbol": "func_00234B54",
       "translationUnit": "tu_00233210"
     },
     {
       "symbol": "battle_compute_target_defense_modifier",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
       "ownerSymbol": "func_00234E68",
       "translationUnit": "tu_00233210"
     },
     {
       "symbol": "battle_expand_target_pattern",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
       "ownerSymbol": "func_00237E2C",
       "translationUnit": "tu_00237810"
     },
     {
       "symbol": "battle_build_action_target_packet",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
       "ownerSymbol": "func_00238D94",
       "translationUnit": "tu_00237810"
     },
     {
       "symbol": "battle_evaluate_combined_attack_amounts",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
       "ownerSymbol": "func_00239338",
       "translationUnit": "tu_00237810"
     },
     {
       "symbol": "func_002331AC",
-      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "source": "src/battle/loader_0022a280/battle_turn_resolution.c",
       "translationUnit": "tu_0022a280"
     },
     {
       "symbol": "battle_count_legion_support_soldiers",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
       "ownerSymbol": "func_002335E0",
       "translationUnit": "tu_00233210"
     },
     {
-      "symbol": "func_00233D0C",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_select_candidate_by_targeting_mode",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_00233D0C"
     },
     {
-      "symbol": "func_00233FF4",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_select_priority_threat_target_index",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_00233FF4"
     },
     {
-      "symbol": "func_0023431C",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_schedule_and_apply_secondary_class_change",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_0023431C"
     },
     {
-      "symbol": "func_002349D0",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_compute_terrain_defense_bonus",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_002349D0"
     },
     {
-      "symbol": "func_002361EC",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
-      "translationUnit": "tu_002351d4"
+      "symbol": "battle_compute_accuracy_power",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
+      "translationUnit": "tu_002351d4",
+      "ownerSymbol": "func_002361EC"
     },
     {
       "symbol": "battle_choose_best_pattern_target",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
       "ownerSymbol": "func_0023887C",
       "translationUnit": "tu_00237810"
     },
     {
-      "symbol": "func_00234544",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_compute_element_affinity_adjustment",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_00234544"
     },
     {
-      "symbol": "func_00234A88",
-      "source": "src/battle/loader_0022a280/tu_00233210.c",
-      "translationUnit": "tu_00233210"
+      "symbol": "battle_get_weapon_attack_element_modifier",
+      "source": "src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c",
+      "translationUnit": "tu_00233210",
+      "ownerSymbol": "func_00234A88"
     },
     {
       "symbol": "battle_compute_magic_attack_modifier",
-      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "source": "src/battle/loader_0022a280/battle_power_and_hit_chance.c",
       "ownerSymbol": "func_002351D4",
       "translationUnit": "tu_002351d4"
     },
     {
       "symbol": "battle_compute_attack_amount",
-      "source": "src/battle/loader_0022a280/tu_0023697c.c",
+      "source": "src/battle/loader_0022a280/battle_attack_amount.c",
       "ownerSymbol": "func_0023697C",
       "translationUnit": "tu_0023697c"
     },
     {
       "symbol": "func_00222E50",
-      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "source": "src/battle/loader_00213b10/battle_strike_contact.c",
       "translationUnit": "tu_00222530"
     },
     {
@@ -17521,19 +17753,19 @@
     },
     {
       "symbol": "battle_find_side_legion_desc",
-      "source": "src/battle/loader_00213b10/tu_00224790.c",
+      "source": "src/battle/loader_00213b10/battle_legion_support_and_roster_replacement.c",
       "ownerSymbol": "func_002247CC",
       "translationUnit": "tu_00224790"
     },
     {
       "symbol": "battle_is_special_encounter",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "ownerSymbol": "func_00213B50",
       "translationUnit": "tu_00213b50"
     },
     {
       "symbol": "battle_play_bgm",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "ownerSymbol": "func_00213C60",
       "translationUnit": "tu_00213b50"
     },
@@ -17544,36 +17776,37 @@
     },
     {
       "symbol": "battle_roster_stage_regenerating_members",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "ownerSymbol": "func_00214D30",
       "translationUnit": "tu_00213b50"
     },
     {
       "symbol": "battle_promote_soldier_to_character",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "ownerSymbol": "func_00213E30",
       "translationUnit": "tu_00213b50"
     },
     {
       "symbol": "battle_set_result_phase",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "ownerSymbol": "func_002152FC",
       "translationUnit": "tu_00213b50"
     },
     {
       "symbol": "func_0021D7CC",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
       "translationUnit": "tu_0021c970"
     },
     {
       "symbol": "func_00224D18",
-      "source": "src/battle/loader_00213b10/tu_00224790.c",
+      "source": "src/battle/loader_00213b10/battle_legion_support_and_roster_replacement.c",
       "translationUnit": "tu_00224790"
     },
     {
-      "symbol": "func_002397D4",
-      "source": "src/battle/loader_0022a280/tu_00237810.c",
-      "translationUnit": "tu_00237810"
+      "symbol": "battle_resolve_combined_action_code",
+      "source": "src/battle/loader_0022a280/battle_action_targets_and_effects.c",
+      "translationUnit": "tu_00237810",
+      "ownerSymbol": "func_002397D4"
     },
     {
       "symbol": "func_0025DFE0",
@@ -17581,14 +17814,16 @@
       "translationUnit": "tu_0025dd90"
     },
     {
-      "symbol": "func_0021D784",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_actor_increase_stat_modifier",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021D784"
     },
     {
-      "symbol": "func_0021D7A8",
-      "source": "src/battle/loader_00213b10/tu_0021c970.c",
-      "translationUnit": "tu_0021c970"
+      "symbol": "battle_actor_decrease_stat_modifier",
+      "source": "src/battle/loader_00213b10/battle_command_stream_and_stat_modifiers.c",
+      "translationUnit": "tu_0021c970",
+      "ownerSymbol": "func_0021D7A8"
     },
     {
       "symbol": "func_0021B3E8",
@@ -17600,24 +17835,25 @@
       "ownerSymbol": "func_0021C074"
     },
     {
-      "symbol": "func_0021488C",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
-      "translationUnit": "tu_00213b50"
+      "symbol": "battle_get_class_persuasion_values",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
+      "translationUnit": "tu_00213b50",
+      "ownerSymbol": "func_0021488C"
     },
     {
       "symbol": "func_00214750",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "translationUnit": "tu_00213b50"
     },
     {
       "symbol": "battle_actor_can_trigger_persuasion",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "ownerSymbol": "func_00214BDC",
       "translationUnit": "tu_00213b50"
     },
     {
       "symbol": "battle_roll_persuasion_outcome",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "ownerSymbol": "func_0021495C",
       "translationUnit": "tu_00213b50"
     },
@@ -17632,9 +17868,10 @@
       "translationUnit": "tu_00224f30"
     },
     {
-      "symbol": "func_00224930",
-      "source": "src/battle/loader_00213b10/tu_00224790.c",
-      "translationUnit": "tu_00224790"
+      "symbol": "battle_roster_init_class_change_replacement",
+      "source": "src/battle/loader_00213b10/battle_legion_support_and_roster_replacement.c",
+      "translationUnit": "tu_00224790",
+      "ownerSymbol": "func_00224930"
     },
     {
       "symbol": "func_002254F8",
@@ -17654,7 +17891,7 @@
     },
     {
       "symbol": "func_00224AE0",
-      "source": "src/battle/loader_00213b10/tu_00224790.c",
+      "source": "src/battle/loader_00213b10/battle_legion_support_and_roster_replacement.c",
       "translationUnit": "tu_00224790"
     },
     {
@@ -17729,7 +17966,7 @@
     },
     {
       "symbol": "func_0023B048",
-      "source": "src/lib/loader_0023a3a0/tu_0023a3a0.c",
+      "source": "src/lib/loader_0023a3a0/battle_scenario_squad_setup.c",
       "translationUnit": "tu_0023a3a0"
     },
     {
@@ -17764,7 +18001,7 @@
     },
     {
       "symbol": "func_0021765C",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "translationUnit": "tu_00213b50"
     },
     {
@@ -17779,48 +18016,53 @@
     },
     {
       "symbol": "func_00216A38",
-      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "source": "src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c",
       "translationUnit": "tu_00213b50"
     },
     {
       "symbol": "character_find_protagonist_index",
-      "source": "src/engine/tu_00041098.c",
+      "source": "src/engine/inventory_and_roster.c",
       "ownerSymbol": "func_00041e80",
       "translationUnit": "tu_00041098"
     },
     {
-      "symbol": "func_00041910",
-      "source": "src/engine/tu_00041098.c",
-      "translationUnit": "tu_00041098"
+      "symbol": "legion_adjust_field_0a_for_save",
+      "source": "src/engine/inventory_and_roster.c",
+      "translationUnit": "tu_00041098",
+      "ownerSymbol": "func_00041910"
     },
     {
-      "symbol": "func_00041f48",
-      "source": "src/engine/tu_00041098.c",
-      "translationUnit": "tu_00041098"
+      "symbol": "character_find_unused_roster_number",
+      "source": "src/engine/inventory_and_roster.c",
+      "translationUnit": "tu_00041098",
+      "ownerSymbol": "func_00041f48"
     },
     {
       "symbol": "func_00042050",
-      "source": "src/engine/tu_00041098.c",
+      "source": "src/engine/inventory_and_roster.c",
       "translationUnit": "tu_00041098"
     },
     {
-      "symbol": "func_00041ec0",
-      "source": "src/engine/tu_00041098.c",
-      "translationUnit": "tu_00041098"
+      "symbol": "squad_find_unused_number",
+      "source": "src/engine/inventory_and_roster.c",
+      "translationUnit": "tu_00041098",
+      "ownerSymbol": "func_00041ec0"
     },
     {
-      "symbol": "func_00041fc8",
-      "source": "src/engine/tu_00041098.c",
-      "translationUnit": "tu_00041098"
+      "symbol": "character_add_to_roster_order",
+      "source": "src/engine/inventory_and_roster.c",
+      "translationUnit": "tu_00041098",
+      "ownerSymbol": "func_00041fc8"
     },
     {
-      "symbol": "func_00040e90",
-      "source": "src/engine/tu_00040e90.c",
-      "translationUnit": "tu_00040e90"
+      "symbol": "army_write_progress_summary",
+      "source": "src/engine/army_progress_and_movement.c",
+      "translationUnit": "tu_00040e90",
+      "ownerSymbol": "func_00040e90"
     },
     {
       "symbol": "inventory_recount_equipped",
-      "source": "src/engine/tu_00041098.c",
+      "source": "src/engine/inventory_and_roster.c",
       "ownerSymbol": "func_00041674",
       "translationUnit": "tu_00041098"
     },
@@ -17846,17 +18088,18 @@
     },
     {
       "symbol": "func_00042b2c",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "translationUnit": "tu_000420d0"
     },
     {
-      "symbol": "func_000428fc",
-      "source": "src/engine/tu_000420d0.c",
-      "translationUnit": "tu_000420d0"
+      "symbol": "calendar_init_state_with_flag_0x19",
+      "source": "src/engine/calendar_and_play_time.c",
+      "translationUnit": "tu_000420d0",
+      "ownerSymbol": "func_000428fc"
     },
     {
       "symbol": "func_000493d4",
-      "source": "src/engine/tu_00047ee0.c",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
       "translationUnit": "tu_00047ee0"
     },
     {
@@ -17866,13 +18109,13 @@
     },
     {
       "symbol": "calendar_gregorian_to_game_date",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "ownerSymbol": "func_00042168",
       "translationUnit": "tu_000420d0"
     },
     {
       "symbol": "calendar_game_to_gregorian_date",
-      "source": "src/engine/tu_000420d0.c",
+      "source": "src/engine/calendar_and_play_time.c",
       "ownerSymbol": "func_000422c4",
       "translationUnit": "tu_000420d0"
     },
@@ -17883,7 +18126,7 @@
     },
     {
       "symbol": "army_remove_character_from_squads",
-      "source": "src/engine/tu_00047ee0.c",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
       "ownerSymbol": "func_00048510",
       "translationUnit": "tu_00047ee0"
     },
@@ -17904,7 +18147,7 @@
     },
     {
       "symbol": "character_replace_default_equipment",
-      "source": "src/engine/tu_00047ee0.c",
+      "source": "src/engine/story_event_dispatch_and_army_actions.c",
       "ownerSymbol": "func_00048b44",
       "translationUnit": "tu_00047ee0"
     },
@@ -18425,17 +18668,17 @@
     },
     {
       "symbol": "func_001F0F90",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_001F1E18",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_001F3AE8",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
@@ -18462,24 +18705,28 @@
       "source": "src/overlays/descriptor_10/func_00202CE8.c"
     },
     {
-      "symbol": "func_0020D4C8",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_actor_limit_hp_gain",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020D4C8"
     },
     {
-      "symbol": "func_0020DA30",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_formation_remap_position_by_angle",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020DA30"
     },
     {
-      "symbol": "func_0020F1FC",
-      "source": "src/overlays/descriptor_10/tu_0020bce0.c",
-      "translationUnit": "tu_0020bce0"
+      "symbol": "battle_effect_init_position",
+      "source": "src/overlays/descriptor_10/battle_roster_setup.c",
+      "translationUnit": "tu_0020bce0",
+      "ownerSymbol": "func_0020F1FC"
     },
     {
-      "symbol": "func_00210598",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
-      "translationUnit": "tu_00210200"
+      "symbol": "battle_roll_bounded_gaussian",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
+      "translationUnit": "tu_00210200",
+      "ownerSymbol": "func_00210598"
     },
     {
       "symbol": "func_0023B66C",
@@ -18553,32 +18800,34 @@
     },
     {
       "symbol": "func_001F1F20",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
-      "symbol": "func_001F23CC",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_create_attack_option_panel",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F23CC"
     },
     {
-      "symbol": "func_001F32C0",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
-      "translationUnit": "tu_001f0a30"
+      "symbol": "battle_scene_reset_actor_actions",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
+      "translationUnit": "tu_001f0a30",
+      "ownerSymbol": "func_001F32C0"
     },
     {
       "symbol": "func_001F7148",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_001F7370",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_001F8BDC",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
@@ -18612,7 +18861,7 @@
     },
     {
       "symbol": "func_00210200",
-      "source": "src/overlays/descriptor_10/tu_00210200.c",
+      "source": "src/overlays/descriptor_10/battle_lookup_tables_and_utilities.c",
       "translationUnit": "tu_00210200"
     },
     {
@@ -18622,17 +18871,17 @@
     },
     {
       "symbol": "func_001F265C",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_001F7584",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {
       "symbol": "func_001F7828",
-      "source": "src/overlays/descriptor_10/tu_001f0a30.c",
+      "source": "src/overlays/descriptor_10/battle_scene_state.c",
       "translationUnit": "tu_001f0a30"
     },
     {

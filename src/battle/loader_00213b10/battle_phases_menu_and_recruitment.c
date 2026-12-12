@@ -1,3 +1,21 @@
+/*
+ * Battle phase entry, player commands and changes to the army roster.
+ * The scene keeps 20 BattleRosterRecord rows, a command menu stack and the
+ * two scores. g_battle_command_stream holds the actions built for playback.
+ * Promotion replaces a member of g_squad_records. Recruitment copies a
+ * scenario character into g_player_character_records and updates inventory.
+ *
+ * In battle_set_result_phase, case 2 sets starting charges with item 31.
+ * For costs see func_00215CF0 and the separate display test in func_0021765C.
+ * On a win, case 9 awards player squads 5 unity up to 99. Eligible leaders
+ * gain 2 points per soldier in field_37, doubled by item 24.
+ *
+ * battle_can_promote_soldier_to_character tests 100 points and a cutoff of
+ * 94 occupied slots. Keep its item 25 and class choices in sync with
+ * battle_promote_soldier_to_character. For persuasion, resource 0x31D32C
+ * supplies class values. Edit func_00214750 for the class comparison and
+ * battle_roll_persuasion_outcome for the two rolls.
+ */
 #include "common/bcopy.h"
 #include "common/ob64_runtime_strings.h"
 #include "common/types.h"
@@ -117,18 +135,18 @@ extern s16 D_801D075C;
 extern s16 D_801D075E;
 extern s16 D_801D0760;
 
-int func_0020BF7C(void);
-int func_0020BF8C(void);
+int battle_get_clash_flag_08(void);
+int battle_get_session_flags(void);
 void *battle_roster_lookup_actor(unsigned index);
 void memset_00023780(void *destination, int count);
-int func_0020F9AC(int item);
+int battle_side_zero_squad_has_item(int item);
 u8 func_8016C048(void);
 void func_8016C0C8(u8 member_index);
-int func_0020D444(int hp, int max_hp);
-int func_0020D490(int max_hp, int count);
-void func_002248B0(u8 *record, int class_id);
-void func_001F0F6C(void *child);
-void func_001F102C(void *child);
+int battle_count_soldiers_from_hp(int hp, int max_hp);
+int battle_get_soldier_group_hp_capacity(int max_hp, int count);
+void battle_actor_prepare_class_poses(u8 *record, int class_id);
+void battle_scene_append_primary_node(void *child);
+void battle_scene_append_secondary_node(void *child);
 void bzero(void *destination, s32 size);
 s32 D_801C8E30(u8 *u);
 s32 D_801C8AEC(void);
@@ -140,44 +158,50 @@ int D_8016B6FC(int);
 void *resource_dma_read(void *buffer, u32 key);
 void *resource_free(void *pointer);
 int rand(void);
-int func_0020BF6C(void);
-int func_0020DA30(int position, float angle);
-int func_0020C180(int class_id);
+int battle_get_clash_flag_40(void);
+int battle_formation_remap_position_by_angle(int position, float angle);
+int battle_class_is_undead(int class_id);
 int battle_formation_column_to_world_z(int column);
 int battle_formation_row_to_world_x(int row);
 float func_001FF7EC(short x, short z);
 int D_801C8D24(void *u);
 u8 *D_801C8FE8(u32);
 s32 D_801C8DF4(u8 *u);
-void func_0020BD5C(int state);
+void battle_dispatch_state_selector(int state);
 u8 *battle_find_side_legion_desc(int side);
 void *func_80070F30(unsigned int size);
 void *func_800712C4(void *pointer);
 void func_801EFAAC(void);
 void battle_roster_write_back_members(void);
 void func_00208DC8(void *channel, s32 request);
-s32 func_0020F80C(void);
+s32 battle_roster_either_side_has_no_eligible_actors(void);
 u32 battle_command_next_offset(u32 offset);
 s32 event_flag_test(s16);
 void func_00054e24(s32, u16, s16, s16, s16, s16, s16, s16, s16, s16);
 Panel *func_00055114(s32, u16, s32, s32, s16, s16, s16, s16, s16, s16, s16, s16);
-struct Opt1F *func_001F21A4(s32 i);
+struct Opt1F *battle_get_enabled_attack_option(s32 i);
 int func_000238B0(char *buffer, const char *format, ...);
-void *func_001F0A9C(s32);
+void *battle_scene_get_cached_resource(s32);
 void func_001F913C(Size1F *, s32, s32);
 void func_0004ef34(void *, s32, s32);
 void func_000577a0(s32, s32);
 void func_0020019C(void);
 s32 func_0020BFE4(void);
 
+/* === Encounter selection and music === */
 #define STAGE (*(u8 *)0x801936A7)
 #define SQUAD_LEADER(i) (((u8 *)0x801971F2)[(i) * 25])
 #define CLASS(i) (((CharacterRecord *)0x80195560)[i].primary_class_id)
 
+/*
+ * Return 1 for the special result rules, else 0. Clash bit 0x08 or any
+ * session flags veto all matches. The class test reads the primary class
+ * of member slot zero in side one's squad, using the 25 byte squad stride.
+ */
 int battle_is_special_encounter(void)
 {
     int class_id = CLASS(SQUAD_LEADER(g_battle_side1_source.squad_index));
-    if (func_0020BF7C() || func_0020BF8C())
+    if (battle_get_clash_flag_08() || battle_get_session_flags())
         return 0;
     if (class_id == 0x87)
         return 1;
@@ -192,6 +216,10 @@ int battle_is_special_encounter(void)
             return 1;
         }
     }
+    /*
+     * 0x801976E8 is the side one squad index. Stage 0x3B admits 30 through
+     * 34 here. Squad 30 also qualifies on every other stage after the veto.
+     */
     if (STAGE == 0x3B && (unsigned)(*(u8 *)0x801976E8 - 30) < 5)
         return 1;
     return *(u8 *)0x801976E8 == 30;
@@ -199,6 +227,11 @@ int battle_is_special_encounter(void)
 
 #define PLAY(id) D_800EA6B0(&g_bgm_sound_channel, id, 10)
 
+/*
+ * Request one track on g_bgm_sound_channel. Class 0x87 always selects 31,
+ * even when the special result rules are disabled. For other special cases
+ * the first matching pair wins, with track 28 as the fallback.
+ */
 static void battle_play_bgm(void)
 {
     int class_id = CLASS(SQUAD_LEADER((&g_battle_side0_source)[1].squad_index));
@@ -226,6 +259,10 @@ static void battle_play_bgm(void)
         BattleSideSource *group = &g_battle_side0_source;
         u8 *squads = D_801969BA;
         int offset = 0;
+        /*
+         * Ordinary track 27 requires a side zero squad match with flag
+         * 0x80 set and 0x01 clear. The support lookup requires 0x01 set.
+         */
         for (i = 0; i < 10; squads += 11, i++, offset += 11) {
             u8 *slot;
             if ((((u8 *)0x801969B9)[offset] & 0x81) == legion_flags) {
@@ -243,10 +280,15 @@ static void battle_play_bgm(void)
     }
 }
 
+/* === Soldier promotion and squad replacement === */
 /* Direct-address views preserve the zero-relocation loads/stores in the accepted object. */
 #define PLAYER_CHARACTER_TABLE_DIRECT ((CharacterRecord56 *)0x80193BC0U)
 #define PLAYER_SOLDIER_STATE_DIRECT ((u8 *)0x80191010U)
 
+/*
+ * Find the first side zero soldier in roster order, or null. Secondary
+ * class 1 qualifies with bits 0, 1 and 12 clear. HP is not tested here.
+ */
 static inline BattleRosterRecord *find_promotable_soldier(void)
 {
     int index;
@@ -264,6 +306,7 @@ static inline BattleRosterRecord *find_promotable_soldier(void)
     return 0;
 }
 
+/* Return the first unused player slot from 1 through 99, or zero if full. */
 static inline int find_empty_player_character_slot_direct(void)
 {
     int slot;
@@ -276,11 +319,13 @@ static inline int find_empty_player_character_slot_direct(void)
     return 0;
 }
 
+/* Return the address of the scene pointer that will retain this actor. */
 static inline BattleRosterRecord **battle_scene_actor_slot(BattleRosterRecord **slot)
 {
     return slot;
 }
 
+/* Copy the soldier's first primary child transform to both replacement children at index 0. */
 static inline void copy_child_transform(BattleRosterRecord *replacement, BattleRosterRecord *soldier)
 {
     ((BattleChildSprite *)replacement->primary_children[0])->field_04 =
@@ -312,6 +357,13 @@ static inline void copy_child_transform(BattleRosterRecord *replacement, BattleR
             ((BattleChildSprite *)soldier->primary_children[0])->field_2C;
 }
 
+/*
+ * Promote one soldier, create a player character and save both actors for
+ * the phase 8 sequence. The transfer expects a leader, an eligible soldier,
+ * space in both rosters and a matching member ID in the fighting squad.
+ * The soldier's remaining group goes to reserve. The leader's promotion
+ * counter resets even if the scene loop finds no free row.
+ */
 static void battle_promote_soldier_to_character(void)
 {
     BattleRosterRecord *soldier = find_promotable_soldier();
@@ -331,7 +383,11 @@ static void battle_promote_soldier_to_character(void)
     record_offset = destination * (int)sizeof(*character);
     character = (CharacterRecord56 *)(record_offset + (u32)g_player_character_records);
     memset_00023780(character, sizeof(*character));
-    if (func_0020F9AC(25)) {
+    /*
+     * Item 25 flips the low bit of the leader's gender for class selection.
+     * Zero selects Fighter (2). Every other value selects Amazon (4).
+     */
+    if (battle_side_zero_squad_has_item(25)) {
         gender ^= 1;
     }
     {
@@ -350,12 +406,17 @@ static void battle_promote_soldier_to_character(void)
     }
 
     name_index = destination;
+    /*
+     * Assign a roster number and grow to the level in player slot zero.
+     * This target level comes from the same slot for every fighting squad.
+     */
     g_player_character_records[destination].field_34 = func_8016C048();
     character_init_stats_to_level(&g_player_character_records[destination].record,
                                   g_player_character_records[0].record.level);
     character_assign_name(0, name_index);
     func_8016C0C8(name_index);
 
+    /* A zero primary class marks a free scene row. Reuse the soldier's cell. */
     for (index = 0; (int)index < BATTLE_ROSTER_CAPACITY; index++) {
         unsigned squad_slot;
 
@@ -366,17 +427,24 @@ static void battle_promote_soldier_to_character(void)
         battle_roster_init_actor_from_army_member(replacement, destination);
         replacement->formation_row = soldier->formation_row;
         replacement->formation_column = soldier->formation_column;
-        func_0020CBDC(replacement, 0);
+        battle_roster_setup_actor_at_formation_position(replacement, 0);
         copy_child_transform(replacement, soldier);
-        func_002248B0((u8 *)replacement, replacement->secondary_class_id.word);
-        func_001F0F6C(replacement->primary_children[0]);
-        func_001F102C(replacement->secondary_children[0]);
+        battle_actor_prepare_class_poses((u8 *)replacement, replacement->secondary_class_id.word);
+        battle_scene_append_primary_node(replacement->primary_children[0]);
+        battle_scene_append_secondary_node(replacement->secondary_children[0]);
         soldier->battle_flags |= BATTLE_FLAG_PROMOTED;
         replacement->battle_flags |= BATTLE_FLAG_PROMOTED;
         ((BattleChildSprite *)replacement->primary_children[0])->field_34 =
             ((BattleChildSprite *)replacement->secondary_children[0])->field_34 = 0;
+        /*
+         * Let q = floor(max_hp / 3), which must be positive for live
+         * soldiers. The count is min(3, ceil(hp / q)). Deduct one and
+         * store q times the remaining count as a halfword. For example,
+         * 34 of 101 HP counts as two soldiers and leaves 33 HP.
+         */
         ((u16 *)g_player_soldier_hp_table)[soldier->member_index] = soldier->hp =
-            func_0020D490(soldier->max_hp, func_0020D444(soldier->hp, soldier->max_hp) - 1);
+            battle_get_soldier_group_hp_capacity(soldier->max_hp, battle_count_soldiers_from_hp(soldier->hp, soldier->max_hp) - 1);
+        /* Scene +0x6050 and +0x6054 keep both actors for the transition. */
         *battle_scene_actor_slot(&g_battle_scene_context->slot_6050.promoted_soldier) = soldier;
         *battle_scene_actor_slot(&g_battle_scene_context->promoted_replacement) = replacement;
 
@@ -386,15 +454,25 @@ static void battle_promote_soldier_to_character(void)
                 break;
             }
         }
+        /* The search must succeed. A miss would leave squad_slot at 5. */
         squad->members[squad_slot] = replacement->member_index;
+        /*
+         * These bases take the original member ID directly. Clear its pool
+         * HP and status, then add the count from the actor's remaining HP
+         * to reserve_count at byte +0xC5 of the biased HP table.
+         */
         ((u16 *)g_player_soldier_hp_table)[soldier->member_index] = 0;
         PLAYER_SOLDIER_STATE_DIRECT[soldier->member_index] = 0;
         g_player_soldier_hp_table[SOLDIER_RESERVE_OFFSET] +=
-            func_0020D444(soldier->hp, soldier->max_hp);
+            battle_count_soldiers_from_hp(soldier->hp, soldier->max_hp);
         soldier->member_index = INVALID_MEMBER_INDEX;
         break;
     }
 
+    /*
+     * Reset promotion progress in field_37, separate from experience.
+     * Add 20 to field_36, narrow to a byte, then cap the result at 99.
+     */
     g_player_character_records[leader->member_index].field_37 = 0;
     g_player_character_records[leader->member_index].field_36 += 20;
     if (g_player_character_records[leader->member_index].field_36 >= 100) {
@@ -402,6 +480,8 @@ static void battle_promote_soldier_to_character(void)
     }
 }
 
+/* === Recruitment and equipment accounting === */
+/* Return the first player slot with no primary class, starting at 1, or zero when full. */
 static inline s32 find_empty_player_character_slot(void)
 {
     s32 index;
@@ -414,6 +494,13 @@ static inline s32 find_empty_player_character_slot(void)
     return 0;
 }
 
+/*
+ * Update player equipment counts after copying the scenario record.
+ * The transfer searches again by side alone, so it can pick a different
+ * actor from battle_roll_persuasion_outcome, which filters status bits.
+ * It assumes a side one actor and a free player slot. A full table makes
+ * the slot search return zero, and the clear below still runs there.
+ */
 /* Copy the first side-one actor's scenario member into the player army. */
 void battle_recruit_side_one_member(void)
 {
@@ -429,16 +516,25 @@ void battle_recruit_side_one_member(void)
 
     destination_index = find_empty_player_character_slot();
     destination = &g_player_character_records[destination_index];
+    /*
+     * Copy the 0x34 byte scenario prefix into a cleared 0x38 byte player
+     * record. Assign its roster number and insert it into roster order.
+     */
     bzero(destination, sizeof(*destination));
     bcopy(&g_scenario_character_records[actor->member_index], destination, sizeof(CharacterRecord));
     g_player_character_records[destination_index].field_34 = func_8016C048();
     func_8016C0C8((u8)destination_index);
 
+    /* Keep the four battle equipment IDs for inventory, including duplicates. */
     equipment[0] = actor->equipment_slot_0;
     equipment[1] = actor->equipment_slot_1;
     equipment[2] = actor->equipment_slot_2;
     equipment[3] = actor->equipment_slot_3;
 
+    /*
+     * Use the secondary class for both default lookup keys. A match clears
+     * the stored slot to zero. Other slots retain the copied scenario value.
+     */
     class_id = actor->secondary_class_id.bytes.low;
     default_equipment = class_get_default_equipment_slot_0(class_id, class_id);
     if (equipment[0] == (u16)default_equipment) {
@@ -462,6 +558,7 @@ void battle_recruit_side_one_member(void)
         g_player_character_records[destination_index].record.equipment_slot_3 = 0;
     }
 
+    /* Count every nonzero ID from the snapshot, including cleared defaults. */
     equipment_slots = equipment;
     inventory = g_equipment_inventory;
     for (; (u16)slot < EQUIPMENT_SLOT_COUNT; slot++) {
@@ -476,6 +573,7 @@ void battle_recruit_side_one_member(void)
         if ((u16)inventory_index < INVENTORY_CAPACITY) {
             u32 total_count = g_equipment_inventory[(u16)inventory_index].total_count;
 
+            /* Only total_count stops at 99. equipped_count still gains one. */
             if (total_count < INVENTORY_COUNT_LIMIT) {
                 u32 updated_total = total_count + 1;
 
@@ -484,6 +582,10 @@ void battle_recruit_side_one_member(void)
             inventory[(u16)inventory_index].equipped_count =
                 g_equipment_inventory[(u16)inventory_index].equipped_count + 1;
         } else {
+            /*
+             * Insert into the first empty row with both counts at 1.
+             * A full inventory leaves this missing ID unrecorded.
+             */
             for (inventory_index = 0; (u16)inventory_index < INVENTORY_CAPACITY; inventory_index++) {
                 if (g_equipment_inventory[(u16)inventory_index].equipment_id == 0) {
                     u16 added_equipment = equipment_slots[(u16)slot];
@@ -498,6 +600,13 @@ void battle_recruit_side_one_member(void)
     }
 }
 
+/* === Promotion eligibility === */
+/*
+ * Return 1 if the leader has enough progress and the mode, roster and
+ * default equipment checks pass. This phase 8 check has no result test of
+ * its own. Reaching 100 points writes 99 before the remaining checks, so
+ * a later rejection costs any progress above 99.
+ */
 static s32 battle_can_promote_soldier_to_character(void) {
     u8 *u = D_801C9380();
     u16 ids[4];
@@ -506,6 +615,10 @@ static s32 battle_can_promote_soldier_to_character(void) {
     u8 g;
     u8 cl;
     u16 k;
+    /*
+     * D_801C9380 finds the side zero flag 9 leader. Reject null or bit 0.
+     * The byte at actor +0xF6 is the member index into the player table.
+     */
     if (D_801C8E30(u)) {
         return 0;
     }
@@ -513,6 +626,7 @@ static s32 battle_can_promote_soldier_to_character(void) {
         return 0;
     }
     g_player_character_records[u[0xF6]].field_37 = 99;
+    /* In order, reject clash bit 0x08, nonzero session flags and clash bit 0x40. */
     if (D_801C8AEC()) {
         return 0;
     }
@@ -522,12 +636,17 @@ static s32 battle_can_promote_soldier_to_character(void) {
     if (D_801C8ADC()) {
         return 0;
     }
+    /*
+     * Count occupied slots 1 through 99. Even with space left, 94 blocks
+     * promotion, as does the specific stage 0x27 and squad 0x1F pairing.
+     */
     for (i = 1, n = 0; i < 100; i++) {
         n += g_player_character_records[i].record.primary_class_id != 0;
     }
     if (n >= 94 || (D_801936A7 == 0x27 && g_battle_side1_source.squad_index == 0x1F)) {
         return 0;
     }
+    /* Mirror the transfer's item 25 test and Fighter or Amazon choice. */
     g = g_player_character_records[u[0xF6]].record.gender;
     if (D_801CC51C(0x19)) {
         g ^= 1;
@@ -537,6 +656,10 @@ static s32 battle_can_promote_soldier_to_character(void) {
     } else {
         cl = 4;
     }
+    /*
+     * Require spare stock for each nonzero class default. Repeated IDs
+     * see the same counts because this test reserves no equipment.
+     */
     ids[0] = D_8016DF88(cl, cl);
     ids[1] = D_8016DFDC(cl, cl);
     ids[2] = D_8016E030(cl, cl);
@@ -544,6 +667,7 @@ static s32 battle_can_promote_soldier_to_character(void) {
     for (k = 0; k < 4; k++) {
         if (ids[k] != 0) {
             u16 s = D_8016B6FC(ids[k]);
+            /* The check uses 0x117. The lookup scans 0x116 rows and misses at 0x1FF. */
             if (s >= 0x117) {
                 return 0;
             }
@@ -555,6 +679,12 @@ static s32 battle_can_promote_soldier_to_character(void) {
     return 1;
 }
 
+/* === Persuasion tables and outcomes === */
+/*
+ * Return the value for a secondary class from resource 0x31D32C. Header
+ * word 0 is a signed byte offset to pairs of class ID and value. The 0xFF
+ * row supplies the fallback value. Release the resource after each scan.
+ */
 static inline int lookup_value(int class_id)
 {
     u8 *resource = resource_dma_read(0, 0x31D32C);
@@ -571,6 +701,12 @@ static inline int lookup_value(int class_id)
     return offset;
 }
 
+/*
+ * Return the base cutoff for leader and target secondary class IDs.
+ * Leader ID zero gives 0. Leader table value 99 gives 60 even against 99.
+ * Otherwise equal values give 80, a difference of one gives 60, and any
+ * larger gap gives 30. Both table reads precede the zero ID check.
+ */
 static int func_00214750(int first_class, int second_class)
 {
     int first = lookup_value(first_class);
@@ -598,7 +734,13 @@ adjacent:
     return 60;
 }
 
-void func_0021488C(u8 class_id, u8 *first, u8 *second, u8 *third)
+/*
+ * Look up class_id in the four byte rows at header word 1. Copy any
+ * requested fields before freeing the resource. The three payload bytes
+ * are the HP reference, trigger percentage and second roll cutoff, in order.
+ * A miss reads those same fields from the terminating 0xFF row.
+ */
+void battle_get_class_persuasion_values(u8 class_id, u8 *first, u8 *second, u8 *third)
 {
     u8 *resource = resource_dma_read(0, 0x31D32C);
     u8 *table = resource + ((s32 *)resource)[1];
@@ -621,6 +763,11 @@ void func_0021488C(u8 class_id, u8 *first, u8 *second, u8 *third)
     resource_free(resource);
 }
 
+/*
+ * The trigger and roll use this inline copy of the primary class lookup.
+ * Keep the row stride, fallback and three optional outputs in sync with
+ * battle_get_class_persuasion_values.
+ */
 static inline void lookup_class_values(u8 class_id, u8 *first, u8 *second, u8 *third)
 {
     u8 *resource = resource_dma_read(0, 0x31D32C);
@@ -644,12 +791,20 @@ static inline void lookup_class_values(u8 class_id, u8 *first, u8 *second, u8 *t
     resource_free(resource);
 }
 
+/*
+ * Resolve the first side one actor with all four low flag bits clear.
+ * battle_update_persuasion_sequence treats 0 as recruitment, 1 as a
+ * request for phase 11 and 2 as failure with field_6074 set for row
+ * priority. Return 3 if the scan finds no eligible actor. This roll
+ * does not repeat the clash or HP threshold test used during a turn.
+ */
 int battle_roll_persuasion_outcome(void)
 {
     BattleRosterRecord *leader;
     int index;
     u8 hp_target, chance;
 
+    /* This override returns the recruit result before the roster scan or either roll. */
     if (D_801936E0) {
         return 0;
     }
@@ -664,16 +819,25 @@ int battle_roll_persuasion_outcome(void)
             !battle_actor_is_side_one(actor)) {
             continue;
         }
+        /* A missing leader gives a zero base but still allows the HP term. */
         class_chance = func_00214750(leader ? leader->secondary_class_id.word : 0,
                                      actor->secondary_class_id.word);
+        /*
+         * The primary class selects bytes +1 and +3 of its row. Add
+         * abs(hp_target - hp / max_hp) * D_801E6658 to the base. Here
+         * hp / max_hp is a floating fraction, with no factor of 100.
+         * The multiplier is external and the adjustment is stored as float.
+         */
         lookup_class_values(actor->primary_class_id.bytes.low, &hp_target, 0, &chance);
         adjustment = __builtin_fabs((double)(hp_target - (float)actor->hp / actor->max_hp)) * D_801E6658;
 
+        /* Neither cutoff is clamped. Equality fails each strict comparison. */
         roll = rand() % 100;
         class_chance += adjustment;
         if (roll < class_chance) {
             return 0;
         }
+        /* Only a failed first test consumes a second random draw. */
         roll = rand() % 100;
         if (roll < (float)chance) {
             return 2;
@@ -683,12 +847,20 @@ int battle_roll_persuasion_outcome(void)
     return 3;
 }
 
+/*
+ * Return 1 for a side one record with clash bit 0x40, all four low actor
+ * bits clear and an integer HP percentage at or below the class threshold.
+ * For positive max_hp the division rounds down, so 31 of 101 passes a
+ * threshold of 30. Only the middle payload byte enters this test.
+ * On success battle_actor_resolve_turn schedules 0x1C and sets field_6088.
+ * The menu request for persuasion goes directly to phase 6.
+ */
 int battle_actor_can_trigger_persuasion(void *record)
 {
     BattleRosterRecord *actor = record;
     u8 threshold;
 
-    if (!func_0020BF6C() || battle_actor_is_absent_or_has_flag_0(actor) ||
+    if (!battle_get_clash_flag_40() || battle_actor_is_absent_or_has_flag_0(actor) ||
         battle_actor_is_side_zero(actor) || battle_actor_has_flag_1(actor) ||
         battle_actor_has_flag_3(actor) || battle_actor_has_flag_2(actor)) {
         return 0;
@@ -697,6 +869,11 @@ int battle_actor_can_trigger_persuasion(void *record)
     return actor->hp * 100 / actor->max_hp <= threshold;
 }
 
+/* === Regeneration candidates and occupied cells === */
+/*
+ * Return 1 if this side already has a row for member_index, else 0.
+ * A row with a primary class still occupies its slot even with bit 0 set.
+ */
 static inline int already_present(int member_index, int side)
 {
     int index;
@@ -709,6 +886,10 @@ static inline int already_present(int member_index, int side)
     return 0;
 }
 
+/*
+ * Place actor at X = (row - 4) * 38 and Z = (column - 1) * 38.
+ * The height query takes signed shorts and its result is truncated to int.
+ */
 static inline void position_actor(BattleRosterRecord *actor)
 {
     actor->world_x = battle_formation_row_to_world_x(actor->formation_row);
@@ -716,6 +897,13 @@ static inline void position_actor(BattleRosterRecord *actor)
     *(int *)actor->world_y_bytes = (int)func_001FF7EC((short)actor->world_x, (short)actor->world_z);
 }
 
+/*
+ * Stage missing members at zero HP for battle_update_regeneration_sequence.
+ * Each side supplies five squad slots. Secondary classes 0x2D through 0x30
+ * pass battle_class_is_undead. The first free roster row gets bit 0 set
+ * so the later sequence can check the cell before restoring HP.
+ * Keep class edits consistent with battle_actor_secondary_class_is_45_to_48.
+ */
 void battle_roster_stage_regenerating_members(void)
 {
     int slot, index;
@@ -725,19 +913,25 @@ void battle_roster_stage_regenerating_members(void)
         u8 *squad = (u8 *)&g_squad_records[group];
         u8 *member = squad + slot;
         int position;
+        /* member[2] indexes SquadRecord.members at +2. Zero means empty. */
         if (!member[2])
             continue;
         if (group >= 30)
             break;
         character = &g_player_character_records[member[2]].record;
-        position = func_0020DA30(((u8 *)g_battle_command_stream + slot)[0x836], D_801976E0);
-        if (!character->hp && func_0020C180(character->secondary_class_id)) {
+        /*
+         * Read positions at +7 in the squad copy at stream +0x82F, then
+         * remap by side zero's angle. This side mirrors both grid axes.
+         */
+        position = battle_formation_remap_position_by_angle(((u8 *)g_battle_command_stream + slot)[0x836], D_801976E0);
+        if (!character->hp && battle_class_is_undead(character->secondary_class_id)) {
             u8 *current_member;
             index = 0;
             current_member = member;
             for (; index < 20; index++) {
                 BattleRosterRecord *actor = &g_battle_scene_context->roster[index];
                 int column = 2 - (u8)((u8)position % 3);
+                /* After insertion, already_present prevents a second copy as the scan continues. */
                 if (already_present(current_member[2], 0) || actor->primary_class_id.word)
                     continue;
                 battle_roster_init_actor_from_army_member(actor, current_member[2]);
@@ -745,6 +939,7 @@ void battle_roster_stage_regenerating_members(void)
                 actor->formation_column = column;
                 ((u8 *)actor)[0xAC] = 0xFF;
                 ((u8 *)actor)[0xAB] = 0xFF;
+                /* Clear 0x100 and 0x400 together while marking the actor absent. */
                 actor->battle_flags = (actor->battle_flags & ~0x500u) | 1;
                 position_actor(actor);
             }
@@ -758,10 +953,18 @@ void battle_roster_stage_regenerating_members(void)
         int position;
         if (!member[2])
             continue;
+        /*
+         * This side expects a scenario squad. Below 30, character keeps
+         * its previous value, which can still be null.
+         */
         if (group >= 30)
             character = &g_scenario_character_records[member[2]];
-        position = func_0020DA30(((u8 *)g_battle_command_stream + slot)[0x84F], D_801976EC);
-        if (!character->hp && func_0020C180(character->secondary_class_id)) {
+        /*
+         * The second copy begins at +0x848. Its five positions start at
+         * +0x84F and extend beyond the named BattleCommandStream fields.
+         */
+        position = battle_formation_remap_position_by_angle(((u8 *)g_battle_command_stream + slot)[0x84F], D_801976EC);
+        if (!character->hp && battle_class_is_undead(character->secondary_class_id)) {
             u8 *current_member;
             index = 0;
             current_member = member;
@@ -771,10 +974,12 @@ void battle_roster_stage_regenerating_members(void)
                 if (already_present(current_member[2], 1) || actor->primary_class_id.word)
                     continue;
                 battle_roster_init_actor_from_scenario_member(actor, current_member[2]);
+                /* For side one, split the position into row and column without mirroring. */
                 actor->formation_row = (u8)((u8)position / 3);
                 actor->formation_column = column;
                 ((u8 *)actor)[0xAC] = 0xFF;
                 ((u8 *)actor)[0xAB] = 0xFF;
+                /* Set side bit 0x100, bit 0x400 and the pending actor's bit 0. */
                 actor->battle_flags = actor->battle_flags | 0x501;
                 position_actor(actor);
                 break;
@@ -783,7 +988,13 @@ void battle_roster_stage_regenerating_members(void)
     }
 }
 
-s32 func_00215134(u8 *actor)
+/*
+ * Return 1 if actor's cell is blocked for regeneration, else 0.
+ * Compare against both sides, excluding actor itself. A conflict can
+ * also mark another row at +0x68, so even a zero return can change
+ * which actors the later roster scan will consider.
+ */
+s32 battle_roster_check_regeneration_conflicts(u8 *actor)
 {
     BattleRosterRecord *unit = (BattleRosterRecord *)actor;
     s32 matches = 0;
@@ -794,6 +1005,11 @@ s32 func_00215134(u8 *actor)
             if (unit->formation_column == other->formation_column) {
                 matches += unit->formation_row == other->formation_row;
             }
+            /*
+             * A present size 2 actor also covers the adjacent columns
+             * one row above, level with it and one row below. Only the
+             * exact row matches in its own column.
+             */
             if (D_801C8DF4((u8 *)other) && !D_801C8E30((u8 *)other)) {
                 s32 other_column = other->formation_column;
                 s32 column = unit->formation_column;
@@ -818,10 +1034,16 @@ s32 func_00215134(u8 *actor)
             }
         }
         if (matches != 0) {
+            /* Only candidates with secondary class 45 through 48 act on a match. */
             if (!D_801C8D24(unit)) {
                 matches = 0;
                 continue;
             }
+            /*
+             * A present occupant blocks immediately. For an absent occupant
+             * the first overlap writes mark 1 and continues. A later overlap
+             * with that marked row blocks the candidate.
+             */
             if (!D_801C8E30((u8 *)other)) {
                 return 1;
             }
@@ -835,11 +1057,18 @@ s32 func_00215134(u8 *actor)
     return 0;
 }
 
+/* === Phase entry and battle results === */
+/*
+ * Return 0 to skip the phase 7 class change check when clash bit 0x08
+ * or session flags are set. A leader at zero HP or with bit 1 set also
+ * skips it if both class IDs are in 81 through 83. Otherwise return 1,
+ * including when the leader lookup is null.
+ */
 static inline int check_side_zero_leader_eligible(void)
 {
     BattleRosterRecord *leader;
 
-    if (func_0020BF7C() || func_0020BF8C()) {
+    if (battle_get_clash_flag_08() || battle_get_session_flags()) {
         return 0;
     }
     leader = battle_roster_find_first_side_zero_with_flag_9();
@@ -852,6 +1081,13 @@ static inline int check_side_zero_leader_eligible(void)
     return 1;
 }
 
+/*
+ * Enter state and reset phase_timer unless a branch dispatches a different
+ * phase and returns. Phase 2 initializes combat, 3 selects result music,
+ * 7 and 8 gate class changes and promotion, and 9 resolves the battle
+ * immediately before requesting phase 5 for rewards.
+ * Result codes are relative to side zero. A win is 0, loss 1 and draw 2.
+ */
 void battle_set_result_phase(int state)
 {
     int index;
@@ -879,14 +1115,19 @@ void battle_set_result_phase(int state)
             g_battle_command_stream->length = 0;
             scene->field_608D = 0;
         }
+        /*
+         * Progress starts one point short of the 260 unit threshold
+         * in func_0021AE6C. Item 31 changes starting charges from 0 to 3.
+         */
         g_battle_scene_context->field_01B0 = 0;
         g_battle_scene_context->field_01AC = 259.0f;
-        if (func_0020F9AC(31)) {
+        if (battle_side_zero_squad_has_item(31)) {
             g_battle_scene_context->field_01AC = 259.0f;
             g_battle_scene_context->field_01B0 = 3;
         }
         break;
     case 3:
+        /* Track 33 is for wins. Losses and draws share track 32. */
         if (!g_battle_scene_context->result_code) {
             D_800EA6B0(&g_bgm_sound_channel, 33, 10);
         } else {
@@ -895,15 +1136,16 @@ void battle_set_result_phase(int state)
         break;
     case 7:
         if (!check_side_zero_leader_eligible()) {
-            func_0020BD5C(3);
+            battle_dispatch_state_selector(3);
             return;
         }
         break;
     case 8:
+        /* Failure bypasses promotion and requests the phase 7 check. */
         if (battle_can_promote_soldier_to_character()) {
             battle_promote_soldier_to_character();
         } else {
-            func_0020BD5C(7);
+            battle_dispatch_state_selector(7);
             return;
         }
         break;
@@ -911,6 +1153,10 @@ void battle_set_result_phase(int state)
         own_count = 0;
         leader = battle_roster_find_first_side_one_with_flag_9();
         enemy_count = 0;
+        /*
+         * Count occupied rows with masks 0x1000, 0x01 and 0x02 clear.
+         * There is no separate current HP comparison in this count.
+         */
         for (index = 0; index < BATTLE_ROSTER_CAPACITY; index++) {
             actor = battle_roster_lookup_actor(index);
             if (!actor || battle_actor_has_flag_12(actor) ||
@@ -924,6 +1170,13 @@ void battle_set_result_phase(int state)
                 enemy_count++;
             }
         }
+        /*
+         * A special encounter with a side one leader uses that leader
+         * alone. Otherwise an empty side loses and two empty sides draw.
+         * With both sides present, field_18 == 7 wins for that squad and
+         * two 7s draw. If neither has 7, the lower signed score wins and
+         * equal scores draw.
+         */
         if (battle_is_special_encounter() && leader) {
             if (!leader->hp || battle_actor_has_flag_1(leader)) {
                 g_battle_scene_context->result_code = BATTLE_RESULT_WIN;
@@ -955,6 +1208,10 @@ void battle_set_result_phase(int state)
         } else {
             g_battle_scene_context->result_code = BATTLE_RESULT_DRAW;
         }
+        /*
+         * Apply the loss flag first. Forced mode 1 loses, while modes 2
+         * and 3 win even when result_flags contains 0x400.
+         */
         if (g_battle_scene_context->result_flags & BATTLE_RESULT_FLAG_FORCE_LOSS) {
             g_battle_scene_context->result_code = BATTLE_RESULT_LOSS;
         }
@@ -973,8 +1230,16 @@ void battle_set_result_phase(int state)
             int soldiers;
             BattleRosterRecord *commander;
 
+            /*
+             * Use direct legion membership here, independent of the side's
+             * support flag. A matching first squad blocks promotion points.
+             */
             legion = (LegionRecord *)battle_find_side_legion_desc(0);
             commander = battle_roster_find_first_side_zero_with_flag_9();
+            /*
+             * Set unity to min(current + 5, 99) for player squads, even if
+             * the commander cannot earn promotion points.
+             */
             if (g_battle_side0_source.squad_index < PLAYER_SQUAD_LIMIT) {
                 int unity = g_squad_records[g_battle_side0_source.squad_index].field_0C + 5;
                 if (unity >= 100) {
@@ -984,8 +1249,12 @@ void battle_set_result_phase(int state)
             }
             if (!battle_actor_is_absent_or_has_flag_0(commander) &&
                 !battle_actor_has_flag_1(commander) &&
-                !func_0020BF7C() && !func_0020BF8C() && !func_0020BF6C() &&
+                !battle_get_clash_flag_08() && !battle_get_session_flags() && !battle_get_clash_flag_40() &&
                 (!legion || legion->squads[0] != g_battle_side0_source.squad_index)) {
+                /*
+                 * Count soldiers in secondary class 1 rows even with bit 12
+                 * set. The later search for the soldier to replace excludes them.
+                 */
                 soldiers = 0;
                 for (index = 0; index < BATTLE_ROSTER_CAPACITY; index++) {
                     actor = battle_roster_lookup_actor(index);
@@ -993,17 +1262,22 @@ void battle_set_result_phase(int state)
                         !battle_actor_is_absent_or_has_flag_0(actor) &&
                         !battle_actor_has_flag_1(actor) &&
                         battle_actor_secondary_class_is_one(actor)) {
-                        soldiers += func_0020D444(actor->hp, actor->max_hp);
+                        /* For max_hp >= 3, count ceil(hp / floor(max_hp / 3)), capped at 3. */
+                        soldiers += battle_count_soldiers_from_hp(actor->hp, actor->max_hp);
                     }
                 }
+                /*
+                 * Award 2 per soldier, or 4 with item 24. The addition
+                 * stores a byte with no cap at the 100 point threshold.
+                 */
                 soldiers *= 2;
-                if (func_0020F9AC(24)) {
+                if (battle_side_zero_squad_has_item(24)) {
                     soldiers *= 2;
                 }
                 g_player_character_records[commander->member_index].field_37 += soldiers;
             }
         }
-        func_0020BD5C(5);
+        battle_dispatch_state_selector(5);
         return;
     }
 
@@ -1011,6 +1285,13 @@ void battle_set_result_phase(int state)
     g_battle_scene_context->phase_timer = 0;
 }
 
+/* === Command generation and interruption === */
+/*
+ * Rebuild playback commands, then write members back from the restored
+ * roster. The snapshot covers the whole scene, but only scene bytes
+ * +0x01C4 through +0x56C3 and the stream's resolution_byte are restored.
+ * The same sequence occurs at menu entry, retreat, resume and opening.
+ */
 void func_002158E4(void)
 {
     register BattleSceneContext *owner;
@@ -1034,6 +1315,7 @@ void func_002158E4(void)
         saved_value = g_battle_command_stream->resolution_byte;
     }
 
+    /* func_801EFAAC builds the command stream against the current scene. */
     func_801EFAAC();
     g_battle_command_stream->resolution_byte = saved_value;
     func_00023460(snapshot->roster, g_battle_scene_context->roster, sizeof(snapshot->roster));
@@ -1046,6 +1328,12 @@ void func_002158E4(void)
     battle_roster_write_back_members();
 }
 
+/*
+ * Request a pause for the menu. Build commands first if the stream is empty.
+ * From the current cursor, replace commands beyond wait_limit with skips
+ * and turn the start of the final such run into marker 0x41. Enter menu
+ * state 2 for that marker. With no marker, defer in state 9 or reset.
+ */
 static void func_002159D0(void)
 {
     s32 cmd_offset;
@@ -1073,6 +1361,7 @@ static void func_002159D0(void)
          * Loading the copy owner directly here avoids an intervening store between
          * its temporary load and argument move. The allocator still runs first.
          */
+        /* Word 0x205 is the stream length at +0x814. */
         ((s32 *)g_battle_command_stream)[0x205] = 0;
         func_00023460(g_battle_scene_context, snapshot = allocation, sizeof(*snapshot));
         saved_stream_byte = g_battle_command_stream->resolution_byte;
@@ -1087,7 +1376,8 @@ static void func_002159D0(void)
         func_800712C4(snapshot);
         battle_roster_write_back_members();
     }
-    if (func_0020F80C() != 0) {
+    /* Skip the scan if a side has no eligible actors or the signed cursor is negative. */
+    if (battle_roster_either_side_has_no_eligible_actors() != 0) {
         goto select_marker;
     }
     cmd_offset = (s32)g_battle_command_stream->cursor;
@@ -1100,6 +1390,11 @@ static void func_002159D0(void)
 scan_command:
     stream_base = g_battle_command_stream;
     cmd_entry = (u8 *)stream_base + cmd_offset;
+    /*
+     * Commands start at stream +0x10. Byte 0 is the type and byte 1
+     * is the wait value. A wait at or below the limit drops the pending
+     * marker without undoing skips already written.
+     */
     cmd_type = cmd_entry[0x10];
     if (stream_base->wait_limit >= cmd_entry[0x11]) {
         selected_offset = -1;
@@ -1108,6 +1403,7 @@ scan_command:
     if (selected_offset < 0) {
         selected_offset = cmd_offset;
     }
+    /* Existing 0x38 skips and 0x41 markers survive this pass. */
     if (cmd_type == type_38) {
         goto next_command;
     }
@@ -1127,11 +1423,19 @@ scan_command:
     }
     goto replace_command;
 extend_command:
+    /*
+     * Type 0x16 counts bytes after its four byte header. Type 0x38
+     * stores the full span, so include the header in the new length.
+     */
     cmd_entry[0x10] = type_38;
     size_entry = (u8 *)g_battle_command_stream + cmd_offset;
     size_entry[0x13] = (u8)(size_entry[0x13] + 4);
     goto next_command;
 replace_command:
+    /*
+     * Three byte commands fit the fixed skip 0x1E. Other types use
+     * 0x38 with the original table size in command byte 3.
+     */
     if (D_801E5C70[cmd_type] == 3) {
         g_battle_command_stream->commands[cmd_offset] = 0x1E;
         goto next_command;
@@ -1150,6 +1454,7 @@ next_command:
     }
 select_marker:
     if (selected_offset >= 0) {
+        /* Playback clears D_801CE8C4 on 0x41, releasing menu state 2. */
         g_battle_command_stream->commands[selected_offset] = 0x41;
         stream_ptr = g_battle_command_stream;
         stream_ptr->commands[selected_offset + 1] = stream_ptr->wait_limit;
@@ -1158,6 +1463,7 @@ select_marker:
             s32 selected;
 
             selected = (s32)selected_stream->cursor;
+            /* Preserve the delay of a command already at the playback cursor. */
             if (selected != selected_offset) {
                 selected_stream->commands[selected_offset + 2] = 0;
             }
@@ -1165,7 +1471,11 @@ select_marker:
         first_marker_ctx = g_battle_scene_context;
         first_marker_ctx->field_606E[first_marker_ctx->field_6072] = 2;
     } else {
-        if (func_0020BF7C() == 0 && func_0020BF8C() == 0) {
+        /*
+         * Deferral requires clash bit 0x08 or session flags, plus a zero
+         * at scene +0x6086. A playback restart can advance state 9 to 2.
+         */
+        if (battle_get_clash_flag_08() == 0 && battle_get_session_flags() == 0) {
             goto reset_menu;
         }
         scene_ctx = g_battle_scene_context;
@@ -1185,6 +1495,17 @@ reset_menu:
     return;
 }
 
+/* === Player commands and menu states === */
+/*
+ * Process one update of the menu stack in field_606E. The top index is
+ * field_6072, the main cursor is field_6073 and the requested mode is
+ * field_608B. These states are independent of result_phase.
+ *
+ * State 3 offers tactics or persuasion, retreat and an attack option.
+ * field_01B0 holds charges and field_01AC holds progress toward the next
+ * one. Spending on persuasion, retreat or a changed tactic clears progress
+ * only at exactly 260. Confirming an attack option clears both values.
+ */
 void func_00215CF0(void)
 {
     u8 msg_buf[0x100];
@@ -1246,9 +1567,14 @@ void func_00215CF0(void)
     u8 *push_ctx;
 
     scene_ctx = g_battle_scene_context;
+    /* Adding the depth to the base selects field_606E[depth] through index 0. */
     state_slot = (u8 *)scene_ctx + scene_ctx->field_6072;
     menu_state = ((BattleSceneContext *)state_slot)->field_606E[0];
     if (menu_state < 2U) {
+        /*
+         * State 0 prefers 0x8010 for player squads, then accepts 0x2020
+         * for the alternate panel. State 1 retries the interrupt request.
+         */
         if (menu_state == 0) {
             if ((D_800E8100 & 0x8010) && (g_battle_side0_source.squad_index < 0x1EU)) {
                 ((BattleSceneContext *)state_slot)->field_606E[0] = 1U;
@@ -1266,6 +1592,10 @@ void func_00215CF0(void)
         return;
     }
     if (menu_state == 2) {
+        /*
+         * Wait for playback to stop, tick the meter once and write back
+         * members. Mode 0 advances to state 3 and mode 1 opens state 11.
+         */
         if (D_801CE8C4 == 0) {
             func_0021AE6C(1.0f, 0);
             g_battle_scene_context->field_608C = 0;
@@ -1284,6 +1614,10 @@ void func_00215CF0(void)
     if (menu_state != 3) {
         goto state_4;
     }
+    /*
+     * Main menu. Cancel with 0x4000 or cycle three choices with repeat
+     * masks 0x0200 and 0x0100. Confirm (0x8000) takes priority over help.
+     */
     buttons_pressed = D_800E8100;
     if (buttons_pressed & 0x4000) {
         ((BattleSceneContext *)state_slot)->field_606E[0] = 0U;
@@ -1321,7 +1655,11 @@ store_cursor:
     {
         menu_choice = scene_ctx->field_6073;
         if (menu_choice == 0) {
-            if (func_0020BF6C() != 0) {
+            /*
+             * Clash bit 0x40 replaces tactics with persuasion. The
+             * phase 6 path spends one charge without a balance check.
+             */
+            if (battle_get_clash_flag_40() != 0) {
                 g_battle_scene_context->field_606E[0] = 0;
                 g_battle_scene_context->field_6072 = 0U;
                 func_00208DC8(D_800EB1F0, 0);
@@ -1330,9 +1668,10 @@ store_cursor:
                 if ((f64)scene_ctx_persuade->field_01AC == D_801E66A8) {
                     scene_ctx_persuade->field_01AC = 0.0f;
                 }
-                func_0020BD5C(6);
+                battle_dispatch_state_selector(6);
                 return;
             }
+            /* Tactics need a nonzero balance to open. State 4 decides the cost. */
             if (g_battle_scene_context->field_01B0 != 0) {
                 if (panel_find_by_id(0xA) == 0) {
                     scene_ctx_tactic = g_battle_scene_context;
@@ -1353,6 +1692,10 @@ store_cursor:
                 goto reject_choice;
             }
         } else if (menu_choice == 1) {
+            /*
+             * Retreat tests the balance as unsigned. D_801936E0 selects
+             * a dialog instead of paying two charges and forcing a loss.
+             */
             if ((u32)scene_ctx->field_01B0 >= 2U) {
                 if (D_801936E0 != 0) {
                     if (panel_find_by_id(0x10B) == 0) {
@@ -1372,6 +1715,7 @@ store_cursor:
                     if ((f64)scene_ctx_flee->field_01AC == D_801E66B0) {
                         scene_ctx_flee->field_01AC = 0.0f;
                     }
+                    /* Mode 1 overrides the ordinary result when phase 9 runs. */
                     g_battle_scene_context->forced_result_mode = 1;
                     D_801CE8C4 = (s32)menu_choice;
                     snapshot_retreat = func_80070F30(sizeof(*snapshot_retreat));
@@ -1392,13 +1736,14 @@ store_cursor:
                     g_battle_scene_context->field_56C0 = snapshot_retreat->field_56C0;
                     func_800712C4(snapshot_retreat);
                     battle_roster_write_back_members();
-                    func_0020BD5C(1);
+                    battle_dispatch_state_selector(1);
                     return;
                 }
             } else {
                 goto reject_choice;
             }
         } else {
+            /* The third choice needs at least three charges by unsigned comparison. */
             item_slot = 0;
             if ((u32)scene_ctx->field_01B0 >= 3U) {
                 goto scan_items;
@@ -1407,6 +1752,10 @@ reject_choice:
             func_00208DC8(D_800EB1F0, 7);
             return;
 scan_items:
+            /*
+             * Start at the first of six rows whose event flag passes, or
+             * slot zero if none passes. Each option occupies six bytes.
+             */
             table_offset = 0;
             g_battle_scene_context->field_57DC = 0;
             do {
@@ -1418,6 +1767,7 @@ scan_items:
                 table_offset += 6;
             } while (item_slot < 6);
             scene_ctx_item = g_battle_scene_context;
+            /* Open the list with +0x57D8 set to 0xFF and push state 7. */
             *(s32 *)scene_ctx_item->field_57D8 = 0xFF;
             next_depth = scene_ctx_item->field_6072 + 1;
             scene_ctx_item->field_6072 = next_depth;
@@ -1437,7 +1787,8 @@ check_help:
     menu_top = 0x6D;
     help_cursor = g_battle_scene_context->field_6073;
     box_left = (help_cursor * 0x12) + 0x85;
-    if (help_cursor != 0 || func_0020BF6C() == 0) {
+    /* Help IDs follow cursor + 0x32 except for the persuasion entry. */
+    if (help_cursor != 0 || battle_get_clash_flag_40() == 0) {
         dialog_id = (g_battle_scene_context->field_6073 + 0x32) | 0x31000;
     } else {
         dialog_id = 0x31035;
@@ -1448,11 +1799,16 @@ check_help:
 state_4:
     if (menu_state == 4) {
         panel_selection = g_panel_list->fieldD4;
+        /* The unsigned value 0xFFFFFFFE waits for panel closure in state 6. */
         if (panel_selection == -2U) {
             ((BattleSceneContext *)state_slot)->field_606E[0] = 6U;
             return;
         }
         if (panel_selection < 4U) {
+            /*
+             * Store tactic 0 through 3 at scene +0x01C0. Only a change
+             * to the squad byte at stride 0x19 costs one charge.
+             */
             *(u32 *)&scene_ctx->field_01B4[0xC] = panel_selection;
             squad_record_offset = g_battle_side0_source.squad_index * 0x19;
             if (D_80197207[squad_record_offset] != panel_selection) {
@@ -1484,6 +1840,10 @@ state_4:
         }
         return;
     }
+    /*
+     * State 5 pops after both dialog panels close. State 6 waits for
+     * the tactic panel alone, returning to the previous menu state.
+     */
     if (menu_state == 5) {
         if (panel_find_by_id(0x10C) != 0) {
             return;
@@ -1506,11 +1866,20 @@ state_4:
     if (menu_state != 7) {
         goto state_8_or_later;
     }
+    /*
+     * State 7 lists options by event flag. Confirmation additionally
+     * requires the slot's availability bit in D_801939CC.
+     */
     item_buttons = D_800E8100;
     if (item_buttons & 0x8000) {
-        if (func_001F21A4((u8)scene_ctx->field_57DC) != 0) {
+        if (battle_get_enabled_attack_option((u8)scene_ctx->field_57DC) != 0) {
             scene_ctx_equip = g_battle_scene_context;
             *(s32 *)scene_ctx_equip->field_57D8 = 0;
+            /*
+             * The high bit keeps slot zero distinct from no request.
+             * battle_build_command_stream reads the low byte, clears the
+             * option's availability bit and consumes this halfword.
+             */
             *(s16 *)scene_ctx_equip->field_6076 = (s16)((u8)scene_ctx_equip->field_57DC | 0x8000);
             func_00208DC8(D_800EB1F0, 0);
             scene_ctx_use = g_battle_scene_context;
@@ -1524,6 +1893,7 @@ state_4:
             goto resume_battle;
         }
         if (panel_find_by_id(0x10B) == 0) {
+            /* The rejection message names the item at ID 0x27 + slot. */
             func_00054e24(0x46077, 0xB, 0x96, 0x28, 0xAA, 0x3C, 0x1E, 0x1E, 0x122, 0x46);
             item_panel = panel_find_by_id(0x10B);
             func_000238B0((char *)msg_buf, D_801E6694, item_get_name((u8)g_battle_scene_context->field_57DC + 0x27));
@@ -1540,6 +1910,7 @@ state_4:
         }
     } else {
         if (item_buttons & 0x4000) {
+            /* Cancel drops the pending selection and returns without spending. */
             *(s32 *)scene_ctx->field_57D8 = 0;
             func_00208DC8(D_800EB1F0, 1);
             scene_ctx_cancel = g_battle_scene_context;
@@ -1556,6 +1927,7 @@ state_4:
         panel_slot = 0xC;
         box_left = 0x96;
         box_top = 0x28;
+        /* Byte 2 of each six byte option row supplies the help index. */
         dialog_id = D_801CE902[(u8)g_battle_scene_context->field_57DC * 6] | 0x3F000;
         func_00054e24(dialog_id, panel_slot, box_left, box_top, 0xAA, 0x3C, 0x1E, 0x1E, 0x122, 0x46);
 push_dialog:
@@ -1578,6 +1950,10 @@ move_item_cursor:
         }
         cursor_slot = (u8)g_battle_scene_context->field_57DC;
         table_offset = cursor_slot * 6;
+        /*
+         * Walk backward for 0x0800 or forward for 0x0400. Wrap across
+         * slots 0 through 5 and stop on a passing flag or a full circuit.
+         */
         do {
             dpad_repeat = D_800E8700;
             if (dpad_repeat & 0x800) {
@@ -1610,6 +1986,10 @@ move_item_cursor:
     }
     return;
 state_8_or_later:
+    /*
+     * States 8 and 9 do no work here. State 10 resumes after the
+     * confirmed tactic's panel closes. State 11 handles the alternate panel.
+     */
     if (menu_state == 8) {
         return;
     }
@@ -1637,6 +2017,7 @@ reset_menu:
     alloc_size = sizeof(BattleSceneContext);
     D_801CE8C4 = 1;
 resume_battle:
+    /* Rebuild from the current choice and restore the same scene span as func_002158E4. */
     snapshot_resume = func_80070F30(alloc_size);
     scene_ctx_copy = g_battle_scene_context;
     /* KMC scheduling workaround: identical operations in both arms.
@@ -1663,6 +2044,10 @@ resume_battle:
     battle_roster_write_back_members();
     return;
 state_11_tail:
+    /*
+     * Selections 0 and 1 write 1 and 0 respectively. func_0020BFE4
+     * tests this byte when choosing the opening hold duration.
+     */
     confirm_selection = g_panel_list->fieldD4;
     if (confirm_selection < 2U) {
         D_800E9C12 = (u8)(confirm_selection == 0);
@@ -1670,6 +2055,7 @@ state_11_tail:
     return;
 }
 
+/* === Menu display lists === */
 #define PAIR COMBAT_DRAW_PAIR
 #define ACTIVE(slot) event_flag_test(D_801CE900[slot].flag)
 #define SELECTED_57DC ((u8)g_battle_scene_context->field_57DC)
@@ -1682,6 +2068,7 @@ state_11_tail:
     PAIR(0xE6000000, 0); PAIR(0xF0000000, count); PAIR(0xE7000000, 0); \
 }
 
+/* Draw the open attack option list with bars and a cursor for the selected row. */
 static void func_00216A38(void)
 {
     s32 widths[6];
@@ -1693,11 +2080,11 @@ static void func_00216A38(void)
 
     if (!*(s32 *)g_battle_scene_context->field_57D8)
         return;
-    bar = func_001F0A9C(0x3A53A0);
-    frame = func_001F0A9C(0x3A3DD8);
-    icons = func_001F0A9C(0x3A3B42);
-    tiles = func_001F0A9C(0x1DF7BF8);
-    marker = func_001F0A9C(0x3A55CE);
+    bar = battle_scene_get_cached_resource(0x3A53A0);
+    frame = battle_scene_get_cached_resource(0x3A3DD8);
+    icons = battle_scene_get_cached_resource(0x3A3B42);
+    tiles = battle_scene_get_cached_resource(0x1DF7BF8);
+    marker = battle_scene_get_cached_resource(0x3A55CE);
     for (slot = 0; (u32)slot < 6; slot++) {
         if (ACTIVE(slot)) {
             count++;
@@ -1749,7 +2136,7 @@ static void func_00216A38(void)
     for (; (u32)slot < 6; slot++) {
         if (ACTIVE(slot)) {
             tile_offset = (slot + 40) * 256;
-            if (func_001F21A4(slot)) {
+            if (battle_get_enabled_attack_option(slot)) {
                 LOAD_PAL(tiles, 0x073FC000);
                 PAIR(0xFD500000, (u32)(tiles + tile_offset));
                 PAIR(0xF5500000, 0x07000000);
@@ -1792,7 +2179,7 @@ static void func_00216A38(void)
         y = top + 24;
         for (slot = 0; (u32)slot < 6; slot++) {
             if (ACTIVE(slot)) {
-                if (func_001F21A4(slot)) {
+                if (battle_get_enabled_attack_option(slot)) {
                     LOAD_PAL(PAL(marker), 0x0703C000);
                     func_001F913C(marker, x + 110, y + 4);
                 }
@@ -1826,13 +2213,14 @@ static void func_00216A38(void)
     COMBAT_DRAW_PAIR(0xE7000000, 0); \
 }
 
+/* Draw the command icons and mark costs above the balance using slot + 1. */
 void func_0021765C(void)
 {
     u32 state = g_battle_scene_context->field_606E[g_battle_scene_context->field_6072];
     if (((state >= 3) & (state != 9)) && state != 11) {
-        BattleImageRecord *symbols = func_001F0A9C(0x3215D6);
-        BattleImageRecord *border = func_001F0A9C(0x321B1C);
-        BattleImageRecord *caption = func_001F0A9C(0x321288);
+        BattleImageRecord *symbols = battle_scene_get_cached_resource(0x3215D6);
+        BattleImageRecord *border = battle_scene_get_cached_resource(0x321B1C);
+        BattleImageRecord *caption = battle_scene_get_cached_resource(0x321288);
         s32 slot;
         COMBAT_DRAW_PAIR(0xDE000000, (u32)SETUP_DISPLAY_LIST);
         for (slot = 0; slot < 3; slot++) {
@@ -1843,7 +2231,7 @@ void func_0021765C(void)
             slot_offset = slot * 18;
             func_001F8DDC((Size1F *)border, 0, 0, 18, 22, 133 + slot_offset, 109);
             LOAD_PALETTE(symbols, PALETTE_SIZE(symbols), 0x073FC000);
-            if (func_0020BF6C()) {
+            if (battle_get_clash_flag_40()) {
                 func_001F8DDC((Size1F *)symbols, slot == 0 ? 48 : slot * 16, 0, 16, 16, 134 + slot * 18, 111);
             } else {
                 func_001F8DDC((Size1F *)symbols, slot * 16, 0, 16, 16, 134 + slot * 18, 111);
@@ -1859,7 +2247,7 @@ void func_0021765C(void)
             COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFFFF);
             LOAD_PALETTE(caption, size, 0x0703C000);
             x = 142 + SELECTED_6073 * 18 - caption->w / 2;
-            if (func_0020BF6C()) {
+            if (battle_get_clash_flag_40()) {
                 func_001F8DDC((Size1F *)caption, 0, SELECTED_6073 ? SELECTED_6073 * 13 : 39,
                               caption->w, 13, x, y);
             } else {
@@ -1870,6 +2258,13 @@ void func_0021765C(void)
     func_00216A38();
 }
 
+/* === Opening phase timing === */
+/*
+ * Advance phase 2 by one tick. Capture both leaders' initial status,
+ * fade in over ticks 0 through 15 and hold for 30 or 60 ticks. Build the
+ * stream at tick 46 or 76, then request phase 1 once the fade reaches zero.
+ * Only the path that stays in the opening increments phase_timer.
+ */
 void func_00217BA8(void)
 {
     s32 transition_frame;
@@ -1906,6 +2301,7 @@ void func_00217BA8(void)
         D_801CEAAE = 0;
         D_801CEAAD = 0;
         D_801CEAAC = 0;
+        /* Record each leader's actor bit 1 as mask 0x04 in its own scene byte. */
         scene_ctx->field_6089 = 0U;
         g_battle_scene_context->field_608A = 0U;
         side0_leader = battle_roster_find_first_side_zero_with_flag_9();
@@ -1921,9 +2317,11 @@ void func_00217BA8(void)
     }
     frame_count = g_battle_scene_context->phase_timer;
     if (frame_count < 0x10) {
+        /* Alpha rises by 12 per tick, reaching 180 on tick 15. */
         D_801CEAAB = (u8)(frame_count * 0xC);
         goto check_buttons;
     }
+    /* D_800E9C12 equal to 1 selects 60 ticks. Otherwise use 30. */
     if (func_0020BFE4() != 0) {
         hold_duration = 0x3C;
     } else {
@@ -1946,6 +2344,10 @@ void func_00217BA8(void)
         D_801D075C = 0x16U;
     }
     transition_frame = hold_duration + 0x10;
+    /*
+     * Bit 0 skips the normal scene update block during the hold.
+     * The rebuild runs on equality with the transition tick only.
+     */
     scene_ctx_slide->flags_604C = scene_ctx_slide->flags_604C | 1;
     if (scene_ctx_slide->phase_timer == transition_frame) {
         snapshot = func_80070F30(sizeof(*snapshot));
@@ -1974,6 +2376,7 @@ void func_00217BA8(void)
     }
     scene_ctx_fade = g_battle_scene_context;
     if (transition_frame < scene_ctx_fade->phase_timer) {
+        /* After the transition, clear bit 0 and subtract 5 from alpha down to zero. */
         fade_alpha = D_801CEAAB;
         *(s32 *)&scene_ctx_fade->flags_604C &= ~1;
         D_801D0760 = 1;
@@ -1983,12 +2386,16 @@ void func_00217BA8(void)
             D_801CEAAB = (u8)(fade_alpha - 5);
         }
         if (D_801CEAAB == 0) {
-            func_0020BD5C(1);
+            battle_dispatch_state_selector(1);
             return;
         }
     }
 check_buttons:
     scene_ctx_input = g_battle_scene_context;
+    /*
+     * From tick 16, states 2 and 9 block either menu request.
+     * Only the 0x8010 route requires a squad index below 30.
+     */
     if (scene_ctx_input->phase_timer >= 0x10) {
         if (D_800E8100 & 0x8010) {
             state_slot = (u8 *)scene_ctx_input + scene_ctx_input->field_6072;

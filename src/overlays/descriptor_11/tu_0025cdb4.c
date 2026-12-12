@@ -79,7 +79,7 @@ extern float sinf(float);
 extern float func_00020bf0(float);
 extern void func_002600E8(u16, u16 *);
 extern void func_00260094(s32, u16 *);
-extern void func_0020BDCC(s16, s32);
+extern void battle_call_callback_f4(s16, s32);
 
 static __inline__ s32 p05_angleCDB4(u8 base, s16 value)
 {
@@ -458,7 +458,7 @@ s32 func_0025DB50(u16 command, u8 *state)
         }
         break;
     case 0x1001:
-        func_0020BDCC(state[0], state[9]);
+        battle_call_callback_f4(state[0], state[9]);
         func_00262830(0x1002);
         break;
     case 0x1002:

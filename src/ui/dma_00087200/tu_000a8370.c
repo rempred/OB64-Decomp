@@ -84,7 +84,7 @@ extern u16 D_801EE378[];
 
 void func_00088024(u8 k);
 u16 func_000b86f8(u8);
-int func_00043e18(int, int);
+int class_get_icon_index(int, int);
 
 void func_000aa2ec(u8 slot, s32 origin_x, s32 origin_y);
 static s32 func_000ab040(s32 k);
@@ -478,7 +478,7 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
                             character_record = &g_player_character_records[member].record;
                             primary_class = character_record->primary_class_id;
                             secondary_class = character_record->secondary_class_id;
-                            image_index = func_00043e18((s32)primary_class, (s32)secondary_class) & 0xFF;
+                            image_index = class_get_icon_index((s32)primary_class, (s32)secondary_class) & 0xFF;
                             petrified = character_record->status_flags & CHARACTER_STATUS_PETRIFIED;
                             zero_hp = character_record->hp == 0;
                         }
@@ -677,7 +677,7 @@ void func_000a8370(s32 squad_index, s32 x, s32 y)
                     character_record = &g_player_character_records[member].record;
                     primary_class = character_record->primary_class_id;
                     overlay_secondary_class = character_record->secondary_class_id;
-                    image_index = func_00043e18((s32)primary_class, (s32)overlay_secondary_class) & 0xFF;
+                    image_index = class_get_icon_index((s32)primary_class, (s32)overlay_secondary_class) & 0xFF;
                     petrified = character_record->status_flags & CHARACTER_STATUS_PETRIFIED;
                     zero_hp = character_record->hp == 0;
                 }

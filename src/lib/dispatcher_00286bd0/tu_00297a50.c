@@ -319,10 +319,10 @@ void cutscene_panel_open(s32 slot, s32 preset)
         panel = func_00051eb0(0x400, 0, func_002971B4, 0x11E, 0x5E, 0x11E, 0x5E, 0x7F, 0x5E, 0x11E, 0xDC);
         func_0002CD70(D_8023E5FF, 0xFF, 8);
         if (g_cutscene_panel_params->field18 != event_flag_test(1) + 1) {
-            func_00047ee0(0x43, 5);
+            story_event_run_entry_with_saved_context(0x43, 5);
             mode = 3;
         } else {
-            func_00047ee0(0x43, 4);
+            story_event_run_entry_with_saved_context(0x43, 4);
             mode = 6;
         }
         /* KMC barrier: preserves call delay slot scheduling. */

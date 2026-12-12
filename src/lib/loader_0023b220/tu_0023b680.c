@@ -48,14 +48,14 @@ u8 *D_801F0568;
 
 extern int D_801F0400;
 
-float func_00201670(int sourceArt, int ownerContext);
+float battle_art_get_movement_speed_0(int sourceArt, int ownerContext);
 float func_0002d3b0(float slope);
 double cos(double angle);
 double sin(double angle);
 void *resource_alloc(unsigned int bytes);
 void memset_00023780(void *destination, int bytes);
-unsigned char func_00201838(int, int);
-unsigned char func_002018A0(int, int);
+unsigned char battle_art_get_source_distance_adjustment(int, int);
+unsigned char battle_art_get_target_distance_adjustment(int, int);
 float func_0002d3e0(float, float);
 float vec3_distance(const float *, const float *);
 unsigned char D_8016DBD8(int, int);
@@ -66,10 +66,10 @@ int D_8016E458(int);
 int D_8016F5E0(int);
 unsigned char D_8016E50C(unsigned char *, int, int, int, unsigned char, unsigned short, unsigned short, unsigned short, unsigned short);
 s32 D_801BDFBC(u8 cls);
-int func_00201798(int, int, int, int);
-void func_0020BDCC(short, int);
-int func_0020C120(void *);
-int func_0022257C(void *, int, int *);
+int battle_art_get_action_pose_selector(int, int, int, int);
+void battle_call_callback_f4(short, int);
+int battle_actor_secondary_class_is_10_25_or_123(void *);
+int battle_evaluate_playback_length(void *, int, int *);
 void func_0023B650(void *, short);
 void func_0025FC94(int, u8 *, u8 *, u8 *);
 void *resource_free(void *);
@@ -103,7 +103,7 @@ void func_0023B6C4(TerminalMotionState *state, int x, int z)
     state->destinationZ = (float)z;
     dx = (float)(int)((unsigned int)x - state->currentX);
     dz = (float)(int)((unsigned int)z - state->currentZ);
-    movementSpeed = func_00201670(state->actor->primary_class_id.word, state->actor->secondary_class_id.word);
+    movementSpeed = battle_art_get_movement_speed_0(state->actor->primary_class_id.word, state->actor->secondary_class_id.word);
     incrementX = dx;
     if (dx != 0.0f) {
         angle = func_0002d3b0(dz / dx);
@@ -132,7 +132,7 @@ void func_0023B6C4(TerminalMotionState *state, int x, int z)
 
     if (class_get_movement_type(state->actor->primary_class_id.word & 0xFF,
                      state->actor->secondary_class_id.word & 0xFF) == 1) {
-        duration = func_00222190(state->actor,
+        duration = battle_actor_compute_approach_time(state->actor,
             state->currentX, state->currentZ, x, z);
         duration++;
         state->profile = resource_alloc(sizeof(*state->profile));
@@ -164,9 +164,9 @@ static inline float travel_steps(BattleRosterRecord *owner, BattleRosterRecord *
     MotionTriplet origin, destination;
     int endX = target->world_x, endZ = target->world_z;
     unsigned char sourceRadius =
-        func_00201838(owner->primary_class_id.word, owner->secondary_class_id.word);
+        battle_art_get_source_distance_adjustment(owner->primary_class_id.word, owner->secondary_class_id.word);
     unsigned char targetRadius =
-        func_002018A0(target->primary_class_id.word, target->secondary_class_id.word);
+        battle_art_get_target_distance_adjustment(target->primary_class_id.word, target->secondary_class_id.word);
     int adjustment = (int)sourceRadius + (int)targetRadius;
     float distance;
     origin.values[0] = startX;
@@ -177,7 +177,7 @@ static inline float travel_steps(BattleRosterRecord *owner, BattleRosterRecord *
     destination.values[2] = endZ;
     distance = vec3_distance(origin.values, destination.values);
     distance -= (float)adjustment;
-    return distance / func_00201670(owner->primary_class_id.word, owner->secondary_class_id.word);
+    return distance / battle_art_get_movement_speed_0(owner->primary_class_id.word, owner->secondary_class_id.word);
 }
 
 void func_0023BA34(TerminalMotionState *state, BattleRosterRecord *target)
@@ -194,7 +194,7 @@ void func_0023BA34(TerminalMotionState *state, BattleRosterRecord *target)
     state->destinationZ = (float)(int)target->world_z;
     dx = (float)(int)(target->world_x - x);
     dz = (float)(int)(target->world_z - z);
-    movementSpeed = 2.0f * func_00201670(actor->primary_class_id.word, actor->secondary_class_id.word);
+    movementSpeed = 2.0f * battle_art_get_movement_speed_0(actor->primary_class_id.word, actor->secondary_class_id.word);
     incrementX = dx;
     if (dx != 0.0f) {
         angle = func_0002d3e0(dz, dx);
@@ -370,7 +370,7 @@ static inline void set_poses(BattleRosterRecord *actor, unsigned int pose)
 
 static inline int selected_pose(BattleRosterRecord *actor)
 {
-    return (u8)func_00201798(actor->primary_class_id.word, actor->secondary_class_id.word,
+    return (u8)battle_art_get_action_pose_selector(actor->primary_class_id.word, actor->secondary_class_id.word,
                              actor->action_id, 0);
 }
 
@@ -393,8 +393,8 @@ static inline void move_child(TerminalMotionState *child, BattleRosterRecord *ta
     BattleRosterRecord *owner = child->actor;
     float origin[3], destination[3], distance, shortened, dx, dz;
     int x, z;
-    u8 sourceRadius = func_00201838(owner->primary_class_id.word, owner->secondary_class_id.word);
-    u8 targetRadius = func_002018A0(target->primary_class_id.word, target->secondary_class_id.word);
+    u8 sourceRadius = battle_art_get_source_distance_adjustment(owner->primary_class_id.word, owner->secondary_class_id.word);
+    u8 targetRadius = battle_art_get_target_distance_adjustment(target->primary_class_id.word, target->secondary_class_id.word);
     int adjustment = (int)sourceRadius + (int)targetRadius;
     origin[0] = child->currentX;
     origin[1] = 0;
@@ -464,7 +464,7 @@ int func_0023C114(int command, Task23 *task)
             task->state = 0x105;
             break;
         }
-        if (func_0020C120(actor)) {
+        if (battle_actor_secondary_class_is_10_25_or_123(actor)) {
             task->state = 0x10A;
             break;
         }
@@ -526,7 +526,7 @@ int func_0023C114(int command, Task23 *task)
             }
         } else {
             pose = selected_pose(actor);
-            func_0022257C(&((MotionChild *)actor->primary_children[0])->pose, pose, &((MotionActor *)actor)->wait);
+            battle_evaluate_playback_length(&((MotionChild *)actor->primary_children[0])->pose, pose, &((MotionActor *)actor)->wait);
         }
         if (pose)
             set_poses(actor, pose);
@@ -540,7 +540,7 @@ int func_0023C114(int command, Task23 *task)
         ((MotionActor *)pair->actor)->wait = 0;
         func_0025FC94((s16)((MotionActor *)pair->actor)->action, pair->first, pair->second, 0);
         if (((MotionActor *)pair->actor)->action == 0x5D)
-            func_0020BDCC(pair->second[0], 1);
+            battle_call_callback_f4(pair->second[0], 1);
         if (((MotionActor *)pair->actor)->action == 0x5E)
             task->state = 0x107;
         else
@@ -557,7 +557,7 @@ int func_0023C114(int command, Task23 *task)
         pose = selected_pose(actor);
         func_001F0E64(&((MotionChild *)actor->primary_children[0])->pose, pose);
         func_001F0E64(&((MotionChild *)actor->primary_children[1])->pose, 7);
-        func_0022257C(&((MotionChild *)actor->primary_children[0])->pose, pose, &((MotionActor *)actor)->wait);
+        battle_evaluate_playback_length(&((MotionChild *)actor->primary_children[0])->pose, pose, &((MotionActor *)actor)->wait);
         ((MotionActor *)actor)->field_A5 = 1;
         task->hC = ((MotionActor *)actor)->wait;
         task->nextState = 0x10B;

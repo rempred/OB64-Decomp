@@ -52,7 +52,7 @@ void func_001CF4B4(void);
 void *func_001CEAD0(s32 archive);
 void func_001CF9C0(void);
 void func_0003fd74(SoundChannel *ch, s32 duration);
-s32 func_00046694(s32 flags);
+s32 story_event_read_masked_rom_word(s32 flags);
 void func_001CF588(void);
 void guScaleF(float matrix[4][4], float x, float y, float z);
 void guMtxCatF(float a[4][4], float b[4][4], float out[4][4]);
@@ -546,7 +546,7 @@ s32 func_001DA180(void)
         if (++D_801BA6F0 == 4) return 1;
         break;
     }
-    if (func_00046694(2) && (u32)(D_801BA6EC - 11) < 3 && D_800E8100) {
+    if (story_event_read_masked_rom_word(2) && (u32)(D_801BA6EC - 11) < 3 && D_800E8100) {
         func_0003fd74(&g_bgm_sound_channel, 10);
         D_801BA6EC = 14;
     }

@@ -215,7 +215,7 @@ u16 func_000c4650(u16 item_id)
     u16 available = 0;
     s32 index;
     u8 capped;
-    if (func_00045440(item_id) == 1) {
+    if (item_get_target_mode(item_id) == 1) {
         for (index = 0; index < ARMY_ORG_MEMBER_INIT_COUNT; index++) {
             CharacterRecord *character = &g_player_character_records[index].record;
             u8 *flags = &ARMY_ORG_WORKSPACE->members[index].flags;

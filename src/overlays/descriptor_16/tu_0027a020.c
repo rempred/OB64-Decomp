@@ -186,10 +186,10 @@ extern void *D_8022C890;
 
 u8 class_get_leadership(int, int);
 void memset_00023780(void *, int);
-void func_001F0F6C(void *);
-void func_001F102C(void *);
-void func_001F114C(void *);
-void func_0020CB64(BattleUnit *, BattleUnit *);
+void battle_scene_append_primary_node(void *);
+void battle_scene_append_secondary_node(void *);
+void battle_actor_advance_child_poses(void *);
+void battle_actor_apply_class_33_peer_attack_bonus(BattleUnit *, BattleUnit *);
 u16 battle_actor_find_weapon(void *);
 int battle_actor_has_flag_10(void *);
 s32 func_002015C8(s32, s32, s32, s32);
@@ -453,7 +453,7 @@ void func_0027A488(void)
     scene->root_node.coord_x = -4560;
     scene->root_node.coord_y = -4560;
     scene->root_node.coord_z = -4560;
-    func_001F0F6C(&scene->root_node);
+    battle_scene_append_primary_node(&scene->root_node);
     rosterBase = g_battle_scene_context;
     actor = D_8022D130[actorIndex] = rosterBase->roster;
     memset_00023780(actor, sizeof(*actor));
@@ -481,10 +481,10 @@ void func_0027A488(void)
     D_8022D130[actorIndex]->battle_flags |= 0x100;
     D_8022D130[actorIndex]->formation_column = 0;
     D_8022D130[actorIndex]->formation_row = 0;
-    func_0020CBDC(D_8022D130[actorIndex], 0);
+    battle_roster_setup_actor_at_formation_position(D_8022D130[actorIndex], 0);
     for (child_index = 0; child_index < 3; child_index++) {
-        if (D_8022D130[actorIndex]->primary_children[child_index]) func_001F0F6C(D_8022D130[actorIndex]->primary_children[child_index]);
-        if (D_8022D130[actorIndex]->secondary_children[child_index]) func_001F102C(D_8022D130[actorIndex]->secondary_children[child_index]);
+        if (D_8022D130[actorIndex]->primary_children[child_index]) battle_scene_append_primary_node(D_8022D130[actorIndex]->primary_children[child_index]);
+        if (D_8022D130[actorIndex]->secondary_children[child_index]) battle_scene_append_secondary_node(D_8022D130[actorIndex]->secondary_children[child_index]);
     }
     special = 0;
     actorIndex++;
@@ -512,7 +512,7 @@ void func_0027A488(void)
             D_8022D130[actorIndex]->battle_flags &= ~0x500;
             D_8022D130[actorIndex]->formation_column = 2 - (u8)(position % 3);
             D_8022D130[actorIndex]->formation_row = 8 - (u8)(position / 3);
-            func_0020CBDC(D_8022D130[actorIndex], 0);
+            battle_roster_setup_actor_at_formation_position(D_8022D130[actorIndex], 0);
             if (battle_actor_has_flag_9(D_8022D130[actorIndex]) &&
                 class_get_leadership(D_8022D130[actorIndex]->primary_class_id.bytes.low,
                                D_8022D130[actorIndex]->secondary_class_id.bytes.low) == 2) special = 1;
@@ -527,13 +527,13 @@ void func_0027A488(void)
             D_8022D130[actorIndex]->hp = *(u16 *)((s32)member + ((s32)part << 1) + 2);
             D_8022D130[actorIndex]->max_hp = *(u16 *)(member + 2);
             if ((member + part)[0xF3] & 4) D_8022D130[actorIndex]->battle_flags |= 2;
-            func_0020CBDC(D_8022D130[actorIndex], special);
-            func_0020CB64((BattleUnit *)D_8022D130[actorIndex],
+            battle_roster_setup_actor_at_formation_position(D_8022D130[actorIndex], special);
+            battle_actor_apply_class_33_peer_attack_bonus((BattleUnit *)D_8022D130[actorIndex],
                           (BattleUnit *)battle_roster_find_first_side_zero_with_flag_9());
         }
         for (child_index = 0; child_index < 3; child_index++) {
-            if (D_8022D130[actorIndex]->primary_children[child_index]) func_001F0F6C(D_8022D130[actorIndex]->primary_children[child_index]);
-            if (D_8022D130[actorIndex]->secondary_children[child_index]) func_001F102C(D_8022D130[actorIndex]->secondary_children[child_index]);
+            if (D_8022D130[actorIndex]->primary_children[child_index]) battle_scene_append_primary_node(D_8022D130[actorIndex]->primary_children[child_index]);
+            if (D_8022D130[actorIndex]->secondary_children[child_index]) battle_scene_append_secondary_node(D_8022D130[actorIndex]->secondary_children[child_index]);
         }
     }
     count = 0;
@@ -581,7 +581,7 @@ void func_0027A488(void)
         func_002073CC(5, 0);
         for (final_actor_index = 0; final_actor_index < 6; final_actor_index++) {
             current = D_8022D130[final_actor_index];
-            if (current) func_001F114C(current);
+            if (current) battle_actor_advance_child_poses(current);
         }
     }
 }
@@ -1204,7 +1204,7 @@ s32 func_0027B8C0(u16 message, Task27 *task)
     case 0x127:
         if (text_finished(1)) {
             select_children(0);
-            for (index = 0; index < 90; index++) func_001F114C(D_801CE8BC + 0x1C4);
+            for (index = 0; index < 90; index++) battle_actor_advance_child_poses(D_801CE8BC + 0x1C4);
             if (has_marked_actor()) task->state = 0x104; else task->state = 0x106;
         }
         break;

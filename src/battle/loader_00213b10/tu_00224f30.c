@@ -139,10 +139,10 @@ extern u8 *D_801D0830;
 extern CombatDrawCommand D_801E6518[];
 
 void bzero(void *, u32);
-void *func_001F0A9C(s32);
+void *battle_scene_get_cached_resource(s32);
 u32 func_00201E38(s32, u32);
-s32 func_00201B18(u32);
-u8 *func_001F0C24(u32);
+s32 battle_get_attack_label_index(u32);
+u8 *battle_scene_get_cached_attack_label(u32);
 void func_001F913C(Size1F *, s32, s32);
 
 static __inline__ void clear_digits(DigitRectangle *rectangles)
@@ -938,7 +938,7 @@ void battle_effect_update_all(void)
 
 void func_00226D18(u8 *rectangles, s32 x, s32 y)
 {
-    BattleImageRecord *texture = func_001F0A9C(0x32284E);
+    BattleImageRecord *texture = battle_scene_get_cached_resource(0x32284E);
     u32 i;
     if (D_801D06F8 != (s32)texture->data) {
         PAIR(0xFD100000, (u32)((u8 *)texture + (func_00201E08(0, texture->w, texture->h) + 8)));
@@ -1003,7 +1003,7 @@ void func_002272F8(u8 *data, s32 x, s32 y)
 
     if (SCALED_RECTANGLE_AT(data)->image == -1 || SCALED_RECTANGLE_AT(data)->scale_x == 0.0f || SCALED_RECTANGLE_AT(data)->scale_y == 0.0f)
         return;
-    texture = func_001F0A9C(0x321B8C);
+    texture = battle_scene_get_cached_resource(0x321B8C);
     pixels = (u8 *)texture + (func_00201E38(texture->siz, texture->w) *
                               ((u32)SCALED_RECTANGLE_AT(data)->image << 3) + 8);
     if (D_801D06F8 != (s32)pixels) {
@@ -1077,7 +1077,7 @@ void func_00227870(u8 *data, s32 x, s32 y)
     scale_s = (float)(TEXTURE_RECTANGLE_AT(data)->s1 - TEXTURE_RECTANGLE_AT(data)->s0) / horizontal;
     scale_t = (float)(TEXTURE_RECTANGLE_AT(data)->t1 - TEXTURE_RECTANGLE_AT(data)->t0) / vertical;
 
-    texture = func_001F0A9C(0x321B8C);
+    texture = battle_scene_get_cached_resource(0x321B8C);
     pixels = (u8 *)texture + (func_00201E38(texture->siz, texture->w) *
                               ((u32)TEXTURE_RECTANGLE_AT(data)->image << 3) + 8);
     if (D_801D06F8 != (s32)pixels) {
@@ -1164,7 +1164,7 @@ void func_00227E64(u8 *effect, s32 x, s32 y)
     COMBAT_DRAW_PAIR(0xF0000000, 0x0703C000);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    func_001F913C((Size1F *)func_001F0C24(func_00201B18(state->image_key)), x, y);
+    func_001F913C((Size1F *)battle_scene_get_cached_attack_label(battle_get_attack_label_index(state->image_key)), x, y);
     D_801D06F8 = 0;
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801E6518);
 }

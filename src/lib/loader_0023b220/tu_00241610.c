@@ -78,20 +78,20 @@ extern u8 D_801F0440[];
 
 u8 *D_801C8FE8(u32 i);
 void D_801ADCBC(u8 *e);
-void func_0020CA68(u8 *, int, int, int, int);
-int func_0020C120(void *);
+void battle_actor_create_child_pair(u8 *, int, int, int, int);
+int battle_actor_secondary_class_is_10_25_or_123(void *);
 int battle_roster_find_actor_index(void *);
 s32 func_002015C8(s32, s32, s32, s32);
 s32 battle_formation_column_to_world_z(s32);
 s32 battle_formation_row_to_world_x(s32);
 int rand(void);
-int func_0020D9C4(void *descriptor);
+int battle_scene_run_secondary_child_callbacks(void *descriptor);
 void func_0003fd74(SoundChannel *, int);
-void func_001F0F6C(void *), func_001F0F90(void *), func_001F102C(void *), func_001F1050(void *),
-    func_001F114C(void *);
+void battle_scene_append_primary_node(void *), func_001F0F90(void *), battle_scene_append_secondary_node(void *), battle_scene_remove_secondary_node(void *),
+    battle_actor_advance_child_poses(void *);
 void func_00204F24(void), func_00204F2C(void), func_00205220(void), func_00205228(void);
 void func_00205760(int), func_002057A0(void), func_002057DC(void);
-void func_002248B0(u8 *, int);
+void battle_actor_prepare_class_poses(u8 *, int);
 void func_0023D888(void), func_0023E674(void), func_0023EC00(void);
 int func_0023E708(void), func_0023EC2C(void), func_0023ECC8(void);
 void func_0023F20C(void), func_0023F760(void);
@@ -126,7 +126,7 @@ void D_801C234C(void);
 void func_0023B498(void);
 void func_0024128C(void);
 void func_002071F4(void);
-void func_001F0B40(void);
+void battle_scene_tick_resource_caches(void);
 void func_0023DAA4(void);
 void D_801B55C4(void);
 void D_801B0300(void);
@@ -231,16 +231,16 @@ void func_002418A8(BattleRosterRecord *actor, u8 mode)
         s32 (*off)[2];
         s32 pair;
         for (pair = 0, off = D_801CEDFC; pair < 3; pair++, off++)
-            func_0020CA68((u8 *)actor, pair, (*off)[0], 0, (*off)[1]);
-    } else if (func_0020C120(actor)) {
+            battle_actor_create_child_pair((u8 *)actor, pair, (*off)[0], 0, (*off)[1]);
+    } else if (battle_actor_secondary_class_is_10_25_or_123(actor)) {
         s32 dx, dz;
         if (battle_actor_is_side_zero(actor)) { dx = -8; dz = 8; }
         else { dx = 8; dz = -8; }
-        func_0020CA68((u8 *)actor, 0, 0, 0, 0);
-        func_0020CA68((u8 *)actor, 1, dx, 0, dz);
+        battle_actor_create_child_pair((u8 *)actor, 0, 0, 0, 0);
+        battle_actor_create_child_pair((u8 *)actor, 1, dx, 0, dz);
         ((u8 *)actor->primary_children[1])[0x8C] = ((u8 *)actor->secondary_children[1])[0x8C] = 1;
     } else {
-        func_0020CA68((u8 *)actor, 0, 0, 0, 0);
+        battle_actor_create_child_pair((u8 *)actor, 0, 0, 0, 0);
     }
     for (index = 0; index < 3; index++) {
         u8 *child = actor->primary_children[index];
@@ -267,18 +267,18 @@ static inline void prepare_actor(BattleRosterRecord *actor, int id, int mode)
     unsigned int i;
     set_classes(actor, id);
     func_002418A8(actor, mode);
-    func_002248B0((u8 *)actor, actor->secondary_class_id.word);
+    battle_actor_prepare_class_poses((u8 *)actor, actor->secondary_class_id.word);
     for (i = 0; i < 3; i++) {
         if (actor->primary_children[i]) {
-            func_001F0F6C(actor->primary_children[i]);
+            battle_scene_append_primary_node(actor->primary_children[i]);
             ((SequenceChild *)actor->primary_children[i])->field_34 = 0;
-            func_001F102C(actor->secondary_children[i]);
+            battle_scene_append_secondary_node(actor->secondary_children[i]);
             ((SequenceChild *)actor->secondary_children[i])->field_34 = 0;
             ((SequenceChild *)actor->secondary_children[i])->pose =
                 ((SequenceChild *)actor->primary_children[i])->pose;
         }
     }
-    func_001F114C(actor);
+    battle_actor_advance_child_poses(actor);
 }
 
 static inline void clear_actor(BattleRosterRecord *actor)
@@ -287,7 +287,7 @@ static inline void clear_actor(BattleRosterRecord *actor)
     for (i = 0; i < 3; i++) {
         if (actor->primary_children[i]) {
             func_001F0F90(actor->primary_children[i]);
-            func_001F1050(actor->secondary_children[i]);
+            battle_scene_remove_secondary_node(actor->secondary_children[i]);
             if (((SequenceChild *)actor->primary_children[i])->allocation) {
                 resource_free(((SequenceChild *)actor->primary_children[i])->allocation);
                 ((SequenceChild *)actor->primary_children[i])->allocation = 0;
@@ -324,11 +324,11 @@ int func_00241BE8(int command, Task23 *task)
             seq->first = g_battle_scene_context->field_6073 * 11;
             seq->index = seq->first;
         }
-        g_battle_scene_context->root_node.callback = func_0020D9C4;
+        g_battle_scene_context->root_node.callback = battle_scene_run_secondary_child_callbacks;
         g_battle_scene_context->root_node.coord_x = -4560;
         g_battle_scene_context->root_node.coord_y = -4560;
         g_battle_scene_context->root_node.coord_z = -4560;
-        func_001F0F6C(&g_battle_scene_context->root_node);
+        battle_scene_append_primary_node(&g_battle_scene_context->root_node);
         task->state = 0x100;
         break;
     case 0x100: {
@@ -352,7 +352,7 @@ int func_00241BE8(int command, Task23 *task)
         id = seq->leadClass;
         set_classes(actor, id);
         func_002418A8(actor, 0);
-        func_002248B0((u8 *)actor, id);
+        battle_actor_prepare_class_poses((u8 *)actor, id);
         func_00240720((u8 *)actor);
         prepare_actor(seq->actors[1], seq->leadClass, 0);
         prepare_actor(seq->actors[2], seq->otherClass, mode);
@@ -570,7 +570,7 @@ s32 func_00242850(void)
     s16 reached;
 
     func_002071F4();
-    func_001F0B40();
+    battle_scene_tick_resource_caches();
     result = func_002424A4();
     if (D_801F0400) {
         reached = 0;

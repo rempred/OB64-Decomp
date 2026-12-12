@@ -49,7 +49,7 @@ void func_001B1518(void)
         item = effect->item;
         if ((u32)(item - 6) < 2U) func_00152448((u32)(D_80214EAC + 96));
         else func_00152448((u32)D_80214EAC);
-        rows = func_00045440(item) == 2 ? 5 : 1;
+        rows = item_get_target_mode(item) == 2 ? 5 : 1;
         for (i = 0; i < rows; i++) {
             effect = &D_80214EC0[i * 2];
             if (effect->value != 0x7FFF) {
@@ -72,7 +72,7 @@ void func_001B1518(void)
     if (effect->enabled) {
         item = effect->item;
         if (item < 4U) {
-            rows = func_00045440(item) == 2 ? 5 : 1;
+            rows = item_get_target_mode(item) == 2 ? 5 : 1;
             for (i = 0; i < rows; i++) {
                 effect = &D_80214ECE[i * 2];
                 if (effect->value != 0x7FFF) {
@@ -172,7 +172,7 @@ void func_001B1518(void)
 void func_001B1C8C(void)
 {
     ScenarioItemEffect *effects = D_80214EC0;
-    u8 count = func_00045440(effects[0].item) == 2 ? 5 : 1;
+    u8 count = item_get_target_mode(effects[0].item) == 2 ? 5 : 1;
     s32 i;
     for (i = 0; i < count; i++) {
         ScenarioItemEffect *effect;
@@ -252,7 +252,7 @@ void func_001B1F18(u16 item, s32 group, s32 value, s32 slot, u8 member)
     D_80214EC0[index + 1].value = value;
     position = (ScenarioPosition *)((u32)members[member] * sizeof(*positions) + (u32)positions);
     x = position->x + 93;
-    if (func_00045440(item) == 2)
+    if (item_get_target_mode(item) == 2)
         y = position->y + 68;
     else
         y = position->y + 57;

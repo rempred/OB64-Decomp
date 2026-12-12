@@ -68,7 +68,7 @@ void *resource_free(void *allocation);
 void *resource_load_decompressed(u32 resource);
 u32 resource_read_header_size(u32 resource);
 void *resource_dma_read(void *destination, u32 resource);
-void func_00048294(void);
+void story_event_reload_programs(void);
 void func_0007e148(void);
 void army_clear_scenario_records(void);
 void func_00051cc0(void);
@@ -78,7 +78,7 @@ void func_000210c0(void *matrix, float, float, float, float, float, float, float
 void guMtxIdent(void *matrix);
 void func_0007e2e4(void);
 void func_000838d0(void);
-void func_000466f4(void);
+void story_event_free_programs(void);
 void func_00019e10(void);
 int __builtin_abs(int);
 void *func_800712C4(void *);
@@ -192,7 +192,7 @@ void func_00079730(void)
     }
     resource_free(alphaImage);
     resource_free(colorImage);
-    func_00047ee0(0x43, 3);
+    story_event_run_entry_with_saved_context(0x43, 3);
     D_80197AF8->fade = 1;
     D_80197AF8->alpha = 0;
     {
@@ -218,7 +218,7 @@ void func_00079730(void)
         words[2] = 0;
     }
     D_80197AF8->selection = 0;
-    func_00048294();
+    story_event_reload_programs();
     func_0007e148();
     for (i = 0; i < 40; i++) {
         D_80197AF8->nodes[i] = i;
@@ -259,7 +259,7 @@ void func_00079730(void)
 static void func_00079d18(void)
 {
     func_000838d0();
-    func_000466f4();
+    story_event_free_programs();
     D_80196A9C[0] = D_80197AF8->x;
     D_80196A9C[1] = D_80197AF8->y;
     D_80196A9C[2] = D_80197AF8->offsetX;

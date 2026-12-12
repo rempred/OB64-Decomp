@@ -171,7 +171,7 @@ void *memcpy_00023884(void *dst, const void *src, u32 n);
 void func_0004cb6c(s32, s32, s32, s32, s32, s32, s32);
 void stage_site_get_owner_faction(u16, s8 *, u8 *);
 void func_0015239C(u32);
-s32 func_00043e18(s32 primary, s32 secondary);
+s32 class_get_icon_index(s32 primary, s32 secondary);
 
 static void func_00157EE8(void);
 static s8 func_00157F54(s8 cur, s8 page);
@@ -2880,7 +2880,7 @@ void func_0015D964(void)
                 display_class = primary;
                 input_class = (u8)primary;
                 fallback_class = (u8)secondary;
-                tile = func_00043e18(input_class, fallback_class);
+                tile = class_get_icon_index(input_class, fallback_class);
                 if (g_class_records[input_class].related_class_id != fallback_class) {
                     primary = secondary;
                 } else {

@@ -179,7 +179,7 @@ extern u8 D_800EB240[];
 
 extern void bzero(void *memory, s32 bytes);
 extern s32 func_002623E0(void *);
-extern void func_0020BDCC(s16, s32);
+extern void battle_call_callback_f4(s16, s32);
 
 s32 func_00272790(u16 command, E09State72790 *state)
 {
@@ -666,7 +666,7 @@ s32 func_0027370C(u16 message, P07State7370C *state)
         if (state->value_14 == 0) {
             u32 value;
             state->value_14 = 1;
-            func_0020BDCC(state->value_24.halfword[1], 10);
+            battle_call_callback_f4(state->value_24.halfword[1], 10);
             value = state->value_24.word;
             p07_word_80220F6C[0] = 0;
             p07_word_80220F68[0] = value;
@@ -695,7 +695,7 @@ s32 func_00273800(u16 message, P07State73800 *state)
         if (state->value_14 == 0) {
             u32 value;
             state->value_14 = 1;
-            func_0020BDCC(state->value_24.halfword[1], 10);
+            battle_call_callback_f4(state->value_24.halfword[1], 10);
             value = state->value_24.word;
             p07_word_80220F6C[0] = 0;
             p07_word_80220F68[0] = value;
@@ -724,7 +724,7 @@ s32 func_002738F0(u16 message, P07State738F0 *state)
         if (state->value_14 == 0) {
             u32 value;
             state->value_14 = 1;
-            func_0020BDCC(state->value_24.halfword[1], 10);
+            battle_call_callback_f4(state->value_24.halfword[1], 10);
             value = state->value_24.word;
             p07_word_80220F6C[0] = 0;
             p07_word_80220F68[0] = value;
@@ -753,7 +753,7 @@ s32 func_002739E0(u16 message, P07State739E0 *state)
         if (state->value_14 == 0) {
             u32 value;
             state->value_14 = 1;
-            func_0020BDCC(state->value_24.halfword[1], 10);
+            battle_call_callback_f4(state->value_24.halfword[1], 10);
             value = state->value_24.word;
             p07_word_80220F6C[0] = (u32)p07_data_80220B10;
             p07_word_80220F68[0] = value;
@@ -782,7 +782,7 @@ s32 func_00273AD8(u16 message, P07State73AD8 *state)
         if (state->value_14 == 0) {
             u32 value;
             state->value_14 = 1;
-            func_0020BDCC(state->value_24.halfword[1], 10);
+            battle_call_callback_f4(state->value_24.halfword[1], 10);
             value = state->value_24.word;
             p07_word_80220F6C[0] = (u32)p07_data_80220B24;
             p07_word_80220F68[0] = value;
@@ -811,7 +811,7 @@ s32 func_00273BD0(u16 message, P07State73BD0 *state)
         if (state->value_14 == 0) {
             u32 value;
             state->value_14 = 1;
-            func_0020BDCC(state->value_24.halfword[1], 10);
+            battle_call_callback_f4(state->value_24.halfword[1], 10);
             value = state->value_24.word;
             p07_word_80220F6C[0] = 0;
             p07_word_80220F68[0] = value;
@@ -840,7 +840,7 @@ s32 func_00273CC0(u16 message, P07State73CC0 *state)
         if (state->value_14 == 0) {
             u32 value;
             state->value_14 = 1;
-            func_0020BDCC(state->value_24.halfword[1], 10);
+            battle_call_callback_f4(state->value_24.halfword[1], 10);
             value = state->value_24.word;
             p07_word_80220F6C[0] = 0;
             p07_word_80220F68[0] = value;

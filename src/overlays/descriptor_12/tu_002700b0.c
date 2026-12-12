@@ -150,7 +150,7 @@ extern P06Vec3 p02_data_80220A90;
 
 extern void func_0025FD90(s16, s16 *, s16 *);
 extern void func_00023780(void *destination, u32 bytes);
-extern void func_0020BDCC(s16, s32);
+extern void battle_call_callback_f4(s16, s32);
 extern void *func_000016C4(void *);
 extern void *func_00001330(u32);
 
@@ -353,7 +353,7 @@ static __inline__ void p02_phase_1005(P02State2705EC *state)
     func_0026C3F8(object->value_1C);
     pointer = object->value_1C;
     func_0025F150(pointer, &target);
-    func_0020BDCC((s16)state->value_1C, 10);
+    battle_call_callback_f4((s16)state->value_1C, 10);
     value = 0xEC;
     switch (state->value_24) {
     case 30: value = 0xEE; break;
@@ -671,7 +671,7 @@ void func_0027109C(void *stateView)
     object->value_1C[0] = position.x;
     object->value_1C[1] = position.y;
     object->value_1C[2] = position.z;
-    func_0020BDCC((s16)state->value_1C, 10);
+    battle_call_callback_f4((s16)state->value_1C, 10);
     value = 0xF9;
     switch (state->value_24) {
     case 37: value = 0xFC; break;

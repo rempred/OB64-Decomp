@@ -1,8 +1,25 @@
+/*
+ * Mission suspend payload
+ *
+ * A suspended mission stores 50 map units, stage data, roster and control tables and
+ * a short tail. mission_suspend_restore_payload expands this buffer into
+ * suspend_records_801910F0, suspend_state_801936E8 and the adjacent globals.
+ * func_0005b864 collects those fields for saving.
+ *
+ * To persist another unit field, update SuspendUnitRecord, restore_unit_record and
+ * the capture loop together. Changing the count of 50 or the 0xA8 saved stride moves
+ * every block after the unit array. Check the count assigned to D_801951A8 and the
+ * selection loop in stage_init_or_restore_map_units as well.
+ */
+
 #include "common/types.h"
 #include "game/map_unit.h"
 
+/* === Saved units and runtime tables === */
+
 /* The payload groups the saved MapUnit fields by width. Runtime pointers are omitted. */
 typedef struct {
+    /* Sixteen words occupy +0x00 through +0x3F, including the signed location. */
     u32 flags, word_78;
     s32 map_cell;
     u32 word_24, words_58[3];
@@ -10,15 +27,18 @@ typedef struct {
     u32 word_6c;
     s32 unit_kind, location;
     u32 words_7c[5];
+    /* The 21 floats start at +0x40, with positions and angles stored separately. */
     float pos[3], angle, target_angle;
     float waypoint_pos[3], floats_34[6], dest_pos[3];
     float float_94, float_9c, floats_ac[2];
+    /* One halfword at +0x94 and 16 bytes at +0x96 precede two padding bytes. */
     u16 half_b6;
     u8 squad_index, field_20, bytes_90[3], byte_98;
     u8 bytes_b4[2], bytes_b8[2], eset_node_id, bytes_bb[5];
     u8 pad_a6[2];
 } SuspendUnitRecord;
 
+/* The stage block in memory includes the two runtime_20 words skipped by the payload. */
 typedef struct {
     u8 byte_00;
     u8 pad_01[3];
@@ -47,6 +67,7 @@ typedef struct {
     u8 bytes_46[16];
 } SuspendRosterState;
 
+/* The control byte at +4 is set during restoration. It occupies no payload slot. */
 typedef struct {
     u8 bytes_00[4];
     u8 restored_flag;
@@ -67,9 +88,16 @@ typedef struct {
     u8 pad_0d[3];
 } SuspendTailState;
 
+/* === Payload layout === */
+
+/*
+ * Offsets are relative to buffer. The 20 halfwords consume 0x28 bytes. Unit i begins
+ * at 0x28 + 0xA8 * i. The last six halfwords end at offset 0x23CC exclusive.
+ */
 typedef struct {
     u16 header[20];
     SuspendUnitRecord records[50];
+    /* The stage portion starts at 0x20F8, immediately after unit 49. */
     u8 byte_20f8;
     u8 pad_20f9[3];
     float floats_20fc[5];
@@ -79,8 +107,13 @@ typedef struct {
     u8 bytes_2168[17];
     u8 rows_2179[16][10];
     u8 pad_2219;
+    /* The 16 by 18 table starts at 0x221A and the roster at 0x233E. */
     SuspendTableState table;
     SuspendRosterState roster;
+    /*
+     * The control fields begin at 0x2394. The tail byte at 0x23BE precedes its six
+     * halfwords.
+     */
     u8 bytes_2394[4];
     u8 bytes_2398[8];
     u16 halves_23a0[8];
@@ -105,20 +138,35 @@ extern u16 D_801936B8[20];
 extern s32 D_80186FF0;
 extern s32 D_801951A8;
 
+/* === Empty entry points === */
+
+/* This entry has no side effects. */
 void func_0005aff0(void)
 {
 }
 
+/* This entry has no side effects. */
 void func_0005aff8(void)
 {
 }
 
+/* This entry has no side effects. */
 void func_0005b000(void)
 {
 }
 
+/* === Restoring mission state === */
+
+/*
+ * Expand payload row i into the same slot in the 0xC0 byte MapUnit array. Restore
+ * saved fields individually and clear four runtime words.
+ */
 static inline void restore_unit_record(s32 i, const SuspendPayload *payload)
 {
+    /*
+     * Copy the complete flag word, including moving 0x00040000 and destination
+     * present 0x00800000.
+     */
     suspend_records_801910F0[i].flags = payload->records[i].flags;
     suspend_records_801910F0[i].word_78 = payload->records[i].word_78;
     suspend_records_801910F0[i].map_cell = payload->records[i].map_cell;
@@ -129,6 +177,7 @@ static inline void restore_unit_record(s32 i, const SuspendPayload *payload)
     suspend_records_801910F0[i].home_tile = payload->records[i].home_tile;
     suspend_records_801910F0[i].word_6c = payload->records[i].word_6c;
     suspend_records_801910F0[i].unit_kind = payload->records[i].unit_kind;
+    /* Keep the signed location, including the value -1 for no location. */
     suspend_records_801910F0[i].location = payload->records[i].location;
     suspend_records_801910F0[i].words_7c[0] = payload->records[i].words_7c[0];
     suspend_records_801910F0[i].words_7c[1] = payload->records[i].words_7c[1];
@@ -136,6 +185,10 @@ static inline void restore_unit_record(s32 i, const SuspendPayload *payload)
     suspend_records_801910F0[i].words_7c[3] = payload->records[i].words_7c[3];
     suspend_records_801910F0[i].words_7c[4] = payload->records[i].words_7c[4];
 
+    /*
+     * Restore position, heading, waypoint and destination as stored. No path is
+     * computed here.
+     */
     suspend_records_801910F0[i].pos[0] = payload->records[i].pos[0];
     suspend_records_801910F0[i].pos[1] = payload->records[i].pos[1];
     suspend_records_801910F0[i].pos[2] = payload->records[i].pos[2];
@@ -158,6 +211,10 @@ static inline void restore_unit_record(s32 i, const SuspendPayload *payload)
     suspend_records_801910F0[i].floats_ac[0] = payload->records[i].floats_ac[0];
     suspend_records_801910F0[i].floats_ac[1] = payload->records[i].floats_ac[1];
 
+    /*
+     * The packed halfword precedes the squad index even though MapUnit places
+     * squad_index at +4.
+     */
     suspend_records_801910F0[i].half_b6 = payload->records[i].half_b6;
     suspend_records_801910F0[i].squad_index = payload->records[i].squad_index;
     suspend_records_801910F0[i].field_20 = payload->records[i].field_20;
@@ -176,18 +233,28 @@ static inline void restore_unit_record(s32 i, const SuspendPayload *payload)
     suspend_records_801910F0[i].bytes_bb[3] = payload->records[i].bytes_bb[3];
     suspend_records_801910F0[i].bytes_bb[4] = payload->records[i].bytes_bb[4];
 
+    /*
+     * Capture omits these four words. Clear stale values from the previous contents
+     * of this slot.
+     */
     suspend_records_801910F0[i].runtime_68 = 0;
     suspend_records_801910F0[i].runtime_a0[0] = 0;
     suspend_records_801910F0[i].runtime_a0[1] = 0;
     suspend_records_801910F0[i].runtime_a0[2] = 0;
 }
 
+/*
+ * Load the fixed layout at buffer into the runtime globals. Set the restored flag,
+ * initialize the unit count and unpack every slot, including rows whose active bit is
+ * clear. The caller supplies a complete payload.
+ */
 void mission_suspend_restore_payload(void *buffer)
 {
     SuspendPayload *payload = buffer;
     s32 i;
     s32 j;
 
+    /* These three values are assigned on load regardless of the buffer contents. */
     D_80186FF0 = -1;
     D_801951A8 = 50;
     D_8019398C.restored_flag = 1;
@@ -196,6 +263,10 @@ void mission_suspend_restore_payload(void *buffer)
         D_801936B8[i] = payload->header[i];
     }
 
+    /*
+     * Subsequent stage initialization can still reinitialize individual units from
+     * squads.
+     */
     for (i = 0; i < 50; ++i) {
         restore_unit_record(i, payload);
     }
@@ -208,6 +279,10 @@ void mission_suspend_restore_payload(void *buffer)
     suspend_state_801936E8.floats_04[4] = payload->floats_20fc[4];
     suspend_state_801936E8.words_18[0] = payload->words_2110[0];
     suspend_state_801936E8.words_18[1] = payload->words_2110[1];
+    /*
+     * After words_18 the saved layout goes straight to floats_28. Supply zeros for
+     * the omitted pair.
+     */
     suspend_state_801936E8.runtime_20[0] = 0;
     suspend_state_801936E8.runtime_20[1] = 0;
     suspend_state_801936E8.floats_28[0] = payload->floats_2118[0];
@@ -248,12 +323,14 @@ void mission_suspend_restore_payload(void *buffer)
     suspend_state_801936E8.bytes_78[15] = payload->bytes_2168[15];
     suspend_state_801936E8.bytes_78[16] = payload->bytes_2168[16];
 
+    /* The first 16 rows are 10 bytes wide. The next table has its own 18 byte stride. */
     for (i = 0; i < 16; ++i) {
         for (j = 0; j < 10; ++j) {
             suspend_state_801936E8.rows_89[i][j] = payload->rows_2179[i][j];
         }
     }
 
+    /* Two header halfwords precede the second set of rows. */
     D_80193812.half_00 = payload->table.half_00;
     D_80193812.half_02 = payload->table.half_02;
 
@@ -269,6 +346,7 @@ void mission_suspend_restore_payload(void *buffer)
     D_80193936.bytes_00[3] = payload->roster.bytes_00[3];
     D_80193936.bytes_00[4] = payload->roster.bytes_00[4];
 
+    /* Each roster index addresses one halfword and three separate byte columns. */
     for (i = 0; i < 16; ++i) {
         D_80193936.halves_06[i] = payload->roster.halves_06[i];
         D_80193936.bytes_26[i] = payload->roster.bytes_26[i];
@@ -276,6 +354,10 @@ void mission_suspend_restore_payload(void *buffer)
         D_80193936.bytes_46[i] = payload->roster.bytes_46[i];
     }
 
+    /*
+     * Control bytes +0 through +3 stop immediately before restored_flag. The eight
+     * bytes at +5 are copied below.
+     */
     D_8019398C.bytes_00[0] = payload->bytes_2394[0];
     D_8019398C.bytes_00[1] = payload->bytes_2394[1];
     D_8019398C.bytes_00[2] = payload->bytes_2394[2];
@@ -292,11 +374,20 @@ void mission_suspend_restore_payload(void *buffer)
         D_8019398C.bytes_1e[i] = payload->bytes_23b0[i];
     }
 
+    /*
+     * The tail's byte at +0x0C was restored above from 0x23BE. Only the six halfwords
+     * remain.
+     */
     for (i = 0; i < 6; ++i) {
         D_801939B8.halves_00[i] = payload->halves_23c0[i];
     }
 }
 
+/*
+ * Pack the current mission fields into the SuspendPayload at buffer. All 50 slots are
+ * serialized. Padding bytes receive no assignments and the runtime reset values have
+ * no saved counterparts.
+ */
 void func_0005b864(void *buffer)
 {
     SuspendPayload *payload = buffer;
@@ -306,6 +397,10 @@ void func_0005b864(void *buffer)
     for (i = 0; i < 20; ++i)
         payload->header[i] = D_801936B8[i];
 
+    /*
+     * Pack each unit by field width. Use the same index in both arrays despite their
+     * different strides.
+     */
     for (i = 0; i < 50; ++i) {
         payload->records[i].flags = suspend_records_801910F0[i].flags;
         payload->records[i].word_78 = suspend_records_801910F0[i].word_78;
@@ -323,6 +418,10 @@ void func_0005b864(void *buffer)
         payload->records[i].words_7c[2] = suspend_records_801910F0[i].words_7c[2];
         payload->records[i].words_7c[3] = suspend_records_801910F0[i].words_7c[3];
         payload->records[i].words_7c[4] = suspend_records_801910F0[i].words_7c[4];
+        /*
+         * The float block retains both the current position and the separate waypoint
+         * and destination triples.
+         */
         payload->records[i].pos[0] = suspend_records_801910F0[i].pos[0];
         payload->records[i].pos[1] = suspend_records_801910F0[i].pos[1];
         payload->records[i].pos[2] = suspend_records_801910F0[i].pos[2];
@@ -344,6 +443,10 @@ void func_0005b864(void *buffer)
         payload->records[i].float_9c = suspend_records_801910F0[i].float_9c;
         payload->records[i].floats_ac[0] = suspend_records_801910F0[i].floats_ac[0];
         payload->records[i].floats_ac[1] = suspend_records_801910F0[i].floats_ac[1];
+        /*
+         * After the last float, write half_b6 and the byte fields through saved
+         * offset 0xA5.
+         */
         payload->records[i].half_b6 = suspend_records_801910F0[i].half_b6;
         payload->records[i].squad_index = suspend_records_801910F0[i].squad_index;
         payload->records[i].field_20 = suspend_records_801910F0[i].field_20;
@@ -363,6 +466,7 @@ void func_0005b864(void *buffer)
         payload->records[i].bytes_bb[4] = suspend_records_801910F0[i].bytes_bb[4];
     }
 
+    /* Stage fields start at 0x20F8 regardless of the number of active units. */
     payload->byte_20f8 = suspend_state_801936E8.byte_00;
     payload->floats_20fc[0] = suspend_state_801936E8.floats_04[0];
     payload->floats_20fc[1] = suspend_state_801936E8.floats_04[1];
@@ -371,6 +475,7 @@ void func_0005b864(void *buffer)
     payload->floats_20fc[4] = suspend_state_801936E8.floats_04[4];
     payload->words_2110[0] = suspend_state_801936E8.words_18[0];
     payload->words_2110[1] = suspend_state_801936E8.words_18[1];
+    /* Skip runtime_20, placing the ten floats directly after the two saved words. */
     payload->floats_2118[0] = suspend_state_801936E8.floats_28[0];
     payload->floats_2118[1] = suspend_state_801936E8.floats_28[1];
     payload->floats_2118[2] = suspend_state_801936E8.floats_28[2];
@@ -409,6 +514,7 @@ void func_0005b864(void *buffer)
     payload->bytes_2168[15] = suspend_state_801936E8.bytes_78[15];
     payload->bytes_2168[16] = suspend_state_801936E8.bytes_78[16];
 
+    /* Preserve all 16 rows of each table, using 10 and 18 bytes per row respectively. */
     for (i = 0; i < 16; ++i) {
         for (j = 0; j < 10; ++j)
             payload->rows_2179[i][j] = suspend_state_801936E8.rows_89[i][j];
@@ -428,6 +534,7 @@ void func_0005b864(void *buffer)
     payload->roster.bytes_00[3] = D_80193936.bytes_00[3];
     payload->roster.bytes_00[4] = D_80193936.bytes_00[4];
 
+    /* Keep each roster column separate so the halfwords start after the pad at +5. */
     for (i = 0; i < 16; ++i) {
         payload->roster.halves_06[i] = D_80193936.halves_06[i];
         payload->roster.bytes_26[i] = D_80193936.bytes_26[i];
@@ -435,6 +542,10 @@ void func_0005b864(void *buffer)
         payload->roster.bytes_46[i] = D_80193936.bytes_46[i];
     }
 
+    /*
+     * Omit restored_flag. The control arrays at +5, +0x0E and +0x1E move in the loop
+     * below.
+     */
     payload->bytes_2394[0] = D_8019398C.bytes_00[0];
     payload->bytes_2394[1] = D_8019398C.bytes_00[1];
     payload->bytes_2394[2] = D_8019398C.bytes_00[2];
@@ -443,6 +554,10 @@ void func_0005b864(void *buffer)
     payload->half_23ba = D_8019398C.half_28;
     payload->byte_23bc = D_8019398C.byte_2a;
     payload->byte_23bd = D_8019398C.byte_2b;
+    /*
+     * The tail byte comes from a different runtime block than the preceding control
+     * bytes.
+     */
     payload->byte_23be = D_801939B8.byte_0c;
 
     for (i = 0; i < 8; ++i) {
@@ -451,6 +566,7 @@ void func_0005b864(void *buffer)
         payload->bytes_23b0[i] = D_8019398C.bytes_1e[i];
     }
 
+    /* The final array accounts for the last 12 bytes of the payload. */
     for (i = 0; i < 6; ++i) {
         payload->halves_23c0[i] = D_801939B8.halves_00[i];
     }

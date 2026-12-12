@@ -45,11 +45,11 @@ void *func_00001330(unsigned int);
 void *D_8009DD38(u32 handle);
 void *func_000016C4(void *ptr);
 void *resource_alloc(u32 bytes);
-void *func_001F0A9C(s32 id);
+void *battle_scene_get_cached_resource(s32 id);
 u8 D_8016DE1C(int primary_class_id, int secondary_class_id);
 extern int __builtin_abs(int);
 u8 class_get_unit_size(int primary_class_id, int secondary_class_id);
-int func_00043e18(int primary_class_id, int secondary_class_id);
+int class_get_icon_index(int primary_class_id, int secondary_class_id);
 
 #define COORD(v) ((s16)((v) << 2))
 #define CLAMPED(v) (COORD(v) > 0 ? COORD(v) : 0)
@@ -121,20 +121,20 @@ void *func_0020934C(int size, int icon, int style)
     }
     switch (size) {
     case 0:
-        if (style) source = func_001F0A9C(0x1DBB2AC);
-        else source = func_001F0A9C(0x1DBEF10);
+        if (style) source = battle_scene_get_cached_resource(0x1DBB2AC);
+        else source = battle_scene_get_cached_resource(0x1DBEF10);
         source += icon * 0x180 + 0x400;
         length = 0x180;
         break;
     case 2:
-        if (style) source = func_001F0A9C(0x1DB47A0);
-        else source = func_001F0A9C(0x1DB7F5C);
+        if (style) source = battle_scene_get_cached_resource(0x1DB47A0);
+        else source = battle_scene_get_cached_resource(0x1DB7F5C);
         source += icon * 0x380 + 0x400;
         length = 0x380;
         break;
     default:
-        if (style) source = func_001F0A9C(0x1DC3320);
-        else source = func_001F0A9C(0x1DC5E6C);
+        if (style) source = battle_scene_get_cached_resource(0x1DC3320);
+        else source = battle_scene_get_cached_resource(0x1DC5E6C);
         source += icon * 0x180 + 0x400;
         length = 0x180;
         break;
@@ -155,7 +155,7 @@ void *func_0020934C(int size, int icon, int style)
 #define SELECT_PALETTE(slot, id) { \
     if (!D_801CFA70->icon_palettes[slot]) { \
         D_801CFA70->icon_palettes[slot] = resource_alloc(0x400); \
-        memcpy(func_001F0A9C(id), (void *)D_801CFA70->icon_palettes[slot], 0x400); \
+        memcpy(battle_scene_get_cached_resource(id), (void *)D_801CFA70->icon_palettes[slot], 0x400); \
     } \
     palette = D_801CFA70->icon_palettes[slot]; \
 }
@@ -890,7 +890,7 @@ void func_00209F74(s32 first_x, s32 first_y, s32 second_x, s32 second_y, s32 sho
                     }
                     primary_class = primary_class_byte & 0xFF;
                     unit_size = class_get_unit_size(primary_class, (u8)member_or_secondary_class);
-                    icon_index = func_00043e18(primary_class,
+                    icon_index = class_get_icon_index(primary_class,
                                               secondary_class = (u8)member_or_secondary_class);
                 }
                 related_class = g_class_records[primary_class].related_class_id;

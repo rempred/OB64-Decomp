@@ -82,11 +82,11 @@ void D_801C889C(s32 arg);
 void D_801B00B0(void);
 void func_00049510(void);
 void D_8019B2E0(void);
-void func_00048294(void);
-void func_000466f4(void);
+void story_event_reload_programs(void);
+void story_event_free_programs(void);
 s32 func_0004813c(s32 arg);
 s32 D_8019BCEC(void);
-void func_00048268(void);
+void story_event_reset_context(void);
 void D_8019D548(void);
 void D_8019B6D8(void);
 void func_801E6FB0(void);
@@ -94,7 +94,7 @@ void func_801EE3C8(s32);
 s32 D_801EE5E0(void);
 void D_801EE718(FbSet241 *frame);
 void D_801EE480(void);
-s32 func_00046694(s32 arg);
+s32 story_event_read_masked_rom_word(s32 arg);
 void D_801A1A0C(void);
 s32 D_801A1B54(void);
 void D_801A1FAC(s32 arg);
@@ -189,10 +189,10 @@ void func_0004d91c(void) {
 void func_0004d938(void) {
     switch (D_8019BCEC()) {
         case 1:
-            func_00048268();
-            func_00048294();
+            story_event_reset_context();
+            story_event_reload_programs();
             func_0004813c(1);
-            func_000466f4();
+            story_event_free_programs();
             g_state_slot_status = D_8018F1A2;
             break;
         case 2:
@@ -262,25 +262,25 @@ void *func_0004dc74(void) {
 }
 
 void func_0004dc80(void) {
-    if (!func_00046694(1)) {
+    if (!story_event_read_masked_rom_word(1)) {
         D_801A1A0C();
     }
 }
 
 void func_0004dcac(void) {
-    if (func_00046694(1) || D_801A1B54()) {
+    if (story_event_read_masked_rom_word(1) || D_801A1B54()) {
         g_state_slot_status = 0x800A;
     }
 }
 
 void func_0004dce8(s32 arg) {
-    if (!func_00046694(1)) {
+    if (!story_event_read_masked_rom_word(1)) {
         D_801A1FAC(arg);
     }
 }
 
 void func_0004dd20(void) {
-    if (!func_00046694(1)) {
+    if (!story_event_read_masked_rom_word(1)) {
         D_801A1AD4();
     }
 }
@@ -347,9 +347,9 @@ void func_0004deb4(Descriptor15Frame *frame) {
 
 void func_0004ded0(void) {
     D_801ACB04();
-    func_00048294();
+    story_event_reload_programs();
     func_0004813c(1);
-    func_000466f4();
+    story_event_free_programs();
     g_state_slot_status = D_8018F1A2;
 }
 

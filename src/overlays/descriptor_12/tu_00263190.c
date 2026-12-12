@@ -31,7 +31,7 @@ extern u8 D_8021FEE0[];
 
 extern void bzero(void *memory, s32 bytes);
 extern void func_00260210(u16 *source);
-extern void func_0020BD8C(s32 value);
+extern void battle_call_callback_f3(s32 value);
 extern void *func_00262910(void *value, void *argument);
 
 void func_00263190(void)
@@ -86,7 +86,7 @@ void func_002631CC(void)
                     restore[4] = 255;
                     func_00260210(restore);
                 }
-                func_0020BD8C(record->byte0E);
+                battle_call_callback_f3(record->byte0E);
                 *(float *)0x801D0768 = (float)*(s32 *)0x801D0838;
                 *(float *)0x801D0718 = (float)*(s32 *)0x801D0734;
                 record->state = 0;

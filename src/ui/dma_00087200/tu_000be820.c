@@ -66,7 +66,7 @@ float func_00020bf0(float angle);
 float sinf(float angle);
 extern float __builtin_sqrtf(float value);
 u8 class_get_leadership(s32, s32);
-u8 func_000431a8(int, int);
+u8 class_get_equipment_slot_lock_mask(int, int);
 u8 attack_resolve_effective_category(u8 *attack, s32 primary, s32 secondary,
         s32 attack_id, u8 element, u16 first, u16 second, u16 third, u16 fourth);
 u16 func_000bdb74(u8 table, u8 member, u8 row);
@@ -850,7 +850,7 @@ static inline u8 usable_equipment(CharacterRecord *c)
 
     for (slot = 0, count = 0; slot < 4; slot++, mask <<= 1) {
         if ((u16)g_army_org_default_equipment_getters[slot](c->primary_class_id, c->secondary_class_id) &&
-            !(func_000431a8(c->primary_class_id, c->secondary_class_id) & mask)) {
+            !(class_get_equipment_slot_lock_mask(c->primary_class_id, c->secondary_class_id) & mask)) {
             count++;
         }
     }

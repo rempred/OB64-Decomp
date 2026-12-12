@@ -1,3 +1,20 @@
+/*
+ * Battle action targets, protection checks and combined attacks.
+ *
+ * battle_build_action_target_packet copies the rule bytes from g_battle_action_table,
+ * updates the acting BattleRosterRecord's target word and builds a
+ * BattleDispatchDescriptor. Its ten parallel entries carry IDs, power selectors and
+ * hit inputs. battle_evaluate_combined_attack_amounts fills in amounts and accuracy
+ * for the caller to resolve.
+ *
+ * Tune the base luck threshold of 5 in battle_actor_roll_luck_advantage. Keep the two
+ * protection masks in sync when changing an immunity. D_801F6A78 holds five class
+ * change rules. For area attacks, edit the 4, 2 and 3 point weights in
+ * battle_choose_best_pattern_target separately from the offsets and six draws in
+ * battle_expand_target_pattern. The latter also chooses which power formula each
+ * target gets.
+ */
+
 #include "common/types.h"
 #include "game/battle_dispatch_descriptor.h"
 #include "game/battle_position_lookup.h"
@@ -10,6 +27,8 @@
 #include "game/equipment_data.h"
 #include "game/loader_scene.h"
 
+/* === Local record and table layouts === */
+
 typedef struct BattleObj {
     u8 unk00[0x18];
     s32 unk18;
@@ -17,6 +36,10 @@ typedef struct BattleObj {
     s32 unk44;
 } BattleObj;
 
+/*
+ * Each row matches a secondary class and trigger kind, then tests minimum STR and VIT
+ * for the destination class.
+ */
 typedef struct {
     u8 cls;
     u8 to;
@@ -25,6 +48,10 @@ typedef struct {
     u8 kind;
 } ClassChange22;
 
+/*
+ * In this view of a roster slot, unk48 is the primary class word and cls is the
+ * secondary class word.
+ */
 typedef struct BattleUnit {
     struct BattleObj *obj;
     u8 unk04[0x1C];
@@ -74,12 +101,20 @@ typedef struct FormationSearch {
     BattleRosterRecord *pattern10_actors[10];
 } FormationSearch;
 
+/*
+ * Copy bytes +0x02 through +0x09 of a 16 byte action. Packet header byte 8 is derived
+ * later.
+ */
 typedef struct BattleActionEntry {
     u8 prefix[2];
     u8 header[8];
     u8 tail[6];
 } BattleActionEntry;
 
+/*
+ * Combination bytes in order are input code, group, kind, selection mark and original
+ * index. The sort operates on copies of these five byte records.
+ */
 typedef struct ResolutionRecord {
     u8 bytes[5];
 } ResolutionRecord;
@@ -88,6 +123,10 @@ typedef int (*Comparator)(const void *, const void *);
 
 extern ClassChange22 D_801F6A78[5];
 extern u8 D_801936E0;
+/*
+ * The three offset arrays supply five, four and nine positions respectively. The byte
+ * arrays that follow select power formulas by offset index.
+ */
 extern const FormationOffset D_801F6A94[];
 extern const FormationOffset D_801F6ABC[];
 extern const FormationOffset D_801F6ADC[];
@@ -97,6 +136,7 @@ extern const u8 D_801F6B34[];
 extern const u8 D_801F6B3C[];
 extern const u8 D_801F6B40[];
 extern const u8 D_801F6B4C[];
+/* Each pointer selects a list of candidate centers ending in 0xFF. */
 extern const unsigned char *D_801F6B80[];
 extern const unsigned char *D_801F6BCC[];
 extern BattleActionEntry g_battle_action_table[];
@@ -129,17 +169,25 @@ BattleRosterRecord *battle_select_highest_threat_candidate(BattleRosterRecord *a
 int battle_compute_dexterity_attack_power(BattleRosterRecord *actor, BattleRosterRecord *target);
 int battle_compute_magic_attack_power(BattleRosterRecord *actor, BattleRosterRecord *target);
 void func_002101DC(void *base, int count, int size, Comparator compare);
-int func_001F0F5C(const void *left, const void *right);
-u8 func_00201538(int id);
-int func_00210820(u8 *keys, int count);
-int func_00210730(u8 *keys, int count);
-int func_0021079C(u8 *keys, int count, u8 *mode);
+int battle_compare_first_byte(const void *left, const void *right);
+u8 battle_get_resolution_kind(int id);
+int battle_lookup_combined_attack_kind_mask(u8 *keys, int count);
+int battle_lookup_combined_attack_group_mask(u8 *keys, int count);
+int battle_lookup_combined_attack_code_and_pattern(u8 *keys, int count, u8 *mode);
 s32 D_801C8B08(BattleUnit *actor);
 
-int func_00239B74(const void *left, const void *right);
-int func_00239B84(const void *left, const void *right);
+int battle_compare_combination_records_by_group(const void *left, const void *right);
+int battle_compare_combination_records_by_kind(const void *left, const void *right);
 
-/* Roll a chance based on the difference between the two actors' luck. */
+/* === Luck and effect protection === */
+
+/*
+ * Roll for the source's luck advantage over target using only roster luck. The
+ * threshold is 5 plus half the signed difference, truncated toward zero. Return zero
+ * without drawing for a nonpositive threshold. Otherwise return whether a roll modulo
+ * 100 falls below it, with no upper clamp. The critical hit path in turn resolution
+ * doubles the computed amount on success.
+ */
 int battle_actor_roll_luck_advantage(BattleRosterRecord *source, BattleRosterRecord *target)
 {
     int chance = (source->luck - target->luck) / 2 + 5;
@@ -149,7 +197,12 @@ int battle_actor_roll_luck_advantage(BattleRosterRecord *source, BattleRosterRec
     return 0;
 }
 
-s32 func_00237890(void *source, void *target)
+/*
+ * Return the source weapon's inflict bits after removing protections from the
+ * target's equipment and both classes. A missing weapon starts with no bits. This
+ * only computes the mask. The caller applies any resulting effects.
+ */
+s32 battle_compute_unblocked_weapon_inflict_mask(void *source, void *target)
 {
     u8 infliction_mask;
     u8 protection_mask;
@@ -159,6 +212,10 @@ s32 func_00237890(void *source, void *target)
     if (equipment_id != 0) {
         infliction_mask = D_8016F580((u16)equipment_id);
     }
+    /*
+     * OR protect bytes from all four nonempty target slots. One matching item
+     * suffices.
+     */
     if (((BattleRosterRecord *)target)->equipment_slot_0 != 0) {
         protection_mask = D_8016F598(((BattleRosterRecord *)target)->equipment_slot_0);
     }
@@ -171,6 +228,10 @@ s32 func_00237890(void *source, void *target)
     if (((BattleRosterRecord *)target)->equipment_slot_3 != 0) {
         protection_mask |= D_8016F598(((BattleRosterRecord *)target)->equipment_slot_3);
     }
+    /*
+     * D_801CD19C tests either class. Selectors 4, 8, 2 and 0x10 set protection bits
+     * 0x02, 0x04, 0x08 and 0x20 respectively.
+     */
     if (D_801CD19C(((BattleRosterRecord *)target)->primary_class_id.word, ((BattleRosterRecord *)target)->secondary_class_id.word, 4)) {
         protection_mask |= 2;
     }
@@ -187,7 +248,12 @@ s32 func_00237890(void *source, void *target)
     return infliction_mask;
 }
 
-s32 func_002379AC(s32 effect, void *record)
+/*
+ * Return 1 if effect passes the record's equipment and class protections, else 0. The
+ * same mask as the weapon path is built here, but this test picks one bit per effect.
+ * Unlisted effects pass.
+ */
+s32 battle_effect_passes_protection_check(s32 effect, void *record)
 {
     u8 protection_mask = 0;
     s32 result;
@@ -203,6 +269,10 @@ s32 func_002379AC(s32 effect, void *record)
     if (((BattleRosterRecord *)record)->equipment_slot_3 != 0) {
         protection_mask |= D_8016F598(((BattleRosterRecord *)record)->equipment_slot_3);
     }
+    /*
+     * For selector 0x10, the class table tests bit 0x01 and this mask records the
+     * result at 0x20.
+     */
     if (D_801CD19C(((BattleRosterRecord *)record)->primary_class_id.word, ((BattleRosterRecord *)record)->secondary_class_id.word, 4)) {
         protection_mask |= 2;
     }
@@ -215,6 +285,9 @@ s32 func_002379AC(s32 effect, void *record)
     if (D_801CD19C(((BattleRosterRecord *)record)->primary_class_id.word, ((BattleRosterRecord *)record)->secondary_class_id.word, 0x10)) {
         protection_mask |= 0x20;
     }
+    /*
+     * Effects 4, 3, 8 and 10 are blocked by 0x02, 0x08, 0x04 and 0x20 respectively.
+     */
     switch ((u32)effect) {
         case 4:
             result = protection_mask & 2;
@@ -239,12 +312,24 @@ s32 func_002379AC(s32 effect, void *record)
     return result;
 }
 
+/* === Triggered class changes === */
+
+/*
+ * Return the first qualifying destination class for actor and trigger kind, or zero.
+ * The five rows use the current secondary class and unmodified STR and VIT. For side
+ * zero, a failed inventory check ends the entire search. No item is reserved and the
+ * actor's class stays unchanged here.
+ */
 s32 battle_find_triggered_class_change(BattleRosterRecord *actor, s32 kind)
 {
     u32 change;
     u16 equipment[4];
     u16 slot;
     u16 inventory_index;
+    /*
+     * Clash flag 0x08, nonzero session flags or a nonzero D_801936E0 disable the
+     * search.
+     */
     if (D_801C8AEC() != 0) {
         return 0;
     }
@@ -261,6 +346,10 @@ s32 battle_find_triggered_class_change(BattleRosterRecord *actor, s32 kind)
         if (D_801F6A78[change].kind != kind) {
             continue;
         }
+        /*
+         * Equal stats meet the minimum. Gear bonuses are absent from these
+         * comparisons.
+         */
         if (D_801F6A78[change].str > actor->strength) {
             continue;
         }
@@ -268,6 +357,10 @@ s32 battle_find_triggered_class_change(BattleRosterRecord *actor, s32 kind)
             continue;
         }
         if (D_801C8B84(actor)) {
+            /*
+             * Use the destination ID for both class arguments when looking up
+             * defaults.
+             */
             equipment[0] = (u16)D_8016DF88(D_801F6A78[change].to, D_801F6A78[change].to);
             equipment[1] = (u16)D_8016DFDC(D_801F6A78[change].to, D_801F6A78[change].to);
             equipment[2] = (u16)D_8016E030(D_801F6A78[change].to, D_801F6A78[change].to);
@@ -276,10 +369,18 @@ s32 battle_find_triggered_class_change(BattleRosterRecord *actor, s32 kind)
                 if (equipment[slot] == 0) {
                     continue;
                 }
+                /*
+                 * Reject indices at or above 0x117 before testing either exemption.
+                 * This includes the missing item index 0x1FF.
+                 */
                 inventory_index = (u16)D_8016B6FC((u16)(equipment[slot]));
                 if (inventory_index >= EQUIPMENT_INVENTORY_CHECK_LIMIT) {
                     return 0;
                 }
+                /*
+                 * A match in any default slot of the old secondary class skips the
+                 * spare copy test. The old ID also fills both class arguments.
+                 */
                 if (equipment[slot] == (u16)D_8016DF88((u8)(actor->secondary_class_id.word), (u8)(actor->secondary_class_id.word))) {
                     continue;
                 }
@@ -292,10 +393,15 @@ s32 battle_find_triggered_class_change(BattleRosterRecord *actor, s32 kind)
                 if (equipment[slot] == (u16)D_8016E084((u8)(actor->secondary_class_id.word), (u8)(actor->secondary_class_id.word))) {
                     continue;
                 }
+                /* An item already equipped in any actual slot also qualifies. */
                 if (equipment[slot] == actor->equipment_slot_0 || equipment[slot] == actor->equipment_slot_1 || equipment[slot] == actor->equipment_slot_2 ||
                     equipment[slot] == actor->equipment_slot_3) {
                     continue;
                 }
+                /*
+                 * Each remaining ID needs total count above equipped count. Repeated
+                 * IDs each see the same counts.
+                 */
                 if (g_equipment_inventory[inventory_index].total_count <= g_equipment_inventory[inventory_index].equipped_count) {
                     return 0;
                 }
@@ -306,6 +412,14 @@ s32 battle_find_triggered_class_change(BattleRosterRecord *actor, s32 kind)
     return 0;
 }
 
+/* === Roster indices and formation coordinates === */
+
+/*
+ * Write the column and row for actor_index. IDs 0 to 19 require an occupied roster
+ * slot. IDs 20 to 46 encode three columns and 47 to 86 encode four, with columns
+ * varying fastest. IDs from 87 write -1 to both outputs. Callers must exclude
+ * negative IDs.
+ */
 void battle_target_to_formation_pos(s32 actor_index, s32 *out_formation_column, s32 *out_formation_row)
 {
     if (actor_index < 20) {
@@ -326,12 +440,17 @@ void battle_target_to_formation_pos(s32 actor_index, s32 *out_formation_column, 
     }
 }
 
+/* Return the address at p + 0x14 + 3 * i without reading the entry. */
 u8 *func_00237E18(u8 *p, s32 i)
 {
   s32 new_var;
   return (u8 *) ((i * 3) + (new_var = (s32) (p + 0x14)));
 }
 
+/*
+ * Write the actor's position or decode a three column cell relative to ID 20 into
+ * search. The caller limits the cell range.
+ */
 static inline void resolve_small_grid_position(int target, FormationSearch *search)
 {
     if (target < 20) {
@@ -346,6 +465,10 @@ static inline void resolve_small_grid_position(int target, FormationSearch *sear
     }
 }
 
+/*
+ * Write an actor position or decode a four column center relative to ID 47. Expansion
+ * sends only IDs at least 47 here. IDs from 87 produce (-1, -1).
+ */
 static inline void resolve_large_grid_position(int target, FormationSearch *search)
 {
     if (target < 20) {
@@ -363,6 +486,12 @@ static inline void resolve_large_grid_position(int target, FormationSearch *sear
     }
 }
 
+/* === Pattern expansion === */
+
+/*
+ * Append actor_id and its power selector to packet. A zero halfword requests average
+ * accuracy during evaluation. The caller must leave room for the new entry.
+ */
 static inline void append_target(BattleDispatchDescriptor *packet, int actor_id, u8 weight_byte)
 {
     packet->ids[packet->count] = actor_id;
@@ -371,6 +500,12 @@ static inline void append_target(BattleDispatchDescriptor *packet, int actor_id,
     packet->count++;
 }
 
+/*
+ * Expand pattern around a roster ID or encoded target, appending to the current
+ * packet count. Negative targets and unhandled patterns add nothing. Offset loops
+ * skip missing actors and flag 0. They test neither side nor flag 12. The ten entry
+ * capacity is unchecked here.
+ */
 void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern, int target)
 {
     FormationSearch search;
@@ -396,6 +531,10 @@ void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern,
     }
 
     switch (pattern) {
+    /*
+     * Patterns 1 and 8 keep the original ID for an empty cell. Selector 0 uses the
+     * first power, while selector 6 in pattern 8 uses the sum of all three.
+     */
     case 1:
         actor = battle_roster_find_actor_at_position(search.column, search.row);
         if (!battle_actor_is_absent_or_has_flag_0(actor)) {
@@ -407,6 +546,10 @@ void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern,
         packet->halfwords[packet->count] = 0;
         packet->count++;
         break;
+    /*
+     * Patterns 2 and 3 share five offsets. The original offset index selects a byte
+     * even when earlier cells were empty.
+     */
     case 2:
         for (i = 0; i < 5; i++) {
             actor = battle_roster_find_actor_at_position(
@@ -427,6 +570,7 @@ void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern,
             }
         }
         break;
+    /* Patterns 5 and 6 visit the same nine offsets with separate selector tables. */
     case 5:
         for (i = 0; i < 9; i++) {
             actor = battle_roster_find_actor_at_position(
@@ -447,6 +591,7 @@ void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern,
             }
         }
         break;
+    /* Pattern 11 uses selector 0 for every occupied cell in the nine offsets. */
     case 11:
         for (i = 0; i < 9; i++) {
             actor = battle_roster_find_actor_at_position(
@@ -468,6 +613,10 @@ void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern,
         packet->halfwords[packet->count] = 0;
         packet->count++;
         break;
+    /*
+     * Patterns 9 and 10 each make six draws with replacement. Both assume at least
+     * one qualifying actor in the nine cells.
+     */
     case 9: {
         int candidate_count = 0;
         int draw;
@@ -481,6 +630,10 @@ void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern,
                 search.pattern9_actors[candidate_count++] = actor;
             }
         }
+        /*
+         * The first occupied entry in table order gets 40 roll values. Each later
+         * entry gets 15. Empty cells have already been removed.
+         */
         total_weight = (candidate_count - 1) * 15 + 40;
         for (draw = 0; draw < 6; draw++) {
             int roll = (int)func_00022e60() % total_weight;
@@ -507,6 +660,10 @@ void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern,
                 search.pattern10_actors[candidate_count++] = actor;
             }
         }
+        /*
+         * This second draw loop has its own weights and repeat count. Selected
+         * entries remain available on the next draw.
+         */
         total_weight = (candidate_count - 1) * 15 + 40;
         for (draw = 0; draw < 6; draw++) {
             int roll = (int)func_00022e60() % total_weight;
@@ -522,6 +679,10 @@ void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern,
     }
     case 4:
     case 7:
+        /*
+         * Patterns 4 and 7 use five offsets below ID 47 and four for larger centers.
+         * Each shape has a separate power selector table.
+         */
         if (target < 47) {
             for (i = 0; i < 5; i++) {
                 actor = battle_roster_find_actor_at_position(
@@ -545,6 +706,13 @@ void battle_expand_target_pattern(BattleDispatchDescriptor *packet, int pattern,
     }
 }
 
+/* === Lane checks and center scoring === */
+
+/*
+ * Return zero when a present actor with flag 0 clear blocks this column toward the
+ * front. Side zero checks toward row 6 and the other side toward row 2. Front rows
+ * and unlisted rows pass.
+ */
 static s32 battle_actor_has_clear_front_lane(BattleRosterRecord *actor)
 {
     if (battle_actor_is_side_zero(actor)) {
@@ -577,6 +745,10 @@ static s32 battle_actor_has_clear_front_lane(BattleRosterRecord *actor)
     return 1;
 }
 
+/*
+ * Decode a candidate ID into column and row for scoring. Actor IDs require valid
+ * slots. Grid IDs use bases 20 and 47, with (-1, -1) for IDs from 87.
+ */
 static inline void formation_position(int target, int *column, int *row)
 {
     if (target < 20) {
@@ -599,6 +771,7 @@ static inline void formation_position(int target, int *column, int *row)
     }
 }
 
+/* Encode the actor's current cell as 20 + 3 * row + column. */
 static inline int formation_target(BattleRosterRecord *actor)
 {
     int row_offset = actor->formation_row * 3;
@@ -606,8 +779,15 @@ static inline int formation_target(BattleRosterRecord *actor)
     return row_offset + column_base;
 }
 
+/* Scoring also excludes flag 12. The later expansion can still include that actor. */
 #define ELIGIBLE_ACTOR(a) ((a) && !battle_actor_is_absent_or_has_flag_0(a) && !battle_actor_has_flag_12(a))
 
+/*
+ * Return a pattern center for the target roster index. Only the low bytes of
+ * pattern_value and action_value matter. The side argument picks a fixed center for
+ * some patterns. Others use the actor's cell or the first highest positive score.
+ * Return -1 for a negative input or no positive score in a searched list.
+ */
 int battle_choose_best_pattern_target(int target, int pattern_value, int side, int action_value)
 {
     unsigned char pattern = pattern_value;
@@ -623,15 +803,25 @@ int battle_choose_best_pattern_target(int target, int pattern_value, int side, i
     if (target < 0)
         return -1;
     actor = battle_roster_lookup_actor(target);
+    /* Patterns 1 to 3 and 8 to 10 keep the actor's cell. */
     if ((unsigned char)(pattern - 1) < 2 || pattern == 3 ||
         (unsigned char)(pattern - 8) < 2 || pattern == 10)
         return formation_target(actor);
+    /*
+     * Patterns 5, 6, 11 and 12 use column 1 at row 1 for nonzero side or row 7 for
+     * zero.
+     */
     if ((unsigned char)(pattern - 5) < 2 || pattern == 11 || pattern == 12)
         return side ? 24 : 42;
 
     position = formation_target(actor);
     cross_weight = 1;
+    /* Action 0x3A makes every square score zero. Crosses still score normally. */
     square_weight = action != 0x3A;
+    /*
+     * Position 38 starts the row 6 block. Each list is indexed relative to its own
+     * base.
+     */
     if (position < 38) {
         int index = position - 20;
         candidates = D_801F6B80[index];
@@ -641,9 +831,14 @@ int battle_choose_best_pattern_target(int target, int pattern_value, int side, i
     }
     best_score = 0;
     best_target = -1;
+    /*
+     * Only a strict improvement can replace the winner, so list order breaks positive
+     * ties. Neither shape tests allegiance.
+     */
     for (i = 0; candidates[i] != 0xFF; i++) {
         unsigned int score = 0;
         if (candidates[i] < 47) {
+            /* Count 4 for the center and 2 per orthogonal neighbor, up to 12. */
             formation_position(candidates[i], &column, &row);
             actor = battle_roster_find_actor_at_position(column, row);
             if (ELIGIBLE_ACTOR(actor))
@@ -665,6 +860,10 @@ int battle_choose_best_pattern_target(int target, int pattern_value, int side, i
                 best_target = candidates[i];
             }
         } else {
+            /*
+             * Count 3 per eligible corner at this column and row or one less on
+             * either axis. A full square also scores 12 when enabled.
+             */
             formation_position(candidates[i], &column, &row);
             actor = battle_roster_find_actor_at_position(column, row);
             if (ELIGIBLE_ACTOR(actor))
@@ -687,8 +886,19 @@ int battle_choose_best_pattern_target(int target, int pattern_value, int side, i
     return best_target;
 }
 
+/* === Action packet construction === */
+
+/*
+ * The signed word at roster offset +0x68 can hold -1, a roster index or a pattern
+ * center.
+ */
 #define ACTOR_TARGET_INDEX(actor) (*(int *)(actor)->target_actor_index_bytes)
 
+/*
+ * Choose among count candidates using the actor's tactic. Tactic 2 takes the first
+ * flag 9 actor if present. Otherwise tactics 0 through 3 use threat, passing the
+ * effect mode to its flag checks. Unknown tactics return null.
+ */
 static inline BattleRosterRecord *choose_priority_target(BattleRosterRecord *actor,
                                                          BattleRosterRecord **candidates,
                                                          int count, u8 mode)
@@ -715,15 +925,21 @@ static inline BattleRosterRecord *choose_priority_target(BattleRosterRecord *act
     return 0;
 }
 
+/*
+ * Write the actor's chosen roster index or -1. Start at rear row 0 for side zero or 8
+ * for the other side. Packet modes 8, 10 and 4 use priority targeting. The rest use
+ * the standard tactic selector.
+ */
 static inline void select_standard_target(BattleRosterRecord *actor, BattleDispatchDescriptor *packet)
 {
     BattleRosterRecord *candidates[6];
     u8 mode = packet->header[1];
     BattleRosterRecord *chosen;
 
+    /* The packet effect mode and the actor's targeting tactic are separate inputs. */
     if (mode == 8 || mode == 10 || mode == 4) {
         u8 selected_mode = packet->header[1];
-        int count = func_002337E4(candidates, (!battle_actor_is_side_zero(actor)) << 3, actor->formation_column);
+        int count = battle_collect_column_target_candidates(candidates, (!battle_actor_is_side_zero(actor)) << 3, actor->formation_column);
         if (count != 0) {
             chosen = choose_priority_target(actor, candidates, count, selected_mode);
             goto assign_target;
@@ -731,9 +947,9 @@ static inline void select_standard_target(BattleRosterRecord *actor, BattleDispa
             ACTOR_TARGET_INDEX(actor) = -1;
         }
     } else {
-        int count = func_002337E4(candidates, (!battle_actor_is_side_zero(actor)) << 3, actor->formation_column);
+        int count = battle_collect_column_target_candidates(candidates, (!battle_actor_is_side_zero(actor)) << 3, actor->formation_column);
         if (count != 0) {
-            chosen = func_00233D0C(actor, candidates, count);
+            chosen = battle_select_candidate_by_targeting_mode(actor, candidates, count);
         assign_target:
             ACTOR_TARGET_INDEX(actor) = battle_roster_find_actor_index(chosen);
         } else {
@@ -742,6 +958,12 @@ static inline void select_standard_target(BattleRosterRecord *actor, BattleDispa
     }
 }
 
+/*
+ * Initialize packet, copy the eight action header bytes and reset the actor's target
+ * to -1. Header byte 0 equal to zero stops here. Otherwise store the pattern in
+ * header byte 8 and either fill entries directly or choose a center and expand it.
+ * Some selections draw random numbers.
+ */
 void battle_build_action_target_packet(BattleDispatchDescriptor *packet, u8 action, BattleRosterRecord *actor)
 {
     u8 action_value;
@@ -761,10 +983,18 @@ void battle_build_action_target_packet(BattleDispatchDescriptor *packet, u8 acti
         return;
     }
 
+    /*
+     * Convert action to an effect ID. For category 3, the low nibble of the effect
+     * record's second byte supplies the pattern.
+     */
     action_value = D_801BDFBC(action);
     if ((u8)attack_get_category(action) == 3) {
         pattern = D_801BE0C0(action_value);
     } else {
+        /*
+         * Header values 2 through 6 map to patterns 6, 2, 12, 10 and 5. Other nonzero
+         * values use 1.
+         */
         switch (packet->header[0]) {
         case 2:
             pattern = 6;
@@ -793,6 +1023,10 @@ void battle_build_action_target_packet(BattleDispatchDescriptor *packet, u8 acti
     }
     packet->header[8] = pattern;
 
+    /*
+     * Pattern 14 takes the first present actor on this side in roster order,
+     * including the acting unit. Keep its roster ID without converting to a cell.
+     */
     if (pattern == 14) {
         int i;
 
@@ -810,6 +1044,10 @@ void battle_build_action_target_packet(BattleDispatchDescriptor *packet, u8 acti
         return;
     }
 
+    /*
+     * Pattern 12 writes opponents directly and leaves the actor's target word at -1.
+     * Only opponents in the actor's column need a clear front lane.
+     */
     if (pattern == 12) {
         int i;
 
@@ -823,6 +1061,10 @@ void battle_build_action_target_packet(BattleDispatchDescriptor *packet, u8 acti
                 continue;
             }
             packet->ids[packet->count] = i;
+            /*
+             * Equipment category 14 or 15 selects halfword 1. Other opponents get 2.
+             * Evaluation converts these to hit numerators 0 and 100.
+             */
             if (D_801C8F24(candidate)) {
                 packet->halfwords[packet->count] = 1;
             } else {
@@ -833,6 +1075,10 @@ void battle_build_action_target_packet(BattleDispatchDescriptor *packet, u8 acti
         return;
     }
 
+    /*
+     * Effect IDs 32 through 35 and 103 seek the highest recoverable HP fraction. The
+     * actor can qualify for its own search.
+     */
     if (D_801C8ED4(action_value)) {
         int actor_index = battle_roster_find_actor_index(actor);
         int best_score = -1;
@@ -843,13 +1089,25 @@ void battle_build_action_target_packet(BattleDispatchDescriptor *packet, u8 acti
             BattleRosterRecord *candidate = battle_roster_lookup_actor(i);
             int score;
 
+            /*
+             * The XOR of the two side checks rejects opponents. Also skip flags 0 and
+             * 12 and secondary classes 45 through 48.
+             */
             if (!candidate || battle_actor_is_absent_or_has_flag_0(candidate) ||
                 battle_actor_has_flag_12(candidate) || D_801C8BC0(actor_index, i) ||
                 battle_actor_secondary_class_is_45_to_48(candidate)) {
                 continue;
             }
+            /*
+             * Limit a proposed gain of 999, then divide by HP after that gain. This
+             * integer percentage assumes a nonzero sum. Class 1 uses its current
+             * group capacity.
+             */
             score = D_801CA038(candidate, 999);
             score = score * 100 / (candidate->hp + score);
+            /*
+             * On a tie a low bit of 1 lowers the saved score so the new index wins.
+             */
             if (best_score == score) {
                 best_score -= rand() & 1;
             }
@@ -859,6 +1117,10 @@ void battle_build_action_target_packet(BattleDispatchDescriptor *packet, u8 acti
             }
         }
         ACTOR_TARGET_INDEX(actor) = best_index;
+        /*
+         * Invert the side argument for this same side search. Patterns 5 and 6 on the
+         * ordinary path go straight to the opposite fixed center.
+         */
         ACTOR_TARGET_INDEX(actor) = battle_choose_best_pattern_target(
             ACTOR_TARGET_INDEX(actor), pattern, !battle_actor_is_side_zero(actor), action_value);
     } else if ((u8)(pattern - 5) < 2) {
@@ -872,6 +1134,18 @@ void battle_build_action_target_packet(BattleDispatchDescriptor *packet, u8 acti
     battle_expand_target_pattern(packet, pattern, ACTOR_TARGET_INDEX(actor));
 }
 
+/*
+ * Write three powers against target. The required first actor chooses DEX for kinds 4
+ * and 5 or magic otherwise, even for the other participants. Missing partners
+ * contribute zero.
+ *
+ * Let H and L be the larger and smaller of the first two powers, and Z the third. The
+ * final assignments give these outputs.
+ *     Z <= L       (H, L, Z)
+ *     L < Z <= H   (Z, L, L)
+ *     Z > H        (Z, H, L)
+ * For example, (100, 40, 70) becomes (70, 40, 40).
+ */
 static inline void collect_attack_powers(BattleRosterRecord *first, BattleRosterRecord *second,
                                          BattleRosterRecord *third, BattleRosterRecord *target,
                                          int *power0, int *power1, int *power2)
@@ -899,7 +1173,10 @@ static inline void collect_attack_powers(BattleRosterRecord *first, BattleRoster
             swap = middle;
             middle = lowest;
             lowest = swap;
-            /* Retail binary omits braces here, executing the final swap unconditionally. */
+            /*
+             * Only the new value of swap is conditional. The two following copies
+             * always run inside this branch.
+             */
             if (highest < middle) {
                 swap = highest;
             }
@@ -910,7 +1187,10 @@ static inline void collect_attack_powers(BattleRosterRecord *first, BattleRoster
         swap = middle;
         middle = lowest;
         lowest = swap;
-        /* Retail binary omits braces here, executing the final swap unconditionally. */
+        /*
+         * When highest >= middle, swap still holds the smaller of the first two
+         * powers.
+         */
         if (highest < middle) {
             swap = highest;
         }
@@ -923,12 +1203,23 @@ static inline void collect_attack_powers(BattleRosterRecord *first, BattleRoster
     *power2 = lowest;
 }
 
+/*
+ * Convert integer base_power to float and return actor's primary amount against
+ * target, with fixed amount zero and the supplied flags. Variation still runs for the
+ * flags used below.
+ */
 static inline int compute_combined_attack_amount(BattleRosterRecord *actor, BattleRosterRecord *target,
                                                  int base_power, int flags)
 {
     return battle_compute_attack_amount(actor, target, (float)base_power, 0, 0, flags);
 }
 
+/*
+ * Fill descriptor values and replace halfword selectors with hit numerators for each
+ * roster target. A lone first actor also works. The mean uses consecutive actors from
+ * first through third and integer division. Power is recalculated per target,
+ * including repeated IDs. This stage leaves HP unchanged.
+ */
 void battle_evaluate_combined_attack_amounts(BattleDispatchDescriptor *descriptor, BattleRosterRecord *first,
                                              BattleRosterRecord *second, BattleRosterRecord *third)
 {
@@ -936,12 +1227,16 @@ void battle_evaluate_combined_attack_amounts(BattleDispatchDescriptor *descripto
     int target_index;
     int flags = 0;
 
+    /*
+     * A missing second excludes third from the mean. The zero mean for a null first
+     * does not make that pointer valid for collect_attack_powers.
+     */
     if (first != (void *)0) {
-        average = func_002361EC(first);
+        average = battle_compute_accuracy_power(first);
         if (second != (void *)0) {
-            average += func_002361EC(second);
+            average += battle_compute_accuracy_power(second);
             if (third != (void *)0) {
-                average += func_002361EC(third);
+                average += battle_compute_accuracy_power(third);
                 average /= 3;
             } else {
                 average /= 2;
@@ -951,6 +1246,10 @@ void battle_evaluate_combined_attack_amounts(BattleDispatchDescriptor *descripto
         average = 0;
     }
 
+    /*
+     * Header byte 1 equal to 2 bypasses resistance via flag 0x01. Defense still
+     * applies.
+     */
     if (descriptor->header[1] == 2) {
         flags |= 1;
     }
@@ -961,18 +1260,27 @@ void battle_evaluate_combined_attack_amounts(BattleDispatchDescriptor *descripto
         int amount;
         int modifier;
 
+        /*
+         * Keep formation IDs untouched. Remaining entries must identify valid actors.
+         */
         if (descriptor->ids[target_index] >= 20) {
             continue;
         }
         target = battle_roster_lookup_actor(descriptor->ids[target_index]);
         collect_attack_powers(first, second, third, target, &power[0], &power[1], &power[2]);
 
+        /*
+         * Selectors 0 through 8 combine integer powers before defense, variation and
+         * the amount limits. Unknown selectors leave zero without an amount
+         * calculation.
+         */
         amount = 0;
         switch (descriptor->bytes[target_index]) {
         case 0:
             amount = compute_combined_attack_amount(first, target, power[0], flags);
             break;
         case 1:
+            /* Selector 1 halves the first power before calling the amount routine. */
             amount = compute_combined_attack_amount(first, target, power[0] / 2, flags);
             break;
         case 2:
@@ -985,6 +1293,10 @@ void battle_evaluate_combined_attack_amounts(BattleDispatchDescriptor *descripto
             amount = compute_combined_attack_amount(first, target, power[0] + power[1], flags);
             break;
         case 5:
+            /*
+             * Only the third contribution is halved here. Selector 3 halves the
+             * entire sum.
+             */
             amount = compute_combined_attack_amount(first, target, power[0] + power[1] + power[2] / 2, flags);
             break;
         case 6:
@@ -997,10 +1309,18 @@ void battle_evaluate_combined_attack_amounts(BattleDispatchDescriptor *descripto
             amount = compute_combined_attack_amount(first, target, (power[0] + power[1]) / 4, flags);
             break;
         case 9:
+            /*
+             * Selector 9 halves the final amount, allowing a clamped 1 to become 0.
+             */
             amount = compute_combined_attack_amount(first, target, power[0], flags) / 2;
             break;
         }
 
+        /*
+         * Halfword 0 uses the mean, 2 supplies 100 and all others give zero. These
+         * are numerators for battle_compute_hit_chance, so 100 alone does not
+         * guarantee a hit.
+         */
         modifier = 0;
         switch (descriptor->halfwords[target_index]) {
         case 0:
@@ -1019,7 +1339,12 @@ void battle_evaluate_combined_attack_amounts(BattleDispatchDescriptor *descripto
     }
 }
 
-/* Each mask routine takes a three-byte key buffer and its active count. */
+/* === Combined action selection === */
+
+/*
+ * Copy kind bytes from all three eligible slots to keys and return keys. The lookup
+ * also receives the active count, which may be only two.
+ */
 static inline u8 *gather_eligible(ResolutionRecord *eligible, u8 *keys)
 {
     keys[0] = eligible[0].bytes[2];
@@ -1028,6 +1353,10 @@ static inline u8 *gather_eligible(ResolutionRecord *eligible, u8 *keys)
     return keys;
 }
 
+/*
+ * Copy the three group bytes from selected into keys and return keys for the second
+ * mask lookup.
+ */
 static inline u8 *gather_selected(ResolutionRecord *selected, u8 *keys)
 {
     keys[0] = selected[0].bytes[1];
@@ -1036,22 +1365,40 @@ static inline u8 *gather_selected(ResolutionRecord *selected, u8 *keys)
     return keys;
 }
 
-u8 func_002397D4(ResolutionRecord *records, u32 count, u8 *out_mode)
+/*
+ * Resolve up to three input codes. Fill each record's group, kind, mark and original
+ * index. Filter by allowed kinds, then by two masks in separate sort orders. Fewer
+ * than two survivors at any stage returns 0xFF without writing out_mode.
+ *
+ * The last lookup returns the combined code or 0xFF and supplies the pattern to
+ * out_mode when nonnull. Selection marks are written before the final count check and
+ * can remain set even when resolution fails.
+ */
+u8 battle_resolve_combined_action_code(ResolutionRecord *records, u32 count, u8 *out_mode)
 {
     ResolutionRecord eligible[3], selected[3];
     u8 keys[3], mode;
     u32 index, stage_count;
     u8 kept, mask, result, second_mask;
 
+    /*
+     * Preserve the source index in byte 4 so a sorted copy can mark its original
+     * record.
+     */
     for (index = 0; index < count; index++) {
+        /*
+         * The group comes from code ranges in func_0025FD00. The kind comes from byte
+         * 0 of the two byte effect record.
+         */
         records[index].bytes[1] = func_0025FD00(records[index].bytes[0]);
-        records[index].bytes[2] = func_00201538(records[index].bytes[0]);
+        records[index].bytes[2] = battle_get_resolution_kind(records[index].bytes[0]);
         records[index].bytes[3] = 0;
         records[index].bytes[4] = index;
     }
     stage_count = 0;
     for (index = 0; index < count; index++) {
         u8 kind = records[index].bytes[2];
+        /* Only resolution kinds 1, 3 and 5 enter the first lookup. */
         if (((kind == 1) | (kind == 3)) || kind == 5) {
             eligible[stage_count++] = records[index];
         }
@@ -1059,8 +1406,12 @@ u8 func_002397D4(ResolutionRecord *records, u32 count, u8 *out_mode)
     if (stage_count < 2) {
         return 0xFF;
     }
-    func_002101DC(eligible, stage_count, sizeof(ResolutionRecord), func_00239B84);
-    mask = func_00210820(gather_eligible(eligible, keys), stage_count);
+    /*
+     * Mask bits correspond to positions after the kind sort. The lookup keeps the
+     * last nonzero mask it encounters, starting from zero.
+     */
+    func_002101DC(eligible, stage_count, sizeof(ResolutionRecord), battle_compare_combination_records_by_kind);
+    mask = battle_lookup_combined_attack_kind_mask(gather_eligible(eligible, keys), stage_count);
     kept = 0;
     func_00023780(selected, sizeof(selected));
     for (index = 0; index < stage_count; index++) {
@@ -1072,11 +1423,18 @@ u8 func_002397D4(ResolutionRecord *records, u32 count, u8 *out_mode)
         return 0xFF;
     }
     stage_count = kept;
-    func_002101DC(selected, kept, sizeof(ResolutionRecord), func_00239B74);
-    second_mask = func_00210730(gather_selected(selected, keys), stage_count);
+    /*
+     * Reorder the survivors by group. Read the next mask from its low bit upward in
+     * this new order.
+     */
+    func_002101DC(selected, kept, sizeof(ResolutionRecord), battle_compare_combination_records_by_group);
+    second_mask = battle_lookup_combined_attack_group_mask(gather_selected(selected, keys), stage_count);
     kept = 0;
     for (index = 0; index < stage_count; index++, second_mask >>= 1) {
         if (second_mask & 1) {
+            /*
+             * Reuse keys for the actual codes and mark byte 3 in the unsorted input.
+             */
             keys[kept++] = selected[index].bytes[0];
             records[selected[index].bytes[4]].bytes[3] = 1;
         }
@@ -1084,15 +1442,27 @@ u8 func_002397D4(ResolutionRecord *records, u32 count, u8 *out_mode)
     if (kept < 2) {
         return 0xFF;
     }
-    func_002101DC(keys, kept, 1, func_001F0F5C);
-    result = func_0021079C(keys, kept, &mode);
+    /*
+     * The last table takes codes in ascending byte order. Result and pattern start at
+     * 0xFF and 0 respectively. Each matching node can replace either with a byte
+     * other than 0xFF.
+     */
+    func_002101DC(keys, kept, 1, battle_compare_first_byte);
+    result = battle_lookup_combined_attack_code_and_pattern(keys, kept, &mode);
     if (out_mode) {
         *out_mode = mode;
     }
     return result;
 }
 
-s32 func_00239AA4(BattleUnit *actor, u32 flags)
+/* === Result selector === */
+
+/*
+ * Test actor against the session class selector and the supplied result flags. Return
+ * zero for bit 0x8000, selector zero or a side mismatch. Bit 0x0400 must be set for
+ * side zero and clear for side one. Return 1 only if the selector test then passes.
+ */
+s32 battle_actor_matches_result_selector(BattleUnit *actor, u32 flags)
 {
     s32 r = 0;
     s32 k = D_801C8B08(actor);
@@ -1109,6 +1479,10 @@ s32 func_00239AA4(BattleUnit *actor, u32 flags)
         r = 0;
     }
     if (r) {
+        /*
+         * Selector 0xFF requires actor flag 9. Other selectors compare the low byte
+         * of the primary class at +0x48 using class equivalence groups.
+         */
         if (k == 0xFF) {
             if (!battle_actor_has_flag_9(actor)) {
                 r = 0;
@@ -1120,7 +1494,12 @@ s32 func_00239AA4(BattleUnit *actor, u32 flags)
     return r;
 }
 
-int func_00239B74(const void *left, const void *right)
+/* === Combination sort callbacks === */
+
+/*
+ * Return the signed difference of the two unsigned group bytes for ascending order.
+ */
+int battle_compare_combination_records_by_group(const void *left, const void *right)
 {
     const unsigned char *a = left;
     const unsigned char *b = right;
@@ -1128,7 +1507,8 @@ int func_00239B74(const void *left, const void *right)
     return a[1] - b[1];
 }
 
-int func_00239B84(const void *left, const void *right)
+/* Return the signed difference of the two unsigned kind bytes for ascending order. */
+int battle_compare_combination_records_by_kind(const void *left, const void *right)
 {
     const unsigned char *a = left;
     const unsigned char *b = right;

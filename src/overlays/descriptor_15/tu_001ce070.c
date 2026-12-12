@@ -165,7 +165,7 @@ void D_800EA7E4(SoundChannel *, int);
 void D_800EA8CC(s32 v);
 void D_8016C900(void);
 void D_80184D70(void);
-s32 func_00046694(s32 mask);
+s32 story_event_read_masked_rom_word(s32 mask);
 s32 D_80170794(s32 flag);
 
 u32 func_001CE070(s32 siz, u32 w) {
@@ -1715,7 +1715,7 @@ s32 func_001D21EC(void)
     if ((u32)(phase - 2) < 15) {
         if (!D_801BA544) {
             u32 keys;
-            if (func_00046694(32)) {
+            if (story_event_read_masked_rom_word(32)) {
                 keys = D_800C4B28;
             } else {
                 keys = D_800C4B28 & 0x1000;

@@ -106,11 +106,11 @@ void memset_00023780(void *buffer, int bytes);
 void func_00213B10(void);
 u8 func_002836BC(void);
 void func_002AC11C(void);
-void func_0020BD5C(int selector);
-int func_0020BCF4(void);
-void func_00048294(void);
-int func_00048024(void);
-void func_000466f4(void);
+void battle_dispatch_state_selector(int selector);
+int battle_call_callback_f0(void);
+void story_event_reload_programs(void);
+int story_event_resume_dispatch(void);
+void story_event_free_programs(void);
 void func_0025FE4C(void);
 void func_0029C9DC(void);
 void func_002A0680(void);
@@ -128,7 +128,7 @@ void func_00290D50(void);
 s32 D_8023E050(void);
 void D_8023C9EC(void);
 void func_0004ed30(void);
-void func_0020BCE0(void);
+void battle_install_default_callbacks(void);
 void func_00008A74(s16 a, s16 b, s16 c, s16 d);
 void *resource_free(void *pointer);
 void func_002836B0(signed char);
@@ -179,13 +179,13 @@ void func_00281860(void)
             memset_00023780(cold_22a280_bss_start, cold_22a280_bss_end - cold_22a280_bss_start);
         }
         func_00213B10();
-        func_001F32C0(0);
+        battle_scene_reset_actor_actions(0);
         func_80073164(0, 16, 16, 0x200, 16, 0x800, 0x1900);
-        func_0020BD5C(2);
-        func_0020BCF4();
-        func_00048294();
-        func_00048024();
-        func_000466f4();
+        battle_dispatch_state_selector(2);
+        battle_call_callback_f0();
+        story_event_reload_programs();
+        story_event_resume_dispatch();
+        story_event_free_programs();
         D_8022A980 = 0xFF;
     }
 }
@@ -470,7 +470,7 @@ void func_00282394(int slot)
         D_801CFC70 = 0;
         func_00281860();
     } else {
-        func_0020BCE0();
+        battle_install_default_callbacks();
         func_002AC11C();
         func_0029DA44(0);
         func_002ADF30();

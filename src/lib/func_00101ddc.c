@@ -16,7 +16,7 @@ typedef struct Q7Unit Q7Unit;
 
 extern void func_80186190(s32, s32);
 extern s32 func_80186210(s32);
-extern void func_00048294(void);
+extern void story_event_reload_programs(void);
 extern void stage_squad_compact_items(void *);
 extern void stage_init_or_restore_map_units(s32);
 extern void stage_cleanup_runtime_units_and_enemies(void);
@@ -99,7 +99,7 @@ void func_00101DDC(void)
         if (*current != next + 1)
             func_800EA6B0((SoundChannel *)((u8 *)current - 0x2C), next, 10);
     }
-    func_00048294();
+    story_event_reload_programs();
     for (index = 0; index < 50; ++index) {
         if (D_801971F1[index][0] & 1)
             stage_squad_compact_items(&g_squad_records[index]);

@@ -1,3 +1,21 @@
+/*
+ * Battle scene lifetime, action timing and battle panels.
+ *
+ * battle_scene_init allocates g_battle_scene_context, places g_battle_command_stream inside it
+ * and builds the roster. The scene holds resource caches, child lists, panel timers and a
+ * pointer to optional saved player data. battle_scene_teardown tests the same flags before
+ * restoring that data.
+ *
+ * For action timing, keep the wait step of 2 in battle_pose_advance_script aligned with the
+ * marker and duration divisions in func_001F197C. Mode bit 0 offsets a selector by 50. Live
+ * playback and duration measurement handle jumps and returns differently.
+ *
+ * To change which of the six attack options appear, check D_801CE900, the availability bits in
+ * D_801939CC and both battle_get_enabled_attack_option and enabled_option. To change display
+ * time, edit both 45 values in battle_show_attack_name_panel or the 30 in battle_show_message.
+ * Cache lifetimes are separate.
+ */
+
 #include "common/bcopy.h"
 #include "common/ob64_runtime_strings.h"
 #include "common/syncprintf.h"
@@ -31,12 +49,17 @@
 #include "game/panel_list_aliases.h"
 #include "game/scene_projection.h"
 
+/* The first cache stores pointer, lifetime, ID. The second stores pointer, key, lifetime. */
 typedef struct {
     void *data;
     s32 ttl;
     s32 id;
 } Slot1F;
 
+/*
+ * A child embeds live script state at +0x44. The parent supplies class words at +0x48 and
+ * +0x4C.
+ */
 typedef struct {
     unsigned char prefix[0x44];
     Func001F1218State state;
@@ -54,6 +77,10 @@ typedef struct {
 
 typedef float f32;
 
+/*
+ * Each option has four descriptor bytes followed by a signed event flag. Byte 2 selects the
+ * attack name in the list.
+ */
 typedef struct Opt1F {
     u8 unk0[4];
     s16 flag;
@@ -220,9 +247,9 @@ extern u8 class_get_body_code(int, int);
 extern u32 func_00204F34(int, int, int, int, u32, u32, u8 *, u8 *, u8 *);
 extern u32 func_002050AC(u32, u32, u32, u8 *, u8 *, u8 *);
 extern void func_0020C4B8(int, int, int, int *, int *);
-s32 func_00201B4C(s32 index);
-s32 func_00201B6C(s32 index);
-s32 func_00201B8C(s32 index);
+s32 battle_scene_get_pose_point_x(s32 index);
+s32 battle_scene_get_pose_point_y(s32 index);
+s32 battle_scene_get_pose_point_z(s32 index);
 extern float __builtin_sqrtf(float);
 extern float func_0002d3e0(float, float);
 void battle_roster_build_scene_actors(int selector);
@@ -236,13 +263,13 @@ int event_flag_test(s16 flag);
 void *resource_alloc(u32 bytes);
 void memset_00023780(void *memory, s32 size);
 int func_0002C9E0(const unsigned char *left, const unsigned char *right);
-int func_00201B18(u32);
+int battle_get_attack_label_index(u32);
 void func_001F913C(Size1F *, int, int);
 s32 strlen(const s8 *s);
 int func_000238B0(char *buf, const char *fmt, ...);
-s32 func_0020BF7C(void);
-s32 func_0020BF8C(void);
-void func_00201BAC(void);
+s32 battle_get_clash_flag_08(void);
+s32 battle_get_session_flags(void);
+void battle_art_load_scene_tables(void);
 void *func_80070F30(u32 size);
 void func_00205220(void);
 void func_00204F24(void);
@@ -252,9 +279,9 @@ void func_001FFA8C(void);
 void func_001FFAD0(void);
 void func_00200480(void);
 void func_0025FBE0(void);
-void func_0020F0BC(void);
+void battle_effect_init_pool(void);
 void func_00201108(void);
-void func_0020BD5C(s32 selector);
+void battle_dispatch_state_selector(s32 selector);
 void *battle_roster_lookup_actor(unsigned int);
 u8 battle_formation_row_to_rank(int);
 void func_0020FC7C(BattleRosterRecord *);
@@ -262,13 +289,13 @@ void func_00205778(int);
 void func_00207A70(void);
 void func_0020F3D4(void);
 void *func_800712C4(void *pointer);
-void func_00201D24(void);
+void battle_art_free_scene_tables(void);
 void func_0025FC48(void);
 void func_001FF108(void);
 void func_00205228(void);
 void func_00204F2C(void);
 void func_002057DC(void);
-void func_0020F1D8(void);
+void battle_effect_free_pool(void);
 u16 D_801794C8(signed char *a);
 void guScale(void *matrix, float x, float y, float z);
 void func_000210c0(void *, float, float, float, float, float, float, float, float, float);
@@ -289,21 +316,33 @@ extern int func_00201D8C(u32);
 extern void *func_00206888(int, CombatPoseIndexedRecord *, u32, u8 *);
 extern float func_0002d3b0(float);
 
-void func_001F3714(Panel *panel, s32 i);
+void battle_draw_centered_message(Panel *panel, s32 i);
 
-void func_001F0A30(void) {
+/* === Menu sound requests === */
+
+/* Request sound 0 on the menu channel. */
+void battle_request_menu_sound_0(void) {
     func_00208DC8(D_800EB1F0, 0);
 }
 
-void func_001F0A54(void) {
+/* Request sound 1 on the menu channel. */
+void battle_request_menu_sound_1(void) {
     func_00208DC8(D_800EB1F0, 1);
 }
 
-void func_001F0A78(void) {
+/* Request sound 2 on the menu channel, used for successful cursor steps. */
+void battle_request_menu_sound_2(void) {
     func_00208DC8(D_800EB1F0, 2);
 }
 
-void *func_001F0A9C(s32 id) {
+/* === Scene resource and attack label caches === */
+
+/*
+ * Return a resource by ID. Refresh a hit to 15 cache ticks or load into the first free slot. A
+ * full cache returns null on a miss. ID zero marks a free entry and can match in the first
+ * scan.
+ */
+void *battle_scene_get_cached_resource(s32 id) {
     Slot1F *slot = (Slot1F *)g_battle_scene_context;
     u32 index;
     for (index = 0; index < 16; index++) {
@@ -322,7 +361,11 @@ void *func_001F0A9C(s32 id) {
     return 0;
 }
 
-void func_001F0B40(void) {
+/*
+ * Age both sets of 16 slots once. Decrement only occupied slots, free their buffers on reaching
+ * zero and clear their lookup fields.
+ */
+void battle_scene_tick_resource_caches(void) {
     Slot1F *slot;
     u32 index;
     for (index = 0; index < 16; index++) {
@@ -337,6 +380,10 @@ void func_001F0B40(void) {
             }
         }
     }
+    /*
+     * The label cache begins at +0xC0. A nonnull pointer marks occupancy. In this view id holds
+     * the countdown and ttl holds the label key.
+     */
     for (index = 0; index < 16; index++) {
         if ((slot = (Slot1F *)g_battle_scene_context + index + 16)->data != 0) {
             if (--slot->id == 0) {
@@ -351,7 +398,12 @@ void func_001F0B40(void) {
     }
 }
 
-u8 *func_001F0C24(u32 key)
+/*
+ * Return the cached 90 by 15 strip for a label key or build it in the first free slot. Both
+ * paths set the lifetime to 15 ticks. A full label cache returns null on a miss. Decoding
+ * assumes the source resource is available.
+ */
+u8 *battle_scene_get_cached_attack_label(u32 key)
 {
     /* Volatile access prevents KMC from hoisting the 0xC0 field offset into
      * the scan base. Read the found pointer before refreshing its counter.
@@ -376,7 +428,11 @@ u8 *func_001F0C24(u32 key)
     for (selected = 0; selected < 16; selected++) {
         if (((BattleSceneContext *)((u8 *)g_battle_scene_context +
                                     ((selected << 3) + (selected << 2))))->field_00C0 == 0) {
-            source = func_001F0A9C(0x00391270);
+            /*
+             * Resource 0x391270 stores consecutive strips. Skip the eight byte header in each
+             * image.
+             */
+            source = battle_scene_get_cached_resource(0x00391270);
             output = func_00001330(func_00201E08(0, 90, 15) + 8);
             output[0] = 0x36;
             output[1] = 0x34;
@@ -388,8 +444,13 @@ u8 *func_001F0C24(u32 key)
                 /* Unsigned arithmetic retains the low 32-bit products for
                  * every key. The two helpers remain calls on every row.
                  */
+                /*
+                 * The first source row for key k is 15 * k. Format 4 and format 0 have separate
+                 * strides.
+                 */
                 sourceRow = source + (func_00201E38(4, 90) * (row + key * 15) + 8);
                 destination = output + (func_00201E38(0, 90) * row + 8);
+                /* Split each source byte into four two bit values, one per output nibble. */
                 for (x = 0; x < 90; x += 4) {
                     *destination++ = ((*sourceRow >> 2) & 0x30) | ((*sourceRow >> 4) & 3);
                     *destination++ = ((*sourceRow << 2) & 0x30) | (*sourceRow & 3);
@@ -407,7 +468,14 @@ u8 *func_001F0C24(u32 key)
     return 0;
 }
 
-void func_001F0E04(Panel1F *p, s32 a) {
+/* === Pose selection and state reset === */
+
+/*
+ * Set selector a directly and start the command index at -1. Clear the wait, XYZ offsets and
+ * both stack depths. Initialize all 16 values to 255 and deltas to zero. The current pose at
+ * +0x0A survives until a pose command replaces it.
+ */
+void battle_pose_reset_state(Panel1F *p, s32 a) {
     p->h4 = a;
     p->h6 = -1;
     p->h8 = 0;
@@ -423,6 +491,7 @@ void func_001F0E04(Panel1F *p, s32 a) {
 /* Keeping the unsigned remainder in this inline result gives the caller the
  * original selector lifetime. Returning the combined word instead changes
  * the entry copy and predicate register with the pinned compiler. */
+/* Combine three unsigned random draws and return a selector from 0 through 4. */
 static __inline__ u32 random_selector_value(void)
 {
     u32 first, second, third;
@@ -437,6 +506,11 @@ static __inline__ u32 random_selector_value(void)
     return first % 5u;
 }
 
+/*
+ * Ignore requests ending in byte 0xFF. For a full selector of zero, mode bit 1 chooses a random
+ * value below 5. Mode bit 0 then adds 50 to any accepted selector. Reset the command state
+ * while keeping the current pose.
+ */
 void func_001F0E64(Func001F0E64Record *record, u32 incomingSelector)
 {
     u32 selector = incomingSelector;
@@ -446,8 +520,11 @@ void func_001F0E64(Func001F0E64Record *record, u32 incomingSelector)
     if (selector == 0 && (record->field_48 & 2)) {
         selector = random_selector_value();
     }
+    /* Mode 3 turns a zero request into one of 50 through 54. Store only the low halfword. */
     if (record->field_48 & 1) selector += 50;
+    /* Keep the pose at +0x0A while clearing wait, offsets and stack depths. */
     record->field_04 = selector;
+    /* The interpreter increments before fetching, so -1 starts at command zero. */
     record->field_06 = -1;
     record->field_08 = 0;
     record->field_10 = 0;
@@ -459,7 +536,10 @@ void func_001F0E64(Func001F0E64Record *record, u32 incomingSelector)
     func_80093380(record->field_22, 16);
 }
 
-int func_001F0F5C(const void *left, const void *right)
+/* === Scene lists and child motion === */
+
+/* Compare two records by their first unsigned byte and return the signed difference. */
+int battle_compare_first_byte(const void *left, const void *right)
 {
     const unsigned char *a = left;
     const unsigned char *b = right;
@@ -467,7 +547,11 @@ int func_001F0F5C(const void *left, const void *right)
     return a[0] - b[0];
 }
 
-void func_001F0F6C(void *record) {
+/*
+ * Append a primary pointer at scene +0x52C0 and increase the count at +0x56C0. There is room
+ * for 256 pointers and no capacity check.
+ */
+void battle_scene_append_primary_node(void *record) {
     unsigned char *state = *(unsigned char **)0x801CE8BC;
     int count = *(int *)(state + 0x56C0);
 
@@ -475,6 +559,10 @@ void func_001F0F6C(void *record) {
     ((void **)(state + 0x52C0))[count] = record;
 }
 
+/*
+ * Remove the first matching primary pointer, shift later entries down and null the old tail. An
+ * absent record leaves the list unchanged.
+ */
 void func_001F0F90(void *record)
 {
     u32 index;
@@ -491,7 +579,11 @@ void func_001F0F90(void *record)
     }
 }
 
-void func_001F102C(void *record) {
+/*
+ * Append a secondary pointer at +0x51E4. The count at +0x52BC follows 54 pointer slots. The
+ * caller must leave room for the append.
+ */
+void battle_scene_append_secondary_node(void *record) {
     unsigned char *state = *(unsigned char **)0x801CE8BC;
     int count = *(int *)(state + 0x52BC);
 
@@ -502,10 +594,17 @@ void func_001F102C(void *record) {
 #define LIST_B ((void **)((u8 *)g_battle_scene_context + 0x51E4))
 #define COUNT_B (*(s32 *)((u8 *)g_battle_scene_context + 0x52BC))
 
-void func_001F1050(void *v) {
+/*
+ * Remove the first matching secondary pointer if present. Compact the list and clear the
+ * vacated tail without releasing the child.
+ */
+void battle_scene_remove_secondary_node(void *v) {
     s32 i;
     for (i = 0; i < COUNT_B; i++) {
         if (LIST_B[i] == v) {
+            /*
+             * bcopy takes the source first. Move only the four byte pointers after the match.
+             */
             bcopy(&LIST_B[i + 1], &LIST_B[i], (COUNT_B - i - 1) * 4);
             COUNT_B--;
             LIST_B[COUNT_B] = 0;
@@ -514,8 +613,13 @@ void func_001F1050(void *v) {
     }
 }
 
-void func_001F10F0(void *child_data, void *motion_data) {
+/*
+ * Add the XZ steps to the accumulated float offsets, then write origin plus offset to the
+ * child. Truncate each sum to an integer before narrowing to s16. Y stays unchanged.
+ */
+void battle_advance_child_xz_motion(void *child_data, void *motion_data) {
     ChildView *child = child_data;
+    /* Pairs of floats at +8, +0x10 and +0x18 hold origin, running displacement and step. */
     float *origin = (float *)motion_data + 2;
     float *offset = origin + 2;
     float *step = offset + 2;
@@ -526,7 +630,11 @@ void func_001F10F0(void *child_data, void *motion_data) {
     child->pos[2] = (s16)(s32)(origin[1] + offset[1]);
 }
 
-void func_001F114C(void *object)
+/*
+ * Advance up to three primary poses using the actor's class pair, side and flag 10. Advance the
+ * two extra children with both flags zero. Skip absent children.
+ */
+void battle_actor_advance_child_poses(void *object)
 {
     ParentRecord *parent;
     ChildRecord **cursor;
@@ -540,7 +648,7 @@ void func_001F114C(void *object)
     do {
         if (*cursor != 0) {
             flag = battle_actor_is_side_one(parent);
-            func_001F1218(&(*cursor)->state,
+            battle_pose_advance_script(&(*cursor)->state,
                          parent->field48, parent->field4C,
                          flag, battle_actor_has_flag_10(parent));
         }
@@ -548,19 +656,28 @@ void func_001F114C(void *object)
         cursor++;
     } while (index < 3);
 
+    /* The status children at actor +0x18 and +0x1C use their own handle scripts. */
     child = parent->extra18;
     if (child != 0) {
-        func_001F1218(&child->state,
+        battle_pose_advance_script(&child->state,
                      parent->field48, parent->field4C, 0, 0);
     }
     child = parent->extra1C;
     if (child != 0) {
-        func_001F1218(&child->state,
+        battle_pose_advance_script(&child->state,
                      parent->field48, parent->field4C, 0, 0);
     }
 }
 
-void func_001F1218(Func001F1218State *state, int primary_class, int secondary_class, int side_one, int has_flag_10)
+/* === Live pose script playback === */
+
+/*
+ * Advance one update of state. A positive signed wait defers command fetching. Otherwise keep
+ * decoding until a command sets a positive wait. Apply all 16 signed deltas and subtract 2 from
+ * the wait even on a call that fetched nothing. A script must eventually yield a positive
+ * delay.
+ */
+void battle_pose_advance_script(Func001F1218State *state, int primary_class, int secondary_class, int side_one, int has_flag_10)
 {
     u8 byte0, byte1, byte2;
     int position;
@@ -583,6 +700,10 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
         do {
             u16 next = (u16)state->field06 + 1;
             state->field06 = next;
+            /*
+             * Primary class 0x100 and either extra child use a handle directory. Other children
+             * use the class pair with flag 10 before side_one.
+             */
             if (primary_class == 0x100) {
                 code = func_002050AC(state->field00, state->field04, (s16)next,
                                     &byte0, &byte1, &byte2);
@@ -599,7 +720,11 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                                         &byte0, &byte1, &byte2);
                 }
             }
+            /* Dispatch only the low opcode byte. Operands arrive in byte0, byte1 and byte2. */
             switch (code & 0xFF) {
+            /*
+             * Use an eight bit pose and a delay. A zero delay continues decoding immediately.
+             */
             case 1: {
                 int first = byte0;
                 int second = byte1;
@@ -607,6 +732,7 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                 state->field08 = second;
                 break;
             }
+            /* The wide pose is byte0 + 256 * byte1. The third byte supplies the delay. */
             case 21: {
                 int first = byte0 + (byte1 << 8);
                 int second = byte2;
@@ -614,15 +740,24 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                 state->field08 = second;
                 break;
             }
+            /* Wait without changing the pose. */
             case 3:
                 state->field08 = byte0;
                 break;
+            /*
+             * Return to a saved selector and command, or start a fresh mode dependent selector
+             * if the call stack is empty.
+             */
             case 0:
                 if (state->field46) {
                     --state->field46;
                     state->field04 = state->field32[state->field46];
                     state->field06 = state->field36[state->field46];
                 } else {
+                    /*
+                     * Repeat the zero request rules from func_001F0E64, including the bank
+                     * offset.
+                     */
                     selection = 0;
                     if (state->field48 & 2) {
                         randomFirst = rand();
@@ -643,6 +778,7 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                     func_80093380(state->field22, 16);
                 }
                 break;
+            /* Requests 17 and 19 index the sound table directly with 256 * byte0 + byte1. */
             case 17:
                 func_00208DC8(g_func_0015DF10_match,
                              D_801CF3F0[(byte0 << 8) + byte1]);
@@ -651,6 +787,10 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                 func_00208DC8(g_func_0015DF10_default,
                              D_801CF3F0[(byte0 << 8) + byte1]);
                 break;
+            /*
+             * Requests 18 and 20 use projected X on the match and default channels
+             * respectively.
+             */
             case 18:
             case 20:
                 positionChild = state->field4C;
@@ -658,6 +798,10 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                     func_0020C4B8(positionChild->pos[0],
                                  positionChild->pos[1],
                                  positionChild->pos[2], &position, 0);
+                    /*
+                     * Selectors 29 and 30 replace the sound index by secondary class first,
+                     * then body code.
+                     */
                     if ((u32)((u16)state->field04 - 29) < 2) {
                         byte0 = 0;
                         if (secondary_class == 0x33) byte1 = 6;
@@ -669,6 +813,11 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                             case 0:
                             case 1:
                             case 4:
+                                /*
+                                 * For body codes 0, 1 and 4, use the owner's gender byte at
+                                 * character +0x14. The side's squad index selects a 56 byte
+                                 * player or 52 byte scenario stride.
+                                 */
                                 if (battle_actor_is_side_zero(((ChildView *)state->field4C)->owner))
                                     classValue = g_battle_side0_source.squad_index < 30;
                                 else classValue = g_battle_side1_source.squad_index < 30;
@@ -689,6 +838,10 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                         }
                     }
                     index = (byte0 << 8) + byte1;
+                    /*
+                     * IDs 0x24E through 0x2F8 have three X regions split at 106 and 213. Other
+                     * IDs use two regions split at 160.
+                     */
                     if ((u32)(index - 0x24E) < 0xAB) {
                         recipient = (code & 255) == 18 ? g_func_0015DF10_match : g_func_0015DF10_default;
                         if (position >= 213) value = D_801CF3F0[index];
@@ -700,12 +853,17 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                         else value = D_801CEF12[index * 2];
                     }
                 } else {
+                    /*
+                     * Without a position child, use the first entry of the pair
+                     * unconditionally.
+                     */
                     index = (byte0 << 8) + byte1;
                     recipient = (code & 255) == 18 ? g_func_0015DF10_match : g_func_0015DF10_default;
                     value = D_801CEF10[index * 2];
                 }
                 func_00208DC8(recipient, value);
                 break;
+            /* Subtract signed displacements from Z and Y. */
             case 2: {
                 u8 first = byte0;
                 u8 second = byte1;
@@ -713,6 +871,7 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                 state->field0E -= (s8)second;
                 break;
             }
+            /* This form subtracts from Z but adds to Y and X. All three operands are signed. */
             case 12: {
                 u8 first = byte0;
                 u8 second = byte1;
@@ -722,6 +881,10 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                 state->field0C += (s8)third;
                 break;
             }
+            /*
+             * Set a value at +0x12 or a delta at +0x22. Index 0xFF fills all 16 entries. Other
+             * indices are used directly.
+             */
             case 13:
                 if (byte0 == 255) func_0002CD70(state->field12, byte1, 16);
                 else state->field12[byte0] = byte1;
@@ -730,18 +893,32 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                 if (byte0 == 255) func_0002CD70(state->field22, byte1, 16);
                 else state->field22[byte0] = byte1;
                 break;
+            /*
+             * Push selector and index as bytes on the four entry call stack, then fall through
+             * to the selector switch. Neither stack has a depth guard.
+             */
             case 15:
                 state->field32[state->field46] = state->field04;
                 state->field36[state->field46] = state->field06;
                 ++state->field46;
+            /* Switch at index -1 without resetting offsets, per part values or loop depth. */
             case 5: {
                 int first = byte0;
                 state->field06 = -1;
                 state->field04 = first;
                 break;
             }
+            /*
+             * Repeat a jump to byte0 a total of byte1 times. A new site with count zero
+             * continues sequentially. On revisiting the top site, pop when its remaining count
+             * reaches zero.
+             */
             case 14:
                 cursor = (u8 *)state + state->field47;
+                /*
+                 * cursor uses the depth, so +0x39, +0x3D and +0x41 read the last pushed
+                 * selector, command and count at depth minus one.
+                 */
                 if (state->field47 && cursor[0x39] == state->field04 &&
                     cursor[0x3D] == state->field06) {
                     if (--cursor[0x41] == 0) {
@@ -755,12 +932,16 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
                     state->field42[state->field47] = byte1;
                     ++state->field47;
                 }
+            /*
+             * An active loop falls through to this jump. The next fetch adds one to the index.
+             */
             case 4:
                 state->field06 = byte0 - 1;
                 break;
             }
         } while (state->field08 <= 0);
     }
+    /* Update even on waiting calls. Saturate each value plus its signed delta to [0, 255]. */
     i = 0;
     do {
         cursor = (u8 *)state + i;
@@ -770,9 +951,18 @@ void func_001F1218(Func001F1218State *state, int primary_class, int secondary_cl
         else cursor[0x12] = sum;
         ++i;
     } while (i < 16);
+    /* A newly read wait of 3 leaves 1 now and -1 after the next call. */
     state->field08 -= 2;
 }
 
+/* === Pose duration and timing markers === */
+
+/*
+ * Measure the actor's class script by mutating state. Stop at a signed selector divisible by
+ * 50. Return the sum of the delays divided by two with integer truncation. Optional out
+ * receives command 11 marker times followed by -1. battle_evaluate_playback_length passes a
+ * copy to preserve the live state.
+ */
 int func_001F197C(void *object, Func001F197CState *state, int *out)
 {
     u8 byte0, byte1, byte2;
@@ -784,6 +974,7 @@ int func_001F197C(void *object, Func001F197CState *state, int *out)
     count = 0;
     total = 0;
     if (out) *out = 0;
+    /* Selectors 0 and 50 already satisfy the stop condition. No commands run for them. */
     if ((s16)((s16)state->field04 % 50) != 0) {
         do {
             ++state->field06;
@@ -792,6 +983,10 @@ int func_001F197C(void *object, Func001F197CState *state, int *out)
                                   ((BattleRosterRecord *)object)->secondary_class_id.word, mode,
                                   battle_actor_is_side_one(object), (s16)state->field04,
                                   state->field06, &byte0, &byte1, &byte2) & 255) {
+            /*
+             * Accumulate raw waits across poses and delays. Two odd delays can contribute a
+             * full extra unit compared with dividing them separately.
+             */
             case 1:
                 total += byte1;
                 state->field0A = byte0;
@@ -800,10 +995,17 @@ int func_001F197C(void *object, Func001F197CState *state, int *out)
                 total += byte2;
                 state->field0A = byte0 + (byte1 << 8);
                 break;
+            /*
+             * A live jump would revisit a command. Measurement ends instead by selecting zero.
+             */
             case 4:
                 state->field04 = 0;
                 state->field06 = -1;
                 break;
+            /*
+             * A measured switch resets offsets, depths, values and deltas. Live case 5 only
+             * changes the selector and command index.
+             */
             case 5: {
                 u8 first = byte0;
                 state->field06 = -1;
@@ -821,6 +1023,7 @@ int func_001F197C(void *object, Func001F197CState *state, int *out)
             case 3:
                 total += byte0;
                 break;
+            /* Record elapsed time so far without consuming any delay. The caller sizes out. */
             case 11:
                 if (out) {
                     out[count] = total / 2;
@@ -830,13 +1033,22 @@ int func_001F197C(void *object, Func001F197CState *state, int *out)
             case 0:
                 if (state->field46) {
                     --state->field46;
+                    /*
+                     * Both fields read the saved selector at +0x32 here. Playback restores the
+                     * index from +0x36 instead.
+                     */
                     state->field04 = state->field32[state->field46];
                     state->field06 = state->field32[state->field46];
                 } else {
                     state->field06 = -1;
+                    /*
+                     * With no pending call, truncate to a multiple of the 50 selector bank
+                     * width.
+                     */
                     state->field04 = (s16)((s16)state->field04 / 50) * 50;
                 }
                 break;
+            /* A call saves both bytes and switches without the reset performed by case 5. */
             case 15: {
                 u8 first;
                 state->field32[state->field46] = state->field04;
@@ -847,6 +1059,7 @@ int func_001F197C(void *object, Func001F197CState *state, int *out)
                 state->field04 = first;
                 break;
             }
+            /* Counted loops still revisit their target, unlike the unconditional jump above. */
             case 14:
                 cursor = (u8 *)state + state->field47;
                 if (state->field47 && cursor[0x39] == (s16)state->field04 &&
@@ -868,6 +1081,7 @@ int func_001F197C(void *object, Func001F197CState *state, int *out)
         } while ((s16)((s16)state->field04 % 50) != 0);
     }
     if (out) {
+        /* Even without markers a supplied output needs two entries for 0 and -1. */
         if (count == 0) {
             *out = 0;
             count = 1;
@@ -877,11 +1091,14 @@ int func_001F197C(void *object, Func001F197CState *state, int *out)
     return total / 2;
 }
 
+/* === Environment and roster preparation === */
+
+/* Copy environment XYZ to both reference points and set their weights to 255 and 0. */
 void func_001F1D5C(void) {
     s32 v;
-    D_801D0838 = func_00201B4C(D_801CEAB0);
-    D_801D0734 = func_00201B6C(D_801CEAB0);
-    v = func_00201B8C(D_801CEAB0);
+    D_801D0838 = battle_scene_get_pose_point_x(D_801CEAB0);
+    D_801D0734 = battle_scene_get_pose_point_y(D_801CEAB0);
+    v = battle_scene_get_pose_point_z(D_801CEAB0);
     D_801D0768 = D_801D06F0 = D_801D0838;
     D_801D0718 = D_801D0740 = D_801D0734;
     D_801D070C = v;
@@ -890,6 +1107,7 @@ void func_001F1D5C(void) {
     D_801D0820 = 0;
 }
 
+/* Recompute the two view angles from the current endpoints and zero the third angle. */
 void func_001F1E18(void)
 {
     float dx = D_801D0720 - D_801D0730;
@@ -901,6 +1119,7 @@ void func_001F1E18(void)
     D_801CE8F0 = func_0002d3e0(dx, dz) * 180.0f / D_801CFDA0;
 }
 
+/* Restore view defaults, reference points, weights and the environment's child alpha. */
 void func_001F1F20(void)
 {
     float dx, dy, dz;
@@ -919,23 +1138,29 @@ void func_001F1F20(void)
     dz = D_801D0704 - D_801D0700;
     D_801CE8EC = func_0002d3e0(__builtin_sqrtf(dy * dy + dx * dx), dz) * 180.0f / D_801CFDB0 + D_801CFDB8;
     D_801CE8F0 = func_0002d3e0(dx, dz) * 180.0f / D_801CFDB0;
-    D_801D0838 = func_00201B4C(D_801CEAB0);
-    D_801D0734 = func_00201B6C(D_801CEAB0);
-    position = func_00201B8C(D_801CEAB0);
+    D_801D0838 = battle_scene_get_pose_point_x(D_801CEAB0);
+    D_801D0734 = battle_scene_get_pose_point_y(D_801CEAB0);
+    position = battle_scene_get_pose_point_z(D_801CEAB0);
     D_801D0768 = D_801D06F0 = D_801D0838;
     D_801D0718 = D_801D0740 = D_801D0734;
     D_801D070C = position;
     D_801D0814 = D_801D0764 = position;
     D_801D071C = 0xFF;
     D_801D0820 = 0;
-    D_801CE8FC = func_00201B38(D_801CEAB0);
+    D_801CE8FC = battle_scene_get_secondary_child_alpha(D_801CEAB0);
 }
 
-void func_001F2134(int selector)
+/*
+ * Prepare an existing scene without allocating a new context. Cache the side zero tactic, reset
+ * the view and three stream words, then pass selector to the roster builder. Nonzero permits
+ * zero HP character rows.
+ */
+void battle_scene_prepare_roster(int selector)
 {
     BattleSceneContext *scene = g_battle_scene_context;
     BattleCommandStream *state;
 
+    /* Read the squad tactic at +0x17 with stride 25 and widen it into scene +0x1C0. */
     *(int *)&scene->field_01B4[0xC] = D_80197207[g_battle_side0_source.squad_index * 25];
     func_001F1F20();
 
@@ -946,23 +1171,35 @@ void func_001F2134(int selector)
     battle_roster_build_scene_actors(selector);
 }
 
-inline Opt1F *func_001F21A4(s32 i) {
+/* === Attack option availability and cursor === */
+
+/*
+ * Return option i only if its event flag and availability bit i are both set. Otherwise return
+ * null. Callers supply a table index from 0 through 5.
+ */
+inline Opt1F *battle_get_enabled_attack_option(s32 i) {
+    /*
+     * battle_build_command_stream tests the option index here but clears the bit named by
+     * descriptor byte 0. Keep those indices aligned when editing the table.
+     */
     if (D_8016FEF4(D_801CE900[i].flag) && ((D_801939CC >> i) & 1)) {
         return &D_801CE900[i];
     }
     return 0;
 }
 
-inline s32 func_001F2214(void) {
+/* Count the six options that pass both checks. The result is the visible list length. */
+inline s32 battle_count_enabled_attack_options(void) {
     s32 n = 0;
     u32 i;
     for (i = 0; i < 6; i++) {
-        n += func_001F21A4(i) != 0;
+        n += battle_get_enabled_attack_option(i) != 0;
     }
     return n;
 }
 
-void func_001F22A8(Panel *panel, s32 slot) {
+/* Draw enabled names in table order and place the cursor by visible row. */
+void battle_draw_attack_option_list(Panel *panel, s32 slot) {
     PanelContent unit;
     u32 i;
     s32 x;
@@ -972,18 +1209,26 @@ void func_001F22A8(Panel *panel, s32 slot) {
     x = panel->field2C + 0x16;
     y = panel->field30 + 5;
     for (i = 0; i < 6; i++) {
-        option = func_001F21A4(i);
+        option = battle_get_enabled_attack_option(i);
         if (option != 0) {
+            /*
+             * Descriptor byte 2 selects the attack name. Skipped entries use no vertical space.
+             */
             D_80179034(D_8016E440((unsigned char)(D_801CE900[i].unk0[2])), x, y);
             y += 0xE;
         }
     }
+    /* field22 counts displayed rows, so the cursor advances 14 units per enabled entry. */
     D_801818A0(panel->field2C, (s8)panel->field22 * 0xE + panel->field30 + 8);
     bzero(&unit, sizeof(unit));
     unit.key = 0x20000;
     D_8017CBE8(panel, &unit);
 }
 
+/*
+ * Repeat the event and mask test for panel sizing. Keep this in sync with
+ * battle_get_enabled_attack_option so the count matches the drawn rows.
+ */
 static inline Opt1F *enabled_option(s32 index)
 {
     if (event_flag_test(D_801CE900[index].flag) && ((D_801939CC >> index) & 1))
@@ -991,7 +1236,11 @@ static inline Opt1F *enabled_option(s32 index)
     return 0;
 }
 
-Panel *func_001F23CC(int kind, int x0, int y0, int x1, int y1)
+/*
+ * Create and return a panel for the enabled options with the cursor at row zero. Pass the
+ * caller's bounds through, add flag 0x1000 to kind and allocate cleared content.
+ */
+Panel *battle_create_attack_option_panel(int kind, int x0, int y0, int x1, int y1)
 {
     unsigned int index;
     int count = 0;
@@ -1000,8 +1249,9 @@ Panel *func_001F23CC(int kind, int x0, int y0, int x1, int y1)
 
     for (index = 0; index < 6; index++)
         count += enabled_option(index) != 0;
+    /* For n options the top is (240 - 14 * n) / 2. Add ten units below the n rows. */
     left = 99;
-    panel = func_00051eb0(kind | 0x1000, 8, func_001F22A8, x0, y0, x1, y1,
+    panel = func_00051eb0(kind | 0x1000, 8, battle_draw_attack_option_list, x0, y0, x1, y1,
                           left, (240 - count * 14) / 2, 220, (240 - count * 14) / 2 + count * 14 + 10);
     panel->content = resource_alloc(sizeof(PanelContent));
     memset_00023780(panel->content, sizeof(PanelContent));
@@ -1009,8 +1259,13 @@ Panel *func_001F23CC(int kind, int x0, int y0, int x1, int y1)
     return panel;
 }
 
-void func_001F2548(u8 *o) {
-    s32 n = func_001F2214();
+/*
+ * Move the cursor at +0x22 within the visible list without wrapping. Test 0x800 first and 0x400
+ * second. Each successful step requests sound 2, so both inputs can move the cursor twice in
+ * one call.
+ */
+void battle_move_attack_option_cursor(u8 *o) {
+    s32 n = battle_count_enabled_attack_options();
     if (D_800E8700 & 0x800) {
         if ((s8)o[0x22] > 0) {
             o[0x22]--;
@@ -1025,15 +1280,22 @@ void func_001F2548(u8 *o) {
     }
 }
 
+/* === Attack labels and battle messages === */
+
 #define FIELD_X(x) COMBAT_DRAW_FIELD((x) * 4, 12, 12)
 #define FIELD_Y(y) COMBAT_DRAW_FIELD((y) * 4, 0, 12)
 
+/* Draw the attack label selected by name and color it by effective element. */
 void func_001F265C(Panel *panel, int slot)
 {
     int x = panel->field2C, y = panel->field30;
     int attack;
     u8 palette;
     Size1F *frame;
+    /*
+     * The first equal name among IDs 1 through 158 wins. A miss leaves ID 159 for the label
+     * lookup and uses palette 8. Matched attacks use four empty equipment slots.
+     */
     for (attack = 1; attack < 159; attack++) {
         if (func_0002C9E0((const unsigned char *)g_attack_table[attack].name,
                           (const unsigned char *)panel->content->rows[0]) == 0) break;
@@ -1041,6 +1303,10 @@ void func_001F265C(Panel *panel, int slot)
     palette = attack < 159 ? attack_get_effective_element((u8)attack, 0, 0, 0, 0) : 8;
     /* KMC barrier: preserves palette vs attack register allocation. */
     do {
+        /*
+         * Elements 0 through 7 keep their indices. Fold 9 and 13 to 1, 10 and 14 to 2, 11 to 3
+         * and 12 to 4. All others use 8.
+         */
         switch (palette) {
         case 0: case 1: case 2: case 3:
         case 4: case 5: case 6: case 7:
@@ -1053,7 +1319,7 @@ void func_001F265C(Panel *panel, int slot)
         }
     } while (0);
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80186BD0);
-    frame = func_001F0A9C(0x3950C4);
+    frame = battle_scene_get_cached_resource(0x3950C4);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xED000000, 0x004FC3BC);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
@@ -1081,21 +1347,31 @@ void func_001F265C(Panel *panel, int slot)
     y = panel->field30;
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
+    /* Each palette starts eight bytes after the previous one. */
     COMBAT_DRAW_PAIR(0xFD100000, (u32)(D_801D0830 + palette * 8));
     COMBAT_DRAW_PAIR(0xE8000000, 0);
     COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
     COMBAT_DRAW_PAIR(0xE6000000, 0);
     COMBAT_DRAW_PAIR(0xF0000000, 0x0703C000);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    func_001F913C((Size1F *)func_001F0C24(func_00201B18(attack)), x, y + 1);
+    func_001F913C((Size1F *)battle_scene_get_cached_attack_label(battle_get_attack_label_index(attack)), x, y + 1);
 }
 
-void func_001F2BC0(void *text, s32 right) {
+/*
+ * If D_800E9C0A[5] is nonzero, replace only the requested attack name panel and copy text into
+ * its content. A nonzero right selects the panel at (202, 210), zero selects (28, 131). Both
+ * timers start at 45.
+ */
+void battle_show_attack_name_panel(void *text, s32 right) {
     if (D_800E9C0A[5] != 0) {
         if (right != 0) {
             signed char *buffer;
             Panel *panel;
             BattleSceneContext *scene;
+            /*
+             * Offsets within field_56C4 for this side are +0 for text, +0x80 for time and +0x84
+             * for the panel pointer.
+             */
             if (*(Panel **)&g_battle_scene_context->field_56C4[0x84] != 0) {
                 D_8017C2FC(*(Panel **)&g_battle_scene_context->field_56C4[0x84]);
             }
@@ -1126,6 +1402,7 @@ void func_001F2BC0(void *text, s32 right) {
         signed char *buffer;
         Panel *panel;
         BattleSceneContext *scene;
+        /* The other panel has its own text at +0x40, timer at +0x81 and pointer at +0x88. */
         if (*(Panel **)&g_battle_scene_context->field_56C4[0x88] != 0) {
             D_8017C2FC(*(Panel **)&g_battle_scene_context->field_56C4[0x88]);
         }
@@ -1154,7 +1431,11 @@ void func_001F2BC0(void *text, s32 right) {
     }
 }
 
-void func_001F2E48(signed char *text, s32 side) {
+/*
+ * Replace the shared message panel and copy text into it. Use Y = 20 for zero and Y = 200 for
+ * any other side value. Its 30 count timer is independent of both attack names.
+ */
+void battle_show_message(signed char *text, s32 side) {
     s32 y = 20;
     signed char *buffer;
     Panel *panel;
@@ -1167,7 +1448,7 @@ void func_001F2E48(signed char *text, s32 side) {
     }
     func_0002C950(&g_battle_scene_context->field_56C4[0x8C], (const u8 *)text);
     buffer = (s8 *)&g_battle_scene_context->field_56C4[0x8C];
-    panel = D_8017C074(0x100, 8, func_001F3714, 25, y, 295, y + 18);
+    panel = D_8017C074(0x100, 8, battle_draw_centered_message, 25, y, 295, y + 18);
     panel->content = func_00001330(sizeof(PanelContent));
     bcopy(buffer, panel->content->text, strlen(buffer) + 1);
     panel->content->rows[0] = panel->content->text;
@@ -1185,6 +1466,7 @@ void func_001F2E48(signed char *text, s32 side) {
     scene = g_battle_scene_context;
     panel->field18 = 0xFF;
     scene->message_panel = panel;
+    /* The update decrements a nonzero timer and destroys the panel on a later zero check. */
     scene->field_56C4[0x10C] = 30;
 }
 
@@ -1193,6 +1475,10 @@ void battle_show_class_change_message(BattleRosterRecord *actor, BattleRosterRec
     signed char message[64];
     u8 *character_name;
     s32 uses_army_roster;
+    /*
+     * Select the original member's name by side and squad source. Squads below 30 use the
+     * army's extended character rows.
+     */
     if (battle_actor_is_side_zero(actor)) {
         s32 squad_source_index = g_battle_side0_source.squad_index;
         uses_army_roster = squad_source_index < 30;
@@ -1205,15 +1491,27 @@ void battle_show_class_change_message(BattleRosterRecord *actor, BattleRosterRec
     } else {
         character_name = D_80195560_copy[actor->member_index].name;
     }
+    /*
+     * Use the replacement's low class bytes for the class name. The original actor's side zero
+     * test places that message at Y = 200.
+     */
     func_000238B0((char *)message, D_801CE890, character_name, D_8016E1DC(replacement_actor->primary_class_id.bytes.low, replacement_actor->secondary_class_id.bytes.low));
-    func_001F2E48(message, battle_actor_is_side_zero(actor));
+    battle_show_message(message, battle_actor_is_side_zero(actor));
 }
 
+/* Show the fixed text D_801CE8A8 using a as the attack panel's right side selector. */
 void func_001F3078(s32 a) {
-    func_001F2BC0(D_801CE8A8, a);
+    battle_show_attack_name_panel(D_801CE8A8, a);
 }
 
-void func_001F309C(void)
+/* === Scene startup and saved player data === */
+
+/*
+ * Choose the environment, load shared art and create a cleared scene with an embedded command
+ * stream. Save selected player data for the flagged paths, initialize the roster and effects,
+ * then dispatch state selector 2.
+ */
+void battle_scene_init(void)
 {
     u8 *snapshot;
     s32 character_byte_offset;
@@ -1223,23 +1521,39 @@ void func_001F309C(void)
     BattleCommandStream *state;
 
     D_801CEAB0 = D_80196AED;
-    if (func_0020BF7C() != 0) {
+    /*
+     * Clash mask 0x08 sets hour 0x18, terrain 1 and environment 0x31. A nonzero session
+     * halfword alone forces only terrain 1.
+     */
+    if (battle_get_clash_flag_08() != 0) {
         D_801976DA = 0x18;
         D_801976D9 = 1;
         D_801CEAB0 = 0x31;
     }
-    if (func_0020BF8C() != 0) {
+    if (battle_get_session_flags() != 0) {
         D_801976D9 = 1;
     }
 
-    func_00201BAC();
+    battle_art_load_scene_tables();
     g_battle_scene_context = func_80070F30(sizeof(*g_battle_scene_context));
     func_80093380(g_battle_scene_context, sizeof(*g_battle_scene_context));
+    /*
+     * The stream aliases scene +0x57E0. Setting +0x6084 allows petrified character templates
+     * through the roster builder's status check.
+     */
     g_battle_command_stream = (BattleCommandStream *)g_battle_scene_context->field_57E0;
     g_battle_scene_context->field_6084 = 1;
 
-    if ((func_0020BF7C() != 0) || (func_0020BF8C() != 0)) {
+    /*
+     * Keep this condition paired with teardown. The 0x298 bytes cover the full player soldier
+     * pool, 100 HP halfwords and 100 status bytes. Experience and alignment lie outside this
+     * snapshot.
+     */
+    if ((battle_get_clash_flag_08() != 0) || (battle_get_session_flags() != 0)) {
         snapshot = func_80070F30(0x298);
+        /*
+         * func_80080998 takes its destination first. The pool occupies bytes 0 through 0x16B.
+         */
         func_80080998(snapshot, &g_player_soldier_pool, 0x16C);
         index = 0;
         character_byte_offset = 0;
@@ -1248,6 +1562,10 @@ void func_001F309C(void)
             u8 *row = snapshot + index;
 
             index++;
+            /*
+             * HP starts at byte 0x16C and status at 0x234. Each iteration advances one 0x38
+             * byte player row but only two bytes in the saved HP array.
+             */
             halfword_cursor[0xB6] =
                 *(u16 *)((u8 *)D_80193BD8 + character_byte_offset);
             row[0x234] =
@@ -1276,16 +1594,24 @@ void func_001F309C(void)
     state->word_00 = 0;
     state->elapsed = 0;
     state->time = 0;
+    /* Selector zero requires current HP for ordinary characters as well as soldiers. */
     battle_roster_build_scene_actors(0);
     func_00200480();
     func_0025FBE0();
-    func_0020F0BC();
+    battle_effect_init_pool();
     func_00201108();
+    /* Initialize each side's formation data at its own offset within the stream. */
     func_00209774(0, &g_battle_command_stream->field_82F, g_battle_side0_source.squad_index);
     func_00209774(1, g_battle_command_stream->field_848, g_battle_side1_source.squad_index);
-    func_0020BD5C(2);
+    battle_dispatch_state_selector(2);
 }
 
+/* === Action reset and scene teardown === */
+
+/*
+ * Apply the same sentinel, random selection and bank rules as func_001F0E64. Reset the command
+ * state of an existing child without replacing its current pose index.
+ */
 static inline void set_selector(Func001F0E64Record *record, u32 incomingSelector)
 {
     u32 selector = incomingSelector;
@@ -1296,6 +1622,7 @@ static inline void set_selector(Func001F0E64Record *record, u32 incomingSelector
         selector = random_selector_value();
     }
     if (record->field_48 & 1) selector += 50;
+    /* The command index starts at -1. The current pose at +0x0A stays intact. */
     record->field_04 = selector;
     record->field_06 = -1;
     record->field_08 = 0;
@@ -1308,7 +1635,12 @@ static inline void set_selector(Func001F0E64Record *record, u32 incomingSelector
     memset_00023780(record->field_22, 16);
 }
 
-void func_001F32C0(int unused)
+/*
+ * Restart actor actions, status poses and effects, then update the children once. The argument
+ * is unused. Only missing rows and bit 0 skip the first pass. Bits 1 and 12 alone do not
+ * prevent this reset.
+ */
+void battle_scene_reset_actor_actions(int unused)
 {
     int slot, index;
     unsigned int i;
@@ -1322,14 +1654,19 @@ void func_001F32C0(int unused)
             if (child)
                 set_selector((Func001F0E64Record *)(child + 0x44), 0);
         }
+        /*
+         * Restore the byte count for the actor's current rank. This assignment omits the class
+         * 33 peer bonus and the special zero limit used during roster construction.
+         */
         actor->actions_used = 0;
         actor->action_limit = (u8)class_get_row_attack_count(actor->primary_class_id.bytes.low,
             actor->secondary_class_id.bytes.low, battle_formation_row_to_rank(actor->formation_row));
     }
+    /* Reapply status priority across all slots, including slots skipped in the first pass. */
     for (index = 0; index < 20; index++)
         func_0020FC7C(battle_roster_lookup_actor(index));
     func_00200480();
-    func_0020F0BC();
+    battle_effect_init_pool();
     func_00205760(2);
     func_0025FBE0();
     func_00205778(1);
@@ -1337,7 +1674,11 @@ void func_001F32C0(int unused)
     func_0020F3D4();
 }
 
-void func_001F34B0(void)
+/*
+ * Release the first 16 resource pointers and ten pointers starting at scene +0x180. Clear only
+ * the first 0xC0 bytes. The label cache at +0xC0 is separate from both groups.
+ */
+void battle_scene_release_cached_resources(void)
 {
     u32 index;
     s32 offset;
@@ -1352,6 +1693,7 @@ void func_001F34B0(void)
 
     index = 0;
     do {
+        /* field_00CC + 0xB4 is immediately after the 16 label records of 12 bytes each. */
         func_800712C4(((void **)&g_battle_scene_context->field_00CC[0xB4])[index]);
         index++;
     } while (index < 0xA);
@@ -1359,7 +1701,12 @@ void func_001F34B0(void)
     func_80093380(g_battle_scene_context, 0xC0);
 }
 
-void func_001F3540(void)
+/*
+ * If a scene exists, restore the saved pool and player fields when the current flags require
+ * it. Release the shared tables, scene resources, panels, effect pool and context, then clear
+ * the scene pointer.
+ */
+void battle_scene_teardown(void)
 {
     u8 *snapshot;
     s32 index;
@@ -1371,7 +1718,10 @@ void func_001F3540(void)
     Panel *pointer;
 
     if (g_battle_scene_context != 0) {
-        if ((func_0020BF7C() != 0) || (func_0020BF8C() != 0)) {
+        /*
+         * This retests the live flags. It assumes the snapshot decision still matches startup.
+         */
+        if ((battle_get_clash_flag_08() != 0) || (battle_get_session_flags() != 0)) {
             snapshot = (u8 *)g_battle_scene_context->field_607C;
             func_80080998(&g_player_soldier_pool, snapshot, 0x16C);
 
@@ -1394,7 +1744,7 @@ void func_001F3540(void)
         }
 
         cleanup_index = 0;
-        func_00201D24();
+        battle_art_free_scene_tables();
         cleanup_offset = 0;
         func_0025FC48();
         func_001FF108();
@@ -1413,6 +1763,7 @@ void func_001F3540(void)
 
         func_80093380(g_battle_scene_context, 0xC0);
 
+        /* Destroy the two independent attack panels and the shared message panel if present. */
         pointer = *(Panel **)&g_battle_scene_context->field_56C4[0x84];
         if (pointer != 0) {
             panel_destroy(pointer);
@@ -1429,13 +1780,20 @@ void func_001F3540(void)
         func_00205228();
         func_00204F2C();
         func_002057DC();
-        func_0020F1D8();
+        battle_effect_free_pool();
+        /*
+         * The command stream points inside this allocation. Its global pointer is left
+         * unchanged.
+         */
         func_800712C4(g_battle_scene_context);
         g_battle_scene_context = 0;
     }
 }
 
-void func_001F3714(Panel *panel, s32 slot) {
+/* === Scene drawing and color helpers === */
+
+/* Center the first text row in 270 units using (270 - width) / 2. */
+void battle_draw_centered_message(Panel *panel, s32 slot) {
     u16 width = D_801794C8((s8 *)panel->content->rows[0]);
     s32 x = (270 - width) / 2;
 
@@ -1443,6 +1801,7 @@ void func_001F3714(Panel *panel, s32 slot) {
     D_80179034((s8 *)panel->content->rows[0], panel->field2C + x, panel->field30 + 1);
 }
 
+/* Visit all 256 primary slots and switch projection around mode 3 callbacks. */
 void func_001F3790(void) {
     u32 i;
     for (i = 0; i < 0x100; i++) {
@@ -1500,6 +1859,7 @@ void func_001F3790(void) {
     }
 }
 
+/* Blend two environment RGB triples using X + Z + 190 clamped to [0, 380]. */
 void func_001F3AE8(s16 *position, float *red, float *green, float *blue)
 {
     int first_component = position[0x1C / sizeof(s16)];
@@ -1517,12 +1877,16 @@ void func_001F3AE8(s16 *position, float *red, float *green, float *blue)
 }
 
 /* The first load word is staged before the preceding sync zero store. */
+/* Combine the prepared line and tile fields into one command word. */
 static __inline__ u32 merge_tile_line(u32 line, u32 tile) { line |= tile; return line; }
 
+/* Set the tile 7 bits in the supplied end coordinate word. */
 static __inline__ u32 tile7_end(u32 end) { end |= 0x07000000u; return end; }
 
+/* Pack the low 12 bits of (width - 1) * scale at bit 12. */
 static __inline__ u32 load_width_field(u32 width, int scale) { width--; width *= scale; width &= 0xFFF; width <<= 12; return width; }
 
+/* Round width up to units of eight and pack nine bits at bit 9. */
 static __inline__ u32 line_field(u32 width) { width += 7; width >>= 3; width &= 0x1FF; width <<= 9; return width; }
 
 #define MATRIX_CURSOR D_801969B0
@@ -1542,6 +1906,7 @@ static __inline__ u32 line_field(u32 width) { width += 7; width >>= 3; width &= 
  * significant: scoping the zero-format tile-width producer changes scheduling. */
 #define COMPANION_WIDTH(p) ({ u32 widthValue; do { widthValue = WIDTH(p); } while (0); widthValue; })
 
+/* Draw visible pose parts in strips with optional companion imagery and XY offsets. */
 int func_001F3C00(void *input, int setup, int mode,
                   DrawImage *optional, int xOffset, int yOffset)
 {
@@ -1948,6 +2313,7 @@ rows_done:
     return 0;
 }
 
+/* Draw format 3 pose strips using the scrolling texture from resource 0x322172. */
 static int func_001F5654(void *object)
 {
     CombatPoseIndexedRecord decoded;
@@ -1993,7 +2359,7 @@ static int func_001F5654(void *object)
     guMtxF2L(matrix, MATRIX_CURSOR);
     PAIR(0xDA380000, (u32)MATRIX_CURSOR++);
     PAIR(0xDE000000, (u32)D_801CE980);
-    PAIR(0xFD900000, (u32)func_001F0A9C(0x00322172) + 8);
+    PAIR(0xFD900000, (u32)battle_scene_get_cached_resource(0x00322172) + 8);
 
     PAIR(0xF59001F0, 0x07010040);
     PAIR(0xE6000000, 0);
@@ -2158,6 +2524,7 @@ static int func_001F5654(void *object)
     ((u32)(input) + (coordinateOffset & fieldMask)) << (shift); \
 })
 
+/* Draw pose strips with a secondary texture offset by the low byte of amount. */
 int func_001F6098(DrawObject *object, DrawImage *secondary, int mode, int amount)
 {
     CombatPoseIndexedRecord decoded;
@@ -2408,11 +2775,12 @@ int func_001F6098(DrawObject *object, DrawImage *secondary, int mode, int amount
     return 0;
 }
 
+/* Draw a scene object with optional texture 0x3224BA selected by flag 0x04 at +0x94. */
 s32 func_001F70CC(u8 *object) {
     u8 *data = object;
     DrawImage *image;
     if (((u32 *)object)[0x94 / 4] & 4) {
-        image = func_001F0A9C(0x3224BA);
+        image = battle_scene_get_cached_resource(0x3224BA);
     } else {
         image = 0;
     }
@@ -2420,6 +2788,7 @@ s32 func_001F70CC(u8 *object) {
     return 1;
 }
 
+/* Draw the primary child between its two relative effect passes. */
 int func_001F7148(void *input)
 {
     ChildView *child = input;
@@ -2430,6 +2799,7 @@ int func_001F7148(void *input)
     return 0;
 }
 
+/* Draw the scrolling texture pass between the two relative effects. */
 int func_001F7370(void *input)
 {
     ChildView *child = input;
@@ -2440,6 +2810,7 @@ int func_001F7370(void *input)
     return 0;
 }
 
+/* At the last indexed pose, draw it and its predecessor, then restore the last index. */
 int func_001F7584(void *input)
 {
     ChildView *child = input;
@@ -2449,9 +2820,9 @@ int func_001F7584(void *input)
     draw_relative(owner->second, child);
     func_0020C6C4((u8 *)record, &previous, &last);
     if (record->index == last) {
-        func_001F6098(input, func_001F0A9C(0x32219E), 1, (u8)child->amount);
+        func_001F6098(input, battle_scene_get_cached_resource(0x32219E), 1, (u8)child->amount);
         record->index = previous;
-        func_001F6098(input, func_001F0A9C(0x32219E), 0, (u8)child->amount);
+        func_001F6098(input, battle_scene_get_cached_resource(0x32219E), 0, (u8)child->amount);
         record->index = last;
     } else {
         func_001F3C00(input, 1, 1, 0, 0, 0);
@@ -2460,6 +2831,7 @@ int func_001F7584(void *input)
     return 0;
 }
 
+/* Below amount 256, draw the previous and last poses with the inverted amount byte. */
 int func_001F7828(void *input)
 {
     ChildView *child = input;
@@ -2470,9 +2842,9 @@ int func_001F7828(void *input)
     func_0020C6C4((u8 *)record, &previous, &last);
     if (child->amount < 256) {
         record->index = previous;
-        func_001F6098(input, func_001F0A9C(0x32219E), 0, 255 - (u8)child->amount);
+        func_001F6098(input, battle_scene_get_cached_resource(0x32219E), 0, 255 - (u8)child->amount);
         record->index = last;
-        func_001F6098(input, func_001F0A9C(0x32219E), 1, 255 - (u8)child->amount);
+        func_001F6098(input, battle_scene_get_cached_resource(0x32219E), 1, 255 - (u8)child->amount);
     } else {
         func_001F3C00(input, 1, 1, 0, 0, 0);
     }
@@ -2484,6 +2856,7 @@ int func_001F7828(void *input)
 #undef WIDTH
 #define WIDTH() func_00201E9C(header->format, header->width)
 
+/* Orient secondary strips from the XZ reference and scale their height from 1 to 0.5. */
 static int func_001F7ADC(void *input, float referenceX, float scaleInput,
                   float referenceZ, short factorInput)
 {
@@ -2770,6 +3143,7 @@ static int func_001F7ADC(void *input, float referenceX, float scaleInput,
     return 0;
 }
 
+/* Draw one secondary pass for each reference point with a nonzero weight. */
 int func_001F89B4(void *object)
 {
     short first = *(short *)0x801D071C;
@@ -2787,6 +3161,7 @@ int func_001F89B4(void *object)
     return 0;
 }
 
+/* Emit projection, view and uniform scale matrices for the battle scene. */
 void func_001F8A54(void) {
     u16 norm;
     CombatDrawCommand *g;
@@ -2808,6 +3183,7 @@ void func_001F8A54(void) {
     g->second = (u32)D_801969B0++;
 }
 
+/* Emit the scene color rectangle only when the supplied alpha is nonzero. */
 void func_001F8BDC(unsigned char alpha)
 {
     if (alpha) {

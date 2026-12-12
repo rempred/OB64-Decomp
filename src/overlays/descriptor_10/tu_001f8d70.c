@@ -240,9 +240,9 @@ extern u32 boot_lzss_decompress(u8 *, const u8 *);
 extern void func_00205988(int, int);
 extern void func_002073CC(int, int);
 extern void memset_00023780(void *, int);
-extern s16 func_00201908(int, int, s16 *);
-extern s16 func_002019F4(int, int, s16 *);
-extern void func_001F0F6C(void *);
+extern s16 battle_scene_decode_unit_row(int, int, s16 *);
+extern s16 battle_scene_decode_object_row(int, int, s16 *);
+extern void battle_scene_append_primary_node(void *);
 extern int func_001F70CC(u8 *);
 extern double __builtin_fsqrt(double);
 void func_000225d0(void *m, f32 l, f32 r, f32 b, f32 t, f32 n, f32 f, f32 scale);
@@ -259,8 +259,8 @@ void *D_8009DBB8(void *dst, u32 handle);
 void *D_8009DD38(u32 handle);
 void D_801C5CE0(void);
 void D_801C5D64(void);
-void *func_001F0A9C(s32);
-s32 func_0020BF6C(void);
+void *battle_scene_get_cached_resource(s32);
+s32 battle_get_clash_flag_40(void);
 void func_00209F74(s32, s32, s32, s32, s32);
 void *battle_roster_lookup_actor(unsigned int index);
 
@@ -1051,13 +1051,13 @@ void func_001FB32C(void)
 
     scene.unitCount = 0;
     slot = 0;
-    while (func_00201908(D_801CEAB0, slot++, unitRow) != -1)
+    while (battle_scene_decode_unit_row(D_801CEAB0, slot++, unitRow) != -1)
         scene.unitCount += (u16)unitRow[7];
     source = 0;
     slot = 0;
     scene.units = resource_alloc(scene.unitCount * sizeof(*scene.units));
     memset_00023780(scene.units, scene.unitCount * sizeof(*scene.units));
-    for (; (kind = func_00201908(D_801CEAB0, source, unitRow)) != -1; source++) {
+    for (; (kind = battle_scene_decode_unit_row(D_801CEAB0, source, unitRow)) != -1; source++) {
         if (kind == -2) {
             func_002073CC((u16)unitRow[0], (u16)unitRow[1]);
             deltaX = unitRow[10] - unitRow[8];
@@ -1093,14 +1093,14 @@ void func_001FB32C(void)
 
     scene.objectCount = 0;
     objectSlot = 0;
-    while (func_002019F4(D_801CEAB0, objectSlot++, objectRow) != -1)
+    while (battle_scene_decode_object_row(D_801CEAB0, objectSlot++, objectRow) != -1)
         scene.objectCount += (u16)objectRow[11];
     scene.effects = resource_alloc(scene.objectCount * 0xC0);
     memset_00023780(scene.effects, scene.objectCount * 0xC0);
     scene.objects = resource_alloc(scene.objectCount * sizeof(*scene.objects));
     memset_00023780(scene.objects, scene.objectCount * sizeof(*scene.objects));
     objectSlot = 0;
-    for (objectIndex = 0; (kind = func_002019F4(D_801CEAB0, objectIndex, objectRow)) != -1; objectIndex++) {
+    for (objectIndex = 0; (kind = battle_scene_decode_object_row(D_801CEAB0, objectIndex, objectRow)) != -1; objectIndex++) {
         if (kind == -2) {
             for (objectRepeat = 0; objectRepeat < (u16)objectRow[11]; objectRepeat++, objectSlot++) {
                 obj = scene.objects;
@@ -1120,7 +1120,7 @@ void func_001FB32C(void)
                 obj->world_x = HALF(obj, 0x24) + rand() % (HALF(obj, 0x2A) - HALF(obj, 0x24));
                 obj->world_z = HALF(obj, 0x26) + rand() % (HALF(obj, 0x28) - HALF(obj, 0x26));
                 (*(s32 *)obj->world_y_bytes) = HALF(obj, 0x2E) + rand() % (HALF(obj, 0x2C) - HALF(obj, 0x2E));
-                child = func_0020F1FC((EffectPosition *)(scene.effects + objectSlot * 0xC0), obj->body_resource_key,
+                child = battle_effect_init_position((EffectPosition *)(scene.effects + objectSlot * 0xC0), obj->body_resource_key,
                                       obj->world_x, (*(s32 *)obj->world_y_bytes), obj->world_z);
                 obj->primary_children[0] = child;
                 PTR(child, 0x40) = obj;
@@ -1131,7 +1131,7 @@ void func_001FB32C(void)
                 child[0x14] = 2;
                 PTR(child, 0x90) = child;
                 WORD(child, 0x94) = 16;
-                func_001F0F6C(child);
+                battle_scene_append_primary_node(child);
                 func_002073CC(obj->body_resource_key, obj->secondary_class_id.word);
                 func_001F0E64(SELECTOR(child, 0x44),
                               (u16)objectRow[2] + rand() % ((u16)objectRow[9] - (u16)objectRow[2] + 1));
@@ -1146,7 +1146,7 @@ void func_001FB32C(void)
             obj->world_z = objectRow[6];
             if ((*(s32 *)obj->world_y_bytes) == (int)0x80000000)
                 (*(s32 *)obj->world_y_bytes) = func_001FF7EC(obj->world_x, obj->world_z);
-            child = func_0020F1FC((EffectPosition *)(scene.effects + objectSlot * 0xC0), obj->body_resource_key,
+            child = battle_effect_init_position((EffectPosition *)(scene.effects + objectSlot * 0xC0), obj->body_resource_key,
                                   obj->world_x, (*(s32 *)obj->world_y_bytes), obj->world_z);
             obj->primary_children[0] = child;
             PTR(child, 0x40) = obj;
@@ -1164,7 +1164,7 @@ void func_001FB32C(void)
                 child[0x14] = 2;
             }
             WORD(child, 0x94) = (u16)objectRow[3];
-            func_001F0F6C(child);
+            battle_scene_append_primary_node(child);
             func_002073CC(obj->body_resource_key, obj->secondary_class_id.word);
             func_001F0E64(SELECTOR(child, 0x44), (u16)objectRow[2]);
             objectSlot++;
@@ -1988,7 +1988,7 @@ void func_001FFE80(void)
         primary_offset = 0;
         do {
             primary_rec = (PrimaryRecord *)(D_801D07D0 + primary_offset);
-            func_001F1218(&primary_rec->state, 0x100, 0, 0, 0);
+            battle_pose_advance_script(&primary_rec->state, 0x100, 0, 0, 0);
             if (primary_rec->flags & 1) {
                 original_short = primary_rec->lower_x;
                 field0c_val = primary_rec->state.field0C;
@@ -2030,7 +2030,7 @@ void func_001FFE80(void)
             pre_record = sec_entry->record;
             prev_frame = pre_record->core.state.selector.field_04;
             /* This call also reads the pointer at enclosing offset 0x90. */
-            func_001F1218(&pre_record->core.state.update,
+            battle_pose_advance_script(&pre_record->core.state.update,
                           sec_entry->extent,
                           0,
                           0,
@@ -2279,7 +2279,7 @@ void func_002006E8(s32 left, s32 top, s32 panel_x, s32 panel_y)
     PAIR(0xF1000000, 0x04000400);
     PAIR(0xE7000000, 0);
 
-    if (func_0020BF6C()) {
+    if (battle_get_clash_flag_40()) {
         if ((u32)g_battle_scene_context->field_01B0 != 0) {
             if (COUNTDOWN[0] & 2)
                 func_001F8DDC(image, 39, 5, 13, 13, panel_x + 1, panel_y + 8);
@@ -2311,7 +2311,7 @@ void func_002006E8(s32 left, s32 top, s32 panel_x, s32 panel_y)
     LOAD_PAL(PAL(image), 0x073FC000);
     func_001F8DDC(image, 0, 0, 15, 15, panel_x + 108, panel_y + 5);
     func_00209F74(panel_x + 38, panel_y + 20, left, top + 16, D_801D0760);
-    image = func_001F0A9C(0x3A3936);
+    image = battle_scene_get_cached_resource(0x3A3936);
     ticks = (u32)g_battle_scene_context->field_6080;
     if (ticks % 24 < 8) alpha = (ticks % 8) * 255 / 8;
     else if (ticks % 24 < 16) alpha = 255;

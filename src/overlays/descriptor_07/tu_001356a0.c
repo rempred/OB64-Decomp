@@ -83,7 +83,7 @@ extern void *resource_free(void *);
 extern void func_0005c090(int, int);
 extern int func_0005c110(int);
 extern void func_00023780(void *destination, u32 bytes);
-extern s32 func_00043e18(s32 primary_class_id, s32 secondary_class_id);
+extern s32 class_get_icon_index(s32 primary_class_id, s32 secondary_class_id);
 
 static void func_001356A0(s32 x0, s32 y0, s32 x1, s32 y1, s32 s, s32 t)
 {
@@ -1246,7 +1246,7 @@ record_position_order:
                     primary_class_argument = primary_class_id & 0xFF;
                     secondary_class_argument = secondary_class_id & 0xFF;
                     unit_size = D_8016DE1C(primary_class_argument, secondary_class_argument);
-                    sprite_class = func_00043e18(primary_class_argument, secondary_class_argument);
+                    sprite_class = class_get_icon_index(primary_class_argument, secondary_class_argument);
                     unit_sprite_pipe_sync = gTitleCardDisplayListCursor++;
                     unit_sprite_pipe_sync->first = 0xE7000000;
                     unit_sprite_pipe_sync->second = 0;
@@ -1264,7 +1264,7 @@ record_position_order:
                         if (squad_variant & use_variant_class) {
                             secondary_class_id = 0x72;
                             primary_class_id = 0x72;
-                            sprite_class = func_00043e18(0x72, 0x72);
+                            sprite_class = class_get_icon_index(0x72, 0x72);
                         }
                         primary_class_id = g_class_records[primary_class_id & 0xFF].related_class_id
                             == secondary_class_id ? primary_class_id : secondary_class_id;

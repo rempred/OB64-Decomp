@@ -70,9 +70,9 @@ void D_801C1D90(void);
 void D_801C1A94(void);
 void D_801C2310(void);
 void func_002071F4(void);
-void func_00048294(void);
-s32 func_00048024(void);
-void func_000466f4(void);
+void story_event_reload_programs(void);
+s32 story_event_resume_dispatch(void);
+void story_event_free_programs(void);
 s32 event_flag_test(s16 flag);
 void event_flag_set(s32 flag, s32 value);
 void func_0003fd74(SoundChannel *channel, s32 value);
@@ -456,7 +456,7 @@ static inline Loader244Image *load_image(s32 index, s32 key)
 {
     D_801D7D60.keys[index] = key;
     D_801D7D60.timers[index] = 15;
-    D_801D7D60.images[index] = func_0020F6C4(0x377870, key);
+    D_801D7D60.images[index] = battle_load_indexed_resource(0x377870, key);
     return (Loader244Image *)D_801D7D60.images[index];
 }
 
@@ -775,9 +775,9 @@ inline void func_0024782C(s32 arg) {
 
 static inline void finish(void)
 {
-    func_00048294();
-    func_00048024();
-    func_000466f4();
+    story_event_reload_programs();
+    story_event_resume_dispatch();
+    story_event_free_programs();
     *(volatile s32 *)&D_801D7EE0.finished = 1;
     D_800C4C26 = D_8018F1A2;
 }
@@ -802,9 +802,9 @@ s32 func_002478D4(void)
     if ((D_800E8100 & 0x1000) && event_flag_test(0xB3)) {
         if (!D_801D7EE0.finished) {
             event_flag_set(0xB4, 1);
-            func_00048294();
-            func_00048024();
-            func_000466f4();
+            story_event_reload_programs();
+            story_event_resume_dispatch();
+            story_event_free_programs();
             D_801D7EE0.finished = 1;
             D_800C4C26 = D_8018F1A2;
             func_0003fd74(&g_bgm_sound_channel, 10);

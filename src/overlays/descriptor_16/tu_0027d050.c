@@ -89,7 +89,7 @@ extern u8 D_8022CB84[];
 int __builtin_abs(int value);
 BattleImageRecord *D_801AD60C(s32 id);
 s32 D_801BE9A8(s32 siz, s32 w);
-int func_00043e18(int primary, int secondary);
+int class_get_icon_index(int primary, int secondary);
 void D_8017C384(struct Panel *);
 void *D_8009DD38(unsigned int id);
 void D_8017BDC0(void);
@@ -310,7 +310,7 @@ void func_0027DF68(Ovl16ListEntry *entry, s32 x, s32 y, s16 mark)
         secondary = primary;
     }
     kind = class_get_unit_size((u8)firstClass, (u8)secondClass);
-    icon = func_00043e18((u8)primary, (u8)secondary);
+    icon = class_get_icon_index((u8)primary, (u8)secondary);
     switch ((u8)kind) {
     case 0:
         /* The texture index wraps to one byte after adding the sprite count minus one. */

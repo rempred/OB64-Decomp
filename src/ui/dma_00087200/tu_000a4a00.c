@@ -120,7 +120,7 @@ void func_000b3588(f32 *x, f32 *y, s32 index);
 void guMtxL2F(f32 matrix[4][4], void *packed_matrix);
 unsigned char D_8016DE1C(int, int);
 int D_8016DF18(int, int);
-int func_00043e18(int primary, int secondary);
+int class_get_icon_index(int primary, int secondary);
 u16 func_000b86f8(u8 member);
 extern u8 class_get_leadership(s32 primary, s32 secondary);
 void func_000aa2ec(u8 kind, s32 x, s32 y);
@@ -897,7 +897,7 @@ static void func_000a7658(u8 slot)
                 CharacterRecord *record = &g_player_character_records[(u8)member].record;
                 primary = record->primary_class_id;
                 secondary = record->secondary_class_id;
-                icon = func_00043e18(primary, secondary);
+                icon = class_get_icon_index(primary, secondary);
                 petrified = record->status_flags & CHARACTER_STATUS_PETRIFIED;
                 empty_hp = record->hp == 0;
             }
@@ -951,7 +951,7 @@ static void func_000a7658(u8 slot)
             } else {
                 primary = g_player_character_records[(u8)member].record.primary_class_id;
                 secondary = g_player_character_records[(u8)member].record.secondary_class_id;
-                icon = func_00043e18(primary, secondary);
+                icon = class_get_icon_index(primary, secondary);
             }
             active_menu = g_army_org_workspace;
             if (((ArmyOrgWorkspace *)active_menu)->members[(u8)member].kind == 3) {
@@ -998,13 +998,13 @@ static inline void draw_roster_member(s32 roster_index, u8 member, s32 x, s32 y)
         CharacterRecord *record = &g_player_character_records[member].record;
         primary = record->primary_class_id;
         secondary = record->secondary_class_id;
-        icon = func_00043e18(primary, secondary);
+        icon = class_get_icon_index(primary, secondary);
         petrified = record->status_flags & CHARACTER_STATUS_PETRIFIED;
         empty_hp = record->hp == 0;
     } else {
         primary = 1;
         secondary = 1;
-        icon = func_00043e18(1, 1);
+        icon = class_get_icon_index(1, 1);
         petrified = member ? D_80191010[member] & CHARACTER_STATUS_PETRIFIED : 0;
         empty_hp = 0;
     }

@@ -87,7 +87,7 @@ extern void *p01_pointer_80220F70;
 extern void *func_000016C4(void *);
 extern void func_00023780(void *destination, u32 bytes);
 extern void *func_00001330(u32);
-extern void func_0020BDCC(s16, s32);
+extern void battle_call_callback_f4(s16, s32);
 
 void func_0026CCF0(s32 a)
 {
@@ -151,7 +151,7 @@ static __inline__ void p02_message_1004(P02ChildState *state)
     func_0026C3F8(object->value_1C);
     ptr = object->value_1C;
     func_0025F150(ptr, &target);
-    func_0020BDCC((s16)state->value_28, 10);
+    battle_call_callback_f4((s16)state->value_28, 10);
     value = 0xDA;
     switch (state->value_2C) {
     case 6: value = 0xDC; break;

@@ -144,7 +144,7 @@ void func_001551C0(s32 fade);
 void func_000577a0(s32 x, s32 y);
 void func_00050604(void);
 void func_00050614(void);
-int func_00043e18(int primary, int secondary);
+int class_get_icon_index(int primary, int secondary);
 int func_0005c110(int flag);
 int stage_squad_get_movement_type(u8 *group);
 u8 stage_legion_get_movement_type(u8 *record);
@@ -1160,7 +1160,7 @@ void func_001A0264(Panel *panel, s32 page)
                 primary_arg = (u8)primary;
                 secondary_arg = (u8)secondary;
                 size = class_get_unit_size(primary_arg, secondary_arg);
-                icon = func_00043e18(primary_arg, secondary_arg);
+                icon = class_get_icon_index(primary_arg, secondary_arg);
                 COMBAT_DRAW_PAIR(0xE7000000, 0);
                 switch (size) {
                 case 1:

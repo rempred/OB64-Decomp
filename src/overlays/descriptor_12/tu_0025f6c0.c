@@ -3,7 +3,7 @@
 #include "game/effect_math_e04.h"
 #include "game/effect_presentation_p06_internal.h"
 
-extern int func_0020BDFC(BattleRosterRecord *value);
+extern int battle_actor_resolve_row_attack_element(BattleRosterRecord *value);
 
 void func_0025F6C0(unsigned short *values, int count)
 {
@@ -32,7 +32,7 @@ u32 func_0025F73C(s32 index)
 
 int func_0025F74C(unsigned int index)
 {
-    return func_0020BDFC(battle_roster_lookup_actor(index));
+    return battle_actor_resolve_row_attack_element(battle_roster_lookup_actor(index));
 }
 
 int func_0025F770(void *state)

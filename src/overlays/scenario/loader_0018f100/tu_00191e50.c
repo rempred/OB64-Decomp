@@ -89,7 +89,7 @@ void func_0015DF10(u32 sound);
 u32 func_0014F300(s32 source);
 void func_0015EF40(struct ShopCategoryRow *row);
 void func_0015239C(u32 palette);
-s32 func_00043e18(s32 primary, s32 secondary);
+s32 class_get_icon_index(s32 primary, s32 secondary);
 void func_0004cb6c(s32, s32, s32, s32, s32, s32, s32);
 void func_001551C0(s32 fade);
 void func_000577a0(s32 x, s32 y);
@@ -480,7 +480,7 @@ void func_00192B50(Panel *panel, s32 page)
     secondary = g_player_character_records[D_801971F2[record].members[0]].secondary_class_id;
     lookup_class = (u8)primary;
     other_class = (u8)secondary;
-    sprite = func_00043e18(lookup_class, other_class);
+    sprite = class_get_icon_index(lookup_class, other_class);
     lookup_class = D_80187C59[lookup_class][0] == other_class ? primary : secondary;
     image_bank = (D_8018ECE4[lookup_class][0] & 0x80) ? D_8021B310 : D_8021B30C;
     COMBAT_DRAW_PAIR(0xE7000000, 0);

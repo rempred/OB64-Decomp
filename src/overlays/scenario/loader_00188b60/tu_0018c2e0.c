@@ -114,7 +114,7 @@ void *D_8016B070(u8 strategy);
 void D_80179034(void *s, s32 x, s32 y);
 void D_802012D8(void *pal);
 void D_80201384(s32 a, s32 b, s32 c, s32 d);
-s32 func_00043e18(s32 primary, s32 secondary);
+s32 class_get_icon_index(s32 primary, s32 secondary);
 void func_0015239C(u32 palette);
 
 void func_001551C0(s32 fade);
@@ -633,7 +633,7 @@ void func_0018DC84(void)
             display_class = primary;
             input_class = (u8)primary;
             fallback_class = (u8)secondary;
-            sprite = func_00043e18(input_class, fallback_class);
+            sprite = class_get_icon_index(input_class, fallback_class);
             if (D_80187C59[input_class][0] != fallback_class) {
                 primary = secondary;
             } else {

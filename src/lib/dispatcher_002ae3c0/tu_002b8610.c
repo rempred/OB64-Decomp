@@ -46,7 +46,7 @@ void D_801C1D90(void);
 void D_801C1A94(void);
 void D_801C2310(void);
 void D_801AECA4(u8 a);
-s32 func_0020C120(void *row);
+s32 battle_actor_secondary_class_is_10_25_or_123(void *row);
 void *resource_alloc(u32 size);
 void func_00023780(void *record, s32 size);
 void func_00207658(s32 *, s32 *, s32 *, s32 *, s32 *, u32);
@@ -81,7 +81,7 @@ static void func_002B867C(BattleRosterRecord *row, s32 rowIndex, s32 mode, s32 p
     s32 ordinal;
 
     seed.bits = (u16)initialAnimation;
-    if (func_0020C120(row) == 1) {
+    if (battle_actor_secondary_class_is_10_25_or_123(row) == 1) {
         CutsceneSceneManager *scene = g_cutscene_scene_manager;
 
         for (cloneSlot = 0; cloneSlot < 28; cloneSlot++) {

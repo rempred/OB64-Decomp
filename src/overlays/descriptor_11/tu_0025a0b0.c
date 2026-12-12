@@ -97,8 +97,8 @@ extern u8 D_8020A168[];
 extern u8 D_8020A124[];
 
 extern void *battle_roster_lookup_actor(u32);
-extern s32 func_0020C24C(void *);
-extern void func_0020BDCC(s16, s32);
+extern s32 battle_actor_primary_class_is_135_136_or_161(void *);
+extern void battle_call_callback_f4(s16, s32);
 
 s32 func_0025A0B0(u16 message, P04Value0CState *state)
 {
@@ -466,12 +466,12 @@ s32 func_0025AE64(u16 message, P05TableRootState *state)
         u8 value;
 
         func_0024DA10(state->value_0C, &D_8020A0E2[1]);
-        if (func_0020C24C(battle_roster_lookup_actor(state->values[state->index])) == 0) {
+        if (battle_actor_primary_class_is_135_136_or_161(battle_roster_lookup_actor(state->values[state->index])) == 0) {
             func_0025D394(state->values + state->index);
         }
         value = state->values[state->index];
         if (value == 0xFF) {
-            func_0020BDCC(value, -1);
+            battle_call_callback_f4(value, -1);
         }
         func_0025CB60((u32)(state->values + state->index), 0x32, 0);
         func_00262C64(0x41, 0x1004);

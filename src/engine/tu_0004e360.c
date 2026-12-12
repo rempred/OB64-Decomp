@@ -76,17 +76,17 @@ void func_801D14E8(void);
 void func_801D0840(void);
 void func_801AFC0C(s32);
 void *resource_alloc(u32);
-void func_0020BCE0(void);
+void battle_install_default_callbacks(void);
 void D_8022681C(s32 a, s32 b);
 void func_80198D08(void);
 s32 event_flag_test(s16 flag);
 s32 func_00283DF0(void);
 void func_00286524(void);
 void event_flag_set(s32 flag, s32 value);
-s32 func_00046694(s32 mask);
+s32 story_event_read_masked_rom_word(s32 mask);
 u8 func_002836BC(void);
 void func_8007337C(void);
-s32 func_0020BCF4(void);
+s32 battle_call_callback_f0(void);
 void func_00208EB0(void);
 void func_00208D80(void);
 void D_801C889C(s32 arg);
@@ -97,9 +97,9 @@ void D_801B00B0(void);
 void D_801C58F0(void);
 void func_00019e10(void);
 void D_8022F264(void);
-void func_00048294(void);
-int func_00048024(void);
-void func_000466f4(void);
+void story_event_reload_programs(void);
+int story_event_resume_dispatch(void);
+void story_event_free_programs(void);
 void boot_resource_global_handle_release(void);
 void func_0004f1bc(void);
 void func_00051e10(void);
@@ -179,7 +179,7 @@ void func_0004e448(void)
     func_0004ed60(D_8018F1A0 & 0x3FFF, &launch);
     if (launch.field_6 == 1) D_80197AF0 = resource_alloc(0x25800);
     else D_80197AF0 = 0;
-    func_0020BCE0();
+    battle_install_default_callbacks();
     request = &D_8018F1A0;
     if ((*request & 0x8000) || *request == 0) {
         D_8018FC19 = 2;
@@ -235,7 +235,7 @@ void func_0004e834(void)
             if (D_800E79B0 & 4) {
                 if (D_800E79B0 & 2) {
                     if (D_800E79B0 & 1) {
-                        if (func_00046694(0x40) == 0x40) func_00286524();
+                        if (story_event_read_masked_rom_word(0x40) == 0x40) func_00286524();
                     }
                 }
             }
@@ -243,7 +243,7 @@ void func_0004e834(void)
     }
     if (func_002836BC() == 0xFF) {
         func_8007337C();
-        state = func_0020BCF4();
+        state = battle_call_callback_f0();
         if (state != 0) {
             if (state == 6) D_800C4C26 = 0x8006;
             else if (state != 5) {
@@ -302,9 +302,9 @@ int func_0004eb64(void)
 }
 
 void func_0004eb90(void) {
-    func_00048294();
-    func_00048024();
-    func_000466f4();
+    story_event_reload_programs();
+    story_event_resume_dispatch();
+    story_event_free_programs();
     g_state_slot_status = D_8018F1A2;
 }
 

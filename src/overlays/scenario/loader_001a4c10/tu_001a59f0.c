@@ -66,7 +66,7 @@ void func_00052284(Panel *panel);
 void func_0015DF10(u32 value);
 void *D_8016B070(u8 strategy);
 void func_0015239C(u32 palette);
-s32 func_00043e18(s32 primary, s32 secondary);
+s32 class_get_icon_index(s32 primary, s32 secondary);
 void bzero(void *memory, unsigned int bytes);
 s32 D_801DADF0(void *u);
 struct Panel *D_8017F36C(unsigned short id);
@@ -436,7 +436,7 @@ void func_001A6D5C(void)
         sheet_class = primary;
         primary_argument = (u8)primary;
         secondary_argument = (u8)secondary;
-        sprite = func_00043e18(primary_argument, secondary_argument);
+        sprite = class_get_icon_index(primary_argument, secondary_argument);
         if (D_80187C59[primary_argument][0] != secondary_argument)
             primary = secondary;
         else

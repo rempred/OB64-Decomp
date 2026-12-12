@@ -167,7 +167,7 @@ void calendar_gregorian_to_game_date(CalendarDate *);
 void func_0003fd74(SoundChannel *, s32);
 void bzero(void *memory, unsigned int bytes);
 s32 memcmp_0002cc90(void *, void *, s32);
-s32 func_00046694(s32);
+s32 story_event_read_masked_rom_word(s32);
 void func_0005c090(s32, s32);
 void func_00019e10(void);
 void *resource_free(void *);
@@ -424,7 +424,7 @@ s32 func_00071744(void)
     case 2:
         break;
     }
-    if (func_00046694(0x20)) {
+    if (story_event_read_masked_rom_word(0x20)) {
         s32 option, i, found;
         option = 0;
         if (D_801939D1 == 3) {

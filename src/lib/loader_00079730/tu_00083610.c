@@ -61,7 +61,7 @@ void *func_00001330(unsigned int);
 void *D_8009DD38(u32 handle);
 void *func_000016C4(void *ptr);
 u8 class_get_unit_size(int primary_class_id, int secondary_class_id);
-int func_00043e18(int primary_class_id, int secondary_class_id);
+int class_get_icon_index(int primary_class_id, int secondary_class_id);
 
 void func_000851d0(void);
 
@@ -421,7 +421,7 @@ void func_00083c5c(s32 x, s32 y)
                     }
                 }
                 member_size = class_get_unit_size(primary_class, secondary_class);
-                tile_index = func_00043e18(primary_class, secondary_class);
+                tile_index = class_get_icon_index(primary_class, secondary_class);
                 COMBAT_DRAW_PAIR(0xE7000000u, 0)
                 switch (member_size) {
                 case 1: {

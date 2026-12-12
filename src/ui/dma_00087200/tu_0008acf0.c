@@ -77,11 +77,11 @@ static s16 D_801EEDD4[][2] = {
     {48, 71}, {40, 59}, {40, 64}, {72, 86}, {64, 102}
 };
 
-extern s32 func_00043e18(s32 primary_class, s32 alternate_class);
+extern s32 class_get_icon_index(s32 primary_class, s32 alternate_class);
 extern u8 class_get_unit_size(s32 primary_class, s32 alternate_class);
 extern u8 class_get_leadership(s32 primary_class, s32 alternate_class);
 extern void func_00087dec(void *palette, void *image, u16 width, u16 height);
-u8 func_000431a8(s32 primary, s32 secondary);
+u8 class_get_equipment_slot_lock_mask(s32 primary, s32 secondary);
 s32 func_0005148c(void *text);
 void func_000876e4(s32 x0, s32 y0, s32 x1, s32 y1);
 extern void func_000881dc(s32 adjustment_delta);
@@ -275,7 +275,7 @@ static inline void load_class_icon(u32 offset)
 
 void func_0008c474(u8 class_id, s32 x, s32 y)
 {
-    u8 sprite = func_00043e18(class_id, class_id);
+    u8 sprite = class_get_icon_index(class_id, class_id);
     u8 *bank;
 
     load_sprite_background();
@@ -419,7 +419,7 @@ void func_0008c930(s32 x, s32 y, s32 member, s32 alpha)
     for (mask = 1, slot = 0; slot < 4; slot++, mask *= 2) {
         s32 dx, dy, left, top, right, bottom;
 
-        if (member != 255 && display.items[slot] && !(func_000431a8((u8)primary, (u8)secondary) & mask)) {
+        if (member != 255 && display.items[slot] && !(class_get_equipment_slot_lock_mask((u8)primary, (u8)secondary) & mask)) {
             load_equipment_palette(0x8C0);
         } else if (member == 255 || !display.items[slot]) {
             load_equipment_palette(0x900);

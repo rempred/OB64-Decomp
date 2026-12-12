@@ -67,11 +67,11 @@ void D_80229B44(void);
 void D_80220F64(u16 id, u8 v);
 void *D_80074AD4(s32 a);
 void D_800749C0(s32 a);
-void func_000428fc(void);
-void func_00048268(void);
-void func_00048294(void);
+void calendar_init_state_with_flag_0x19(void);
+void story_event_reset_context(void);
+void story_event_reload_programs(void);
 s32 D_8017223C(s32 request);
-void func_000466f4(void);
+void story_event_free_programs(void);
 void func_00049574(u8 mode);
 
 Rec699 *func_0006cae0(Rec699 *matrix)
@@ -229,12 +229,12 @@ void func_0006d2f8(void)
         D_801951A0 = 9;
         D_80196A9A = 50;
         D_80196AEC &= 0xF7;
-        func_000428fc();
+        calendar_init_state_with_flag_0x19();
         D_80186FF0 = 0;
-        func_00048268();
-        func_00048294();
+        story_event_reset_context();
+        story_event_reload_programs();
         D_8017223C(1);
-        func_000466f4();
+        story_event_free_programs();
         func_00049574(1);
         D_800C4C26 = 2;
         D_8019C928++;

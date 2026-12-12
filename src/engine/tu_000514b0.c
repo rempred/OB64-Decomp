@@ -57,9 +57,9 @@ void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
 void func_80093380(void *destination, u32 bytes);
 void func_000ae3f0(void);
 s32 func_000aeb8c(void);
-void func_00048294(void);
-int func_00048024(void);
-void func_000466f4(void);
+void story_event_reload_programs(void);
+int story_event_resume_dispatch(void);
+void story_event_free_programs(void);
 void func_00042714(void);
 void D_801B7FA0(u8 *p);
 void D_8019B040(s32 a);
@@ -157,9 +157,9 @@ void func_00051738(void)
         switch (result) {
         case 1: D_800C4C26 = 0xfffe; break;
         case 3:
-            func_00048294();
-            func_00048024();
-            func_000466f4();
+            story_event_reload_programs();
+            story_event_resume_dispatch();
+            story_event_free_programs();
             D_800C4C26 = D_8018F1A2;
             break;
         case 2: D_800C4C26 = 7; break;
@@ -172,9 +172,9 @@ void func_00051738(void)
             if (D_801939D1 == 3) {
                 D_800C4C26 = 0xfffe;
             } else {
-                func_00048294();
-                func_00048024();
-                func_000466f4();
+                story_event_reload_programs();
+                story_event_resume_dispatch();
+                story_event_free_programs();
                 D_800C4C26 = D_8018F1A2;
             }
             break;

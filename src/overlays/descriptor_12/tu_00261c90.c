@@ -91,7 +91,7 @@ void *func_00261DA8(void *value)
     payload = allocate_pool_record();
     if (payload != 0) {
         *(s32 *)payload = (s32)value;
-        func_001F0F6C(payload);
+        battle_scene_append_primary_node(payload);
     }
     return payload;
 }

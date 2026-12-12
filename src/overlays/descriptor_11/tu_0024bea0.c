@@ -295,9 +295,9 @@ void func_0024BF04(u8 value, P01Vec3 *output, s32 flags)
     if (index == 0) {
         output->y = (float)battle_roster_get_actor_world_y(value);
         if (flagBits & 0x20) {
-            output->y += (float)func_0020D590(battle_roster_lookup_actor(value));
+            output->y += (float)battle_actor_get_pose_y_offset(battle_roster_lookup_actor(value));
         } else if (flagBits & 0x10) {
-            output->y += (float)(func_0020D590(battle_roster_lookup_actor(value)) / 2);
+            output->y += (float)(battle_actor_get_pose_y_offset(battle_roster_lookup_actor(value)) / 2);
         }
     } else {
         float second = func_001FF7EC((s16)(s32)output->x, (s16)(s32)third);

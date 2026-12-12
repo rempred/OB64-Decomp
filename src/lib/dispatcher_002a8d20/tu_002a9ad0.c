@@ -198,13 +198,13 @@ void *resource_alloc(u32 bytes);
 void *resource_free(void *pointer);
 void *resource_load_decompressed(u32 key);
 void *func_0002CD70(void *destination, s32 value, u32 count);
-s32 func_0020C120(void *unit);
-f32 func_00201670(s32 classId, s32 variant);
+s32 battle_actor_secondary_class_is_10_25_or_123(void *unit);
+f32 battle_art_get_movement_speed_0(s32 classId, s32 variant);
 void cutscene_start_actor_motion(s32 slot, f32 startX, f32 startY, f32 targetX,
                          f32 targetY, s32 duration, s32 scaledDuration);
 s32 func_002A9364(s32 slot, s32 classId, s32 variant, s32 animation,
                         s32 firstLeaderValue, s32 secondLeaderValue, u8 keep145, u8 keepUnit);
-f32 func_002016F4(s32 sourceArt, s32 ownerContext);
+f32 battle_art_get_movement_speed_1(s32 sourceArt, s32 ownerContext);
 void D_80227B80(void);
 s32 D_801C8B68(u8 *u);
 s32 D_801C8C58(u8 *u);
@@ -229,16 +229,16 @@ void func_001FC3BC(u8 *), func_001FEA1C(ImgRef1F8 *), func_001FED0C(ImgRef1F8 *)
 void func_001F8BDC(u8);
 void func_0029A930(s16, u8), func_0029B660(void), func_002A2AD0(void);
 u8 class_get_leadership(s32, s32);
-void func_001F0F6C(void *record);
-void func_001F102C(void *record);
+void battle_scene_append_primary_node(void *record);
+void battle_scene_append_secondary_node(void *record);
 void *battle_roster_lookup_actor(unsigned int index);
 u16 battle_actor_find_weapon(void *);
 s32 func_002015C8(s32, s32, s32, s32);
 void func_00207658(s32 *, s32 *, s32 *, s32 *, s32 *, u32);
-void func_001F114C(void *);
+void battle_actor_advance_child_poses(void *);
 void func_00207C08(s32 handle);
 void func_001F0F90(void *primary_child);
-void func_001F1050(void *primary_child);
+void battle_scene_remove_secondary_node(void *primary_child);
 s32 func_002A98C4(s32 slot);
 s32 cutscene_actor_get_motion_remaining(s32 slot);
 
@@ -662,7 +662,7 @@ void func_002AAC60(s32 commandWord)
         state = 9;
         unit = &g_battle_scene_context->roster[actor->unitIndex];
         isLeader = battle_actor_is_side_one(unit) != 0;
-        if (func_0020C120(unit) == 1 && actor->sourceIndex == 1) {
+        if (battle_actor_secondary_class_is_10_25_or_123(unit) == 1 && actor->sourceIndex == 1) {
             state = 0x3B;
         } else if (unit->primary_class_id.word == 0x87) {
             states[i] = 4;
@@ -710,7 +710,7 @@ void func_002AAC60(s32 commandWord)
             actor = (BodyActor *)g_cutscene_scene_manager->actors[i];
             states[i] = 2;
             cutscene_start_actor_motion(i, startX, startY, actor->x, actor->z, 0,
-                          (s32)(555.0f * func_00201670(unit->primary_class_id.word, unit->secondary_class_id.word)));
+                          (s32)(555.0f * battle_art_get_movement_speed_0(unit->primary_class_id.word, unit->secondary_class_id.word)));
             if (actor->animation == 10) {
                 func_002A9364(i, -1, -1, 5, -1, -1, 0, 1);
             } else {
@@ -741,9 +741,9 @@ static s32 func_002AB0F8(BodyActor *actor, BodyUnit *unit)
     }
 
     if (animation == 5) {
-        scale = func_00201670(unit->sourceArt, unit->ownerContext);
+        scale = battle_art_get_movement_speed_0(unit->sourceArt, unit->ownerContext);
     } else {
-        scale = func_002016F4(unit->sourceArt, unit->ownerContext);
+        scale = battle_art_get_movement_speed_1(unit->sourceArt, unit->ownerContext);
     }
     /* Reuse the floating temporary for the multiplier and the Z argument.
      * KMC then keeps the product in the floating return register. */
@@ -751,7 +751,7 @@ static s32 func_002AB0F8(BodyActor *actor, BodyUnit *unit)
     scaledDuration = (s32)(scale * work);
     work = z;
     cutscene_start_actor_motion(actor->slot, -1.0f, -1.0f, x, work, 0, scaledDuration);
-    paired = func_0020C120(unit);
+    paired = battle_actor_secondary_class_is_10_25_or_123(unit);
     if (paired == 1 && actor->sourceIndex == paired) {
         animation += 0x32;
     }
@@ -854,7 +854,7 @@ static void func_002AB574(void)
             continue;
         }
         unit = &g_battle_scene_context->roster[actor->unitIndex];
-        if (func_0020C120(unit) == 1 && actor->animation >= 0x32) {
+        if (battle_actor_secondary_class_is_10_25_or_123(unit) == 1 && actor->animation >= 0x32) {
             continue;
         }
         if (battle_actor_has_flag_9(unit) == 0) {
@@ -1011,7 +1011,7 @@ s32 func_002AB810(s32 *slots, BattleRosterRecord *actor, s32 actor_index, s32 fl
     kind = 0;
     if (battle_actor_secondary_class_is_one(actor) == 1) {
         kind = 1;
-    } else if (func_0020C120(actor) == 1) {
+    } else if (battle_actor_secondary_class_is_10_25_or_123(actor) == 1) {
         kind = 2;
     } else if (primary_class_id == 0x87) {
         if (seen_leader == 1) kind = 4;
@@ -1489,7 +1489,7 @@ static void func_002ACA3C(s32 squad_source_index)
             battle_roster_init_actor_from_scenario_member(actor, squad_source->members[member_slot]);
             actor->formation_column = (u8)(squad_source->positions[member_slot] % 3U);
             actor->formation_row = (u8)(squad_source->positions[member_slot] / 3U);
-            func_0020CBDC(actor, 0);
+            battle_roster_setup_actor_at_formation_position(actor, 0);
         } else {
             battle_roster_init_actor_from_scenario_member(actor, 0);
             actor->formation_column = (u8)(squad_source->positions[member_slot] % 3U);
@@ -1497,11 +1497,11 @@ static void func_002ACA3C(s32 squad_source_index)
             actor->member_index = squad_source->members[member_slot];
             actor->hp = D_8019532C[actor->member_index];
             if (D_80195480[actor->member_index] & 4) actor->battle_flags |= 2;
-            func_0020CBDC(actor, special);
+            battle_roster_setup_actor_at_formation_position(actor, special);
         }
         for (child_index = 0; child_index < 3; child_index++) {
-            if (actor->primary_children[child_index]) func_001F0F6C(actor->primary_children[child_index]);
-            if (actor->secondary_children[child_index]) func_001F102C(actor->secondary_children[child_index]);
+            if (actor->primary_children[child_index]) battle_scene_append_primary_node(actor->primary_children[child_index]);
+            if (actor->secondary_children[child_index]) battle_scene_append_secondary_node(actor->secondary_children[child_index]);
         }
     }
 
@@ -1549,7 +1549,7 @@ static void func_002ACA3C(s32 squad_source_index)
         }
         for (final_actor_index = 0; final_actor_index < 20; final_actor_index++) {
             current = battle_roster_lookup_actor(final_actor_index);
-            if (current && !battle_actor_is_side_zero(current)) func_001F114C(current);
+            if (current && !battle_actor_is_side_zero(current)) battle_actor_advance_child_poses(current);
         }
     }
 }
@@ -1588,7 +1588,7 @@ void func_002ACF08(s32 commandWord)
                     WORD(primary_child, 0x18) = 0;
                     WORD(actor->secondary_children[child_index], 0x18) = 0;
                     func_001F0F90(actor->primary_children[child_index]);
-                    func_001F1050(actor->secondary_children[child_index]);
+                    battle_scene_remove_secondary_node(actor->secondary_children[child_index]);
                     actor->primary_children[child_index] = 0;
                     actor->secondary_children[child_index] = 0;
                 }
@@ -1656,7 +1656,7 @@ void func_002ACFD8(s32 mode)
             continue;
         }
 
-        if (func_0020C120(unit) == 1) {
+        if (battle_actor_secondary_class_is_10_25_or_123(unit) == 1) {
             animation = (actor->sourceIndex == 1 ? 0x3B : 0) | 9;
         } else {
             animation = 9;
@@ -1696,7 +1696,7 @@ void func_002AD224(void)
         anyActive = 1;
         animation = 0;
         unit = &g_battle_scene_context->roster[actor->unitIndex];
-        if (func_0020C120(unit) == 1) {
+        if (battle_actor_secondary_class_is_10_25_or_123(unit) == 1) {
             animation = actor->sourceIndex == 1 ? 0x32 : 0;
         }
         /* Keep both refresh paths explicit for KMC's common-tail merge.
