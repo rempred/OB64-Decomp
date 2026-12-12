@@ -16,6 +16,33 @@ function evidence(comparison, units) {
   const sourceOf = unit => unit.identity?.source || unit.source;
   const provider = units.find(unit => sourceOf(unit) === comparison.provider);
   const caller = units.find(unit => sourceOf(unit) === comparison.caller);
+  if (comparison.kind === 'variable-type') {
+    const vars = provider?.analysis?.variables || [];
+    const defs = vars.filter(v => v.definition && v.name === comparison.providerName);
+    if (!provider || defs.length === 0 || !comparison.definition?.fingerprint) {
+      throw Error('Cannot attribute a variable interface conflict to one provider definition');
+    }
+    const boundary = {
+      kind: 'variable-type',
+      provider: comparison.provider,
+      providerName: comparison.providerName,
+      providerBody: comparison.definition.fingerprint,
+      definition: comparison.definition.fingerprint,
+      linkedIdentity: comparison.linkedIdentity,
+      caller: comparison.caller,
+      name: comparison.name,
+      declaration: comparison.declaration.fingerprint,
+      uses: [],
+    };
+    return {
+      id: digest(boundary),
+      ...boundary,
+      display: {
+        declaration: comparison.declaration.spelling,
+        definition: comparison.definition.spelling
+      }
+    };
+  }
   const functions = provider?.analysis?.functions || provider?.functions || [];
   const definitions = functions.filter(fn =>
     (provider.functions || fn.definition) && fn.name === comparison.providerName);

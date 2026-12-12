@@ -11670,7 +11670,8 @@
         {
           "symbol": "D_8022D0C0",
           "offset": 16,
-          "bytes": 8
+          "bytes": 8,
+          "local": true
         },
         {
           "symbol": "D_8022D0C8",

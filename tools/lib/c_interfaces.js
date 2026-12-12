@@ -88,6 +88,7 @@ function extract(ast, source) {
   const aliases = new Map(),
     nodes = new Map(),
     functions = [],
+    variables = [],
     calls = [],
     unsupported = [],
     stores = [];
@@ -214,6 +215,28 @@ function extract(ast, source) {
     functions.push(f);
   });
   const byId = new Map(functions.map(f => [f.id, f]));
+  const topLevelNodes = new Set(ast.inner || []);
+  walk(ast, n => {
+    if (n.kind !== 'VarDecl' || n.isImplicit || !n.name || n.storageClass === 'static') return;
+    const isFileScope = topLevelNodes.has(n);
+    if (!isFileScope && n.storageClass !== 'extern') return;
+    const hasInitializer = (n.inner || []).some(c => !/Attr$/.test(c.kind || ''));
+    const definition = isFileScope && (n.storageClass !== 'extern' || hasInitializer);
+    const contract = resolver.resolve(n.type);
+    variables.push({
+      id: n.id,
+      name: n.name,
+      linkerName: n.mangledName || n.name,
+      local: false,
+      definition,
+      offset: n.loc?.offset,
+      contract,
+      contractCanonical: {
+        fingerprint: resolver.fingerprint(contract),
+        spelling: n.type?.qualType || ''
+      }
+    });
+  });
 
   function bare(n) {
     while (n && ['ImplicitCastExpr', 'ParenExpr'].includes(n.kind) && n.inner?.length === 1) n = n.inner[0];
@@ -367,6 +390,7 @@ function extract(ast, source) {
   }
   return {
     functions,
+    variables,
     calls,
     unsupported,
     stores,
@@ -377,7 +401,7 @@ function extract(ast, source) {
 function finishParsedResult(result, source) {
   if (result.error) fail(`frontend execution failed: ${result.error.message}`);
   // Error recovery ASTs are not a checked translation unit.
-  if (result.status !== 0) return { status: 'unsupported', unparsedInputSha256:digest(source), diagnostics: result.stderr.trim(), functions: [], calls: [], unsupported: [{ reason: 'frontend-rejected-translation-unit' }] };
+  if (result.status !== 0) return { status: 'unsupported', unparsedInputSha256:digest(source), diagnostics: result.stderr.trim(), functions: [], variables: [], calls: [], unsupported: [{ reason: 'frontend-rejected-translation-unit' }] };
   try {
     const parsed = { status: 'parsed', ...extract(JSON.parse(result.stdout), source) };
     if (result.stderr.trim()) {
@@ -683,6 +707,82 @@ function analyze(units, linked, authority = {
       // Do not compare raw expression types (e.g. short supplied to int).
     }
   }
+  const sectionByName = new Map((linked.sections || []).map(s => [s.name, s]));
+  const overlayReservations = authority?.overlayReservations || [];
+  function unitOverlayId(u) {
+    let found = null;
+    for (const secName of u.sections || []) {
+      const sec = sectionByName.get(secName);
+      if (!sec || !sec.size) continue;
+      const res = overlayReservations.find(r => sec.address < r.vram_end_exclusive && r.vram_start < sec.address + sec.size);
+      if (!res) continue;
+      if (found === null) found = res.descriptor_id;
+      else if (found !== res.descriptor_id) return null;
+    }
+    return found;
+  }
+  const objectSymbolMap = new Map();
+  for (const s of linked.symbols || []) {
+    if (s.binding === 1 && s.symbolType === 1 && s.sectionIndex > 0) {
+      const list = objectSymbolMap.get(s.name) || [];
+      list.push(s);
+      objectSymbolMap.set(s.name, list);
+    }
+  }
+  const varProviders = new Map();
+  const ambiguousVarProviders = new Set();
+  for (const u of units) {
+    if (u.analysis.status !== 'parsed') continue;
+    const defsByName = new Map();
+    for (const v of (u.analysis.variables || [])) {
+      if (v.definition && !v.local) defsByName.set(v.linkerName, v);
+    }
+    for (const [linkerName, v] of defsByName.entries()) {
+      const matches = objectSymbolMap.get(linkerName) || [];
+      if (matches.length !== 1) continue;
+      const sym = matches[0];
+      const secName = sym.sectionIndex === 0xFFF1 ? 'SHN_ABS' : linked.sections[sym.sectionIndex]?.name;
+      if (sym.sectionIndex !== 0xFFF1 && Array.isArray(u.dataSections)
+          && !u.dataSections.includes(secName) && !(u.sections || []).includes(secName)) {
+        continue;
+      }
+      if (varProviders.has(linkerName)) {
+        ambiguousVarProviders.add(linkerName);
+      } else {
+        varProviders.set(linkerName, { unit: u, v, symbol: sym, overlayId: unitOverlayId(u) });
+      }
+    }
+  }
+  for (const name of ambiguousVarProviders) varProviders.delete(name);
+  for (const u of units) {
+    if (u.analysis.status !== 'parsed') continue;
+    const uOverlay = unitOverlayId(u);
+    const seenDeclNames = new Set();
+    for (const d of (u.analysis.variables || [])) {
+      if (d.definition || d.local) continue;
+      if (!(u.relocations || []).some(r => r.symbol === d.linkerName)) continue;
+      const p = varProviders.get(d.linkerName);
+      if (!p || p.unit === u) continue;
+      if (p.overlayId !== null && uOverlay !== null && p.overlayId !== uOverlay) continue;
+      const dedupKey = `${d.linkerName}|${d.contractCanonical?.fingerprint || ''}`;
+      if (seenDeclNames.has(dedupKey)) continue;
+      seenDeclNames.add(dedupKey);
+      comparisons.push({
+        kind: 'variable-type',
+        caller: u.identity.source,
+        provider: p.unit.identity.source,
+        providerName: p.v.name,
+        name: d.name,
+        linkedIdentity: {
+          section: p.symbol.sectionIndex === 0xFFF1 ? 'SHN_ABS' : linked.sections[p.symbol.sectionIndex]?.name,
+          value: p.symbol.value
+        },
+        declaration: d.contractCanonical,
+        definition: p.v.contractCanonical,
+        result: contractTypes.compare(d.contract, p.v.contract, u.analysis.typeRecords, p.unit.analysis.typeRecords)
+      });
+    }
+  }
   const unique = [...new Map(findings.map(f => [f.id, f])).values()].sort((a, b) => a.id.localeCompare(b.id));
   return {
     findings: unique,
@@ -761,8 +861,21 @@ function loadBuild(output, report, root) {
     const linkage=report.acceptedInputs.linkageConfig;
     const placement=report.acceptedInputs.phase7Model.find(r=>r.path==='config/splat/us_rev0.overlay-linker-inputs.json');
     if(!placement)fail('missing accepted overlay reservation identity');
-    authority={absoluteSymbols:JSON.parse(checkedFile(root,linkage.path,linkage)).symbols,
+    const linkageDoc=require('./linkage_format').decodeLinkageConfig(JSON.parse(checkedFile(root,linkage.path,linkage)));
+    authority={absoluteSymbols:linkageDoc.symbols,
       overlayReservations:JSON.parse(checkedFile(root,placement.path,placement)).overlayReservations};
+    if (report.acceptedInputs.translationUnitsConfig) {
+      const tuCfg = JSON.parse(checkedFile(root, report.acceptedInputs.translationUnitsConfig.path, report.acceptedInputs.translationUnitsConfig));
+      for (const tu of tuCfg.units || []) {
+        const unit = bySource.get(tu.source);
+        if (!unit) continue;
+        unit.dataSections = [...(tu.rodataOwners || []), ...(tu.dataOwners || [])].map(idx => `.ob64.r${String(idx).padStart(4, '0')}`);
+        const unitRels = linkageDoc.units?.[tu.id];
+        if (unitRels) {
+          unit.relocations.push(...(unitRels.rodataRelocations || []), ...(unitRels.dataRelocations || []));
+        }
+      }
+    }
   }
   return { units: [...bySource.values()], linked, authority };
 }

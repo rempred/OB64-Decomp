@@ -78,6 +78,72 @@ const renamed=JSON.parse(JSON.stringify(baseline));renamed.findings[0].kind='fak
 const duplicate=JSON.parse(JSON.stringify(baseline));duplicate.findings.push(duplicate.findings[0]);assert.throws(()=>m.compareBaseline(conflict,duplicate));assertions++;
 const duplicateProducer=JSON.parse(JSON.stringify(baseline));duplicateProducer.producers.push(duplicateProducer.producers[0]);assert.throws(()=>m.compareBaseline(conflict,duplicateProducer));assertions++;
 const broken={...config,executable:{...config.executable,sha256:'0'.repeat(64)}};assert.throws(()=>m.authenticate(root,broken));assertions++;
+// Tier 2 cross-TU VarDecl compatibility tests (data/rodata/SHN_COMMON globals)
+{
+  const ex = require('../tools/lib/c_interface_exceptions');
+  function varFixture(callerSrc, providerSrc, opts = {}) {
+    const sections = [
+      { name: '', index: 0, flags: 0, address: 0, size: 0 },
+      { name: '.caller', index: 1, flags: 6, address: opts.callerVram || 0x80010000, size: 0x40 },
+      { name: '.provider', index: 2, flags: 6, address: opts.providerVram || 0x80020000, size: 0x40 },
+      { name: '.ob64.r999', index: 3, flags: 3, address: 0x80030000, size: 0x20 },
+    ];
+    const symbols = [];
+    const units = [callerSrc, providerSrc].map((source, i) => {
+      const file = path.join(scratch, `${++serial}.i`);
+      fs.writeFileSync(file, source);
+      const analysis = m.parse(exe, file, source);
+      const identity = { source: `var_${i}.c`, sha256: m.digest(source), authoredSha256: m.digest(source) };
+      if (i === 1 && !opts.omitObjectSymbol) {
+        symbols.push({
+          name: opts.symName || 'g_val',
+          binding: 1,
+          symbolType: opts.absAliasOnly ? 0 : 1,
+          size: opts.absAliasOnly ? 0 : 16,
+          sectionIndex: opts.common ? 0xFFF1 : 3,
+          value: 0x80030000,
+        });
+      }
+      return {
+        identity,
+        analysis,
+        entries: [],
+        sections: [sections[i + 1].name],
+        dataSections: i === 1 && !opts.common ? ['.ob64.r999'] : [],
+        relocations: i === 0 && !opts.noReloc ? [{ symbol: opts.symName || 'g_val', type: 'R_MIPS_HI16' }] : [],
+      };
+    });
+    const authority = { absoluteSymbols: [], overlayReservations: opts.overlayReservations || [] };
+    const report = m.analyze(units, { symbols, sections }, authority);
+    return { report, units, conflicts: ex.liveConflicts(report.comparisons, units) };
+  }
+  const compatArr = varFixture('extern int g_val[]; int f(void){ return g_val[0]; }', 'int g_val[4];', { common: true });
+  check(compatArr.report.comparisons.some(c => c.kind === 'variable-type' && c.result === 'compatible'), 'extern unsized array matches SHN_COMMON sized array');
+  check(compatArr.conflicts.length === 0, 'compatible SHN_COMMON array produces zero conflicts');
+
+  const badScalar = varFixture('extern float g_val; float f(void){ return g_val; }', 'int g_val = 1;');
+  check(badScalar.report.comparisons.some(c => c.kind === 'variable-type' && c.result === 'incompatible'), 'mismatched global scalar type detected');
+  check(badScalar.conflicts.length === 1 && badScalar.conflicts[0].kind === 'variable-type', 'mismatched global scalar surfaces as live conflict');
+
+  const badStruct = varFixture('typedef struct { unsigned char b[6]; } A; extern A g_val[4]; void *f(void){ return g_val; }', 'typedef struct { unsigned short button; signed char x; signed char y; unsigned char e; } B; B g_val[4];', { common: true });
+  check(badStruct.conflicts.length === 1 && badStruct.conflicts[0].kind === 'variable-type', 'mismatched global struct layout surfaces as live conflict');
+
+  const disjointOvl = varFixture('extern float g_val; float f(void){ return g_val; }', 'int g_val = 1;', {
+    callerVram: 0x80210000,
+    providerVram: 0x80220000,
+    overlayReservations: [
+      { descriptor_id: 18, vram_start: 0x80210000, vram_end_exclusive: 0x80218000 },
+      { descriptor_id: 16, vram_start: 0x80220000, vram_end_exclusive: 0x80228000 },
+    ],
+  });
+  check(disjointOvl.conflicts.length === 0, 'disjoint overlays isolated for VarDecl checks');
+
+  const unusedExt = varFixture('extern float g_val; int f(void){ return 0; }', 'int g_val = 1;', { noReloc: true });
+  check(unusedExt.report.comparisons.filter(c => c.kind === 'variable-type').length === 0, 'unreferenced extern VarDecl ignored');
+
+  const absOnly = varFixture('extern float g_val; float f(void){ return g_val; }', 'extern int g_val;', { absAliasOnly: true });
+  check(absOnly.report.comparisons.filter(c => c.kind === 'variable-type').length === 0, 'legacy ABS alias without STT_OBJECT provider ignored');
+}
 check(m.compareBaseline(fixture('void caller(void){}','void f(int x){}'),baseline).pass,'resolved debt is progress');
 check(m.compareBaseline(fixture('/* moved */\nvoid f(int,int); void caller(void){/* comment */ f (1, 2);}','void f(int x){int unrelated=9;}'),baseline).pass,'formatting and unrelated provider body do not alter debt');
 check(!m.compareBaseline(fixture('void f(int,int); void caller(void){f(1,3);}','void f(int x){}'),baseline).pass,'replaced incompatible call rejected');

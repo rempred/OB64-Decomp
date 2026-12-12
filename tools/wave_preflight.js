@@ -726,6 +726,39 @@ function buildScopedLinkedModel(phase8, unitsBySource, options = {}) {
         });
       }
     }
+    const tu = unit.targets[0]?.translationUnit;
+    if (tu) {
+      for (const [owners, syms, flags] of [
+        [tu.rodataOwners || [], tu.rodataSymbols || [], 2],
+        [tu.dataOwners || [], tu.dataSymbols || [], 3],
+      ]) {
+        for (const owner of owners) {
+          if (!sectionIndexByName.has(owner.sectionName)) {
+            const index = sections.length;
+            sections.push({ index, name: owner.sectionName, flags, address: owner.vramStartNumber, size: owner.bytes });
+            sectionIndexByName.set(owner.sectionName, index);
+          }
+        }
+        for (const sym of syms) {
+          if (sym.local || !sym.symbol) continue;
+          const owner = owners.find((o) => sym.offset >= o.tuOffset && sym.offset < o.tuEnd) || owners[0];
+          if (!owner) continue;
+          const secIndex = sectionIndexByName.get(owner.sectionName);
+          const value = owner.vramStartNumber + (sym.offset - owner.tuOffset);
+          const symKey = `obj|${sym.symbol}|${secIndex}|${value}`;
+          if (emittedSymbols.has(symKey)) continue;
+          emittedSymbols.add(symKey);
+          symbols.push({ name: sym.symbol, binding: 1, symbolType: 1, sectionIndex: secIndex, value, size: sym.bytes });
+        }
+      }
+      for (const sym of tu.bssContract?.commonSymbols || []) {
+        if (!sym.symbol) continue;
+        const symKey = `obj|${sym.symbol}|65521|${sym.vramNumber}`;
+        if (emittedSymbols.has(symKey)) continue;
+        emittedSymbols.add(symKey);
+        symbols.push({ name: sym.symbol, binding: 1, symbolType: 1, sectionIndex: 0xFFF1, value: sym.vramNumber, size: sym.bytes });
+      }
+    }
   }
 
   const absoluteSymbols = phase8.linkageConfig?.symbols || [];
@@ -836,6 +869,20 @@ async function runScopedCInterfaceCheck(phase8, waveTargets, classificationBySym
       }
     }
   }
+  for (const tu of phase8.translationUnits || []) {
+    const rep = tu.members[0] ? phase8.targets.find((t) => t.symbol === tu.members[0].symbol) : null;
+    if (!rep) continue;
+    for (const sym of [...(tu.rodataSymbols || []), ...(tu.dataSymbols || [])]) {
+      if (!sym.local && sym.symbol && !targetByGlobalSymbol.has(sym.symbol)) {
+        targetByGlobalSymbol.set(sym.symbol, rep);
+      }
+    }
+    for (const sym of tu.bssContract?.commonSymbols || []) {
+      if (sym.symbol && !targetByGlobalSymbol.has(sym.symbol)) {
+        targetByGlobalSymbol.set(sym.symbol, rep);
+      }
+    }
+  }
   for (const abs of phase8.linkageConfig?.symbols || []) {
     if (!abs || !abs.name) continue;
     const addr = Number(abs.address);
@@ -886,6 +933,7 @@ async function runScopedCInterfaceCheck(phase8, waveTargets, classificationBySym
 
       const entries = [];
       const sections = [];
+      const dataSections = [];
       const relocations = [];
       for (const target of targets) {
         const textFns = (target.compilerTextFunctions && target.compilerTextFunctions.length > 0)
@@ -903,6 +951,13 @@ async function runScopedCInterfaceCheck(phase8, waveTargets, classificationBySym
         const compiled = compiledBySymbol?.get(target.symbol);
         relocations.push(...(compiled?.relocations || target.expectedRelocations || []));
       }
+      const tu = targets[0]?.translationUnit;
+      if (tu) {
+        for (const o of [...(tu.rodataOwners || []), ...(tu.dataOwners || [])]) {
+          if (!dataSections.includes(o.sectionName)) dataSections.push(o.sectionName);
+        }
+        relocations.push(...(tu.expectedRodataRelocations || []), ...(tu.expectedDataRelocations || []));
+      }
 
       return {
         file: tmpFile,
@@ -910,6 +965,7 @@ async function runScopedCInterfaceCheck(phase8, waveTargets, classificationBySym
         identity: { source: src, sha256: inputSha256, authoredSha256 },
         entries,
         sections,
+        dataSections,
         relocations,
         targets,
         analysis,
@@ -947,6 +1003,17 @@ async function runScopedCInterfaceCheck(phase8, waveTargets, classificationBySym
           waveDefinedNames.add(fn.name);
         } else if (!fn.definition && !fn.local) {
           const provider = targetByGlobalSymbol.get(fn.linkerName || fn.name);
+          if (provider) {
+            const pSrc = normalizePath(provider.source);
+            if (!waveSources.has(pSrc)) outgoingSources.add(pSrc);
+          }
+        }
+      }
+      for (const v of unit.analysis.variables || []) {
+        if (v.definition && !v.local) {
+          waveDefinedNames.add(v.name);
+        } else if (!v.definition && !v.local) {
+          const provider = targetByGlobalSymbol.get(v.linkerName || v.name);
           if (provider) {
             const pSrc = normalizePath(provider.source);
             if (!waveSources.has(pSrc)) outgoingSources.add(pSrc);

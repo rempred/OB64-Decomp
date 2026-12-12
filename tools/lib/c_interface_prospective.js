@@ -217,7 +217,7 @@ function enforce(root, output, buildReport, report, units, linked, options = {})
     scope.reference = prior.identity;
   }
   const all = scope.mode.startsWith('all-');
-  const touched = c => all || functions.has(c.provider + '#' + c.providerName) || declarations.has(c.caller +
+  const touched = c => all || c.kind === 'variable-type' || functions.has(c.provider + '#' + c.providerName) || declarations.has(c.caller +
     '#' + c.name) || c.owner && calls.has(c.caller + '#' + c.owner + '#' + c.anchor + '#' + c.occurrence);
   const compared = report.comparisons.filter(touched);
   const exceptionPolicy = require('./c_interface_exceptions');
