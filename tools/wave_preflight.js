@@ -957,8 +957,19 @@ async function runScopedCInterfaceCheck(phase8, waveTargets, classificationBySym
     const waveFindings = rawReport.findings.filter(
       (f) => waveSources.has(f.caller?.source) || waveSources.has(f.provider?.source),
     );
-    const waveRichConflicts = cInterfaceExceptions
-      .liveConflicts(rawReport.comparisons, units)
+    const allRichConflicts = cInterfaceExceptions.liveConflicts(rawReport.comparisons, units);
+    const retailCalls = require('./lib/c_interface_retail_calls').assess(
+      root,
+      null,
+      null,
+      rawReport,
+      units,
+      linked,
+      allRichConflicts,
+      { scopedSources: new Set(units.map((u) => u.identity.source)) },
+    );
+    const waveRichConflicts = allRichConflicts
+      .filter((c) => !retailCalls.waivedIds.has(c.id))
       .filter((c) => waveSources.has(c.caller) || waveSources.has(c.provider));
 
     // Check blocking gaps and baseline drift strictly on wave producers.

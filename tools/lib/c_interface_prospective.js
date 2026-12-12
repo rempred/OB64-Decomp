@@ -221,9 +221,15 @@ function enforce(root, output, buildReport, report, units, linked, options = {})
     '#' + c.name) || c.owner && calls.has(c.caller + '#' + c.owner + '#' + c.anchor + '#' + c.occurrence);
   const compared = report.comparisons.filter(touched);
   const exceptionPolicy = require('./c_interface_exceptions');
+  const retailCallPolicy = require('./c_interface_retail_calls');
   const actualRichConflicts = exceptionPolicy.liveConflicts(report.comparisons, units);
+  const retailCalls = ACCEPTANCE_EPOCH.phase === 'permanent' ? retailCallPolicy.assess(
+    root, output, buildReport, report, units, linked, actualRichConflicts) : null;
+  const unwaivedRichConflicts = retailCalls
+    ? actualRichConflicts.filter(conflict => !retailCalls.waivedIds.has(conflict.id))
+    : actualRichConflicts;
   const exceptionAssessment = ACCEPTANCE_EPOCH.phase === 'permanent' ? exceptionPolicy.assess(
-    actualRichConflicts, exceptionPolicy.read(root, ACCEPTANCE_EPOCH)) : null;
+    unwaivedRichConflicts, exceptionPolicy.read(root, ACCEPTANCE_EPOCH)) : null;
   const conflicts = exceptionAssessment ? exceptionAssessment.newConflicts : compared.filter(c => c.result ===
     'incompatible');
   const limitations = compared.filter(c => c.result === 'unknown').map(c => ({
@@ -256,6 +262,12 @@ function enforce(root, output, buildReport, report, units, linked, options = {})
     phase: ACCEPTANCE_EPOCH.phase,
     policy: POLICY,
     exceptions: exceptionAssessment,
+    retailCalls: retailCalls ? {
+      pass: retailCalls.pass,
+      input: retailCalls.input,
+      verified: retailCalls.verified,
+      stale: retailCalls.stale
+    } : null,
     richConflicts: actualRichConflicts,
     bindingFingerprint,
     inventory: rows,
@@ -275,7 +287,7 @@ function enforce(root, output, buildReport, report, units, linked, options = {})
     baselinePass: previousVerdict.pass === true,
     pass: previousVerdict.pass && report.findings.length === 0 && conflicts.length === 0 && scope.unparsed
       .length === 0 && evidence.conflicts.length === 0 && (!exceptionAssessment || exceptionAssessment
-      .pass),
+      .pass) && (!retailCalls || retailCalls.pass),
     readyForPublication: ACCEPTANCE_EPOCH.phase === 'permanent',
     definiteConflicts: report.findings.length,
     affectedInterfaceConflicts: conflicts,

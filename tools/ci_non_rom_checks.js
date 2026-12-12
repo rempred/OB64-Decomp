@@ -168,6 +168,11 @@ function checkConfigJsonAndSorting() {
   assert.ok(Array.isArray(exceptionsDoc.exceptions) && exceptionsDoc.exceptions.length === 0,
     'config/c-interface-exceptions.json: exceptions list must remain empty');
 
+  // c-interface-retail-calls.json: ROM-proven omitted-argument retail call contracts
+  const retailCallsDoc = parsed.get('config/c-interface-retail-calls.json');
+  assert.ok(retailCallsDoc, 'config/c-interface-retail-calls.json: missing config');
+  require('./lib/c_interface_retail_calls').validateConfigShape(retailCallsDoc);
+
   // c-interface-baseline.json: strict structure, zero findings, no informational bloat
   const baselineDoc = parsed.get('config/c-interface-baseline.json');
   assert.strictEqual(baselineDoc.schemaVersion, 1, 'config/c-interface-baseline.json: expected schemaVersion 1');

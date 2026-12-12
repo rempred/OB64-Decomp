@@ -6,7 +6,7 @@ extern u8 *D_80213778;
 void func_0015DF10(unsigned int value);
 extern u16 *D_800C4C4C;
 extern u8 *D_80213778;
-s8 func_00157F54(s8 cur) {
+s8 func_00157F54(s8 cur, s8 page) {
     u16 b = *D_800C4C4C;
     if (b & 0x100) {
         if (cur != 1 || D_80213778[0x5D8] != 0) {

@@ -306,7 +306,7 @@ function currentFingerprint(phase8, baseline, localTools, sourcePolicy) {
   const classificationBySymbol = new Map(sourcePolicy.targets.map((record) => [record.symbol, record]));
   return sha256Value({
     schemaVersion: 10,
-    cInterfaceInputs: ['config/c-interface-frontend.json', 'config/c-interface-baseline.json', 'tools/lib/c_interfaces.js', 'tools/lib/c_interface_companion.js', 'tools/lib/c_interface_types.js', 'tools/lib/c_interface_prospective.js', 'tools/lib/c_interface_site_evidence.js', 'tools/lib/c_interface_exceptions.js', 'config/c-interface-exceptions.json', 'config/c-interface-sites.json', 'config/c-interface-reference.json.gz'].map(file => ({ file, sha256: sha256File(path.join(ROOT,file), inputs) })),
+    cInterfaceInputs: ['config/c-interface-frontend.json', 'config/c-interface-baseline.json', 'tools/lib/c_interfaces.js', 'tools/lib/c_interface_companion.js', 'tools/lib/c_interface_types.js', 'tools/lib/c_interface_prospective.js', 'tools/lib/c_interface_site_evidence.js', 'tools/lib/c_interface_exceptions.js', 'tools/lib/c_interface_retail_calls.js', 'config/c-interface-exceptions.json', 'config/c-interface-retail-calls.json', 'config/c-interface-sites.json', 'config/c-interface-reference.json.gz'].map(file => ({ file, sha256: sha256File(path.join(ROOT,file), inputs) })),
     baseline,
     compilerSha256: sha256File(localTools.compiler),
     activeConfigSha256: sha256File(path.join(ROOT, 'config', 'matching-c-targets.json'), inputs),

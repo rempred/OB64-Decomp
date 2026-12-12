@@ -3,7 +3,7 @@
 const path = require('path'),
   cp = require('child_process');
 for (const name of ['c_interface_prospective.js', 'c_interface_assembly.js', 'c_interface_reference.js',
-    'c_interface_retirement.js'
+    'c_interface_retirement.js', 'c_interface_retail_calls.js'
   ]) {
   const result = cp.spawnSync(process.execPath, [path.join(__dirname, name)], {
     cwd: path.resolve(__dirname, '..'),
