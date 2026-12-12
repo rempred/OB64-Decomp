@@ -699,7 +699,7 @@ function main() {
   const gnu26RegressionClasses = new Map([
     ['func_0002CD70', SOURCE_CLASSES.PURE_C],
     ['func_0000BC8C', SOURCE_CLASSES.PURE_C],
-    ['func_0015DF10', SOURCE_CLASSES.HYBRID_C],
+    ['func_0015DF10', SOURCE_CLASSES.PURE_C],
     ['func_0002DE10', SOURCE_CLASSES.HYBRID_C],
     ['func_00269798', SOURCE_CLASSES.PURE_C],
     ['func_0000B29C', SOURCE_CLASSES.PURE_C],

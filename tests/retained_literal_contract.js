@@ -5,7 +5,7 @@ const literals=require('../tools/lib/retained_literal_references'),groups=requir
 function main(model=p8.loadPhase8Model(),outputParent=path.join(p7.ROOT,'build/tests')){
   runLiteralRunBranchTests();
   const policy=require('../tools/lib/source_policy'),native=require('../tools/lib/real_mips_toolchain');
-  const selected=model.targets.filter(t=>t.retainedLiteralReferences||t.compilationGroup?.retainedLiteralReferences||t.nativeTextTail?.schemaVersion===2);
+  const selected=model.targets.filter(t=>t.retainedLiteralReferences||t.compilationGroup?.retainedLiteralReferences||(t.nativeTextTail?.schemaVersion===2&&!t.translationUnit));
   assert.throws(()=>literals.normalize({schemaVersion:1}));
   assert.throws(()=>text.normalizeNativeTextTail({schemaVersion:2},'fixture'));
   if(!selected.length)return {status:'pass',activeProducers:0,negativeControls:2};

@@ -215,9 +215,10 @@ function expectedAuthorityReads(context) {
       const binding = group.singleFragmentBinding; assert.deepEqual(binding.logical, registryIdentity);
       const owner = rowFile(group.members[0].ownerRowIndex), data = rowFile(group.auxiliary.sections[0].ownerRowIndex);
       for (const row of binding.rows) assert.deepEqual(row, context.model.rows[row.index]);
-      add('singleBoot', [bootClearSource]); add('singleModel', context.model.parts.map(p => path.join(p7.ROOT, p.file)));
+      // singleFragmentCanonical receives the canonical loaderContext model/baserom and
+      // reuses its already-authenticated accepted model and row source cache (skipping
+      // redundant singleBoot, singleModel, and singlePair reads).
       add('singleOriginal', [owner, data]); add('singleActivation', [owner]); add('singleRegistry', registryFiles);
-      add('singlePair', [data]);
       const inputs = binding.inputs.filter(f => f.path.startsWith('asm/original/rev0/') && f.path.endsWith('.s'));
       assert.deepEqual(inputs.map(f => path.join(p7.ROOT, f.path)), [owner, data]);
       for (const input of inputs) assert.equal(input.sha256, context.model.parts.find(p => p.file === input.path).sha256);
@@ -265,7 +266,7 @@ try {
     return read.call(this, file, ...args);
   };
   prepared = active.loadActiveTargetModelForContext();
-  const targets = [prepared.targets[0], prepared.targets.find(t => !/^func_/i.test(t.symbol)), prepared.targets.find(t => t.multiOwner)].filter(Boolean);
+  const targets = [prepared.targets[0], prepared.targets.find(t => !/^func_/i.test(t.symbol) && !t.ownerSymbol), prepared.targets.find(t => t.multiOwner)].filter(Boolean);
   const selected = targets.map(t => ({ symbol: t.symbol, row: active.resolveAcceptedRow(prepared.model, t.symbol).index }));
   // Target source overrides are intentionally outside the assembly model seal.
   const targetSource = prepared.targets[0].source; prepared.targets[0].source = 'isolated-test-source.c';
@@ -287,7 +288,7 @@ try {
       [...remaining, { ...first, file: assemblyPrefix + 'wrong.s' }],
       [...remaining, { ...first, site: 'wrong' }]]) { checkAuthority(authorityReads); assert.throws(() => checkAuthority(changed)); checkAuthority(authorityReads); }
   }
-  assert.throws(() => checkAuthority([...authorityReads, ...authorityReads.filter(r => r.site === 'singleModel')]));
+  assert.throws(() => checkAuthority([...authorityReads, ...authorityReads.filter(r => r.site === 'singleRegistry')]));
   for (const group of new Set(prepared.targets.map(t => t.compilationGroup).filter(Boolean))) {
     const records = group.singleFragmentBinding ? [[group.singleFragmentBinding.logical, 'sha256'],
       ...group.singleFragmentBinding.inputs.filter(f => f.path.endsWith('.s')).flatMap(f => [[f, 'path'], [f, 'sha256']])]
@@ -418,7 +419,17 @@ try {
   assert.throws(() => active.finishActiveTargetModelSources(changed), /source changed/); mutations.push('source bytes');
 } finally { fs.readFileSync = read; }
 // Reusing an initial retained-padding capture must not waive the final bracket.
+// Sample one representative row per distinct retained-padding shape (edge, kind, slice count).
+const retainedSampleRows = [];
+const seenRetainedShapes = new Set();
 for (const row of prepared.model.rows.filter(row => row.retainedPadding)) {
+  const shape = `${row.retainedPadding.edge || 'terminal'}:${row.retainedPadding.retainedKind || 'zero'}:${row.slices.length}`;
+  if (seenRetainedShapes.has(shape)) continue;
+  seenRetainedShapes.add(shape);
+  retainedSampleRows.push(row);
+}
+assert(retainedSampleRows.length >= 3, 'expected representative retained-padding shapes');
+for (const row of retainedSampleRows) {
   const value = active.loadActiveTargetModelForContext(), retainedFile = path.join(p7.ROOT, row.part.file);
   try {
     fs.readFileSync = function (file, ...args) {

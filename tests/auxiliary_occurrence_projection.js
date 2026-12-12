@@ -366,6 +366,7 @@ exercise(0x80240000);exercise(0x80247ff0);
     const symDefs = new Map();
     for (const s of active.linkageConfig.symbols) symDefs.set(s.name, s.address);
     for (const r of active.model.rows) if (r.part?.name && !symDefs.has(r.part.name)) symDefs.set(r.part.name, hex(r.slices[0].vramStart));
+    for (const t of active.targets) if (!symDefs.has(t.symbol)) symDefs.set(t.symbol, hex(t.vramStartNumber));
     symDefs.delete('func_00102FA0'); symDefs.delete('func_00104E34');
     const ldLines = [
       'OUTPUT_ARCH(mips)',

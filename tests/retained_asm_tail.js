@@ -12,6 +12,20 @@ const clone = (v) => structuredClone(v);
 const model = p7.loadAcceptedModel();
 const rom = fs.readFileSync(path.join(p7.ROOT, 'build/baserom.us_rev0.z64'));
 const workbench = targetModel.loadWorkbenchModel();
+const nonTuWorkbench = {
+  ...workbench,
+  bySymbol: new Map([...workbench.bySymbol].map(([k, v]) => [k, v.activeMatchingProducer?.kind === 'translation-unit' ? { ...v, activeMatchingProducer: null } : v])),
+  activeTargetsBySymbol: new Map([...workbench.activeTargetsBySymbol].map(([k, v]) => [k, v.translationUnit ? { ...v, translationUnit: null } : v])),
+};
+const assertRetainedScratchCapability = (selection) => {
+  if (targetModel.scratchCapability(workbench, selection).code === 'complete-translation-unit-candidate-required') {
+    assert.throws(() => targetModel.assertScratchCapability(workbench, selection), /translation-unit workbench/);
+    const stripped = { ...selection, activeMatchingProducer: null };
+    targetModel.assertScratchCapability(nonTuWorkbench, stripped);
+  } else {
+    targetModel.assertScratchCapability(workbench, selection);
+  }
+};
 
 // 1. Positive verification: single-cut and dual-cut original-asm-tail rows split body vs retained slices accurately
 for (const [rowIndex, symbol, bodyBytes, tailBytes, zeroBytes] of [
@@ -34,7 +48,7 @@ for (const [rowIndex, symbol, bodyBytes, tailBytes, zeroBytes] of [
   const resolved = targetModel.resolveTarget(workbench, symbol);
   assert.equal(resolved.selectionKind, 'registered-padding-producer');
   assert.equal(resolved.bytes, bodyBytes);
-  targetModel.assertScratchCapability(workbench, resolved);
+  assertRetainedScratchCapability(resolved);
 }
 
 // 2. Successor selections (starting inside original-asm-tail slices) resolve cleanly and reject partial single-row activation
@@ -53,7 +67,7 @@ for (const [canonical, alias, start, end, rowIndex, sliceSuffix] of [
   assert.equal(byCanon.row, workbench.model.rows[rowIndex]);
   assert.equal(byCanon.row.part.file, byCanon.originalAssembly);
   assert.equal(byCanon.sectionName, `.ob64.r${String(rowIndex).padStart(4, '0')}${sliceSuffix}`);
-  targetModel.assertScratchCapability(workbench, byCanon);
+  assertRetainedScratchCapability(byCanon);
   assert.throws(() => logical.assertActivationCompatible(workbench.logicalRegistry, canonical, [model.rows[rowIndex]]), /retained padding|logical/);
   assert.throws(() => logical.assertActivationCompatible(workbench.logicalRegistry, alias, [model.rows[rowIndex + 1]]), /logical/);
 }

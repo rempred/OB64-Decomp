@@ -84,6 +84,8 @@ const ROUTINE_TESTS = [
   ['scratch-cop1', 'tests/scratch_cop1.js'],
   ['pipeline-ergonomics', 'tests/pipeline_ergonomics.js'],
   ['wave-preflight', 'tests/wave_preflight.js'],
+  ['translation-units', 'tests/translation_units.js'],
+  ['check-shiftable', 'tests/check_shiftable.js'],
 ];
 
 function usage() {

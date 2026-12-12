@@ -238,16 +238,22 @@ async function main() {
   assert.equal(classification.class, 'PURE_C');
   const runId = digest({ fixture: 'scratch-cop1', root });
   const artifactDir = compiler.authenticateFreshRunArtifactDirectory(runId, root);
-  const result = compiler.compileScratchCandidate({ session, target, sourceFile, artifactDir, classification });
+  let scratchSession = session;
+  if (phase8.targets.some(t => t.symbol === 'func_00128050' && t.translationUnit)) {
+    assert.throws(() => compiler.compileScratchCandidate({ session, target, sourceFile, artifactDir, classification }), /translation-unit workbench/);
+    const nonTuPhase8 = { ...phase8, targets: phase8.targets.filter(t => t.symbol !== 'func_00128050') };
+    scratchSession = compiler.prepareCompilerSession({ context: { phase8: nonTuPhase8, localTools } });
+  }
+  const result = compiler.compileScratchCandidate({ session: scratchSession, target, sourceFile, artifactDir, classification });
   assert.equal(result.objectText.length, 1144, 'retained negative native extent changed');
   assert.equal(target.bytes, 1140);
-  const comparison = compareCandidateDiagnostic({ session, target, objectText: result.objectText,
+  const comparison = compareCandidateDiagnostic({ session: scratchSession, target, objectText: result.objectText,
     actualRelocations: result.relocations, expectedRelocationEvidence: { available: false, reason: 'bounded raw negative control' },
     prepared: { available: false, reason: 'bounded raw negative control' } });
   assert.equal(comparison.exactBytes, false);
   assert.equal(comparison.primaryClass, 'length-mismatch');
-  cacheTests(root, session, target, sourceFile, result, classification, artifactDir, runId);
-  probeHistoryTests(root, context, workbench, target);
+  cacheTests(root, scratchSession, target, sourceFile, result, classification, artifactDir, runId);
+  probeHistoryTests(root, context, workbench, resolveTarget(workbench, 'func_002878F4'));
   fs.writeFileSync(path.join(root, 'result.json'), JSON.stringify({ status: 'pass', assemblyCases: cases,
     assembler: session.tool.assembler, nativeNegativeBytes: result.objectText.length, targetBytes: target.bytes,
     scratchAssembly: SCRATCH_ASSEMBLY_POLICY, acceptanceEligible: false }, null, 2) + '\n');

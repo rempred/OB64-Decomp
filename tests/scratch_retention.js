@@ -255,9 +255,9 @@ function stubbedDiff({ free = () => 1000, missingBaseline = false, failPhase = n
       recordsForTarget: () => ({}), finishLinkContext: () => phase('identity') },
     './lib/phase8_matching_c': { ROOT: root, ...fixtureGeometry(root), copyPhase7Objects() { phase('copy'); return { linkedObjects: [], replacements: [] }; },
       linkPhase8: () => phase('link'), pathIndependentRuntime() {}, runTargetAsmDiffer: () => ({ exact: false, asmDifferPairwiseExact: false, rawBytesExact: false }),
-      sha256File() {}, verifyCompiler: () => ({}), verifyPhase7Input: () => ({}), verifyRuntimeTools: () => runtime,
+      sha256File() {}, verifyCompiler: () => ({}), verifyCompilerProfiles: () => ({}), verifyPhase7Input: () => ({}), verifyRuntimeTools: () => runtime,
       writeLayout() {}, writeObjectManifest: () => ({}), loadCanonicalBaserom: () => Buffer.alloc(4) },
-    './lib/diff_object_cache': { IMPLEMENTATION_FILES: [], sha256Value() {}, compileDiffTargets({ output }) {
+    './lib/diff_object_cache': { IMPLEMENTATION_FILES: [], loadVerifiedCurrentSeed: () => null, sha256Value() {}, compileDiffTargets({ output }) {
       phase('compile'); fs.mkdirSync(path.join(output, 'src')); fs.writeFileSync(path.join(output, target.source), authored);
       return { compiled: new Map([['member', { relocations: [], compilationInput: { path: target.source, ...classification.compilationInput } }]]), cache: {} };
     } },

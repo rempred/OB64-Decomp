@@ -55,7 +55,7 @@ function nativeCurrentFixture(scratch) {
   const text = require('../tools/lib/text_contract');
   const active = require('../tools/lib/active_targets').loadActiveTargetModel();
   const policy = require('../tools/lib/source_policy');
-  const target = active.targets.find(t => t.bytes === 8 && !t.compilationGroup && !t.atomicText
+  const target = active.targets.find(t => t.bytes === 8 && !t.translationUnit && !t.compilationGroup && !t.atomicText
     && !t.nativeTextTail && !t.auxiliaryProjection && !t.retainedLiteralReferences && !t.logicalFunction
     && t.textOwners.length === 1 && !t.auxiliarySections.length && !t.expectedRelocations.length);
   if (!target) throw Error('ordinary native confinement fixture target is missing');
@@ -87,7 +87,7 @@ function nativeCurrentFixture(scratch) {
     cObject: compiled.objectRelative, cObjectSha256: compiled.objectSha256, assemblerObject: compiled.assemblerObjectRelative,
     assemblerObjectSha256: compiled.assemblerObjectSha256, sourceObjectProof: proof };
   const evidence = { symbol: target.symbol, sourceClass: classification.class, sourcePolicyDigest: classification.digest, compilationInput: classification.compilationInput, proof };
-  const report = { schemaVersion: 7, status: 'pass', acceptedInputs: { logicalFunctionConfig: active.logicalFunctionConfigIdentity }, targetReplacements: [record], sourceObjectEvidence: { targets: [evidence] },
+  const report = { schemaVersion: 7, status: 'pass', acceptedInputs: { logicalFunctionConfig: active.logicalFunctionConfigIdentity, translationUnitsConfig: active.translationUnitsConfigIdentity }, targetReplacements: [record], sourceObjectEvidence: { targets: [evidence] },
     verification: { schemaVersion: 6, status: 'pass', sourceObjectEvidence: { targets: [evidence] }, targets: [{ symbol: target.symbol, source: target.source, sectionName: target.sectionName, sourceObjectEvidence: evidence, representationSha256: text.representationDigest(representation) }] } };
   const put = (relative, value) => fs.writeFileSync(path.join(output, relative), JSON.stringify(value));
   put('layout.json', { schemaVersion: 2, phase8MatchingCTargets: [{ symbol: target.symbol, ...representation }] });

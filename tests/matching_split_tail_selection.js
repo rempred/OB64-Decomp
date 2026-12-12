@@ -10,7 +10,7 @@ const { loadActiveTargetModel, resolveAcceptedRows } = require('../tools/lib/act
 const {
   loadWorkbenchModel, resolveTarget, targetRecord, publicTarget, executablePrefixSelection,
   assertExecutablePrefixSelection, executablePrefixComparisonScope, originalOwnerComparison, assertScratchCapability,
-  assertExecutablePrefixReportScope,
+  assertExecutablePrefixReportScope, scratchCapability,
 } = require('../tools/lib/matching/target_model');
 const { emitM2cAssembly } = require('../tools/lib/matching/assembly');
 const { targetInstructions } = require('../tools/lib/matching/context');
@@ -30,6 +30,11 @@ async function run(workbench = loadWorkbenchModel()) {
   assert.deepEqual(workbench.modelManifest.multiOwnerConfig, authority.multiOwnerConfigIdentity);
   const selected = workbench.targets.filter(target => target.selectionKind === 'executable-prefix');
   assert.deepEqual(selected.map(target => target.symbol).sort(), shapes.map(([symbol]) => symbol).sort());
+  const nonTuWorkbench = {
+    ...workbench,
+    bySymbol: new Map([...workbench.bySymbol].map(([k, v]) => [k, v.activeMatchingProducer?.kind === 'translation-unit' ? { ...v, activeMatchingProducer: null } : v])),
+    activeTargetsBySymbol: new Map([...workbench.activeTargetsBySymbol].map(([k, v]) => [k, v.translationUnit ? { ...v, translationUnit: null } : v])),
+  };
   for (const [symbol, bytes, retained] of shapes) {
     const target = resolveTarget(workbench, symbol);
     assert.equal(target.bytes, bytes);
@@ -45,7 +50,12 @@ async function run(workbench = loadWorkbenchModel()) {
       sha256Buffer(workbench.baserom.subarray(target.originalOwner.romStart, target.originalOwner.romEndExclusive)));
     assertExecutablePrefixSelection(workbench, target);
     assertExecutablePrefixSelection(authority, target);
-    assertScratchCapability(workbench, target);
+    if (scratchCapability(workbench, target).code === 'complete-translation-unit-candidate-required') {
+      assert.throws(() => assertScratchCapability(workbench, target), /translation-unit workbench/);
+      assertScratchCapability(nonTuWorkbench, { ...target, activeMatchingProducer: null });
+    } else {
+      assertScratchCapability(workbench, target);
+    }
     assert.deepEqual(publicTarget(target).originalOwner, targetRecord(target).metadata.originalOwner);
     assert.equal(targetInstructions(target).length, bytes / 4);
     const asm = emitM2cAssembly(target, workbench);
@@ -220,8 +230,16 @@ async function run(workbench = loadWorkbenchModel()) {
   restoredTargets.splice(removedIndex, 0, removedTarget);
   assertDeepEqualGraph({ ...inactiveAuthority, targets: restoredTargets }, snapshot.authority, 'restored authority drift');
   const inactiveSession = { ...session, context: { ...session.context, phase8: inactiveAuthority } };
-  assert.equal(prepareTargetDiagnostic(session, target,
-    { available: false, reason: 'active fixture missing relocation evidence' }).code, 'missing-accepted-relocation-contract');
+  if (removedTarget.translationUnit) {
+    assert.throws(() => prepareTargetDiagnostic(session, target,
+      { available: false, reason: 'active fixture missing relocation evidence' }), /translation-unit workbench/);
+    const nonTuActiveAuthority = { ...authority, targets: authority.targets.map(c => c === removedTarget ? { ...c, translationUnit: null } : c) };
+    assert.equal(prepareTargetDiagnostic({ ...session, context: { ...session.context, phase8: nonTuActiveAuthority } }, target,
+      { available: false, reason: 'active fixture missing relocation evidence' }).code, 'missing-accepted-relocation-contract');
+  } else {
+    assert.equal(prepareTargetDiagnostic(session, target,
+      { available: false, reason: 'active fixture missing relocation evidence' }).code, 'missing-accepted-relocation-contract');
+  }
   const expectedRelocationEvidence = { available: false, reason: 'synthetic inactive fixture' };
   const prepared = prepareTargetDiagnostic(inactiveSession, target, expectedRelocationEvidence);
   assert.equal(prepared.code, 'nonactive-asm-owner');
@@ -269,17 +287,18 @@ async function run(workbench = loadWorkbenchModel()) {
   const forbidden = () => { sideEffects++; throw new Error('unexpected side effect'); };
   fs.writeFileSync = fs.mkdirSync = cp.spawnSync = forbidden;
   try {
-    const bad = { ...target, selectionKind: undefined, originalOwner: undefined };
+    const bad = { ...target, selectionKind: undefined, originalOwner: undefined, activeMatchingProducer: null };
+    const guardWorkbench = removedTarget.translationUnit ? nonTuWorkbench : workbench;
     for (const operation of [
-      () => recordCandidate(workbench, bad, 'irrelevant'),
-      () => compileCandidate(workbench, bad, 'irrelevant'),
+      () => recordCandidate(guardWorkbench, bad, 'irrelevant'),
+      () => compileCandidate(guardWorkbench, bad, 'irrelevant'),
       () => compileScratchCandidate({ session, target: bad, sourceFile: 'not-read.c', artifactDir: 'not-created' }),
-      () => cachedCandidateArtifact({}, {}, bad, 'not-read', workbench),
+      () => cachedCandidateArtifact({}, {}, bad, 'not-read', guardWorkbench),
       () => cachedCandidateArtifact({}, {}, target, 'not-read'),
       () => prepareTargetDiagnostic(session, bad, expectedRelocationEvidence),
-      () => runProbe(workbench, bad, 'irrelevant'),
-      () => runM2c(workbench, bad), () => prepareAndCompile(workbench, bad, { compile: false }),
-      () => importResearch(workbench, bad, 'not-read.c', {}),
+      () => runProbe(guardWorkbench, bad, 'irrelevant'),
+      () => runM2c(guardWorkbench, bad), () => prepareAndCompile(guardWorkbench, bad, { compile: false }),
+      () => importResearch(guardWorkbench, bad, 'not-read.c', {}),
     ]) assert.throws(operation, /executable-prefix/);
   } finally { [fs.writeFileSync, fs.mkdirSync, cp.spawnSync] = saved; }
   assert.equal(sideEffects, 0);

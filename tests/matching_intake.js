@@ -76,19 +76,19 @@ async function runCli(){
  const mocks={
   './lib/matching/target_model':{...localRequire('./lib/matching/target_model'),loadWorkbenchModel:()=>w},
   './lib/matching/store':{...localRequire('./lib/matching/store'),initializeStore:()=>{initialized++;return {}; }},
-  './lib/matching/compiler':{...localRequire('./lib/matching/compiler'),syncTargets:()=>({}),compileCandidate:(_w,t,text)=>{assert.equal(t.symbol,'battle_actor_is_side_one');assert.equal(text,'int only_explicit_watch_input;\n');watchCalls++;return result;}},
-  './lib/matching/m2c':{...localRequire('./lib/matching/m2c'),prepareAndCompile:(_w,t,options)=>{assert.equal(t.symbol,'battle_actor_is_side_one');assert.equal(options.compile,false);assert(!Object.hasOwn(options,'researchIntake'));prepareCalls++;return {assemblyFile:source,contextFile:null,results:[],compilations:[]};}},
+  './lib/matching/compiler':{...localRequire('./lib/matching/compiler'),syncTargets:()=>({}),compileCandidate:(_w,t,text)=>{assert.equal(t.symbol,'func_002878F4');assert.equal(text,'int only_explicit_watch_input;\n');watchCalls++;return result;}},
+  './lib/matching/m2c':{...localRequire('./lib/matching/m2c'),prepareAndCompile:(_w,t,options)=>{assert.equal(t.symbol,'func_002878F4');assert.equal(options.compile,false);assert(!Object.hasOwn(options,'researchIntake'));prepareCalls++;return {assemblyFile:source,contextFile:null,results:[],compilations:[]};}},
   './lib/matching/intake':{...localRequire('./lib/matching/intake'),presentation:(_symbol,options)=>{intakeOptions=options;return history;}}
  };
  const module={exports:{}};vm.runInThisContext('(function(require,module,exports,__filename,__dirname){'+fs.readFileSync(file,'utf8').replace(/^#![^\n]*/, '')+'\n})',{filename:file})(name=>mocks[name]||localRequire(name),module,module.exports,file,path.dirname(file));
  const log=console.log,oldExit=process.exitCode,printed=[];console.log=text=>printed.push(JSON.parse(text));
  try{
-  await module.exports.main(['prepare','battle_actor_is_side_one','--no-context','--no-compile','--json']);assert.equal(printed.at(-1).researchIntake.status,'found');
+  await module.exports.main(['prepare','func_002878F4','--no-context','--no-compile','--json']);assert.equal(printed.at(-1).researchIntake.status,'found');
   const before=structuredClone(printed.at(-1));
-  await module.exports.main(['prepare','battle_actor_is_side_one','--no-context','--no-compile','--include-details','--json','--cross-limit','0']);assert.deepEqual(printed.at(-1),before);assert.equal(intakeOptions.crossLimit,0);
+  await module.exports.main(['prepare','func_002878F4','--no-context','--no-compile','--include-details','--json','--cross-limit','0']);assert.deepEqual(printed.at(-1),before);assert.equal(intakeOptions.crossLimit,0);
   history={status:'unavailable',reason:'optional discovery fixture',observations:[]};
-  await module.exports.main(['watch','battle_actor_is_side_one','--source',source,'--json']);assert.equal(printed.at(-1).status,'compiled');assert.equal(printed.at(-1).researchIntake.status,'unavailable');assert.equal(process.exitCode,oldExit);
-  await assert.rejects(()=>module.exports.main(['intake','battle_actor_is_side_one','--symptom','not-a-symptom','--json']),/unknown symptom/);
+  await module.exports.main(['watch','func_002878F4','--source',source,'--json']);assert.equal(printed.at(-1).status,'compiled');assert.equal(printed.at(-1).researchIntake.status,'unavailable');assert.equal(process.exitCode,oldExit);
+  await assert.rejects(()=>module.exports.main(['intake','func_002878F4','--symptom','not-a-symptom','--json']),/unknown symptom/);
   assert.equal(watchCalls,1);assert.equal(prepareCalls,2);assert.equal(initialized,3);
  }finally{console.log=log;process.exitCode=oldExit;}
  console.log('Intake prepare/watch output wiring: PASS');

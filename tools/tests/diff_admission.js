@@ -67,6 +67,7 @@ function preload() {
           return { tools: { 'mips-kmc-elf-objcopy.exe': { path: 'never-executed' } } };
         },
         verifyCompiler() { note('mock-compiler-identity'); return {}; },
+        verifyCompilerProfiles() { return {}; },
         verifyPhase7Input() { note('after-capture'); throw new Error('MOCK_AFTER_CAPTURE'); },
       };
       for (const name of ['assertBuildLocations', 'assertBuildOutputLocation', 'assertBuildPathSeparation']) {

@@ -42,7 +42,8 @@ function fixture(accepted = null) {
     representations.set(symbol, representation);
     const compiler = write(`objects/${symbol}.compiler.s`, 'compiler:' + symbol), linked = write(`objects/${symbol}.linked.s`, 'linked:' + symbol), object = write(`objects/${symbol}.o`, 'object:' + symbol), raw = write(`objects/${symbol}.raw.o`, 'raw:' + symbol);
     const proof = write(`generated/c/${symbol}.source-object-proof.json`, { schemaVersion: 4, kind: 'ob64-source-to-object-load-evidence', target: { symbol, source, sourceSha256, sectionName: target.sectionName, ownerSections: (target.textOwners || [{sectionName:target.sectionName}]).map(o=>o.sectionName), sourceClass: 'PURE_C', sourcePolicyDigest: 'D'.repeat(64), compilationInput: {bytes:input.bytes,sha256:input.sha256} }, ...representation });
-    replacements.push({ ...target, sourceClass: 'PURE_C', sourcePolicyDigest: 'D'.repeat(64), compilerAssembly: compiler.path, compilerAssemblySha256: compiler.sha256,
+    const { model: _m, translationUnit: _tu, row: _r, rows: _rs, ...reportTarget } = target;
+    replacements.push({ ...reportTarget, sourceClass: 'PURE_C', sourcePolicyDigest: 'D'.repeat(64), compilerAssembly: compiler.path, compilerAssemblySha256: compiler.sha256,
       linkedAssembly: linked.path, linkedAssemblySha256: linked.sha256, cObject: object.path, cObjectSha256: object.sha256,
       assemblerObject: raw.path, assemblerObjectSha256: raw.sha256, sourceObjectProof: proof, compilationInput: input });
     layout.phase8MatchingCTargets.push({ symbol, ...representation });
@@ -177,41 +178,56 @@ test('metadata confinement rejects nonregular paths and indirect escapes', () =>
 });
 
 test('shared auxiliary CURRENT reuse requires authentic model, explicit recorded selectors and exact map order', () => {
-  const active = realRequire('./active_targets').loadActiveTargetModel();
-  const targets = ['func_0022B06C', 'func_0022D14C', 'func_0022EF50', 'func_0022F580', 'func_00232458'].map(symbol => active.targets.find(t => t.symbol === symbol));
-  assert(targets.every(Boolean));
+  const activeTargets = realRequire('./active_targets');
+  const compilationGroups = realRequire('./compilation_groups');
+  const active = activeTargets.loadActiveTargetModel();
+  const targets = active.targets
+    .filter(t => (t.auxiliarySections || []).some(a => a.outputSection === '.ob64.r3249'))
+    .sort((a, b) => a.auxiliarySections.find(x => x.outputSection === '.ob64.r3249').vramStartNumber
+      - b.auxiliarySections.find(x => x.outputSection === '.ob64.r3249').vramStartNumber);
+  assert(targets.length >= 2);
+  const auxOf = t => t.auxiliarySections.find(a => a.outputSection === '.ob64.r3249');
   const interiors = realRequire('./auxiliary_interior').interiorRecords(targets);
-  assert.equal(interiors.length, 1);
-  assert.equal(interiors[0].bytes, 8);
-  const accepted = { model: active.model, targets };
+  assert(interiors.length >= 1);
+  const tuIds = new Set(targets.filter(t => t.translationUnit).map(t => t.translationUnit.id));
+  const acceptedTargets = [...targets, ...active.targets.filter(t => !targets.includes(t) && t.translationUnit && tuIds.has(t.translationUnit.id))];
+  const accepted = { model: active.model, targets: acceptedTargets };
   function sharedFixture() {
-    const f = fixture(accepted), first = targets[0].auxiliarySections[0], last = targets.at(-1).auxiliarySections[0];
+    const f = fixture(accepted), first = auxOf(targets[0]), last = auxOf(targets.at(-1));
+    const prefixPath = `objects/assembly/auxiliary/chunk_${String(first.ownerChunkIndex).padStart(3, '0')}_${first.outputSection.slice(6)}_prefix.o`;
     const tailPath = `objects/assembly/auxiliary/chunk_${String(last.ownerChunkIndex).padStart(3, '0')}_${last.outputSection.slice(6)}_tail.o`;
+    const cObjects = compilationGroups.collapseManifest(acceptedTargets.map(t => ({ path: compilationGroups.objectPath(t), bytes: 0, sha256: '0'.repeat(64), ownerKind: 'matching-c-target', targetSymbol: t.symbol })), f.phase8);
     const manifest = { linkedObjects: [
+      ...(first.ownerPrefixBytes > 0 ? [{ path: prefixPath, ownerKind: 'accepted-assembly-auxiliary-prefix', targetSymbol: targets[0].symbol,
+        outputSection: first.outputSection, inputSection: first.ownerPrefixSection, sectionType: 'SHT_PROGBITS', sectionFlags: ['SHF_ALLOC'] }] : []),
       ...interiors.map(record => ({ path: record.objectRelative, ownerKind: 'accepted-assembly-auxiliary-interior',
         targetSymbol: record.symbol, retainedInterior: record })),
-      ...targets.map(t => ({ path: `objects/c/${t.symbol}.o`, ownerKind: 'matching-c-target', targetSymbol: t.symbol })),
-      { path: tailPath, ownerKind: 'accepted-assembly-auxiliary-tail', targetSymbol: targets.at(-1).symbol,
-        outputSection: last.outputSection, inputSection: last.ownerTailSection, sectionType: 'SHT_PROGBITS', sectionFlags: ['SHF_ALLOC'] },
+      ...cObjects,
+      ...(last.ownerTailBytes > 0 ? [{ path: tailPath, ownerKind: 'accepted-assembly-auxiliary-tail', targetSymbol: targets.at(-1).symbol,
+        outputSection: last.outputSection, inputSection: last.ownerTailSection, sectionType: 'SHT_PROGBITS', sectionFlags: ['SHF_ALLOC'] }] : []),
     ] };
     const script = actualPhase8.renderPhase8LinkerScript(f.phase8, manifest);
     const hex = value => value.toString(16);
     const contribution = (section, start, bytes, owner) => ` ${section} ${hex(start)} ${hex(bytes)} ${hex(bytes)} 2**3 elf32-bigmips ${owner}(overhead 0 bytes)`;
-    const cLines = targets.map(t => { const a = t.auxiliarySections[0]; return contribution(a.outputSection, a.vramStartNumber, a.bytes, `objects/c/${t.symbol}.o`); });
+    const cLines = targets.map(t => {
+      const a = auxOf(t);
+      return contribution(activeTargets.auxiliaryInputSection(a), a.vramStartNumber, a.bytes, compilationGroups.objectPath(t));
+    });
     const orderedLines = targets.flatMap((target, index) => [
       ...interiors.filter(record => record.symbol === target.symbol).map(record =>
         contribution(record.inputSection, record.vramStart, record.bytes, record.objectRelative)), cLines[index],
     ]);
     const map = [`${first.outputSection} ${hex(first.ownerVramStartNumber)} ${hex(first.ownerSectionBytes)} 0 2**3 load alloc contents`,
-      ...orderedLines, contribution(last.ownerTailSection, last.ownerTailVramStartNumber, last.ownerTailBytes, tailPath)].join('\n') + '\n';
+      ...(first.ownerPrefixBytes > 0 ? [contribution(first.ownerPrefixSection, first.ownerVramStartNumber, first.ownerPrefixBytes, prefixPath)] : []),
+      ...orderedLines, ...(last.ownerTailBytes > 0 ? [contribution(last.ownerTailSection, last.ownerTailVramStartNumber, last.ownerTailBytes, tailPath)] : [])].join('\n') + '\n';
     f.write('linker/phase8.ld', script); f.write('phase8.map', map);
-    return { ...f, script, map, cLines, first };
+    return { ...f, script, map, cLines, first, firstObj: compilationGroups.objectPath(targets[0]), firstInSec: activeTargets.auxiliaryInputSection(first) };
   }
   assert.equal(run(sharedFixture()).result, true, 'valid shared-row reuse');
   for (const [label, mutate] of [
-    ['recorded wildcard', f => f.write('linker/phase8.ld', f.script.replace(`objects/c/${targets[0].symbol}.o(${f.first.outputSection})`, `*(${f.first.outputSection})`))],
-    ['bare-file input', f => f.write('linker/phase8.ld', f.script.replace('  /DISCARD/ :', `  .unused 0 : { objects/c/${targets[0].symbol}.o }\n  /DISCARD/ :`))],
-    ['implicit input in emitted output form', f => f.write('linker/phase8.ld', f.script.replace('  /DISCARD/ :', `  .unused 0x00000000 : AT(0x00000000)\n  {\n    objects/c/${targets[0].symbol}.o\n  }\n  /DISCARD/ :`))],
+    ['recorded wildcard', f => f.write('linker/phase8.ld', f.script.replace(`${f.firstObj}(${f.firstInSec})`, `*(${f.firstInSec})`))],
+    ['bare-file input', f => f.write('linker/phase8.ld', f.script.replace('  /DISCARD/ :', `  .unused 0 : { ${f.firstObj} }\n  /DISCARD/ :`))],
+    ['implicit input in emitted output form', f => f.write('linker/phase8.ld', f.script.replace('  /DISCARD/ :', `  .unused 0x00000000 : AT(0x00000000)\n  {\n    ${f.firstObj}\n  }\n  /DISCARD/ :`))],
     ['missing recorded script', f => fs.unlinkSync(path.join(f.root, 'linker/phase8.ld'))],
     ['map missing retained interior', f => { const record = interiors[0]; f.write('phase8.map', f.map.split('\n').filter(line => !line.includes(record.inputSection)).join('\n')); }],
     ['map owner swap', f => f.write('phase8.map', f.map.replace(f.cLines[0], 'SWAP').replace(f.cLines[1], f.cLines[0]).replace('SWAP', f.cLines[1]))],
@@ -228,10 +244,10 @@ test('shared auxiliary CURRENT reuse requires authentic model, explicit recorded
     assert.equal(run(f, { onFinish() { fs.appendFileSync(path.join(f.root, relative), ' '); } }).result, false,
       relative + ' changed after initial shared-row validation');
   }
-  for (const selector of ['*( .ob64.r4248 )', '* \n (\t.ob64.r4248\n)', '*(.ob64.r*)',
-    '*(.ob64.r????)', '*(.ob64.r[0-9][0-9][0-9][0-9])', '*( .text .ob64.r4248 )',
-    '*( .text, .ob64.r4248 )', '* /* comment */ ( .ob64.r4248 )', '*(".ob64.r4248")',
-    '*(SORT(.ob64.r*))', '*(EXCLUDE_FILE(absent.o) .ob64.r4248)', '*(.ob64.r424[]8])', "*('.ob64.r4248')"]) {
+  for (const selector of ['*( .ob64.r3249 )', '* \n (\t.ob64.r3249\n)', '*(.ob64.r*)',
+    '*(.ob64.r????)', '*(.ob64.r[0-9][0-9][0-9][0-9])', '*( .text .ob64.r3249 )',
+    '*( .text, .ob64.r3249 )', '* /* comment */ ( .ob64.r3249 )', '*(".ob64.r3249")',
+    '*(SORT(.ob64.r*))', '*(EXCLUDE_FILE(absent.o) .ob64.r3249)', '*(.ob64.r324[]9])', "*('.ob64.r3249')"]) {
     const f = sharedFixture();
     assert.equal(run(f).result, true, 'positive before residual selector: ' + selector);
     f.write('linker/phase8.ld', f.script.replace('  /DISCARD/ :', `  .unused 0 : { ${selector} }\n  /DISCARD/ :`));

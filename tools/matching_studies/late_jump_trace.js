@@ -656,7 +656,7 @@ function readOnlySession() {
 }
 function corpus() {
   const records = [
-    { id: 'accepted', symbol: 'func_002158E4', role: 'active-accepted-pure-c', source: path.join(ROOT, 'src/battle/func_002158E4.c'), sha256: 'B9680614DA02D8905D6E34D48752AE40DD2B879CB33A575FAD26FF561F8F0CCB' },
+    { id: 'accepted', symbol: 'func_002158E4', role: 'active-accepted-pure-c', source: path.join(ROOT, 'src/battle/loader_00213b10/tu_00213b50.c'), sha256: 'F3F736BF7D8BCEA0D8C35A032AADE46BB5492242B866F288FA99ED5D9EC560F6' },
     { id: 'resolver', symbol: 'func_001237F0', role: 'genuine-nonmatching-resolver', source: path.join(ROOT, 'docs/archive/matching-c-candidates/2026-10-04-func_001237F0-69a987da95.c'), sha256: 'C9F77E427F3ACD7C06AF2A00AF82AA8898DE6C03BAB10F8634CF2F1E74DAC013' },
     { id: 'uniform', symbol: 'func_001237F0', role: 'genuine-nonmatching-uniform-terminal-arms', source: path.join(ROOT, 'docs/archive/matching-c-candidates/2026-10-04-func_001237F0-457bf323de.c'), sha256: 'F86BCA751AE5E5E85312E049EF410BFA9A542797788A380E3CE29AE0F19C7A2C' },
     { id: 'merge', symbol: 'func_002158E4', role: 'independently-authored-merge', source: path.join(ROOT, 'tests/fixtures/late_jump_trace/merge.c'), sha256: '7099436F6D493500625A7DF45486E9145BFFF140000E1701B51D752DBBD58C47' },
