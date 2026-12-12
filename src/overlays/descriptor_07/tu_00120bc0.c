@@ -63,11 +63,13 @@ extern u8 D_801971F1[][25];
 extern WakeRecord18 D_801F0E76[];
 extern WakeBounds D_801F0D98;
 extern u8 D_800E7AB9;
-extern f64 D_801EE610;
-extern f64 D_801EE618;
-extern f64 D_801EE620;
-extern f64 D_801EE628;
-extern f64 D_801EE630;
+
+static const f64 D_801EE610;
+static const f64 D_801EE618;
+static const f64 D_801EE620;
+static const f64 D_801EE628;
+static const f64 D_801EE630;
+
 extern u8 D_801F0E1A[][10];
 extern u8 D_801F0E1B[][10];
 extern u8 D_801F0E1C[][10];
@@ -1641,3 +1643,10 @@ s32 func_00124328(s32 source_word, s32 member)
     }
     return eligible;
 }
+
+/* Define these after the functions so KMC loads the named doubles. */
+static const f64 D_801EE610 = 0.0001;
+static const f64 D_801EE618 = 0.0001;
+static const f64 D_801EE620 = 0.0001;
+static const f64 D_801EE628 = 0.0001;
+static const f64 D_801EE630 = 0.0001;

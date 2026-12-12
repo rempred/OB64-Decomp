@@ -82,7 +82,7 @@ extern s8 D_801F0E15;
 extern u8 D_801F0FDF;
 extern u8 D_801F0FE0;
 extern u8 D_801F0FE1;
-extern float D_80220F10[3];
+static float D_80220F10[3];
 
 int func_0000735C(u16 flags, void *callback, s16 x, s16 y, u16 x2, u16 y2, u16 z);
 void D_8020CDA0(s32 k);

@@ -45,9 +45,11 @@ typedef struct {
 extern u8 D_8018F380[];
 extern Scene g_state_slot_records[];
 extern u8 D_801A07D0[];
-extern s32 D_80190F20;
+
+s32 D_80190F20;
+s32 D_801951A4;
+
 extern u8 *D_801977CC;
-extern s32 D_801951A4;
 extern void *D_800C4BB8;
 extern u16 g_state_slot_status;
 extern SceneSlot D_800E82CA[];

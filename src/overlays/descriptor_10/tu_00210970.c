@@ -93,7 +93,8 @@ typedef struct {
     s32 size;
 } BgJob_20FDC0;
 
-extern Seq20F *D_801D06E0;
+static Seq20F *D_801D06E0;
+
 extern NUScTask D_800E7D90[];
 extern OSMesgQueue D_800E9BA8;
 extern OSMesgQueue D_800E8B4C;

@@ -23,15 +23,19 @@ typedef struct {
 } PoseEntry;
 
 extern float D_801EFCD8[3];
-extern float D_801EFCE4[3];
-extern float D_801EFCF0[7];
-extern float D_801EFD0C[7];
+static const float D_801EFCDC[2] = { 0.5f, 1.0f };
+static const float D_801EFCE4[3] = { 0.0f, 30.0f, 45.0f };
+static const float D_801EFCF0[7] = { 0.0f, 1.0f / 6.0f, 1.0f / 3.0f, 0.5f, 2.0f / 3.0f, 5.0f / 6.0f, 1.0f };
+static const float D_801EFD0C[7] = { 0.0f, 20.0f, 25.0f, 20.0f, 15.0f, 10.0f, 0.0f };
+static const u8 pad_801EFD28[8] = { 0 };
 extern const MotionTriplet D_801F0470;
 extern const MotionTriplet D_801F047C;
 extern u8 D_8018AA81[];
 extern PoseEntry D_801EFCD0[];
-extern u8 *D_801F0564;
-extern u8 *D_801F0568;
+
+u8 *D_801F0564;
+u8 *D_801F0568;
+
 extern int D_801F0400;
 
 float func_00201670(int sourceArt, int ownerContext);

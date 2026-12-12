@@ -24,6 +24,17 @@ typedef union {
     struct { u16 maximum; s16 values[156]; } pool;
 } ScenarioPoolView;
 
+u8 D_8021B524;
+u16 *D_8021B540[5];
+u8 D_8021B56C;
+u8 D_8021B56D;
+u8 D_8021B56E;
+u8 D_8021B56F;
+u8 D_8021B570;
+u8 D_8021B571;
+u8 D_8021B572;
+u8 D_8021B573;
+
 extern s32 D_801F3658;
 extern s32 D_801F3618;
 extern s32 D_801ED5B0;
@@ -32,17 +43,7 @@ extern s32 D_801F0B98;
 extern void *D_80214E80;
 extern u8 D_8021B484[5];
 extern u8 D_8021B489;
-extern u8 D_8021B56C;
-extern u8 D_8021B56D;
-extern u8 D_8021B56E;
-extern u8 D_8021B56F;
-extern u8 D_8021B570;
-extern u8 D_8021B571;
-extern u8 D_8021B572;
-extern u8 D_8021B573;
 extern s32 D_8021B520;
-extern u8 D_8021B524;
-extern u16 *D_8021B540[5];
 extern u16 g_player_soldier_hp_table[];
 extern u16 D_8019532C[];
 extern u8 D_80191010[];

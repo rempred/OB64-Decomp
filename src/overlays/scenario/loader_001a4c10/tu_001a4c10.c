@@ -18,12 +18,18 @@ extern u16 D_800C4B28;
 extern u16 *D_801F0CA0;
 extern u16 *D_800C4BDC;
 extern s8 *D_800C47F0;
-extern u8 *D_80219640;
+u8 *D_80219640;
 extern s16 D_80219636;
 extern s16 D_80219638;
 extern s16 D_8021963A;
 extern s32 D_80214F4C;
-extern void *D_80219500[];
+static void *D_80219500[] = {
+    (void *)0x80219390, (void *)0x80219394, (void *)0x80219398, (void *)0x802193A0,
+    (void *)0x802193A8, (void *)0x802193B0, (void *)0x802193B8, (void *)0x802193C0,
+    (void *)0x802193C8, (void *)0x802193D0, (void *)0x802193D8, (void *)0x802193E0,
+    (void *)0x802193E8, (void *)0x802193EC, (void *)0x802193F0, (void *)0x802193F4,
+    (void *)0x802193F8, (void *)0x80219400, (void *)0x80219410, (void *)0x802195A0,
+};
 extern u8 D_801936A7;
 
 void *resource_load_decompressed(u32 key);

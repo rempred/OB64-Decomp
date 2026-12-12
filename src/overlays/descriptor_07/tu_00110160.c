@@ -35,10 +35,18 @@ extern u32 D_801E9010;
 extern u8 D_801E9189;
 extern u8 D_801E9188;
 extern s8 D_801E918A;
-extern FrameList *D_801E90E4[];
 extern s32 D_801E915C[];
 extern s32 D_801E9028[];
 extern s32 D_801E9068[];
+
+static FrameList *D_801E90E4[] = {
+    0, (FrameList *)0x801E9014, 0, (FrameList *)0x801E9038, (FrameList *)D_801E9028,
+    (FrameList *)0x801E9054, 0, 0, (FrameList *)0x801E90B8, (FrameList *)D_801E9068,
+    (FrameList *)0x801E9054, 0, 0, (FrameList *)0x801E90B8, 0,
+    (FrameList *)0x801E90A0, (FrameList *)0x801E90D0, (FrameList *)0x801E90D0, 0, 0,
+    (FrameList *)0x801E9078, (FrameList *)0x801E908C, 0,
+};
+
 extern struct {
     ScreenCoordinate x, y;
 } gStageMapClockOrigin;

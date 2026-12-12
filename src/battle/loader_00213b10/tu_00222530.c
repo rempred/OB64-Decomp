@@ -81,7 +81,7 @@ typedef struct {
     StrikeRecord record;
 } StrikeChild;
 
-extern const char D_801E6F00[];
+static const char D_801E6F00[8] = "NULL\n";
 
 float func_001FF7EC(short x, short z);
 s32 func_0020BF98(void);

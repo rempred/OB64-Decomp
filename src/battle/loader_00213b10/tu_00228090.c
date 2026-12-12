@@ -85,7 +85,22 @@ extern Fx224 *g_battle_effect_pool;
 extern s32 D_801D06F8;
 extern s32 *D_801D0708;
 extern s16 D_801D07F4[4];
-extern Gfx D_801E65A0[];
+
+static u32 D_801E659C = 0;
+static Gfx D_801E65A0[12] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xE3000C00, 0x00000000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xE3001001, 0x00008000 },
+    { 0xFC119623, 0xFF2FFFFF },
+    { 0xE200001C, 0x00504240 },
+    { 0xDF000000, 0x00000000 },
+};
+
 extern void (*D_801E6550[])(u8 *o, s32 x, s32 y);
 extern Scale224 D_801E60E0[];
 extern Step224 D_801E614C[];

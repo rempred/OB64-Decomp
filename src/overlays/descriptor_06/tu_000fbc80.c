@@ -117,7 +117,10 @@ typedef struct Anim0444 {
 
 extern u8 D_801B436C[];
 extern u8 *D_801B3E20;
-extern s16 *D_801B4350[];
+static s16 *D_801B4350[] = {
+    (s16 *)0x801B41E8, (s16 *)0x801B4200, (s16 *)0x801B4218, (s16 *)0x801B4230,
+    (s16 *)0x801B4260, (s16 *)0x801B42A8, (s16 *)0x801B42F8,
+};
 extern s32 (*D_801B41C4[])(ScriptSlot *);
 extern RibbonConfig D_801B3E24[];
 extern KeyFA5 D_801B40F4[];

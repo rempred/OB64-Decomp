@@ -50,17 +50,21 @@ typedef struct {
 } NUUcode;
 
 extern volatile u32 D_800E79A4;
-extern OSMesg D_800BBE40[];
+
+OSMesg D_800BBE40[8];
+
 extern OSMesgQueue D_800E9BA8;
 extern void (*D_800A9E84)(NUScTask *);
 extern void (*D_800A9E88)(NUScTask *);
 extern void (*D_800A9E8C)(NUScTask *);
 extern u32 D_800C4BD8;
 extern NUScTask D_800E7D90[10];
-extern NUScTask *D_800B9C80;
-extern NUScMsg D_800B9C84;
-extern NUScMsg D_800B9C86;
-extern OSThread D_800B9C88;
+
+static NUScTask *D_800B9C80;
+static NUScMsg D_800B9C84;
+static NUScMsg D_800B9C86;
+static OSThread D_800B9C88;
+
 extern u64 D_8009ECB0[];
 extern u64 D_8009ED80[];
 extern u64 D_800E8710[];

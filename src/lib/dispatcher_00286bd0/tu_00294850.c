@@ -16,20 +16,29 @@ typedef Panel Win28;
 extern Clock420 D_80196A28;
 extern u8 D_80196A2A;
 extern u8 D_80196A2B;
-extern signed char *D_8023E0B0[10];
-extern signed char *D_8023E0D8;
+
+static signed char *D_8023E0B0[10] = {
+    (signed char *)0x8023E300, (signed char *)0x8023E2FC, (signed char *)0x8023E2F8,
+    (signed char *)0x8023E2F4, (signed char *)0x8023E2F0, (signed char *)0x8023E2EC,
+    (signed char *)0x8023E2E8, (signed char *)0x8023E2E4, (signed char *)0x8023E2E0,
+    (signed char *)0x8023E2DC,
+};
+static signed char *D_8023E0D8 = (signed char *)0x8023E2D8;
+
 extern s8 *D_8023E060[];
-extern const char D_8023E304[];
-extern const char D_8023E320[];
+
+static const char D_8023E304[28] = "   {C2}%s{X81}%2d{C0} %4d";
+static const char D_8023E320[24] = "   {C2}%s{X81}%2d{C0}";
+static const char D_8023E338[8] = "%s %4d.";
+static const char D_8023E340[20] = "{C2}%s {X54}%4d{C0}";
+static const char D_8023E354[12] = "{C2}%s{C0}";
+static const char D_8023E360[16] = "   %2d{X40}%s";
+static const char D_8023E370[8] = "{X40}%s";
+static const char D_8023E378[20] = " %s %4d    %s %2d";
+static const char D_8023E38C[8] = "{X%d}";
+static const char D_8023E394[8] = "\"%s\"";
+
 extern signed char D_8023E0A0[];
-extern const char D_8023E338[];
-extern const char D_8023E340[];
-extern const char D_8023E354[];
-extern const char D_8023E360[];
-extern const char D_8023E370[];
-extern const char D_8023E378[];
-extern const char D_8023E38C[];
-extern const char D_8023E394[];
 extern u8 D_8023E0DC[];
 extern s8 D_8023E040[];
 extern s8 D_80196A58[];

@@ -3,8 +3,9 @@
 
 typedef signed int s32;
 
+static s32 D_801D06B0[8];
+
 extern unsigned short D_800E810E;
-extern s32 D_801D06B0[8];
 extern SoundChannel g_bgm_sound_channel;
 extern SoundChannel D_800EB100;
 extern SoundChannel D_800EB150;

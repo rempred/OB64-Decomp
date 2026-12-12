@@ -53,11 +53,15 @@ extern s32 D_801CEAB0;
 extern f32 D_801CE8EC;
 extern f32 D_801CE8F0;
 extern f32 D_801CE8F4;
-extern f32 D_801F0540;
-extern f32 D_801F0544;
-extern f32 D_801F0548;
-extern const double D_801F0520;
-extern const double D_801F0528;
+
+static f32 D_801F0540;
+static f32 D_801F0544;
+static f32 D_801F0548;
+
+static const u32 D_801F051C;
+static const double D_801F0520 __attribute__((aligned(4)));
+static const double D_801F0528 __attribute__((aligned(4)));
+
 extern u16 gCardMatrixCount;
 extern u16 D_800E79E0;
 extern u8 (*D_801969B0)[0x40];
@@ -616,3 +620,9 @@ void func_00242988(FbSet241 *fb) {
     gCardMatrixCount += D_801969B0 - &fb->mtx[gCardMatrixCount];
     D_800E79E0 += D_80197178 - &fb->vtx[D_800E79E0];
 }
+
+/* This row starts four bytes before an eight-byte boundary. The linked
+ * doubles are eight-byte aligned. Late initializers keep KMC using named loads. */
+static const u32 D_801F051C = 0;
+static const double D_801F0520 __attribute__((aligned(4))) = 90.0;
+static const double D_801F0528 __attribute__((aligned(4))) = 10.0;

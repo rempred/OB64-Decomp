@@ -184,15 +184,20 @@ extern u8 D_801939D1;
 extern s8 D_80196A58[];
 extern SoundChannel g_bgm_sound_channel;
 extern u8 D_80196AE9;
-extern s8 *D_801A1904[];
-extern s8 *D_801A1910[];
+static u8 *D_801A18D0[] = {
+    (u8 *)0x801A1B5C, (u8 *)0x801A1B50, (u8 *)0x801A1B44, (u8 *)0x801A1B38,
+    (u8 *)0x801A1B2C, (u8 *)0x801A1B20, (u8 *)0x801A1B14, (u8 *)0x801A1B08,
+    (u8 *)0x801A1AFC, (u8 *)0x801A1AF0, (u8 *)0x801A1AF0, (u8 *)0x801A1AF0,
+    (u8 *)0x801A1AF0
+};
+static s8 *D_801A1904[] = { (s8 *)0x801A1B80, (s8 *)0x801A1B78, (s8 *)0x801A1B70 };
+static s8 *D_801A1910[] = { (s8 *)0x801A1B94, (s8 *)0x801A1B88 };
 extern u16 D_800E8700;
 extern u16 D_800E8100;
 extern SoundChannel D_800EB240;
-extern u8 *D_801A18D0[];
 extern u8 D_801A18C0[];
 extern u8 D_80196A72[];
-extern u8 D_801A1918[];
+static const u8 D_801A1918[24] = "Reset Control Deck.";
 extern s8 D_80193A78[];
 extern const TenKeys D_801A1BA0;
 extern const SixKeys D_801A1BAC;
@@ -1008,7 +1013,7 @@ s32 func_00071e00(void)
         }
         break;
     case 101:
-        func_00054f10(D_801A1918, 5, 156, 116, 164, 124, 80, 106, 240, 134);
+        func_00054f10((void *)D_801A1918, 5, 156, 116, 164, 124, 80, 106, 240, 134);
         for (index = 0; index < 2; index++) {
             boot_resource_probe_finalize(index);
         }

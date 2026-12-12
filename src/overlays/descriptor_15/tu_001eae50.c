@@ -18,11 +18,17 @@ typedef struct { s16 *value, target, frames; } Fade;
 
 typedef struct { u8 *text; s16 x, y, alpha; u8 shown, flags; } Caption;
 
-extern ResourceArchiveTemplate D_801BA4E0;
+static const struct {
+    u32 pad;
+    ResourceArchiveTemplate archive;
+} D_801BA4DC = { 0, {{ 0 }} };
+
 extern s8 D_801B9820[][2];
-extern u16 D_801BA6C0;
+
+static u16 D_801BA6C0;
+static s16 *D_801BA6C4;
+
 extern s16 D_801B98A0;
-extern s16 *D_801BA6C4;
 extern s32 D_801B98A4;
 extern u8 g_chaos_frame;
 extern Date420 g_calendar_date;
@@ -55,7 +61,7 @@ void func_001E9154(void);
 void *resource_free(void *allocation);
 
 static inline void ArcInit1E9(ResourceArchiveTemplate *a) {
-    *a = D_801BA4E0;
+    *a = D_801BA4DC.archive;
 }
 
 static void func_001EAE50(void) {

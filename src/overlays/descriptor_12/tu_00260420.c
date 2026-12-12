@@ -11,10 +11,10 @@ typedef struct ResourceSlot {
 } ResourceSlot;
 
 extern s32 D_80220CA0;
-extern s32 D_80220CA4;
-extern ResourceSlot *D_80220CA8;
-extern s32 D_80220CAC;
-extern s32 D_80220CB0;
+s32 D_80220CA4;
+ResourceSlot *D_80220CA8;
+s32 D_80220CAC;
+s32 D_80220CB0;
 extern ResourceSlot *D_80220CB8[];
 
 extern void *func_80070F30(unsigned int size);

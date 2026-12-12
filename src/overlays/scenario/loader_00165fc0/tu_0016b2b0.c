@@ -47,18 +47,27 @@ extern u8 D_8021EEF8;
 extern u8 D_8021EEF9;
 extern u8 D_8021EEFA;
 extern u8 D_8021EEFB;
-extern u8 D_80220F00;
-extern u8 D_80220F01;
-extern u8 D_80220F02;
+static u8 D_80220F00;
+static u8 D_80220F01;
+static u8 D_80220F02;
 extern u8 *D_8021EEF4;
 extern s32 D_80214F4C;
 extern u8 D_800E7A32[];
 extern u8 D_800E7A33;
 extern s32 D_800E7A54;
 extern s16 D_800E91D0;
-extern Rects167 D_80220CF0;
+static const Rects167 D_80220CF0 = {{
+    {{84, 120, 92, 128, 84, 120, 236, 144}},
+    {{228, 136, 236, 144, 178, 144, 236, 176}},
+    {{68, 34, 76, 42, 68, 34, 134, 106}},
+    {{156, 44, 164, 52, 110, 44, 210, 101}}
+}};
 extern u8 D_800E9C0A[];
-extern Rects167b D_80220D30;
+static const Rects167b D_80220D30 = {{
+    {{84, 118, 92, 126, 84, 118, 236, 142}},
+    {{228, 134, 236, 142, 178, 142, 236, 174}},
+    {{156, 74, 164, 82, 106, 74, 214, 101}}
+}};
 extern u8 D_80214A61;
 extern u8 D_80214A62;
 extern u8 D_80214A63;

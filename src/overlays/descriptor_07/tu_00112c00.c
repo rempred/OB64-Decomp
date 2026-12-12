@@ -20,7 +20,7 @@ extern u8 D_80196AEE[];
 extern u8 D_801971E4[];
 extern u8 D_801F365D;
 extern u8 D_8018F481;
-extern u8 D_801F0D88;
+u8 D_801F0D88;
 extern u8 g_scenario_resource_containers[];
 extern u16 *D_801F0CA0;
 extern u16 *D_800E8108;

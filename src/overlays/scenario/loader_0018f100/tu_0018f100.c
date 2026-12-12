@@ -27,19 +27,21 @@ typedef struct { u8 header[0x7C]; s32 left; } ClipBounds;
 
 extern Gfx *gTitleCardDisplayListCursor;
 extern Panel *D_8021B170;
-extern u8 D_8021B299[];
+
+u8 D_8021B299[9];
+s32 D_8021B2A4;
+s32 D_8021B2A8;
+s32 D_8021B2AC;
+s32 D_8021B2B0;
+s32 D_8021B2B4;
+s32 D_8021B2B8;
+
 extern Panel *D_8021B174;
-extern s32 D_8021B2AC;
-extern s32 D_8021B2A4;
 extern u8 D_80210219;
-extern s32 D_8021B2B4;
 extern Unit18F D_80193BC0_copy[];
 extern s32 D_801F3658;
 extern s32 D_801ED5B0;
 extern u8 D_8021B290[];
-extern s32 D_8021B2A8;
-extern s32 D_8021B2B0;
-extern s32 D_8021B2B8;
 extern s32 D_801F0B9C;
 extern u8 D_8021B330[];
 extern s32 D_801F3678;

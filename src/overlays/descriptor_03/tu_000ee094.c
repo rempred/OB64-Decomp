@@ -123,9 +123,30 @@ extern const double D_801AD198;
 extern const double D_801AD208;
 extern const double D_801AD210;
 extern const double D_801AD218;
-extern void (*D_801AC6A8[])(void);
-extern void (*D_801AC6DC[])(void);
-extern void (*D_801AC6D4[])(s32);
+
+void func_000f6064(void);
+void func_000f4f04(void);
+void func_000f51a8(void);
+void func_000f6104(void);
+void func_000f5450(void);
+void func_000f6198(void);
+void func_000F55CC(void);
+void func_000F57C4(void);
+void func_000f61f0(void);
+void func_000F59BC(void);
+void func_000F6258(void);
+void func_000f5bc4(s32);
+void func_000f5dcc(s32);
+void func_000F62D0(void);
+
+static void (*D_801AC6A8[])(void) = {
+    func_000f6064, func_000f4f04, func_000f51a8, func_000f6104,
+    func_000f5450, func_000f6198, func_000F55CC, func_000F57C4,
+    func_000f61f0, func_000F59BC, func_000F6258,
+};
+static void (*D_801AC6D4[])(s32) = { func_000f5bc4, func_000f5dcc };
+static void (*D_801AC6DC[])(void) = { func_000F62D0 };
+
 extern Gfx *gTitleCardDisplayListCursor;
 extern Point gOvl03ClipTransform[4];
 extern float D_801AD550;

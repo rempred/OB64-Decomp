@@ -16,9 +16,11 @@ typedef struct {
     s32 playing, active, selected, top, count, visible, shade;
 } ListState;
 
-extern ListState *D_801BA550;
-extern u8 *D_801BA554;
-extern s32 *D_801BA558;
+static ListState *D_801BA550;
+static u8 *D_801BA554;
+static s32 *D_801BA558;
+static s32 *D_801BA55C;
+
 extern u8 D_80187030;
 extern u8 D_801B8734[];
 extern u8 D_801B8760[];
@@ -29,7 +31,6 @@ extern s8 D_801B87D4[];
 extern char D_801B8630[];
 extern u8 *D_801B8730;
 extern u8 D_801B8740[];
-extern s32 *D_801BA55C;
 extern u16 D_800E8700;
 extern u16 D_800E8100;
 extern SoundChannel g_func_0015DF10_match;

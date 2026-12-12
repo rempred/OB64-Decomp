@@ -4,7 +4,8 @@ typedef float f32;
 
 typedef double f64;
 
-extern f64 D_80239510[];
+f64 D_80239510[11];
+
 extern f64 D_80239568[];
 extern const double D_80239360;
 

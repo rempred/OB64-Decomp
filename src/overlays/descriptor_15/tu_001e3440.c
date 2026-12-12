@@ -17,8 +17,8 @@
 #include "game/ovl00_image_layout.h"
 #include "game/ovl16_list.h"
 
-extern ResourceArchiveTemplate D_801BA460;
-extern u8 D_801BA604;
+static const ResourceArchiveTemplate D_801BA460 = { { 0 } };
+u8 D_801BA604;
 extern CombatDrawCommand D_801B9578[];
 extern CombatDrawCommand D_801B95C8[];
 extern CombatDrawCommand D_801B95D8[];
@@ -27,15 +27,15 @@ extern CombatDrawCommand D_801B95F8[];
 extern float D_801B956C;
 extern float D_801B9570;
 extern float D_801B9574;
-extern const double D_801BA470;
+static const double D_801BA470;
 extern u8 D_801BA70D;
 extern CombatDrawCommand D_801B9608[];
 extern CombatDrawCommand D_801B9618[];
-extern u8 *D_801BA704;
-extern u8 *D_801BA6FC;
-extern CombatDrawCommand *D_801BA700;
-extern Loader244Vertex *D_801BA6E8;
-extern DispatchMatrix *D_801BA708;
+u8 *D_801BA704;
+u8 *D_801BA6FC;
+CombatDrawCommand *D_801BA700;
+Loader244Vertex *D_801BA6E8;
+DispatchMatrix *D_801BA708;
 extern CombatDrawCommand D_801869C8[];
 extern CombatDrawCommand D_801B9628[];
 extern CombatDrawCommand D_801B9698[];
@@ -1919,3 +1919,6 @@ s32 func_001E9D84(const void *left, const void *right)
     if (first->y > second->y) return -1;
     return first - second;
 }
+
+/* Define these after use so KMC loads the named constants directly. */
+static const double D_801BA470 = 1.1;

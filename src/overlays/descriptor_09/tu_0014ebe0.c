@@ -22,17 +22,18 @@ typedef union {
     volatile Panel *volatile closing;
 } PanelReference;
 
-extern PanelReference D_80214EB0;
+u8 D_80214E51;
+u8 D_80214E52;
+s16 D_80214EA0;
+PanelReference D_80214EB0;
+s16 D_80214F60;
+
 extern PanelReference D_80214EB4;
 extern s32 D_801F0DE0;
 extern s32 D_80214E90;
 extern u8 D_80210218;
 extern u8 D_80210219;
 extern u8 D_80214E50;
-extern u8 D_80214E51;
-extern u8 D_80214E52;
-extern s16 D_80214EA0;
-extern s16 D_80214F60;
 extern const double D_80214C90;
 extern const double D_80214C98;
 extern const double D_80214CA0;
@@ -53,12 +54,21 @@ extern u8 D_80195592[];
 extern u8 D_80195593[];
 extern u8 D_801E8564[];
 extern u8 D_802107D0[];
-extern u8 D_802109D8[];
+
+static u32 D_802109D0[2] = { 0xDF000000, 0 };
+static u16 D_802109D8[16] = {
+    0x0001, 0x21BB, 0x5B31, 0x5DBF, 0x0E61, 0x0DCB, 0x0481, 0x2A49,
+    0x3B49, 0x95D7, 0xA65B, 0x6C89, 0xF763, 0xEE26, 0x5295, 0xFFFF,
+};
+static u16 D_802109F8[16] = {
+    0x18C7, 0x294B, 0x3A1F, 0x4A53, 0x4D1B, 0x5A07, 0x5DBF, 0x5B31,
+    0x6B5B, 0x9519, 0xAD6B, 0xD68D, 0xDEF7, 0xEE26, 0xF761, 0xFFFF,
+};
+
 extern u8 D_80212560[];
 extern void *D_8021315C[];
 extern u8 D_802102D8[];
 extern u8 D_80210348[];
-extern u8 D_802109F8[];
 extern u8 D_80210AA8[];
 extern u8 D_80210A20[];
 extern u8 *D_801F3614;

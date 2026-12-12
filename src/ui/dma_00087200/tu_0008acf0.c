@@ -76,8 +76,14 @@ extern u16 g_player_soldier_hp_table[];
 extern const PanelBorderPalettes D_801EF928;
 extern s8 *D_801EE3C8[];
 extern s8 *D_801EE3E0[];
-extern s16 D_801EEDD4[][2];
-extern u32 D_801EEDA8[];
+static u32 D_801EEDA8[] = {
+    0x09E0, 0x2360, 0x3620, 0x40C0, 0x4B88, 0x5790,
+    0x6630, 0x7380, 0x7CB8, 0x86B8, 0x9EE8
+};
+static s16 D_801EEDD4[][2] = {
+    {64, 102}, {64, 75}, {40, 68}, {40, 69}, {40, 77}, {48, 78},
+    {48, 71}, {40, 59}, {40, 64}, {72, 86}, {64, 102}
+};
 
 extern s32 func_00043e18(s32 primary_class, s32 alternate_class);
 extern u8 class_get_unit_size(s32 primary_class, s32 alternate_class);

@@ -1,7 +1,8 @@
 #include "game/boot_archive_stream.h"
 #include "game/ovl04_window_records.h"
 
-extern ArcFile D_800AF340;
+ArcFile D_800AF340;
+
 extern ArcFile D_800AF358;
 extern s32 D_800E79A0;
 

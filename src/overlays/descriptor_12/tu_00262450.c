@@ -1,5 +1,12 @@
 #include "game/effect_runtime_e03_internal.h"
 
+s32 D_80220D80;
+E03Task *D_80220D88;
+E03Task *D_80220D8C;
+s32 D_80220D90;
+u16 D_80220E8E;
+void *D_80220EDC;
+
 void func_00262450(void)
 {
     s32 index;

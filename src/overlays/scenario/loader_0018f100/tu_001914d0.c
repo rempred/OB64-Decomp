@@ -9,8 +9,10 @@ typedef struct { u8 header[0x7C]; s32 left; } ClipBounds;
 
 extern s32 D_801F3658;
 extern Panel *D_8021B1E0;
-extern s32 D_8021B2C0;
-extern s32 D_8021B2C4;
+
+static s32 D_8021B2C0;
+static s32 D_8021B2C4;
+
 extern u8 D_80197207[][25];
 extern u16 *D_800C4BDC;
 extern u16 *D_800C4C4C;

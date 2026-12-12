@@ -26,7 +26,7 @@ extern u8 D_80196A38[];
 extern u8 D_801EE7D0[];
 extern s32 D_801F1070;
 extern u8 D_801951B0[][0x24];
-extern const double D_801EE7F0;
+static const double D_801EE7F0;
 /* Selector byte at +0x33 and four-byte pointer entries share this bank.
  * Their observed addressing assigns no entry capacity. */
 extern u8 g_scenario_resource_containers[];
@@ -353,3 +353,6 @@ void map_unit_acquire_pursuit_target(RuntimeUnit *unit)
         }
     }
 }
+
+/* Define these after use so KMC loads the named constants directly. */
+static const double D_801EE7F0 = 0.01;

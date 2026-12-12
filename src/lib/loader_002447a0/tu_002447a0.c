@@ -24,6 +24,8 @@ typedef struct {
 
 typedef struct { s32 x, y; } Loader244Point;
 
+Loader244Cache D_801D7D60;
+
 extern u8 g_func_0015DF10_match[];
 extern u8 g_func_0015DF10_default[];
 extern u16 D_801CF3F0[];

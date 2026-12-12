@@ -109,12 +109,12 @@ extern Pos23 D_801F0010[];
 extern Gfx *gTitleCardDisplayListCursor;
 extern Gfx D_801F0028[];
 extern CombatDrawVertex *D_80197178;
-extern const double D_801F04A0;
-extern const double D_801F04A8;
-extern const double D_801F04B0;
-extern const double D_801F04B8;
-extern const double D_801F04C0;
-extern const double D_801F04C8;
+static const double D_801F04A0;
+static const double D_801F04A8;
+static const double D_801F04B0;
+static const double D_801F04B8;
+static const double D_801F04C0;
+static const double D_801F04C8;
 extern u8 *D_801969B0;
 extern Gfx D_801F0090[];
 extern void *D_801EFE4C;
@@ -708,3 +708,11 @@ void func_0023E9E0(u8 **image)
     func_0023E744(D_801F01C0, D_801F01B0, (u8 *)destination, source);
     resource_free(source);
 }
+
+/* Define these after their uses so KMC loads each double from its own address. */
+static const double D_801F04A0 = 180.0;
+static const double D_801F04A8 = 3.141592653589793;
+static const double D_801F04B0 = 180.0;
+static const double D_801F04B8 = 3.141592653589793;
+static const double D_801F04C0 = 180.0;
+static const double D_801F04C8 = 3.141592653589793;

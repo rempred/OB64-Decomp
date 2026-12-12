@@ -5,10 +5,27 @@
 
 typedef struct { u8 pad[0x18]; s16 page; } Page134;
 
-extern s32 D_801F0B40;
+s32 D_801F0B40;
+struct { s32 y; } D_801F0B48;
+
 extern u16 *D_801F0CA0;
 extern u16 *D_800C4BDC;
-extern s32 D_801ED4A4[];
+static s32 D_801ED4A4[] = {
+    0x1C, 0, 1,
+    0x1D, 2, 3,
+    0x1E, 2, 3,
+    0x23, 2, 3,
+    0x2F, 2, 3,
+    0x35, 2, 3,
+    0x55, 2, 3,
+    0x56, 2, 3,
+    0x65, 2, 3,
+    0x73, 2, 3,
+    0x7C, 2, 3,
+    0x7D, 2, 3,
+    0x80, 2, 3,
+};
+
 extern signed char *D_801ED494[];
 extern u8 D_8019EE40[];
 extern u16 *D_800C4C4C;
@@ -19,7 +36,6 @@ extern s32 D_801ED59C;
 extern u8 D_801ED5A0;
 extern u8 D_801ED5A4;
 extern u8 *D_801ED290[];
-extern struct { s32 y; } D_801F0B48;
 
 void D_8017C384(Panel *w);
 void D_8020CDA0(s32 se);

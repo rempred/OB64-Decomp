@@ -33,8 +33,19 @@ extern char *g_unique_character_names[];
 extern StFC10 *g_cutscene_fade_state;
 extern ResourceArchiveTemplate D_8022ABA8;
 extern s8 D_8022AC00[];
+
+static s8 *name_suffixes[] = {
+    (s8 *)0x8022ABB8, (s8 *)0x8022ABB8, (s8 *)0x8022ABB8, (s8 *)0x8022ABB8,
+    (s8 *)0x8022A800, (s8 *)0x8022A814, (s8 *)0x8022A820, (s8 *)0x8022A82C,
+    (s8 *)0x8022A83C, (s8 *)0x8022A84C, (s8 *)0x8022A85C, (s8 *)0x8022A860,
+    (s8 *)0x8022A864, (s8 *)0x8022A874, (s8 *)0x8022ABB8, (s8 *)0x8022A878,
+    (s8 *)0x8022ABB8, (s8 *)0x8022A88C, (s8 *)0x8022A890, (s8 *)0x8022ABB8,
+    (s8 *)0x8022ABB8, (s8 *)0x8022A894,
+};
+
 extern u8 D_801971F2[][0x19];
-extern s8 D_8022AC40[];
+
+static s8 D_8022AC40[0x40];
 
 void *resource_free(void *);
 void *func_00001330(unsigned int size);
@@ -236,7 +247,7 @@ s8 *cutscene_actor_format_name(int slot)
     strcpy_0002c950((unsigned char *)D_8022AC00, (const unsigned char *)g_player_character_records[record->member_index]);
     for (index = 0; D_8022A921[index][0] != 0xFF; index++) {
         if (D_8022A921[index][0] == record->primary_class_id.word) {
-            strcat_0002ca20((unsigned char *)D_8022AC00, (const unsigned char *)D_8022A8C8[index]);
+            strcat_0002ca20((unsigned char *)D_8022AC00, (const unsigned char *)name_suffixes[index]);
         }
     }
     return D_8022AC00;
@@ -255,7 +266,7 @@ s8 *cutscene_format_leader_name(void)
     strcpy_0002c950((unsigned char *)D_8022AC40, (const unsigned char *)g_player_character_records[memberIndex]);
     for (index = 0; D_8022A921[index][0] != 0xFF; index++) {
         if (D_8022A921[index][0] == classId) {
-            strcat_0002ca20((unsigned char *)D_8022AC40, (const unsigned char *)D_8022A8C8[index]);
+            strcat_0002ca20((unsigned char *)D_8022AC40, (const unsigned char *)name_suffixes[index]);
             break;
         }
     }

@@ -19,13 +19,15 @@ typedef struct {
     u8 errno;
 } OSContPad;
 
-extern OSMesgQueue D_800C4A00;
-extern OSMesg D_800BE190;
-extern OSMesgQueue D_800E9BF0;
-extern OSMesg D_800BE194;
+static OSMesg D_800BE190;
+static OSMesg D_800BE194;
+
+OSMesgQueue D_800C4A00;
+OSContStatus D_800C4B38[4];
+OSMesgQueue D_800E9BF0;
+
 extern NUCallBackList D_800A9FF8;
 extern s32 D_800C6D60;
-extern OSContStatus D_800C4B38[4];
 extern OSMesgQueue D_800E9B88;
 extern u32 D_800C4B30;
 extern OSContPad D_800C4BF0[4];

@@ -36,14 +36,21 @@ typedef struct {
     u8 bB;
 } MapEntry;
 
+/* Repeated flag reads in func_001C332C must stay separate. */
+volatile u16 D_80230594;
+s32 D_80230598;
+s32 D_8023059C;
+s32 D_802305A0;
+s32 D_802305A4;
+s32 D_802305A8[4];
+u8 D_802305C5;
+TablePanelState D_802305C6;
+s32 D_802305C8;
+
 extern s32 D_801F3658;
 extern s32 D_80230590;
-extern s32 D_80230598;
-extern s32 D_802305A0;
 extern s32 D_801F0DE0;
 extern volatile s32 D_801F0DE8;
-/* Repeated flag reads in func_001C332C must stay separate. */
-extern volatile u16 D_80230594;
 extern u16 D_801E7D62;
 extern u8 D_80196AEE[];
 extern u8 D_801971E4[];
@@ -54,9 +61,6 @@ extern u16 *D_801AB850;
 extern s32 D_8022CF98[][2];
 extern ScriptSettings D_800E9C08;
 extern ScriptSettings D_800ABD80;
-extern s32 D_8023059C;
-extern s32 D_802305A4;
-extern s32 D_802305A8[4];
 extern u8 D_802305CD;
 extern void *D_8018F58C;
 extern volatile s32 D_801F0DF8;
@@ -70,7 +74,24 @@ extern u16 D_8022A822;
 extern u8 D_801976E8;
 extern u8 D_80213780;
 extern u8 D_80213783;
-extern s32 D_8022D000[];
+
+/* The first entry of D_8022CF98 begins one word before this row. */
+static s32 tableTailCF9C[] = {
+    -1,
+    0x8022D6B4, 7,
+    0x8022DC10, 2,
+    0x8022E234, 3,
+    0x8022E370, 4,
+    0x8022EE8C, 5,
+    0x8022F0EC, 6,
+    0x8022F484, 1,
+    0x8022F608, 8,
+    0x8022FB50, 9,
+};
+static s32 D_8022CFE8[] = { 2, 4 };
+static float D_8022CFF0[] = { 0.25f, 0.5f, 0.75f, 0.0f };
+static s32 D_8022D000[] = { 45, 9, 30, 20 };
+
 extern u8 D_80197AFC;
 extern u8 D_80196AEC;
 extern u8 *D_801971E8;
@@ -79,18 +100,15 @@ extern s32 D_8022A82C;
 extern u16 D_8022D120;
 extern TablePanel D_8022D124[];
 extern u8 D_8022A821;
-extern s32 D_802305C8;
 extern u8 D_8022CF58[];
 extern SoundChannel D_800EB1F0;
 extern u8 D_800E9C16;
 extern u8 D_801F365D;
-extern s32 D_8022CFE8[];
 extern s32 D_80214F64;
 extern u8 D_802305CC;
 extern u16 D_802305C0;
 extern u16 D_801951CC[][18];
 extern u8 D_80197207[][25];
-extern float D_8022CFF0[];
 extern s16 D_801F1060[];
 extern volatile u8 D_801F105E;
 

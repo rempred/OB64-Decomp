@@ -33,6 +33,19 @@ typedef struct {
 
 typedef GfxBB Gfx;
 
+u16 D_8022A4D8;
+u16 D_8022A4DA;
+u16 D_8022A4DC;
+u16 D_8022A4DE;
+ScriptResource D_8022A4E0[4];
+ScriptResource *D_8022A650;
+void *D_8022A654;
+s16 D_8022A718;
+s16 D_8022A71A;
+s16 D_8022A71C;
+s16 D_8022A71E;
+s32 D_8022A838;
+
 extern void *D_8022A4C0[];
 extern u8 D_8022A030[];
 extern u32 D_8022A4C8[];
@@ -42,20 +55,18 @@ extern u32 D_8022A4D4[];
 extern u8 D_8022A068[];
 extern u32 D_8022A4C4[];
 extern void *D_8022A090[];
-extern u16 D_8022A4DC;
 extern u16 D_800E79B0;
 extern u16 D_800E9BE4;
 extern u8 D_8022A0A8;
 extern SoundChannel D_800EB1F0;
-extern u8 D_8022A1D8[];
+
+static const u8 D_8022A1D8[] = "{c0}";
+static const u8 D_8022A1E0[4] = { 0, 0, 1, 1 };
+static const u8 padA1E4[12] = { 0 };
+
 extern u8 D_8022A0B0[];
 extern u8 D_8022A658[];
-extern void *D_8022A654;
 extern Rec32 D_8022A6A1[];
-extern s16 D_8022A718;
-extern s16 D_8022A71A;
-extern s16 D_8022A71C;
-extern u8 D_8022A1E0[4];
 extern s16 D_8022A724;
 extern s16 D_8022A726;
 extern s16 D_8022A728;
@@ -620,7 +631,7 @@ void func_001C061C(Panel *panel, s32 index) {
         if (record->rows[line]) func_0004ef34(record->rows[line], panel->field2C + (s16)record->field20,
                                             panel->field30 + (s16)record->field14 + line * 15);
     }
-    func_0004ef34(D_8022A1D8, 0, 0);
+    func_0004ef34((void *)D_8022A1D8, 0, 0);
     if (record->state == 3 && !(record->flags & 8)) {
         PanelList *list;
         s32 x, y;
@@ -857,7 +868,7 @@ void func_001C15C4(Panel *panel, s32 index) {
     func_000523b4(record->current_alpha);
     left = record->x - record->current_width / 2;
     func_001BDF84(left, record->y - 11, left + record->current_width, record->y + 10);
-    func_0004ef34(D_8022A1D8, 0, 0);
+    func_0004ef34((void *)D_8022A1D8, 0, 0);
     func_0004ef34(record->text, record->x - record->width / 2 + 8, record->y - 8);
 }
 
@@ -882,7 +893,7 @@ void func_001C1D00(Panel *panel, s32 index) {
     D_8017C4B4((*(s16 *)((u8 *)(r) + (0x16))));
     x = (*(u16 *)((u8 *)(r) + (0xA))) - (*(u16 *)((u8 *)(r) + (0x10))) / 2;
     func_001BDF84(x, (*(u16 *)((u8 *)(r) + (0xC))) - 11, x + (*(u16 *)((u8 *)(r) + (0x10))), (*(u16 *)((u8 *)(r) + (0xC))) + 10);
-    D_80179034(D_8022A1D8, 0, 0);
+    D_80179034((void *)D_8022A1D8, 0, 0);
     D_80179034((*(void * *)((u8 *)(r) + (4))), (*(s16 *)((u8 *)(r) + (0xA))) - (*(u16 *)((u8 *)(r) + (0xE))) / 2 + 8, (*(s16 *)((u8 *)(r) + (0xC))) - 8);
 }
 
@@ -1084,7 +1095,9 @@ extern void *__builtin_memcpy(void *, const void *, unsigned int);
 static __inline__ s32 sort_same_source(s16 *coords) {
     s32 first, next;
     u8 order[4];
-    __builtin_memcpy(order, D_8022A1E0, 4);
+    /* The byte pointer keeps the unaligned copy used for the four tags. */
+    const u8 *tags = D_8022A1E0;
+    __builtin_memcpy(order, tags, 4);
     for (first = 0; first < 3; first++) {
         for (next = first + 1; next < 4; next++) {
             s16 lower = coords[first];

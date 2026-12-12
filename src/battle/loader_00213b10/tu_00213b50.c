@@ -87,9 +87,14 @@ extern float D_801976E0;
 extern float D_801976EC;
 extern u8 D_800EB1F0[];
 extern u8 D_801E5C70[];
-extern const f64 D_801E66A8;
-extern const f64 D_801E66B0;
-extern const f64 D_801E66B8;
+
+static const char D_801E6694[20];
+static const f64 D_801E66A8 __attribute__((aligned(4)));
+static const f64 D_801E66B0 __attribute__((aligned(4)));
+static const f64 D_801E66B8 __attribute__((aligned(4)));
+static const u8 D_801E66C0[8];
+static const u8 D_801E66C8[8];
+
 extern u16 D_800E8100;
 extern u16 D_800E8700;
 extern u8 D_800E9C12;
@@ -97,12 +102,9 @@ extern s32 D_801CE8C4;
 extern u8 D_801CE902[];
 extern s16 D_801CE904[];
 extern u8 D_80197207[];
-extern const char D_801E6694[];
 extern struct Opt1F D_801CE900[];
 extern u16 D_801939B8[];
 extern u8 D_801939CC;
-extern u8 D_801E66C0[];
-extern u8 D_801E66C8[];
 extern u8 D_800E9C0E;
 extern u8 D_801CEAAB;
 extern s8 D_801CEAAC;
@@ -1838,7 +1840,7 @@ static void func_00216A38(void)
     y = top + 24;
     for (slot = 0; (u32)slot < 6; slot++) {
         if (ACTIVE(slot)) {
-            func_0004fe04(SELECTED_57DC == slot ? D_801E66C0 : D_801E66C8);
+            func_0004fe04((u8 *)(SELECTED_57DC == slot ? D_801E66C0 : D_801E66C8));
             func_0004ef34(item_get_name((u16)(slot + 39)), x + 26, y + 1);
             y += 17;
         }
@@ -2081,3 +2083,12 @@ block_31:
     }
     g_battle_scene_context->phase_timer = g_battle_scene_context->phase_timer + 1;
 }
+
+/* This row starts four bytes before an eight-byte boundary. The linked
+ * doubles are eight-byte aligned. Late initializers keep KMC using named loads. */
+static const char D_801E6694[20] = "%s cannot be used.";
+static const f64 D_801E66A8 __attribute__((aligned(4))) = 260.0;
+static const f64 D_801E66B0 __attribute__((aligned(4))) = 260.0;
+static const f64 D_801E66B8 __attribute__((aligned(4))) = 260.0;
+static const u8 D_801E66C0[8] = "{C6}";
+static const u8 D_801E66C8[8] = "{C14}";

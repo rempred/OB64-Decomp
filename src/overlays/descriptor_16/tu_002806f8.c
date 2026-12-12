@@ -6,8 +6,11 @@ typedef struct { s32 words[16]; } ViewMatrix;
 
 typedef struct { float scale[3], translation[3], rotation[3]; } ViewTransform;
 
-extern const double D_8022D0C0;
-extern const double D_8022D0C8;
+const double D_8022D0B0 = 0.5;
+const double D_8022D0B8 = 0.5;
+const double D_8022D0C0 = 160.0;
+static const double D_8022D0C8 = 120.0;
+
 extern ViewMatrix *D_801969B0;
 extern float D_801D06FC;
 extern float D_801D0700;
@@ -54,8 +57,9 @@ void func_002806F8(void)
     func_000210c0(D_801969B0 + 1, D_801D0720, D_801D072C, D_801D0704,
                   D_801D0730, D_801D083C, D_801D0700, 0.0f, 1.0f, 0.0f);
     guScale(&scale, transforms.view.scale[0], transforms.view.scale[1], 1.0f);
+    /* Address the private double directly to keep KMC from emitting a second literal. */
     guTranslate(&translation, transforms.view.translation[0] / D_8022D0C0,
-                transforms.view.translation[1] / D_8022D0C8, 0.0f);
+                transforms.view.translation[1] / *(&D_8022D0C8), 0.0f);
     func_00028740(&scale, &translation, &translation);
     func_00028740(D_801969B0, &translation, D_801969B0);
     guScale(D_801969B0 + 2, D_801D06FC, D_801D06FC, D_801D06FC);

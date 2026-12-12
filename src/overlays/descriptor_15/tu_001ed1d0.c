@@ -69,7 +69,8 @@ typedef struct {
     s32 size;
 } BgJob;
 
-extern Seq1ED *D_801BA6D0;
+static Seq1ED *D_801BA6D0;
+
 extern NUScTask D_800E7D90[];
 extern OSMesgQueue D_800E9BA8;
 extern OSMesgQueue D_800E8B4C;

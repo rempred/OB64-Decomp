@@ -32,7 +32,9 @@ extern u8 D_8022A820;
 extern u8 D_8022A824;
 extern u8 D_8022A834;
 extern s16 D_8022A832;
-extern s32 D_8019C928;
+
+s32 D_8019C928;
+
 extern s32 D_80186FF0;
 extern u8 D_80197AFC;
 extern u8 D_801951A0;

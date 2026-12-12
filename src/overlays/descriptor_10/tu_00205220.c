@@ -16,7 +16,9 @@ typedef struct CombatPoseBounds {
 
 typedef struct CombatImage { u8 field_00, field_01, field_02, field_03; u16 width, height; } CombatImage;
 
-extern CombatPoseBounds D_801D03A0;
+static const CombatPoseBounds D_801D03A0 = { 1000, 1000, -1000, -1000 };
+
+CombatPosePoolRecord *D_801D0728;
 
 extern int func_002015C8(int, int, int, int);
 extern int func_0020161C(int, int, int, int);

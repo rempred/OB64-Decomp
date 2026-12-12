@@ -171,7 +171,6 @@ extern u8 D_801951B0[];
 extern s32 D_801F1070;
 extern s32 D_801F367C;
 extern u8 D_80206C70[];
-extern u8 D_80214E74;
 extern u16 *D_800C4BDC;
 extern u16 *D_800C4C4C;
 extern s32 D_801ED5B0;
@@ -186,7 +185,8 @@ extern u8 D_80213783;
 extern s32 D_80214E90;
 extern u8 D_800E95AF[][8];
 extern s32 D_801F0BA8;
-extern s32 D_80214E70;
+static s32 D_80214E70;
+static u8 D_80214E74;
 extern const char D_80214D30[];
 extern u8 D_8018F481;
 extern u8 D_801E8564[];
@@ -209,10 +209,10 @@ extern u16 D_801F0BAA;
 extern u8 D_80213648[];
 extern u8 D_80213858[];
 extern u8 D_802137D0[];
-extern u8 D_80214E24[];
-extern u8 D_80214E1C[];
-extern u8 D_80214E2C[];
-extern u8 D_80214E34[];
+static const u8 D_80214E1C[8] = "{C6}";
+static const u8 D_80214E24[8] = "{C7}";
+static const u8 D_80214E2C[8] = "{C0}";
+static const u8 D_80214E34[12] = "{C1}";
 extern u8 D_80213784[];
 extern u8 D_80213794[];
 extern u8 D_80213680[];
@@ -1983,9 +1983,9 @@ select_marker:
             u8 source_index = source_bytes[row_offset];
             if (source_index != 0xFE) {
                 if (source_index & 0x80) {
-                    func_0004fe04(D_80214E1C);
+                    func_0004fe04((u8 *)D_80214E1C);
                 } else {
-                    func_0004fe04(D_80214E24);
+                    func_0004fe04((u8 *)D_80214E24);
                 }
                 {
                 u8 *flag_bytes = (u8 *)&draw_work.rows + 7;
@@ -2012,7 +2012,7 @@ select_marker:
         {
         s16 plain_label_rows;
         display_row_index = 0;
-        func_0004fe04(D_80214E2C);
+        func_0004fe04((u8 *)D_80214E2C);
         draw_y = saved_label_base_y + 0xC;
         plain_label_rows = display_row_count;
         while (display_row_index < plain_label_rows) {
@@ -2020,9 +2020,9 @@ select_marker:
             if (((selected_page->indices.words.selected_index - (s16) selected_page->indices.words.first_index) != display_row_index) || ((s8) D_80213778->pad5F6[0] != 1)) {
                 plain_source_index = ((const volatile SelectionDisplayRow *)plain_row)->source_index;
                 if (plain_source_index != 0xFE) {
-                    plain_label_palette = D_80214E34;
+                    plain_label_palette = (u8 *)D_80214E34;
                     if (plain_source_index & 0x80) {
-                        plain_label_palette = D_80214E2C;
+                        plain_label_palette = (u8 *)D_80214E2C;
                     }
                     func_0004fe04(plain_label_palette);
                     row_draw_x = label_left + 0x38;
@@ -2038,7 +2038,7 @@ select_marker:
         }
         }
         }
-        func_0004fe04(D_80214E2C);
+        func_0004fe04((u8 *)D_80214E2C);
         COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
         func_000E4BE0(0x02093576U, 2, 6);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
@@ -2849,16 +2849,16 @@ void func_0015D3F4(Panel *panel, s32 slot) {
         }
 
         if ((s8)D_80213778->pad5F6[0] == 2 && page->selected - page->first == row) {
-            style = unit_index_flag(index) ? D_80214E1C : D_80214E24;
+            style = unit_index_flag(index) ? (u8 *)D_80214E1C : (u8 *)D_80214E24;
         } else {
-            style = unit_index_flag(index) ? D_80214E2C : D_80214E34;
+            style = unit_index_flag(index) ? (u8 *)D_80214E2C : (u8 *)D_80214E34;
         }
         func_0004fe04(style);
         func_0004ef34(D_80213778->list.units[index].record, draw_x, draw_y);
         draw_y += 16;
     }
 
-    func_0004fe04(D_80214E2C);
+    func_0004fe04((u8 *)D_80214E2C);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
     func_001524F4(panel->field2C - 16, PANEL_RECT(panel, 1), panel->field34 + 8, PANEL_RECT(panel, 3));
     if ((s8)D_80213778->pad5F6[0] == 2) {

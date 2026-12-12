@@ -14,11 +14,6 @@ typedef struct AudioGainEntry {
     u8 unk04[4];
 } AudioGainEntry;
 
-typedef struct CutsceneAudioContext {
-    u8 unk00[0x24];
-    s32 handle;
-} CutsceneAudioContext;
-
 typedef struct CutscenePendingAudio {
     u8 unk00[0x1CB2];
     u8 requests[3];
@@ -43,7 +38,14 @@ extern s32 D_8022A7A0;
 extern s16 D_8022A994;
 extern SoundChannel D_800EB0B0;
 extern AudioGainEntry D_800EB2E0[];
-extern CutsceneAudioContext *table_00286878[];
+extern SoundChannel D_800EB100, D_800EB150, D_800EB1A0;
+extern SoundChannel D_800EB1F0, D_800EB240, D_800EB290;
+
+static SoundChannel *cutscene_channels[] = {
+    &D_800EB0B0, &D_800EB100, &D_800EB150, &D_800EB1A0,
+    &D_800EB1F0, &D_800EB240, &D_800EB290
+};
+static CutsceneAudioEnvelope *audio_envelope = 0;
 
 s32 func_00284288(void);
 s32 func_00011f08(s32 handle);
@@ -90,73 +92,73 @@ void cutscene_sound_handle_request(s32 channel_index, s32 command, s32 sound_id)
     }
 
     if (command == 0) {
-        if (channel_index < 3 && func_00011f08(D_8022A8A8[channel_index]->handle) != 0) {
+        if (channel_index < 3 && func_00011f08(cutscene_channels[channel_index]->handle) != 0) {
             g_cutscene_scene_manager->field_1CB2[channel_index] = sound_id;
-            D_800EA6C8(D_8022A8A8[channel_index]);
+            D_800EA6C8(cutscene_channels[channel_index]);
             return;
         }
         if (D_8022A994 == 0) {
-            D_800EA6B0(D_8022A8A8[channel_index], sound_id, 5);
+            D_800EA6B0(cutscene_channels[channel_index], sound_id, 5);
             return;
         }
-        D_801C5938(D_8022A8A8[channel_index], sound_id);
+        D_801C5938(cutscene_channels[channel_index], sound_id);
         return;
     }
 
     if (command == 1) {
-        D_800EA6C8(D_8022A8A8[channel_index]);
+        D_800EA6C8(cutscene_channels[channel_index]);
         return;
     }
 
     if (channel_index != 5) {
-        D_800EA6B0(D_8022A8A8[channel_index], sound_id, 0xA);
+        D_800EA6B0(cutscene_channels[channel_index], sound_id, 0xA);
         return;
     }
 
-    D_800EA604(D_8022A8BC, sound_id);
+    D_800EA604(cutscene_channels[5], sound_id);
 }
 
 void func_002831E0(s32 i, s32 gain) {
     if (i == 7) {
         D_800EA838(&D_800EB0B0, gain);
     } else {
-        D_800EA884(D_8022A8A8[i], gain);
+        D_800EA884(cutscene_channels[i], gain);
     }
 }
 
 void cutscene_audio_envelope_start(s32 route, s32 gainIndex, s32 step, s32 duration) {
     s32 halfStep = step / 2;
 
-    if (g_cutscene_audio_envelope == 0) {
+    if (audio_envelope == 0) {
         /* Retail passes 4 to both calls before writing the four halfwords. */
-        g_cutscene_audio_envelope = func_00070F30(4);
-        bzero(g_cutscene_audio_envelope, 4);
+        audio_envelope = func_00070F30(4);
+        bzero(audio_envelope, 4);
         if ((u32)route - 2U < 5U) {
-            g_cutscene_audio_envelope->gain = 0x7FFF;
+            audio_envelope->gain = 0x7FFF;
         } else {
-            g_cutscene_audio_envelope->gain = D_800EB2E0[gainIndex].gain;
+            audio_envelope->gain = D_800EB2E0[gainIndex].gain;
         }
         if (step > 0) {
             /* The gain adjustment wraps before being stored in a halfword. */
-            g_cutscene_audio_envelope->gain =
-                (u16)g_cutscene_audio_envelope->gain - (u32)halfStep * (u32)duration;
+            audio_envelope->gain =
+                (u16)audio_envelope->gain - (u32)halfStep * (u32)duration;
         }
     }
-    g_cutscene_audio_envelope->step = halfStep;
-    g_cutscene_audio_envelope->remaining = duration;
-    g_cutscene_audio_envelope->route = route;
+    audio_envelope->step = halfStep;
+    audio_envelope->remaining = duration;
+    audio_envelope->route = route;
 }
 
 void cutscene_audio_envelope_clear(void) {
-    func_000016C4(g_cutscene_audio_envelope);
-    g_cutscene_audio_envelope = ((void *)0);
+    func_000016C4(audio_envelope);
+    audio_envelope = ((void *)0);
     func_000118c4(1, 0x7FFF);
 }
 
 void cutscene_audio_envelope_update(void) {
     /* Reusing the loop index's register for the unclamped gain matches retail. */
     s32 indexOrGain;
-    CutsceneAudioContext **context;
+    SoundChannel **context;
     CutsceneAudioEnvelope *toFree;
     CutsceneAudioEnvelope *envelope;
     CutsceneAudioEnvelope *output;
@@ -165,16 +167,16 @@ void cutscene_audio_envelope_update(void) {
 
     if (g_cutscene_scene_manager != 0) {
         indexOrGain = 0;
-        context = table_00286878;
+        context = cutscene_channels;
         do {
             if (((CutscenePendingAudio *)g_cutscene_scene_manager)->requests[indexOrGain] != 0 &&
                 func_00011f08((*context)->handle) == 0) {
                 func_00208DC8(*context, ((CutscenePendingAudio *)g_cutscene_scene_manager)->requests[indexOrGain]);
                 func_000118c4(2, 0x7FFF);
-                toFree = g_cutscene_audio_envelope;
+                toFree = audio_envelope;
                 if (toFree != 0) {
                     resource_free((u8 *)toFree);
-                    g_cutscene_audio_envelope = 0;
+                    audio_envelope = 0;
                     func_000118c4(1, 0x7FFF);
                 }
                 ((CutscenePendingAudio *)g_cutscene_scene_manager)->requests[indexOrGain] = 0;
@@ -184,7 +186,7 @@ void cutscene_audio_envelope_update(void) {
         } while (indexOrGain < 3);
     }
 
-    envelope = g_cutscene_audio_envelope;
+    envelope = audio_envelope;
     if (envelope != 0) {
         remaining = envelope->remaining;
         if (remaining > 0) {
@@ -198,7 +200,7 @@ void cutscene_audio_envelope_update(void) {
                 envelope->gain = indexOrGain;
             }
 
-            output = g_cutscene_audio_envelope;
+            output = audio_envelope;
             route = output->route;
             if (route == 7) {
                 func_000118c4(3, output->gain);
@@ -225,7 +227,7 @@ void func_002834C4(s32 i, s32 v) {
         end = i + 1;
     }
     for (; k < end; k++) {
-        D_800EA7E4(D_8022A8A8[k], v);
+        D_800EA7E4(cutscene_channels[k], v);
     }
 }
 
@@ -240,13 +242,13 @@ void func_00283564(s32 i, s32 a, s32 b, s32 c) {
     }
     for (; k < end; k++) {
         if (a != -1) {
-            D_800EA86C(D_8022A8A8[k], a);
+            D_800EA86C(cutscene_channels[k], a);
         }
         if (b != -1) {
-            D_800EA89C(D_8022A8A8[k], b);
+            D_800EA89C(cutscene_channels[k], b);
         }
         if (c != -1) {
-            D_800EA8B4(D_8022A8A8[k], c / 128);
+            D_800EA8B4(cutscene_channels[k], c / 128);
         }
     }
 }

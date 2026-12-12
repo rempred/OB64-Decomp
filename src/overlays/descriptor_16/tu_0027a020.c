@@ -102,7 +102,19 @@ typedef struct {
 
 extern BattleRosterRecord *D_8022D134[];
 extern u8 D_80193BD3;
-extern s32 D_8022C5CC[];
+
+static s32 D_8022C5CC[] = {
+    1, 5, 0, 6, 10, 10, 11, 10, 8, 12, 5, 11,
+    10, 11, 11, 13, 11, 9, 15, 22, 15, 19, 16, 13,
+    21, 11, 18, 15, 16, 16, 17, 14, 47, 25, 26, 24,
+    30, 33, 8, 16, 15, 26, 28, 28, 4, 4, 5, 8,
+    26, 5, 10, 13, 3, 15, 10, 8, 13, 13, 13, 13,
+    14, 14, 19, 19, 19, 19, 20, 20, 13, 18, 13, 18,
+    15, 20, 13, 18, 0, 15, 21, 26, 0, 0, 0, 14,
+    19, 14, 20, 33, 32, 18, 19, 23, 23, 30, 26, 26,
+    30,
+};
+
 extern BattleRosterRecord *D_8022D130[];
 extern u8 D_801CA534[];
 extern u8 g_player_character_records[];
@@ -129,7 +141,14 @@ extern u8 D_801CEAA8;
 extern u8 D_801CEAA9;
 extern u8 D_801CEAAA;
 extern s32 D_8022C5C8;
-extern s32 D_8022D0E4;
+
+static u16 D_8022D0F0;
+static s16 D_8022D0F2;
+
+s32 D_8022D0E4;
+Task27 *D_8022D148;
+u8 *D_8022D150[5];
+
 extern s32 D_80196A6C[];
 extern s16 D_8022C880[];
 extern u8 D_800EB0B0[];
@@ -140,9 +159,6 @@ extern char D_8022CBA0[];
 extern const u8 *D_8018F500;
 extern char *D_8018F504;
 extern void *D_8022C890;
-extern Task27 *D_8022D148;
-extern s16 D_8022D0F2;
-extern u16 D_8022D0F0;
 
 u8 class_get_leadership(int, int);
 void memset_00023780(void *, int);

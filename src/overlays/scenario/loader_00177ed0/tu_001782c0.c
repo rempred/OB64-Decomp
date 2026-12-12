@@ -1,7 +1,8 @@
 #include "game/scenario_177ed0.h"
 #include "game/map_unit.h"
 
-extern u8 D_8021E300[50];
+u8 D_8021E300[50];
+
 extern u8 D_80218D90;
 extern u8 D_80218D91;
 extern u8 D_8018F53E;

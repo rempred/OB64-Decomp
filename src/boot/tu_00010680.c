@@ -8,16 +8,17 @@
         packet->w1 = (second);                          \
     }
 
-extern Gfx **D_800B17B0;
+static Gfx **D_800B17B0;
+static s16 D_800B17B4;
+static s16 D_800B17B6;
+static s16 D_800B17B8;
+static s16 D_800B17BA;
+static s16 D_800B17BC;
+static s16 D_800B17BE;
+static s16 D_800B17C0;
+static u8 D_800B17C2;
+
 extern Gfx D_800A96C8[];
-extern s16 D_800B17B4;
-extern s16 D_800B17B6;
-extern s16 D_800B17B8;
-extern s16 D_800B17BA;
-extern s16 D_800B17BC;
-extern s16 D_800B17BE;
-extern s16 D_800B17C0;
-extern u8 D_800B17C2;
 extern u8 D_800A96C0;
 extern Gfx D_800A9790[];
 extern Gfx D_800A97C8[];

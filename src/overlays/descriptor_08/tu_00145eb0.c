@@ -24,6 +24,8 @@ typedef struct {
     float scale_x, scale_y;
 } MarkerEffect;
 
+u16 D_801FDA60;
+
 extern const double D_801FD8E0;
 extern const double D_801FD8E8;
 extern const double D_801FD8F0;
@@ -40,7 +42,6 @@ extern const double D_801FD940;
 extern const double D_801FD948;
 extern const double D_801FD950;
 extern u8 D_80187C59[][0x48];
-extern u16 D_801FDA60;
 extern U16x3 D_801FD958;
 extern s32 D_801F3658;
 extern u8 D_801FCFC0[][2];

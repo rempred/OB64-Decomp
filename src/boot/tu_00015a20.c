@@ -65,8 +65,9 @@ typedef struct {
     u64 *ucode_data;
 } MusTask;
 
-extern Scheduler *D_800B18A0;
-extern MusSchedData *D_800B18A4;
+static Scheduler *D_800B18A0;
+static MusSchedData *D_800B18A4;
+
 extern u64 D_8009ECB0[];
 extern u64 D_8009ED80[];
 

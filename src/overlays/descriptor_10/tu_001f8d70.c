@@ -175,8 +175,10 @@ extern Triangle *D_801D07EC;
 extern Scene D_801D0770;
 extern u8 *D_80197774;
 extern int D_801CEAB0;
-extern ResourceArchiveTemplate D_801D0178;
-extern const double D_801D0188;
+
+static const ResourceArchiveTemplate D_801D0178 = { { 0, 0, 0, 0 } };
+static const double D_801D0188;
+
 extern short D_80220E70;
 extern short D_80220E72;
 extern short D_80220E74;
@@ -2392,3 +2394,6 @@ static void func_002013D0(void)
     func_00209774(0, &g_battle_command_stream->field_82F, g_battle_side0_source.squad_index);
     func_00209774(1, g_battle_command_stream->field_848, g_battle_side1_source.squad_index);
 }
+
+/* Late initialization keeps KMC loading the named double. */
+static const double D_801D0188 = 0.01;

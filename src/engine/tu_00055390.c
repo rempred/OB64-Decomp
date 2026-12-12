@@ -39,12 +39,23 @@ extern u8 D_801939D4;
 extern u8 D_801939D5;
 extern u8 D_801939D6;
 extern u8 D_801939D8;
-extern u8 D_801939E8;
+
+u8 D_801939E8;
+
 extern s32 D_8019391C[];
 extern s32 D_801939E4;
 extern u16 D_801939DE;
 extern u8 D_80193A90[];
-extern const TextBanks D_80190E4C;
+
+static TextBanks D_80190E4C = {{
+    0x01DE0090, 0x01DE267E, 0x01DE5EDC, 0x01DE31CA,
+    0x01DE39DA, 0x01DE45D4, 0x01DE7414, 0x01DE80EC,
+    0x01DE7EB0, 0x01DE8054, 0x01DE845A, 0x01DE88CA,
+    0x01DE91B2, 0x01DE93E6, 0x01DE98AA, 0x01DE67C2,
+    0, 0, 0, 0,
+    0x01DE97DC,
+}};
+
 extern const char D_8018FDC4[];
 extern const char D_8018FDE4[];
 extern const char D_80193A78[];

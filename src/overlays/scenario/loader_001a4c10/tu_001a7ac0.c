@@ -13,24 +13,32 @@
 #include "game/unit_record_lookup.h"
 #include "game/panel_rect_call.h"
 
-extern u8 D_80219621[9];
-extern u8 D_8021962B;
-extern u8 D_8021962C;
-extern u8 D_80219649;
-extern u8 D_8021962A;
+static u8 D_80219620;
+static u8 D_80219621[9];
+static u8 D_8021962A;
+static u8 D_8021962B;
+static u8 D_8021962C;
+
+u8 D_80219649;
+Panel *D_80219650;
+s32 D_80219654;
+s32 D_80219658;
+
 extern u8 D_80210219;
 extern s32 D_801F3658;
-extern s32 D_80219654;
-extern s32 D_80219658;
 extern s32 D_801ED5B0;
-extern Panel *D_80219650;
 extern void *D_80214E80;
 extern u8 D_80193BD8[];
 extern u8 D_80193BF3[];
 extern s32 D_801F3618;
-extern u8 D_80219620;
 extern u8 D_80213648[];
-extern u8 D_802195E0[];
+
+static const u32 D_802195DC = 0;
+static const u8 D_802195E0[] = {
+    0x81, 0x7C, 0x81, 0x7C, 0x81, 0x7C, 0x81, 0x7C,
+    0x81, 0x7C, 0x81, 0x7C, 0x81, 0x7C, 0x81, 0x7C,
+};
+
 extern u16 g_player_soldier_hp_table[];
 extern u8 D_80187C59[];
 extern u8 D_80187C1A[];
@@ -312,7 +320,7 @@ void func_001A838C(Panel *panel, s32 page)
         }
     }
     if (member >= 100) {
-        func_0004ef34(D_802195E0, x + 54, y + 18);
+        func_0004ef34((void *)D_802195E0, x + 54, y + 18);
         func_0004ef34((void *)class_get_name(primary, secondary), x + 148, y + 18);
     } else {
         func_0004ef34(character, x + 54, y + 18);

@@ -8,7 +8,9 @@ extern u8 D_801936E0;
 extern u8 D_8018FD64[];
 extern u8 D_8018FD78[];
 extern u8 D_8018FD8C[];
-extern s32 D_801977C8;
+
+s32 D_801977C8;
+
 extern u16 D_800C4C26;
 extern u16 D_8018F1A2;
 extern u8 D_801939D1;

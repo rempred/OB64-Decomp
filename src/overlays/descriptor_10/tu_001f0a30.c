@@ -143,6 +143,14 @@ extern float D_801D0700;
 extern float D_801CE8EC;
 extern float D_801CE8F0;
 extern float D_801CE8F4;
+static const double D_801D0098;
+static const double D_801D00A0;
+static const double D_801D00A8;
+static const double D_801D00B0;
+static const double D_801D00B8;
+static const double D_801D00C0;
+static const double D_801D00C8;
+
 extern const double D_801CFDA0;
 extern const double D_801CFDA8;
 extern float D_801CE8CC;
@@ -2500,12 +2508,12 @@ static int func_001F7ADC(void *object, float referenceX, float scaleInput,
         angle = (double)func_0002d3b0(
             ((float)(HALF(object, 0x1C) + HALF(object, 0x22)) - referenceX) /
             ((float)(HALF(object, 0x20) + HALF(object, 0x26)) - referenceZ)) *
-            *(double *)0x801D0098 / *(double *)0x801D00A0;
+            D_801D0098 / D_801D00A0;
     } else if (referenceZ < (float)HALF(object, 0x20)) {
         angle = (double)func_0002d3b0(
             ((float)(HALF(object, 0x1C) + HALF(object, 0x22)) - referenceX) /
             ((float)(HALF(object, 0x20) + HALF(object, 0x26)) - referenceZ)) *
-            *(double *)0x801D00A8 / *(double *)0x801D00B0 + *(double *)0x801D00A8;
+            D_801D00A8 / D_801D00B0 + D_801D00A8;
     } else {
         angle = negativeQuarterTurn;
         if ((float)(HALF(object, 0x1C) + HALF(object, 0x22)) < referenceX) {
@@ -2525,8 +2533,8 @@ static int func_001F7ADC(void *object, float referenceX, float scaleInput,
     } else if (scaleInput > 100.0f) {
         verticalScale = 0.5f;
     } else {
-        verticalScale = (double)(100.0f - scaleInput) * *(double *)0x801D00B8 +
-                        *(double *)0x801D00C0;
+        verticalScale = (double)(100.0f - scaleInput) * D_801D00B8 +
+                        D_801D00C0;
     }
     index = 0;
     rotationY = 0.0f;
@@ -2563,8 +2571,8 @@ static int func_001F7ADC(void *object, float referenceX, float scaleInput,
             top = -decoded.record.field_08;
             right = decoded.record.field_0C + left;
             if (class_get_unit_size(actor->primary_class_id.bytes.low, actor->secondary_class_id.bytes.low) == 2) {
-                decoded.record.field_18 *= *(double *)0x801D00C8;
-                decoded.record.field_1C *= *(double *)0x801D00C8;
+                decoded.record.field_18 *= D_801D00C8;
+                decoded.record.field_1C *= D_801D00C8;
             }
             if (orientation) {
                 guScale(D_801969B0, -decoded.record.field_18,
@@ -2815,3 +2823,12 @@ void func_001F8BDC(unsigned char alpha)
         COMBAT_DRAW_PAIR(0xE7000000, 0);
     }
 }
+
+/* Define these after their uses so KMC loads each double from its own address. */
+static const double D_801D0098 = 180.0;
+static const double D_801D00A0 = 3.141592653589793;
+static const double D_801D00A8 = 180.0;
+static const double D_801D00B0 = 3.141592653589793;
+static const double D_801D00B8 = 0.005;
+static const double D_801D00C0 = 0.5;
+static const double D_801D00C8 = 1.1;

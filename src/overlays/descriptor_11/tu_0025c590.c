@@ -34,7 +34,9 @@ typedef struct E09StateC8D0 {
 /* These are address views, not independent allocation extents. */
 extern volatile void *g_func_0025C8A4_saved_arg;
 extern u16 e09_u16_8020A1C0;
-extern s16 e09_s16_8020A2D2;
+
+s16 e09_s16_8020A2D2;
+
 extern const u8 D_800EB290[];
 extern volatile u8 e09_byte_80220F68;
 extern volatile u8 e09_byte_80220F69;

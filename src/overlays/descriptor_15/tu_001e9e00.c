@@ -12,10 +12,11 @@ typedef struct ImageRecord {
 
 typedef float f32;
 
-extern s32 *D_801BA6B0;
-extern s16 *D_801BA6B4;
-extern u8 *D_801BA6B8;
-extern u8 *D_801BA6BC;
+static s32 *D_801BA6B0;
+static s16 *D_801BA6B4;
+static u8 *D_801BA6B8;
+static u8 *D_801BA6BC;
+
 extern u8 D_801BA70D;
 
 extern void func_00023780(void *, unsigned int);

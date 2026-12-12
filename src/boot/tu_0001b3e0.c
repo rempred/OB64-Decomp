@@ -12,12 +12,14 @@ typedef MessageQueue OSMesgQueue;
 
 typedef s16 NUScMsg;
 
-extern OSMesgQueue D_800C4C28;
-extern OSMesg D_800BE1A0[];
+static OSMesg D_800BE1A0[8];
+static Thread D_800BE1C0;
+
+OSMesgQueue D_800C4C28;
+
 extern void (*D_800AA090)(u32);
 extern void (*D_800AA094)(void);
 extern volatile u32 D_800E79A4;
-extern Thread D_800BE1C0;
 extern u64 D_800C2370[];
 
 void func_0001b3e0(void *arg) {

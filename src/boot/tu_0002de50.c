@@ -3,7 +3,7 @@
 /* Only the observed cache words and first header word are viewed here. */
 extern u32 D_800ABD74;
 extern u32 D_800ABD70;
-extern u32 D_800C47E0;
+static u32 D_800C47E0;
 extern u8 resource_archive_rom_base[];
 
 extern void func_0001A380(u32 rom_address, u8 *destination, u32 bytes);

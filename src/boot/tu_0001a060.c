@@ -21,10 +21,10 @@ typedef struct {
 typedef MessageQueue OSMesgQueue;
 
 extern MessageQueue D_800E9B88;
-extern OSMesg D_800BBE60[];
-extern Thread D_800BBE80;
+static OSMesg D_800BBE60[8];
+static Thread D_800BBE80;
 extern MessageQueue D_800BE030;
-extern OSMesgQueue D_800E7988;
+OSMesgQueue D_800E7988;
 extern NUCallBackList *D_800A9EA0;
 
 s32 func_00020870(MessageQueue *mq, u8 *bitpattern, OSContStatus *status);

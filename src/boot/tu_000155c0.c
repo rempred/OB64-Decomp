@@ -14,15 +14,16 @@ typedef struct DmaBuffer {
 
 typedef void *OSMesg;
 
-extern DmaBuffer *D_800B1860;
-extern DmaBuffer *D_800B1864;
-extern DmaBuffer *D_800B1868;
-extern void **D_800B1870;
-extern u32 D_800B1874;
-extern s32 D_800B1878;
-extern MessageQueue D_800B1880;
-extern OSPiHandle *D_800B1898;
-extern DmaIoMessage *D_800B186C;
+static DmaBuffer *D_800B1860;
+static DmaBuffer *D_800B1864;
+static DmaBuffer *D_800B1868;
+static DmaIoMessage *D_800B186C;
+static void **D_800B1870;
+static u32 D_800B1874;
+static s32 D_800B1878;
+static MessageQueue D_800B1880;
+static OSPiHandle *D_800B1898;
+
 extern s32 D_800C4B48;
 extern u32 D_800E7A14;
 

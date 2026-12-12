@@ -120,7 +120,9 @@ extern u8 *volatile D_801D07A0;
 extern s32 D_80197178;
 extern u8 D_8022AB48[];
 extern u8 D_802394F0[12];
-extern u8 D_802394FC[12];
+
+u8 D_802394FC[12];
+
 extern u8 D_800E9C12;
 extern u8 D_801CFC70;
 extern float D_8022A778;

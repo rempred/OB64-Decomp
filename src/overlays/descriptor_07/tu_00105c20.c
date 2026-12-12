@@ -3,7 +3,7 @@
 #include "game/stage_map_commands.h"
 #include "game/stage_map_selection.h"
 
-extern Unit105 D_801F38D8;
+Unit105 D_801F38D8;
 
 void func_00105C20(void *unit) {
     Unit105 *u = unit;

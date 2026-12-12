@@ -75,7 +75,7 @@ extern u8 D_801F0468[];
 extern u64 D_8009ED80[];
 extern volatile u32 D_800E79A4;
 extern OSMesgQueue D_800E8B4C;
-extern Seq20F *D_801F0550;
+static Seq20F *D_801F0550;
 extern u64 rspbootTextEnd[];
 extern u64 D_8009F540[];
 extern u64 D_800AC050[];

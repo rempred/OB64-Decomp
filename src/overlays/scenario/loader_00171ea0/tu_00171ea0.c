@@ -42,11 +42,13 @@ typedef struct {
 } SiteRecord;
 
 extern s16 D_8021AFB0;
-extern u8 D_8021AFB2;
-extern s8 D_8021AFB3;
-extern u8 D_8021AFB4;
+u8 D_8021AFB2;
+s8 D_8021AFB3;
+u8 D_8021AFB4;
 extern u8 D_80214E84;
-extern Ctx17 *D_8021AA70;
+extern u8 D_800E91D0[];
+static Ctx17 *D_8021AA70 = (Ctx17 *)D_800E91D0;
+static u8 dataPadding[12] = { 0 };
 extern CurScene17 D_800E7A30;
 extern u8 D_800E7A33;
 extern u16 *D_800C4BDC;

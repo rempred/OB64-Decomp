@@ -1,10 +1,12 @@
 #include "common/os_thread.h"
 
-extern Thread D_800AF440;
+static Thread D_800AF440;
+static Thread D_800AF5F0;
+
+void (*D_800E7A18)(void);
+
 extern double D_800B17A0;
-extern Thread D_800AF5F0;
 extern int D_800C6D60;
-extern void (*D_800E7A18)(void);
 
 void func_00028450(void);
 void func_0001a340(void);

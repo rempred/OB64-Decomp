@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "profile": "us-rev0",
   "units": [
     {
@@ -28,7 +28,31 @@
           "local": true
         },
         "resource_alloc_tree_scan"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800AEDE0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "arena_count",
+            "offset": 0,
+            "bytes": 2
+          },
+          {
+            "symbol": "arena_mode",
+            "offset": 2,
+            "bytes": 2
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800C4818",
+            "vram": "0x800C4818",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00002798",
@@ -72,7 +96,169 @@
         "boot_bitstream_cursor_helpers",
         "boot_bitstream_descriptor_decode",
         "boot_bitstream_descriptor_encode"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800AEDF0",
+        "staticBytes": 128,
+        "staticSymbols": [
+          {
+            "symbol": "D_800AEDF0",
+            "offset": 0,
+            "bytes": 64
+          },
+          {
+            "symbol": "D_800AEE30",
+            "offset": 64,
+            "bytes": 64
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800AEE70",
+            "vram": "0x800AEE70",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800AEE72",
+            "vram": "0x800AEE72",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_800AEE78",
+            "vram": "0x800AEE78",
+            "align": 8,
+            "bytes": 24
+          },
+          {
+            "symbol": "D_800AEE90",
+            "vram": "0x800AEE90",
+            "align": 8,
+            "bytes": 128
+          },
+          {
+            "symbol": "D_800AEF10",
+            "vram": "0x800AEF10",
+            "align": 8,
+            "bytes": 128
+          },
+          {
+            "symbol": "D_800AEF90",
+            "vram": "0x800AEF90",
+            "align": 1,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800AEF94",
+            "vram": "0x800AEF94",
+            "align": 1,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800AEF98",
+            "vram": "0x800AEF98",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_800AEF99",
+            "vram": "0x800AEF99",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_800AEF9A",
+            "vram": "0x800AEF9A",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "g_resource_state_pointer",
+            "vram": "0x800AEF9C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800AEFA0",
+            "vram": "0x800AEFA0",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_800AEFA4",
+            "vram": "0x800AEFA4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "g_bits_buffer",
+            "vram": "0x800AEFB0",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "g_bits_pos",
+            "vram": "0x800AEFB4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "g_bits_read_left",
+            "vram": "0x800AEFB8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "g_bits_write_left",
+            "vram": "0x800AEFBC",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "g_bits_current",
+            "vram": "0x800AEFC0",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800C4A18",
+            "vram": "0x800C4A18",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800C4BC8",
+            "vram": "0x800C4BC8",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800C4C08",
+            "vram": "0x800C4C08",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800E7A1C",
+            "vram": "0x800E7A1C",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800E7D68",
+            "vram": "0x800E7D68",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800E9BC4",
+            "vram": "0x800E9BC4",
+            "align": 2,
+            "bytes": 2
+          }
+        ]
+      }
     },
     {
       "id": "tu_00004ac8",
@@ -113,7 +299,26 @@
       "members": [
         "boot_state_dispatch_loop_init",
         "boot_mode_message_accumulator_seed_wrapper"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800AEFE0",
+        "staticBytes": 64,
+        "staticSymbols": [
+          {
+            "symbol": "D_800AEFE0",
+            "offset": 0,
+            "bytes": 64
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800AF020",
+            "vram": "0x800AF020",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_000068e0",
@@ -158,7 +363,95 @@
           "symbol": "boot_state_slot_render_noop_tail",
           "local": true
         }
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800AF090",
+        "staticBytes": 48,
+        "staticSymbols": [
+          {
+            "symbol": "D_800AF090",
+            "offset": 0,
+            "bytes": 16
+          },
+          {
+            "symbol": "D_800AF0A0",
+            "offset": 16,
+            "bytes": 6
+          },
+          {
+            "symbol": "D_800AF0A6",
+            "offset": 22,
+            "bytes": 8
+          },
+          {
+            "symbol": "D_800AF0B0",
+            "offset": 32,
+            "bytes": 4
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800C4804",
+            "vram": "0x800C4804",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "g_boot_state_slot_queue_service_gate",
+            "vram": "0x800C49D0",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800C4AD4",
+            "vram": "0x800C4AD4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800C4B24",
+            "vram": "0x800C4B24",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800C4BE8",
+            "vram": "0x800C4BE8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800C4C10",
+            "vram": "0x800C4C10",
+            "align": 2,
+            "bytes": 12
+          },
+          {
+            "symbol": "D_800C4C20",
+            "vram": "0x800C4C20",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800E7A08",
+            "vram": "0x800E7A08",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800E7D6C",
+            "vram": "0x800E7D6C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800E9BC0",
+            "vram": "0x800E9BC0",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00008700",
@@ -203,7 +496,31 @@
         "boot_resource_record_mark_ready",
         "boot_resource_loader_callback_register",
         "func_0000B030"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800AF300",
+        "staticBytes": 64,
+        "staticSymbols": [
+          {
+            "symbol": "g_resource_callback_storage",
+            "offset": 0,
+            "bytes": 32
+          },
+          {
+            "symbol": "g_boot_resource_lzss_table",
+            "offset": 32,
+            "bytes": 24
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "g_resource_callback_context",
+            "vram": "0x800AF0D0",
+            "align": 8,
+            "bytes": 432
+          }
+        ]
+      }
     },
     {
       "id": "tu_0000b0b0",
@@ -227,7 +544,53 @@
           "symbol": "boot_resource_op_dispatch",
           "local": true
         }
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_800AF378",
+            "vram": "0x800AF378",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800AF37C",
+            "vram": "0x800AF37C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800AF380",
+            "vram": "0x800AF380",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800AF384",
+            "vram": "0x800AF384",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800AF388",
+            "vram": "0x800AF388",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800AF38C",
+            "vram": "0x800AF38C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800AF390",
+            "vram": "0x800AF390",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0000f850",
@@ -240,7 +603,17 @@
         "boot_io_fread",
         "boot_io_fwrite",
         "ui_set_scroll_window"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_800AF340",
+            "vram": "0x800AF340",
+            "align": 8,
+            "bytes": 20
+          }
+        ]
+      }
     },
     {
       "id": "tu_0000fc80",
@@ -249,7 +622,31 @@
       "members": [
         "func_0000FC80",
         "boot_subsystem_init_and_dispatch"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800AF440",
+        "staticBytes": 864,
+        "staticSymbols": [
+          {
+            "symbol": "D_800AF440",
+            "offset": 0,
+            "bytes": 432
+          },
+          {
+            "symbol": "D_800AF5F0",
+            "offset": 432,
+            "bytes": 432
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800E7A18",
+            "vram": "0x800E7A18",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0000fdc0",
@@ -272,7 +669,58 @@
         },
         "text_draw_string_xy",
         "text_draw_string_flagged"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800B17B0",
+        "staticBytes": 32,
+        "staticSymbols": [
+          {
+            "symbol": "D_800B17B0",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B17B4",
+            "offset": 4,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800B17B6",
+            "offset": 6,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800B17B8",
+            "offset": 8,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800B17BA",
+            "offset": 10,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800B17BC",
+            "offset": 12,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800B17BE",
+            "offset": 14,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800B17C0",
+            "offset": 16,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800B17C2",
+            "offset": 18,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_00010d70",
@@ -299,7 +747,43 @@
         "func_00011284",
         "func_000112e8",
         "func_00011378"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800B17D0",
+        "staticBytes": 32,
+        "staticSymbols": [
+          {
+            "symbol": "D_800B17D0",
+            "offset": 0,
+            "bytes": 16
+          },
+          {
+            "symbol": "D_800B17E0",
+            "offset": 16,
+            "bytes": 4
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800C49E8",
+            "vram": "0x800C49E8",
+            "align": 8,
+            "bytes": 24
+          },
+          {
+            "symbol": "D_800C4B50",
+            "vram": "0x800C4B50",
+            "align": 8,
+            "bytes": 88
+          },
+          {
+            "symbol": "D_800E79C8",
+            "vram": "0x800E79C8",
+            "align": 8,
+            "bytes": 24
+          }
+        ]
+      }
     },
     {
       "id": "tu_000114f0",
@@ -344,7 +828,35 @@
         "func_00012448",
         "func_000124ac",
         "func_00012524"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_800B17F0",
+            "vram": "0x800B17F0",
+            "align": 8,
+            "bytes": 20
+          },
+          {
+            "symbol": "D_800B1834",
+            "vram": "0x800B1834",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1838",
+            "vram": "0x800B1838",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B183C",
+            "vram": "0x800B183C",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00012530",
@@ -426,7 +938,35 @@
         "func_000143dc",
         "func_000143fc",
         "func_00014408"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_800B1844",
+            "vram": "0x800B1844",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1848",
+            "vram": "0x800B1848",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B184C",
+            "vram": "0x800B184C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1850",
+            "vram": "0x800B1850",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00014530",
@@ -485,7 +1025,58 @@
           "symbol": "func_0001587c",
           "local": true
         }
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800B1860",
+        "staticBytes": 64,
+        "staticSymbols": [
+          {
+            "symbol": "D_800B1860",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1864",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1868",
+            "offset": 8,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B186C",
+            "offset": 12,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1870",
+            "offset": 16,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1874",
+            "offset": 20,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1878",
+            "offset": 24,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1880",
+            "offset": 32,
+            "bytes": 24
+          },
+          {
+            "symbol": "D_800B1898",
+            "offset": 56,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00015a20",
@@ -495,7 +1086,23 @@
         "func_00015a2c",
         "func_00015a90",
         "func_00015af0"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800B18A0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_800B18A0",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B18A4",
+            "offset": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00015bd0",
@@ -503,7 +1110,41 @@
       "members": [
         "func_00015bd0",
         "func_00015d08"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800B18B0",
+        "staticBytes": 448,
+        "staticSymbols": [
+          {
+            "symbol": "D_800B18B0",
+            "offset": 0,
+            "bytes": 432
+          },
+          {
+            "symbol": "D_800B1A60",
+            "offset": 432,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1A64",
+            "offset": 436,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B1A68",
+            "offset": 440,
+            "bytes": 4
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800E7D18",
+            "vram": "0x800E7D18",
+            "align": 8,
+            "bytes": 80
+          }
+        ]
+      }
     },
     {
       "id": "tu_00015e90",
@@ -515,7 +1156,17 @@
         "func_00015f24",
         "func_00015f30",
         "memmove"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_800B1A70",
+            "vram": "0x800B1A70",
+            "align": 8,
+            "bytes": 16
+          }
+        ]
+      }
     },
     {
       "id": "tu_00017090",
@@ -640,7 +1291,41 @@
         },
         "set_byte_800f918d",
         "get_byte_800f918c"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800B1A90",
+        "staticBytes": 25008,
+        "staticSymbols": [
+          {
+            "symbol": "D_800B1A90",
+            "offset": 0,
+            "bytes": 8192
+          },
+          {
+            "symbol": "D_800B3A90",
+            "offset": 8192,
+            "bytes": 8192
+          },
+          {
+            "symbol": "D_800B5A90",
+            "offset": 16384,
+            "bytes": 8192
+          },
+          {
+            "symbol": "D_800B7A90",
+            "offset": 24576,
+            "bytes": 432
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800B9C40",
+            "vram": "0x800B9C40",
+            "align": 8,
+            "bytes": 24
+          }
+        ]
+      }
     },
     {
       "id": "tu_00019940",
@@ -650,7 +1335,41 @@
         "func_00019a60",
         "func_00019c04",
         "func_00019d90"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800B9C80",
+        "staticBytes": 448,
+        "staticSymbols": [
+          {
+            "symbol": "D_800B9C80",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800B9C84",
+            "offset": 4,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800B9C86",
+            "offset": 6,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_800B9C88",
+            "offset": 8,
+            "bytes": 432
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800BBE40",
+            "vram": "0x800BBE40",
+            "align": 8,
+            "bytes": 32
+          }
+        ]
+      }
     },
     {
       "id": "tu_00019fc0",
@@ -669,7 +1388,31 @@
         "func_0001a15c",
         "func_0001a17c",
         "func_0001a19c"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800BBE60",
+        "staticBytes": 464,
+        "staticSymbols": [
+          {
+            "symbol": "D_800BBE60",
+            "offset": 0,
+            "bytes": 32
+          },
+          {
+            "symbol": "D_800BBE80",
+            "offset": 32,
+            "bytes": 432
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800E7988",
+            "vram": "0x800E7988",
+            "align": 8,
+            "bytes": 24
+          }
+        ]
+      }
     },
     {
       "id": "tu_0001a340",
@@ -678,7 +1421,32 @@
         "func_0001a340",
         "func_0001a380",
         "func_0001a440"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800BE110",
+        "staticBytes": 128,
+        "staticSymbols": [
+          {
+            "symbol": "D_800BE110",
+            "offset": 0,
+            "bytes": 116
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800BE048",
+            "vram": "0x800BE048",
+            "align": 8,
+            "bytes": 200
+          },
+          {
+            "symbol": "D_800E7A20",
+            "vram": "0x800E7A20",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0001a660",
@@ -696,7 +1464,43 @@
         "func_0001a87c",
         "func_0001a908",
         "func_0001a928"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800BE190",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_800BE190",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_800BE194",
+            "offset": 4,
+            "bytes": 4
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800C4A00",
+            "vram": "0x800C4A00",
+            "align": 8,
+            "bytes": 24
+          },
+          {
+            "symbol": "D_800C4B38",
+            "vram": "0x800C4B38",
+            "align": 8,
+            "bytes": 16
+          },
+          {
+            "symbol": "D_800E9BF0",
+            "vram": "0x800E9BF0",
+            "align": 8,
+            "bytes": 24
+          }
+        ]
+      }
     },
     {
       "id": "tu_0001a9a0",
@@ -759,7 +1563,31 @@
       "members": [
         "func_0001b3e0",
         "func_0001b4b0"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800BE1A0",
+        "staticBytes": 464,
+        "staticSymbols": [
+          {
+            "symbol": "D_800BE1A0",
+            "offset": 0,
+            "bytes": 32
+          },
+          {
+            "symbol": "D_800BE1C0",
+            "offset": 32,
+            "bytes": 432
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_800C4C28",
+            "vram": "0x800C4C28",
+            "align": 8,
+            "bytes": 24
+          }
+        ]
+      }
     },
     {
       "id": "tu_0001b530",
@@ -775,7 +1603,33 @@
       "members": [
         "func_0001bcc0",
         "func_0001be50"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800C2380",
+        "staticBytes": 4560,
+        "staticSymbols": [
+          {
+            "symbol": "D_800C2380",
+            "offset": 0,
+            "bytes": 432
+          },
+          {
+            "symbol": "D_800C2530",
+            "offset": 432,
+            "bytes": 4096
+          },
+          {
+            "symbol": "D_800C3530",
+            "offset": 4528,
+            "bytes": 24
+          },
+          {
+            "symbol": "D_800C3548",
+            "offset": 4552,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00029b60",
@@ -795,7 +1649,18 @@
         "resource_load_decompressed",
         "func_0002e240",
         "func_0002e348"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800C47E0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_800C47E0",
+            "offset": 0,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0003f1b0",
@@ -832,7 +1697,28 @@
         "func_0003feb4",
         "func_0003ff4c",
         "func_000401b4"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x800EB970",
+        "staticBytes": 400,
+        "staticSymbols": [
+          {
+            "symbol": "sound_voices",
+            "offset": 0,
+            "bytes": 128
+          },
+          {
+            "symbol": "sound_actions",
+            "offset": 128,
+            "bytes": 256
+          },
+          {
+            "symbol": "sound_action_count",
+            "offset": 384,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00040e90",
@@ -880,7 +1766,29 @@
         },
         "calendar_read_play_time",
         "func_00042b2c"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801936AD",
+            "vram": "0x801936AD",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80196A35",
+            "vram": "0x80196A35",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80196A36",
+            "vram": "0x80196A36",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_00042c30",
@@ -1025,7 +1933,47 @@
         "equipment_is_weapon",
         "equipment_find_weapon",
         "equipment_find_spellbook"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80193C14",
+            "vram": "0x80193C14",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80193C16",
+            "vram": "0x80193C16",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80193C18",
+            "vram": "0x80193C18",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80193C1A",
+            "vram": "0x80193C1A",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80193C1C",
+            "vram": "0x80193C1C",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80193C1E",
+            "vram": "0x80193C1E",
+            "align": 2,
+            "bytes": 2
+          }
+        ]
+      }
     },
     {
       "id": "tu_00045ae0",
@@ -1192,7 +2140,23 @@
         "func_0004982c",
         "func_00049918",
         "func_000499cc"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80190F20",
+            "vram": "0x80190F20",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801951A4",
+            "vram": "0x801951A4",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00049a30",
@@ -1217,7 +2181,35 @@
         "func_0004cb6c",
         "func_0004ce90",
         "func_0004d1c0"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801939C8",
+            "vram": "0x801939C8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80196AF4",
+            "vram": "0x80196AF4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801977D0",
+            "vram": "0x801977D0",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80197AF4",
+            "vram": "0x80197AF4",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0004d5c0",
@@ -1321,7 +2313,18 @@
         "func_0004ecfc",
         "func_0004ed30",
         "func_0004ed60"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x80190F30",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_80190F30",
+            "offset": 0,
+            "bytes": 2
+          }
+        ]
+      }
     },
     {
       "id": "tu_0004ef10",
@@ -1401,7 +2404,17 @@
         "func_00051940",
         "func_00051a08",
         "func_00051a34"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801977C8",
+            "vram": "0x801977C8",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00051a50",
@@ -1470,7 +2483,28 @@
         },
         "func_0005a030",
         "func_0005a0f4"
-      ]
+      ],
+      "dataOwners": [
+        1286
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_80190E4C",
+          "offset": 0,
+          "bytes": 84,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801939E8",
+            "vram": "0x801939E8",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_0005aff0",
@@ -1495,7 +2529,17 @@
         "func_0005c184",
         "func_0005c190",
         "func_0005c1a8"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801951A1",
+            "vram": "0x801951A1",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_00066e10",
@@ -1559,7 +2603,17 @@
         "func_0006d030",
         "func_0006d2b0",
         "func_0006d2f8"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8019C928",
+            "vram": "0x8019C928",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0006d3d0",
@@ -1597,7 +2651,23 @@
         "func_000708c0",
         "func_000708f0",
         "func_00070988"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8019A794",
+            "vram": "0x8019A794",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8019A798",
+            "vram": "0x8019A798",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00071280",
@@ -1664,6 +2734,40 @@
           "symbol": "func_00074f90",
           "local": true
         }
+      ],
+      "rodataOwners": [
+        1405
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801A1918",
+          "offset": 0,
+          "bytes": 24,
+          "local": true
+        }
+      ],
+      "dataOwners": [
+        1404
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801A18D0",
+          "offset": 0,
+          "bytes": 52,
+          "local": true
+        },
+        {
+          "symbol": "D_801A1904",
+          "offset": 52,
+          "bytes": 12,
+          "local": true
+        },
+        {
+          "symbol": "D_801A1910",
+          "offset": 64,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -1700,6 +2804,23 @@
         },
         {
           "symbol": "func_00078344",
+          "local": true
+        }
+      ],
+      "dataOwners": [
+        1406
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801A1930",
+          "offset": 0,
+          "bytes": 64,
+          "local": true
+        },
+        {
+          "symbol": "D_801A1970",
+          "offset": 64,
+          "bytes": 88,
           "local": true
         }
       ]
@@ -1819,6 +2940,29 @@
         "func_000851d0",
         "func_00085450",
         "func_00085684"
+      ],
+      "dataOwners": [
+        1494
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801A79D8",
+          "offset": 0,
+          "bytes": 16,
+          "local": true
+        },
+        {
+          "symbol": "D_801A79E8",
+          "offset": 16,
+          "bytes": 120,
+          "local": true
+        },
+        {
+          "symbol": "D_801A7A60",
+          "offset": 136,
+          "bytes": 128,
+          "local": true
+        }
       ]
     },
     {
@@ -1875,6 +3019,23 @@
         "func_0008fa7c",
         "func_0009046c",
         "func_00090afc"
+      ],
+      "dataOwners": [
+        1915
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801EEDA8",
+          "offset": 0,
+          "bytes": 44,
+          "local": true
+        },
+        {
+          "symbol": "D_801EEDD4",
+          "offset": 44,
+          "bytes": 44,
+          "local": true
+        }
       ]
     },
     {
@@ -2553,7 +3714,17 @@
           "local": true
         },
         "func_000ea28c"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8019EE34",
+            "vram": "0x8019EE34",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_000ea350",
@@ -2616,7 +3787,51 @@
           "symbol": "func_000ed414",
           "local": true
         }
-      ]
+      ],
+      "dataOwners": [
+        2103
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "cameraBlockTail",
+          "offset": 0,
+          "bytes": 56,
+          "local": true
+        },
+        {
+          "symbol": "D_801AB848",
+          "offset": 56,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_801AB84C",
+          "offset": 60,
+          "bytes": 4,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x801AD2D0",
+        "staticBytes": 640,
+        "staticSymbols": [
+          {
+            "symbol": "D_801AD2D0",
+            "offset": 0,
+            "bytes": 64
+          },
+          {
+            "symbol": "D_801AD310",
+            "offset": 64,
+            "bytes": 64
+          },
+          {
+            "symbol": "D_801AD350",
+            "offset": 128,
+            "bytes": 512
+          }
+        ]
+      }
     },
     {
       "id": "tu_000ee094",
@@ -2644,6 +3859,29 @@
           "local": true
         },
         "func_000F094C"
+      ],
+      "dataOwners": [
+        2109
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801AC6A8",
+          "offset": 0,
+          "bytes": 44,
+          "local": true
+        },
+        {
+          "symbol": "D_801AC6D4",
+          "offset": 44,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801AC6DC",
+          "offset": 52,
+          "bytes": 4,
+          "local": true
+        }
       ]
     },
     {
@@ -2758,6 +3996,17 @@
           "symbol": "func_000fd524",
           "local": true
         }
+      ],
+      "dataOwners": [
+        2199
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801B4350",
+          "offset": 0,
+          "bytes": 28,
+          "local": true
+        }
       ]
     },
     {
@@ -2839,7 +4088,17 @@
       "members": [
         "func_00105C20",
         "func_00105C78"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801F38D8",
+            "vram": "0x801F38D8",
+            "align": 8,
+            "bytes": 192
+          }
+        ]
+      }
     },
     {
       "id": "tu_00108500",
@@ -2897,7 +4156,82 @@
         "func_0010D450",
         "func_0010D484",
         "func_0010DDB4"
-      ]
+      ],
+      "rodataOwners": [
+        2558
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "unit_distance_bounds",
+          "offset": 0,
+          "bytes": 16,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801F0AD4",
+            "vram": "0x801F0AD4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0AD8",
+            "vram": "0x801F0AD8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0ADC",
+            "vram": "0x801F0ADC",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0AE0",
+            "vram": "0x801F0AE0",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0AE4",
+            "vram": "0x801F0AE4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0AE8",
+            "vram": "0x801F0AE8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0AEC",
+            "vram": "0x801F0AEC",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0B80",
+            "vram": "0x801F0B80",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0D8C",
+            "vram": "0x801F0D8C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F3604",
+            "vram": "0x801F3604",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00110160",
@@ -2906,6 +4240,17 @@
         "func_00110160",
         "stage_map_draw_clock_hud",
         "func_00112650"
+      ],
+      "dataOwners": [
+        2519
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801E90E4",
+          "offset": 0,
+          "bytes": 92,
+          "local": true
+        }
       ]
     },
     {
@@ -2916,7 +4261,17 @@
         "func_00113410",
         "func_00113694",
         "func_00113A30"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801F0D88",
+            "vram": "0x801F0D88",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_001172b0",
@@ -2988,7 +4343,46 @@
         "func_0011E514",
         "func_0011E750",
         "func_0011F6A8"
-      ]
+      ],
+      "rodataOwners": [
+        2564,
+        2565
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801EE410",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801EE418",
+          "offset": 8,
+          "bytes": 32,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x801F0B10",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_801F0B10",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0B14",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0B18",
+            "offset": 8,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00120080",
@@ -3002,7 +4396,17 @@
         "func_00120798",
         "func_001208C0",
         "func_00120994"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801F0D54",
+            "vram": "0x801F0D54",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00120bc0",
@@ -3034,6 +4438,41 @@
         "func_00123E38",
         "func_00124018",
         "func_00124328"
+      ],
+      "rodataOwners": [
+        2570
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801EE610",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801EE618",
+          "offset": 8,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801EE620",
+          "offset": 16,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801EE628",
+          "offset": 24,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801EE630",
+          "offset": 32,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -3045,6 +4484,17 @@
           "local": true
         },
         "func_00125298"
+      ],
+      "rodataOwners": [
+        2576
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801EE710",
+          "offset": 0,
+          "bytes": 32,
+          "local": true
+        }
       ]
     },
     {
@@ -3069,6 +4519,17 @@
         "map_unit_find_nearest_reachable_target",
         "func_00127E98",
         "map_unit_acquire_pursuit_target"
+      ],
+      "rodataOwners": [
+        2582
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801EE7F0",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -3192,6 +4653,24 @@
         "map_unit_squad_has_item",
         "map_unit_squad_has_equipment",
         "func_00131624"
+      ],
+      "rodataOwners": [
+        2589,
+        2590
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801EE8C0",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801EE8C8",
+          "offset": 8,
+          "bytes": 32,
+          "local": true
+        }
       ]
     },
     {
@@ -3204,7 +4683,17 @@
         "func_00132538",
         "func_00132B80",
         "func_00132CBC"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801F3670",
+            "vram": "0x801F3670",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00132d30",
@@ -3268,7 +4757,34 @@
           "symbol": "func_00135670",
           "local": true
         }
-      ]
+      ],
+      "dataOwners": [
+        2535
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801ED4A4",
+          "offset": 0,
+          "bytes": 156,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801F0B40",
+            "vram": "0x801F0B40",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0B48",
+            "vram": "0x801F0B48",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001356a0",
@@ -3293,7 +4809,23 @@
           "local": true
         },
         "func_00136C38"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801F3684",
+            "vram": "0x801F3684",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F3998",
+            "vram": "0x801F3998",
+            "align": 1,
+            "bytes": 5
+          }
+        ]
+      }
     },
     {
       "id": "tu_001390f0",
@@ -3349,7 +4881,48 @@
         "func_00145DF8",
         "func_00145E04",
         "func_00145E18"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x801FDA10",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_801FDA10",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801FDA14",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801FDA18",
+            "offset": 8,
+            "bytes": 4
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_801FDA02",
+            "vram": "0x801FDA02",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_801FDA24",
+            "vram": "0x801FDA24",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_801FDA54",
+            "vram": "0x801FDA54",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00145eb0",
@@ -3371,7 +4944,17 @@
         "func_0014750C",
         "func_00147720",
         "func_001479D0"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801FDA60",
+            "vram": "0x801FDA60",
+            "align": 2,
+            "bytes": 2
+          }
+        ]
+      }
     },
     {
       "id": "tu_00147b80",
@@ -3391,7 +4974,35 @@
         "func_00148E20",
         "func_001495D4",
         "func_001496F0"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801FDA30",
+            "vram": "0x801FDA30",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_801FDA31",
+            "vram": "0x801FDA31",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_801FDA38",
+            "vram": "0x801FDA38",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801FDA3C",
+            "vram": "0x801FDA3C",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001497d0",
@@ -3419,7 +5030,28 @@
         "func_0014A950",
         "func_0014AA40",
         "func_0014AA6C"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x801FDA40",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_801FDA40",
+            "offset": 0,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_801FDA42",
+            "offset": 2,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_801FDA44",
+            "offset": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0014ab50",
@@ -3456,7 +5088,64 @@
           "symbol": "func_00151C30",
           "local": true
         }
-      ]
+      ],
+      "dataOwners": [
+        2810
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_802109D0",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_802109D8",
+          "offset": 8,
+          "bytes": 32,
+          "local": true
+        },
+        {
+          "symbol": "D_802109F8",
+          "offset": 40,
+          "bytes": 32,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80214E51",
+            "vram": "0x80214E51",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80214E52",
+            "vram": "0x80214E52",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80214EA0",
+            "vram": "0x80214EA0",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80214EB0",
+            "vram": "0x80214EB0",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80214F60",
+            "vram": "0x80214F60",
+            "align": 2,
+            "bytes": 2
+          }
+        ]
+      }
     },
     {
       "id": "tu_00151f40",
@@ -3503,6 +5192,29 @@
         "func_00154F0C",
         "func_00155114",
         "func_001551C0"
+      ],
+      "dataOwners": [
+        2813
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_80210AC8",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_80210AD0",
+          "offset": 8,
+          "bytes": 32,
+          "local": true
+        },
+        {
+          "symbol": "D_80210AF0",
+          "offset": 40,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -3528,7 +5240,18 @@
           "symbol": "func_0015638C",
           "local": true
         }
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x80214E60",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_80214E60",
+            "offset": 0,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00156e90",
@@ -3583,7 +5306,52 @@
         "func_00159FD4",
         "func_0015D3F4",
         "func_0015D964"
-      ]
+      ],
+      "rodataOwners": [
+        2856
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_80214E1C",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_80214E24",
+          "offset": 8,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_80214E2C",
+          "offset": 16,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_80214E34",
+          "offset": 24,
+          "bytes": 12,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x80214E70",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_80214E70",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80214E74",
+            "offset": 4,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_0015df70",
@@ -3617,7 +5385,23 @@
         "func_0015FB14",
         "func_0015FB50",
         "func_0015FB88"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80214E8C",
+            "vram": "0x80214E8C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80214F58",
+            "vram": "0x80214F58",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0016b2b0",
@@ -3647,7 +5431,45 @@
           "symbol": "func_0016D5A0",
           "local": true
         }
-      ]
+      ],
+      "rodataOwners": [
+        2905
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_80220CF0",
+          "offset": 0,
+          "bytes": 64,
+          "local": true
+        },
+        {
+          "symbol": "D_80220D30",
+          "offset": 64,
+          "bytes": 48,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x80220F00",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_80220F00",
+            "offset": 0,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80220F01",
+            "offset": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80220F02",
+            "offset": 2,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_0016d600",
@@ -3663,7 +5485,18 @@
         "func_0016E548",
         "func_0016E790",
         "func_0016E868"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x80220F10",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_80220F10",
+            "offset": 0,
+            "bytes": 12
+          }
+        ]
+      }
     },
     {
       "id": "tu_0016f990",
@@ -3694,7 +5527,46 @@
         "func_00173BF8",
         "func_00173C1C",
         "func_00173C58"
-      ]
+      ],
+      "dataOwners": [
+        2940
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_8021AA70",
+          "offset": 0,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "dataPadding",
+          "offset": 4,
+          "bytes": 12,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8021AFB2",
+            "vram": "0x8021AFB2",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFB3",
+            "vram": "0x8021AFB3",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFB4",
+            "vram": "0x8021AFB4",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_00173d50",
@@ -3711,7 +5583,131 @@
         "func_00175B9C",
         "func_00175C44",
         "func_00175EE8"
-      ]
+      ],
+      "dataOwners": [
+        2942
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_8021AC18",
+          "offset": 0,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021AC1C",
+          "offset": 4,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_8021AC20",
+          "offset": 8,
+          "bytes": 4,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x8021AFC0",
+        "staticBytes": 48,
+        "staticSymbols": [
+          {
+            "symbol": "D_8021AFC0",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021AFC4",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021AFC8",
+            "offset": 8,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021AFCC",
+            "offset": 12,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021AFD0",
+            "offset": 16,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021AFD4",
+            "offset": 20,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021AFD8",
+            "offset": 24,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFD9",
+            "offset": 25,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFDA",
+            "offset": 26,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFDC",
+            "offset": 28,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021AFE0",
+            "offset": 32,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021AFE4",
+            "offset": 36,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFE5",
+            "offset": 37,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFE6",
+            "offset": 38,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFE7",
+            "offset": 39,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFE8",
+            "offset": 40,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFE9",
+            "offset": 41,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFEA",
+            "offset": 42,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021AFEB",
+            "offset": 43,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_00177ed0",
@@ -3729,7 +5725,17 @@
       "members": [
         "func_001782C0",
         "func_0017841C"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8021E300",
+            "vram": "0x8021E300",
+            "align": 8,
+            "bytes": 50
+          }
+        ]
+      }
     },
     {
       "id": "tu_0017f9c0",
@@ -3741,7 +5747,34 @@
         "func_0017FF4C",
         "func_00181118",
         "func_00181454"
-      ]
+      ],
+      "dataOwners": [
+        2991
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_802179B0",
+          "offset": 0,
+          "bytes": 244,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8021E121",
+            "vram": "0x8021E121",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E122",
+            "vram": "0x8021E122",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_00181520",
@@ -3757,6 +5790,42 @@
         "func_00182080",
         "func_001820A4",
         "func_001820B0"
+      ],
+      "dataOwners": [
+        3002,
+        3003
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "tileIndexTail",
+          "offset": 0,
+          "bytes": 136,
+          "local": true
+        },
+        {
+          "symbol": "D_8021AED4",
+          "offset": 136,
+          "bytes": 41,
+          "local": true
+        },
+        {
+          "symbol": "sceneContext",
+          "offset": 180,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "sceneState",
+          "offset": 184,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "padAF08",
+          "offset": 188,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -3781,7 +5850,71 @@
         },
         "func_0018BA8C",
         "func_0018BAB4"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8021B524",
+            "vram": "0x8021B524",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B540",
+            "vram": "0x8021B540",
+            "align": 8,
+            "bytes": 20
+          },
+          {
+            "symbol": "D_8021B56C",
+            "vram": "0x8021B56C",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B56D",
+            "vram": "0x8021B56D",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B56E",
+            "vram": "0x8021B56E",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B56F",
+            "vram": "0x8021B56F",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B570",
+            "vram": "0x8021B570",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B571",
+            "vram": "0x8021B571",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B572",
+            "vram": "0x8021B572",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B573",
+            "vram": "0x8021B573",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_0018c2e0",
@@ -3806,7 +5939,126 @@
         "func_0018DC84",
         "func_0018E61C",
         "func_0018EBB8"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x8021B590",
+        "staticBytes": 96,
+        "staticSymbols": [
+          {
+            "symbol": "D_8021B590",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B594",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B598",
+            "offset": 8,
+            "bytes": 5
+          },
+          {
+            "symbol": "D_8021B59D",
+            "offset": 13,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B59E",
+            "offset": 14,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B5A0",
+            "offset": 16,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B5A4",
+            "offset": 20,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B5A8",
+            "offset": 24,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B5AC",
+            "offset": 28,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B5B0",
+            "offset": 32,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B5B4",
+            "offset": 36,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B5B8",
+            "offset": 40,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B5B9",
+            "offset": 41,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B5BC",
+            "offset": 44,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B5C0",
+            "offset": 48,
+            "bytes": 1
+          },
+          {
+            "symbol": "pad_8021B5C1",
+            "offset": 49,
+            "bytes": 7
+          },
+          {
+            "symbol": "D_8021B5C8",
+            "offset": 56,
+            "bytes": 30
+          },
+          {
+            "symbol": "D_8021B5E6",
+            "offset": 86,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8021B5E8",
+            "offset": 88,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8021B5EA",
+            "offset": 90,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8021B5EC",
+            "offset": 92,
+            "bytes": 2
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_8021B580",
+            "vram": "0x8021B580",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_0018f100",
@@ -3834,7 +6086,53 @@
           "local": true
         },
         "func_001911E8"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8021B299",
+            "vram": "0x8021B299",
+            "align": 1,
+            "bytes": 9
+          },
+          {
+            "symbol": "D_8021B2A4",
+            "vram": "0x8021B2A4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2A8",
+            "vram": "0x8021B2A8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2AC",
+            "vram": "0x8021B2AC",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2B0",
+            "vram": "0x8021B2B0",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2B4",
+            "vram": "0x8021B2B4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2B8",
+            "vram": "0x8021B2B8",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001914d0",
@@ -3845,7 +6143,23 @@
         "func_00191BCC",
         "func_00191DAC",
         "func_00191DE8"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x8021B2C0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_8021B2C0",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2C4",
+            "offset": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00191e50",
@@ -3877,7 +6191,116 @@
         },
         "func_00194FA8",
         "func_0019510C"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x8021B2D0",
+        "staticBytes": 48,
+        "staticSymbols": [
+          {
+            "symbol": "D_8021B2D0",
+            "offset": 0,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B2D1",
+            "offset": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B2D4",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2D8",
+            "offset": 8,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2DC",
+            "offset": 12,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2E0",
+            "offset": 16,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B2E4",
+            "offset": 20,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2E8",
+            "offset": 24,
+            "bytes": 4
+          },
+          {
+            "symbol": "pad_8021B2EC",
+            "offset": 28,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2F0",
+            "offset": 32,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2F4",
+            "offset": 36,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2F8",
+            "offset": 40,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B2FC",
+            "offset": 44,
+            "bytes": 4
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_8021B308",
+            "vram": "0x8021B308",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B309",
+            "vram": "0x8021B309",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B30C",
+            "vram": "0x8021B30C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B310",
+            "vram": "0x8021B310",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B314",
+            "vram": "0x8021B314",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B324",
+            "vram": "0x8021B324",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00195410",
@@ -3941,7 +6364,106 @@
         },
         "func_001A286C",
         "func_001A2990"
-      ]
+      ],
+      "dataOwners": [
+        3126
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_8021B3A0",
+          "offset": 0,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021B3A1",
+          "offset": 1,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021B3A4",
+          "offset": 4,
+          "bytes": 76,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8021B441",
+            "vram": "0x8021B441",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B444",
+            "vram": "0x8021B444",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B45C",
+            "vram": "0x8021B45C",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B45D",
+            "vram": "0x8021B45D",
+            "align": 1,
+            "bytes": 10
+          },
+          {
+            "symbol": "D_8021B468",
+            "vram": "0x8021B468",
+            "align": 8,
+            "bytes": 64
+          },
+          {
+            "symbol": "D_8021B4A8",
+            "vram": "0x8021B4A8",
+            "align": 8,
+            "bytes": 22
+          },
+          {
+            "symbol": "D_8021B4C0",
+            "vram": "0x8021B4C0",
+            "align": 8,
+            "bytes": 22
+          },
+          {
+            "symbol": "D_8021B4D6",
+            "vram": "0x8021B4D6",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B4D7",
+            "vram": "0x8021B4D7",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B4D8",
+            "vram": "0x8021B4D8",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021B4DC",
+            "vram": "0x8021B4DC",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021B50C",
+            "vram": "0x8021B50C",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001a2c20",
@@ -3971,7 +6493,77 @@
         "func_001A4020",
         "func_001A404C",
         "func_001A4058"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80216F74",
+            "vram": "0x80216F74",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80216F78",
+            "vram": "0x80216F78",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80216F7C",
+            "vram": "0x80216F7C",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80216F7D",
+            "vram": "0x80216F7D",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80216F7E",
+            "vram": "0x80216F7E",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80216F80",
+            "vram": "0x80216F80",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80216F84",
+            "vram": "0x80216F84",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80216F88",
+            "vram": "0x80216F88",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80216F89",
+            "vram": "0x80216F89",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80216F8A",
+            "vram": "0x80216F8A",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80216F8C",
+            "vram": "0x80216F8C",
+            "align": 2,
+            "bytes": 2
+          }
+        ]
+      }
     },
     {
       "id": "tu_001a4c10",
@@ -3993,7 +6585,28 @@
         },
         "func_001A5968",
         "func_001A59D8"
-      ]
+      ],
+      "dataOwners": [
+        3175
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_80219500",
+          "offset": 0,
+          "bytes": 80,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80219640",
+            "vram": "0x80219640",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001a59f0",
@@ -4018,7 +6631,113 @@
           "local": true
         },
         "func_001A7854"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x80219610",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_80219610",
+            "offset": 0,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80219614",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80219618",
+            "offset": 8,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80219619",
+            "offset": 9,
+            "bytes": 5
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_80219630",
+            "vram": "0x80219630",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80219644",
+            "vram": "0x80219644",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80219648",
+            "vram": "0x80219648",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021964C",
+            "vram": "0x8021964C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021965C",
+            "vram": "0x8021965C",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021965D",
+            "vram": "0x8021965D",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80219660",
+            "vram": "0x80219660",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80219664",
+            "vram": "0x80219664",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80219668",
+            "vram": "0x80219668",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021966C",
+            "vram": "0x8021966C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80219670",
+            "vram": "0x80219670",
+            "align": 1,
+            "bytes": 5
+          },
+          {
+            "symbol": "D_80219680",
+            "vram": "0x80219680",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80219684",
+            "vram": "0x80219684",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001a7ac0",
@@ -4041,7 +6760,81 @@
           "local": true
         },
         "func_001A8CCC"
-      ]
+      ],
+      "rodataOwners": [
+        3179
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_802195DC",
+          "offset": 0,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_802195E0",
+          "offset": 4,
+          "bytes": 16,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x80219620",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_80219620",
+            "offset": 0,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80219621",
+            "offset": 1,
+            "bytes": 9
+          },
+          {
+            "symbol": "D_8021962A",
+            "offset": 10,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021962B",
+            "offset": 11,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021962C",
+            "offset": 12,
+            "bytes": 1
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_80219649",
+            "vram": "0x80219649",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_80219650",
+            "vram": "0x80219650",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80219654",
+            "vram": "0x80219654",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80219658",
+            "vram": "0x80219658",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001a9290",
@@ -4094,7 +6887,352 @@
         "func_001B0B0C",
         "func_001B0F78",
         "func_001B1070"
-      ]
+      ],
+      "rodataOwners": [
+        3217
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_8021E1F0",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1F8",
+          "offset": 8,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E200",
+          "offset": 16,
+          "bytes": 8,
+          "local": true
+        }
+      ],
+      "dataOwners": [
+        3215,
+        3216
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_8021E194",
+          "offset": 0,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E198",
+          "offset": 4,
+          "bytes": 20,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1AC",
+          "offset": 24,
+          "bytes": 21,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1C4",
+          "offset": 48,
+          "bytes": 21,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1D9",
+          "offset": 69,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1DA",
+          "offset": 70,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1DB",
+          "offset": 71,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1DC",
+          "offset": 72,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1DD",
+          "offset": 73,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1DE",
+          "offset": 74,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1DF",
+          "offset": 75,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1E0",
+          "offset": 76,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1E1",
+          "offset": 77,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1E2",
+          "offset": 78,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1E3",
+          "offset": 79,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1E4",
+          "offset": 80,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1E5",
+          "offset": 81,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1E6",
+          "offset": 82,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1E7",
+          "offset": 83,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1E8",
+          "offset": 84,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1E9",
+          "offset": 85,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "D_8021E1EA",
+          "offset": 86,
+          "bytes": 1,
+          "local": true
+        },
+        {
+          "symbol": "dataPadding",
+          "offset": 88,
+          "bytes": 4,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8021E364",
+            "vram": "0x8021E364",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021E368",
+            "vram": "0x8021E368",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E369",
+            "vram": "0x8021E369",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E36C",
+            "vram": "0x8021E36C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021E370",
+            "vram": "0x8021E370",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8021E372",
+            "vram": "0x8021E372",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8021E374",
+            "vram": "0x8021E374",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021E378",
+            "vram": "0x8021E378",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021E37C",
+            "vram": "0x8021E37C",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8021E37E",
+            "vram": "0x8021E37E",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E380",
+            "vram": "0x8021E380",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8021E382",
+            "vram": "0x8021E382",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E383",
+            "vram": "0x8021E383",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E384",
+            "vram": "0x8021E384",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E385",
+            "vram": "0x8021E385",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E386",
+            "vram": "0x8021E386",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E388",
+            "vram": "0x8021E388",
+            "align": 8,
+            "bytes": 24
+          },
+          {
+            "symbol": "D_8021E3B4",
+            "vram": "0x8021E3B4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021E3B8",
+            "vram": "0x8021E3B8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021E3BC",
+            "vram": "0x8021E3BC",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E3BD",
+            "vram": "0x8021E3BD",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E3BE",
+            "vram": "0x8021E3BE",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E3BF",
+            "vram": "0x8021E3BF",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E3C3",
+            "vram": "0x8021E3C3",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E3C4",
+            "vram": "0x8021E3C4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021E3C8",
+            "vram": "0x8021E3C8",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021E3CC",
+            "vram": "0x8021E3CC",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021E3D0",
+            "vram": "0x8021E3D0",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021E3E0",
+            "vram": "0x8021E3E0",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_001b1510",
@@ -4133,7 +7271,160 @@
         "scenario_end_update_fallen_transformations",
         "scenario_end_prepare_fallen_transformations",
         "scenario_end_revive_undead_units"
-      ]
+      ],
+      "dataOwners": [
+        3248
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_8021C750",
+          "offset": 0,
+          "bytes": 64,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8021C964",
+            "vram": "0x8021C964",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021C968",
+            "vram": "0x8021C968",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021C96C",
+            "vram": "0x8021C96C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021C970",
+            "vram": "0x8021C970",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021C974",
+            "vram": "0x8021C974",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021C978",
+            "vram": "0x8021C978",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021C97C",
+            "vram": "0x8021C97C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021C984",
+            "vram": "0x8021C984",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "g_scenario_end_transform_timer",
+            "vram": "0x8021C988",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "g_scenario_end_transform_phase",
+            "vram": "0x8021C9B1",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "g_scenario_end_transform_eligible_count",
+            "vram": "0x8021C9B2",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "g_scenario_end_transform_portrait_alpha",
+            "vram": "0x8021C9B3",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "g_scenario_end_transform_is_angel_knight",
+            "vram": "0x8021C9B4",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "g_scenario_end_class_flags",
+            "vram": "0x8021C9B8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021C9D1",
+            "vram": "0x8021C9D1",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021C9D2",
+            "vram": "0x8021C9D2",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021C9D3",
+            "vram": "0x8021C9D3",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021C9D4",
+            "vram": "0x8021C9D4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8021C9DC",
+            "vram": "0x8021C9DC",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021C9DD",
+            "vram": "0x8021C9DD",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021C9DE",
+            "vram": "0x8021C9DE",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_8021CB28",
+            "vram": "0x8021CB28",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "g_scenario_end_transform_panel",
+            "vram": "0x8021CB2C",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001b7630",
@@ -4156,7 +7447,17 @@
         "func_001B902C",
         "func_001B9120",
         "func_001B924C"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8021C9E4",
+            "vram": "0x8021C9E4",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001ba050",
@@ -4225,7 +7526,91 @@
         "func_001BBF18",
         "func_001BBF58",
         "func_001BBF94"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x8022A210",
+        "staticBytes": 80,
+        "staticSymbols": [
+          {
+            "symbol": "D_8022A210",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A214",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A218",
+            "offset": 8,
+            "bytes": 24
+          },
+          {
+            "symbol": "D_8022A230",
+            "offset": 32,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A234",
+            "offset": 36,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A238",
+            "offset": 40,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A23C",
+            "offset": 44,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A240",
+            "offset": 48,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A244",
+            "offset": 52,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A248",
+            "offset": 56,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A24C",
+            "offset": 60,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A250",
+            "offset": 64,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A254",
+            "offset": 68,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8022A256",
+            "offset": 70,
+            "bytes": 2
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_8022A828",
+            "vram": "0x8022A828",
+            "align": 2,
+            "bytes": 2
+          }
+        ]
+      }
     },
     {
       "id": "tu_001bbfb0",
@@ -4248,7 +7633,52 @@
         "func_001BDC6C",
         "func_001BDCF8",
         "func_001BDD70"
-      ]
+      ],
+      "dataOwners": [
+        3376
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_80229F00",
+          "offset": 0,
+          "bytes": 156,
+          "local": true
+        },
+        {
+          "symbol": "D_80229F9C",
+          "offset": 156,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_80229FA0",
+          "offset": 160,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_80229FA4",
+          "offset": 164,
+          "bytes": 20,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x8022A260",
+        "staticBytes": 608,
+        "staticSymbols": [
+          {
+            "symbol": "D_8022A260",
+            "offset": 0,
+            "bytes": 136
+          },
+          {
+            "symbol": "D_8022A2E8",
+            "offset": 136,
+            "bytes": 472
+          }
+        ]
+      }
     },
     {
       "id": "tu_001bde70",
@@ -4300,7 +7730,106 @@
         "func_001C2C28",
         "func_001C2C54",
         "func_001C2CA8"
-      ]
+      ],
+      "rodataOwners": [
+        3379
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_8022A1D8",
+          "offset": 0,
+          "bytes": 5,
+          "local": true
+        },
+        {
+          "symbol": "D_8022A1E0",
+          "offset": 8,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "padA1E4",
+          "offset": 12,
+          "bytes": 12,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_8022A4D8",
+            "vram": "0x8022A4D8",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8022A4DA",
+            "vram": "0x8022A4DA",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8022A4DC",
+            "vram": "0x8022A4DC",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8022A4DE",
+            "vram": "0x8022A4DE",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8022A4E0",
+            "vram": "0x8022A4E0",
+            "align": 8,
+            "bytes": 368
+          },
+          {
+            "symbol": "D_8022A650",
+            "vram": "0x8022A650",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A654",
+            "vram": "0x8022A654",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022A718",
+            "vram": "0x8022A718",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8022A71A",
+            "vram": "0x8022A71A",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8022A71C",
+            "vram": "0x8022A71C",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8022A71E",
+            "vram": "0x8022A71E",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8022A838",
+            "vram": "0x8022A838",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001c3300",
@@ -4329,7 +7858,95 @@
         "func_001C530C",
         "func_001C53EC",
         "func_001C55E8"
-      ]
+      ],
+      "dataOwners": [
+        3404,
+        3405
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "tableTailCF9C",
+          "offset": 0,
+          "bytes": 76,
+          "local": true
+        },
+        {
+          "symbol": "D_8022CFE8",
+          "offset": 76,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_8022CFF0",
+          "offset": 84,
+          "bytes": 16,
+          "local": true
+        },
+        {
+          "symbol": "D_8022D000",
+          "offset": 100,
+          "bytes": 16,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80230594",
+            "vram": "0x80230594",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80230598",
+            "vram": "0x80230598",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8023059C",
+            "vram": "0x8023059C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_802305A0",
+            "vram": "0x802305A0",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_802305A4",
+            "vram": "0x802305A4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_802305A8",
+            "vram": "0x802305A8",
+            "align": 8,
+            "bytes": 16
+          },
+          {
+            "symbol": "D_802305C5",
+            "vram": "0x802305C5",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_802305C6",
+            "vram": "0x802305C6",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_802305C8",
+            "vram": "0x802305C8",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001c9050",
@@ -4338,6 +7955,17 @@
         "func_001C9050",
         "func_001C9074",
         "func_001C91A8"
+      ],
+      "rodataOwners": [
+        3418
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_8022F840",
+          "offset": 0,
+          "bytes": 20,
+          "local": true
+        }
       ]
     },
     {
@@ -4405,7 +8033,47 @@
           "local": true
         },
         "func_001D3A48"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801BA534",
+            "vram": "0x801BA534",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA538",
+            "vram": "0x801BA538",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA53C",
+            "vram": "0x801BA53C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA540",
+            "vram": "0x801BA540",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA544",
+            "vram": "0x801BA544",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_801BA545",
+            "vram": "0x801BA545",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_001d8850",
@@ -4446,7 +8114,29 @@
         "func_001DA098",
         "func_001DA180",
         "func_001DA5CC"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801BA6E0",
+            "vram": "0x801BA6E0",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_801BA6F4",
+            "vram": "0x801BA6F4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA70C",
+            "vram": "0x801BA70C",
+            "align": 1,
+            "bytes": 1
+          }
+        ]
+      }
     },
     {
       "id": "tu_001daab0",
@@ -4465,7 +8155,33 @@
         "func_001DBC6C",
         "func_001DBE14",
         "func_001DBF34"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x801BA550",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_801BA550",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA554",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA558",
+            "offset": 8,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA55C",
+            "offset": 12,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001dbf70",
@@ -4547,6 +8263,66 @@
         "func_001E001C",
         "func_001E0148",
         "func_001E05B4"
+      ],
+      "dataOwners": [
+        3636,
+        3637
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801B8B30",
+          "offset": 0,
+          "bytes": 48,
+          "local": true
+        },
+        {
+          "symbol": "D_801B8B60",
+          "offset": 48,
+          "bytes": 84,
+          "local": true
+        },
+        {
+          "symbol": "D_801B8BB4",
+          "offset": 132,
+          "bytes": 28,
+          "local": true
+        },
+        {
+          "symbol": "D_801B8BD0",
+          "offset": 160,
+          "bytes": 12,
+          "local": true
+        },
+        {
+          "symbol": "image_scene",
+          "offset": 172,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "image_archive",
+          "offset": 176,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_801B8BE4",
+          "offset": 180,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_801B8BE8",
+          "offset": 184,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_801B8BEC",
+          "offset": 188,
+          "bytes": 4,
+          "local": true
+        }
       ]
     },
     {
@@ -4652,7 +8428,65 @@
         "func_001E9918",
         "func_001E9D48",
         "func_001E9D84"
-      ]
+      ],
+      "rodataOwners": [
+        3652,
+        3653
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801BA460",
+          "offset": 0,
+          "bytes": 16,
+          "local": true
+        },
+        {
+          "symbol": "D_801BA470",
+          "offset": 16,
+          "bytes": 8,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801BA604",
+            "vram": "0x801BA604",
+            "align": 1,
+            "bytes": 1
+          },
+          {
+            "symbol": "D_801BA6E8",
+            "vram": "0x801BA6E8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA6FC",
+            "vram": "0x801BA6FC",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA700",
+            "vram": "0x801BA700",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA704",
+            "vram": "0x801BA704",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA708",
+            "vram": "0x801BA708",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001e9e00",
@@ -4666,7 +8500,33 @@
         "func_001EA1FC",
         "func_001EA2F4",
         "func_001EA40C"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x801BA6B0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_801BA6B0",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA6B4",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA6B8",
+            "offset": 8,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801BA6BC",
+            "offset": 12,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001eae50",
@@ -4729,7 +8589,34 @@
           "local": true
         },
         "func_001ED108"
-      ]
+      ],
+      "rodataOwners": [
+        3656
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801BA4DC",
+          "offset": 0,
+          "bytes": 20,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x801BA6C0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_801BA6C0",
+            "offset": 0,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_801BA6C4",
+            "offset": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001ed1d0",
@@ -4764,7 +8651,18 @@
         },
         "func_001EE3F4",
         "func_001EE548"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x801BA6D0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_801BA6D0",
+            "offset": 0,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_001f0a30",
@@ -4826,6 +8724,53 @@
         "func_001F89B4",
         "func_001F8A54",
         "func_001F8BDC"
+      ],
+      "rodataOwners": [
+        3977
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801D0098",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D00A0",
+          "offset": 8,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D00A8",
+          "offset": 16,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D00B0",
+          "offset": 24,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D00B8",
+          "offset": 32,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D00C0",
+          "offset": 40,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D00C8",
+          "offset": 48,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -4910,6 +8855,24 @@
           "symbol": "func_002013D0",
           "local": true
         }
+      ],
+      "rodataOwners": [
+        3979,
+        3980
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801D0178",
+          "offset": 0,
+          "bytes": 16,
+          "local": true
+        },
+        {
+          "symbol": "D_801D0188",
+          "offset": 16,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -4940,7 +8903,88 @@
         "func_00201B8C",
         "func_00201BAC",
         "func_00201D24"
-      ]
+      ],
+      "dataOwners": [
+        3967
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801CEE14",
+          "offset": 0,
+          "bytes": 172,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801D0684",
+            "vram": "0x801D0684",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D0688",
+            "vram": "0x801D0688",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D068C",
+            "vram": "0x801D068C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D0690",
+            "vram": "0x801D0690",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D0694",
+            "vram": "0x801D0694",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D0698",
+            "vram": "0x801D0698",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D069C",
+            "vram": "0x801D069C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D06A0",
+            "vram": "0x801D06A0",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D06A4",
+            "vram": "0x801D06A4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D06A8",
+            "vram": "0x801D06A8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D06AC",
+            "vram": "0x801D06AC",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00205220",
@@ -4993,7 +9037,28 @@
           "local": true
         },
         "func_00208900"
-      ]
+      ],
+      "rodataOwners": [
+        3984
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801D03A0",
+          "offset": 0,
+          "bytes": 16,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801D0728",
+            "vram": "0x801D0728",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00208d80",
@@ -5002,7 +9067,18 @@
         "func_00208D80",
         "func_00208DC8",
         "func_00208EB0"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x801D06B0",
+        "staticBytes": 32,
+        "staticSymbols": [
+          {
+            "symbol": "D_801D06B0",
+            "offset": 0,
+            "bytes": 32
+          }
+        ]
+      }
     },
     {
       "id": "tu_00208f90",
@@ -5111,7 +9187,82 @@
         "func_0020F9AC",
         "func_0020FA04",
         "func_0020FC7C"
-      ]
+      ],
+      "rodataOwners": [
+        3986
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801D05B0",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D05B8",
+          "offset": 8,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D05C0",
+          "offset": 16,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D05C8",
+          "offset": 24,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D05D0",
+          "offset": 32,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D05D8",
+          "offset": 40,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "SIDE1_REMAP_BANDS",
+          "offset": 48,
+          "bytes": 48,
+          "local": true
+        },
+        {
+          "symbol": "SIDE0_REMAP_BANDS",
+          "offset": 96,
+          "bytes": 48,
+          "local": true
+        },
+        {
+          "symbol": "D_801D0640",
+          "offset": 144,
+          "bytes": 16,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801D0824",
+            "vram": "0x801D0824",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D0834",
+            "vram": "0x801D0834",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0020fdc0",
@@ -5139,7 +9290,74 @@
         "func_00210820",
         "battle_load_lookup_tables",
         "battle_free_lookup_tables"
-      ]
+      ],
+      "rodataOwners": [
+        3987
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801D0650",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D0658",
+          "offset": 8,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D0660",
+          "offset": 16,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D0668",
+          "offset": 24,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D0670",
+          "offset": 32,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801D0678",
+          "offset": 40,
+          "bytes": 8,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x801D06D0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "g_battle_class_status_immunity_table",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D06D4",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D06D8",
+            "offset": 8,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801D06DC",
+            "offset": 12,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00210970",
@@ -5174,7 +9392,18 @@
         },
         "func_00211B94",
         "func_00211CE8"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x801D06E0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_801D06E0",
+            "offset": 0,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00213b10",
@@ -5224,6 +9453,47 @@
         },
         "func_0021765C",
         "func_00217BA8"
+      ],
+      "rodataOwners": [
+        4149
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801E6694",
+          "offset": 0,
+          "bytes": 20,
+          "local": true
+        },
+        {
+          "symbol": "D_801E66A8",
+          "offset": 20,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801E66B0",
+          "offset": 28,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801E66B8",
+          "offset": 36,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801E66C0",
+          "offset": 44,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801E66C8",
+          "offset": 52,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -5330,6 +9600,17 @@
           "symbol": "func_0022472C",
           "local": true
         }
+      ],
+      "rodataOwners": [
+        4163
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801E6F00",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -5394,6 +9675,23 @@
         "func_00228BC4",
         "func_00228C40",
         "func_00228CBC"
+      ],
+      "dataOwners": [
+        4145
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_801E659C",
+          "offset": 0,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_801E65A0",
+          "offset": 4,
+          "bytes": 96,
+          "local": true
+        }
       ]
     },
     {
@@ -5587,7 +9885,29 @@
         "func_0023B5FC",
         "func_0023B650",
         "func_0023B66C"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801F0534",
+            "vram": "0x801F0534",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_801F0538",
+            "vram": "0x801F0538",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0560",
+            "vram": "0x801F0560",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0023b680",
@@ -5606,7 +9926,58 @@
         },
         "func_0023C114",
         "func_0023D050"
-      ]
+      ],
+      "rodataOwners": [
+        4344
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801EFCDC",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801EFCE4",
+          "offset": 8,
+          "bytes": 12,
+          "local": true
+        },
+        {
+          "symbol": "D_801EFCF0",
+          "offset": 20,
+          "bytes": 28,
+          "local": true
+        },
+        {
+          "symbol": "D_801EFD0C",
+          "offset": 48,
+          "bytes": 28,
+          "local": true
+        },
+        {
+          "symbol": "pad_801EFD28",
+          "offset": 76,
+          "bytes": 8,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801F0564",
+            "vram": "0x801F0564",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0568",
+            "vram": "0x801F0568",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_0023d090",
@@ -5649,6 +10020,47 @@
           "local": true
         },
         "func_0023E9E0"
+      ],
+      "rodataOwners": [
+        4353
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801F04A0",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801F04A8",
+          "offset": 8,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801F04B0",
+          "offset": 16,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801F04B8",
+          "offset": 24,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801F04C0",
+          "offset": 32,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801F04C8",
+          "offset": 40,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -5710,6 +10122,17 @@
         "func_002410A0",
         "func_0024128C",
         "func_00241494"
+      ],
+      "rodataOwners": [
+        4354
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801F04D0",
+          "offset": 0,
+          "bytes": 48,
+          "local": true
+        }
       ]
     },
     {
@@ -5734,7 +10157,51 @@
         "func_002426F0",
         "func_00242850",
         "func_00242988"
-      ]
+      ],
+      "rodataOwners": [
+        4356
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_801F051C",
+          "offset": 0,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_801F0520",
+          "offset": 4,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_801F0528",
+          "offset": 12,
+          "bytes": 8,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x801F0540",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_801F0540",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0544",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_801F0548",
+            "offset": 8,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00242b70",
@@ -5769,7 +10236,18 @@
         },
         "func_00243D94",
         "func_00243EE8"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x801F0550",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_801F0550",
+            "offset": 0,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_002447a0",
@@ -5809,7 +10287,17 @@
         "func_00248010",
         "func_0024804C",
         "func_00248088"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_801D7D60",
+            "vram": "0x801D7D60",
+            "align": 8,
+            "bytes": 384
+          }
+        ]
+      }
     },
     {
       "id": "tu_002480d0",
@@ -5883,6 +10371,17 @@
         "func_0024E898",
         "func_0024E8DC",
         "func_0024E9BC"
+      ],
+      "dataOwners": [
+        4605
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "p01_table_8020A170",
+          "offset": 0,
+          "bytes": 60,
+          "local": true
+        }
       ]
     },
     {
@@ -6054,7 +10553,17 @@
         "func_0025CB60",
         "func_0025CBA8",
         "func_0025CD38"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "e09_s16_8020A2D2",
+            "vram": "0x8020A2D2",
+            "align": 2,
+            "bytes": 2
+          }
+        ]
+      }
     },
     {
       "id": "tu_0025cdb4",
@@ -6148,7 +10657,23 @@
           "local": true
         },
         "func_002603EC"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80220ED0",
+            "vram": "0x80220ED0",
+            "align": 4,
+            "bytes": 12
+          },
+          {
+            "symbol": "D_80220F28",
+            "vram": "0x80220F28",
+            "align": 8,
+            "bytes": 64
+          }
+        ]
+      }
     },
     {
       "id": "tu_00260420",
@@ -6170,7 +10695,35 @@
         "func_00260B98",
         "func_00260C24",
         "func_00260CE0"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80220CA4",
+            "vram": "0x80220CA4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220CA8",
+            "vram": "0x80220CA8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220CAC",
+            "vram": "0x80220CAC",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220CB0",
+            "vram": "0x80220CB0",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00260da0",
@@ -6198,7 +10751,28 @@
         "func_002619A4",
         "func_00261A44",
         "func_00261BD4"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x80220D40",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_80220D40",
+            "offset": 0,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80220D44",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220D48",
+            "offset": 8,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00261c90",
@@ -6210,7 +10784,28 @@
         "func_00261D7C",
         "func_00261DA8",
         "func_00261E30"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x80220D50",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_80220D50",
+            "offset": 0,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80220D54",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220D58",
+            "offset": 8,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00261e90",
@@ -6227,7 +10822,41 @@
         "func_002623E0",
         "func_0026241C",
         "func_00262434"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80220D60",
+            "vram": "0x80220D60",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220D64",
+            "vram": "0x80220D64",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80220D68",
+            "vram": "0x80220D68",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220D6C",
+            "vram": "0x80220D6C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220D70",
+            "vram": "0x80220D70",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00262450",
@@ -6254,7 +10883,47 @@
         "func_00262C64",
         "func_00262C80",
         "func_00262C94"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80220D80",
+            "vram": "0x80220D80",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220D88",
+            "vram": "0x80220D88",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220D8C",
+            "vram": "0x80220D8C",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220D90",
+            "vram": "0x80220D90",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220E8E",
+            "vram": "0x80220E8E",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80220EDC",
+            "vram": "0x80220EDC",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00262cc0",
@@ -6268,7 +10937,29 @@
         "func_00263074",
         "func_002630CC",
         "func_00263120"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80220DA0",
+            "vram": "0x80220DA0",
+            "align": 2,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80220DA8",
+            "vram": "0x80220DA8",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220DAC",
+            "vram": "0x80220DAC",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00263190",
@@ -6277,7 +10968,23 @@
         "func_00263190",
         "func_002631CC",
         "func_00263400"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80220DB0",
+            "vram": "0x80220DB0",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_80220E08",
+            "vram": "0x80220E08",
+            "align": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_00263690",
@@ -6287,7 +10994,23 @@
         "func_00263708",
         "func_0026372C",
         "func_002637DC"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x80220E10",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_80220E10",
+            "offset": 0,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_80220E14",
+            "offset": 4,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_002639e0",
@@ -6747,7 +11470,54 @@
         "func_0027CFAC",
         "func_0027CFC8",
         "func_0027CFD4"
-      ]
+      ],
+      "dataOwners": [
+        5043
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_8022C5CC",
+          "offset": 0,
+          "bytes": 388,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x8022D0F0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "D_8022D0F0",
+            "offset": 0,
+            "bytes": 2
+          },
+          {
+            "symbol": "D_8022D0F2",
+            "offset": 2,
+            "bytes": 2
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_8022D0E4",
+            "vram": "0x8022D0E4",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022D148",
+            "vram": "0x8022D148",
+            "align": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022D150",
+            "vram": "0x8022D150",
+            "align": 8,
+            "bytes": 20
+          }
+        ]
+      }
     },
     {
       "id": "tu_0027d050",
@@ -6785,7 +11555,93 @@
         "func_002803C0",
         "func_00280410",
         "func_00280460"
-      ]
+      ],
+      "rodataOwners": [
+        5051
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_8022D090",
+          "offset": 0,
+          "bytes": 4,
+          "local": true
+        },
+        {
+          "symbol": "D_8022D094",
+          "offset": 4,
+          "bytes": 3,
+          "local": true
+        },
+        {
+          "symbol": "D_8022D098",
+          "offset": 8,
+          "bytes": 8,
+          "local": true
+        }
+      ],
+      "dataOwners": [
+        5052
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_8022D0A0",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "padD0A8",
+          "offset": 8,
+          "bytes": 8,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x8022D100",
+        "staticBytes": 32,
+        "staticSymbols": [
+          {
+            "symbol": "D_8022D100",
+            "offset": 0,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022D104",
+            "offset": 4,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022D108",
+            "offset": 8,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022D10C",
+            "offset": 12,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022D110",
+            "offset": 16,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022D114",
+            "offset": 20,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022D118",
+            "offset": 24,
+            "bytes": 4
+          },
+          {
+            "symbol": "D_8022D11C",
+            "offset": 28,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_002806f8",
@@ -6796,6 +11652,32 @@
         "func_00280B3C",
         "func_00280B44",
         "func_00280D28"
+      ],
+      "rodataOwners": [
+        5053
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_8022D0B0",
+          "offset": 0,
+          "bytes": 8
+        },
+        {
+          "symbol": "D_8022D0B8",
+          "offset": 8,
+          "bytes": 8
+        },
+        {
+          "symbol": "D_8022D0C0",
+          "offset": 16,
+          "bytes": 8
+        },
+        {
+          "symbol": "D_8022D0C8",
+          "offset": 24,
+          "bytes": 8,
+          "local": true
+        }
       ]
     },
     {
@@ -6846,6 +11728,23 @@
         "func_00283664",
         "func_00283694",
         "func_002836A4"
+      ],
+      "dataOwners": [
+        5125
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "cutscene_channels",
+          "offset": 0,
+          "bytes": 28,
+          "local": true
+        },
+        {
+          "symbol": "audio_envelope",
+          "offset": 28,
+          "bytes": 4,
+          "local": true
+        }
       ]
     },
     {
@@ -6867,7 +11766,29 @@
         "cutscene_actor_format_name",
         "cutscene_format_leader_name",
         "func_00283D94"
-      ]
+      ],
+      "dataOwners": [
+        5126
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "name_suffixes",
+          "offset": 0,
+          "bytes": 88,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x8022AC40",
+        "staticBytes": 64,
+        "staticSymbols": [
+          {
+            "symbol": "D_8022AC40",
+            "offset": 0,
+            "bytes": 64
+          }
+        ]
+      }
     },
     {
       "id": "tu_00283df0",
@@ -6969,7 +11890,37 @@
           "symbol": "func_0028CFD8",
           "local": true
         }
-      ]
+      ],
+      "dataOwners": [
+        5283
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "point_offsets",
+          "offset": 0,
+          "bytes": 8,
+          "local": true
+        }
+      ],
+      "bssContract": {
+        "staticBase": "0x8023E5A0",
+        "staticBytes": 48,
+        "staticSymbols": [
+          {
+            "symbol": "D_8023E5A0",
+            "offset": 0,
+            "bytes": 47
+          }
+        ],
+        "commonSymbols": [
+          {
+            "symbol": "D_8023E5D0",
+            "vram": "0x8023E5D0",
+            "align": 8,
+            "bytes": 47
+          }
+        ]
+      }
     },
     {
       "id": "tu_0028d0f0",
@@ -7061,6 +12012,88 @@
         "func_002969B0",
         "func_00296AB4",
         "cutscene_panel_alloc_content"
+      ],
+      "rodataOwners": [
+        5287
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "D_8023E304",
+          "offset": 0,
+          "bytes": 28,
+          "local": true
+        },
+        {
+          "symbol": "D_8023E320",
+          "offset": 28,
+          "bytes": 24,
+          "local": true
+        },
+        {
+          "symbol": "D_8023E338",
+          "offset": 52,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_8023E340",
+          "offset": 60,
+          "bytes": 20,
+          "local": true
+        },
+        {
+          "symbol": "D_8023E354",
+          "offset": 80,
+          "bytes": 12,
+          "local": true
+        },
+        {
+          "symbol": "D_8023E360",
+          "offset": 92,
+          "bytes": 16,
+          "local": true
+        },
+        {
+          "symbol": "D_8023E370",
+          "offset": 108,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_8023E378",
+          "offset": 116,
+          "bytes": 20,
+          "local": true
+        },
+        {
+          "symbol": "D_8023E38C",
+          "offset": 136,
+          "bytes": 8,
+          "local": true
+        },
+        {
+          "symbol": "D_8023E394",
+          "offset": 144,
+          "bytes": 8,
+          "local": true
+        }
+      ],
+      "dataOwners": [
+        5276
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_8023E0B0",
+          "offset": 0,
+          "bytes": 40,
+          "local": true
+        },
+        {
+          "symbol": "D_8023E0D8",
+          "offset": 40,
+          "bytes": 4,
+          "local": true
+        }
       ]
     },
     {
@@ -7079,6 +12112,17 @@
         "func_00297644",
         "func_0029779C",
         "func_002978F4"
+      ],
+      "rodataOwners": [
+        5280
+      ],
+      "rodataSymbols": [
+        {
+          "symbol": "rodata_0029a070",
+          "offset": 0,
+          "bytes": 16,
+          "local": true
+        }
       ]
     },
     {
@@ -7157,7 +12201,17 @@
         "func_0029C624",
         "func_0029C790",
         "func_0029C92C"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_802394FC",
+            "vram": "0x802394FC",
+            "align": 1,
+            "bytes": 12
+          }
+        ]
+      }
     },
     {
       "id": "tu_0029c950",
@@ -7254,7 +12308,17 @@
           "local": true
         },
         "func_002A1EC4"
-      ]
+      ],
+      "bssContract": {
+        "commonSymbols": [
+          {
+            "symbol": "D_80239510",
+            "vram": "0x80239510",
+            "align": 8,
+            "bytes": 88
+          }
+        ]
+      }
     },
     {
       "id": "tu_002a21e0",
@@ -7276,7 +12340,18 @@
         "func_002A2BC8",
         "func_002A2C78",
         "func_002A2DB0"
-      ]
+      ],
+      "bssContract": {
+        "staticBase": "0x802395B0",
+        "staticBytes": 16,
+        "staticSymbols": [
+          {
+            "symbol": "g_cutscene_pose_dir",
+            "offset": 0,
+            "bytes": 4
+          }
+        ]
+      }
     },
     {
       "id": "tu_002a3150",
@@ -7321,6 +12396,17 @@
         "func_002A6B44",
         "func_002A6BE4",
         "func_002A6E50"
+      ],
+      "dataOwners": [
+        5447
+      ],
+      "dataSymbols": [
+        {
+          "symbol": "D_80239064",
+          "offset": 0,
+          "bytes": 32,
+          "local": true
+        }
       ]
     },
     {

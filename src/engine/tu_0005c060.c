@@ -2,7 +2,7 @@
 
 extern u8 D_80197168[];
 extern u8 D_80197AE7[];
-extern u8 D_801951A1;
+u8 D_801951A1;
 
 void bzero(void *, s32);
 

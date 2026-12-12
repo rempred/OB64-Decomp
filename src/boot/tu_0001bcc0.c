@@ -2,11 +2,12 @@
 #include "common/event_message.h"
 #include "common/os_pi_handle.h"
 
-extern Thread D_800C2380;
-extern unsigned char D_800C2530[4096];
-extern MessageQueue D_800C3530;
+static Thread D_800C2380;
+static unsigned char D_800C2530[4096];
+static MessageQueue D_800C3530;
+static void *D_800C3548[1];
+
 extern MessageQueue __osPiAccessQueue;
-extern void *D_800C3548[1];
 extern int __osPiAccessQueueEnabled;
 
 extern void __osPiCreateAccessQueue(void);

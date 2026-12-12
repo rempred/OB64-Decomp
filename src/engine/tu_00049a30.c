@@ -49,10 +49,10 @@ extern s32 D_8018F3A0;
 extern const double D_80190C60;
 extern const double D_80190C68;
 extern const double D_80190C70;
-extern float D_80196AF4;
-extern float D_801977D0;
-extern s32 D_801939C8;
-extern s32 D_80197AF4;
+float D_80196AF4;
+float D_801977D0;
+s32 D_801939C8;
+s32 D_80197AF4;
 extern u8 D_8018FA70[];
 extern u16 gCardMatrixCount;
 

@@ -53,13 +53,15 @@ extern u16 D_801951F0;
 extern u8 D_8018F481;
 extern s32 D_801F1070;
 extern float *D_801F0D28;
-extern const double D_801EE8C0;
+
+static const double D_801EE8C0;
+static const char D_801EE8C8[32];
+
 extern u8 D_801951B0[];
 extern u8 D_801E7E13[];
 extern u8 D_801E7E14[];
 extern EncodedItemEntry g_equipment_inventory[];
 extern EncodedItemEntry g_item_inventory[];
-extern char D_801EE8C8[];
 extern u8 D_801939CC;
 extern u16 D_801F1060[];
 extern u8 D_801971FD[];
@@ -1439,3 +1441,7 @@ s32 func_00131624(void) {
     }
     return r;
 }
+
+/* Define these after the functions so KMC loads the named doubles. */
+static const double D_801EE8C0 = 0.01;
+static const char D_801EE8C8[32] = "no space to put item[%d]\n";

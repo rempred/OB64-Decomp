@@ -51,8 +51,8 @@ extern void *D_80214EA4;
 extern void *D_80214EA8;
 extern void *D_80214F54;
 extern void *D_80214E88;
-extern void *D_80214F58;
-extern void *D_80214E8C;
+void *D_80214F58;
+void *D_80214E8C;
 extern u8 D_80214A68;
 
 void D_8017C4B4(int);

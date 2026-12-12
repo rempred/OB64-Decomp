@@ -17,9 +17,11 @@ typedef struct UnpackRequest {
     void *dst;              /* +0x10 */
 } UnpackRequest;
 
-extern MessageQueue g_boot_resource_lzss_table;
-extern unsigned char g_resource_callback_storage[];
-extern Thread g_resource_callback_context;
+static unsigned char g_resource_callback_storage[32];
+static MessageQueue g_boot_resource_lzss_table;
+
+Thread g_resource_callback_context;
+
 /* Format string at 0x800AE038, relative to the existing 0x800B0000 link anchor. */
 extern const u8 g_boot_resource_lzss_error_anchor[];
 

@@ -8,6 +8,11 @@
 #include "game/ovl08_sprite.h"
 #include "game/ovl18_map_lookup.h"
 
+u8 D_801FDA30;
+u8 D_801FDA31;
+s32 D_801FDA38;
+Ovl08UnitRequest *D_801FDA3C;
+
 typedef struct {
     s32 id;
     u16 flags;

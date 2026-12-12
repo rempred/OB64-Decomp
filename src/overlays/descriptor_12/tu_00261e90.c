@@ -7,6 +7,12 @@ typedef struct E03CommandPair {
 
 extern E03CommandPair D_80220240[3];
 
+void *D_80220D60;
+u16 D_80220D64;
+s32 D_80220D68;
+E03Pool94 *D_80220D6C;
+E03Pool94 **D_80220D70;
+
 void func_00261E90(void)
 {
     E03Pool94 *record;

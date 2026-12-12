@@ -58,9 +58,10 @@ typedef struct {
 
 extern ParticleStart D_801FD1B0[];
 extern u8 D_801FD190[];
-extern void *D_801FDA44;
-extern u8 D_801FDA42;
-extern s16 D_801FDA40;
+
+static s16 D_801FDA40;
+static u8 D_801FDA42;
+static void *D_801FDA44;
 
 s32 rand(void);
 float sinf(float angle);

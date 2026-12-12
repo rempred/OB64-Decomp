@@ -25,12 +25,14 @@ extern ResourceArchiveTemplate D_801B9B30;
 extern CombatDrawCommand D_801B8500[];
 extern CombatDrawCommand D_801B8538[];
 extern CombatDrawCommand D_801B8568[];
-extern ReflectLight *D_801BA6F4;
+
+u8 D_801BA6E0;
+ReflectLight *D_801BA6F4;
+u8 D_801BA70C;
+
 extern s32 D_801BA6F0;
 extern s32 D_801BA6EC;
-extern u8 D_801BA6E0;
 extern u8 D_801BA6E1;
-extern u8 D_801BA70C;
 extern u16 D_800E8100;
 extern SoundChannel g_bgm_sound_channel;
 extern Descriptor15DrawBuffers *g_active_frame_buffers;

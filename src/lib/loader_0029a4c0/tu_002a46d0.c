@@ -44,7 +44,14 @@ extern u8 D_801936A6;
 extern u8 D_80239084[];
 extern u8 D_802390E4[];
 extern s8 D_80238AA0[][0x29];
-extern MenuOption D_80239064[];
+
+static MenuOption D_80239064[] = {
+    { (s8 *)0x802393BC, 1, { 0 } },
+    { (s8 *)0x802393AC, 2, { 0 } },
+    { (s8 *)0x802393A0, 3, { 0 } },
+    { (s8 *)0x80239390, 4, { 0 } },
+};
+
 extern u16 D_8019715E;
 extern u8 D_802390EC[][8];
 extern u8 *g_cutscene_dispatch_state;

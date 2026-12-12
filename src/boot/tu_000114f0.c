@@ -55,9 +55,12 @@ extern const double D_800AE410;
 extern s32 D_800B1818;
 extern void *D_800B1828;
 extern MusBank *D_800B182C;
-extern s32 D_800B1834;
-extern MusFxBank *D_800B1838;
-extern MusFxBank *D_800B183C;
+
+ALPlayer D_800B17F0;
+s32 D_800B1834;
+MusFxBank *D_800B1838;
+MusFxBank *D_800B183C;
+
 extern s32 D_800B1840;
 extern s32 D_800B1804;
 extern MusChannel *D_800B180C;
@@ -66,7 +69,6 @@ extern s32 D_800B1814;
 extern s32 osTvType;
 extern s32 D_800C4B48;
 extern u32 D_800E7A14;
-extern ALPlayer D_800B17F0;
 extern s32 D_800B1820;
 extern s32 D_800B1824;
 extern u8 *(*D_800A98B0[])(MusChannel *cp, u8 *ptr);

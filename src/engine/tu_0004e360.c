@@ -44,7 +44,7 @@ extern u8 cold_22a280_rom_end[];
 extern u8 cold_22a280_dcache_data_start[];
 extern u8 cold_22a280_dma_text_start[];
 extern u16 D_800E9C0C;
-extern u16 D_80190F30;
+static u16 D_80190F30;
 extern u16 D_8018F1A0;
 extern u8 D_8022A999;
 extern u8 D_8018FC19;

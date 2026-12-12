@@ -52,33 +52,37 @@ typedef struct {
     s16 y1;
 } Rect27;
 
+static u8 *D_8022D100;
+static u8 *D_8022D104;
+static void *D_8022D108;
+static u8 *D_8022D10C;
+static u8 *D_8022D110;
+static u8 *D_8022D114;
+static u8 *D_8022D118;
+static void *D_8022D11C;
+
 extern TexMode27 D_8022C918[];
 extern Icon27A D_8022C8A0[];
 extern Atlas27 D_8022CA38[];
-extern void *D_8022D108;
 extern u8 D_8022CA98[];
-extern u8 *D_8022D118;
-extern u8 *D_8022D114;
-extern u8 *D_8022D110;
-extern u8 *D_8022D10C;
 extern u8 D_80187C59[];
 extern struct { u8 flags; u8 rest[5]; } D_8018ECE4[];
 extern u16 D_800E9BE4[];
 extern u8 D_800EB1F0[];
 extern u16 D_800E8100;
 extern s32 g_player_goth[];
-extern const Ovl16Label4 D_8022D090;
-extern const Ovl16Label3 D_8022D094;
-extern u8 *D_8022D100;
-extern u8 *D_8022D104;
+
+static const Ovl16Label4 D_8022D090 = { "Yes" };
+static const Ovl16Label3 D_8022D094 = { "No" };
+static const Rect27 D_8022D098 = { 0, 0, 0, 0 };
+static Rect27 D_8022D0A0 = { 30, 240, 0, 240 };
+static u8 padD0A8[8] = { 0 };
+
 extern u8 *D_8022D120;
 extern u8 D_8022C9D8[][64];
 extern u16 D_800E79B0;
 extern s16 D_8022CB64[2][8];
-extern void *D_8022D11C;
 extern BattleRosterRecord *D_8022D134[];
-extern Rect27 D_8022D098;
-extern Rect27 D_8022D0A0;
 extern u8 D_8022CB84[];
 
 int __builtin_abs(int value);

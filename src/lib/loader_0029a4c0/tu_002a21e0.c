@@ -20,7 +20,7 @@ typedef struct {
     void *p38;
 } Rec2A;
 
-extern Rec2A *g_cutscene_pose_dir;
+static Rec2A *g_cutscene_pose_dir;
 
 void *func_00001330(u32 size);
 void bzero(void *p, s32 n);

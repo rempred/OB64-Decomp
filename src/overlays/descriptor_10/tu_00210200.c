@@ -3,16 +3,18 @@
 #include "game/combat_types.h"
 #include "game/scene_projection.h"
 
-extern const double D_801D0650;
-extern const double D_801D0658;
-extern const double D_801D0660;
-extern const double D_801D0668;
-extern const double D_801D0670;
-extern const double D_801D0678;
-extern unsigned char *g_battle_class_status_immunity_table;
-extern u8 *D_801D06D4;
-extern u8 *D_801D06D8;
-extern u8 *D_801D06DC;
+static const double D_801D0650;
+static const double D_801D0658;
+static const double D_801D0660;
+static const double D_801D0668;
+static const double D_801D0670;
+static const double D_801D0678;
+
+static unsigned char *g_battle_class_status_immunity_table;
+static u8 *D_801D06D4;
+static u8 *D_801D06D8;
+static u8 *D_801D06DC;
+
 extern unsigned char *D_801CFCC0;
 
 void func_00020d40(float matrix[4][4], float, float, float, float, float, float, float, float, float);
@@ -280,3 +282,11 @@ void battle_free_lookup_tables(void)
     func_800712C4(g_battle_class_status_immunity_table);
     g_battle_class_status_immunity_table = 0;
 }
+
+/* Keep the initializers after their uses so KMC loads the named doubles. */
+static const double D_801D0650 = 3.141592653589793;
+static const double D_801D0658 = 360.0;
+static const double D_801D0660 = 1.3;
+static const double D_801D0668 = 320.0;
+static const double D_801D0670 = 2.0;
+static const double D_801D0678 = 1.5;

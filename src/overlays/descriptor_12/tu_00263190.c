@@ -19,11 +19,13 @@ typedef struct ResultRecord {
 } ResultRecord;
 
 extern u8 D_80220DB8[];
-extern ResultRecord *D_80220E08;
+
+s32 D_80220DB0;
+ResultRecord *D_80220E08;
+
 extern s16 D_80220078[][3];
 extern s32 D_801CEAB0;
 extern u8 D_800E9C12;
-extern s32 D_80220DB0;
 extern s32 D_8021FCC0[];
 extern u8 D_8021FEE0[];
 

@@ -74,11 +74,11 @@ typedef float f32;
 
 extern NUSched D_800E8B10;
 extern u8 D_800C4800;
-extern u64 D_800B1A90[];
-extern u64 D_800B3A90[];
-extern u64 D_800B5A90[];
-extern OSThread D_800B7A90;
-extern OSMesgQueue D_800B9C40;
+static u64 D_800B1A90[0x2000 / sizeof(u64)];
+static u64 D_800B3A90[0x2000 / sizeof(u64)];
+static u64 D_800B5A90[0x2000 / sizeof(u64)];
+static OSThread D_800B7A90;
+OSMesgQueue D_800B9C40;
 extern OSMesg D_800B9C58[];
 extern u8 osViModeTable[];
 extern s32 osTvType;

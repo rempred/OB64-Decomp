@@ -9,8 +9,8 @@ typedef struct ResourceEntry16 {
     u16 unknown0E;
 } ResourceEntry16;
 
-extern ResourceEntry16 *D_80220E14;
-extern u16 D_80220E10;
+static u16 D_80220E10;
+static ResourceEntry16 *D_80220E14;
 
 extern void *func_80070F30(unsigned int size);
 extern void func_80093380(void *destination, u32 bytes);

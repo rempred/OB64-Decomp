@@ -29,18 +29,22 @@ typedef struct {
 
 extern u8 D_8021B39F;
 extern u8 D_8021B440;
-extern u8 D_8021B441;
-extern u8 D_8021B45C;
-extern u8 D_8021B45D[][5];
-extern u8 D_8021B4A8[];
-extern u8 D_8021B4C0[];
-extern u8 D_8021B4D6;
-extern u8 D_8021B4D7;
-extern u8 D_8021B4D8;
+
+u8 D_8021B441;
+void *D_8021B444;
+u8 D_8021B45C;
+u8 D_8021B45D[2][5];
+s32 D_8021B468[2][8];
+u8 D_8021B4A8[22];
+u8 D_8021B4C0[22];
+u8 D_8021B4D6;
+u8 D_8021B4D7;
+u8 D_8021B4D8;
+u8 *D_8021B4DC;
+s32 D_8021B50C;
+
 extern u8 D_8021B4F0[];
-extern s32 D_8021B468[][8];
 extern s32 D_8021B508;
-extern s32 D_8021B50C;
 extern s32 D_801F3658;
 extern s32 D_801F3660;
 extern s32 D_801F3618;
@@ -53,8 +57,6 @@ extern s32 D_801F0B98[];
 extern s32 D_801F0B78;
 extern s32 D_801F0B7C[];
 extern u8 D_80210219;
-extern u8 *D_8021B4DC;
-extern void *D_8021B444;
 extern Panel *D_8021B448[];
 extern Panel *D_8021B44C;
 extern Panel *D_8021B454;
@@ -80,8 +82,22 @@ extern u8 D_802110B0[];
 extern u8 D_801EB1D0[];
 extern u16 g_player_soldier_hp_table[];
 extern s32 D_80214F4C;
-extern u8 D_8021B3A0;
-extern u8 D_8021B3A1;
+
+static u8 D_8021B3A0 = 0;
+static u8 D_8021B3A1 = 0x90;
+/* Neighbor lists start nine bytes apart. The last list ends at its sentinel. */
+static s8 D_8021B3A4[] = {
+    1, 3, 4, -1, 0, 0, 0, 0, 0,
+    0, 2, 3, 4, 5, -1, 0, 0, 0,
+    1, 4, 5, -1, 0, 0, 0, 0, 0,
+    0, 1, 4, 6, 7, -1, 0, 0, 0,
+    0, 1, 2, 3, 5, 6, 7, 8, -1,
+    1, 2, 4, 7, 8, -1, 0, 0, 0,
+    3, 4, 7, -1, 0, 0, 0, 0, 0,
+    3, 4, 5, 6, 8, -1, 0, 0, 0,
+    4, 5, 7, -1,
+};
+
 extern u8 D_80211530[];
 extern FormationTextures *D_801ED5C0;
 extern u8 *D_801ED5B8;
@@ -96,7 +112,6 @@ extern u8 D_8018ECE4[][6];
 extern u8 D_80212518[];
 extern u8 D_80212410[];
 extern u8 D_801969BA[][11];
-extern s8 D_8021B3A4[][9];
 extern u8 D_801971F1[][25];
 extern u8 D_801F365B;
 extern u8 D_801971FD[][25];
@@ -1262,7 +1277,7 @@ int func_001A131C(u8 slot, u8 mode)
         base = 9;
     else
         return 0;
-    neighbors = D_8021B3A4[slot - base];
+    neighbors = &D_8021B3A4[(slot - base) * 9];
     if (mode == 1) {
         for (i = 0; neighbors[i] != -1; i++) {
             if (D_8021B4C0[neighbors[i] + base] > mode)

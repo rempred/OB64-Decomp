@@ -44,25 +44,28 @@ extern s32 D_801F0CA4;
 extern float D_801F0DC8[];
 extern float D_801F3664[3];
 extern float D_801F0AD0;
-extern float D_801F0AD4;
-extern float D_801F0AD8;
-extern float D_801F0AE8;
-extern float D_801F0AEC;
+
+float D_801F0AD4;
+float D_801F0AD8;
+float D_801F0ADC;
+float D_801F0AE0;
+float D_801F0AE4;
+float D_801F0AE8;
+float D_801F0AEC;
+float D_801F0B80;
+float D_801F0D8C;
+float D_801F3604;
+
 extern float D_801F0AF0;
-extern float D_801F0ADC;
-extern float D_801F0AE0;
-extern float D_801F0AE4;
-extern float D_801F0D8C;
-extern float D_801F3604;
-extern float D_801F0B80;
 extern float D_801F0D98;
 extern float D_801F0DA0;
 extern int D_801F3610;
 extern unsigned char D_801F365D;
 extern f32 D_801F3668;
 extern f32 D_801F366C;
-extern f64 D_801EE2E0;
-extern f64 D_801EE2E8;
+
+static const f64 unit_distance_bounds[] = { 0.375, 0.625 };
+
 extern s32 *g_map_unit_ptrs[];
 extern s32 D_801F0DE8;
 extern s32 D_801F0DEC;
@@ -1164,8 +1167,8 @@ block_128:
 block_129:
     unit_distance = func_00118500(current_object, (void *)case0f_secondary_word);
     case0f_secondary_word = 0;
-    if ((D_801EE2E0 <= (f64) unit_distance) &&
-        ((f64) unit_distance < D_801EE2E8)) {
+    if ((unit_distance_bounds[0] <= (f64) unit_distance) &&
+        ((f64) unit_distance < unit_distance_bounds[1])) {
         case0f_secondary_word = 2;
         goto block_132;
     }

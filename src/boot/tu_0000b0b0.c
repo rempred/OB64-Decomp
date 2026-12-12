@@ -20,7 +20,15 @@ struct interfacing;
 extern const u8 g_boot_resource_lzss_error_anchor[];
 extern ArcFileExtent g_resource_archive_result; /* Views the write slot buffer and size words at 0x800AF360 and 0x800AF364. */
 extern void *resource_pool;
-extern u8 *D_800AF390;
+
+void *D_800AF378;
+void *D_800AF37C;
+u32 D_800AF380;
+u32 D_800AF384;
+u32 D_800AF388;
+u32 D_800AF38C;
+u8 *D_800AF390;
+
 extern const u8 D_800AE0E8[];
 extern const u8 D_800AE108[];
 extern const u8 g_resource_template[];
@@ -30,12 +38,6 @@ extern const u8 g_resource_type_4000[];
 extern const u8 g_resource_missing_entry[];
 extern const u8 g_resource_other_type[];
 extern void *g_resource_directory_table[];
-extern void *D_800AF378;
-extern void *D_800AF37C;
-extern u32 D_800AF380;
-extern u32 D_800AF384;
-extern u32 D_800AF388;
-extern u32 D_800AF38C;
 extern u16 crc;
 
 extern void func_0000C204(void); /* RAM8007C204, not symbol-text arithmetic. */

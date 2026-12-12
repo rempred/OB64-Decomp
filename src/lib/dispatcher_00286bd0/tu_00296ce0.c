@@ -5,7 +5,7 @@
 #include "game/combat_draw_commands.h"
 #include "game/chapter_card.h"
 
-extern u8 rodata_0029a070[];
+static const u8 rodata_0029a070[16] = "Saldian\0Virago";
 extern s8 *D_8023E0F0[];
 
 void *cutscene_find_character_by_class(s32);
@@ -47,9 +47,9 @@ u8 *func_00296CE0(s16 subject)
         }
     }
     if (subject == 0x4D) {
-        name = rodata_0029a070;
+        name = (u8 *)rodata_0029a070;
     } else if (subject == 0x64) {
-        name = rodata_0029a070 + 8;
+        name = (u8 *)rodata_0029a070 + 8;
     }
     return name;
 }
@@ -76,9 +76,9 @@ static inline u8 *subject_name(s16 subject) {
     }
 named:
     if (subject == 0x4D) {
-        name = rodata_0029a070;
+        name = (u8 *)rodata_0029a070;
     } else if (subject == 0x64) {
-        name = rodata_0029a070 + 8;
+        name = (u8 *)rodata_0029a070 + 8;
     }
     return name;
 }

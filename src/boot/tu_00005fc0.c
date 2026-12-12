@@ -18,9 +18,9 @@ typedef struct {
 
 typedef void *(*SceneGetter)(void);
 
-extern BootSlot D_800AEFE0[];
+static BootSlot D_800AEFE0[8];
 extern BootSlot *D_800C4BBC;
-extern u8 D_800AF020;
+u8 D_800AF020;
 extern u8 D_800A81FC;
 extern u8 D_800C4808;
 extern u8 D_800C4CE4;

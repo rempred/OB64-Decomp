@@ -176,7 +176,15 @@ extern const double D_8020A220;
 extern const double D_8020A228;
 extern EffectFactory g_func_0024CDD8_callbacks[];
 extern EffectFactory p06_data_80209728[];
-extern void *p01_table_8020A170[];
+
+static void *p01_table_8020A170[] = {
+    (void *)func_0025B4A0, (void *)func_0025B5F4, (void *)func_0025B714,
+    (void *)func_0025B7B8, (void *)func_0025B85C, (void *)func_0025B954,
+    (void *)func_0025BAD4, (void *)func_0025BBCC, (void *)func_0025BCDC,
+    (void *)func_0025BE00, (void *)func_0025BEF8, (void *)func_0025C0E4,
+    (void *)func_0025C1E8, (void *)func_0025C2E8, (void *)func_0025C3DC,
+};
+
 extern EffectCountFactory D_80209740[];
 extern P04Vec3 D_8020A230;
 extern float D_80220EE0[];

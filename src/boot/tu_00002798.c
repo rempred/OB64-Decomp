@@ -10,6 +10,12 @@
 #include "../src/boot/bitstream.h"
 #undef u8
 
+u8 *g_bits_buffer;
+int g_bits_pos;
+int g_bits_read_left;
+int g_bits_write_left;
+unsigned int g_bits_current;
+
 typedef struct {
     void (*enter)(void);
     void (*update)(void);
@@ -44,7 +50,7 @@ typedef struct BootSlotCounters {
 
 extern BootScene *D_800E8294;
 extern u8 D_800C4800;
-extern u8 D_800AEF98;
+u8 D_800AEF98;
 extern volatile u16 g_state_slot_status;
 extern u8 D_800E810C;
 extern u8 D_800E7A0C;
@@ -54,26 +60,26 @@ extern u8 D_800A81FF;
 extern u8 D_800A8200;
 extern u8 D_800A8214;
 extern u8 D_800A81FC;
-extern u8 D_800AEFA0;
-extern u32 D_800AEFA4;
+u8 D_800AEFA0;
+u32 D_800AEFA4;
 extern Clock420 D_80196A28;
 extern Gfx *gTitleCardDisplayListCursor;
 extern u8 D_801869C8[];
-extern u8 D_800AEF99;
+u8 D_800AEF99;
 extern u32 D_800C4BCC;
 extern s32 osTvType;
 extern u8 osViModeNtscLan1[];
 extern u8 osViModeMpalLan1[];
 extern u8 D_800AB9B0[];
 extern u8 D_800ABA50[];
-extern u16 D_800AEF10[4][16];
-extern u16 D_800AEE90[4][16];
+u16 D_800AEF10[4][16];
+u16 D_800AEE90[4][16];
 extern OSContPad D_800C4BF0[4];
-extern u8 D_800AEF9A;
-extern OSContPad D_800AEE78[4];
+u8 D_800AEF9A;
+OSContPad D_800AEE78[4];
 extern OSContPad *D_800C47F0[4];
-extern u8 D_800AEF90[4];
-extern u8 D_800AEF94[4];
+u8 D_800AEF90[4];
+u8 D_800AEF94[4];
 extern s32 D_800C6D60;
 extern struct {
     u16 initial;
@@ -93,28 +99,28 @@ extern u16 D_800C4B28[4];
 extern u16 D_800C4BB0[4];
 extern u16 D_800E8700[4];
 extern void *D_800C4BB8;
-extern u16 D_800C4C08;
-extern u16 D_800E7D68;
-extern u16 D_800C4A18;
-extern u16 D_800E7A1C;
+u16 D_800C4C08;
+u16 D_800E7D68;
+u16 D_800C4A18;
+u16 D_800E7A1C;
 extern u16 D_800C4BCA;
 extern u16 D_800C4AD8;
-extern u8 D_800AEE72;
+u8 D_800AEE72;
 extern u8 D_800A81F0;
 extern u8 g_resource_state_byte_3;
-extern void *g_resource_state_pointer;
+void *g_resource_state_pointer;
 extern BootFrameBuffers D_800A81C0[];
 extern u8 D_800A8215;
 extern u32 D_800A9E80;
 extern u32 D_800C4BC4;
-extern u8 D_800AEDF0[];
-extern u8 D_800AEE30[];
+static u8 D_800AEDF0[64];
+static u8 D_800AEE30[64];
 extern u8 D_80186E70[];
-extern u16 D_800AEE70;
-extern s16 D_800C4BC8;
+u16 D_800AEE70;
+s16 D_800C4BC8;
 extern u16 D_800C4C48;
 extern s16 D_800E79E0;
-extern s16 D_800E9BC4;
+s16 D_800E9BC4;
 extern u16 gCardMatrixCount;
 extern u8 g_resource_state_byte_0[];
 extern u8 g_resource_state_byte_1;

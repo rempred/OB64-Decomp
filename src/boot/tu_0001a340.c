@@ -12,10 +12,13 @@
 typedef void *OSMesg;
 
 extern MessageQueue D_800BE030;
-extern OSMesg D_800BE048[];
-extern OSPiHandle *D_800E7A20;
+
+static PiLinkHandle D_800BE110;
+
+OSMesg D_800BE048[50];
+OSPiHandle *D_800E7A20;
+
 extern PiLinkHandle *D_800E79AC;
-extern PiLinkHandle D_800BE110;
 
 void func_0001bcc0(int priority, MessageQueue *queue, void **messages, int count);
 extern void os_inval_dcache(void *, s32);

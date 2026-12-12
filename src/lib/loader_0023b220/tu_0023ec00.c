@@ -154,7 +154,9 @@ extern BootContext *D_801EFE48;
 extern Gfx *gTitleCardDisplayListCursor;
 extern Gfx D_801F0230[];
 extern u16 D_801EFE50[];
-extern u8 D_801F04D0[];
+
+static const u8 D_801F04D0[48] = "There is no details message of@nthis charcter.";
+
 extern Gfx D_801F01D0[];
 extern Gfx D_801F0250[];
 extern Vtx23 *D_80197178;
@@ -426,7 +428,7 @@ static inline u8 *find_message(u8 *text, u32 size, u8 id)
             }
         } while (++offset < limit);
     }
-    return D_801F04D0;
+    return (u8 *)D_801F04D0;
 }
 
 void func_0023F638(u8 class_id)

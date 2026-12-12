@@ -37,16 +37,26 @@ typedef struct {
     MtxEB *matrices;
 } RingMatrixPool;
 
+static MtxEB D_801AD2D0;
+static MtxEB D_801AD310;
+static MtxEB D_801AD350[8];
+
 extern Scene D_800E7A30;
 extern u8 D_800E91D0[];
 extern MapControl *D_801AB850;
 extern CameraBlock D_801AB7F0;
 extern CameraBlock *D_8018F58C;
-extern s32 D_801AB84C;
+
+/* This row begins at word 8 of the camera block at 0x801AB7F0. */
+static u32 cameraBlockTail[14] = {
+    0, 0, 0, 0, 0x3F800000, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+};
+static u8 D_801AB848 = 0;
+static s32 D_801AB84C = 0;
+
 extern s32 D_8018F590;
 extern s32 D_8018F560;
 extern s32 D_8018F568;
-extern u8 D_801AB848;
 extern u8 D_8018F53C;
 extern u8 D_8018F53D;
 extern u8 D_8018F53E;
@@ -87,9 +97,6 @@ extern volatile u8 D_8018F480;
 extern Gfx D_80186BD0[];
 extern Gfx D_80186D90[];
 extern MtxEB D_801AD290;
-extern MtxEB D_801AD2D0;
-extern MtxEB D_801AD310;
-extern MtxEB D_801AD350[8];
 extern s16 D_801AB940[8][2];
 extern RingMatrixPool *g_active_frame_buffers;
 extern u16 gCardMatrixCount;

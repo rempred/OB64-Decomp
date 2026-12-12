@@ -37,14 +37,16 @@ typedef struct {
     u8 errno;
 } OSContPad;
 
-extern u16 g_boot_state_slot_queue_service_gate;
-extern u8 D_800C4C10[];
+u16 g_boot_state_slot_queue_service_gate;
+u16 D_800C4C10[6];
 extern s32 D_800E79A0;
-extern Pad0A0 D_800AF0A0;
-extern u16 D_800AF0A6[];
-extern Pad0A0 *D_800AF090[];
-extern s32 D_800C4C20;
-extern SceneWinList *D_800AF0B0;
+
+static Pad0A0 *D_800AF090[4];
+static Pad0A0 D_800AF0A0;
+static u16 D_800AF0A6[4];
+static SceneWinList *D_800AF0B0;
+s32 D_800C4C20;
+
 extern Scene D_800E7A30;
 extern u8 D_800E91D0[];
 extern Gfx *gTitleCardDisplayListCursor;
@@ -56,15 +58,15 @@ extern const char D_800ADF88[];
 extern u8 **D_800C4BE0;
 extern u16 *D_800E8108;
 extern u16 *D_800C4BDC;
-extern u16 *D_800C4804;
+u16 *D_800C4804;
 extern u16 *D_800C4C0C;
-extern u16 *D_800C4BE8;
-extern u16 *D_800C4AD4;
-extern u16 *D_800E9BC0;
-extern u16 *D_800E7A08;
+u16 *D_800C4BE8;
+u16 *D_800C4AD4;
+u16 *D_800E9BC0;
+u16 *D_800E7A08;
 extern u16 *D_800C4BAC;
-extern u16 *D_800C4B24;
-extern u16 *D_800E7D6C;
+u16 *D_800C4B24;
+u16 *D_800E7D6C;
 extern u16 *D_800C4C4C;
 extern OSContPad *D_800C47F0[4];
 extern u16 D_800E79B0[4];

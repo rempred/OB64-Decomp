@@ -43,6 +43,8 @@ typedef struct {
     DialogueCallbacks callbacks;
 } DialogueWindow;
 
+u8 D_8019EE34;
+
 extern struct {
     u16 width, height;
     u8 unknown04[0x5C];
@@ -78,7 +80,6 @@ extern struct {
     u8 rest[166];
 } D_800E8350[];
 extern u8 *D_8019EE30;
-extern u8 D_8019EE34;
 
 extern void memset_00023780(void *, s32);
 extern void func_000ea930(void);

@@ -10,7 +10,6 @@
 #include "game/framebuffer_list.h"
 #include "game/boot_command_stream.h"
 #include "game/cutscene_path_points.h"
-#include "game/cutscene_path_turn.h"
 #include "game/title_image_header.h"
 #include "game/cutscene_sprite_rect.h"
 #include "game/cutscene_sprite_subject.h"
@@ -64,9 +63,21 @@ typedef struct {
     u8 style;
 } PathRecord;
 
+static struct {
+    CutscenePointOffsets values;
+    u8 pad[5];
+} point_offsets = { {{ 0x16, 0x1C, 0x22 }}, { 0 } };
+
+/* Use the same private table in the shared inline turn helper. */
+#define D_8023E178 (point_offsets.values)
+#include "game/cutscene_path_turn.h"
+#undef D_8023E178
+
 extern u8 D_8023E5FF[];
 extern u8 D_8023DF18[];
-extern u8 D_8023E5D0[];
+
+u8 D_8023E5D0[47];
+
 extern u8 D_80196A32;
 extern u8 D_80196A33;
 extern Date28 D_80196A72;
@@ -82,7 +93,9 @@ extern TimeStamp D_8023DF10;
 extern TimeStamp D_80197810[];
 extern u8 D_80193678[];
 extern s16 D_8023DF16;
-extern u8 D_8023E5A0[];
+
+static u8 D_8023E5A0[47];
+
 extern SoundChannel g_bgm_sound_channel;
 extern struct {
     u8 field00;
@@ -566,7 +579,7 @@ static void func_0028B7A4(void) {
 }
 
 void func_0028B8D8(u8 direction, u8 flags, u8 point, u8 cell, CutscenePathPoints *path) {
-    CutscenePointOffsets offsets = D_8023E178;
+    CutscenePointOffsets offsets = point_offsets.values;
     s32 index = flags & 7;
 
     path->points[point].x = path->columns[cell] * 60;

@@ -55,7 +55,9 @@ extern s32 D_801EACC8;
 extern Slot11B D_801F3706[];
 extern u8 D_801F0E07;
 extern s32 D_801EACCC;
-extern u32 *D_801F0D54;
+
+u32 *D_801F0D54;
+
 extern u8 D_8018F481;
 extern u16 g_stage_clock_hour;
 

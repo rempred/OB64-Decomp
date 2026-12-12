@@ -36,15 +36,31 @@ typedef void (*ScriptBytesFn)(u8 *o);
 
 typedef void (*ScriptObjFn)(ScriptObj *o);
 
-extern ScriptObj D_8022A2E8[];
+static u8 *D_8022A260[34];
+static ScriptObj D_8022A2E8[4];
+
 extern u8 D_801936E0;
-extern u8 *D_8022A260[];
-extern ImagePiece D_80229F00[];
-extern u8 D_80229F9C[];
+
+static ImagePiece D_80229F00[] = {
+    { 0x8000, 42, 29, 8, 8, 4, 5 },
+    { 0x4000, 36, 23, 8, 8, 6, 7 },
+    { 0x0020, 3, 7, 16, 8, 10, 11 },
+    { 0x0010, 44, 7, 16, 8, 8, 9 },
+    { 0x1000, 28, 26, 8, 8, 22, 23 },
+    { 0x0800, 9, 15, 16, 16, 14, 15 },
+    { 0x0200, 4, 20, 16, 16, 20, 21 },
+    { 0x0100, 12, 20, 16, 16, 18, 19 },
+    { 0x0400, 9, 23, 16, 16, 16, 17 },
+    { 0x0008, 48, 14, 8, 8, 12, 13 },
+    { 0x0002, 43, 19, 8, 8, 12, 13 },
+    { 0x0001, 53, 19, 8, 8, 12, 13 },
+    { 0x0004, 48, 24, 8, 8, 12, 13 },
+};
+static u8 D_80229F9C[] = { 10, 30, 50, 0 };
+static u8 D_80229FA0[] = { 24, 25, 26, 27 };
+
 extern GfxBB *gTitleCardDisplayListCursor;
-extern u8 D_80229FA0[];
 extern u8 D_80229FB8[];
-extern ScriptBytesFn D_80229FA4[];
 extern ScriptObjFn D_8022A020[];
 
 void bzero(void *p, s32 size);
@@ -372,6 +388,10 @@ void func_001BD89C(RectTransition *rect) {
 void func_001BDB98(void) {
     bzero(D_8022A2E8, 4 * sizeof(ScriptObj));
 }
+
+static ScriptBytesFn D_80229FA4[] = {
+    0, (ScriptBytesFn)func_001BC020, func_001BD6FC, 0, 0,
+};
 
 void func_001BDBBC(Panel *panel, s32 index) {
     GfxBB *g;

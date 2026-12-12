@@ -12,9 +12,10 @@ typedef struct {
     u16 width, height;
 } SpriteImage;
 
-extern u16 *D_8019A798;
+void *D_8019A794;
+u16 *D_8019A798;
+
 extern void *D_8019A790;
-extern void *D_8019A794;
 extern u8 D_80187C59[][72];
 extern u8 D_8019A570[];
 

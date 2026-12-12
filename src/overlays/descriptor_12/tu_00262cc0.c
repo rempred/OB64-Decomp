@@ -2,6 +2,10 @@
 #include "game/resource_dispatcher_types.h"
 #include "game/combat_draw_commands.h"
 
+u16 D_80220DA0;
+E03RenderRecord *D_80220DA8;
+E03RenderRecord **D_80220DAC;
+
 extern DispatchMatrix *D_801969B0;
 
 extern void func_000225d0(void *matrix, float left, float right, float bottom,

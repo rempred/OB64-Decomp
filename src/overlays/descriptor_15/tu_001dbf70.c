@@ -23,10 +23,31 @@ typedef struct {
     u8 text[1];
 } ImageTextRecord;
 
-extern s32 D_801B8B60[][7];
-extern s32 D_801B8BB4[7];
-extern s32 D_801B8BE8;
-extern Descriptor15Slot *D_801B8BE4;
+static s32 D_801B8B30[][2] = {
+    { 20, 34 }, { 20, 24 }, { 12, 24 }, { 16, 40 }, { 16, 40 }, { 16, 40 }
+};
+static s32 D_801B8B60[][7] = {
+    { 0, 2, 5, 6, 12, 0, 0 },
+    { 2, 2, 4, 5, 0, 0, 1 },
+    { 1, 1, 5, 5, 15, 15, 1 }
+};
+static s32 D_801B8BB4[7] = { 2, 2, 0, 0, 0, 0, 0 };
+static s32 D_801B8BD0[] = { 0, 1, 15 };
+static Descriptor15ImageScene *image_scene = 0;
+static Descriptor15Archive *image_archive = 0;
+static Descriptor15Slot *D_801B8BE4 = 0;
+static s32 D_801B8BE8 = -1;
+static s32 D_801B8BEC = 0;
+
+/* Keep the slot displacement separate from the images field offset. */
+static inline SizeCE **scene_image_slot(s32 index)
+{
+    Descriptor15ImageScene *scene = image_scene;
+    u32 offset = (u32)index * sizeof(scene->images[0]);
+    u32 field = (u8 *)scene->images - (u8 *)scene;
+    return (SizeCE **)((u8 *)(offset + (u32)scene) + field);
+}
+
 extern u8 D_80190CF0[];
 extern u8 D_80190CC0[];
 extern u8 D_801B8BF0[];
@@ -36,21 +57,17 @@ extern char D_801B8A3C[];
 extern const char D_801B9B8C[]; /* "%s Scene %d" */
 extern const char D_801B9B98[]; /* "999:59:59" */
 extern const char D_801B9BA4[]; /* "%d:%02d:%02d" */
-extern s32 D_801B8B30[][2];
 extern u8 D_801B8C20[];
 extern u16 D_800C4B28;
-extern s32 D_801B8BD0[];
 extern u8 D_801B8C78[];
 extern u8 D_80187031;
 extern s32 D_801BA6F0;
 extern s32 D_801BA6EC;
-extern s32 D_801B8BEC;
 extern u8 D_801BA6E1;
 extern SoundChannel g_bgm_sound_channel;
 extern SoundChannel g_func_0015DF10_default;
 extern SoundChannel D_800EB1F0;
 extern u16 D_800E8100;
-extern s32 D_801B8BD8;
 extern u8 D_801936AA;
 extern u16 g_state_slot_status;
 extern u16 *D_800C4BBC;
@@ -99,7 +116,7 @@ void func_001CF9C0(void);
 void *func_001DBF70(u32 index)
 {
     u8 *result = 0;
-    Descriptor15Archive *archive = D_801B8BE0;
+    Descriptor15Archive *archive = image_archive;
     u32 offset;
     u32 bytes;
     u8 *source;
@@ -267,7 +284,7 @@ void func_001DC1CC(SizeCE *destination, SizeCE *source, s32 left, s32 top)
 
 static void func_001DC4D8(void)
 {
-    Descriptor15ImageScene *scene = D_801B8BDC;
+    Descriptor15ImageScene *scene = image_scene;
     Descriptor15Resources *resources = &scene->animation.resources;
     s32 frame = resources->frame;
     u32 i;
@@ -280,7 +297,7 @@ static void func_001DC4D8(void)
             else if ((u32)(frame - 144) < 12) slot->index = 10;
             else slot->index = 6;
         } else if (i >= 31 && i < 40) {
-            slot->index = (u32)(frame - 96) < 60 ? D_801B8BDC->color : 6;
+            slot->index = (u32)(frame - 96) < 60 ? image_scene->color : 6;
         } else if ((i >= 158 && i < 176) || (i >= 176 && i < 194)) {
             if (frame >= 96) slot->index = 6;
         } else if (i >= 49 && i < 67) {
@@ -304,7 +321,7 @@ s32 func_001DC638(Descriptor15Slot *slot)
     guMtxF2L(slot->transform->matrix, D_801969B0);
     COMBAT_DRAW_PAIR(0xDA380000, (u32)D_801969B0);
     index = slot->index;
-    scene = D_801B8BDC;
+    scene = image_scene;
     image = scene->images[index];
     settings = slot->index < 3 ? D_801B8B60[slot->index] : D_801B8BB4;
     COMBAT_DRAW_PAIR(0xE7000000, 0);
@@ -318,7 +335,7 @@ s32 func_001DC638(Descriptor15Slot *slot)
     }
     if (image->unk0[2] == 2) {
         COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
-        if (D_801B8BDC->values[D_801B8BDC->selection] == slot->index) {
+        if (image_scene->values[image_scene->selection] == slot->index) {
             DESCRIPTOR15_LOAD_PALETTE(second_palette(image));
         } else {
             DESCRIPTOR15_LOAD_PALETTE(first_palette(image));
@@ -364,7 +381,7 @@ static void func_001DCAFC(SkelCE *set, Descriptor15Transform *transforms, Descri
     Descriptor15Archive *archive = resource_alloc(resource_read_header_size(0x39FAFC));
 
     resource_dma_read(archive, 0x39FAFC);
-    D_801B8BE0 = archive;
+    image_archive = archive;
     for (index = 0; index < set->n; index++) {
         RecCE *record;
         if (slots[index] == 0) {
@@ -411,7 +428,7 @@ static void func_001DCAFC(SkelCE *set, Descriptor15Transform *transforms, Descri
                 slots[index]->right = (edge - origin) * 8 - 1;
             }
         } else if (index < 13) {
-            SizeCE *image = D_801B8BDC->images[*(u16 *)(record->unk0 + 2)];
+            SizeCE *image = image_scene->images[*(u16 *)(record->unk0 + 2)];
             slots[index]->left = 0;
             slots[index]->right = func_001CE0C4(image->unk0[3], image->w) - 1;
         } else {
@@ -421,16 +438,16 @@ static void func_001DCAFC(SkelCE *set, Descriptor15Transform *transforms, Descri
         slots[index]->top = index;
         slots[index]->bottom = 0;
         if ((u32)index - 158 < 18) {
-            slots[index]->index = D_801B8BDC->color;
+            slots[index]->index = image_scene->color;
         }
         {
-            Descriptor15ImageScene *scene = D_801B8BDC;
+            Descriptor15ImageScene *scene = image_scene;
             Descriptor15Slot *slot = slots[index];
             scene->slots[scene->last_slot++] = slot;
         }
     }
-    resource_free(D_801B8BE0);
-    D_801B8BE0 = 0;
+    resource_free(image_archive);
+    image_archive = 0;
 }
 
 static inline void load_camera(Descriptor15CameraView *view)
@@ -479,7 +496,7 @@ static inline void fill_slots(SkelCE *set, Descriptor15Slot **out)
 
 static void func_001DCE74(void)
 {
-    Descriptor15ImageScene *scene = D_801B8BDC;
+    Descriptor15ImageScene *scene = image_scene;
     Descriptor15Resources *resources = &scene->animation.resources;
     u32 bytes;
 
@@ -498,18 +515,18 @@ static void func_001DCE74(void)
     guMtxIdentF(scene->animation.root.matrix);
     scene->animation.resources.frame = 10;
     scene->animation.root.scale = 1.0f;
-    load_camera(&D_801B8BDC->camera);
+    load_camera(&image_scene->camera);
 }
 
 static void func_001DD0C8(void)
 {
-    Descriptor15ImageScene *scene = D_801B8BDC;
+    Descriptor15ImageScene *scene = image_scene;
     Descriptor15Slot *slot;
     s32 index;
 
     D_801B8BE8 = -1;
     for (index = 0; index < 7; index++) {
-        slot = D_801B8BDC->slots[index];
+        slot = image_scene->slots[index];
         if ((u32)(scene->animation.resources.frame - 96) < 46) {
             if ((u32)((u16)slot->top - 2) < 2 || slot->top == 6) {
                 continue;
@@ -519,8 +536,8 @@ static void func_001DD0C8(void)
             slot->draw(slot);
         }
     }
-    for (index = D_801B8BDC->last_slot; index >= 7; index--) {
-        slot = D_801B8BDC->slots[index];
+    for (index = image_scene->last_slot; index >= 7; index--) {
+        slot = image_scene->slots[index];
         if (slot != 0 && slot->transform->scale >= 0.8f) {
             slot->draw(slot);
         }
@@ -538,7 +555,7 @@ SizeCE *func_001DD220(s32 direct_color, s32 alternate)
         size = 2;
         colors = 0;
     }
-    source = alternate ? D_801B8BDC->templates[1] : D_801B8BDC->templates[0];
+    source = alternate ? image_scene->templates[1] : image_scene->templates[0];
     {
         s32 palette_bytes = colors * 2;
         s16 header_bytes = palette_bytes + sizeof(SizeCE);
@@ -637,11 +654,11 @@ static void func_001DD5F0(void)
     u32 x, y;
     u8 *palette;
 
-    D_801B8BDC->templates[0] = loaded;
+    image_scene->templates[0] = loaded;
     if (loaded != 0) {
-        D_801B8BDC->images[14] = loaded;
+        image_scene->images[14] = loaded;
     }
-    source = D_801B8BDC->templates[0];
+    source = image_scene->templates[0];
     image = resource_alloc(func_001CE114(source->unk0[3], source->w, source->h) + 0x208);
     memcpy(source, image, sizeof(SizeCE));
     for (y = 0; y < source->h; y++) {
@@ -658,9 +675,9 @@ static void func_001DD5F0(void)
     }
     palette = first_palette(source);
     memcpy(palette, first_palette(image), 0x200);
-    D_801B8BDC->templates[1] = image;
+    image_scene->templates[1] = image;
     if (image != 0) {
-        D_801B8BDC->images[15] = image;
+        image_scene->images[15] = image;
     }
 }
 
@@ -704,8 +721,8 @@ static void func_001DDAB4(void)
             }
         }
     }
-    D_801B8BDC->grids[0] = image;
-    if (image != 0) D_801B8BDC->images[6] = image;
+    image_scene->grids[0] = image;
+    if (image != 0) image_scene->images[6] = image;
     image = func_001DD220(0, 1);
     {
         u8 *from = first_palette(source);
@@ -716,8 +733,8 @@ static void func_001DDAB4(void)
             }
         }
     }
-    D_801B8BDC->grids[1] = image;
-    if (image != 0) D_801B8BDC->images[7] = image;
+    image_scene->grids[1] = image;
+    if (image != 0) image_scene->images[7] = image;
     resource_free(source);
 }
 
@@ -979,7 +996,7 @@ void func_001DE604(void *source, SizeCE *image, s32 x, s32 y, s32 inset, s32 spa
 
 static void func_001DEB10(s32 index)
 {
-    Descriptor15ImageEntry *entry = &D_801B8BDC->entries[index];
+    Descriptor15ImageEntry *entry = &image_scene->entries[index];
     entry->image = func_001DD220(index >= 3, index < 2);
     entry->x = D_801B8B30[index][0];
     entry->y = D_801B8B30[index][1];
@@ -1003,13 +1020,13 @@ static void func_001DEB10(s32 index)
         resource_free(base);
     }
     if (entry->image != 0) {
-        *descriptor15_image_slot(index + 8) = entry->image;
+        *scene_image_slot(index + 8) = entry->image;
     }
 }
 
 static inline Descriptor15ImageEntry *entry_at(u32 slot)
 {
-    Descriptor15ImageScene *scene = D_801B8BDC;
+    Descriptor15ImageScene *scene = image_scene;
     return &scene->entries[slot];
 }
 
@@ -1018,7 +1035,7 @@ static void func_001DECCC(void)
     u32 index;
 
     for (index = 0; index < 3; index++) {
-        Descriptor15ImageEntry *entry = &D_801B8BDC->entries[index + 6];
+        Descriptor15ImageEntry *entry = &image_scene->entries[index + 6];
         entry->image = func_001DD48C();
         entry->x = D_801B8B30[index][0];
         entry->y = D_801B8B30[index][1];
@@ -1031,7 +1048,7 @@ static void func_001DECCC(void)
         func_001DDCA4(entry);
         func_001DE18C(entry, index);
         if (entry->image != 0) {
-            *descriptor15_image_slot(index + 16) = entry->image;
+            *scene_image_slot(index + 16) = entry->image;
         }
     }
 }
@@ -1040,26 +1057,26 @@ static void func_001DEE0C(void)
 {
     SizeCE *image;
 
-    if ((u32)(D_801B8BDC->animation.resources.frame - 96) < 48) {
+    if ((u32)(image_scene->animation.resources.frame - 96) < 48) {
         COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801B8C20);
-        image = D_801B8BDC->images[16];
-        if (D_801B8BDC->selection == 0) {
+        image = image_scene->images[16];
+        if (image_scene->selection == 0) {
             DESCRIPTOR15_LOAD_PALETTE(second_palette(image));
         } else {
             DESCRIPTOR15_LOAD_PALETTE(first_palette(image));
         }
         func_001CEE8C(image, 15, 10, image->w - 20, image->h - 18, 174, 24);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
-        image = D_801B8BDC->images[17];
-        if (D_801B8BDC->selection == 1) {
+        image = image_scene->images[17];
+        if (image_scene->selection == 1) {
             DESCRIPTOR15_LOAD_PALETTE(second_palette(image));
         } else {
             DESCRIPTOR15_LOAD_PALETTE(first_palette(image));
         }
         func_001CEE8C(image, 15, 1, image->w - 20, image->h - 18, 174, 119);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
-        image = D_801B8BDC->images[18];
-        if (D_801B8BDC->selection == 2) {
+        image = image_scene->images[18];
+        if (image_scene->selection == 2) {
             DESCRIPTOR15_LOAD_PALETTE(second_palette(image));
         } else {
             DESCRIPTOR15_LOAD_PALETTE(first_palette(image));
@@ -1070,32 +1087,32 @@ static void func_001DEE0C(void)
 
 static s32 func_001DF2C0(void)
 {
-    u32 selection = D_801B8BDC->selection;
+    u32 selection = image_scene->selection;
     if (D_800C4B28 & 0x808) {
-        if (selection == 1 && D_801B8BDC->values[0] != -1) {
-            D_801B8BDC->selection = 0;
+        if (selection == 1 && image_scene->values[0] != -1) {
+            image_scene->selection = 0;
         }
     } else if (D_800C4B28 & 0x404) {
-        if (selection == 0 && D_801B8BDC->values[1] != -1) {
-            D_801B8BDC->selection = 1;
+        if (selection == 0 && image_scene->values[1] != -1) {
+            image_scene->selection = 1;
         }
     } else if (D_800C4B28 & 0x101) {
-        if (selection == 2 && D_801B8BDC->values[D_801B8BDC->previous] != -1) {
-            D_801B8BDC->selection = D_801B8BDC->previous;
+        if (selection == 2 && image_scene->values[image_scene->previous] != -1) {
+            image_scene->selection = image_scene->previous;
         }
     } else if (D_800C4B28 & 0x202) {
-        if (selection < 2 && D_801B8BDC->values[2] != -1) {
-            D_801B8BDC->previous = selection;
-            D_801B8BDC->selection = 2;
+        if (selection < 2 && image_scene->values[2] != -1) {
+            image_scene->previous = selection;
+            image_scene->selection = 2;
         }
     }
-    return selection != D_801B8BDC->selection;
+    return selection != image_scene->selection;
 }
 
 static void func_001DF3AC(u32 palette, s32 index)
 {
     if (palette < 4) {
-        SizeCE *image = *descriptor15_image_slot(index + 16);
+        SizeCE *image = *scene_image_slot(index + 16);
         u8 *source;
         if (palette == 0) {
             source = second_palette(image) + 0x110;
@@ -1108,7 +1125,7 @@ static void func_001DF3AC(u32 palette, s32 index)
 
 static void func_001DF494(void)
 {
-    Descriptor15ImageScene *scene = D_801B8BDC;
+    Descriptor15ImageScene *scene = image_scene;
     u16 normalization;
 
     func_000228d0(D_801969B0, &normalization, scene->camera.fovy, 4.0f / 3.0f,
@@ -1124,7 +1141,7 @@ static void func_001DF494(void)
 
 static inline void *entry_source(s32 index)
 {
-    Descriptor15ImageScene *scene = D_801B8BDC;
+    Descriptor15ImageScene *scene = image_scene;
     u32 offset = (u32)index * sizeof(scene->entries[0]);
     u32 field_offset = (u8 *)scene->entries - (u8 *)scene;
     return ((Descriptor15ImageEntry *)((u8 *)(offset + (u32)scene) + field_offset))->source;
@@ -1138,15 +1155,15 @@ static void func_001DF5F4(void)
     s32 color;
 
     for (index = 0; index < 3; index++) {
-        void **destination = &D_801B8BDC->entries[index].source;
+        void **destination = &image_scene->entries[index].source;
         void *source = boot_resource_probe_dispatch_result_build(D_801B8BD0[index]);
         *destination = source;
-        if (source != 0) D_801B8BDC->values[index] = D_801B8C78[index];
-        else D_801B8BDC->values[index] = -1;
+        if (source != 0) image_scene->values[index] = D_801B8C78[index];
+        else image_scene->values[index] = -1;
     }
     if (D_80187031 >= 2) D_80187031 = 0;
     if (entry_source(D_80187031) == 0) D_80187031 ^= 1;
-    active = D_801B8BDC->entries[2].source ? 2 : D_80187031;
+    active = image_scene->entries[2].source ? 2 : D_80187031;
     record = entry_source(active);
     color = 11;
     if (record != 0) {
@@ -1161,9 +1178,9 @@ static void func_001DF5F4(void)
         default: color = 11; break;
         }
     }
-    D_801B8BDC->color = color;
-    D_801B8BDC->previous = -1;
-    D_801B8BDC->selection = -1;
+    image_scene->color = color;
+    image_scene->previous = -1;
+    image_scene->selection = -1;
 }
 
 void func_001DF788(void)
@@ -1173,12 +1190,12 @@ void func_001DF788(void)
     func_001CF960();
     func_0004ef60();
     func_00051cc0();
-    D_801B8BDC = resource_alloc(sizeof(*D_801B8BDC));
-    bzero(D_801B8BDC, sizeof(*D_801B8BDC));
+    image_scene = resource_alloc(sizeof(*image_scene));
+    bzero(image_scene, sizeof(*image_scene));
     for (index = 0; index < 6; index++) {
         SizeCE *image = func_001CED40(0x39A1B0, index);
         if (image != 0) {
-            D_801B8BDC->images[index] = image;
+            image_scene->images[index] = image;
         }
     }
     func_001DD5F0();
@@ -1213,7 +1230,7 @@ static inline s32 scan_records(s32 previous)
 {
     s32 found = 0;
     s32 slot = 0;
-    Descriptor15ImageScene *owner = D_801B8BDC;
+    Descriptor15ImageScene *owner = image_scene;
 
 
     do {
@@ -1248,7 +1265,7 @@ static inline s32 scan_records(s32 previous)
 
 s32 func_001DF888(void)
 {
-    Descriptor15ImageScene *scene = D_801B8BDC;
+    Descriptor15ImageScene *scene = image_scene;
     s32 complete = 0;
     Curve **curves;
     Descriptor15CameraView *camera;
@@ -1261,7 +1278,7 @@ s32 func_001DF888(void)
         func_001D013C(scene, scene->animation.resources.set,
                       (MtxCE *)scene->animation.resources.transforms);
     }
-    camera = &D_801B8BDC->camera;
+    camera = &image_scene->camera;
     time = (float)scene->animation.resources.frame / 30.0f;
     curves = (Curve **)camera->data->groups[0];
     if (D_801B8BEC != 1) {
@@ -1300,10 +1317,10 @@ s32 func_001DF888(void)
         else if (scene->animation.resources.frame == 96) {
             s32 active;
             if (D_80187031 >= 2) D_80187031 = 0;
-            if (!(*(u8 **)((u32)D_80187031 * sizeof(Descriptor15ImageEntry) + (u32)D_801B8BDC + 0xDC))) D_80187031 ^= 1;
-            active = D_801B8BDC->entries[2].source ? 2 : D_80187031;
-            D_801B8BDC->selection = active;
-            D_801B8BDC->previous = active == 2 ? D_80187031 : active;
+            if (!(*(u8 **)((u32)D_80187031 * sizeof(Descriptor15ImageEntry) + (u32)image_scene + 0xDC))) D_80187031 ^= 1;
+            active = image_scene->entries[2].source ? 2 : D_80187031;
+            image_scene->selection = active;
+            image_scene->previous = active == 2 ? D_80187031 : active;
             D_801BA6EC = 4;
         }
         break;
@@ -1312,14 +1329,14 @@ s32 func_001DF888(void)
     case 5:
         if (func_001DF2C0()) {
             func_0003fb94(&D_800EB1F0, 2);
-            D_801B8BDC->color = selection_color((*(u8 **)((u32)D_801B8BDC->selection * sizeof(Descriptor15ImageEntry) + (u32)D_801B8BDC + 0xDC)));
+            image_scene->color = selection_color((*(u8 **)((u32)image_scene->selection * sizeof(Descriptor15ImageEntry) + (u32)image_scene + 0xDC)));
         }
         if (D_800E8100 & 0x9000) {
             D_801BA6F0 = 0;
-            if (D_801B8BD0[D_801B8BDC->selection] != 15) {
+            if (D_801B8BD0[image_scene->selection] != 15) {
                 D_801BA6EC = 10;
                 func_0003fb94(&g_func_0015DF10_default, 0);
-            } else if (D_801B8BDC->entries[2].source != 0) {
+            } else if (image_scene->entries[2].source != 0) {
                 D_801BA6EC = 6;
                 func_0003fb94(&g_func_0015DF10_default, 9);
             }
@@ -1341,7 +1358,7 @@ s32 func_001DF888(void)
         break;
     case 10:
         if (++D_801BA6F0 != 0) {
-            func_001DF3AC(D_801BA6F0, D_801B8BDC->selection);
+            func_001DF3AC(D_801BA6F0, image_scene->selection);
             if (D_801BA6F0 == 3) {
                 D_801BA6F0 = 3;
                 D_801BA6EC = 11;
@@ -1350,7 +1367,7 @@ s32 func_001DF888(void)
         break;
     case 11:
         if (--D_801BA6F0 != -1) {
-            func_001DF3AC(D_801BA6F0, D_801B8BDC->selection);
+            func_001DF3AC(D_801BA6F0, image_scene->selection);
             if (D_801BA6F0 == 0) {
                 D_801BA6EC = 12;
                 D_801B8BEC = 0;
@@ -1360,7 +1377,7 @@ s32 func_001DF888(void)
         break;
     case 12: D_801BA6EC = 13; break;
     case 13:
-        if (scene->animation.resources.frame >= *(s32 *)D_801B8BDC->animation.resources.set - 50) {
+        if (scene->animation.resources.frame >= *(s32 *)image_scene->animation.resources.set - 50) {
             D_801BA6F0 = 0;
             D_801BA6EC = 14;
         }
@@ -1396,17 +1413,17 @@ void func_001E001C(void)
 {
     if (D_801BA6E1 == 0) {
         s32 selection;
-        boot_resource_probe_dispatch_apply(D_801B8BD0[D_801B8BDC->selection]);
-        selection = D_801B8BD0[D_801B8BDC->selection];
+        boot_resource_probe_dispatch_apply(D_801B8BD0[image_scene->selection]);
+        selection = D_801B8BD0[image_scene->selection];
         if (selection != 15) {
             D_80187031 = selection;
-        } else if (func_00046694(0x80) == 0 && D_801B8BDC->entries[2].source != 0) {
-            boot_resource_probe_finalize(D_801B8BD8);
+        } else if (func_00046694(0x80) == 0 && image_scene->entries[2].source != 0) {
+            boot_resource_probe_finalize(D_801B8BD0[2]);
         }
     }
     if (D_801BA6E1 != 0) {
         g_state_slot_status = 0x8004;
-    } else if (D_801B8BDC->selection == 2) {
+    } else if (image_scene->selection == 2) {
         g_state_slot_status = 3;
         D_800C4BBC[2] = 5;
     } else if (D_801936AA == 0x35) {
@@ -1488,25 +1505,25 @@ void func_001E05B4(void)
     u32 entry_index;
 
     boot_resource_probe_dispatch_prepare(14);
-    release_resources(&D_801B8BDC->animation.resources);
-    scene = D_801B8BDC;
+    release_resources(&image_scene->animation.resources);
+    scene = image_scene;
     resource_free(scene->camera.data);
     scene->camera.data = 0;
     for (image_index = 0; image_index < 19; image_index++) {
-        if (D_801B8BDC->images[image_index] != 0) {
-            resource_free(D_801B8BDC->images[image_index]);
-            D_801B8BDC->images[image_index] = 0;
+        if (image_scene->images[image_index] != 0) {
+            resource_free(image_scene->images[image_index]);
+            image_scene->images[image_index] = 0;
         }
     }
     for (entry_index = 0; entry_index < 3; entry_index++) {
-        void **source = &D_801B8BDC->entries[entry_index].source;
+        void **source = &image_scene->entries[entry_index].source;
         if (*source != 0) {
             resource_free(*source);
             *source = 0;
         }
     }
-    resource_free(D_801B8BDC);
-    D_801B8BDC = 0;
+    resource_free(image_scene);
+    image_scene = 0;
     func_00051e10();
     func_0004f1bc();
     func_001CF9C0();

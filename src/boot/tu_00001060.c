@@ -1,6 +1,10 @@
 #include "game/resource_arena.h"
 #include "common/bcopy.h"
 
+static u16 arena_count;
+static u16 arena_mode;
+u32 D_800C4818;
+
 extern u32 D_800AEDB4;
 extern char D_800ADD00[];
 extern char D_800ADD38[];
@@ -38,8 +42,8 @@ void resource_arena_init(void *start, u32 size)
     *root = 0;
     func_00001DE8(root, arena->base);
     D_800C4818 = 0;
-    D_800AEDE0 = 1;
-    D_800AEDE2 = 3;
+    arena_count = 1;
+    arena_mode = 3;
     D_800AEDB4 = (u32)D_800AEDB0[0].base->next;
 }
 
@@ -53,7 +57,7 @@ s32 resource_arena_register(u32 start, u32 size)
     s32 slot;
     ArenaNode *end_pointer;
 
-    if (D_800AEDE0 >= 4) {
+    if (arena_count >= 4) {
         func_80093540(D_800ADD00, start, size);
         for (;;) {}
     }
@@ -62,7 +66,7 @@ s32 resource_arena_register(u32 start, u32 size)
     /* The live loop comparison preserves the signed entry guard and the
      * compiler's comparison home in the 48-byte frame. */
     i = 0;
-    if (i < D_800AEDE0) {
+    if (i < arena_count) {
         end_cursor = &D_800AEDB0[0].end;
         base_cursor = end_cursor - 1;
         do {
@@ -75,22 +79,22 @@ s32 resource_arena_register(u32 start, u32 size)
             end_cursor += 3;
             ++i;
             base_cursor += 3;
-        } while (i < D_800AEDE0);
+        } while (i < arena_count);
     }
-    D_800AEDB0[D_800AEDE0].base = (ArenaNode *)start;
+    D_800AEDB0[arena_count].base = (ArenaNode *)start;
     func_80093380((void *)start, 0x20);
-    D_800AEDB0[D_800AEDE0].base->next = (ArenaNode *)end;
-    D_800AEDB0[D_800AEDE0].base->available = end - start - 0x20;
-    D_800AEDB0[D_800AEDE0].root = 0;
-    func_00001DE8(&D_800AEDB0[D_800AEDE0].root,
-                 D_800AEDB0[D_800AEDE0].base);
-    n = D_800AEDE0;
+    D_800AEDB0[arena_count].base->next = (ArenaNode *)end;
+    D_800AEDB0[arena_count].base->available = end - start - 0x20;
+    D_800AEDB0[arena_count].root = 0;
+    func_00001DE8(&D_800AEDB0[arena_count].root,
+                 D_800AEDB0[arena_count].base);
+    n = arena_count;
     /* Capture the old slot before changing the local count. This keeps the
      * narrow-index mask that GCC otherwise combines into the count load. */
     slot = (u16)n;
     n++;
     end_pointer = D_800AEDB0[slot].base->next;
-    D_800AEDE0 = n;
+    arena_count = n;
     D_800AEDB0[slot].end = end_pointer;
     /* Retail retains this old slot in v0 through JR. Returning it keeps that
      * value live and preserves the tail's temporary-register allocation. */
@@ -100,8 +104,8 @@ s32 resource_arena_register(u32 start, u32 size)
 /* Required independently callable leaf at owner offset 0x1F4. */
 static void func_00001314(void)
 {
-    D_800AEDE0 = 1;
-    D_800AEDE2 = 3;
+    arena_count = 1;
+    arena_mode = 3;
 }
 
 void *resource_alloc(u32 requested)
@@ -118,10 +122,10 @@ void *resource_alloc(u32 requested)
     ArenaNode *allocated;
 
     if (aligned == 0) return 0;
-    mode = D_800AEDE2;
+    mode = arena_mode;
     index = (mode >> 1) & 1;
     if (index != 0) {
-        n = D_800AEDE0;
+        n = arena_count;
         iterations = n - ((~mode) & 1);
         index &= -((u32)n >= 2);
     } else {
@@ -151,7 +155,7 @@ void *resource_alloc(u32 requested)
             /* Keep this update on the miss path in C: GCC schedules it into
              * the node-null branch delay slot. */
             ++scanned;
-            index = (index + 1) % D_800AEDE0;
+            index = (index + 1) % arena_count;
         } while (scanned < iterations);
     }
     return 0;
@@ -171,10 +175,10 @@ void *resource_alloc_alt_scan(u32 requested)
     ArenaNode *allocated;
 
     if (aligned == 0) return 0;
-    mode = D_800AEDE2;
+    mode = arena_mode;
     index = (mode >> 1) & 1;
     if (index != 0) {
-        n = D_800AEDE0;
+        n = arena_count;
         iterations = n - ((~mode) & 1);
         index &= -((u32)n >= 2);
     } else {
@@ -204,7 +208,7 @@ void *resource_alloc_alt_scan(u32 requested)
             /* Keep this update on the miss path in C: GCC schedules it into
              * the node-null branch delay slot. */
             ++scanned;
-            index = (index + 1) % D_800AEDE0;
+            index = (index + 1) % arena_count;
         } while (scanned < iterations);
     }
     return 0;
@@ -212,12 +216,12 @@ void *resource_alloc_alt_scan(u32 requested)
 
 void *resource_alloc_mode1_wrapper(u32 requested)
 {
-    u16 saved_mode = D_800AEDE2;
+    u16 saved_mode = arena_mode;
     void *result;
 
-    D_800AEDE2 = 1;
+    arena_mode = 1;
     result = resource_alloc(requested);
-    D_800AEDE2 = saved_mode;
+    arena_mode = saved_mode;
     return result;
 }
 
@@ -261,7 +265,7 @@ void *resource_free(void *pointer)
 
 u32 resource_largest_free_block(void)
 {
-    u16 mode = D_800AEDE2;
+    u16 mode = arena_mode;
     s32 index = (mode >> 1) & 1;
     s32 iterations;
     /* Keep the scan divisor separate from the first selection count. */
@@ -273,7 +277,7 @@ u32 resource_largest_free_block(void)
     u32 available;
 
     if (index != 0) {
-        n = D_800AEDE0;
+        n = arena_count;
         iterations = n - ((~mode) & 1);
         index &= -((u32)n >= 2);
     } else {
@@ -283,7 +287,7 @@ u32 resource_largest_free_block(void)
      * the compiler's eight-byte frame and load-before-prologue prefix. */
     scanned = 0;
     if (scanned < iterations) {
-        count = D_800AEDE0;
+        count = arena_count;
         do {
             node = D_800AEDB0[index].root;
             while (node != 0) {
@@ -533,7 +537,7 @@ static ArenaNode *func_00001E3C_body(ArenaNode *root, u32 bytes)
 
 static void resource_rebuild_free_trees(void)
 {
-    u16 mode = D_800AEDE2;
+    u16 mode = arena_mode;
     s32 index = (mode >> 1) & 1;
     s32 iterations;
     ArenaNode **root_cursor;
@@ -545,7 +549,7 @@ static void resource_rebuild_free_trees(void)
     s32 table_offset;
 
     if (index != 0) {
-        iterations = D_800AEDE0 - ((~mode) & 1);
+        iterations = arena_count - ((~mode) & 1);
     } else {
         iterations = mode & 1;
     }
@@ -591,7 +595,7 @@ static void resource_rebuild_free_trees(void)
 static s32 resource_find_arena_index(void *pointer)
 {
     s32 index;
-    for (index = 0; index < D_800AEDE0; ++index) {
+    for (index = 0; index < arena_count; ++index) {
         if ((u32)pointer >= (u32)D_800AEDB0[index].base &&
             (u32)pointer < (u32)D_800AEDB0[index].end) {
             break;
@@ -619,10 +623,10 @@ void *resource_alloc_tree_scan(u32 requested)
      * registers in the pinned compiler. */
     requested = (requested + 15) & -16;
     if (requested == 0) return 0;
-    mode = D_800AEDE2;
+    mode = arena_mode;
     index = (mode >> 1) & 1;
     if (index != 0) {
-        count = D_800AEDE0;
+        count = arena_count;
         iterations = count - ((~mode) & 1);
         index &= -((u32)count >= 2);
     } else {
@@ -687,7 +691,7 @@ void *resource_alloc_tree_scan(u32 requested)
             }
             /* GCC puts the real miss-path update in the null branch's slot. */
             ++scanned;
-            index = (index + 1) % D_800AEDE0;
+            index = (index + 1) % arena_count;
         } while (scanned < iterations);
     }
     return 0;

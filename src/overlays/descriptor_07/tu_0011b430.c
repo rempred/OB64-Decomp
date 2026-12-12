@@ -138,7 +138,10 @@ extern f32 D_801F3A38;
 extern s32 D_801F0DF4;
 extern u8 D_800E7AC2[];
 extern u8 D_800E7AC3;
-extern const double D_801EE410;
+
+static const double D_801EE410;
+static const char D_801EE418[32];
+
 extern MenuEntry D_801F3A70[];
 extern MenuEntry D_801E8690[];
 extern MenuEntry D_801E8C78[];
@@ -164,7 +167,6 @@ extern u8 D_80214EB8[];
 extern u8 D_80214EB9;
 extern s8 D_801F0E0E;
 extern UnitLink D_801969B0[];
-extern const char D_801EE418[];
 extern s8 D_801F0E0F;
 extern u8 D_80214A66;
 extern s32 D_80186FF0;
@@ -180,9 +182,11 @@ extern u8 D_801F1052[];
 extern u16 D_801F1042[];
 extern u8 D_80214A60;
 extern s32 D_801EACC4;
-extern s32 D_801F0B10;
-extern s32 D_801F0B14;
-extern s32 D_801F0B18;
+
+static s32 D_801F0B10;
+static s32 D_801F0B14;
+static s32 D_801F0B18;
+
 extern u8 D_801969BA[][11];
 extern u8 D_80213780[];
 extern MapBounds D_801F0D98;
@@ -2067,3 +2071,7 @@ void func_0011F6A8(void)
     D_801F0E12[0].primary = primary_state;
     D_801F0E13 = secondary_state;
 }
+
+/* Define these after the functions so KMC loads the named doubles. */
+static const double D_801EE410 = 0.25;
+static const char D_801EE418[32] = "unitcommandnumbererror!\n";

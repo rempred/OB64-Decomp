@@ -23,7 +23,7 @@ typedef struct {
 
 extern u8 D_80187C59[][72];
 extern u8 *D_8021C9E0;
-extern u8 *D_8021C9E4;
+u8 *D_8021C9E4;
 extern u8 D_8021C800[];
 extern TblHdr *D_8021C9E8;
 

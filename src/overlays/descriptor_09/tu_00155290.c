@@ -60,7 +60,9 @@ typedef struct {
 } SceneSettings;
 
 extern Scene g_state_slot_records[];
-extern s32 *D_80214E60;
+
+static s32 *D_80214E60;
+
 extern u8 D_80214EB8;
 extern u8 D_80214EB9;
 extern SceneSettings D_800E7A30;

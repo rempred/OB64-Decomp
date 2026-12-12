@@ -23,10 +23,14 @@ typedef struct {
     u32 w1;
 } Gfx;
 
-extern s32 D_801FDA10;
-extern s32 *D_801FDA14;
-extern s32 D_801FDA18;
-extern u8 D_801FDA24;
+static s32 D_801FDA10;
+static s32 *D_801FDA14;
+static s32 D_801FDA18;
+
+u8 D_801FDA02;
+u8 D_801FDA24;
+Ovl08ResourceSlot *D_801FDA54;
+
 extern Gfx *gTitleCardDisplayListCursor;
 extern Gfx D_801FCF70[];
 extern Gfx D_801FCF98[];

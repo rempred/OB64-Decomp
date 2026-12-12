@@ -14,11 +14,11 @@ typedef struct {
     u32 len;
 } AudioBuffer;
 
-extern Thread D_800B18B0;
-extern u8 *D_800B1A60;
-extern AudioBuffer *D_800B1A64;
-extern Acmd *D_800B1A68;
-extern AlGlobalsLike D_800E7D18;
+static Thread D_800B18B0;
+static u8 *D_800B1A60;
+static AudioBuffer *D_800B1A64;
+static Acmd *D_800B1A68;
+AlGlobalsLike D_800E7D18;
 extern MusTaskCallbacks *D_800A9B8C;
 extern AudioBuffer *D_800A9B90;
 extern u64 D_8009E050[];

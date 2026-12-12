@@ -1,3 +1,9 @@
+#include "common/types.h"
+
+static u16 D_80220D50;
+static u32 D_80220D54;
+static struct E03Pool80 *D_80220D58;
+
 #include "game/effect_runtime_e03_internal.h"
 
 void func_00261C90(void)

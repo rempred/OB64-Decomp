@@ -11,7 +11,14 @@
 
 extern u8 D_802102B8[];
 extern u8 D_80213648[];
-extern u8 D_80210AD0[];
+
+static u32 D_80210AC8[2] = { 0xDF000000, 0 };
+static u16 D_80210AD0[16] = {
+    0x41CB, 0x6B5B, 0x6C1B, 0x759B, 0x86B7, 0x851B, 0x8DDB, 0x965B,
+    0x9DA3, 0x9E9B, 0xA535, 0xB66B, 0xCEAD, 0xDEF7, 0xEE26, 0xFFFF,
+};
+static u32 D_80210AF0[2] = { 0xDF000000, 0 };
+
 extern u8 *D_80214E80;
 extern u8 D_80210258[];
 extern s8 (*D_80213054[])(u16 equipment_id);

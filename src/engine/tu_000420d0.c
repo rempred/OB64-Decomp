@@ -15,11 +15,14 @@ extern u8 D_80186FFF[];
 extern Clock420 g_stage_clock_hour;
 extern Date420 g_calendar_date;
 extern u8 D_80196A34;
-extern u8 D_80196A35;
+
+u8 D_801936AD;
+u8 D_80196A35;
+u8 D_80196A36;
+
 extern u8 D_80196A28[];
 extern u8 D_80196A32;
 extern u8 D_80196A33;
-extern u8 D_80196A36;
 extern u16 D_80193678;
 extern u8 D_8019367A;
 extern u8 D_8019367B;
@@ -27,7 +30,6 @@ extern u8 D_801936A7;
 extern u8 g_chaos_frame;
 extern u8 D_801936AA;
 extern u8 D_801936AC;
-extern u8 D_801936AD;
 extern u8 D_80196AA4;
 extern TimeStamp D_80197810[];
 /* The clock starts with its 16-bit hour field. */

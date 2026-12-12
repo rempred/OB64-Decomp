@@ -10,7 +10,7 @@ typedef struct MovementAux MovementAux;
 /* Two adjacent signed dimension words; no grid capacity is inferred. */
 extern s32 D_801F0DA8[2];
 extern f32 D_801F3A38;
-extern char D_801EE710[];
+static const char D_801EE710[32] = "MemError on SetDeadEnd()\n";
 
 extern void *resource_alloc(u32 bytes);
 extern void *resource_free(void *object);

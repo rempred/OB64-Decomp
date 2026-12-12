@@ -46,10 +46,11 @@ typedef struct {
     u16 *wavetable;
 } MusWaveMap;
 
-extern MusCommand *D_800B1850;
-extern s32 D_800B184C;
-extern s32 D_800B1848;
-extern s32 D_800B1844;
+s32 D_800B1844;
+s32 D_800B1848;
+s32 D_800B184C;
+MusCommand *D_800B1850;
+
 extern s32 D_800B1818;
 extern s32 D_800B1804;
 extern MusChannel *D_800B180C;

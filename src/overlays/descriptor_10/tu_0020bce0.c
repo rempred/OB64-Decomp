@@ -102,23 +102,25 @@ extern BattleCallbacks D_801CFC74;
 extern s8 D_801CFC70;
 extern s32 D_801CE8FC;
 extern const int D_801CEDFC[6];
-extern const double D_801D05B0;
-extern const double D_801D05B8;
-extern const double D_801D05C0;
-extern const double D_801D05C8;
-extern const double D_801D05D0;
-extern const double D_801D05D8;
+static const double D_801D05B0;
+static const double D_801D05B8;
+static const double D_801D05C0;
+static const double D_801D05C8;
+static const double D_801D05D0;
+static const double D_801D05D8;
 extern const u8 D_801CFC98[];
 extern const u8 D_801CFCA4[];
 extern const u8 D_801CFCB0[];
-extern void *D_801D0824;
+void *D_801D0824;
 extern Node20B *D_801D0708;
 extern s16 g_battle_effect_free_head;
 extern u16 g_battle_effect_active_head;
 extern u16 g_battle_effect_active_tail;
 extern Node20B *g_battle_effect_pool;
-extern s32 D_801D0834;
-extern ResourceArchiveTemplate D_801D0640;
+s32 D_801D0834;
+static const double SIDE1_REMAP_BANDS[6];
+static const double SIDE0_REMAP_BANDS[6];
+static const ResourceArchiveTemplate D_801D0640;
 
 int D_8016E230(int,int,int);
 int D_8016E458(int);
@@ -1217,8 +1219,6 @@ int func_0020DA30(int position, float angle)
 #define FORMATION_REMAP_TABLE_0 ((const u8 *)0x801CFC98U)
 #define FORMATION_REMAP_TABLE_1 ((const u8 *)0x801CFCA4U)
 #define FORMATION_REMAP_TABLE_2 ((const u8 *)0x801CFCB0U)
-#define SIDE1_REMAP_BANDS ((const double *)0x801D05E0U)
-#define SIDE0_REMAP_BANDS ((const double *)0x801D0610U)
 
 static inline void init_actor_from_player_character(BattleRosterRecord *actor,
                                                     CharacterRecord56 *character,
@@ -2117,3 +2117,14 @@ void func_0020FC7C(BattleRosterRecord *actor)
         }
     }
 }
+
+/* Define these after use so KMC loads the named constants directly. */
+static const double D_801D05B0 = 0.208;
+static const double D_801D05B8 = 0.375;
+static const double D_801D05C0 = 0.375;
+static const double D_801D05C8 = 0.625;
+static const double D_801D05D0 = 0.625;
+static const double D_801D05D8 = 0.791;
+static const double SIDE1_REMAP_BANDS[6] = { 0.208, 0.375, 0.375, 0.625, 0.625, 0.791 };
+static const double SIDE0_REMAP_BANDS[6] = { 0.208, 0.375, 0.375, 0.625, 0.625, 0.791 };
+static const ResourceArchiveTemplate D_801D0640 = { { 0 } };

@@ -43,13 +43,31 @@ extern struct {
 } D_8021C748;
 extern u8 D_8021C9B0;
 extern u8 D_8021C9D0;
-extern u8 D_8021C9D1;
-extern u8 D_8021C9D2;
-extern u8 D_8021C9D3;
-extern u8 D_8021C9DC;
-extern u8 D_8021C9DD;
-extern u8 D_8021C9DE;
-extern s32 D_8021C9D4;
+
+s32 D_8021C964;
+s32 D_8021C968;
+s32 D_8021C96C;
+s32 D_8021C970;
+s32 D_8021C974;
+s32 D_8021C978;
+s32 D_8021C97C;
+s32 D_8021C984;
+u8 g_scenario_end_transform_timer;
+u8 g_scenario_end_transform_phase;
+u8 g_scenario_end_transform_eligible_count;
+u8 g_scenario_end_transform_portrait_alpha;
+u8 g_scenario_end_transform_is_angel_knight;
+u8 *g_scenario_end_class_flags;
+u8 D_8021C9D1;
+u8 D_8021C9D2;
+u8 D_8021C9D3;
+s32 D_8021C9D4;
+u8 D_8021C9DC;
+u8 D_8021C9DD;
+u8 D_8021C9DE;
+ParticleNode *D_8021CB28;
+Panel *g_scenario_end_transform_panel;
+
 extern s32 D_8021C9D8;
 extern s32 D_8021C960;
 extern s32 D_8021C744;
@@ -89,7 +107,12 @@ extern u8 D_8021C568[];
 extern u8 D_8021C698[];
 extern u8 D_8021C298[][80];
 extern u8 D_8021C790[][12];
-extern float D_8021C750[];
+
+static float D_8021C750[] = {
+    0.08f, 0.12f, 0.16f, 0.20f, 0.24f, 0.28f, 0.32f, 0.36f,
+    0.40f, 0.44f, 0.48f, 0.52f, 0.56f, 0.58f, 0.59f, 0.60f,
+};
+
 extern const double D_8021C918;
 extern const double D_8021C920;
 extern Order1B2 D_8021C928;
@@ -103,15 +126,7 @@ extern u8 D_8018F553;
 extern u8 D_8018F554;
 extern u8 D_8018F555;
 extern u8 D_8018F556;
-extern s32 D_8021C964;
-extern s32 D_8021C968;
-extern s32 D_8021C96C;
-extern s32 D_8021C970;
-extern s32 D_8021C974;
-extern s32 D_8021C978;
-extern s32 D_8021C97C;
 extern s32 D_8021C980;
-extern s32 D_8021C984;
 extern u8 D_8021C7F9;
 extern u8 D_8021C7FA;
 extern u8 *D_801F3614;

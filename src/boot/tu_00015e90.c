@@ -6,6 +6,8 @@ typedef signed int s32;
 
 typedef unsigned int u32;
 
+L4Heap D_800B1A70;
+
 void D_8008F850(L4Heap *hp, u8 *base, s32 len);
 void *alHeapDBAlloc(void *file, s32 line, void *hp, s32 num, s32 size);
 

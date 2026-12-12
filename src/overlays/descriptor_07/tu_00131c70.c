@@ -18,7 +18,9 @@ extern s32 D_801F3608;
 extern s32 D_801F360C;
 extern s32 D_801EB2D8;
 extern s32 D_801F0DE0;
-extern u8 *D_801F3670;
+
+u8 *D_801F3670;
+
 extern struct Panel *D_801EB280;
 extern struct Panel *D_801EB284;
 extern void *D_801F3614;

@@ -11,11 +11,14 @@ extern u8 D_800A9890;
 extern u8 D_800A9898[];
 extern unsigned long long D_8009ECB0[];
 extern unsigned long long rspbootTextEnd[];
-extern MessageQueue D_800C49E8;
-extern NUScTask D_800C4B50;
-extern MessageQueue D_800E79C8;
-extern void *D_800B17D0[4];
-extern void *D_800B17E0[1];
+
+static void *D_800B17D0[4];
+static void *D_800B17E0[1];
+
+MessageQueue D_800C49E8;
+NUScTask D_800C4B50;
+MessageQueue D_800E79C8;
+
 extern NUScClient D_800E7970;
 extern void (*D_800A9894)(s16 command, s32 value);
 extern u8 D_800A9891;

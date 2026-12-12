@@ -6,7 +6,8 @@ extern u8 D_80196AEC;
 extern u8 *D_80193674;
 extern s32 D_8022A9F0[][2];
 extern s16 *D_80196AF8;
-extern const char D_8022F840[];
+
+static const char D_8022F840[] = "tusc_hc_test come \n";
 
 void func_001BA5E8(void);
 

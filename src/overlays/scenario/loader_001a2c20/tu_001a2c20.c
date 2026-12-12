@@ -17,25 +17,27 @@ typedef struct {
 } FbSet;
 
 extern u16 *D_801AB850;
-extern s16 D_80216F8C;
+
+s32 D_80216F74;
+s32 D_80216F78;
+u8 D_80216F7C;
+u8 D_80216F7D;
+u8 D_80216F7E;
+s32 D_80216F80;
+s32 D_80216F84;
+s8 D_80216F88;
+s8 D_80216F89;
+s8 D_80216F8A;
+s16 D_80216F8C;
+
 extern SoundChannel g_bgm_sound_channel;
 extern s32 D_80216BE8;
 extern u8 D_8018F53C;
 extern s32 D_8018F548;
-extern s32 D_80216F74;
-extern s32 D_80216F80;
 extern s32 D_8018F54C;
-extern s32 D_80216F78;
-extern s32 D_80216F84;
 extern u8 D_8018F550;
-extern u8 D_80216F7C;
-extern s8 D_80216F88;
 extern u8 D_8018F551;
-extern u8 D_80216F7D;
-extern s8 D_80216F89;
 extern u8 D_8018F552;
-extern u8 D_80216F7E;
-extern s8 D_80216F8A;
 extern Camera *D_8018F58C;
 extern u8 D_802167E0[];
 extern s32 D_80216EF8;

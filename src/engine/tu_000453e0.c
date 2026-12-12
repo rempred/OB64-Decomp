@@ -5,17 +5,17 @@
 #define PLAYER_CHARACTER_RECORDS ((CharacterRecord56 *)0x80193BC0U)
 
 /* g_player_character_records[1].record.strength */
-extern u16 D_80193C14;
+u16 D_80193C14;
 /* g_player_character_records[1].record.vitality */
-extern u16 D_80193C16;
+u16 D_80193C16;
 /* g_player_character_records[1].record.intelligence */
-extern u16 D_80193C18;
+u16 D_80193C18;
 /* g_player_character_records[1].record.mentality */
-extern u16 D_80193C1A;
+u16 D_80193C1A;
 /* g_player_character_records[1].record.agility */
-extern u16 D_80193C1C;
+u16 D_80193C1C;
 /* g_player_character_records[1].record.dexterity */
-extern u16 D_80193C1E;
+u16 D_80193C1E;
 /* This established symbol avoids the extra frame produced for a numeric base. */
 extern unsigned char D_8018C410[][32];
 
