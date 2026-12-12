@@ -1,38 +1,36 @@
-#include "game/army_org_legion_projection.h"
+#include "common/types.h"
 #include "game/army_org.h"
+#include "game/army_org_legion_projection.h"
 #include "game/army_org_selection_list.h"
 #include "game/army_org_six_column_projection.h"
-#include "common/types.h"
 
 typedef float f32;
 
 typedef struct {
+    s32 frame;
+    s32 field_04;
+    s32 x, y;
+} CursorOffset;
+
+typedef struct {
     u8 reserved_000[0x97];
     u8 layout;
-    u8 reserved_098[0x134 - 0x98];
-    u16 page;
-    u8 reserved_136[0x14D - 0x136];
-    u8 mode;
-    u8 reserved_14E[0x184 - 0x14E];
+    u8 reserved_098[0x12C - 0x98];
+    u16 field_12C;
+    u8 reserved_12E[0x134 - 0x12E];
+    ArmyOrgSelectionCursor lists[2];
+    u8 reserved_174[0x182 - 0x174];
+    u16 mode;
     u16 selection;
     u16 first;
     u8 reserved_188[0x60A - 0x188];
     u8 reset;
+    u8 reserved_60B[0x10A4 - 0x60B];
+    CursorOffset offsets[8];
 } ListState;
 
-typedef struct {
-    s32 n;
-    s32 unk4;
-    s32 x;
-    s32 y;
-} Bob87;
-
-typedef struct {
-    u8 unk0000[0x12C];
-    u16 h12C;
-    u8 unk012E[0xF76];
-    Bob87 bob[8];
-} Menu87;
+#define LIST ((ListState *)g_army_org_workspace)
+#define SELECTION ((ArmyOrgSelection *)g_army_org_workspace)
 
 typedef struct {
     s16 x, y;
@@ -92,15 +90,13 @@ void func_000b3830(float *x, float *y, s32 legion_index, s32 slot_index)
     }
 }
 
-void func_000b3a7c(f32 *x, f32 *y, s32 i, s32 slot_index) {
+void func_000b3a7c(f32 *x, f32 *y, s32 legion_index, s32 slot_index) {
     CellOrigin *origin;
-    func_000b3830(x, y, i, slot_index);
-    origin = &D_801EE38C[*(u16 *)(g_army_org_workspace + 0x19A)];
+    func_000b3830(x, y, legion_index, slot_index);
+    origin = &D_801EE38C[SELECTION->formation_slot];
     *x -= origin->x;
     *y -= origin->y;
 }
-
-#define LIST ((ListState *)g_army_org_workspace)
 
 static inline s32 negative_grid_column(s32 index)
 {
@@ -128,17 +124,8 @@ void func_000b3b00(void)
     last_offset = rows * 6 - 1;
     source = state->first;
     first = (s16)source;
-    list = &((ArmyOrgListWorkspace *)state)->selection.lists[0];
-    if (first < 0) {
-        s32 rem = first - (first / 6) * 6;
-        if (rem) {
-            first_column = 6 - __builtin_abs(rem);
-        } else {
-            first_column = 0;
-        }
-    } else {
-        first_column = first % 6;
-    }
+    list = &state->lists[0];
+    first_column = first < 0 ? negative_grid_column(first) : first % 6;
 
     switch (list->page) {
     case 0:
@@ -146,17 +133,7 @@ void func_000b3b00(void)
     case 2:
         source = LIST->selection;
         selected = (u16)source;
-        if (selected < 0) {
-            s32 q = selected / 6;
-            s32 rem = selected - q * 6;
-            if ((int)rem != 0) {
-                column = 6 - __builtin_abs(rem);
-            } else {
-                column = 0;
-            }
-        } else {
-            column = (int)((long)selected % 6);
-        }
+        column = selected < 0 ? negative_grid_column(selected) : selected % 6;
         if (((LIST->reset != 0) | (selected < 0)) || column < first_column ||
             first_column + 3 < column || ((first + last_offset < selected) | (selected < first))) {
             first = selected;
@@ -167,7 +144,7 @@ void func_000b3b00(void)
         selected = ((ARMY_ORG_WORKSPACE->independent_squads - 1) / 3 - (u16)(source / 3u)) * 3;
         column = (u16)(source % 3u) * 2 - 12;
         selected = column - (selected / 3) * 12;
-        column = negative_grid_column((s32)selected);
+        column = negative_grid_column(selected);
         if (((LIST->reset != 0) | (column < first_column)) || first_column + 3 < column ||
             (s16)LIST->first + last_offset < selected || selected / 6 < (s16)LIST->first / 6) {
             first = selected;
@@ -181,7 +158,7 @@ void func_000b3b00(void)
         u32 step = cursor * 24;
         step -= 2;
         selected = (s32)base - (s32)step;
-        column = negative_grid_column((s32)selected);
+        column = negative_grid_column(selected);
         if (list->mode == 0) {
             first = selected;
         } else if (((LIST->reset != 0) | (column < first_column)) ||
@@ -203,7 +180,7 @@ void func_000b3f38(float *x, float *y, s32 index)
 
 void func_000b4084(float *x, float *y)
 {
-    s32 index = *(s16 *)(g_army_org_workspace + 0x186);
+    s32 index = (s16)LIST->first;
     army_org_project_six_column_slot(x, y, index);
     *x += 15.0f;
     *y += 25.0f;
@@ -221,20 +198,20 @@ void func_000b41fc(float *x, float *y, s32 index)
     *y = row * 25.0f + -5.0f + (slot / 4) * scale + 0.5f;
 }
 
-void func_000b42a0(f32 *x, f32 *y, s32 n) {
-    CellOrigin *origin = &D_801EE38C[*(u16 *)(g_army_org_workspace + 0x19A)];
-    s32 ci = (ARMY_ORG_WORKSPACE->independent_squads - 1) / 3 - n / 3;
-    s32 ri = 2 - n % 3;
-    f32 c = ci;
-    f32 r = ri;
-    *x = c * 72.0f + r * 30.0f - origin->x + 0.5f;
-    *y = r * 50.0f - c * 20.0f - origin->y + 0.5f;
+void func_000b42a0(f32 *x, f32 *y, s32 index) {
+    CellOrigin *origin = &D_801EE38C[SELECTION->formation_slot];
+    s32 column_index = (ARMY_ORG_WORKSPACE->independent_squads - 1) / 3 - index / 3;
+    s32 row_index = 2 - index % 3;
+    f32 column = column_index;
+    f32 row = row_index;
+    *x = column * 72.0f + row * 30.0f - origin->x + 0.5f;
+    *y = row * 50.0f - column * 20.0f - origin->y + 0.5f;
 }
 
-void func_000b43a4(f32 *x, f32 *y, s32 i, s32 slot_index) {
+void func_000b43a4(f32 *x, f32 *y, s32 legion_index, s32 slot_index) {
     CellOrigin *origin;
-    func_000b4428(x, y, i, slot_index);
-    origin = &D_801EE38C[*(u16 *)(g_army_org_workspace + 0x19A)];
+    func_000b4428(x, y, legion_index, slot_index);
+    origin = &D_801EE38C[SELECTION->formation_slot];
     *x -= origin->x;
     *y -= origin->y;
 }
@@ -288,38 +265,38 @@ void func_000b4428(float *x, float *y, s32 legion_index, s32 slot_index)
     }
 }
 
-void func_000b4650(s32 x, s32 y, s32 i) {
-    Bob87 *b = &((Menu87 *)g_army_org_workspace)->bob[i];
-    s32 k = b->n++;
-    s32 v = D_801EF1BC[k];
-    if (v == 99) {
-        b->n = 2;
-        v = D_801EF1BC[1];
+void func_000b4650(s32 x, s32 y, s32 index) {
+    CursorOffset *offset = &LIST->offsets[index];
+    s32 frame = offset->frame++;
+    s32 y_offset = D_801EF1BC[frame];
+    if (y_offset == 99) {
+        offset->frame = 2;
+        y_offset = D_801EF1BC[1];
     }
-    b->x = x;
-    b->y = y + v;
+    offset->x = x;
+    offset->y = y + y_offset;
 }
 
 void func_000b46ac(s32 x, s32 y) {
-    Menu87 *m = (Menu87 *)g_army_org_workspace;
-    s32 v = D_801EF1BE[m->h12C % 10];
-    m->bob[0].x = x;
-    m->bob[0].y = y + v;
+    ListState *state = LIST;
+    s32 y_offset = D_801EF1BE[state->field_12C % 10];
+    state->offsets[0].x = x;
+    state->offsets[0].y = y + y_offset;
 }
 
-void func_000b4700(s16 *x, s16 *y, s16 *w, s16 *h) {
-    s32 mode = *(u16 *)(g_army_org_workspace + 0x182);
-    u8 sub;
+void func_000b4700(s16 *x, s16 *y, s16 *width, s16 *height) {
+    s32 mode = LIST->mode;
+    u8 submode;
     if (mode == 3) {
-        sub = *(g_army_org_workspace + 0x14D);
-        if (sub == 1) {
+        submode = LIST->lists[0].mode;
+        if (submode == 1) {
             mode = 2;
         }
     } else if (mode == 4) {
-        sub = *(g_army_org_workspace + 0x14D);
-        if (sub == 2) {
+        submode = LIST->lists[0].mode;
+        if (submode == 2) {
             mode = 3;
-        } else if (sub == 1) {
+        } else if (submode == 1) {
             mode = 2;
         }
     }
@@ -329,29 +306,29 @@ void func_000b4700(s16 *x, s16 *y, s16 *w, s16 *h) {
         case 2:
             *x = 0x18;
             *y = 0x14;
-            *w = 0x128;
-            *h = 0x38;
+            *width = 0x128;
+            *height = 0x38;
             break;
         case 3:
             *x = 0x18;
             *y = 0x14;
-            *w = 0x128;
-            *h = 0x38;
+            *width = 0x128;
+            *height = 0x38;
             break;
         case 4:
             *x = 0x9A;
             *y = 0x14;
-            *w = 0x128;
-            *h = 0x42;
+            *width = 0x128;
+            *height = 0x42;
             break;
     }
 }
 
-void func_000b47d8(signed short *arg0, signed short *arg1, signed short *arg2, signed short *arg3) {
-    *arg0 = 0x18;
-    *arg1 = 0x14;
-    *arg2 = 0x128;
-    *arg3 = 0x9A;
+void func_000b47d8(signed short *x, signed short *y, signed short *width, signed short *height) {
+    *x = 0x18;
+    *y = 0x14;
+    *width = 0x128;
+    *height = 0x9A;
 }
 
 #define DISTANCE(value, center) (((value) - (center) > 0) ? (value) - (center) : (center) - (value))

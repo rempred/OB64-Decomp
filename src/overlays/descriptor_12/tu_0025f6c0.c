@@ -1,25 +1,25 @@
 #include "game/battle_roster_types.h"
 #include "game/effect_callbacks_p02.h"
 #include "game/effect_math_e04.h"
+#include "game/effect_presentation_p06_internal.h"
 
-extern void *battle_roster_lookup_actor(unsigned int index);
 extern int func_0020BDFC(BattleRosterRecord *value);
 
 void func_0025F6C0(unsigned short *values, int count)
 {
-    int i;
-    int j;
-    unsigned short temporary;
+    int position;
+    int candidate;
+    unsigned short swap;
 
     if (count < 2) {
         return;
     }
-    for (i = 0; i < count - 1; i++) {
-        for (j = i; j < count; j++) {
-            if (values[i] > values[j]) {
-                temporary = values[i];
-                values[i] = values[j];
-                values[j] = temporary;
+    for (position = 0; position < count - 1; position++) {
+        for (candidate = position; candidate < count; candidate++) {
+            if (values[position] > values[candidate]) {
+                swap = values[position];
+                values[position] = values[candidate];
+                values[candidate] = swap;
             }
         }
     }
@@ -27,7 +27,7 @@ void func_0025F6C0(unsigned short *values, int count)
 
 u32 func_0025F73C(s32 index)
 {
-    return *(unsigned char *)((signed char *)(index + 0x80220000) - 0xBB0);
+    return ((u8 *)0x8021F450U)[index];
 }
 
 int func_0025F74C(unsigned int index)
@@ -37,39 +37,36 @@ int func_0025F74C(unsigned int index)
 
 int func_0025F770(void *state)
 {
-    return *(int *)((unsigned char *)state + 0x5C);
+    return (s32)((BattleRosterRecord *)state)->world_x;
 }
 
-/* Read the scene actor's world X coordinate. */
 int battle_roster_get_actor_world_x(unsigned int actor_index)
 {
-    unsigned char *actor_bytes = battle_roster_lookup_actor(actor_index);
+    BattleRosterRecord *actor = battle_roster_lookup_actor(actor_index);
 
-    return *(int *)(actor_bytes + 0x5C);
+    return (s32)actor->world_x;
 }
 
 int func_0025F798(void *state)
 {
-    return *(int *)((unsigned char *)state + 0x60);
+    return *(s32 *)((BattleRosterRecord *)state)->world_y_bytes;
 }
 
-/* Read the scene actor's world Y coordinate. */
 int battle_roster_get_actor_world_y(unsigned int actor_index)
 {
-    unsigned char *actor_bytes = battle_roster_lookup_actor(actor_index);
+    BattleRosterRecord *actor = battle_roster_lookup_actor(actor_index);
 
-    return *(int *)(actor_bytes + 0x60);
+    return *(s32 *)actor->world_y_bytes;
 }
 
 int func_0025F7C0(void *state)
 {
-    return *(int *)((unsigned char *)state + 0x64);
+    return (s32)((BattleRosterRecord *)state)->world_z;
 }
 
-/* Read the scene actor's world Z coordinate. */
 int battle_roster_get_actor_world_z(unsigned int actor_index)
 {
-    unsigned char *actor_bytes = battle_roster_lookup_actor(actor_index);
+    BattleRosterRecord *actor = battle_roster_lookup_actor(actor_index);
 
-    return *(int *)(actor_bytes + 0x64);
+    return (s32)actor->world_z;
 }

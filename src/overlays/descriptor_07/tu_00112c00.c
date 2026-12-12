@@ -1,5 +1,6 @@
-#include "game/stage_map_display.h"
 #include "common/types.h"
+#include "game/boot_euler_matrix.h"
+#include "game/stage_map_display.h"
 #include "game/stage_map_draw.h"
 
 typedef float f32;
@@ -47,8 +48,6 @@ int func_801DD244(void);
 int func_0005c110(int);
 void func_000f6b10(void *, float *, float *, float *);
 s32 func_00131984(void);
-extern float func_00020bf0(float);
-extern float sinf(float);
 
 #define HELD(i) (*D_800E8108 & D_801F0CA0[i])
 #define READ_AXIS(stick, axis, pos, neg) { \
@@ -165,22 +164,22 @@ void func_00112C00(float speed)
 #undef READ_AXIS
 
 void func_00113410(f32 speed) {
-    f32 p[3];
+    f32 point[3];
     f32 dx;
     f32 dz;
     f32 x;
     f32 z;
-    u8 h = func_00131984() != 0;
+    u8 use_map = func_00131984() != 0;
     if (D_801F0DE0 != 2 && D_801F3610 != 0) {
         dx = (f32)D_801AB850->dx / 128.0f * speed;
         dz = (f32)-D_801AB850->dy / 128.0f * speed;
-        if (!h) {
-            D_801AAE10(D_8018F58C, D_801AB850->x, D_801AB850->y, p);
+        if (!use_map) {
+            D_801AAE10(D_8018F58C, D_801AB850->x, D_801AB850->y, point);
         } else {
-            D_801AA8A4(g_scenario_resource_containers[0x29], D_8018F58C, D_801AB850->x, D_801AB850->y, p);
+            D_801AA8A4(g_scenario_resource_containers[0x29], D_8018F58C, D_801AB850->x, D_801AB850->y, point);
         }
-        x = p[0] + dx;
-        z = p[2] + dz;
+        x = point[0] + dx;
+        z = point[2] + dz;
         if (D_801F0DB8 <= x && x <= D_801F0DC0) {
             D_8018F58C->at[0] += dx;
             D_8018F58C->eye[0] += dx;
@@ -190,8 +189,8 @@ void func_00113410(f32 speed) {
             } else if (D_801F0DC0 < x) {
                 x = D_801F0DC0;
             }
-            D_8018F58C->at[0] += x - p[0];
-            D_8018F58C->eye[0] += x - p[0];
+            D_8018F58C->at[0] += x - point[0];
+            D_8018F58C->eye[0] += x - point[0];
             D_801AB850->dx = 0;
         }
         if (D_801F0DBC <= z && z <= D_801F0DC4) {
@@ -203,8 +202,8 @@ void func_00113410(f32 speed) {
             } else if (D_801F0DC4 < z) {
                 z = D_801F0DC4;
             }
-            D_8018F58C->at[2] += z - p[2];
-            D_8018F58C->eye[2] += z - p[2];
+            D_8018F58C->at[2] += z - point[2];
+            D_8018F58C->eye[2] += z - point[2];
             D_801AB850->dy = 0;
         }
     }
@@ -292,10 +291,8 @@ void func_00113694(void)
 void func_00113A30(void) {
     Cursor *cursor = D_801AB850;
     if (cursor->flags & 1) {
-        if (cursor->counter < 4) {
-            if (++cursor->counter == 4) {
-                cursor->field20 = 0;
-            }
+        if (cursor->counter < 4 && ++cursor->counter == 4) {
+            cursor->field20 = 0;
         }
     } else if (cursor->counter > 0) {
         cursor->counter--;

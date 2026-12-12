@@ -151,7 +151,6 @@ void *func_0004e1b8(void) {
 
 void func_0004e1c4(void)
 {
-    s32 one;
 
     os_inval_icache(cold_2447a0_icache_text_start, cold_2447a0_icache_data_start - cold_2447a0_icache_text_start);
     os_inval_dcache(cold_2447a0_dcache_data_start, cold_2447a0_dcache_bss_start - cold_2447a0_dcache_data_start);
@@ -160,12 +159,11 @@ void func_0004e1c4(void)
     if (&cold_2447a0_bss_start[0] != &cold_2447a0_bss_end[0]) {
         func_80093380(cold_2447a0_bss_start, cold_2447a0_bss_end - cold_2447a0_bss_start);
     }
-    one = 1;
-    if (D_8018FAE0 == one) {
+    if (D_8018FAE0 == 1) {
         func_801D6280();
     } else {
         func_801D3FEC(D_8018FBDC);
-        func_80073164(0, 2, one, 0x20, one, 0x800, 0x2000);
+        func_80073164(0, 2, 1, 0x20, 1, 0x800, 0x2000);
     }
 }
 

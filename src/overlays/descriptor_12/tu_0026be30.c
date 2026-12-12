@@ -1,5 +1,5 @@
-#include "game/effect_geometry_e05.h"
 #include "game/effect_dispatch_e07.h"
+#include "game/effect_geometry_e05.h"
 
 typedef struct Func0026BE30Record {
     void *value_00;
@@ -33,7 +33,7 @@ typedef struct Func0026BE30Fields {
     Func0026BE30Record **slots_58;
 } Func0026BE30Fields;
 
-/* This is the field view used here, not the full allocation extent. */
+/* Only the accessed portion of the allocation is described here. */
 typedef struct Func0026BE30State {
     u8 unknown_00[0x1C];
     Func0026BE30Fields fields_1C;
@@ -65,7 +65,7 @@ u32 func_0026BE30(u16 command, Func0026BE30State *state)
         /* Preserve the initial range test across the one-time view setup. */
         fields = &state->fields_1C;
         if (in_range) {
-            for (; item < entry->count_04; item++, slots++) {
+            do {
                 Func0026BE30Record *record = *slots;
 
                 if (record) {
@@ -77,7 +77,8 @@ u32 func_0026BE30(u16 command, Func0026BE30State *state)
                         record->value_00 = (void *)func_0026756C;
                     }
                 }
-            }
+                slots++;
+            } while (++item < entry->count_04);
         }
         fields->value_44 = fields->value_46 = fields->pair_48.parts.value_48 = 0xFF;
         break;

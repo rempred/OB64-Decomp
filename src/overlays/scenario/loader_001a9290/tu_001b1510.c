@@ -56,7 +56,7 @@ void func_001B1518(void)
                 x = (u16)effect->x;
                 y = (u16)effect->y;
                 texture_frame = effect->frame;
-                PAIR(0xFA000000, 0xFFFFFF00 | ((u8 *)effect)[9]);
+                PAIR(0xFA000000, 0xFFFFFF00 | (u8)effect->intensity);
                 PAIR(0xFD500000, (u32)(D_80214A6C + texture_frame * 512));
                 PAIR(0xF5500000, 0x07080200);
                 PAIR(0xE6000000, 0);
@@ -79,7 +79,7 @@ void func_001B1518(void)
                     x = (u16)effect->x;
                     y = (u16)effect->y;
                     PAIR(0xE7000000, 0);
-                    PAIR(0xFA000000, 0xFFFFFF00 | ((u8 *)effect)[9]);
+                    PAIR(0xFA000000, 0xFFFFFF00 | (u8)effect->intensity);
                     func_0015394C();
                     func_00152448((u32)D_80210320);
                     func_00151318((s16)x - 1, (s16)y - 1, effect->value, 0);
@@ -96,11 +96,11 @@ void func_001B1518(void)
                 func_001520E0(D_80214EAC + 32, D_80214A6C + 0x800, 16, 77, 1);
                 {
                     u32 texture_s, texture_t;
-                    CombatDrawCommand *g = g_display_list_cursor;
+                    CombatDrawCommand *commands = g_display_list_cursor;
                     CombatDrawCommand *texture;
                     s32 wrapped_x, scaled;
                     u32 origin;
-                    START_LABEL_RECT(g, texture, wrapped_x, x, y);
+                    START_LABEL_RECT(commands, texture, wrapped_x, x, y);
                     texture_s = 0;
                     texture_t = (item - 9) * 224;
                     if (wrapped_x < 0) {
@@ -114,8 +114,7 @@ void func_001B1518(void)
                     if ((s16)y < 0) {
                         s32 clamped, mask;
                         clamped = (s32)((u32)y << 18) >> 13;
-                        mask = clamped <= 0;
-                        mask = -mask;
+                        mask = -(clamped <= 0);
                         clamped &= mask;
                         clamped = texture_t - clamped;
                         texture->second = origin | (u16)clamped;
@@ -131,11 +130,11 @@ void func_001B1518(void)
                 {
                     u32 texture_s, texture_t;
                     s32 label_y, shifted_y;
-                    CombatDrawCommand *g = g_display_list_cursor;
+                    CombatDrawCommand *commands = g_display_list_cursor;
                     CombatDrawCommand *texture;
                     s32 wrapped_x, scaled;
                     u32 origin;
-                    START_LABEL_RECT(g, texture, wrapped_x, x, y);
+                    START_LABEL_RECT(commands, texture, wrapped_x, x, y);
                     texture_s = (item - 18) * 512;
                     texture_t = 0;
                     if (wrapped_x < 0) {
@@ -152,8 +151,7 @@ void func_001B1518(void)
                     if (shifted_y < 0) {
                         s32 clamped, mask;
                         clamped = (s32)((u32)y << 18) >> 13;
-                        mask = clamped <= 0;
-                        mask = -mask;
+                        mask = -(clamped <= 0);
                         clamped &= mask;
                         clamped = texture_t - clamped;
                         texture->second = origin | (u16)clamped;
@@ -180,7 +178,7 @@ void func_001B1C8C(void)
         ScenarioItemEffect *effect;
         u8 tick;
         if (D_80214EC0[0].enabled) {
-            effect = D_80214EC0 + i * 2;
+            effect = &D_80214EC0[i * 2];
             if (effect->value == 0x7FFF) continue;
             tick = effect->tick;
             if (tick < 48U) {
@@ -196,7 +194,7 @@ void func_001B1C8C(void)
             effect->tick++;
         }
         if (D_80214EC0[1].enabled) {
-            effect = (D_80214EC0 + 1) + i * 2;
+            effect = &D_80214EC0[i * 2 + 1];
             if (effect->value == 0x7FFF) continue;
             tick = effect->tick;
             if (tick < 64U) {

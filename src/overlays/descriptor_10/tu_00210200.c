@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/boot_euler_matrix.h"
 #include "game/combat_draw.h"
 #include "game/combat_types.h"
 #include "game/scene_projection.h"
@@ -19,8 +20,6 @@ extern unsigned char *D_801CFCC0;
 
 void func_00020d40(float matrix[4][4], float, float, float, float, float, float, float, float, float);
 void guMtxCatF(float first[4][4], float second[4][4], float output[4][4]);
-float sinf(float);
-float func_00020bf0(float);
 extern void func_00023780(void *, unsigned int);
 extern double rand_gaussian_cached(void);
 extern u32 func_8009DAF4(u32);
@@ -58,7 +57,7 @@ void func_002103EC(CombatDrawVertex *vertex, int xInput, int yInput, int uInput,
     short y = yInput;
     short u = uInput;
     short v = vInput;
-    func_00023780(vertex, 16);
+    func_00023780(vertex, sizeof(*vertex));
     vertex->x = x;
     vertex->y = y;
     vertex->u = (unsigned int)u << 6;
@@ -78,50 +77,49 @@ int func_00210464(int start, int end) {
     return sum;
 }
 
-s32 func_0021048C(s32 n) {
-    s32 s = 0;
-    for (; n > 0; n--) {
-        s += n;
+s32 func_0021048C(s32 value) {
+    s32 sum = 0;
+    for (; value > 0; value--) {
+        sum += value;
     }
-    return s;
+    return sum;
 }
 
-void func_002104AC(u8 *dst, u8 *src, s32 n)
+void func_002104AC(u8 *dst, u8 *src, s32 bytes)
 {
-  dst += n;
-  src += n;
-  while (0 != (n--))
-  {
-    *(--dst) = *(--src);
+  dst += bytes;
+  src += bytes;
+  while (0 != bytes--) {
+        *--dst = *--src;
   }
 }
 
-s32 func_002104E8(u32 n) {
-    if (n < 10) {
+s32 func_002104E8(u32 value) {
+    if (value < 10) {
         return 1;
     }
-    if (n < 100) {
+    if (value < 100) {
         return 2;
     }
-    if (n < 1000) {
+    if (value < 1000) {
         return 3;
     }
-    if (n < 10000) {
+    if (value < 10000) {
         return 4;
     }
-    if (n < 100000) {
+    if (value < 100000) {
         return 5;
     }
-    if (n < 1000000) {
+    if (value < 1000000) {
         return 6;
     }
-    if (n < 10000000) {
+    if (value < 10000000) {
         return 7;
     }
-    if (n < 100000000) {
+    if (value < 100000000) {
         return 8;
     }
-    if (n < 1000000000) {
+    if (value < 1000000000) {
         return 9;
     }
     return 10;
@@ -142,22 +140,34 @@ int battle_class_has_status_immunity(int first, int second, int selector)
     switch ((u32)selector) {
     case 2: {
         int result = 0;
-        if ((g_battle_class_status_immunity_table[(u32)first - 1u] & 8) || (g_battle_class_status_immunity_table[(u32)second - 1u] & 8)) result = 1;
+        if ((g_battle_class_status_immunity_table[(u32)first - 1u] & 8) ||
+            (g_battle_class_status_immunity_table[(u32)second - 1u] & 8)) {
+            result = 1;
+        }
         return result;
     }
     case 8: {
         int result = 0;
-        if ((g_battle_class_status_immunity_table[(u32)first - 1u] & 4) || (g_battle_class_status_immunity_table[(u32)second - 1u] & 4)) result = 1;
+        if ((g_battle_class_status_immunity_table[(u32)first - 1u] & 4) ||
+            (g_battle_class_status_immunity_table[(u32)second - 1u] & 4)) {
+            result = 1;
+        }
         return result;
     }
     case 4: {
         int result = 0;
-        if ((g_battle_class_status_immunity_table[(u32)first - 1u] & 2) || (g_battle_class_status_immunity_table[(u32)second - 1u] & 2)) result = 1;
+        if ((g_battle_class_status_immunity_table[(u32)first - 1u] & 2) ||
+            (g_battle_class_status_immunity_table[(u32)second - 1u] & 2)) {
+            result = 1;
+        }
         return result;
     }
     case 16: {
         int result = 0;
-        if ((g_battle_class_status_immunity_table[(u32)first - 1u] & 1) || (g_battle_class_status_immunity_table[(u32)second - 1u] & 1)) result = 1;
+        if ((g_battle_class_status_immunity_table[(u32)first - 1u] & 1) ||
+            (g_battle_class_status_immunity_table[(u32)second - 1u] & 1)) {
+            result = 1;
+        }
         return result;
     }
     default:
@@ -165,93 +175,83 @@ int battle_class_has_status_immunity(int first, int second, int selector)
     }
 }
 
-s32 func_00210730(u8 *e, s32 n) {
-    u8 *node = D_801D06D4;
+typedef struct {
+    u8 key, value;
+    u16 next_offset;
+} LookupNode;
+
+typedef struct {
+    u8 key, value, secondary, field_03;
+    u16 next_offset;
+} LookupPairNode;
+
+static inline s32 lookup_byte(u8 *table, u8 *input, s32 length) {
+    LookupNode *node = (LookupNode *)table;
     u8 *base;
-    s32 r;
-    u32 i = 0;
-    u8 k = node[0];
-    r = 0;
-    if (k != 0xFF) {
-        base = node;
+    s32 result;
+    u32 index = 0;
+    u8 key = node->key;
+    result = 0;
+    if (key != 0xFF) {
+        base = table;
         do {
-            if (k == e[i]) {
-                if (node[1] != 0) {
-                    r = node[1];
+            if (key == input[index]) {
+                if (node->value != 0) {
+                    result = node->value;
                 }
-                i++;
-                node = base + *(u16 *)(node + 2);
-                if (i >= n) {
+                index++;
+                node = (LookupNode *)(base + node->next_offset);
+                if (index >= length) {
                     break;
                 }
             } else {
-                node += 4;
+                node++;
             }
-            k = node[0];
-        } while (k != 0xFF);
+            key = node->key;
+        } while (key != 0xFF);
     }
-    return r;
+    return result;
 }
 
-s32 func_0021079C(u8 *e, s32 n, u8 *out) {
-    u8 *node = D_801D06D8;
-    u8 r;
-    u8 r2 = 0;
-    u32 i = 0;
-    u8 k = node[0];
-    r = 0xFF;
-    if (k != 0xFF) {
-        do {
-            if (k == e[i]) {
-                if (node[1] != 0xFF) {
-                    r = node[1];
-                }
-                if (node[2] != 0xFF) {
-                    r2 = node[2];
-                }
-                i++;
-                node = D_801D06D8 + *(u16 *)(node + 4);
-                if (i >= n) {
-                    break;
-                }
-            } else {
-                node += 6;
-            }
-            k = node[0];
-        } while (k != 0xFF);
-    }
-    if (out != ((void *)0)) {
-        *out = r2;
-    }
-    return r;
+s32 func_00210730(u8 *input, s32 length) {
+    return lookup_byte(D_801D06D4, input, length);
 }
 
-s32 func_00210820(u8 *e, s32 n) {
-    u8 *node = D_801D06DC;
-    u8 *base;
-    s32 r;
-    u32 i = 0;
-    u8 k = node[0];
-    r = 0;
-    if (k != 0xFF) {
-        base = node;
+s32 func_0021079C(u8 *input, s32 length, u8 *out) {
+    LookupPairNode *node = (LookupPairNode *)D_801D06D8;
+    u8 result;
+    u8 secondary = 0;
+    u32 index = 0;
+    u8 key = node->key;
+    result = 0xFF;
+    if (key != 0xFF) {
         do {
-            if (k == e[i]) {
-                if (node[1] != 0) {
-                    r = node[1];
+            if (key == input[index]) {
+                if (node->value != 0xFF) {
+                    result = node->value;
                 }
-                i++;
-                node = base + *(u16 *)(node + 2);
-                if (i >= n) {
+                if (node->secondary != 0xFF) {
+                    secondary = node->secondary;
+                }
+                index++;
+                node = (LookupPairNode *)(D_801D06D8 + node->next_offset);
+                if (index >= length) {
                     break;
                 }
             } else {
-                node += 4;
+                node++;
             }
-            k = node[0];
-        } while (k != 0xFF);
+            key = node->key;
+        } while (key != 0xFF);
     }
-    return r;
+    if (out != 0) {
+        *out = secondary;
+    }
+    return result;
+}
+
+s32 func_00210820(u8 *input, s32 length) {
+    return lookup_byte(D_801D06DC, input, length);
 }
 
 void battle_load_lookup_tables(void)

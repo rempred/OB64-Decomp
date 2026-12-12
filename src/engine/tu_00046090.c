@@ -1,4 +1,12 @@
 #include "game/army_records.h"
+#include "game/character_record.h"
+#include "game/stage_map_command_data.h"
+
+/* Fixed addresses keep these table accesses free of symbol relocations. */
+#define RECORDS_80193BC0 ((CharacterRecord56 *)0x80193BC0)
+#define RECORDS_80195560 ((CharacterRecord *)0x80195560)
+#define SQUADS_801971F0  ((SquadRecord *)0x801971F0)
+#define LOCATIONS_801951B0 ((MapLocation *)0x801951B0)
 
 s32 event_flag_test(s16 flag);
 s32 func_00048abc(s32 a);
@@ -7,59 +15,59 @@ void event_flag_set(s32 flag, s32 value);
 void func_00048a10(u8 a, u8 b);
 void func_00048a68(u8 a, u8 b);
 
-u8 func_00046090(s32 squad, s32 i)
+u8 func_00046090(s32 squad, s32 slot)
 {
-    return g_squad_records[squad].members[i];
+    return g_squad_records[squad].members[slot];
 }
 
-unsigned short func_000460b8(int arg0)
+unsigned short func_000460b8(int index)
 {
-    return (*(unsigned short *)((signed char *)(((arg0 * 0x38) + 0x80190000)) + (0x3BD8)));
+    return RECORDS_80193BC0[index].record.hp;
 }
 
-unsigned char func_000460d4(int arg0)
+unsigned char func_000460d4(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x38) + 0x80190000)) + (0x3BD1)));
+    return RECORDS_80193BC0[index].record.primary_class_id;
 }
 
-unsigned char func_000460f0(int arg0)
+unsigned char func_000460f0(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x38) + 0x80190000)) + (0x3BD2)));
+    return RECORDS_80193BC0[index].record.secondary_class_id;
 }
 
-unsigned char func_0004610c(int arg0)
+unsigned char func_0004610c(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x38) + 0x80190000)) + (0x3BF3)));
+    return RECORDS_80193BC0[index].record.status_flags;
 }
 
-unsigned char func_00046128(int arg0)
+unsigned char func_00046128(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x38) + 0x80190000)) + (0x3BD4)));
+    return RECORDS_80193BC0[index].record.gender;
 }
 
-unsigned short func_00046144(int arg0)
+unsigned short func_00046144(int index)
 {
-    return (*(unsigned short *)((signed char *)(((arg0 * 0x34) + 0x80190000)) + (0x5578)));
+    return RECORDS_80195560[index].hp;
 }
 
-unsigned char func_00046168(int arg0)
+unsigned char func_00046168(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x34) + 0x80190000)) + (0x5571)));
+    return RECORDS_80195560[index].primary_class_id;
 }
 
-unsigned char func_0004618c(int arg0)
+unsigned char func_0004618c(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x34) + 0x80190000)) + (0x5572)));
+    return RECORDS_80195560[index].secondary_class_id;
 }
 
-unsigned char func_000461b0(int arg0)
+unsigned char func_000461b0(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x34) + 0x80190000)) + (0x5593)));
+    return RECORDS_80195560[index].status_flags;
 }
 
-unsigned char func_000461d4(int arg0)
+unsigned char func_000461d4(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x34) + 0x80190000)) + (0x5574)));
+    return RECORDS_80195560[index].gender;
 }
 
 s32 func_000461f8(s32 flag)
@@ -67,64 +75,64 @@ s32 func_000461f8(s32 flag)
     return event_flag_test(flag);
 }
 
-unsigned char func_00046218(int arg0)
+unsigned char func_00046218(int squad)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x19) + 0x80190000)) + (0x71F1)));
+    return SQUADS_801971F0[squad].flags;
 }
 
-unsigned short func_00046238(int arg0)
+unsigned short func_00046238(int index)
 {
-    return (*(unsigned short *)((signed char *)(((arg0 * 2) + 0x80190000)) + (0xEBC)));
+    return ((u16 *)0x80190EBC)[index];
 }
 
 unsigned char func_0004624c(int index)
 {
-    return *(unsigned char *)((signed char *)(index + 0x80190000) + 0x1010);
+    return ((u8 *)0x80191010)[index];
 }
 
-unsigned short func_0004625c(int arg0)
+unsigned short func_0004625c(int index)
 {
-    return (*(unsigned short *)((signed char *)(((arg0 * 2) + 0x80190000)) + (0x532C)));
+    return ((u16 *)0x8019532C)[index];
 }
 
 unsigned char func_00046270(int index)
 {
-    return *(unsigned char *)((signed char *)(index + 0x80190000) + 0x5480);
+    return ((u8 *)0x80195480)[index];
 }
 
 unsigned char func_00046280(int index)
 {
-    return *(unsigned char *)((signed char *)(index + 0x801A0000) - 0x11C0);
+    return ((u8 *)0x8019EE40)[index];
 }
 
-int func_00046290(int arg0)
+int func_00046290(int index)
 {
-    return (*(unsigned short *)((signed char *)(((arg0 * 0x24) + 0x80190000)) + (0x51CC))) & 2;
+    return LOCATIONS_801951B0[index].flags & 2;
 }
 
-int func_000462b0(int arg0)
+int func_000462b0(int index)
 {
-    return (*(unsigned short *)((signed char *)(((arg0 * 0x24) + 0x80190000)) + (0x51CC))) & 4;
+    return LOCATIONS_801951B0[index].flags & 4;
 }
 
-int func_000462d0(int arg0)
+int func_000462d0(int index)
 {
-    return ((*(unsigned short *)((signed char *)(((arg0 * 0x24) + 0x80190000)) + (0x51CC))) & 6) == 0;
+    return (LOCATIONS_801951B0[index].flags & 6) == 0;
 }
 
-u8 func_000462f4(s32 a)
+u8 func_000462f4(s32 value)
 {
-    return (u8)func_00048abc((u8)a);
+    return (u8)func_00048abc((u8)value);
 }
 
 unsigned char func_00046314(int index)
 {
-    return *(unsigned char *)((signed char *)(index + 0x80190000) + 0x367C);
+    return ((u8 *)0x8019367C)[index];
 }
 
 unsigned char func_00046324(int index)
 {
-    return *(unsigned char *)((signed char *)(index + 0x80190000) + 0x3681);
+    return ((u8 *)0x80193681)[index];
 }
 
 int func_00046334(void)
@@ -137,14 +145,14 @@ int func_0004633c(int index, int unused)
     return func_0005c110(index);
 }
 
-unsigned char func_00046358(int arg0)
+unsigned char func_00046358(int index)
 {
-    return (*(unsigned char *)((signed char *)(((arg0 * 0x38) + 0x80190000)) + (0x3BDB)));
+    return RECORDS_80193BC0[index].record.alignment;
 }
 
-void func_00046374(s32 squad, s32 i, u8 value)
+void func_00046374(s32 squad, s32 slot, u8 value)
 {
-    g_squad_records[squad].members[i] = value;
+    g_squad_records[squad].members[slot] = value;
 }
 
 void func_0004639c(s32 flag, s32 unused, s32 value)
@@ -152,33 +160,24 @@ void func_0004639c(s32 flag, s32 unused, s32 value)
     event_flag_set(flag, value);
 }
 
-void func_000463b8(int arg0, int unused_arg1, signed char arg2)
+void func_000463b8(int squad, int unused, signed char value)
 {
-    (*(signed char *)((signed char *)(((arg0 * 0x19) + 0x80190000)) + (0x71F1))) = arg2;
+    SQUADS_801971F0[squad].flags = (u8)value;
 }
 
 void func_000463d8(int unused0, int unused1, int index)
 {
-    int offset = index * 0x24;
-
-    *(unsigned short *)((unsigned char *)0x801951CC + offset) =
-        *(unsigned short *)((unsigned char *)0x801951CC + offset) | 2;
+    LOCATIONS_801951B0[index].flags |= 2;
 }
 
 void func_00046404(int unused0, int unused1, int index)
 {
-    int offset = index * 0x24;
-
-    *(unsigned short *)((unsigned char *)0x801951CC + offset) =
-        *(unsigned short *)((unsigned char *)0x801951CC + offset) | 4;
+    LOCATIONS_801951B0[index].flags |= 4;
 }
 
 void func_00046430(int unused0, int unused1, int index)
 {
-    int offset = index * 0x24;
-
-    *(unsigned short *)((unsigned char *)0x801951CC + offset) =
-        *(unsigned short *)((unsigned char *)0x801951CC + offset) & 0xFFF9;
+    LOCATIONS_801951B0[index].flags &= 0xFFF9;
 }
 
 void func_0004645c(s32 a, s32 unused, s32 b)
@@ -193,15 +192,15 @@ void func_0004647c(s32 a, s32 unused, s32 b)
 
 void func_0004649c(int index, int unused, signed char value)
 {
-    *(signed char *)((signed char *)(index + 0x80190000) + 0x367C) = value;
+    ((s8 *)0x8019367C)[index] = value;
 }
 
 void func_000464ac(int index, int unused, signed char value)
 {
-    *(signed char *)((signed char *)(index + 0x80190000) + 0x3681) = value;
+    ((s8 *)0x80193681)[index] = value;
 }
 
-void func_000464bc(int arg0, int unused_arg1, signed short arg2)
+void func_000464bc(int index, int unused, signed short value)
 {
-    (*(signed short *)((signed char *)(((arg0 * 2) + 0x80190000)) + (0x6F60))) = arg2;
+    ((s16 *)0x80196F60)[index] = value;
 }

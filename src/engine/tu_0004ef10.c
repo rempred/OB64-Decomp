@@ -52,7 +52,7 @@ s32 func_00051400(u8 **cursor);
 u8 func_00042c30(void);
 void func_0002de50(u32 rom, u8 *destination, u32 length);
 
-static void func_0004ef7c(s32 n);
+static void func_0004ef7c(s32 node_count);
 static void func_0004f254(void);
 void func_0004f2ac(u8 *text, s32 x, s32 y);
 s32 func_00050620(u8 **cursor);
@@ -65,11 +65,13 @@ void func_0004ef10(void)
 {
 }
 
-void func_0004ef18(void) {
+void func_0004ef18(void)
+{
     func_0004f254();
 }
 
-void func_0004ef34(void *text, s32 x, s32 y) {
+void func_0004ef34(void *text, s32 x, s32 y)
+{
     func_0004f2ac(text, x, y);
 }
 
@@ -81,11 +83,13 @@ void func_0004ef58(void)
 {
 }
 
-void func_0004ef60(void) {
+void func_0004ef60(void)
+{
     func_0004ef7c(0x100);
 }
 
-static void func_0004ef7c(s32 n) {
+static void func_0004ef7c(s32 node_count)
+{
     s32 i;
     D_8018FC6C = 0;
     D_80190F40 = D_8009DD28(0x0218C4FA);
@@ -93,20 +97,21 @@ static void func_0004ef7c(s32 n) {
     D_80190F78 = D_8009DAF4(0x0218DE48);
     D_80190F44 = D_8009DAF4(0x0216C9DE);
     D_80190F48 = D_8018FC68 =
-        resource_alloc_mode1_wrapper(n * 0x80 + 0x200 + ((D_80190F70 + 7) & ~7) + ((D_80190F78 + 7) & ~7) + D_80190F44);
-    for (i = 0; i < n; i++) {
-        TextNode *p = D_80190F48;
-        p->value = 0;
-        p->next = p - 1;
-        p->prev = p + 1;
-        p->id = 0x1FFF;
+        resource_alloc_mode1_wrapper(node_count * sizeof(TextNode) + 0x200 +
+            ((D_80190F70 + 7) & ~7) + ((D_80190F78 + 7) & ~7) + D_80190F44);
+    for (i = 0; i < node_count; i++) {
+        TextNode *node = D_80190F48;
+        node->value = 0;
+        node->next = node - 1;
+        node->prev = node + 1;
+        node->id = 0x1FFF;
         D_80190F48++;
     }
     D_80190F48 = D_8018FC68;
-    D_80190F48->next = ((void *)0);
-    D_80190F4C = (TextNode *)((u8 *)D_8018FC68 + (n * 0x80 - 0x80));
-    D_80190F4C->prev = ((void *)0);
-    D_80190F50 = (u8 *)D_8018FC68 + n * 0x80;
+    D_80190F48->next = 0;
+    D_80190F4C = (TextNode *)D_8018FC68 + (node_count - 1);
+    D_80190F4C->prev = 0;
+    D_80190F50 = (u8 *)((TextNode *)D_8018FC68 + node_count);
     bzero(D_80190F50, 0x200);
     D_8018FC70 = D_80190F50 + 0x200;
     D_8009DA50(D_8009DD28(0x0218C450), D_8018FC70, D_80190F70);
@@ -118,24 +123,28 @@ static void func_0004ef7c(s32 n) {
     func_0004f254();
 }
 
-void func_0004f1bc(void) {
+void func_0004f1bc(void)
+{
     D_8018FC68 = func_000016C4(D_8018FC68);
 }
 
-void func_0004f1e8(void) {
+void func_0004f1e8(void)
+{
     CombatDrawCommand *command = gTitleCardDisplayListCursor++;
     command->first = 0xDE000000;
     command->second = (u32)D_8018FC80;
     func_0004f254();
 }
 
-void func_0004f228(void) {
+void func_0004f228(void)
+{
     CombatDrawCommand *command = gTitleCardDisplayListCursor++;
     command->first = 0xDE000000;
     command->second = (u32)D_8018FD10;
 }
 
-static void func_0004f254(void) {
+static void func_0004f254(void)
+{
     *(signed short *)0x80190F76 = 0;
     *(signed short *)0x80190F62 = 0;
     *(signed short *)0x80190F60 = 0;
@@ -148,7 +157,8 @@ static void func_0004f254(void) {
     *(signed short *)0x80190F74 = -1;
 }
 
-void func_0004f2ac(u8 *text, s32 x, s32 y) {
+void func_0004f2ac(u8 *text, s32 x, s32 y)
+{
     D_80190F58 = x;
     D_80190F5C = x;
     D_80190F5A = y;
@@ -156,7 +166,8 @@ void func_0004f2ac(u8 *text, s32 x, s32 y) {
     func_0004fe04(text);
 }
 
-u8 func_0004f2e4(u8 c, s32 alt) {
+u8 func_0004f2e4(u8 c, s32 alt)
+{
     u8 *p;
     if (c < 0x11) {
         return 0;
@@ -338,7 +349,7 @@ s32 func_0004f86c(u8 *text, s32 *loadedPalette)
 {
     s32 handledGlyph = 0;
 
-    while (*text != 0) {
+    for (; *text != 0; D_80190F64 += D_80190F76 + D_80190F60) {
         s32 glyph;
         void *image;
         s32 small;
@@ -353,7 +364,7 @@ s32 func_0004f86c(u8 *text, s32 *loadedPalette)
         D_80190F76 = func_0004f2e4(*text, D_8018FC78);
         glyph = (s16)func_00050620(&text);
         if (glyph < 0 || D_80190F64 >= 320 || D_80190F66 >= 240) {
-            goto advance;
+            continue;
         }
 
         image = func_000507e8(glyph);
@@ -430,14 +441,8 @@ s32 func_0004f86c(u8 *text, s32 *loadedPalette)
 
         if (func_00042c30() == 0) {
             right = (D_80190F64 + width) * 4;
-            if (right < 0) {
-                goto doneGlyph;
-            }
-            bottomOrTextureStep = (D_80190F66 + height) * 4;
-            if (bottomOrTextureStep < 0) {
-                goto doneGlyph;
-            }
-            if (D_80190F64 * 4 >= 1280 || D_80190F66 * 4 >= 960) {
+            if (right < 0 || (bottomOrTextureStep = (D_80190F66 + height) * 4) < 0 ||
+                D_80190F64 * 4 >= 1280 || D_80190F66 * 4 >= 960) {
                 goto doneGlyph;
             }
             {
@@ -520,8 +525,6 @@ s32 func_0004f86c(u8 *text, s32 *loadedPalette)
 
     doneGlyph:
         handledGlyph = 1;
-    advance:
-        D_80190F64 += D_80190F76 + D_80190F60;
     }
     return handledGlyph;
 }
@@ -531,7 +534,7 @@ void func_0004fe04(u8 *text)
     s32 loadedPalette = -1;
     s32 handledGlyph = 0;
 
-    while (*text != 0) {
+    for (; *text != 0; D_80190F5C += D_80190F76 + D_80190F60) {
         u8 control;
         s32 glyph;
         void *image;
@@ -612,13 +615,13 @@ void func_0004fe04(u8 *text)
                 D_80190F76 = 0;
                 D_80190F5C = D_80190F64;
             }
-            goto advance;
+            continue;
         }
 
         D_80190F76 = func_0004f2e4(*text, D_8018FC78);
         glyph = (s16)func_00050620(&text);
         if (glyph < 0 || D_80190F5C >= 320 || D_80190F5E >= 240) {
-            goto advance;
+            continue;
         }
 
         image = func_000507e8(glyph);
@@ -695,14 +698,8 @@ void func_0004fe04(u8 *text)
 
         if (func_00042c30() == 0) {
             right = (D_80190F5C + width) * 4;
-            if (right < 0) {
-                goto doneGlyph;
-            }
-            bottomOrTextureStep = (D_80190F5E + height) * 4;
-            if (bottomOrTextureStep < 0) {
-                goto doneGlyph;
-            }
-            if (D_80190F5C * 4 >= 1280 || D_80190F5E * 4 >= 960) {
+            if (right < 0 || (bottomOrTextureStep = (D_80190F5E + height) * 4) < 0 ||
+                D_80190F5C * 4 >= 1280 || D_80190F5E * 4 >= 960) {
                 goto doneGlyph;
             }
             {
@@ -785,8 +782,6 @@ void func_0004fe04(u8 *text)
 
     doneGlyph:
         handledGlyph = 1;
-    advance:
-        D_80190F5C += D_80190F76 + D_80190F60;
     }
     if (handledGlyph != 0) {
         TEXT_PAIR(0xE7000000, 0);
@@ -868,7 +863,8 @@ s32 func_00050620(u8 **cursor)
     return (s16)glyph;
 }
 
-u8 *func_000507e8(s32 id) {
+u8 *func_000507e8(s32 id)
+{
     if (id >= 0x1000) {
         return 0;
     }
@@ -878,7 +874,8 @@ u8 *func_000507e8(s32 id) {
     return func_00050d20(id);
 }
 
-u16 func_0005084c(u16 c) {
+u16 func_0005084c(u16 c)
+{
     u16 hi = (c & 0x7F7F) >> 8;
     u16 lo = c & 0x7F;
     s32 h;
@@ -988,40 +985,42 @@ void func_000509f4(u8 *input, u8 *output)
     *output = 0;
 }
 
-static void func_00050b08(s32 src, u8 *dst) {
-    s32 pos = 0;
+static void func_00050b08(s32 src, u8 *dst)
+{
+    s32 position = 0;
     s32 i;
     for (i = 0; i < 56; i++) {
-        s32 q = pos >> 2;
-        s32 sh = (pos & 3) * 2;
-        u8 *p = (u8 *)src + q;
-        s32 v = (p[0] << sh) | (p[1] >> (8 - sh));
+        s32 byte_index = position >> 2;
+        s32 shift = (position & 3) * 2;
+        u8 *source = (u8 *)src + byte_index;
+        s32 packed = (source[0] << shift) | (source[1] >> (8 - shift));
         switch (i & 3) {
-            case 0:
-                pos += 4;
-                dst[0] = ((v >> 2) & 0x30) | ((v >> 4) & 3);
-                dst[1] = ((v << 2) & 0x30) | (v & 3);
-                break;
-            case 1:
-                pos += 4;
-                dst[2] = ((v >> 2) & 0x30) | ((v >> 4) & 3);
-                dst[3] = ((v << 2) & 0x30) | (v & 3);
-                break;
-            case 2:
-                pos += 3;
-                dst[4] = ((v >> 2) & 0x30) | ((v >> 4) & 3);
-                dst[5] = (v << 2) & 0x30;
-                break;
-            case 3:
-                dst[6] = 0;
-                dst[7] = 0;
-                dst += 8;
-                break;
+        case 0:
+            position += 4;
+            dst[0] = ((packed >> 2) & 0x30) | ((packed >> 4) & 3);
+            dst[1] = ((packed << 2) & 0x30) | (packed & 3);
+            break;
+        case 1:
+            position += 4;
+            dst[2] = ((packed >> 2) & 0x30) | ((packed >> 4) & 3);
+            dst[3] = ((packed << 2) & 0x30) | (packed & 3);
+            break;
+        case 2:
+            position += 3;
+            dst[4] = ((packed >> 2) & 0x30) | ((packed >> 4) & 3);
+            dst[5] = (packed << 2) & 0x30;
+            break;
+        case 3:
+            dst[6] = 0;
+            dst[7] = 0;
+            dst += 8;
+            break;
         }
     }
 }
 
-static u8 *func_00050c3c(s32 id) {
+static u8 *func_00050c3c(s32 id)
+{
     TextNode *n;
     for (n = D_80190F4C; n != ((void *)0); n = n->next) {
         if (n->id == id) {
@@ -1054,7 +1053,8 @@ static u8 *func_00050c3c(s32 id) {
     return ((void *)0);
 }
 
-static s32 func_00050ce8(s32 id) {
+static s32 func_00050ce8(s32 id)
+{
     TextNode *p;
     for (p = D_80190F4C; p != ((void *)0); p = p->next) {
         if (p->id == id) {

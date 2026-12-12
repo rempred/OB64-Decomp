@@ -2,9 +2,10 @@
 
 extern u8 D_80197168[];
 extern u8 D_80197AE7[];
+
 u8 D_801951A1;
 
-void bzero(void *, s32);
+void bzero(void *destination, s32 size);
 
 void func_0005c060(void) {
     D_80197168[0] |= 1;
@@ -22,11 +23,9 @@ void func_0005c090(s32 flag, s32 value) {
     }
 }
 
-#define GAME_FLAGS ((u8 *)0x80197168)
-
 s32 func_0005c110(s32 flag)
 {
-    return (GAME_FLAGS[flag / 8] >> (flag % 8)) & 1;
+    return (D_80197168[flag / 8] >> (flag % 8)) & 1;
 }
 
 s32 func_0005c140(s32 flag) {

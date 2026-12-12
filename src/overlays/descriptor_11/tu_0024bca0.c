@@ -44,20 +44,24 @@ s16 func_0024BCE8(u8 value)
     return g_func_0024BCE8_callbacks[index](value) >= 0;
 }
 
-int func_0024BD60(int arg0) {
-    return ((arg0 & 0xFF) - 0x14) / 3;
+int func_0024BD60(int value)
+{
+    return ((value & 0xFF) - 20) / 3;
 }
 
-int func_0024BD8C(int arg0) {
-    return ((arg0 & 0xFF) - 0x14) % 3;
+int func_0024BD8C(int value)
+{
+    return ((value & 0xFF) - 20) % 3;
 }
 
-int func_0024BDBC(float arg0) {
-    return (int) ((arg0 / 38.0f) + 4.0f);
+int func_0024BDBC(float coordinate)
+{
+    return (int)((coordinate / 38.0f) + 4.0f);
 }
 
-int func_0024BDEC(float arg0) {
-    return (int) ((arg0 / 38.0f) + 1.0f);
+int func_0024BDEC(float coordinate)
+{
+    return (int)((coordinate / 38.0f) + 1.0f);
 }
 
 int func_0024BE1C(unsigned char value)

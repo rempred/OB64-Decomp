@@ -1,36 +1,34 @@
+#include "common/ob64_runtime_strings.h"
+#include "game/actor_queries.h"
 #include "game/battle_clash.h"
 #include "game/battle_roster_types.h"
 #include "game/battle_scene.h"
 #include "game/boot_archive_record.h"
+#include "game/character_display_records.h"
+#include "game/character_record.h"
 #include "game/cutscene_panels.h"
 #include "game/cutscene_scene.h"
-#include "game/ovl14_names.h"
+
+extern u8 D_8022A921[][2];
+void memset_00023780(void *buffer, int bytes);
 
 typedef struct {
-    u8 record_bytes[0x34];
-} ScenarioRosterRow;
+    s16 remaining;
+    s16 duration;
+    u8 field_04;
+    u8 field_05;
+    u8 field_06;
+    u8 state;
+    u8 field_08;
+    u8 field_09;
+    u8 field_0A;
+    u8 field_0B;
+} CutsceneFadeState;
 
-typedef struct {
-    u8 record_bytes[0x38];
-} ArmyRosterRow;
-
-typedef struct {
-    s16 h0;
-    s16 h2;
-    u8 b4;
-    u8 b5;
-    u8 b6;
-    u8 b7;
-    u8 b8;
-    u8 b9;
-    u8 bA;
-    u8 bB;
-} StFC10;
-
-extern ScenarioRosterRow D_80195560_copy[];
-extern ArmyRosterRow D_80193BC0_copy[];
+extern CharacterRecord D_80195560_copy[];
+extern CharacterRecord56 D_80193BC0_copy[];
 extern char *g_unique_character_names[];
-extern StFC10 *g_cutscene_fade_state;
+extern CutsceneFadeState *g_cutscene_fade_state;
 extern ResourceArchiveTemplate D_8022ABA8;
 extern s8 D_8022AC00[];
 
@@ -43,8 +41,6 @@ static s8 *name_suffixes[] = {
     (s8 *)0x8022ABB8, (s8 *)0x8022A894,
 };
 
-extern u8 D_801971F2[][0x19];
-
 static s8 D_8022AC40[0x40];
 
 void *resource_free(void *);
@@ -54,7 +50,7 @@ void func_002827EC(s32 a, s32 b);
 u32 D_8009DAF4(u32 handle);
 void *D_8009DBB8(void *dst, u32 handle);
 u32 func_0000ABE0(const u8 *p);
-void * resource_alloc_tree_scan(u32);
+void *resource_alloc_tree_scan(u32);
 void *func_000016C4(void *ptr);
 u32 func_0000A510(u8 *dst, const u8 *src);
 
@@ -130,79 +126,79 @@ void cutscene_panel_free_slot(s32 slot)
 void *cutscene_find_character_by_class(s32 primary_class_id) {
     s32 character_index;
     for (character_index = 0; character_index < 100; character_index++) {
-        if (D_80195560_copy[character_index].record_bytes[0x11] == primary_class_id) {
+        if (D_80195560_copy[character_index].primary_class_id == primary_class_id) {
             return &D_80195560_copy[character_index];
         }
     }
     for (character_index = 0; character_index < 100; character_index++) {
-        if (D_80193BC0_copy[character_index].record_bytes[0x11] == primary_class_id) {
+        if (D_80193BC0_copy[character_index].record.primary_class_id == primary_class_id) {
             return &D_80193BC0_copy[character_index];
         }
     }
     if (primary_class_id >= 0x54) {
         return g_unique_character_names[primary_class_id];
     }
-    return ((void *)0);
+    return 0;
 }
 
-void cutscene_fade_start(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f) {
-    StFC10 *p;
-    if (g_cutscene_fade_state == ((void *)0)) {
-        g_cutscene_fade_state = func_00001330(0xC);
-        bzero(g_cutscene_fade_state, 0xC);
+void cutscene_fade_start(s32 duration, s32 field_04, s32 field_05, s32 field_06, s32 field_0A, s32 field_09) {
+    CutsceneFadeState *fade;
+    if (g_cutscene_fade_state == 0) {
+        g_cutscene_fade_state = func_00001330(sizeof(*fade));
+        bzero(g_cutscene_fade_state, sizeof(*fade));
         func_002827EC(-2, -1);
-    } else if (g_cutscene_fade_state->b7 == 1) {
-        g_cutscene_fade_state->b7 = 0;
+    } else if (g_cutscene_fade_state->state == 1) {
+        g_cutscene_fade_state->state = 0;
         func_002827EC(-2, -1);
     } else {
-        g_cutscene_fade_state->b7 = 2;
+        g_cutscene_fade_state->state = 2;
     }
-    p = g_cutscene_fade_state;
-    p->h2 = a;
-    p->b4 = b;
-    p->b5 = c;
-    p->b6 = d;
-    p->b9 = f;
-    p->h0 = (*(u16 *)((u8 *)(p) + (2)));
-    if (e != -1) {
-        p->bA = e;
-        p->b8 = e;
+    fade = g_cutscene_fade_state;
+    fade->duration = duration;
+    fade->field_04 = field_04;
+    fade->field_05 = field_05;
+    fade->field_06 = field_06;
+    fade->field_09 = field_09;
+    fade->remaining = fade->duration;
+    if (field_0A != -1) {
+        fade->field_0A = field_0A;
+        fade->field_08 = field_0A;
     } else {
-        p->bA = p->b8;
+        fade->field_0A = fade->field_08;
     }
 }
 
 void cutscene_fade_stop(void) {
-    if (g_cutscene_fade_state != ((void *)0)) {
-        g_cutscene_fade_state->b7 = 1;
+    if (g_cutscene_fade_state != 0) {
+        g_cutscene_fade_state->state = 1;
     }
 }
 
 int cutscene_fade_get_remaining(void) {
-    if (g_cutscene_fade_state != ((void *)0)) {
-        return *(s16 *)g_cutscene_fade_state;
+    if (g_cutscene_fade_state != 0) {
+        return g_cutscene_fade_state->remaining;
     }
     return 0;
 }
 
-void *cutscene_load_archive_entry(s32 id, s32 k) {
-    void *out = resource_alloc_tree_scan(D_8009DAF4(id));
-    s32 e;
+void *cutscene_load_archive_entry(s32 archive_id, s32 index) {
+    void *out = resource_alloc_tree_scan(D_8009DAF4(archive_id));
+    s32 entry_id;
     s32 size;
     u8 *raw;
-    D_8009DBB8(out, id);
-    e = ((s32 *)out)[k];
-    size = D_8009DAF4(e);
+    D_8009DBB8(out, archive_id);
+    entry_id = ((s32 *)out)[index];
+    size = D_8009DAF4(entry_id);
     func_000016C4(out);
     raw = resource_alloc_tree_scan(size);
-    D_8009DBB8(raw, e);
+    D_8009DBB8(raw, entry_id);
     if (raw[2] == '-' && raw[3] == 'l' && raw[4] == 'h') {
-        ResourceArchiveInput arc = D_8022ABA8.input;
-        ResourceArchiveRequest req = D_8022ABA8.request;
-        arc.buffer = raw;
-        arc.size = size;
-        boot_resource_archive_load_many(&arc, &req, 1);
-        out = req.buffer;
+        ResourceArchiveInput input = D_8022ABA8.input;
+        ResourceArchiveRequest request = D_8022ABA8.request;
+        input.buffer = raw;
+        input.size = size;
+        boot_resource_archive_load_many(&input, &request, 1);
+        out = request.buffer;
     } else {
         out = func_00001330(func_0000ABE0(raw));
         func_0000A510(out, raw);
@@ -212,39 +208,39 @@ void *cutscene_load_archive_entry(s32 id, s32 k) {
 }
 
 void func_00283B30(void) {
-    unsigned char *state = *(unsigned char **)0x8022A974;
+    CutsceneSceneManager *state = *(CutsceneSceneManager **)0x8022A974;
 
-    if (*(unsigned char *)(state + 0x1CB1) == 0) {
-        *(unsigned char *)(state + 0x1CB1) = 1U;
+    if (state->field_1CB1 == 0) {
+        state->field_1CB1 = 1U;
     }
 }
 
 void func_00283B50(void) {
-    unsigned char *state = *(unsigned char **)0x8022A974;
+    CutsceneSceneManager *state = *(CutsceneSceneManager **)0x8022A974;
 
-    if (*(unsigned char *)(state + 0x1CB1) != 0) {
-        *(unsigned char *)(state + 0x1CB1) = 0U;
+    if (state->field_1CB1 != 0) {
+        state->field_1CB1 = 0U;
     }
 }
 
 s8 *cutscene_actor_format_name(int slot)
 {
-    u8 *actor = (u8 *)g_cutscene_scene_manager->actors[slot];
+    QueryActor *actor = g_cutscene_scene_manager->actors[slot];
     BattleRosterRecord *record;
     int index;
 
     if (actor == 0) {
         return 0;
     }
-    if (actor[0x147] >= 20) {
+    if (actor->battle_roster_index >= 20) {
         return 0;
     }
-    record = &g_battle_scene_context->roster[actor[0x147]];
+    record = &g_battle_scene_context->roster[actor->battle_roster_index];
     if (record->primary_class_id.word == 0) {
         return 0;
     }
     memset_00023780(D_8022AC00, 0x40);
-    strcpy_0002c950((unsigned char *)D_8022AC00, (const unsigned char *)g_player_character_records[record->member_index]);
+    strcpy_0002c950((unsigned char *)D_8022AC00, g_player_character_records[record->member_index].record.name);
     for (index = 0; D_8022A921[index][0] != 0xFF; index++) {
         if (D_8022A921[index][0] == record->primary_class_id.word) {
             strcat_0002ca20((unsigned char *)D_8022AC00, (const unsigned char *)name_suffixes[index]);
@@ -255,15 +251,15 @@ s8 *cutscene_actor_format_name(int slot)
 
 s8 *cutscene_format_leader_name(void)
 {
-    int memberIndex = D_801971F2[g_battle_side0_source.squad_index][0];
-    u8 classId = g_player_character_records[memberIndex][0x11];
+    int memberIndex = D_801971F2[g_battle_side0_source.squad_index].members[0];
+    u8 classId = g_player_character_records[memberIndex].record.primary_class_id;
     int index;
 
     if (classId == 0) {
         return 0;
     }
     memset_00023780(D_8022AC40, 0x40);
-    strcpy_0002c950((unsigned char *)D_8022AC40, (const unsigned char *)g_player_character_records[memberIndex]);
+    strcpy_0002c950((unsigned char *)D_8022AC40, g_player_character_records[memberIndex].record.name);
     for (index = 0; D_8022A921[index][0] != 0xFF; index++) {
         if (D_8022A921[index][0] == classId) {
             strcat_0002ca20((unsigned char *)D_8022AC40, (const unsigned char *)name_suffixes[index]);

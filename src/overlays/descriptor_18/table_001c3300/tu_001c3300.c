@@ -8,11 +8,13 @@
 #include "game/ovl18_map_lookup.h"
 #include "game/ovl18_table_panels.h"
 #include "game/ovl18_table_script.h"
+#include "game/character_display_records.h"
 #include "game/runtime_unit_source.h"
 #include "game/sound_channel_services.h"
 #include "game/stage_map_camera.h"
 #include "game/stage_map_dialog_calls.h"
 #include "game/stage_map_site.h"
+#include "game/stage_site.h"
 #include "game/unit_cleanup.h"
 #include "overlays/descriptor_18_script_records.h"
 
@@ -68,7 +70,6 @@ extern float D_801F3A38;
 extern const double D_802304D0;
 extern u8 D_80197AE7[];
 extern void *volatile D_8018F500;
-extern u8 D_801971F2[][25];
 extern u16 D_8022A830;
 extern u16 D_8022A822;
 extern u8 D_801976E8;
@@ -107,7 +108,7 @@ extern u8 D_801F365D;
 extern s32 D_80214F64;
 extern u8 D_802305CC;
 extern u16 D_802305C0;
-extern u16 D_801951CC[][18];
+extern StageSiteRecord D_801951CC[];
 extern u8 D_80197207[][25];
 extern s16 D_801F1060[];
 extern volatile u8 D_801F105E;
@@ -127,6 +128,8 @@ MapEntry *func_00147B80(s32 id);
 void func_001BDB98(void);
 void func_001BA37C(void);
 void func_0005c1a8(void);
+
+#define COMMAND_OPERAND(script) (((TableModeCommand *)(script)->cursor.fetched)->operand)
 
 void func_001C3300(void)
 {
@@ -191,7 +194,7 @@ s32 func_001C3584(TableScript *script)
     float *position = script->operand.position;
 
     func_0010D484(position[0], position[1], position[2], D_8018F58C,
-                  *(u16 *)(script->cursor.fetched + 2));
+                  (u16)COMMAND_OPERAND(script));
     D_801F0DF8 = 0;
     script->cursor.fetched += 4;
     return 0;
@@ -199,7 +202,7 @@ s32 func_001C3584(TableScript *script)
 
 s32 func_001C35E0(TableScript *script)
 {
-    func_0012EA80(*(s16 *)(script->cursor.fetched + 2), script->operand.position);
+    func_0012EA80(COMMAND_OPERAND(script), script->operand.position);
     script->cursor.fetched += 4;
     return 0;
 }
@@ -231,7 +234,7 @@ s32 func_001C3620(TableScript *script)
     s32 waiting = 1;
 
     if (!table_script_unit_active(unit) ||
-        unit_at_site(unit, *(s16 *)(script->cursor.fetched + 2))) {
+        unit_at_site(unit, COMMAND_OPERAND(script))) {
         script->cursor.fetched += 4;
         waiting = 0;
     }
@@ -244,24 +247,18 @@ static s32 func_001C3754(TableScript *script)
     s8 *list = *(s8 **)(command + 4);
     switch (command[1]) {
     case 0: {
-        if (*list != -1) {
-            u32 index = 0;
-            do {
-                s32 bit = list[index];
-                D_80197AE7[bit / 8] |= 1u << (bit % 8);
-                index++;
-            } while (list[index] != -1);
+        u32 index;
+        for (index = 0; list[index] != -1; ++index) {
+            s32 bit = list[index];
+            D_80197AE7[bit / 8] |= 1u << (bit % 8);
         }
         break;
     }
     case 1: {
-        if (*list != -1) {
-            u32 index = 0;
-            do {
-                s32 bit = list[index];
-                D_80197AE7[bit / 8] &= ~(1u << (bit % 8));
-                index++;
-            } while (list[index] != -1);
+        u32 index;
+        for (index = 0; list[index] != -1; ++index) {
+            s32 bit = list[index];
+            D_80197AE7[bit / 8] &= ~(1u << (bit % 8));
         }
         break;
     }
@@ -290,7 +287,7 @@ s32 func_001C3864(TableScript *script)
         break;
     case 4:
         unit = g_map_unit_ptrs[script->cursor.fetched[1]];
-        class_id = g_player_character_records[D_801971F2[unit->squad_index][0]].record.primary_class_id;
+        class_id = g_player_character_records[D_801971F2[unit->squad_index].members[0]].record.primary_class_id;
         if (!class_id) {
             for (;;) {
             }
@@ -338,7 +335,8 @@ s32 func_001C3A5C(TableScript *script)
         script->operand.words[0] = D_801976E8;
         unit = g_map_unit_ptrs[script->operand.words[0]];
         unit->flags |= 0x40000000;
-        if ((unit->flags & 0x11) != 0x11) {
+        if ((unit->flags & (MAP_UNIT_FLAG_ACTIVE | MAP_UNIT_FLAG_WAKEABLE)) !=
+            (MAP_UNIT_FLAG_ACTIVE | MAP_UNIT_FLAG_WAKEABLE)) {
             script->operand.halves[0] = 0;
             script->state = 10;
             break;
@@ -349,7 +347,8 @@ s32 func_001C3A5C(TableScript *script)
     case 1:
         if (!D_801F0DE0) {
             unit = g_map_unit_ptrs[script->operand.words[0]];
-            if ((unit->flags & 0x11) != 0x11) {
+            if ((unit->flags & (MAP_UNIT_FLAG_ACTIVE | MAP_UNIT_FLAG_WAKEABLE)) !=
+                (MAP_UNIT_FLAG_ACTIVE | MAP_UNIT_FLAG_WAKEABLE)) {
                 script->operand.halves[0] = 0;
                 script->state = 10;
                 break;
@@ -365,9 +364,9 @@ s32 func_001C3A5C(TableScript *script)
         break;
     case 2:
         unit = g_map_unit_ptrs[script->operand.words[0]];
-        if (!func_00147D44((s32)unit) && !(unit->flags & 0x1000)) {
-            unit->flags &= ~0x10;
-            unit->flags &= ~1;
+        if (!func_00147D44((s32)unit) && !(unit->flags & MAP_UNIT_FLAG_NO_DORMANT)) {
+            unit->flags &= ~MAP_UNIT_FLAG_WAKEABLE;
+            unit->flags &= ~MAP_UNIT_FLAG_ACTIVE;
             script->operand.halves[0] = 1;
             script->state = 10;
         }
@@ -424,11 +423,11 @@ s32 func_001C3D14(TableScript *script)
     if (table_script_unit_active(unit)) {
         SquadRecord *squad = &g_squad_records[unit->squad_index];
         u32 slot;
-        u16 percent = *(u16 *)(script->cursor.fetched + 2);
-        for (slot = 0; slot < 5; slot++) {
-            u8 member = ((u8 *)squad + slot)[2];
+        u16 percent = (u16)COMMAND_OPERAND(script);
+        for (slot = 0; slot < SQUAD_MEMBER_SLOT_COUNT; slot++) {
+            u8 member = squad->members[slot];
             CharacterRecord *record;
-            if ((member == 0) | (member >= 100U)) {
+            if ((member == 0) | (member >= PLAYER_CHARACTER_TABLE_COUNT)) {
                 continue;
             }
             record = &g_player_character_records[member].record;
@@ -582,19 +581,17 @@ void func_001C4298(void)
             if (D_801F0DE0 == D_8022D124[index].key.mode)
                 break;
         }
-        if (index < 4) {
-            if ((D_801F0DE0 != 40) & (D_801F0DE0 != 37)) {
-                void *data = D_8022D124[index].data;
-                u16 width = D_8022D124[index].width;
-                u16 height = D_8022D124[index].height;
-                s16 x = D_8022D124[index].x, y = D_8022D124[index].y;
-                Panel *panel = func_00051eb0(0x102, 0, func_00052484, x, y, width, height, x, y,
-                                             width, height);
-                *(void **)(panel->padD4 + 12) = data;
-                func_000566f4(panel, 0x52057);
-                panel->content->field5F4 = 2;
-                func_001BA074(0x102, 1);
-            }
+        if (index < 4 && ((D_801F0DE0 != 40) & (D_801F0DE0 != 37))) {
+            void *data = D_8022D124[index].data;
+            u16 width = D_8022D124[index].width;
+            u16 height = D_8022D124[index].height;
+            s16 x = D_8022D124[index].x, y = D_8022D124[index].y;
+            Panel *panel = func_00051eb0(0x102, 0, func_00052484, x, y, width, height, x, y,
+                                         width, height);
+            *(void **)(panel->padD4 + 12) = data;
+            func_000566f4(panel, 0x52057);
+            panel->content->field5F4 = 2;
+            func_001BA074(0x102, 1);
         }
         D_802305C5 = 1;
         if (D_801F0DE0 == 36)
@@ -623,11 +620,19 @@ void func_001C4298(void)
     }
 }
 
+typedef struct {
+    u8 field_00, field_01;
+    s16 field_02, field_04;
+    s16 field_06[4];
+    s16 field_0E[4];
+    u8 field_16;
+} ScriptPanelRecord;
+
 void func_001C44B4(void)
 {
     Panel *panel;
     u16 input;
-    u8 *record;
+    ScriptPanelRecord *record;
 
     switch (D_802305C4) {
     case 0:
@@ -716,19 +721,19 @@ void func_001C44B4(void)
 
     if (D_802305C5) {
         if (!*func_001BBFFC(1)) {
-            record = func_001BBFB0(1);
-            record[0] = 2;
-            *(s16 *)(record + 2) = 171;
-            *(s16 *)(record + 4) = 131;
-            record[22] = 16;
-            *(s16 *)(record + 6) = -24;
-            *(s16 *)(record + 8) = -25;
-            *(s16 *)(record + 10) = 24;
-            *(s16 *)(record + 12) = 25;
-            *(s16 *)(record + 14) = -17;
-            *(s16 *)(record + 16) = -18;
-            *(s16 *)(record + 18) = 17;
-            *(s16 *)(record + 20) = 18;
+            record = (ScriptPanelRecord *)func_001BBFB0(1);
+            record->field_00 = 2;
+            record->field_02 = 171;
+            record->field_04 = 131;
+            record->field_16 = 16;
+            record->field_06[0] = -24;
+            record->field_06[1] = -25;
+            record->field_06[2] = 24;
+            record->field_06[3] = 25;
+            record->field_0E[0] = -17;
+            record->field_0E[1] = -18;
+            record->field_0E[2] = 17;
+            record->field_0E[3] = 18;
         }
     } else if (*func_001BBFFC(1)) {
         *func_001BBFFC(1) = 0;
@@ -764,10 +769,7 @@ void func_001C48B0(void)
             D_802305C5 = 0;
         } else if (D_800E8100 & 0x8000) {
             D_802305C5 = 1;
-            func_001BA4B0(0xFF3F);
-            func_001BA4FC(0xFF3F);
-            func_001BA548(0xFF3F);
-            func_001BA594(0xFF3F);
+            mask_panel_inputs(0xFF3F);
         }
         break;
     }
@@ -809,33 +811,31 @@ void func_001C4A08(void)
     }
 }
 
-static s32 func_001C4B00(TableScript *script)
+static inline s32 wait_for_mode(TableScript *script, int equal)
 {
-    u8 *command = script->cursor.fetched;
+    TableModeCommand *command = (TableModeCommand *)script->cursor.fetched;
     s32 waiting = 1;
 
-    if (D_801F0DE0 == ((TableModeCommand *)command)->operand) {
-        script->cursor.fetched = command + 4;
+    if ((D_801F0DE0 == command->operand) == equal) {
+        script->cursor.fetched = (u8 *)(command + 1);
         waiting = 0;
     }
     return waiting;
+}
+
+static s32 func_001C4B00(TableScript *script)
+{
+    return wait_for_mode(script, 1);
 }
 
 static s32 func_001C4B2C(TableScript *script)
 {
-    u8 *command = script->cursor.fetched;
-    s32 waiting = 1;
-
-    if (D_801F0DE0 != ((TableModeCommand *)command)->operand) {
-        script->cursor.fetched = command + 4;
-        waiting = 0;
-    }
-    return waiting;
+    return wait_for_mode(script, 0);
 }
 
 static s32 func_001C4B58(TableScript *script)
 {
-    if (D_801F0DE0 == ((TableModeCommand *)script->cursor.fetched)->operand) {
+    if (D_801F0DE0 == COMMAND_OPERAND(script)) {
         script->operand.halves[0] = 1;
     } else {
         script->operand.halves[0] = 0;
@@ -860,7 +860,7 @@ static s32 func_001C4B8C(TableScript *script)
         saved = D_80230598;
     }
     D_802305A8[D_802305A4] = saved;
-    next = ((TableModeCommand *)script->cursor.fetched)->operand;
+    next = COMMAND_OPERAND(script);
     flags = D_80230594;
     D_80230598 = next;
     D_802305A4++;
@@ -977,10 +977,10 @@ static s32 func_001C4E94(TableScript *script)
 {
     s32 waiting = 1;
     if (D_801F0DE0 == 26) {
-        u8 *command = script->cursor.fetched;
-        if (D_80214F64 == D_8022CFE8[*(u16 *)(command + 2)]) {
+        TableModeCommand *command = (TableModeCommand *)script->cursor.fetched;
+        if (D_80214F64 == D_8022CFE8[(u16)command->operand]) {
             waiting = 0;
-            script->cursor.fetched = command + 4;
+            script->cursor.fetched = (u8 *)(command + 1);
         }
     }
     return waiting;
@@ -988,10 +988,10 @@ static s32 func_001C4E94(TableScript *script)
 
 static s32 func_001C4EE4(TableScript *script)
 {
-    u8 *command = script->cursor.fetched;
-    switch (command[1]) {
+    TableModeCommand *command = (TableModeCommand *)script->cursor.fetched;
+    switch (command->selector) {
     case 0:
-        script->operand.words[0] = *(u16 *)(command + 2);
+        script->operand.words[0] = (u16)command->operand;
         break;
     case 1:
         script->operand.words[0] = D_80230590;
@@ -1030,9 +1030,9 @@ static s32 func_001C4F98(TableScript *script)
 
 s32 func_001C4FF4(TableScript *script)
 {
-    u8 *command = script->cursor.fetched;
+    TableModeCommand *command = (TableModeCommand *)script->cursor.fetched;
 
-    D_802305A0 = *(u16 *)(command + 2);
+    D_802305A0 = (u16)command->operand;
     D_80230594 |= 8;
     func_001BA860((ScriptCtx *)script);
     return 1;
@@ -1055,7 +1055,7 @@ s32 func_001C5068(TableScript *script)
 static s32 func_001C509C(TableScript *script)
 {
     u8 index = script->cursor.fetched[1];
-    u16 value = *(u16 *)(script->cursor.fetched + 2);
+    u16 value = (u16)COMMAND_OPERAND(script);
 
     D_802305CD = 1;
     script->cursor.fetched += 4;
@@ -1073,13 +1073,13 @@ static s32 func_001C50DC(TableScript *script)
 
 static s32 func_001C510C(TableScript *script)
 {
-    s32 index = *(s16 *)(script->cursor.fetched + 2);
+    s32 index = COMMAND_OPERAND(script);
 
-    D_801951CC[index][0] &= ~6;
+    D_801951CC[index].flags &= ~6;
     if (script->cursor.fetched[1]) {
-        D_801951CC[index][0] |= 4;
+        D_801951CC[index].flags |= 4;
     } else {
-        D_801951CC[index][0] |= 2;
+        D_801951CC[index].flags |= 2;
     }
     script->cursor.fetched += 4;
     return 0;
@@ -1087,7 +1087,7 @@ static s32 func_001C510C(TableScript *script)
 
 static s32 func_001C5170(TableScript *script)
 {
-    u16 flags = D_801951CC[*(u16 *)(script->cursor.fetched + 2)][0];
+    u16 flags = D_801951CC[(u16)COMMAND_OPERAND(script)].flags;
 
     if (flags & 2) {
         script->operand.halves[0] = 0;
@@ -1125,7 +1125,7 @@ s32 func_001C5208(TableScript *script)
 
 s32 func_001C5280(TableScript *script)
 {
-    MapUnit *unit = g_map_unit_ptrs[*(u16 *)(script->cursor.fetched + 2)];
+    MapUnit *unit = g_map_unit_ptrs[(u16)COMMAND_OPERAND(script)];
 
     if (table_script_unit_active(unit)) {
         u8 *entry = (u8 *)func_00147B80((s32)unit);
@@ -1151,7 +1151,7 @@ s32 func_001C530C(TableScript *script)
 
 static s32 func_001C5370(TableScript *script)
 {
-    MapUnit *unit = g_map_unit_ptrs[*(u16 *)(script->cursor.fetched + 2)];
+    MapUnit *unit = g_map_unit_ptrs[(u16)COMMAND_OPERAND(script)];
 
     if (table_script_unit_active(unit)) {
         D_80197207[unit->squad_index][0] = script->cursor.fetched[1];
@@ -1162,7 +1162,7 @@ static s32 func_001C5370(TableScript *script)
 
 s32 func_001C53EC(TableScript *script)
 {
-    MapUnit *unit = g_map_unit_ptrs[*(u16 *)(script->cursor.fetched + 2)];
+    MapUnit *unit = g_map_unit_ptrs[(u16)COMMAND_OPERAND(script)];
 
     if (table_script_unit_active(unit)) {
         func_0010746C(unit);
@@ -1186,19 +1186,19 @@ s32 func_001C53EC(TableScript *script)
 
 static s32 func_001C54D0(TableScript *script)
 {
-    u8 *command = script->cursor.fetched;
+    TableModeCommand *command = (TableModeCommand *)script->cursor.fetched;
 
-    D_801F1060[command[1]] = ((100 - *(u16 *)(command + 2)) * 168) / 100;
+    D_801F1060[command->selector] = ((100 - (u16)command->operand) * 168) / 100;
     script->cursor.fetched += 4;
     return 0;
 }
 
 static s32 func_001C5538(TableScript *script)
 {
-    u8 *command = script->cursor.fetched;
-    u8 member = command[1];
+    TableModeCommand *command = (TableModeCommand *)script->cursor.fetched;
+    u8 member = command->selector;
     CharacterRecord *record = &g_player_character_records[member].record;
-    s32 percent = *(u16 *)(command + 2);
+    s32 percent = (u16)command->operand;
 
     record->hp = (record->max_hp * percent) / 100;
     script->cursor.fetched += 4;
@@ -1207,7 +1207,7 @@ static s32 func_001C5538(TableScript *script)
 
 static s32 func_001C559C(TableScript *script)
 {
-    D_801F105E = *(u16 *)(script->cursor.fetched + 2);
+    D_801F105E = (u16)COMMAND_OPERAND(script);
     script->cursor.fetched += 4;
     return 0;
 }

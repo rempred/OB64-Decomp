@@ -1,16 +1,10 @@
 #include "common/bcopy.h"
 #include "game/combat_draw_commands.h"
+#include "game/descriptor_10_resource_header.h"
 #include "game/ovl01_sprite.h"
 
-typedef struct {
-    u8 magic0, magic1, field_02, flags;
-    u16 width, height;
-} ImageHeader;
-
-typedef struct {
-    u8 magic[2], field02, format;
-    u16 width, height;
-} SpriteImage;
+typedef Descriptor10ResourceHeader ImageHeader;
+#define IMAGE_HEADER(data) ((ImageHeader *)(data))
 
 void *D_8019A794;
 u16 *D_8019A798;
@@ -32,16 +26,16 @@ void *resource_dma_read(void *, u32);
 void bzero(void *, s32);
 
 void func_0006e810(void) {
-    u16 *tmp = func_00001330(D_8009DAF4(0x315736));
-    u32 o;
-    D_8009DBB8(tmp, 0x315736);
-    D_8019A798 = func_00001330(tmp[0x16 / 2]);
-    bcopy(tmp, D_8019A798, tmp[0x16 / 2]);
-    o = D_8019A798[0];
-    D_8019A790 = (u8 *)D_8019A798 + o;
-    o = D_8019A798[2];
-    D_8019A794 = (u8 *)D_8019A798 + o;
-    func_000016C4(tmp);
+    u16 *resource = func_00001330(D_8009DAF4(0x315736));
+    u32 offset;
+    D_8009DBB8(resource, 0x315736);
+    D_8019A798 = func_00001330(resource[0x16 / 2]);
+    bcopy(resource, D_8019A798, resource[0x16 / 2]);
+    offset = D_8019A798[0];
+    D_8019A790 = (u8 *)D_8019A798 + offset;
+    offset = D_8019A798[2];
+    D_8019A794 = (u8 *)D_8019A798 + offset;
+    func_000016C4(resource);
 }
 
 void func_0006e8a8(void)
@@ -50,231 +44,241 @@ void func_0006e8a8(void)
     D_8019A798 = 0;
 }
 
-u8 *func_0006e8d4(u8 *t, u32 page) {
-    u32 w;
-    s32 h;
-    u32 pix;
-    u32 sub;
-    u32 off;
+u8 *func_0006e8d4(u8 *data, u32 page) {
+    u32 width;
+    s32 height;
+    u32 primary_bytes;
+    u32 secondary_bytes;
+    u32 offset;
     u32 i;
-    u8 *e;
-    u8 f;
-    u8 g;
-    if (t == ((void *)0)) {
-        return ((void *)0);
+    u8 *entry;
+    u8 flags;
+    u8 entry_flags;
+    if (data == 0) {
+        return 0;
     }
-    f = t[3];
-    w = *(u16 *)(t + 4);
-    h = *(u16 *)(t + 6);
-    if (f & 2) {
-        pix = ((w + 3) >> 2 << 4) * h;
-        sub = 0;
-    } else if (f & 4) {
-        pix = ((w + 7) >> 3 << 3) * h;
-        if (f & 1) {
-            sub = ((w + 15) >> 4 << 3) * h;
+    flags = IMAGE_HEADER(data)->flags;
+    width = IMAGE_HEADER(data)->width;
+    height = IMAGE_HEADER(data)->height;
+    if (flags & 2) {
+        primary_bytes = ((width + 3) >> 2 << 4) * height;
+        secondary_bytes = 0;
+    } else if (flags & 4) {
+        primary_bytes = ((width + 7) >> 3 << 3) * height;
+        if (flags & 1) {
+            secondary_bytes = ((width + 15) >> 4 << 3) * height;
         } else {
-            sub = pix;
+            secondary_bytes = primary_bytes;
         }
     } else {
-        pix = ((w + 3) >> 2 << 3) * h;
-        if (f & 1) {
-            sub = ((w + 15) >> 4 << 3) * h;
+        primary_bytes = ((width + 3) >> 2 << 3) * height;
+        if (flags & 1) {
+            secondary_bytes = ((width + 15) >> 4 << 3) * height;
         } else {
-            sub = ((w + 7) >> 3 << 3) * h;
+            secondary_bytes = ((width + 7) >> 3 << 3) * height;
         }
     }
-    off = 8;
-    e = t + 8;
-    for (i = 0; i < t[2]; i++) {
+    offset = 8;
+    entry = data + 8;
+    for (i = 0; i < IMAGE_HEADER(data)->field_02; i++) {
         if (i == page) {
-            return e;
+            return entry;
         }
-        g = e[3];
-        off += 8;
-        if (g & 1) {
-            off += pix;
+        entry_flags = IMAGE_HEADER(entry)->flags;
+        offset += 8;
+        if (entry_flags & 1) {
+            offset += primary_bytes;
         }
-        if (g & 2) {
-            off += sub;
+        if (entry_flags & 2) {
+            offset += secondary_bytes;
         }
-        if (g & 4) {
-            off += 0x200;
+        if (entry_flags & 4) {
+            offset += 0x200;
         }
-        e = t + off;
-    }
-    return ((void *)0);
-}
-
-u8 *func_0006e9f8(u8 *descriptor, u32 page)
-{
-    u32 width, height, pitch;
-    u8 *entry = func_0006e8d4(descriptor, page);
-
-    if (!entry) return 0;
-    width = *(u16 *)(descriptor + 4);
-    height = *(u16 *)(descriptor + 6);
-    if (entry[3] & 2) {
-        if (entry[3] & 1) {
-            if (descriptor[3] & 2) pitch = ((width + 3) >> 2) << 4;
-            else if (descriptor[3] & 4) pitch = ((width + 7) >> 3) << 3;
-            else pitch = ((width + 3) >> 2) << 3;
-            return entry + (8 + pitch * height);
-        }
-        return entry + 8;
+        entry = data + offset;
     }
     return 0;
 }
 
-u8 *func_0006eaa4(u8 *desc, u32 index) {
-    u32 w = *(u16 *)(desc + 4);
-    u32 h = *(u16 *)(desc + 6);
-    u8 *tex = func_0006e8d4(desc, index);
-    u32 off;
-    if (tex == ((void *)0)) {
-        return ((void *)0);
-    }
-    off = 8;
-    if (tex[3] & 1) {
-        if (desc[3] & 2) {
-            off = h * (((w + 3) >> 2) << 4) + 8;
-        } else if (desc[3] & 4) {
-            off = h * (((w + 7) >> 3) << 3) + 8;
-        } else {
-            off = h * (((w + 3) >> 2) << 3) + 8;
+u8 *func_0006e9f8(u8 *descriptor, u32 page)
+{
+    ImageHeader *image = (ImageHeader *)descriptor;
+    u32 width, height, pitch;
+    ImageHeader *entry = (ImageHeader *)func_0006e8d4(descriptor, page);
+
+    if (!entry) return 0;
+    width = image->width;
+    height = image->height;
+    if (entry->flags & 2) {
+        if (entry->flags & 1) {
+            if (image->flags & 2) pitch = ((width + 3) >> 2) << 4;
+            else if (image->flags & 4) pitch = ((width + 7) >> 3) << 3;
+            else pitch = ((width + 3) >> 2) << 3;
+            return (u8 *)(entry + 1) + pitch * height;
         }
+        return (u8 *)(entry + 1);
     }
-    if (tex[3] & 2) {
-        if (desc[3] & 1) {
-            off += h * (((w + 15) >> 4) << 3);
-        } else {
-            off += h * (((w + 7) >> 3) << 3);
-        }
-    }
-    if (tex[3] & 4) {
-        return tex + off;
-    }
-    return ((void *)0);
+    return 0;
 }
 
-u8 *func_0006eb9c(u8 *t, u32 index) {
-    u8 f = t[3];
-    u32 w = *(u16 *)(t + 4);
-    u32 h = *(u16 *)(t + 6);
-    s32 pitch;
-    s32 subPitch;
-    s32 texBytes;
-    s32 subBytes;
-    s32 size;
-    u8 *e;
-    s32 dsize;
-    u8 *out;
-    u8 *base;
-    u8 *hdr;
-    u8 g;
-    u32 x;
-    u32 y;
-    u16 half;
-    if (f & 2) {
-        pitch = ((u32)(w + 3) >> 2) * 16;
-        subPitch = 0;
-    } else if (f & 4) {
-        pitch = ((u32)(w + 7) >> 3) * 8;
-        if (f & 1) {
-            subPitch = ((u32)(w + 15) >> 4) * 8;
+u8 *func_0006eaa4(u8 *descriptor, u32 index) {
+    ImageHeader *image = (ImageHeader *)descriptor;
+    u32 width = image->width;
+    u32 height = image->height;
+    u8 *entry = func_0006e8d4(descriptor, index);
+    u32 offset;
+    if (entry == 0) {
+        return 0;
+    }
+    offset = 8;
+    if (((ImageHeader *)entry)->flags & 1) {
+        if (image->flags & 2) {
+            offset = height * (((width + 3) >> 2) << 4) + 8;
+        } else if (image->flags & 4) {
+            offset = height * (((width + 7) >> 3) << 3) + 8;
         } else {
-            subPitch = pitch;
-        }
-    } else {
-        pitch = ((u32)(w + 3) >> 2) * 8;
-        if (f & 1) {
-            subPitch = ((u32)(w + 15) >> 4) * 8;
-        } else {
-            subPitch = ((u32)(w + 7) >> 3) * 8;
+            offset = height * (((width + 3) >> 2) << 3) + 8;
         }
     }
-    texBytes = pitch * h;
-    e = func_0006e8d4(t, index);
-    subBytes = subPitch * h;
-    if (index == e[2]) {
-        g = e[3];
+    if (((ImageHeader *)entry)->flags & 2) {
+        if (image->flags & 1) {
+            offset += height * (((width + 15) >> 4) << 3);
+        } else {
+            offset += height * (((width + 7) >> 3) << 3);
+        }
+    }
+    if (((ImageHeader *)entry)->flags & 4) {
+        return entry + offset;
+    }
+    return 0;
+}
+
+static inline u8 *primary_pixels(u8 *data, u32 index)
+{
+    ImageHeader *entry = (ImageHeader *)func_0006e8d4(data, index);
+    if (entry == 0) return 0;
+    if (entry->flags & 1) return (u8 *)(entry + 1);
+    return 0;
+}
+
+u8 *func_0006eb9c(u8 *data, u32 index) {
+    u8 flags = IMAGE_HEADER(data)->flags;
+    u32 width = IMAGE_HEADER(data)->width;
+    u32 height = IMAGE_HEADER(data)->height;
+    s32 pitch;
+    s32 secondary_pitch;
+    s32 primary_bytes;
+    s32 secondary_bytes;
+    s32 size;
+    u8 *entry;
+    s32 decoded_size;
+    u8 *out;
+    u8 *base;
+    u8 *header;
+    u8 entry_flags;
+    u32 x;
+    u32 y;
+    u16 packed_width;
+    if (flags & 2) {
+        pitch = ((u32)(width + 3) >> 2) * 16;
+        secondary_pitch = 0;
+    } else if (flags & 4) {
+        pitch = ((u32)(width + 7) >> 3) * 8;
+        if (flags & 1) {
+            secondary_pitch = ((u32)(width + 15) >> 4) * 8;
+        } else {
+            secondary_pitch = pitch;
+        }
+    } else {
+        pitch = ((u32)(width + 3) >> 2) * 8;
+        if (flags & 1) {
+            secondary_pitch = ((u32)(width + 15) >> 4) * 8;
+        } else {
+            secondary_pitch = ((u32)(width + 7) >> 3) * 8;
+        }
+    }
+    primary_bytes = pitch * height;
+    entry = func_0006e8d4(data, index);
+    secondary_bytes = secondary_pitch * height;
+    if (index == IMAGE_HEADER(entry)->field_02) {
+        entry_flags = IMAGE_HEADER(entry)->flags;
         size = 0x10;
-        if (g & 1) {
-            size = texBytes + 0x10;
+        if (entry_flags & 1) {
+            size = primary_bytes + 0x10;
         }
-        if (g & 2) {
-            size += subBytes;
+        if (entry_flags & 2) {
+            size += secondary_bytes;
         }
-        if (g & 4) {
+        if (entry_flags & 4) {
             size += 0x200;
         }
         out = func_00001330(size);
-        bcopy(t, out, 8);
-        out[2] = 1;
-        bcopy(e, out + 8, size - 8);
-        out[10] = 0;
+        bcopy(data, out, 8);
+        IMAGE_HEADER(out)->field_02 = 1;
+        bcopy(entry, out + 8, size - 8);
+        IMAGE_HEADER(out)[1].field_02 = 0;
         return out;
     }
-    base = func_0006eb9c(t, e[2]);
-    g = e[3];
-    dsize = 0x10;
-    if (g & 1) {
-        dsize = texBytes + 0x10;
+    base = func_0006eb9c(data, IMAGE_HEADER(entry)->field_02);
+    entry_flags = IMAGE_HEADER(entry)->flags;
+    decoded_size = 0x10;
+    if (entry_flags & 1) {
+        decoded_size = primary_bytes + 0x10;
     }
-    if (g & 2) {
-        dsize += subBytes;
+    if (entry_flags & 2) {
+        decoded_size += secondary_bytes;
     }
-    if (g & 4) {
-        dsize += 0x200;
+    if (entry_flags & 4) {
+        decoded_size += 0x200;
     }
-    out = func_00001330(dsize);
-    bcopy(t, out, 8);
-    hdr = out + 8;
-    out[2] = 1;
-    bcopy(e, hdr, 8);
-    out[10] = 0;
-    f = t[3];
-    if (f & 2) {
+    out = func_00001330(decoded_size);
+    bcopy(data, out, 8);
+    header = out + 8;
+    IMAGE_HEADER(out)->field_02 = 1;
+    bcopy(entry, header, 8);
+    IMAGE_HEADER(out)[1].field_02 = 0;
+    flags = IMAGE_HEADER(data)->flags;
+    if (flags & 2) {
         u8 *src;
         u8 *prev;
         u8 *dst;
-        { u8 *_e = func_0006e8d4(t, index); if (_e == ((void *)0)) { src = ((void *)0); } else { src = ((void *)0); if (_e[3] & 1) { src = _e + 8; } } };
-        { u8 *_e = func_0006e8d4(base, 0); if (_e == ((void *)0)) { prev = ((void *)0); } else { prev = ((void *)0); if (_e[3] & 1) { prev = _e + 8; } } };
-        { u8 *_e = func_0006e8d4(out, 0); if (_e == ((void *)0)) { dst = ((void *)0); } else { dst = ((void *)0); if (_e[3] & 1) { dst = _e + 8; } } };
-        for (y = 0; y < h; y++) {
-            for (x = 0; x < w; x++) {
+        src = primary_pixels(data, index);
+        prev = primary_pixels(base, 0);
+        dst = primary_pixels(out, 0);
+        for (y = 0; y < height; y++) {
+            for (x = 0; x < width; x++) {
                 ((u32 *)dst)[x] = ((u32 *)prev)[x] ^ ((u32 *)src)[x];
             }
             dst += pitch;
             prev += pitch;
             src += pitch;
         }
-    } else if (f & 4) {
+    } else if (flags & 4) {
         u8 *src;
-        u8 *ssrc;
+        u8 *secondary_src;
         u8 *prev;
-        u8 *sprev;
+        u8 *secondary_prev;
         u8 *dst;
-        u8 *sdst;
-        { u8 *_e = func_0006e8d4(t, index); if (_e == ((void *)0)) { src = ((void *)0); } else { src = ((void *)0); if (_e[3] & 1) { src = _e + 8; } } };
-        ssrc = D_80197F08(t, index);
-        { u8 *_e = func_0006e8d4(base, 0); if (_e == ((void *)0)) { prev = ((void *)0); } else { prev = ((void *)0); if (_e[3] & 1) { prev = _e + 8; } } };
-        sprev = D_80197F08(base, 0);
-        { u8 *_e = func_0006e8d4(out, 0); if (_e == ((void *)0)) { dst = ((void *)0); } else { dst = ((void *)0); if (_e[3] & 1) { dst = _e + 8; } } };
-        sdst = D_80197F08(out, 0);
-        g = hdr[3];
-        if (g & 1) {
-            if (g & 8) {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
+        u8 *secondary_dst;
+        src = primary_pixels(data, index);
+        secondary_src = D_80197F08(data, index);
+        prev = primary_pixels(base, 0);
+        secondary_prev = D_80197F08(base, 0);
+        dst = primary_pixels(out, 0);
+        secondary_dst = D_80197F08(out, 0);
+        entry_flags = IMAGE_HEADER(header)->flags;
+        if (entry_flags & 1) {
+            if (entry_flags & 8) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         dst[x] = src[x];
                     }
                     dst += pitch;
                     src += pitch;
                 }
             } else {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         dst[x] = prev[x] - src[x];
                     }
                     dst += pitch;
@@ -283,59 +287,59 @@ u8 *func_0006eb9c(u8 *t, u32 index) {
                 }
             }
         }
-        if (hdr[3] & 2) {
-            if (t[3] & 1) {
-                half = (w + 1) >> 1;
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < half; x++) {
-                        u8 hi = ((sprev[x] & 0xF0) - (ssrc[x] & 0xF0)) & ~0xF;
-                        u8 lo = ((sprev[x] & 0xF) - (ssrc[x] & 0xF)) & 0xF;
-                        sdst[x] = lo | hi;
+        if (IMAGE_HEADER(header)->flags & 2) {
+            if (IMAGE_HEADER(data)->flags & 1) {
+                packed_width = (width + 1) >> 1;
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < packed_width; x++) {
+                        u8 hi = ((secondary_prev[x] & 0xF0) - (secondary_src[x] & 0xF0)) & ~0xF;
+                        u8 lo = ((secondary_prev[x] & 0xF) - (secondary_src[x] & 0xF)) & 0xF;
+                        secondary_dst[x] = lo | hi;
                     }
-                    sdst += subPitch;
-                    sprev += subPitch;
-                    ssrc += subPitch;
+                    secondary_dst += secondary_pitch;
+                    secondary_prev += secondary_pitch;
+                    secondary_src += secondary_pitch;
                 }
             } else {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
-                        sdst[x] = sprev[x] - ssrc[x];
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
+                        secondary_dst[x] = secondary_prev[x] - secondary_src[x];
                     }
-                    sdst += subPitch;
-                    sprev += subPitch;
-                    ssrc += subPitch;
+                    secondary_dst += secondary_pitch;
+                    secondary_prev += secondary_pitch;
+                    secondary_src += secondary_pitch;
                 }
             }
         }
-        if (hdr[3] & 4) {
-            bcopy(func_0006eaa4(t, index), func_0006eaa4(out, 0), 0x200);
+        if (IMAGE_HEADER(header)->flags & 4) {
+            bcopy(func_0006eaa4(data, index), func_0006eaa4(out, 0), 0x200);
         }
-    } else if (!(f & 6)) {
+    } else if (!(flags & 6)) {
         u8 *src;
-        u8 *ssrc;
+        u8 *secondary_src;
         u8 *prev;
-        u8 *sprev;
+        u8 *secondary_prev;
         u8 *dst;
-        u8 *sdst;
-        { u8 *_e = func_0006e8d4(t, index); if (_e == ((void *)0)) { src = ((void *)0); } else { src = ((void *)0); if (_e[3] & 1) { src = _e + 8; } } };
-        ssrc = D_80197F08(t, index);
-        { u8 *_e = func_0006e8d4(base, 0); if (_e == ((void *)0)) { prev = ((void *)0); } else { prev = ((void *)0); if (_e[3] & 1) { prev = _e + 8; } } };
-        sprev = D_80197F08(base, 0);
-        { u8 *_e = func_0006e8d4(out, 0); if (_e == ((void *)0)) { dst = ((void *)0); } else { dst = ((void *)0); if (_e[3] & 1) { dst = _e + 8; } } };
-        sdst = D_80197F08(out, 0);
-        g = hdr[3];
-        if (g & 1) {
-            if (g & 8) {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
+        u8 *secondary_dst;
+        src = primary_pixels(data, index);
+        secondary_src = D_80197F08(data, index);
+        prev = primary_pixels(base, 0);
+        secondary_prev = D_80197F08(base, 0);
+        dst = primary_pixels(out, 0);
+        secondary_dst = D_80197F08(out, 0);
+        entry_flags = IMAGE_HEADER(header)->flags;
+        if (entry_flags & 1) {
+            if (entry_flags & 8) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         ((u16 *)dst)[x] = ((u16 *)src)[x];
                     }
                     dst += pitch;
                     src += pitch;
                 }
             } else {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         ((u16 *)dst)[x] = ((u16 *)prev)[x] - ((u16 *)src)[x];
                     }
                     dst += pitch;
@@ -344,27 +348,27 @@ u8 *func_0006eb9c(u8 *t, u32 index) {
                 }
             }
         }
-        if (hdr[3] & 2) {
-            if (t[3] & 1) {
-                half = (w + 1) >> 1;
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < half; x++) {
-                        u8 hi = ((sprev[x] & 0xF0) - (ssrc[x] & 0xF0)) & ~0xF;
-                        u8 lo = ((sprev[x] & 0xF) - (ssrc[x] & 0xF)) & 0xF;
-                        sdst[x] = lo | hi;
+        if (IMAGE_HEADER(header)->flags & 2) {
+            if (IMAGE_HEADER(data)->flags & 1) {
+                packed_width = (width + 1) >> 1;
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < packed_width; x++) {
+                        u8 hi = ((secondary_prev[x] & 0xF0) - (secondary_src[x] & 0xF0)) & ~0xF;
+                        u8 lo = ((secondary_prev[x] & 0xF) - (secondary_src[x] & 0xF)) & 0xF;
+                        secondary_dst[x] = lo | hi;
                     }
-                    sdst += subPitch;
-                    sprev += subPitch;
-                    ssrc += subPitch;
+                    secondary_dst += secondary_pitch;
+                    secondary_prev += secondary_pitch;
+                    secondary_src += secondary_pitch;
                 }
             } else {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
-                        sdst[x] = sprev[x] - ssrc[x];
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
+                        secondary_dst[x] = secondary_prev[x] - secondary_src[x];
                     }
-                    sdst += subPitch;
-                    sprev += subPitch;
-                    ssrc += subPitch;
+                    secondary_dst += secondary_pitch;
+                    secondary_prev += secondary_pitch;
+                    secondary_src += secondary_pitch;
                 }
             }
         }
@@ -374,36 +378,28 @@ u8 *func_0006eb9c(u8 *t, u32 index) {
 }
 
 static u32 func_0006f47c(u32 rgba) {
-    s32 g = (rgba >> 16) & 0xFF;
-    s32 r;
-    s32 b = (rgba >> 8) & 0xFF;
-    u32 a = rgba & 0xFF;
-    s32 max = rgba >> 24;
-    if (max < g) {
-        max = g;
+    s32 green = (rgba >> 16) & 0xFF;
+    s32 red;
+    s32 blue = (rgba >> 8) & 0xFF;
+    u32 alpha = rgba & 0xFF;
+    s32 brightest = rgba >> 24;
+    if (brightest < green) {
+        brightest = green;
     }
-    if (max < b) {
-        max = b;
+    if (brightest < blue) {
+        brightest = blue;
     }
-    if (max < 128) {
-        r = max * 112 / 128 + 24;
-        g = max * 112 / 128 + 28;
-        b = max * 96 / 128 + 8;
+    if (brightest < 128) {
+        red = brightest * 112 / 128 + 24;
+        green = brightest * 112 / 128 + 28;
+        blue = brightest * 96 / 128 + 8;
     } else {
-        r = max * 80 / 128 + 56;
-        g = max * 80 / 128 + 60;
-        b = max * 80 / 128 + 40;
+        red = brightest * 80 / 128 + 56;
+        green = brightest * 80 / 128 + 60;
+        blue = brightest * 80 / 128 + 40;
     }
-    r <<= 8;
-    return (((u32)r << 16) + ((u32)g << 16) + ((u32)b << 8)) | a;
-}
-
-static inline u8 *primary_data(ImageHeader *header)
-{
-    ImageHeader *record = (ImageHeader *)func_0006e8d4((u8 *)header, 0);
-    if (record == 0) return 0;
-    if (record->flags & 1) return (u8 *)(record + 1);
-    return 0;
+    red <<= 8;
+    return (((u32)red << 16) + ((u32)green << 16) + ((u32)blue << 8)) | alpha;
 }
 
 static inline u32 expand_pixel(u32 pixel)
@@ -465,7 +461,7 @@ u8 *func_0006f53c(u8 *input, u32 page, u16 *table, u8 *attribute)
         if (source->flags & 4) {
             u8 *primary;
             u8 *alpha;
-            primary = primary_data(source);
+            primary = primary_pixels((u8 *)source, 0);
             alpha = func_0006e9f8((u8 *)source, 0);
             if (source->flags & 1) {
                 for (y = 0; y < height; y++) {
@@ -502,7 +498,7 @@ u8 *func_0006f53c(u8 *input, u32 page, u16 *table, u8 *attribute)
         } else {
             u16 *primary;
             u8 *alpha;
-            primary = (u16 *)primary_data(source);
+            primary = (u16 *)primary_pixels((u8 *)source, 0);
             alpha = func_0006e9f8((u8 *)source, 0);
             if (source->flags & 1) {
                 for (y = 0; y < height; y++) {
@@ -566,13 +562,14 @@ static inline u32 frame_pitch(u32 format, u32 width)
 
 static inline void tint_frame(u8 *frame)
 {
-    u32 width = *(u16 *)(frame + 4);
-    u32 height = *(u16 *)(frame + 6);
+    ImageHeader *image = (ImageHeader *)frame;
+    u32 width = image->width;
+    u32 height = image->height;
     u32 x, y;
     u32 pitch;
     u8 *row;
 
-    pitch = frame_pitch(frame[3], width);
+    pitch = frame_pitch(image->flags, width);
     row = frame + 8;
     for (y = 0; y < height; y++) {
         for (x = 0; x < width; x++) ((u32 *)row)[x] = func_0006f47c(((u32 *)row)[x]);
@@ -615,7 +612,7 @@ SpriteEntry *func_0006fa94(SpriteEntry *entry, Model6E *model, s32 primary, s32 
         }
         descriptor = resource_load_decompressed(model->p08[id + 4]);
         colors = (u16 *)model->p50 + model->p4C[id] * 256;
-        if (page >= descriptor[2]) page = 0;
+        if (page >= ((ImageHeader *)descriptor)->field_02) page = 0;
         frame = func_0006f53c(descriptor, page, colors, 0);
         entry->frames[i] = frame;
         if (tint) tint_frame(entry->frames[i]);
@@ -685,35 +682,35 @@ Model6E *func_0006fe44(Model6E *model, s32 primary, s32 secondary, s32 variant, 
     return model;
 }
 
-static inline void FreeModel6E(Model6E *m) {
-    u32 i;
-    for (i = 0; i < m->count; i++) {
-        func_000016C4(m->parts[i]);
+static inline void FreeModel6E(Model6E *model) {
+    u32 part;
+    for (part = 0; part < model->count; part++) {
+        func_000016C4(model->parts[part]);
     }
-    func_000016C4(m->p08);
-    func_000016C4(m->p44);
-    func_000016C4(m->p40);
-    func_000016C4(m->p50);
-    func_000016C4(m->p28);
+    func_000016C4(model->p08);
+    func_000016C4(model->p44);
+    func_000016C4(model->p40);
+    func_000016C4(model->p50);
+    func_000016C4(model->p28);
 }
 
-SpriteTable *func_00070114(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f) {
-    Model6E tmp;
-    Model6E *m = func_0006fe44(&tmp, a, b, c, d, e);
-    SpriteTable *t;
-    if (m == ((void *)0)) {
-        return ((void *)0);
+SpriteTable *func_00070114(s32 primary, s32 secondary, s32 variant, s32 side, s32 palette, s32 index) {
+    Model6E storage;
+    Model6E *model = func_0006fe44(&storage, primary, secondary, variant, side, palette);
+    SpriteTable *table;
+    if (model == 0) {
+        return 0;
     }
-    t = func_00001330(0xDA8);
-    bzero(t, 0xDA8);
-    if (func_0006fa94(t->entries, m, a, b, c, d, e, f, 0) == 0) {
-        D_80199E00(t);
-        FreeModel6E(m);
-        return ((void *)0);
+    table = func_00001330(sizeof(*table));
+    bzero(table, sizeof(*table));
+    if (func_0006fa94(table->entries, model, primary, secondary, variant, side, palette, index, 0) == 0) {
+        D_80199E00(table);
+        FreeModel6E(model);
+        return 0;
     }
-    t->count = 1;
-    FreeModel6E(m);
-    return t;
+    table->count = 1;
+    FreeModel6E(model);
+    return table;
 }
 
 static inline void read_frames(u8 *streams, u32 group, u32 *frames)
@@ -864,19 +861,9 @@ void func_000708f0(SpriteTable *table)
 #define LINE (((((s32)image->width * 2 + 7) >> 3) & 0x1FF) << 9)
 #define END_X (((((u32)image->width - 1) * 4) & 0xFFF) << 12)
 
-static inline s32 image_pitch(SpriteImage *image)
+static inline s32 tile_width(ImageHeader *image)
 {
-    u32 format = image->format;
-    u32 width = image->width;
-    if (format == 3) return ((width + 3) >> 2) << 4;
-    if (format == 2) return ((width + 3) >> 2) << 3;
-    if (format == 1) return ((width + 7) >> 3) << 3;
-    return ((width + 15) >> 4) << 3;
-}
-
-static inline s32 tile_width(SpriteImage *image)
-{
-    u32 format = image->format;
+    u32 format = image->flags;
     u32 width = image->width;
     if (format == 3) return ((width + 3) >> 2) << 2;
     if (format == 2) return ((width + 3) >> 2) << 2;
@@ -895,8 +882,8 @@ void func_00070988(SpriteTable *table, s32 x, s32 y)
         s32 entry_y = y + entry->y;
 
         for (frame_index = 0; frame_index < entry->count; frame_index++) {
-            SpriteImage *image = entry->frames[frame_index];
-            s32 pitch = image_pitch(image);
+            ImageHeader *image = entry->frames[frame_index];
+            s32 pitch = frame_pitch(image->flags, image->width);
             s32 width = tile_width(image);
             s32 limit = 4096 / pitch;
 

@@ -1,6 +1,6 @@
-#include "game/nu_si_message.h"
-#include "game/nu_cont_pak_file.h"
 #include "common/os_pfs.h"
+#include "game/nu_cont_pak_file.h"
+#include "game/nu_si_message.h"
 
 typedef struct {
     NUContPakFile *file;
@@ -18,61 +18,62 @@ s32 func_000265e0(OSPfs *pfs, s32 file_no, u8 flag, s32 offset, s32 size, u8 *da
 s32 func_00026e90(OSPfs *pfs, s32 *max_files, s32 *files_used);
 s32 func_00027260(OSPfs *state);
 
-s32 func_0001aae0(NUSiCommonMesg *mesg) {
-    s32 rtn;
-    NUContPakFile *file;
-    file = (NUContPakFile *)mesg->dataPtr;
+s32 func_0001aae0(NUSiCommonMesg *mesg)
+{
+    s32 result;
+    NUContPakFile *file = mesg->dataPtr;
+
     file->type = 0;
-    rtn = func_00026f90(&D_800E9B88, file->pfs, file->pfs->channel);
-    if (!rtn) {
+    result = func_00026f90(&D_800E9B88, file->pfs, file->pfs->channel);
+    if (!result) {
         file->type = 1;
     }
-    return rtn;
+    return result;
 }
 
-s32 func_0001ab30(NUSiCommonMesg *mesg) {
-    NUContPakFreeMesg *freeMesg;
-    freeMesg = (NUContPakFreeMesg *)mesg->dataPtr;
+s32 func_0001ab30(NUSiCommonMesg *mesg)
+{
+    NUContPakFreeMesg *freeMesg = mesg->dataPtr;
     return func_00026d80(freeMesg->file->pfs, &freeMesg->size);
 }
 
-s32 func_0001ab58(NUSiCommonMesg *mesg) {
-    NUContPakFileRWMesg *rwMesg;
-    rwMesg = (NUContPakFileRWMesg *)mesg->dataPtr;
+s32 func_0001ab58(NUSiCommonMesg *mesg)
+{
+    NUContPakFileRWMesg *rwMesg = mesg->dataPtr;
     return func_000265e0(rwMesg->file->pfs, rwMesg->file->file_no, rwMesg->mode, rwMesg->offset,
-                              rwMesg->size, rwMesg->buf);
+                         rwMesg->size, rwMesg->buf);
 }
 
-s32 func_0001ab98(NUSiCommonMesg *mesg) {
-    NUContPakFileOpenMesg *openMesg;
-    NUContPakFile *file;
-    s32 rtn;
-    openMesg = (NUContPakFileOpenMesg *)mesg->dataPtr;
-    file = openMesg->file;
-    rtn = func_00026bc0(file->pfs, D_800AA010, D_800AA014, openMesg->noteName, openMesg->extName,
-                        &file->file_no);
-    if ((rtn == 5) && (openMesg->mode == 1)) {
-        rtn = func_00025f90(file->pfs, D_800AA010, D_800AA014, openMesg->noteName, openMesg->extName,
-                                openMesg->size, &file->file_no);
+s32 func_0001ab98(NUSiCommonMesg *mesg)
+{
+    NUContPakFileOpenMesg *openMesg = mesg->dataPtr;
+    NUContPakFile *file = openMesg->file;
+    s32 result;
+
+    result = func_00026bc0(file->pfs, D_800AA010, D_800AA014, openMesg->noteName, openMesg->extName,
+                           &file->file_no);
+    if ((result == 5) && (openMesg->mode == 1)) {
+        result = func_00025f90(file->pfs, D_800AA010, D_800AA014, openMesg->noteName, openMesg->extName,
+                               openMesg->size, &file->file_no);
     }
-    return rtn;
+    return result;
 }
 
-s32 func_0001ac50(NUSiCommonMesg *mesg) {
-    NUContPakFileOpenMesg *delMesg;
-    delMesg = (NUContPakFileOpenMesg *)mesg->dataPtr;
+s32 func_0001ac50(NUSiCommonMesg *mesg)
+{
+    NUContPakFileOpenMesg *delMesg = mesg->dataPtr;
     return func_000263c0(delMesg->file->pfs, D_800AA010, D_800AA014, delMesg->noteName, delMesg->extName);
 }
 
-s32 func_0001ac90(NUSiCommonMesg *mesg) {
-    NUContPakFileStateMesg *stateMesg;
-    stateMesg = (NUContPakFileStateMesg *)mesg->dataPtr;
+s32 func_0001ac90(NUSiCommonMesg *mesg)
+{
+    NUContPakFileStateMesg *stateMesg = mesg->dataPtr;
     return func_00026a20(stateMesg->file->pfs, stateMesg->file->file_no, stateMesg->state);
 }
 
-s32 func_0001acbc(NUSiCommonMesg *mesg) {
-    NUContPakFileNumMesg *numMesg;
-    numMesg = (NUContPakFileNumMesg *)mesg->dataPtr;
+s32 func_0001acbc(NUSiCommonMesg *mesg)
+{
+    NUContPakFileNumMesg *numMesg = mesg->dataPtr;
     return func_00026e90(numMesg->file->pfs, numMesg->max_files, numMesg->used_files);
 }
 

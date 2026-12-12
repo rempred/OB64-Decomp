@@ -1,7 +1,6 @@
 #include "common/types.h"
 
 typedef float f32;
-
 typedef double f64;
 
 f64 D_80239510[11];
@@ -13,50 +12,51 @@ float __builtin_sqrtf(float value);
 void *resource_alloc(u32 bytes);
 void *resource_free(void *pointer);
 
-void func_002A1860(f32 *x, f32 *y, f32 *z, s16 n) {
+void func_002A1860(f32 *x, f32 *y, f32 *coefficients, s16 count) {
     s32 i;
-    f64 t;
-    z[0] = 0.0f;
-    z[n - 1] = 0.0f;
-    for (i = 0; i < n - 1; i++) {
+    f64 factor;
+    coefficients[0] = 0.0f;
+    coefficients[count - 1] = 0.0f;
+    for (i = 0; i < count - 1; i++) {
         D_80239510[i] = x[i + 1] - x[i];
-        D_80239568[(i + 1) - 1] = (y[i + 1] - y[i]) / D_80239510[i];
+        D_80239568[i] = (y[i + 1] - y[i]) / D_80239510[i];
     }
-    z[1] = D_80239568[(2) - 1] - D_80239568[(1) - 1] - D_80239510[0] * z[0];
-    D_80239568[(1) - 1] = 2.0f * (x[2] - x[0]);
-    for (i = 1; i < n - 2; i++) {
-        t = D_80239510[i] / D_80239568[(i) - 1];
-        z[i + 1] = D_80239568[(i + 2) - 1] - D_80239568[(i + 1) - 1] - z[i] * t;
-        D_80239568[(i + 1) - 1] = 2.0f * (x[i + 2] - x[i]) - D_80239510[i] * t;
+    coefficients[1] = D_80239568[1] - D_80239568[0] - D_80239510[0] * coefficients[0];
+    D_80239568[0] = 2.0f * (x[2] - x[0]);
+    for (i = 1; i < count - 2; i++) {
+        factor = D_80239510[i] / D_80239568[i - 1];
+        coefficients[i + 1] = D_80239568[i + 1] - D_80239568[i] - coefficients[i] * factor;
+        D_80239568[i] = 2.0f * (x[i + 2] - x[i]) - D_80239510[i] * factor;
     }
-    z[n - 2] -= D_80239510[n - 2] * z[n - 1];
-    for (i = n - 2; i > 0; i--) {
-        z[i] = (z[i] - D_80239510[i] * z[i + 1]) / D_80239568[(i) - 1];
+    coefficients[count - 2] -= D_80239510[count - 2] * coefficients[count - 1];
+    for (i = count - 2; i > 0; i--) {
+        coefficients[i] = (coefficients[i] - D_80239510[i] * coefficients[i + 1]) / D_80239568[i - 1];
     }
 }
 
-f32 func_002A1AA4(f32 t, f32 *x, f32 *y, f32 *m, s16 n) {
-    s32 lo = 0;
-    s32 hi = n - 1;
-    s32 mid;
-    f32 h;
-    f32 a;
-    f32 b;
-    f32 d;
-    while (lo < hi) {
-        mid = (lo + hi) / 2;
-        if (x[mid] < t) {
-            lo = mid + 1;
+f32 func_002A1AA4(f32 t, f32 *x, f32 *y, f32 *coefficients, s16 count) {
+    s32 lower = 0;
+    s32 upper = count - 1;
+    s32 middle;
+    f32 interval;
+    f32 left_coeff;
+    f32 right_coeff;
+    f32 offset;
+    while (lower < upper) {
+        middle = (lower + upper) / 2;
+        if (x[middle] < t) {
+            lower = middle + 1;
         } else {
-            hi = mid;
+            upper = middle;
         }
     }
-    lo -= lo > 0;
-    d = t - x[lo];
-    b = m[lo + 1];
-    a = m[lo];
-    h = x[lo + 1] - x[lo];
-    return (((b - a) * d / h + a * 3.0f) * d + ((y[lo + 1] - y[lo]) / h - (a + a + b) * h)) * d + y[lo];
+    lower -= lower > 0;
+    offset = t - x[lower];
+    right_coeff = coefficients[lower + 1];
+    left_coeff = coefficients[lower];
+    interval = x[lower + 1] - x[lower];
+    return (((right_coeff - left_coeff) * offset / interval + left_coeff * 3.0f) * offset +
+            ((y[lower + 1] - y[lower]) / interval - (left_coeff + left_coeff + right_coeff) * interval)) * offset + y[lower];
 }
 
 void func_002A1B7C(float *distance, float *x, float *y, float *coeff_x, float *coeff_y, s16 count)
@@ -64,40 +64,40 @@ void func_002A1B7C(float *distance, float *x, float *y, float *coeff_x, float *c
     s32 i;
     distance[0] = 0.0f;
     for (i = 1; i < count; i++) {
-        float dx = x[i] - x[i-1];
-        float dy = y[i] - y[i-1];
-        distance[i] = distance[i-1] + __builtin_sqrtf(dx * dx + dy * dy);
+        float dx = x[i] - x[i - 1];
+        float dy = y[i] - y[i - 1];
+        distance[i] = distance[i - 1] + __builtin_sqrtf(dx * dx + dy * dy);
     }
     for (i = 1; i < count; i++)
-        distance[i] /= distance[count-1];
+        distance[i] /= distance[count - 1];
     func_002A1860(distance, x, coeff_x, count);
     func_002A1860(distance, y, coeff_y, count);
 }
 
-static inline f32 SplineFA5(f32 x, f32 *t, f32 *y, f32 *m, s16 n) {
-    s32 lo = 0;
-    s32 hi = n - 1;
-    s32 mid;
-    f32 d;
-    f32 h;
-    while (lo < hi) {
-        mid = (lo + hi) / 2;
-        if (t[mid] < x) {
-            lo = mid + 1;
+static inline f32 evaluate_spline(f32 x, f32 *t, f32 *y, f32 *coefficients, s16 count) {
+    s32 lower = 0;
+    s32 upper = count - 1;
+    s32 middle;
+    f32 offset;
+    f32 interval;
+    while (lower < upper) {
+        middle = (lower + upper) / 2;
+        if (t[middle] < x) {
+            lower = middle + 1;
         } else {
-            hi = mid;
+            upper = middle;
         }
     }
-    lo -= lo > 0;
-    d = x - t[lo];
-    h = t[lo + 1] - t[lo];
-    return ((((m[lo + 1] - m[lo]) * d) / h + m[lo] * 3.0f) * d +
-            ((y[lo + 1] - y[lo]) / h - (2.0f * m[lo] + m[lo + 1]) * h)) * d + y[lo];
+    lower -= lower > 0;
+    offset = x - t[lower];
+    interval = t[lower + 1] - t[lower];
+    return ((((coefficients[lower + 1] - coefficients[lower]) * offset) / interval + coefficients[lower] * 3.0f) * offset +
+            ((y[lower + 1] - y[lower]) / interval - (2.0f * coefficients[lower] + coefficients[lower + 1]) * interval)) * offset + y[lower];
 }
 
-static void func_002A1CF4(f32 x, f32 *outA, f32 *outB, f32 *t, f32 *yA, f32 *yB, f32 *mA, f32 *mB, s16 n) {
-    *outA = SplineFA5(x, t, yA, mA, n);
-    *outB = SplineFA5(x, t, yB, mB, n);
+static void func_002A1CF4(f32 x, f32 *outA, f32 *outB, f32 *t, f32 *yA, f32 *yB, f32 *mA, f32 *mB, s16 count) {
+    *outA = evaluate_spline(x, t, yA, mA, count);
+    *outB = evaluate_spline(x, t, yB, mB, count);
 }
 
 void func_002A1EC4(f32 *out_x, f32 *out_y, s16 samples, s16 count, f32 *x, f32 *y)
@@ -121,12 +121,12 @@ void func_002A1EC4(f32 *out_x, f32 *out_y, s16 samples, s16 count, f32 *x, f32 *
         coeff_y = resource_alloc(count * sizeof(f32));
         distance[0] = 0.0f;
         for (i = 1; i < count; i++) {
-            f32 dx = x[i] - x[i-1];
-            f32 dy = y[i] - y[i-1];
-            distance[i] = distance[i-1] + __builtin_sqrtf(dx * dx + dy * dy);
+            f32 dx = x[i] - x[i - 1];
+            f32 dy = y[i] - y[i - 1];
+            distance[i] = distance[i - 1] + __builtin_sqrtf(dx * dx + dy * dy);
         }
         for (i = 1; i < count; i++)
-            distance[i] /= distance[count-1];
+            distance[i] /= distance[count - 1];
         func_002A1860(distance, x, coeff_x, count);
         func_002A1860(distance, y, coeff_y, count);
         for (sample = 0; sample < samples; sample++) {

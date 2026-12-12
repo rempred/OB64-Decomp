@@ -5,10 +5,10 @@ extern s32 osTvType;
 
 void func_00025b80(float scale);
 void func_00025f30(u8 black);
-
 void func_00019fe4(u8 active);
 
-void func_00019fc0(void) {
+void func_00019fc0(void)
+{
     D_800C4BD8 = 0;
     func_00019fe4(1);
 }

@@ -1,10 +1,12 @@
 #include "common/bcopy.h"
+#include "game/army_org.h"
+#include "game/army_org_class_panel_draw.h"
 #include "game/army_org_legion_projection.h"
 #include "game/army_org_panel_draw.h"
-#include "game/army_org.h"
-#include "game/combat_draw_commands.h"
+#include "game/army_org_selection_list.h"
+#include "game/army_org_squad_panel.h"
 #include "game/character_record.h"
-#include "game/army_org_class_panel_draw.h"
+#include "game/combat_draw_commands.h"
 
 typedef float f32;
 
@@ -15,16 +17,9 @@ typedef struct {
 } ProjectionEntry;
 
 typedef struct {
-    u8 pad0[0x14];
-    u8 *icons;
-    u8 pad18[0x20 - 0x18];
-    u8 *big;
-    u8 *small;
-    u8 *smallAlt;
-} ResBA9;
-
-typedef struct {
-    u8 reserved_00[0x14];
+    u8 reserved_00[0xC];
+    u8 *tile_bank;
+    s32 squad_texture;
     u8 *icons;
     u8 reserved_18[8];
     u8 *large_portraits;
@@ -33,10 +28,56 @@ typedef struct {
     u8 reserved_2C[0x48 - 0x2C];
     u8 *status_palettes;
     u8 *empty_hp_palettes;
-} RosterImages;
+    u8 reserved_50[0x64 - 0x50];
+    s32 field_64;
+    u8 reserved_68[0x88 - 0x68];
+    u8 tile;
+    u8 reserved_89[0x9A - 0x89];
+    u8 field_9A;
+    u8 reserved_9B[0xA4 - 0x9B];
+    u16 flags_A4;
+    u8 reserved_A6[0x120 - 0xA6];
+    s16 field_120;
+    u8 reserved_122[0x12C - 0x122];
+    u16 flags_12C;
+    u8 reserved_12E[2];
+    u16 projection_flags;
+    u8 reserved_132[0x17C - 0x132];
+    s16 cursor_x, cursor_y;
+    u8 field_180;
+    u8 reserved_181[0x186 - 0x181];
+    u16 field_186;
+    u8 reserved_188[0x19C - 0x188];
+    u16 previous_slot;
+    u8 reserved_19E[0x1AA - 0x19E];
+    u16 phase;
+    u8 reserved_1AC[4];
+    u8 extra_matrices[2][64];
+    u8 reserved_230[0x2B8 - 0x230];
+    s32 squad_count, extra_count;
+    u8 reserved_2C0[0x32C - 0x2C0];
+    ProjectionEntry members[100];
+    ProjectionEntry squads[60];
+    u8 reserved_5AC[4];
+    ProjectionEntry extras[6];
+    s32 list_count, member_count, independent_count;
+    u8 reserved_5D4[0x5E4 - 0x5D4];
+    u8 draw_color, field_5E5;
+    u8 reserved_5E6[2];
+    u16 field_5E8;
+    u8 reserved_5EA[0x5F8 - 0x5EA];
+    f32 x, y;
+    u8 reserved_600[0x10C4 - 0x600];
+    u16 field_10C4[2];
+    u8 reserved_10C8[0x1BCC - 0x10C8];
+    u16 field_1BCC;
+    u8 reserved_1BCE[0x1BFC - 0x1BCE];
+    u16 field_1BFC;
+    u8 reserved_1BFE[0x24F8 - 0x1BFE];
+    f32 scale;
+} RosterProjection;
 
 extern u8 D_801EE7E8[];
-extern u8 D_801EE868[];
 extern u8 D_06002528[];
 extern u8 D_06003498[];
 extern u8 D_060035E8[];
@@ -76,7 +117,7 @@ void func_000ab6d8(u16, u8, s32, s32, s32, s32);
 void func_000ada74(u8 *, u16);
 void func_000b24bc(void);
 void func_000b3588(f32 *x, f32 *y, s32 index);
-void guMtxL2F(f32 mf[4][4], void *m);
+void guMtxL2F(f32 matrix[4][4], void *packed_matrix);
 unsigned char D_8016DE1C(int, int);
 int D_8016DF18(int, int);
 int func_00043e18(int primary, int secondary);
@@ -85,29 +126,30 @@ extern u8 class_get_leadership(s32 primary, s32 secondary);
 void func_000aa2ec(u8 kind, s32 x, s32 y);
 
 static s32 func_000a71c8(f32 x, f32 unused_y);
-static void func_000a723c(void *m, s32 *x, s32 *y);
-static void func_000a7360(u8 c);
+static void func_000a723c(void *packed_matrix, s32 *x, s32 *y);
+static void func_000a7360(u8 class_id);
 static void func_000a7658(u8 slot);
 static void func_000a7d7c(s32 member, s32 x, s32 y);
 
 #define STATE g_army_org_workspace
-#define HALF(off) (((u16 *)STATE)[(off) / 2])
-#define WORD(off) (((s32 *)STATE)[(off) / 4])
-#define REAL(off) (*(f32 *)(STATE + (off)))
+#define IMAGES(menu) ((RosterProjection *)(menu))
+#define PROJECTION IMAGES(STATE)
+#define SELECTION(menu) ((ArmyOrgSelection *)(menu))
+#define ACTIVE_LIST SELECTION(STATE)->lists[0]
 #define LIST_MEMBER(n) (*(u16 *)(STATE + ((n) << 1) + 0x1C0E))
-#define MEMBER_ENTRY(n) ((ProjectionEntry *)(STATE + ((n) * 4 + 0x32C)))
-#define SQUAD_ENTRY(n) ((ProjectionEntry *)(STATE + ((n) * 4 + 0x4BC)))
-#define EXTRA_ENTRY(n) ((ProjectionEntry *)(STATE + ((n) * 4 + 0x5B0)))
+#define MEMBER_ENTRY(n) (&PROJECTION->members[n])
+#define SQUAD_ENTRY(n) (&PROJECTION->squads[n])
+#define EXTRA_ENTRY(n) (&PROJECTION->extras[n])
 #define MEMBER_MTX(n) (buffer + ((n) * 64 + 0x1B10))
 #define SQUAD_MTX(n) (buffer + ((n) * 64 + 0x950))
 #define EXTRA_MTX(n) (buffer + ((n) * 64 + 0x1990))
-#define PROJECTION_FLAGS HALF(0x130)
-#define SQUAD_COUNT WORD(0x2B8)
-#define EXTRA_COUNT WORD(0x2BC)
-#define LIST_COUNT WORD(0x5C8)
-#define MEMBER_COUNT WORD(0x5CC)
-#define INDEPENDENT_COUNT WORD(0x5D0)
-#define DRAW_COLOR STATE[0x5E4]
+#define PROJECTION_FLAGS PROJECTION->projection_flags
+#define SQUAD_COUNT PROJECTION->squad_count
+#define EXTRA_COUNT PROJECTION->extra_count
+#define LIST_COUNT PROJECTION->list_count
+#define MEMBER_COUNT PROJECTION->member_count
+#define INDEPENDENT_COUNT PROJECTION->independent_count
+#define DRAW_COLOR PROJECTION->draw_color
 #define PHYSICAL(address) ((u32)(address) - 0x80000000u)
 
 /* Building the low bits separately keeps the matrix command inside the layer loop. */
@@ -119,8 +161,8 @@ static void func_000a7d7c(s32 member, s32 x, s32 y);
 }
 
 #define SELECT_SLOT(entry, selected) { \
-    if (STATE[0x14D]) { \
-        if (((entry)->flags & 7) == HALF(0x198)) { \
+    if (ACTIVE_LIST.mode) { \
+        if (((entry)->flags & 7) == SELECTION(STATE)->legion_slot) { \
             func_000a9fec(); \
             (selected) = 1; \
         } \
@@ -131,7 +173,7 @@ static void func_000a7d7c(s32 member, s32 x, s32 y);
 
 static inline void load_squad_texture(void)
 {
-    COMBAT_DRAW_PAIR(0xFD500000, WORD(0x10));
+    COMBAT_DRAW_PAIR(0xFD500000, PROJECTION->squad_texture);
     COMBAT_DRAW_PAIR(0xF5500000, 0x0709C250);
     COMBAT_DRAW_PAIR(0xE6000000, 0);
     COMBAT_DRAW_PAIR(0xF3000000, 0x073FF400);
@@ -171,7 +213,7 @@ void func_000a4a00(u8 *buffer)
         u32 edges[4][10];
     } draw;
 
-    if (STATE && *(s16 *)(STATE + 0x120) > 0) {
+    if (STATE && PROJECTION->field_120 > 0) {
         func_0004ef18();
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         COMBAT_DRAW_PAIR(0xDB060018, PHYSICAL(ARMY_ORG_PANEL_ASSETS->reserved));
@@ -179,18 +221,18 @@ void func_000a4a00(u8 *buffer)
         func_000225d0(buffer, -160.0f, 160.0f, -120.0f, 120.0f, -10.0f, 100.0f, 1.0f);
         func_000210c0(buffer + 0x140, 0.0f, 0.0f, -10.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
         func_000b24bc();
-        func_000210c0(buffer + 0x100, REAL(0x5F8), REAL(0x5FC), -10.0f, REAL(0x5F8), REAL(0x5FC), 0.0f, 0.0f, 1.0f, 0.0f);
+        func_000210c0(buffer + 0x100, PROJECTION->x, PROJECTION->y, -10.0f, PROJECTION->x, PROJECTION->y, 0.0f, 0.0f, 1.0f, 0.0f);
         guMtxIdent(buffer + 0x40);
         COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801EE7E8);
-        if (STATE[0x88]) {
+        if (PROJECTION->tile) {
             u8 *bank;
             s32 tile;
             COMBAT_DRAW_PAIR(0xDA380007, PHYSICAL(buffer));
             COMBAT_DRAW_PAIR(0xDA380005, PHYSICAL(buffer + 0x140));
             COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
             COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
-            tile = STATE[0x88] - 1;
-            bank = *(u8 **)(STATE + 12);
+            tile = PROJECTION->tile - 1;
+            bank = PROJECTION->tile_bank;
             func_00087b30(bank + tile * 32, bank + (tile * 2048 + 64), 64, 64, 0);
             COMBAT_DRAW_PAIR(0xDA380003, PHYSICAL(buffer + 64));
             COMBAT_DRAW_PAIR(0xDE000000, (u32)D_06002528);
@@ -203,9 +245,9 @@ void func_000a4a00(u8 *buffer)
         SQUAD_COUNT = 0;
         EXTRA_COUNT = 0;
         LIST_COUNT = 0;
-        memset_00023780(STATE + 0x32C, 0x190);
-        memset_00023780(STATE + 0x4BC, 0xF0);
-        memset_00023780(STATE + 0x5B0, 0x18);
+        memset_00023780(PROJECTION->members, sizeof(PROJECTION->members));
+        memset_00023780(PROJECTION->squads, sizeof(PROJECTION->squads));
+        memset_00023780(PROJECTION->extras, sizeof(PROJECTION->extras));
         for (i = 0; i < 10; i++) {
             memcpy(ARMY_ORG_WINDOWS->windows[i].vertices, buffer + (i * 64 + 0x200), 64);
         }
@@ -224,7 +266,7 @@ void func_000a4a00(u8 *buffer)
             }
         }
         if (PROJECTION_FLAGS & 0x200) {
-            for (i = 0; i < HALF(0x1BFC); i++) {
+            for (i = 0; i < PROJECTION->field_1BFC; i++) {
                 ProjectionEntry *entry = MEMBER_ENTRY(LIST_COUNT);
                 if (LIST_MEMBER(i) == 0) {
                     entry->flags = 0;
@@ -242,7 +284,7 @@ void func_000a4a00(u8 *buffer)
                 ProjectionEntry *entry;
                 func_000b34c4(&draw.member[0], &draw.member[1], i);
                 entry = MEMBER_ENTRY(MEMBER_COUNT);
-                entry->index = (STATE + i)[0x1A2E];
+                entry->index = SELECTION(STATE)->member_indices[i];
                 if ((u8)func_000a71c8(draw.member[0], draw.member[1])) {
                     entry->flags = 1;
                     guTranslate(MEMBER_MTX(MEMBER_COUNT), *draw.member, draw.member[1], 0.0f);
@@ -253,7 +295,7 @@ void func_000a4a00(u8 *buffer)
             }
         }
         if (PROJECTION_FLAGS & 0xC0) {
-            s16 group = (s16)HALF(0x186) / 6;
+            s16 group = (s16)PROJECTION->field_186 / 6;
             func_000b34c4(&draw.group_x, &draw.group_y, group * 6);
             draw.group_x += 25.0f;
             draw.group_y += 15.0f;
@@ -263,8 +305,8 @@ void func_000a4a00(u8 *buffer)
             s32 entry_offset;
             for (i = 0; i < ARMY_ORG_WORKSPACE->independent_squads; i++) {
                 func_000b362c(&draw.squad_x, &draw.squad_y, i);
-                entry_offset = i * 4 + 0x4BC;
-                STATE[entry_offset] = (STATE + i)[0x1A92];
+                entry_offset = i * sizeof(ProjectionEntry) + ARMY_ORG_OFFSETOF(RosterProjection, squads);
+                STATE[entry_offset] = SELECTION(STATE)->squad_indices[i];
                 guTranslate(SQUAD_MTX(SQUAD_COUNT), draw.squad_x, draw.squad_y, 0.0f);
                 INDEPENDENT_COUNT++;
                 SQUAD_COUNT++;
@@ -273,19 +315,19 @@ void func_000a4a00(u8 *buffer)
         if (PROJECTION_FLAGS & 0x10) {
             ProjectionEntry *entry = EXTRA_ENTRY(EXTRA_COUNT);
             entry->index = 30;
-            if (HALF(0xA4) & 1) {
+            if (PROJECTION->flags_A4 & 1) {
                 entry->flags = 0;
             } else {
-                entry->flags = HALF(0x18C) >= 128 ? 0x2000 : 0;
+                entry->flags = SELECTION(STATE)->squad >= 128 ? 0x2000 : 0;
             }
-            memcpy(STATE + 0x1B0, EXTRA_MTX(EXTRA_COUNT), 64);
+            memcpy(PROJECTION->extra_matrices[0], EXTRA_MTX(EXTRA_COUNT), 64);
             EXTRA_COUNT++;
         }
         if (PROJECTION_FLAGS & 0x800) {
             ProjectionEntry *entry = EXTRA_ENTRY(EXTRA_COUNT);
             entry->index = 31;
-            entry->flags = HALF(0x18C) >= 128 ? 0x2000 : 0;
-            memcpy(STATE + 0x1F0, EXTRA_MTX(EXTRA_COUNT), 64);
+            entry->flags = SELECTION(STATE)->squad >= 128 ? 0x2000 : 0;
+            memcpy(PROJECTION->extra_matrices[1], EXTRA_MTX(EXTRA_COUNT), 64);
             EXTRA_COUNT++;
             guTranslate(buffer + 0x3B90, -7.5f, -44.5f, 0.0f);
             guTranslate(buffer + 0x3BD0, -36.0f, 10.0f, 0.0f);
@@ -322,7 +364,7 @@ void func_000a4a00(u8 *buffer)
         if (PROJECTION_FLAGS & 9) {
             draw.legion_order = D_801EF984;
             for (i = 0; i < ARMY_ORG_WORKSPACE->legion_count; i++) {
-                index = (STATE + i)[0x1AB0];
+                index = SELECTION(STATE)->legion_indices[i];
                 for (slot_index = 0; slot_index < ARMY_ORG_LEGION_SQUAD_SLOTS; slot_index++) {
                     s32 slot = draw.legion_order.position[slot_index];
                     ProjectionEntry *entry;
@@ -344,7 +386,7 @@ void func_000a4a00(u8 *buffer)
             }
         }
         if (PROJECTION_FLAGS & 0x400) {
-            guScale(buffer + 0xC0, REAL(0x24F8), REAL(0x24F8), 1.0f);
+            guScale(buffer + 0xC0, PROJECTION->scale, PROJECTION->scale, 1.0f);
         }
         COMBAT_DRAW_PAIR(0xE200001C, 0x0F0A7008);
         COMBAT_DRAW_PAIR(0xFC119623, 0xFF2FFFFF);
@@ -357,7 +399,7 @@ void func_000a4a00(u8 *buffer)
                     COMBAT_DRAW_PAIR(0xDA380003, PHYSICAL(MEMBER_MTX(i)));
                     COMBAT_DRAW_PAIR(0xE3001001, 0);
                     COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
-                    if ((entry->index & 0x7F) == HALF(0x5E8)) {
+                    if ((entry->index & 0x7F) == PROJECTION->field_5E8) {
                         DRAW_COLOR = entry->index & 0x80 ? 5 : 0;
                     } else {
                         DRAW_COLOR = entry->index & 0x80 ? 6 : 4;
@@ -385,13 +427,13 @@ void func_000a4a00(u8 *buffer)
                             func_000a723c(MEMBER_MTX(i), &draw.free_x, &draw.free_y);
                             index = entry->index;
                             if (ARMY_ORG_WORKSPACE->members[index].flags & 0x80) {
-                                if (HALF(0x134) == 2 && (STATE + HALF(0x14E))[0x1A2E] == index) {
+                                if (ACTIVE_LIST.page == 2 && SELECTION(STATE)->member_indices[ACTIVE_LIST.member_cursor] == index) {
                                     DRAW_COLOR = 5;
                                 } else {
                                     DRAW_COLOR = 6;
                                 }
                             } else {
-                                if (HALF(0x134) == 2 && (STATE + HALF(0x14E))[0x1A2E] == index) {
+                                if (ACTIVE_LIST.page == 2 && SELECTION(STATE)->member_indices[ACTIVE_LIST.member_cursor] == index) {
                                     DRAW_COLOR = 0;
                                 } else {
                                     DRAW_COLOR = 4;
@@ -419,8 +461,8 @@ void func_000a4a00(u8 *buffer)
                         entry = SQUAD_ENTRY(index);
                         squad_index = entry->index;
                         if (ARMY_ORG_WORKSPACE->squads[(u8)squad_index].flags & 0x80) {
-                            if (HALF(0x134) == 3 && squad_index == STATE[0x18D]) {
-                                if (STATE[0x14D] == 2) {
+                            if (ACTIVE_LIST.page == 3 && squad_index == (u8)SELECTION(STATE)->squad) {
+                                if (ACTIVE_LIST.mode == 2) {
                                     func_000a9fec();
                                 }
                                 DRAW_COLOR = 5;
@@ -428,8 +470,8 @@ void func_000a4a00(u8 *buffer)
                                 DRAW_COLOR = 6;
                             }
                         } else {
-                            if (HALF(0x134) == 3 && squad_index == STATE[0x18D]) {
-                                if (STATE[0x14D] == 2) {
+                            if (ACTIVE_LIST.page == 3 && squad_index == (u8)SELECTION(STATE)->squad) {
+                                if (ACTIVE_LIST.mode == 2) {
                                     func_000a9fec();
                                 }
                                 DRAW_COLOR = 0;
@@ -441,8 +483,8 @@ void func_000a4a00(u8 *buffer)
                         load_squad_texture();
                         func_000a723c(SQUAD_MTX(index), &draw.independent_x, &draw.independent_y);
                         func_000a8370(entry->index, draw.independent_x, draw.independent_y);
-                        if (STATE[0x1E2D] && HALF(0x18C) == entry->index && STATE[0x14D] == 2) {
-                            func_000aaf74(HALF(0x18C), draw.independent_x, draw.independent_y);
+                        if (STATE[0x1E2D] && SELECTION(STATE)->squad == entry->index && ACTIVE_LIST.mode == 2) {
+                            func_000aaf74(SELECTION(STATE)->squad, draw.independent_x, draw.independent_y);
                         }
                         COMBAT_DRAW_PAIR(0xE3000C00, 0x80000);
                         COMBAT_DRAW_PAIR(0xD7000000, 0x80008000);
@@ -462,12 +504,12 @@ void func_000a4a00(u8 *buffer)
                     flagged = 0;
                     selected = 0;
                     entry = SQUAD_ENTRY(i);
-                    if (HALF(0x134) == 4) {
+                    if (ACTIVE_LIST.page == 4) {
                         if (entry->flags & 0x2000) {
-                            if (((entry->flags >> 4) & 7) == HALF(0x18E)) {
+                            if (((entry->flags >> 4) & 7) == SELECTION(STATE)->legion) {
                                 SELECT_SLOT(entry, selected);
                             }
-                        } else if (ARMY_ORG_WORKSPACE->squads[entry->index].legion == HALF(0x18E)) {
+                        } else if (ARMY_ORG_WORKSPACE->squads[entry->index].legion == SELECTION(STATE)->legion) {
                             SELECT_SLOT(entry, selected);
                         }
                     }
@@ -481,16 +523,16 @@ void func_000a4a00(u8 *buffer)
                     if (flagged) {
                         u8 *state = STATE;
                         if (selected) {
-                            state[0x5E4] = 5;
+                            IMAGES(state)->draw_color = 5;
                         } else {
-                            state[0x5E4] = 6;
+                            IMAGES(state)->draw_color = 6;
                         }
                     } else {
                         u8 *state = STATE;
                         if (!selected) {
-                            state[0x5E4] = 4;
+                            IMAGES(state)->draw_color = 4;
                         } else {
-                            state[0x5E4] = 0;
+                            IMAGES(state)->draw_color = 0;
                         }
                     }
                     if (entry->flags & 0x2000) {
@@ -500,8 +542,8 @@ void func_000a4a00(u8 *buffer)
                         load_squad_texture();
                         func_000a723c(SQUAD_MTX(i), &draw.slot_x, &draw.slot_y);
                         func_000a8370(entry->index, draw.slot_x, draw.slot_y);
-                        if (STATE[0x1E2D] && HALF(0x18C) == entry->index && STATE[0x14D] == 2) {
-                            func_000aaf74(HALF(0x18C), draw.slot_x, draw.slot_y);
+                        if (STATE[0x1E2D] && SELECTION(STATE)->squad == entry->index && ACTIVE_LIST.mode == 2) {
+                            func_000aaf74(SELECTION(STATE)->squad, draw.slot_x, draw.slot_y);
                         }
                     }
                     COMBAT_DRAW_PAIR(0xE3000C00, 0x80000);
@@ -536,7 +578,7 @@ void func_000a4a00(u8 *buffer)
                     COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
                     entry = EXTRA_ENTRY(i);
                     if (PROJECTION_FLAGS & 0x20) {
-                        if (STATE[0x9A] == 0) {
+                        if (PROJECTION->field_9A == 0) {
                             flagged = 0;
                             if (entry->index != ARMY_ORG_EMPTY_SLOT) {
                                 u8 legion = ARMY_ORG_WORKSPACE->squads[entry->index].legion;
@@ -547,8 +589,8 @@ void func_000a4a00(u8 *buffer)
                             } else {
                                 DRAW_COLOR = 3;
                             }
-                        } else if (STATE[0x9A] == 1) {
-                            if ((entry->flags & 7) == HALF(0x198)) {
+                        } else if (PROJECTION->field_9A == 1) {
+                            if ((entry->flags & 7) == SELECTION(STATE)->legion_slot) {
                                 func_000a9fec();
                                 DRAW_COLOR = 3;
                             } else {
@@ -589,9 +631,9 @@ default_color:
                 COMBAT_DRAW_PAIR(0xE3001201, 0x3000);
                 COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
                 if (PROJECTION_FLAGS & 0xC0) {
-                    u16 *mode = (u16 *)(STATE + 0x134);
+                    u16 *mode = &ACTIVE_LIST.page;
                     LOAD_MODELVIEW(buffer + 0x3B10);
-                    if (!func_000b3448(HALF(0x18C))) {
+                    if (!func_000b3448(SELECTION(STATE)->squad)) {
                         DRAW_COLOR = 5;
                     } else if (*mode == 0) {
                         DRAW_COLOR = 3;
@@ -600,7 +642,7 @@ default_color:
                     }
                     func_00088024(DRAW_COLOR);
                     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_06005618);
-                    if (!func_000b3448(HALF(0x18C))) {
+                    if (!func_000b3448(SELECTION(STATE)->squad)) {
                         DRAW_COLOR = 5;
                     } else if (*mode == 1) {
                         DRAW_COLOR = 3;
@@ -616,20 +658,20 @@ default_color:
         COMBAT_DRAW_PAIR(0xDA380007, PHYSICAL(buffer));
         COMBAT_DRAW_PAIR(0xDA380005, PHYSICAL(buffer + 0x140));
         for (i = 0; i < 2; i++) {
-            if ((*(u16 *)(STATE + (i * 2 + 0x10C4))) == 1) {
+            if (PROJECTION->field_10C4[i] == 1) {
                 func_000aa0d8(i);
             }
         }
         if (PROJECTION_FLAGS & 0x400) {
             COMBAT_DRAW_PAIR(0xDA380003, PHYSICAL(buffer + 0xC0));
-            if (!STATE[0x5E5]) {
+            if (!PROJECTION->field_5E5) {
                 COMBAT_DRAW_PAIR(0xDE000000, (u32)D_060068D8);
             } else {
                 COMBAT_DRAW_PAIR(0xDB040004, 5);
                 COMBAT_DRAW_PAIR(0xDB04000C, 5);
                 COMBAT_DRAW_PAIR(0xDB040014, 0xFFFB);
                 COMBAT_DRAW_PAIR(0xDB04001C, 0xFFFB);
-                COMBAT_DRAW_PAIR(0xFD180000, WORD(0x64) + 0x5E0);
+                COMBAT_DRAW_PAIR(0xFD180000, PROJECTION->field_64 + 0x5E0);
                 COMBAT_DRAW_PAIR(0xF5180000, 0x070D0340);
                 COMBAT_DRAW_PAIR(0xE6000000, 0);
                 COMBAT_DRAW_PAIR(0xF3000000, 0x070FF100);
@@ -724,23 +766,23 @@ default_color:
             }
         }
         {
-            u8 *state = g_army_org_workspace;
-            if (state[0x180] && *(s16 *)(state + 0x120) != 11) {
+            RosterProjection *state = PROJECTION;
+            if (state->field_180 && state->field_120 != 11) {
                 u16 phase;
                 s32 above, below;
                 func_00088024(3);
                 COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801EE868);
                 func_00087b30(ARMY_ORG_PANEL_ASSETS->palette + 0x5C0, ARMY_ORG_PANEL_ASSETS->image + 0x4A00, 48, 11, 2);
-                phase = *(u16 *)(g_army_org_workspace + 0x1AA);
-                above = *(s16 *)(state + 0x17E) - 8;
-                func_00087200(*(s16 *)(state + 0x17C), above + ((phase >> 3) & 1), 0x85);
-                below = *(s16 *)(state + 0x17E) + 8;
-                func_00087200(*(s16 *)(state + 0x17C), below + ((phase >> 2) & 1), 0x86);
-                func_00087200(*(s16 *)(state + 0x17C) - 8, *(s16 *)(state + 0x17E) + ((phase >> 1) & 1), 0x87);
-                func_00087200(*(s16 *)(state + 0x17C) + 8, *(s16 *)(state + 0x17E) + (phase & 1), 0x88);
+                phase = PROJECTION->phase;
+                above = state->cursor_y - 8;
+                func_00087200(state->cursor_x, above + ((phase >> 3) & 1), 0x85);
+                below = state->cursor_y + 8;
+                func_00087200(state->cursor_x, below + ((phase >> 2) & 1), 0x86);
+                func_00087200(state->cursor_x - 8, state->cursor_y + ((phase >> 1) & 1), 0x87);
+                func_00087200(state->cursor_x + 8, state->cursor_y + (phase & 1), 0x88);
             }
         }
-        if (*(u16 *)(g_army_org_workspace + 0x1BCC)) {
+        if (PROJECTION->field_1BCC) {
             func_000ada74(buffer, 1);
         }
         if (g_army_org_workspace[0x60D] == 1) {
@@ -750,68 +792,66 @@ default_color:
 }
 
 static s32 func_000a71c8(f32 x, f32 unused_y) {
-    f32 d = (*(f32 *)((u8 *)(g_army_org_workspace) + (0x5F8))) - x - 10.0f;
-    return ((180.0f < d) | (d < -160.0f)) ^ 1;
+    f32 delta_x = PROJECTION->x - x - 10.0f;
+    return ((180.0f < delta_x) | (delta_x < -160.0f)) ^ 1;
 }
 
-static void func_000a723c(void *m, s32 *x, s32 *y) {
-    f32 mf[4][4];
+static void func_000a723c(void *packed_matrix, s32 *x, s32 *y) {
+    f32 matrix[4][4];
     f32 dx;
     f32 dy;
-    f32 rx;
-    guMtxL2F(mf, m);
-    dx = (*(f32 *)((u8 *)(g_army_org_workspace) + (0x5F8))) - mf[3][0];
+    f32 rounded_x;
+    guMtxL2F(matrix, packed_matrix);
+    dx = PROJECTION->x - matrix[3][0];
     if (dx < 0.0f) {
-        rx = dx - 0.5f;
+        rounded_x = dx - 0.5f;
     } else {
-        rx = dx + 0.5f;
+        rounded_x = dx + 0.5f;
     }
-    dy = (*(f32 *)((u8 *)(g_army_org_workspace) + (0x5FC))) - mf[3][1];
+    dy = PROJECTION->y - matrix[3][1];
     if (dy < 0.0f) {
         dy -= 0.5f;
     } else {
         dy += 0.5f;
     }
-    *x = rx + 160.0f - 36.0f;
+    *x = rounded_x + 160.0f - 36.0f;
     *y = dy + 120.0f + 8.0f;
 }
 
-static void func_000a7360(u8 c) {
-    u8 pic = D_8016DF18(c, c);
+static void func_000a7360(u8 class_id) {
+    u8 icon = D_8016DF18(class_id, class_id);
     s32 mode;
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001201); _g->second = (0); };
-    mode = (D_8016DE1C(c, c) == 2) ? 3 : 1;
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFD100000); _g->second = ((u32)(((ResBA9 *)g_army_org_workspace)->icons + (mode << 12))); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF5100000); _g->second = (0x7014060); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE6000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF3000000); _g->second = (0x77FF080); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF5102000); _g->second = (0x14060); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF2000000); _g->second = (0xFC07C); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xDE000000); _g->second = ((u32)D_06002470); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001001); _g->second = (0x8000); };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3001201); _g->second = (0); };
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE3001201, 0);
+    mode = (D_8016DE1C(class_id, class_id) == 2) ? 3 : 1;
+    COMBAT_DRAW_PAIR(0xFD100000, (u32)(PROJECTION->icons + (mode << 12)));
+    COMBAT_DRAW_PAIR(0xF5100000, 0x7014060);
+    COMBAT_DRAW_PAIR(0xE6000000, 0);
+    COMBAT_DRAW_PAIR(0xF3000000, 0x77FF080);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xF5102000, 0x14060);
+    COMBAT_DRAW_PAIR(0xF2000000, 0xFC07C);
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_06002470);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
+    COMBAT_DRAW_PAIR(0xE3001201, 0);
     if (mode == 3) {
-        func_00087dec(((ResBA9 *)g_army_org_workspace)->big + 0x200, ((ResBA9 *)g_army_org_workspace)->big + 0x400 + pic * 0x380, 0x20, 0x1C);
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xDE000000); _g->second = ((u32)D_060025E8); };
+        func_00087dec(PROJECTION->large_portraits + 0x200, PROJECTION->large_portraits + 0x400 + icon * 0x380, 0x20, 0x1C);
+        COMBAT_DRAW_PAIR(0xDE000000, (u32)D_060025E8);
     } else {
-        u8 *t;
-        if (D_8018ECE4[c][0] & 0x80) {
-            t = ((ResBA9 *)g_army_org_workspace)->smallAlt;
+        u8 *portraits;
+        if (D_8018ECE4[class_id][0] & 0x80) {
+            portraits = PROJECTION->alternate_portraits;
         } else {
-            t = ((ResBA9 *)g_army_org_workspace)->small;
+            portraits = PROJECTION->small_portraits;
         }
-        func_00087dec(t + 0x200, t + 0x400 + pic * 0x180, 0x10, 0x18);
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xDE000000); _g->second = ((u32)D_06002610); };
+        func_00087dec(portraits + 0x200, portraits + 0x400 + icon * 0x180, 0x10, 0x18);
+        COMBAT_DRAW_PAIR(0xDE000000, (u32)D_06002610);
     }
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
-#define ROSTER_HALF(menu, off) (*(u16 *)((menu) + (off)))
 #define ALTERNATE(id) (D_8018ECE4[id][0] & 0x80)
-#define IMAGES(menu) ((RosterImages *)(menu))
 
 static inline s8 roster_slot_id(const u8 *slot)
 {
@@ -842,9 +882,9 @@ static void func_000a7658(u8 slot)
     COMBAT_DRAW_PAIR(0xF2000000, 0xFC07C);
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_06002470);
 
-    if (menu[0x9A] != 1 ||
-        ((slot != ROSTER_HALF(menu, 0x19A) - 9 || !(ROSTER_HALF(menu, 0x12C) & 8)) &&
-         (slot != ROSTER_HALF(menu, 0x19C) - 9 || (ROSTER_HALF(menu, 0x12C) & 8)))) {
+    if (IMAGES(menu)->field_9A != 1 ||
+        ((slot != SELECTION(menu)->formation_slot - 9 || !(IMAGES(menu)->flags_12C & 8)) &&
+         (slot != IMAGES(menu)->previous_slot - 9 || (IMAGES(menu)->flags_12C & 8)))) {
         member = roster_slot_id(g_army_org_workspace + slot + 0x1A2A);
         if ((u8)member != ARMY_ORG_EMPTY_SLOT) {
             if ((u8)member >= PLAYER_CHARACTER_TABLE_COUNT) {
@@ -897,7 +937,7 @@ static void func_000a7658(u8 slot)
         }
     }
     overlay = g_army_org_workspace;
-    if (overlay[0x9A] == 1 && ROSTER_HALF(overlay, 0x19A) - 9 == slot) {
+    if (IMAGES(overlay)->field_9A == 1 && SELECTION(overlay)->formation_slot - 9 == slot) {
         member = roster_slot_id(overlay + 0x18B);
         if ((u8)member != ARMY_ORG_EMPTY_SLOT) {
             COMBAT_DRAW_PAIR(0xE7000000, 0);
@@ -1019,7 +1059,7 @@ static inline void draw_roster_member(s32 roster_index, u8 member, s32 x, s32 y)
         COMBAT_DRAW_PAIR(0xDE000000, (u32)D_06002610);
     }
     roster = g_army_org_workspace;
-    if (roster[0x1E2D] && roster[0x14D] == 1 && member == *(s16 *)(roster + 0x18A)) {
+    if (roster[0x1E2D] && SELECTION(roster)->lists[0].mode == 1 && member == (s16)SELECTION(roster)->member) {
         func_000aa2ec(0, x, y);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         COMBAT_DRAW_PAIR(0xE200001C, 0x0F0A7008);

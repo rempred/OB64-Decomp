@@ -2,17 +2,22 @@
 #include "common/types.h"
 #include "game/boot_command_stream.h"
 #include "game/map_unit.h"
+#include "game/stage_map_command_data.h"
 #include "game/stage_map_events.h"
 #include "game/stage_site.h"
 #include "game/unit_cleanup.h"
 
 typedef struct {
-    u8 pad[0x1C];
+    u8 text[21];
+    u8 count;
+    u8 unk_16[2];
+    u8 *members;
     u16 flags;
-    u16 pad1E;
+    u8 metadata;
+    u8 unk_1F;
     u16 size;
-    u16 pad22;
-} Loc127;
+    u16 unk_22;
+} SiteEntry;
 
 typedef float f32;
 
@@ -25,7 +30,6 @@ extern u8 D_801E7E15[];
 extern u8 D_80196A38[];
 extern u8 D_801EE7D0[];
 extern s32 D_801F1070;
-extern u8 D_801951B0[][0x24];
 static const double D_801EE7F0;
 /* Selector byte at +0x33 and four-byte pointer entries share this bank.
  * Their observed addressing assigns no entry capacity. */
@@ -40,7 +44,9 @@ extern s32 func_0005c110(s32);
 extern s32 func_0016C454(void);
 extern void func_001070F4(RuntimeUnit *unit);
 
-#define FIELD(p, type, off) (*(type *)((u8 *)(p) + (off)))
+#define SITE_AT(offset) ((SiteEntry *)((u32)D_801951B0 + (offset)))
+#define SITE_MEMBERS(offset) (((volatile SiteEntry *)SITE_AT(offset))->members)
+#define SITE_FROM_TAIL(tail) ((SiteEntry *)((tail) - 0x20))
 
 void func_00127830(s32 refresh)
 {
@@ -79,7 +85,7 @@ void func_00127830(s32 refresh)
     context_offset <<= 2;
     context_offset = -context_offset;
     context = (u8 *)((u32)context - context_offset);
-    D_801F1070 = FIELD(FIELD(context, u8 *, -0x35), s32, 0x18);
+    D_801F1070 = *(s32 *)(*(u8 **)(context - 0x35) + 0x18);
     scenario = D_8018F481;
     if ((scenario & 0xFF) == 0x27) {
         D_801F1070 = 3;
@@ -98,11 +104,11 @@ void func_00127830(s32 refresh)
         descriptor_resource++;
 
         if (D_801F1070 > 0) {
-            flags = (u16 *)((u8 *)D_801951B0 + 28);
+            flags = &D_801951B0[0].flags;
             descriptor = descriptor_resource;
-            /* KMC barrier: preserves tail cursor and record_loop register scheduling. */
+            /* Keep the tail cursor at the size field for KMC scheduling. */
             do {
-                tail = (u8 *)D_801951B0 + 32;
+                tail = (u8 *)D_801951B0 + 0x20;
 record_loop:
                 /* The high-byte qualifiers and ordinary low-byte reads keep
                  * KMC's retail load widening and addition forms. */
@@ -121,26 +127,26 @@ record_loop:
                 if (!D_801F1038 &&
                     (record1 = (u8 *)(record_offset + (u32)records),
                      high = record1[25],
-                     FIELD(tail, u16, -4) = high,
-                     FIELD(tail, u16, -4) = record1[26] + (high << 8) + addend,
+                     SITE_FROM_TAIL(tail)->flags = high,
+                     SITE_FROM_TAIL(tail)->flags = record1[26] + (high << 8) + addend,
                      func_0005c110(0x11))) {
                     *flags = (*flags & 0xFFF9) | 2;
                 }
-                destination += 36;
-                flags = (u16 *)((u8 *)flags + 36);
+                destination += sizeof(SiteEntry);
+                flags = (u16 *)((u8 *)flags + sizeof(SiteEntry));
                 {
                     record2 = (u8 *)(((record_id & 0xFFFF) * 28) + (u32)records);
-                    FIELD(tail, u8, -11) = 0;
-                    FIELD(tail, s32, -8) = 0;
+                    SITE_FROM_TAIL(tail)->count = 0;
+                    SITE_FROM_TAIL(tail)->members = 0;
                     metadata = record2[24];
                     descriptor += 4;
                     index++;
-                    FIELD(tail, u8, -2) = metadata;
+                    SITE_FROM_TAIL(tail)->metadata = metadata;
                     field_value = record2[23] | (record2[22] << 8);
                     limit = D_801F1070;
-                    FIELD(tail, u16, 0) = field_value;
+                    SITE_FROM_TAIL(tail)->size = field_value;
                 }
-                tail += 36;
+                tail += sizeof(SiteEntry);
                 if (index < limit) {
                     goto record_loop;
                 }
@@ -176,21 +182,21 @@ site_loop:
                         units++;
                     } while (unit_index < g_map_unit_active_count);
                 }
-                old = FIELD((void *)(0x80190000U + offset), u8 *volatile, 0x51C8);
+                old = SITE_MEMBERS(offset);
                 if (old) {
                     resource_free(old);
-                    FIELD((void *)(0x80190000U + offset), u8 *volatile, 0x51C8) = 0;
+                    SITE_MEMBERS(offset) = 0;
                 }
                 if (count) {
-                    FIELD((void *)(0x80190000U + offset), u8, 0x51C5) = count;
+                    SITE_AT(offset)->count = count;
                     allocation = resource_alloc(count + 1);
-                    FIELD((void *)(0x80190000U + offset), u8 *volatile, 0x51C8) = allocation;
+                    SITE_MEMBERS(offset) = allocation;
                     if (!allocation) {
                         func_00023940((const char *)D_801EE7D0);
                     }
                     /* A separate pointer keeps the terminator's lifetime out
                      * of the reverse-copy loop's pointer quantity. */
-                    terminator_slot = FIELD((void *)(0x80190000U + offset), u8 *volatile, 0x51C8);
+                    terminator_slot = SITE_MEMBERS(offset);
                     copy_offset = offset;
                     copy = (u8 *)((u32)count + (u32)buffer_last);
                     terminator_slot += count;
@@ -198,7 +204,7 @@ site_loop:
                     do {
                         member = *copy;
                         copy = (u8 *)((u32)copy - 1);
-                        end = (u8 *)((u32)count + (u32)FIELD((void *)(0x80190000U + copy_offset), u8 *volatile, 0x51C8));
+                        end = (u8 *)((u32)count + (u32)SITE_MEMBERS(copy_offset));
                         count--;
                         end[-1] = member;
                     } while (count);
@@ -206,11 +212,11 @@ site_loop:
                 }
                 /* KMC barrier: preserves site_loop register allocation weights. */
                 do {
-                    FIELD((void *)(0x80190000U + offset), u8, 0x51C5) = 0;
-                    FIELD((void *)(0x80190000U + offset), u8 *volatile, 0x51C8) = 0;
+                    SITE_AT(offset)->count = 0;
+                    SITE_MEMBERS(offset) = 0;
 site_next:
                     index++;
-                    offset += 36;
+                    offset += sizeof(SiteEntry);
                     if (index < D_801F1070) {
                         goto site_loop;
                     }
@@ -224,8 +230,8 @@ s32 stage_site_sum_liberated_base(void) {
     s32 i;
     s32 sum = 0;
     for (i = 0; i < D_801F1070; i++) {
-        if (((Loc127 *)D_801951B0)[i].flags & 2) {
-            sum += ((Loc127 *)D_801951B0)[i].size;
+        if (((SiteEntry *)D_801951B0)[i].flags & 2) {
+            sum += ((SiteEntry *)D_801951B0)[i].size;
         }
     }
     return sum;
@@ -259,19 +265,18 @@ u8 stage_site_calc_bonus_soldiers(void)
     return total;
 }
 
-#define UNIT_FIELD(type, offset) (*(type *)((u8 *)unit + (offset)))
-
-s32 map_unit_find_nearest_reachable_target(RuntimeUnit *unit)
+s32 map_unit_find_nearest_reachable_target(RuntimeUnit *record)
 {
+    MapUnit *unit = (MapUnit *)record;
     /* Keep the actual bank address calculation before the single list-base
        load. KMC schedules these genuine single-set inputs differently from
        the loop's walking pointer. */
     u32 selector = g_scenario_resource_containers[0x33];
-    s32 field24 = UNIT_FIELD(s32, 0x24);
+    s32 field24 = ((s32)unit->word_24);
     u8 **entry = (u8 **)(g_scenario_resource_containers + selector * 4);
-    s32 *list = UNIT_FIELD(s32 *, 0xA8);
+    s32 *list = ((s32 *)unit->runtime_a0[2]);
     u8 *lookup = *entry;
-    u32 byte20 = UNIT_FIELD(u8, 0x20);
+    u32 byte20 = unit->field_20;
 
     f32 minimum;
     s32 best;
@@ -280,8 +285,8 @@ s32 map_unit_find_nearest_reachable_target(RuntimeUnit *unit)
 
     if (field24 != byte20) {
         u32 offset = ((u32)field24 - 1) * 12;
-        f32 dx = *(f32 *)((u32)unit + offset + 0x28) - UNIT_FIELD(f32, 0x08);
-        f32 dz = *(f32 *)((u32)unit + offset + 0x30) - UNIT_FIELD(f32, 0x10);
+        f32 dx = *(f32 *)((u32)unit + offset + 0x28) - unit->pos[0];
+        f32 dz = *(f32 *)((u32)unit + offset + 0x30) - unit->pos[2];
 
         minimum = dx * dx + dz * dz;
     } else {
@@ -296,21 +301,19 @@ s32 map_unit_find_nearest_reachable_target(RuntimeUnit *unit)
     for (index = list[position]; index != -1; index = list[position]) {
         MapUnit *target = g_map_unit_ptrs[index];
 
-        if ((UNIT_FIELD(u32, 0x00) & 0x204) == 4 && UNIT_FIELD(s32, 0x80) == index) {
-            if (UNIT_FIELD(u8, 0x20) == UNIT_FIELD(s32, 0x24)) {
+        if ((unit->flags & 0x204) == 4 && ((s32)unit->words_7c[1]) == index) {
+            if (unit->field_20 == ((s32)unit->word_24)) {
                 best = position;
                 break;
             }
-            goto next_record;
-        }
-        if ((target->flags & 0x31) == 0x31) {
+        } else if ((target->flags & 0x31) == 0x31) {
             u32 column = lookup[target->map_cell];
-            u16 *row = D_801F36D8 + (UNIT_FIELD(u32, 0x70) << 5);
+            u16 *row = D_801F36D8 + ((u32)unit->unit_kind << 5);
             u16 value = row[column];
 
             if (value != 0xFFFF) {
-                f32 dx = UNIT_FIELD(f32, 0x08) - target->pos[0];
-                f32 dz = UNIT_FIELD(f32, 0x10) - target->pos[2];
+                f32 dx = unit->pos[0] - target->pos[0];
+                f32 dz = unit->pos[2] - target->pos[2];
                 f32 distance = dx * dx + dz * dz;
 
                 if (distance <= minimum) {
@@ -319,37 +322,39 @@ s32 map_unit_find_nearest_reachable_target(RuntimeUnit *unit)
                 }
             }
         }
-next_record:
-
         position++;
     }
     return best;
 }
 
-void func_00127E98(void *arg0) {
-    (*(signed char *)((signed char *)(arg0) + (0x91))) = 1;
-    (*(int *)((signed char *)(arg0) + (0x84))) = -1;
+void func_00127E98(void *record)
+{
+    MapUnit *unit = record;
+
+    unit->bytes_90[1] = 1;
+    unit->words_7c[2] = -1;
 }
 
-void map_unit_acquire_pursuit_target(RuntimeUnit *unit)
+void map_unit_acquire_pursuit_target(RuntimeUnit *record)
 {
-    s32 prior_index = UNIT_FIELD(s32, 0x84);
+    MapUnit *unit = (MapUnit *)record;
+    s32 prior_index = ((s32)unit->words_7c[2]);
 
-    if (prior_index == -1 && UNIT_FIELD(s32 *, 0xA8) != 0) {
-        s32 position = map_unit_find_nearest_reachable_target(unit);
+    if (prior_index == -1 && ((s32 *)unit->runtime_a0[2]) != 0) {
+        s32 position = map_unit_find_nearest_reachable_target(record);
 
         /* The original preserves the prior -1 value across the selector call. */
         if (position != prior_index) {
             MapUnit *target;
 
-            UNIT_FIELD(s32, 0x84) = UNIT_FIELD(s32 *, 0xA8)[position];
+            unit->words_7c[2] = ((s32 *)unit->runtime_a0[2])[position];
             func_001072B8(unit);
-            target = g_map_unit_ptrs[UNIT_FIELD(s32, 0x84)];
-            UNIT_FIELD(f32, 0x4C) = target->pos[0];
-            UNIT_FIELD(f32, 0x54) = target->pos[2];
-            UNIT_FIELD(f32, 0x50) = target->pos[1];
-            UNIT_FIELD(s32, 0x64) = target->map_cell;
-            func_001070F4(unit);
+            target = g_map_unit_ptrs[((s32)unit->words_7c[2])];
+            unit->dest_pos[0] = target->pos[0];
+            unit->dest_pos[2] = target->pos[2];
+            unit->dest_pos[1] = target->pos[1];
+            unit->home_tile = target->map_cell;
+            func_001070F4(record);
         }
     }
 }

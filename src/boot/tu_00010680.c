@@ -1,5 +1,4 @@
 #include "game/rdp_setup_displaylist.h"
-#include "common/types.h"
 
 #define EMIT_TEXT_COMMAND(first, second)                \
     {                                                   \
@@ -123,11 +122,7 @@ static void text_draw_string(const u8 *text)
 {
     u8 letter;
 
-    {
-        Gfx *packet = (*D_800B17B0)++;
-        packet->w0 = 0xE7000000;
-        packet->w1 = 0;
-    }
+    EMIT_TEXT_COMMAND(0xE7000000, 0);
     /* KMC schedules this first byte load after the sync packet stores. */
     for (letter = *(u8 *)text++; letter; letter = *text++) {
         if (!D_800A96C0) {

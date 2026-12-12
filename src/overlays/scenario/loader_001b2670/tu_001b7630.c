@@ -1,7 +1,7 @@
-#include "game/scenario_1b_sprite.h"
 #include "common/bcopy.h"
-#include "game/scenario_1b_scene.h"
 #include "game/combat_draw_commands.h"
+#include "game/scenario_1b_scene.h"
+#include "game/scenario_1b_sprite.h"
 
 typedef struct {
     u8 magic0, magic1, field_02, flags;
@@ -15,11 +15,6 @@ typedef struct {
     u8 unk06[0x10];
     u16 size;
 } TblHdr;
-
-typedef struct {
-    u8 magic[2], field02, format;
-    u16 width, height;
-} SpriteImage;
 
 extern u8 D_80187C59[][72];
 extern u8 *D_8021C9E0;
@@ -50,12 +45,12 @@ u8 *func_001B7630(u8 *texture, u32 page)
     u8 *record;
     u8 format;
     u8 flags;
-    if (texture == ((void *)0)) {
-        return ((void *)0);
+    if (texture == 0) {
+        return 0;
     }
-    format = texture[3];
-    width = *(u16 *)(texture + 4);
-    height = *(u16 *)(texture + 6);
+    format = ((ImageHeader *)texture)->flags;
+    width = ((ImageHeader *)texture)->width;
+    height = ((ImageHeader *)texture)->height;
     if (format & 2) {
         pixel_bytes = ((width + 3) >> 2 << 4) * height;
         alpha_bytes = 0;
@@ -76,11 +71,11 @@ u8 *func_001B7630(u8 *texture, u32 page)
     }
     offset = 8;
     record = texture + 8;
-    for (page_index = 0; page_index < texture[2]; page_index++) {
+    for (page_index = 0; page_index < ((ImageHeader *)texture)->field_02; page_index++) {
         if (page_index == page) {
             return record;
         }
-        flags = record[3];
+        flags = ((ImageHeader *)record)->flags;
         offset += 8;
         if (flags & 1) {
             offset += pixel_bytes;
@@ -93,184 +88,198 @@ u8 *func_001B7630(u8 *texture, u32 page)
         }
         record = texture + offset;
     }
-    return ((void *)0);
+    return 0;
 }
 
-u8 *func_001B7754(u8 *t, u32 page) {
-    u8 *e = func_001B7630(t, page);
-    u16 w;
-    s32 h;
+u8 *func_001B7754(u8 *texture, u32 page)
+{
+    u8 *record = func_001B7630(texture, page);
+    u16 width;
+    s32 height;
     s32 stride;
-    if (e == ((void *)0)) {
-        return ((void *)0);
+    if (record == 0) {
+        return 0;
     }
-    w = *(u16 *)(t + 4);
-    h = *(u16 *)(t + 6);
-    if (e[3] & 2) {
-        if (!(e[3] & 1)) {
-            return e + 8;
+    width = ((ImageHeader *)texture)->width;
+    height = ((ImageHeader *)texture)->height;
+    if (((ImageHeader *)record)->flags & 2) {
+        if (!(((ImageHeader *)record)->flags & 1)) {
+            return record + 8;
         }
-        if (t[3] & 2) {
-            stride = ((u32)(w + 3) >> 2) << 4;
-        } else if (t[3] & 4) {
-            stride = ((u32)(w + 7) >> 3) << 3;
+        if (((ImageHeader *)texture)->flags & 2) {
+            stride = ((u32)(width + 3) >> 2) << 4;
+        } else if (((ImageHeader *)texture)->flags & 4) {
+            stride = ((u32)(width + 7) >> 3) << 3;
         } else {
-            stride = ((u32)(w + 3) >> 2) << 3;
+            stride = ((u32)(width + 3) >> 2) << 3;
         }
-        return e + (stride * h + 8);
+        return record + (stride * height + 8);
     }
-    return ((void *)0);
+    return 0;
 }
 
-static u8 *func_001B7800(u8 *desc, u32 index) {
-    u32 w = *(u16 *)(desc + 4);
-    u32 h = *(u16 *)(desc + 6);
+static u8 *func_001B7800(u8 *desc, u32 index)
+{
+    u32 width = ((ImageHeader *)desc)->width;
+    u32 height = ((ImageHeader *)desc)->height;
     u8 *tex = func_001B7630(desc, index);
     u32 off;
-    if (tex == ((void *)0)) {
-        return ((void *)0);
+    if (tex == 0) {
+        return 0;
     }
     off = 8;
-    if (tex[3] & 1) {
-        if (desc[3] & 2) {
-            off = h * (((w + 3) >> 2) << 4) + 8;
-        } else if (desc[3] & 4) {
-            off = h * (((w + 7) >> 3) << 3) + 8;
+    if (((ImageHeader *)tex)->flags & 1) {
+        if (((ImageHeader *)desc)->flags & 2) {
+            off = height * (((width + 3) >> 2) << 4) + 8;
+        } else if (((ImageHeader *)desc)->flags & 4) {
+            off = height * (((width + 7) >> 3) << 3) + 8;
         } else {
-            off = h * (((w + 3) >> 2) << 3) + 8;
+            off = height * (((width + 3) >> 2) << 3) + 8;
         }
     }
-    if (tex[3] & 2) {
-        if (desc[3] & 1) {
-            off += h * (((w + 15) >> 4) << 3);
+    if (((ImageHeader *)tex)->flags & 2) {
+        if (((ImageHeader *)desc)->flags & 1) {
+            off += height * (((width + 15) >> 4) << 3);
         } else {
-            off += h * (((w + 7) >> 3) << 3);
+            off += height * (((width + 7) >> 3) << 3);
         }
     }
-    if (tex[3] & 4) {
+    if (((ImageHeader *)tex)->flags & 4) {
         return tex + off;
     }
-    return ((void *)0);
+    return 0;
 }
 
-u8 *func_001B78F8(u8 *t, u32 index) {
-    u8 f = t[3];
-    u32 w = *(u16 *)(t + 4);
-    u32 h = *(u16 *)(t + 6);
+static inline u8 *primary_data(u8 *texture, u32 page)
+{
+    ImageHeader *record = (ImageHeader *)func_001B7630(texture, page);
+
+    if (record == 0)
+        return 0;
+    if (record->flags & 1)
+        return (u8 *)(record + 1);
+    return 0;
+}
+
+u8 *func_001B78F8(u8 *texture, u32 index)
+{
+    u8 format = ((ImageHeader *)texture)->flags;
+    u32 width = ((ImageHeader *)texture)->width;
+    u32 height = ((ImageHeader *)texture)->height;
     s32 pitch;
-    s32 subPitch;
-    s32 texBytes;
-    s32 subBytes;
+    s32 alpha_pitch;
+    s32 pixel_bytes;
+    s32 alpha_bytes;
     s32 size;
-    u8 *e;
-    s32 dsize;
+    u8 *record;
+    s32 delta_size;
     u8 *out;
     u8 *base;
-    u8 *hdr;
-    u8 g;
+    u8 *header;
+    u8 record_flags;
     u32 x;
     u32 y;
     u16 half;
-    if (f & 2) {
-        pitch = ((u32)(w + 3) >> 2) * 16;
-        subPitch = 0;
-    } else if (f & 4) {
-        pitch = ((u32)(w + 7) >> 3) * 8;
-        if (f & 1) {
-            subPitch = ((u32)(w + 15) >> 4) * 8;
+    if (format & 2) {
+        pitch = ((u32)(width + 3) >> 2) * 16;
+        alpha_pitch = 0;
+    } else if (format & 4) {
+        pitch = ((u32)(width + 7) >> 3) * 8;
+        if (format & 1) {
+            alpha_pitch = ((u32)(width + 15) >> 4) * 8;
         } else {
-            subPitch = pitch;
+            alpha_pitch = pitch;
         }
     } else {
-        pitch = ((u32)(w + 3) >> 2) * 8;
-        if (f & 1) {
-            subPitch = ((u32)(w + 15) >> 4) * 8;
+        pitch = ((u32)(width + 3) >> 2) * 8;
+        if (format & 1) {
+            alpha_pitch = ((u32)(width + 15) >> 4) * 8;
         } else {
-            subPitch = ((u32)(w + 7) >> 3) * 8;
+            alpha_pitch = ((u32)(width + 7) >> 3) * 8;
         }
     }
-    texBytes = pitch * h;
-    e = func_001B7630(t, index);
-    subBytes = subPitch * h;
-    if (index == e[2]) {
-        g = e[3];
+    pixel_bytes = pitch * height;
+    record = func_001B7630(texture, index);
+    alpha_bytes = alpha_pitch * height;
+    if (index == ((ImageHeader *)record)->field_02) {
+        record_flags = ((ImageHeader *)record)->flags;
         size = 0x10;
-        if (g & 1) {
-            size = texBytes + 0x10;
+        if (record_flags & 1) {
+            size = pixel_bytes + 0x10;
         }
-        if (g & 2) {
-            size += subBytes;
+        if (record_flags & 2) {
+            size += alpha_bytes;
         }
-        if (g & 4) {
+        if (record_flags & 4) {
             size += 0x200;
         }
         out = func_00001330(size);
-        bcopy(t, out, 8);
+        bcopy(texture, out, 8);
         out[2] = 1;
-        bcopy(e, out + 8, size - 8);
+        bcopy(record, out + 8, size - 8);
         out[10] = 0;
         return out;
     }
-    base = func_001B78F8(t, e[2]);
-    g = e[3];
-    dsize = 0x10;
-    if (g & 1) {
-        dsize = texBytes + 0x10;
+    base = func_001B78F8(texture, ((ImageHeader *)record)->field_02);
+    record_flags = ((ImageHeader *)record)->flags;
+    delta_size = 0x10;
+    if (record_flags & 1) {
+        delta_size = pixel_bytes + 0x10;
     }
-    if (g & 2) {
-        dsize += subBytes;
+    if (record_flags & 2) {
+        delta_size += alpha_bytes;
     }
-    if (g & 4) {
-        dsize += 0x200;
+    if (record_flags & 4) {
+        delta_size += 0x200;
     }
-    out = func_00001330(dsize);
-    bcopy(t, out, 8);
-    hdr = out + 8;
+    out = func_00001330(delta_size);
+    bcopy(texture, out, 8);
+    header = out + 8;
     out[2] = 1;
-    bcopy(e, hdr, 8);
+    bcopy(record, header, 8);
     out[10] = 0;
-    f = t[3];
-    if (f & 2) {
+    format = ((ImageHeader *)texture)->flags;
+    if (format & 2) {
         u8 *src;
         u8 *prev;
         u8 *dst;
-        { u8 *_e = func_001B7630(t, index); if (_e == ((void *)0)) { src = ((void *)0); } else { src = ((void *)0); if (_e[3] & 1) { src = _e + 8; } } };
-        { u8 *_e = func_001B7630(base, 0); if (_e == ((void *)0)) { prev = ((void *)0); } else { prev = ((void *)0); if (_e[3] & 1) { prev = _e + 8; } } };
-        { u8 *_e = func_001B7630(out, 0); if (_e == ((void *)0)) { dst = ((void *)0); } else { dst = ((void *)0); if (_e[3] & 1) { dst = _e + 8; } } };
-        for (y = 0; y < h; y++) {
-            for (x = 0; x < w; x++) {
+        src = primary_data(texture, index);
+        prev = primary_data(base, 0);
+        dst = primary_data(out, 0);
+        for (y = 0; y < height; y++) {
+            for (x = 0; x < width; x++) {
                 ((u32 *)dst)[x] = ((u32 *)prev)[x] ^ ((u32 *)src)[x];
             }
             dst += pitch;
             prev += pitch;
             src += pitch;
         }
-    } else if (f & 4) {
+    } else if (format & 4) {
         u8 *src;
         u8 *ssrc;
         u8 *prev;
         u8 *sprev;
         u8 *dst;
         u8 *sdst;
-        { u8 *_e = func_001B7630(t, index); if (_e == ((void *)0)) { src = ((void *)0); } else { src = ((void *)0); if (_e[3] & 1) { src = _e + 8; } } };
-        ssrc = func_001B7754(t, index);
-        { u8 *_e = func_001B7630(base, 0); if (_e == ((void *)0)) { prev = ((void *)0); } else { prev = ((void *)0); if (_e[3] & 1) { prev = _e + 8; } } };
+        src = primary_data(texture, index);
+        ssrc = func_001B7754(texture, index);
+        prev = primary_data(base, 0);
         sprev = func_001B7754(base, 0);
-        { u8 *_e = func_001B7630(out, 0); if (_e == ((void *)0)) { dst = ((void *)0); } else { dst = ((void *)0); if (_e[3] & 1) { dst = _e + 8; } } };
+        dst = primary_data(out, 0);
         sdst = func_001B7754(out, 0);
-        g = hdr[3];
-        if (g & 1) {
-            if (g & 8) {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
+        record_flags = header[3];
+        if (record_flags & 1) {
+            if (record_flags & 8) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         dst[x] = src[x];
                     }
                     dst += pitch;
                     src += pitch;
                 }
             } else {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         dst[x] = prev[x] - src[x];
                     }
                     dst += pitch;
@@ -279,59 +288,59 @@ u8 *func_001B78F8(u8 *t, u32 index) {
                 }
             }
         }
-        if (hdr[3] & 2) {
-            if (t[3] & 1) {
-                half = (w + 1) >> 1;
-                for (y = 0; y < h; y++) {
+        if (header[3] & 2) {
+            if (((ImageHeader *)texture)->flags & 1) {
+                half = (width + 1) >> 1;
+                for (y = 0; y < height; y++) {
                     for (x = 0; x < half; x++) {
                         u8 hi = ((sprev[x] & 0xF0) - (ssrc[x] & 0xF0)) & ~0xF;
                         u8 lo = ((sprev[x] & 0xF) - (ssrc[x] & 0xF)) & 0xF;
                         sdst[x] = lo | hi;
                     }
-                    sdst += subPitch;
-                    sprev += subPitch;
-                    ssrc += subPitch;
+                    sdst += alpha_pitch;
+                    sprev += alpha_pitch;
+                    ssrc += alpha_pitch;
                 }
             } else {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         sdst[x] = sprev[x] - ssrc[x];
                     }
-                    sdst += subPitch;
-                    sprev += subPitch;
-                    ssrc += subPitch;
+                    sdst += alpha_pitch;
+                    sprev += alpha_pitch;
+                    ssrc += alpha_pitch;
                 }
             }
         }
-        if (hdr[3] & 4) {
-            bcopy(func_001B7800(t, index), func_001B7800(out, 0), 0x200);
+        if (header[3] & 4) {
+            bcopy(func_001B7800(texture, index), func_001B7800(out, 0), 0x200);
         }
-    } else if (!(f & 6)) {
+    } else if (!(format & 6)) {
         u8 *src;
         u8 *ssrc;
         u8 *prev;
         u8 *sprev;
         u8 *dst;
         u8 *sdst;
-        { u8 *_e = func_001B7630(t, index); if (_e == ((void *)0)) { src = ((void *)0); } else { src = ((void *)0); if (_e[3] & 1) { src = _e + 8; } } };
-        ssrc = func_001B7754(t, index);
-        { u8 *_e = func_001B7630(base, 0); if (_e == ((void *)0)) { prev = ((void *)0); } else { prev = ((void *)0); if (_e[3] & 1) { prev = _e + 8; } } };
+        src = primary_data(texture, index);
+        ssrc = func_001B7754(texture, index);
+        prev = primary_data(base, 0);
         sprev = func_001B7754(base, 0);
-        { u8 *_e = func_001B7630(out, 0); if (_e == ((void *)0)) { dst = ((void *)0); } else { dst = ((void *)0); if (_e[3] & 1) { dst = _e + 8; } } };
+        dst = primary_data(out, 0);
         sdst = func_001B7754(out, 0);
-        g = hdr[3];
-        if (g & 1) {
-            if (g & 8) {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
+        record_flags = header[3];
+        if (record_flags & 1) {
+            if (record_flags & 8) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         ((u16 *)dst)[x] = ((u16 *)src)[x];
                     }
                     dst += pitch;
                     src += pitch;
                 }
             } else {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         ((u16 *)dst)[x] = ((u16 *)prev)[x] - ((u16 *)src)[x];
                     }
                     dst += pitch;
@@ -340,43 +349,33 @@ u8 *func_001B78F8(u8 *t, u32 index) {
                 }
             }
         }
-        if (hdr[3] & 2) {
-            if (t[3] & 1) {
-                half = (w + 1) >> 1;
-                for (y = 0; y < h; y++) {
+        if (header[3] & 2) {
+            if (((ImageHeader *)texture)->flags & 1) {
+                half = (width + 1) >> 1;
+                for (y = 0; y < height; y++) {
                     for (x = 0; x < half; x++) {
                         u8 hi = ((sprev[x] & 0xF0) - (ssrc[x] & 0xF0)) & ~0xF;
                         u8 lo = ((sprev[x] & 0xF) - (ssrc[x] & 0xF)) & 0xF;
                         sdst[x] = lo | hi;
                     }
-                    sdst += subPitch;
-                    sprev += subPitch;
-                    ssrc += subPitch;
+                    sdst += alpha_pitch;
+                    sprev += alpha_pitch;
+                    ssrc += alpha_pitch;
                 }
             } else {
-                for (y = 0; y < h; y++) {
-                    for (x = 0; x < w; x++) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         sdst[x] = sprev[x] - ssrc[x];
                     }
-                    sdst += subPitch;
-                    sprev += subPitch;
-                    ssrc += subPitch;
+                    sdst += alpha_pitch;
+                    sprev += alpha_pitch;
+                    ssrc += alpha_pitch;
                 }
             }
         }
     }
     func_000016C4(base);
     return out;
-}
-
-static inline u8 *primary_data(ImageHeader *header)
-{
-    ImageHeader *record = (ImageHeader *)func_001B7630((u8 *)header, 0);
-    if (record == 0)
-        return 0;
-    if (record->flags & 1)
-        return (u8 *)(record + 1);
-    return 0;
 }
 
 static inline u32 expand_pixel(u32 pixel)
@@ -443,7 +442,7 @@ u8 *func_001B81D8(u8 *input, u32 page, u16 *table, u8 *attribute)
         if (source->flags & 4) {
             u8 *primary;
             u8 *alpha;
-            primary = primary_data(source);
+            primary = primary_data((u8 *)source, 0);
             alpha = func_001B7754((u8 *)source, 0);
             if (source->flags & 1) {
                 for (y = 0; y < height; y++) {
@@ -480,7 +479,7 @@ u8 *func_001B81D8(u8 *input, u32 page, u16 *table, u8 *attribute)
         } else {
             u16 *primary;
             u8 *alpha;
-            primary = (u16 *)primary_data(source);
+            primary = (u16 *)primary_data((u8 *)source, 0);
             alpha = func_001B7754((u8 *)source, 0);
             if (source->flags & 1) {
                 for (y = 0; y < height; y++) {
@@ -650,118 +649,122 @@ SprRec *func_001B8A0C(SprRec *model, s32 primary, s32 secondary, s32 variant, s3
     return model;
 }
 
-static void *func_001B8CDC(s32 cls, s32 b, s32 c, s32 d, s32 e) {
-    SprRec rec;
-    SprRec *r;
-    SprSet *o;
+static void *func_001B8CDC(s32 primary, s32 secondary, s32 variant, s32 side, s32 palette)
+{
+    SprRec storage;
+    SprRec *model;
+    SprSet *set;
     u8 *base;
-    u8 *p;
-    u8 n;
+    u8 *command;
+    u8 count;
     u32 i;
-    r = func_001B8A0C(&rec, cls, b, c, d, e);
-    if (r == ((void *)0)) {
-        return ((void *)0);
+    model = func_001B8A0C(&storage, primary, secondary, variant, side, palette);
+    if (model == 0) {
+        return 0;
     }
-    o = func_00001330(sizeof(SprSet));
-    bzero(o, sizeof(SprSet));
-    base = r->res40;
+    set = func_00001330(sizeof(SprSet));
+    bzero(set, sizeof(SprSet));
+    base = model->res40;
     {
         u32 j;
-        p = base + *(u32 *)(base + 0x14);
-        n = *p++;
-        for (i = 0; i < n; i++) {
-            if (*p == 1) {
-                o->l[0].id[o->l[0].n] = p[1];
-                o->l[0].v[o->l[0].n] = p[2] >> 1;
-                for (j = 0; j < o->nFrames; j++) {
-                    if (o->frames[j].idx == p[1]) {
+        command = base + *(u32 *)(base + 0x14);
+        count = *command++;
+        for (i = 0; i < count; i++) {
+            if (*command == 1) {
+                set->l[0].id[set->l[0].n] = command[1];
+                set->l[0].v[set->l[0].n] = command[2] >> 1;
+                for (j = 0; j < set->nFrames; j++) {
+                    if (set->frames[j].idx == command[1]) {
                         break;
                     }
                 }
-                if (j >= o->nFrames) {
-                    func_001B8730(&o->frames[o->nFrames], r, cls, b, c, d, e, p[1]);
-                    o->nFrames++;
+                if (j >= set->nFrames) {
+                    func_001B8730(&set->frames[set->nFrames], model, primary, secondary, variant, side, palette, command[1]);
+                    set->nFrames++;
                 }
-                o->l[0].n++;
+                set->l[0].n++;
             }
-            p += D_8021C800[*p];
+            command += D_8021C800[*command];
         }
     }
     {
         u32 j;
-        p = base + *(u32 *)base;
-        n = *p++;
-        for (i = 0; i < n; i++) {
-            if (*p == 1) {
-                o->l[1].id[o->l[1].n] = p[1];
-                o->l[1].v[o->l[1].n] = p[2] >> 1;
-                for (j = 0; j < o->nFrames; j++) {
-                    if (o->frames[j].idx == p[1]) {
+        command = base + *(u32 *)base;
+        count = *command++;
+        for (i = 0; i < count; i++) {
+            if (*command == 1) {
+                set->l[1].id[set->l[1].n] = command[1];
+                set->l[1].v[set->l[1].n] = command[2] >> 1;
+                for (j = 0; j < set->nFrames; j++) {
+                    if (set->frames[j].idx == command[1]) {
                         break;
                     }
                 }
-                if (j >= o->nFrames) {
-                    func_001B8730(&o->frames[o->nFrames], r, cls, b, c, d, e, p[1]);
-                    o->nFrames++;
+                if (j >= set->nFrames) {
+                    func_001B8730(&set->frames[set->nFrames], model, primary, secondary, variant, side, palette, command[1]);
+                    set->nFrames++;
                 }
-                o->l[1].n++;
+                set->l[1].n++;
             }
-            p += D_8021C800[*p];
+            command += D_8021C800[*command];
         }
     }
     {
         u32 k;
-        for (k = 0; k < r->count; k++) {
-            func_000016C4(((void **)r->words)[k]);
+        for (k = 0; k < model->count; k++) {
+            func_000016C4(((void **)model->words)[k]);
         }
     }
-    func_000016C4(r->chunks);
-    func_000016C4(r->res44);
-    func_000016C4(r->res40);
-    func_000016C4(r->res50);
-    func_000016C4(r->buf);
-    return o;
+    func_000016C4(model->chunks);
+    func_000016C4(model->res44);
+    func_000016C4(model->res40);
+    func_000016C4(model->res50);
+    func_000016C4(model->buf);
+    return set;
 }
 
-void **func_001B902C(void) {
-    TblHdr *tmp = func_00001330(D_8009DAF4(0x315736));
-    void **r;
+void **func_001B902C(void)
+{
+    TblHdr *source = func_00001330(D_8009DAF4(0x315736));
+    void **sets;
     s32 one = 1;
-    u32 o;
-    D_8009DBB8(tmp, 0x315736);
-    D_8021C9E8 = func_00001330(tmp->size);
-    bcopy(tmp, D_8021C9E8, tmp->size);
-    o = D_8021C9E8->sec0;
-    D_8021C9E0 = (u8 *)D_8021C9E8 + o;
-    o = D_8021C9E8->sec1;
-    D_8021C9E4 = (u8 *)D_8021C9E8 + o;
-    func_000016C4(tmp);
-    r = func_00001330(8);
-    bzero(r, 8);
-    r[0] = func_001B8CDC(1, 1, 0, 1, one);
-    r[1] = func_001B8CDC(1, 1, 0, 0, one);
-    return r;
+    u32 offset;
+    D_8009DBB8(source, 0x315736);
+    D_8021C9E8 = func_00001330(source->size);
+    bcopy(source, D_8021C9E8, source->size);
+    offset = D_8021C9E8->sec0;
+    D_8021C9E0 = (u8 *)D_8021C9E8 + offset;
+    offset = D_8021C9E8->sec1;
+    D_8021C9E4 = (u8 *)D_8021C9E8 + offset;
+    func_000016C4(source);
+    sets = func_00001330(8);
+    bzero(sets, 8);
+    sets[0] = func_001B8CDC(1, 1, 0, 1, one);
+    sets[1] = func_001B8CDC(1, 1, 0, 0, one);
+    return sets;
 }
 
-static inline void FreeTable1B7(u8 *t) {
+static inline void free_sprite_set(SprSet *set)
+{
     u32 i;
     u32 j;
-    if (t != ((void *)0)) {
-        for (i = 0; i < (*(u32 *)((u8 *)(t) + (0x108))); i++) {
-            for (j = 0; j < (*(u32 *)((u8 *)(t + i * 0x2C) + (0x110))); j++) {
-                func_000016C4((*(void * *)((u8 *)(t + i * 0x2C + j * 4) + (0x134))));
+    if (set != 0) {
+        for (i = 0; i < set->nFrames; i++) {
+            for (j = 0; j < set->frames[i].n; j++) {
+                func_000016C4(set->frames[i].img[j]);
             }
         }
-        func_000016C4(t);
+        func_000016C4(set);
     }
 }
 
-void func_001B9120(u8 **s) {
-    FreeTable1B7(s[0]);
-    FreeTable1B7(s[1]);
+void func_001B9120(u8 **s)
+{
+    free_sprite_set((SprSet *)s[0]);
+    free_sprite_set((SprSet *)s[1]);
     func_000016C4(s);
     func_000016C4(D_8021C9E8);
-    D_8021C9E8 = ((void *)0);
+    D_8021C9E8 = 0;
 }
 
 #define MINIMUM(a, b) ((a) < (b) ? (a) : (b))
@@ -781,9 +784,9 @@ void func_001B9120(u8 **s) {
 #define LINE (((((s32)image->width * 2 + 7) >> 3) & 0x1FF) << 9)
 #define END_X (((((u32)image->width - 1) * 4) & 0xFFF) << 12)
 
-static inline s32 image_pitch(SpriteImage *image)
+static inline s32 image_pitch(ImageHeader *image)
 {
-    u32 format = image->format;
+    u32 format = image->flags;
     u32 width = image->width;
     if (format == 3)
         return ((width + 3) >> 2) << 4;
@@ -794,9 +797,9 @@ static inline s32 image_pitch(SpriteImage *image)
     return ((width + 15) >> 4) << 3;
 }
 
-static inline s32 tile_width(SpriteImage *image)
+static inline s32 tile_width(ImageHeader *image)
 {
-    u32 format = image->format;
+    u32 format = image->flags;
     u32 width = image->width;
     if (format == 3)
         return ((width + 3) >> 2) << 2;
@@ -832,7 +835,7 @@ void func_001B924C(SprSet **sets, s32 list, s32 slot, s32 primary, s32 mirrored,
     {
         s32 x = origin_x, y = origin_y;
         for (part = 0; part < frame->n; part++) {
-            SpriteImage *image = frame->img[part];
+            ImageHeader *image = frame->img[part];
             s32 pitch = image_pitch(image);
             s32 width = tile_width(image);
             s32 limit = 4096 / pitch;

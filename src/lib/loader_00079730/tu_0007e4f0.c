@@ -1,12 +1,14 @@
 #include "common/bcopy.h"
 #include "common/ob64_runtime_strings.h"
 #include "game/army_records.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/character_record.h"
 #include "game/cold_boot_loader_79730.h"
 #include "game/cold_boot_loader_options.h"
 #include "game/cold_boot_loader_panels.h"
 #include "game/combat_draw_commands.h"
 #include "game/cutscene_panels.h"
+#include "game/scenario_loader_draw.h"
 
 typedef struct { s32 cms, cmt, mask_s, mask_t; } TileMode;
 
@@ -17,10 +19,6 @@ typedef struct LoaderSaveRowTag {
     char text[1];
 } LoaderSaveRow;
 
-typedef struct { s16 x, y; u8 padding[12]; } LoaderVertex;
-
-typedef struct { u8 padding[16]; LoaderVertex *vertices; } LoaderGraphics;
-
 extern TileMode D_801A7070[];
 extern char *D_801A77E8[];
 extern char D_801A81A4[];
@@ -28,19 +26,16 @@ extern char D_801A81A8[];
 extern char D_801A81AC[];
 extern char D_801A81BC[];
 extern char D_801A6E98[];
-extern LoaderGraphics *g_active_frame_buffers;
 extern u16 D_800E79E0;
 extern u8 D_800E9C0E;
-extern LoaderVertex D_801A6F18[];
+extern CombatDrawVertex D_801A6F18[];
 extern CombatDrawCommand D_801A7820[];
 extern CombatDrawCommand D_801A7858[];
 extern void *D_801A7798[];
 extern u8 D_801A7814[];
 extern u32 g_player_goth;
 
-void func_000523b4(s32 alpha);
 s32 sprintf(char *buffer, const char *format, ...);
-void func_0004ef34(void *text, s32 x, s32 y);
 void func_000577a0(s32 x, s32 y);
 void func_00081474(s32 x, s32 y, s32 value, s32 digits);
 void func_00057b2c(s32 left, s32 y, s32 right, s32 selected, s32 count);
@@ -117,7 +112,7 @@ void func_0007e94c(Panel *panel, s32 index)
     s32 textX;
     s32 emptyOffset, detailOffset, timeOffset, nameOffset;
 
-    func_000523b4(*(s16 *)((u8 *)panel + index * 2 + 0x18));
+    func_000523b4(PANEL_ALPHA(panel, index));
     name = nameStorage;
     i = 0;
     previous = previousStorage;
@@ -205,7 +200,7 @@ void func_0007ecec(Panel *panel, s32 index)
         D_801A6F18[3].y = D_801A6F18[0].y = 0;
         D_801A6F18[3].x = vertexX - 41;
         COMBAT_DRAW_PAIR(0xFA000000, -1);
-        memcpy(D_801A6F18, g_active_frame_buffers->vertices + D_800E79E0, 64);
+        memcpy(D_801A6F18, (CombatDrawVertex *)g_active_frame_buffers->slot4 + D_800E79E0, 64);
         COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801A7820);
         COMBAT_DRAW_PAIR(0xFD180000, (u32)D_80197AF8->buffer24);
         COMBAT_DRAW_PAIR(0xF5180000, 0x07054150);
@@ -215,7 +210,7 @@ void func_0007ecec(Panel *panel, s32 index)
         COMBAT_DRAW_PAIR(0xF5181000, 0x54150);
         COMBAT_DRAW_PAIR(0xF2000000, 0x7C07C);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
-        COMBAT_DRAW_PAIR(0x01004008, (u32)(g_active_frame_buffers->vertices + D_800E79E0));
+        COMBAT_DRAW_PAIR(0x01004008, (u32)((CombatDrawVertex *)g_active_frame_buffers->slot4 + D_800E79E0));
         D_800E79E0 += 4;
         COMBAT_DRAW_PAIR(0x06000204, 0x406);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
@@ -225,7 +220,7 @@ void func_0007ecec(Panel *panel, s32 index)
         func_0007e7ac(labelX - 44, y + 26, 22);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
     }
-    func_000523b4(*(s16 *)((u8 *)panel + index * 2 + 0x18));
+    func_000523b4(PANEL_ALPHA(panel, index));
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
     COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
     func_0007e4f0((u8 *)D_80197AF8->buffer10 + 0x500, (u8 *)D_80197AF8->buffer0C + 0x3CC8, 32, 22, 0);
@@ -286,7 +281,7 @@ void func_0007ecec(Panel *panel, s32 index)
 void func_0007f53c(Panel *panel, s32 index)
 {
     s32 i, rowIndex, x, y, textX, offset;
-    s16 alpha = *(s16 *)((u8 *)panel + 0x18 + index * 2);
+    s16 alpha = PANEL_ALPHA(panel, index);
     if (!alpha) return;
     x = panel->field2C;
     y = panel->field30;
@@ -338,12 +333,12 @@ void func_0007f7fc(Panel *panel, s32 index)
     s32 classIndex;
     s32 flagHigh;
     s32 endHigh;
-    s16 value = ((s16 *)((u8 *)panel + 0x18))[index];
+    s16 alpha = PANEL_ALPHA(panel, index);
 
-    if (value != 0) {
+    if (alpha != 0) {
         x = panel->field2C;
         y = panel->field30;
-        func_000523b4(value);
+        func_000523b4(alpha);
         /* The explicit back edge keeps KMC from hoisting the high-halfword increment. */
         flagHigh = 5 << 16;
         classIndex = 5;
@@ -366,7 +361,7 @@ void func_0007f8bc(Panel *panel, s32 index)
 {
     s32 x = panel->field2C;
     s32 y = panel->field30;
-    s16 alpha = *(s16 *)((u8 *)panel + index * 2 + 0x18);
+    s16 alpha = PANEL_ALPHA(panel, index);
     if (alpha) {
         func_000523b4(alpha);
         COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
@@ -397,7 +392,7 @@ void func_0007f8bc(Panel *panel, s32 index)
 
 void func_0007fb98(Panel *panel, s32 index)
 {
-    s16 alpha = *(s16 *)((u8 *)panel + index * 2 + 0x18);
+    s16 alpha = PANEL_ALPHA(panel, index);
     if (alpha) {
         s32 x = panel->field2C, y = panel->field30;
         s32 i;

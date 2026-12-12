@@ -2,6 +2,7 @@
 #include "common/types.h"
 #include "game/battle_scene_color.h"
 #include "game/effect_math_e04.h"
+#include "game/effect_runtime_e03.h"
 #include "game/loader_scene.h"
 
 typedef struct {
@@ -40,23 +41,13 @@ extern void func_00020d40(float matrix[4][4], float ex, float ey, float ez,
 extern void func_00260420(void);
 extern void func_00260DA0(void);
 extern void func_00263690(void);
-extern void func_00261C90(void);
-extern void func_00262CC0(void);
-extern void func_00261E90(void);
-extern void func_00262450(void);
 extern void func_00263190(void);
-extern void func_00262588(void);
-extern void func_00261F60(void);
-extern void func_00262DA4(void);
-extern void func_00261D00(void);
 extern void func_00263708(void);
 extern void func_00260DDC(void);
 extern void func_00260580(void);
-extern void func_00263400(s16 code, u8 *arg1, u8 *arg2, u8 *arg3);
+extern void func_00263400(s16 code, u8 *first, u8 *second, u8 *third);
 extern void func_0026372C(void);
-extern void func_002625AC(void);
 extern void func_002631CC(void);
-extern void func_00261F84(void);
 extern void bzero(void *memory, s32 bytes);
 
 void func_0025FE4C(void);
@@ -185,9 +176,9 @@ void func_0025FC48(void)
     func_00260580();
 }
 
-void func_0025FC94(s32 code, u8 *arg1, u8 *arg2, u8 *arg3)
+void func_0025FC94(s32 code, u8 *first, u8 *second, u8 *third)
 {
-    func_00263400((s16)code, arg1, arg2, arg3);
+    func_00263400((s16)code, first, second, third);
 }
 
 void func_0025FCB4(void)
@@ -247,7 +238,7 @@ void func_0025FE4C(void)
 {
     u16 *values = D_80220E70;
 
-    bzero(values, 30);
+    bzero(values, sizeof(D_80220E70));
     values[0] = (u8)func_001FFBFC();
     D_80220E70[1] = (u8)func_001FFCC8();
     D_80220E70[2] = (u8)func_001FFDA4();

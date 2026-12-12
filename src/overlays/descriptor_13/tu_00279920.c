@@ -1,3 +1,4 @@
+#include "game/battle_roster_types.h"
 #include "game/effect_presentation_p06_internal.h"
 
 typedef float f32;
@@ -18,8 +19,8 @@ typedef struct P06Offsets79A90 { u16 values[4]; } P06Offsets79A90;
 extern const P06Offsets79A90 p06_offsets_80225880;
 
 s32 D_801C8FE8(u32);
-s16 D_801F70E0(u8 k);
-s32 D_801F71CC(u8 k);
+s16 D_801F70E0(u8 value);
+s32 D_801F71CC(u8 value);
 s32 D_801CA100(s32 a);
 u32 func_00022e60(void);
 
@@ -42,18 +43,19 @@ s32 func_00279920(u8 value)
     }
 }
 
-s32 func_002799B8(u8 k) {
-    s16 r = D_801F70E0(k);
-    if (r == 0xFF) {
+s32 func_002799B8(u8 value)
+{
+    s16 kind = D_801F70E0(value);
+    if (kind == 0xFF) {
         return -1;
     }
-    switch (r) {
+    switch (kind) {
         case 0:
-            return func_00279A58((u8 *)D_801C8FE8(k));
+            return func_00279A58((u8 *)D_801C8FE8(value));
         case 1:
-            return D_801F71CC(k);
+            return D_801F71CC(value);
         case 2:
-            return D_801F71CC(k);
+            return D_801F71CC(value);
         default:
             return -1;
     }
@@ -61,21 +63,22 @@ s32 func_002799B8(u8 k) {
 
 int func_00279A50(void *state)
 {
-    return *(int *)((unsigned char *)state + 0x58);
+    return ((BattleRosterRecord *)state)->formation_row;
 }
 
 static int func_00279A58(void *state)
 {
-    return *(int *)((unsigned char *)state + 0x54);
+    return ((BattleRosterRecord *)state)->formation_column;
 }
 
-f32 func_00279A60(u8 k) {
-    return D_801CA100(D_801C8FE8(k));
+f32 func_00279A60(u8 value)
+{
+    return D_801CA100(D_801C8FE8(value));
 }
 
 u8 func_00279A90(P06Vec79A90 *first, P06Vec79A90 *second, P06State79A90 *state)
 {
-    P06Vec79A90 step;
+    P06Vec3 step;
     P06Offsets79A90 offsets = p06_offsets_80225880;
     s16 parity = state->value_00;
     s16 spacing = state->value_04;
@@ -115,6 +118,6 @@ u8 func_00279A90(P06Vec79A90 *first, P06Vec79A90 *second, P06State79A90 *state)
 
 u8 func_00279D58(struct P06Vec79A90 *first, struct P06Vec79A90 *second, u8 *state)
 {
-    func_00279A90((struct P06Vec79A90 *)(first), (struct P06Vec79A90 *)(second), (struct P06State79A90 *)state);
-    return func_00279A90((struct P06Vec79A90 *)(first), (struct P06Vec79A90 *)(second), (struct P06State79A90 *)(state + 0x50));
+    func_00279A90(first, second, (P06State79A90 *)state);
+    return func_00279A90(first, second, (P06State79A90 *)(state + 0x50));
 }

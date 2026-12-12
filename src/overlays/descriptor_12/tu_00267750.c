@@ -72,8 +72,7 @@ s32 func_00267928(s32 value, E06ResourcePair *pairs)
     }
     return pairs[i].unk02;
 }
-/* The second logical body starts at ROM267990, before the physical owner marker.
- * Keep the complete static function beside the global lookup producer. */
+
 static float func_00267990(Func00269F00Curve *curve, float value)
 {
     E06CurveKey *keys;
@@ -194,7 +193,7 @@ static float func_00267990(Func00269F00Curve *curve, float value)
     }
 }
 
-void func_00267D98(float *values, float matrix[4][4])
+static inline void e06_apply_matrix_values(float *values, float matrix[4][4])
 {
     func_00022e90(matrix, values[3], values[4], values[5]);
     matrix[0][0] *= values[0];
@@ -211,54 +210,7 @@ void func_00267D98(float *values, float matrix[4][4])
     matrix[3][2] = values[8];
 }
 
-static __inline void e06_apply_values(float *values, E06TransformOutput *output)
-{
-    func_00022e90(output->m, values[3], values[4], values[5]);
-    output->m[0][0] *= values[0];
-    output->m[0][1] *= values[0];
-    output->m[0][2] *= values[0];
-    output->m[1][0] *= values[1];
-    output->m[1][1] *= values[1];
-    output->m[1][2] *= values[1];
-    output->m[2][0] *= values[2];
-    output->m[2][1] *= values[2];
-    output->m[2][2] *= values[2];
-    output->m[3][0] = values[6];
-    output->m[3][1] = values[7];
-    output->m[3][2] = values[8];
-    output->unk40 = values[9];
-}
-
-void func_00267E80(float value, struct Func00269F00Curve **curves,
-                   E06TransformOutput *output, float *values)
-{
-    s32 i;
-    for (i = 0; i < 10; i++) {
-        if (curves[i] != 0) {
-            values[i] = func_00267990(curves[i], value);
-        }
-    }
-    e06_apply_values(values, output);
-}
-
-static __inline void e06_apply_matrix_values(float *values, float matrix[4][4])
-{
-    func_00022e90(matrix, values[3], values[4], values[5]);
-    matrix[0][0] *= values[0];
-    matrix[0][1] *= values[0];
-    matrix[0][2] *= values[0];
-    matrix[1][0] *= values[1];
-    matrix[1][1] *= values[1];
-    matrix[1][2] *= values[1];
-    matrix[2][0] *= values[2];
-    matrix[2][1] *= values[2];
-    matrix[2][2] *= values[2];
-    matrix[3][0] = values[6];
-    matrix[3][1] = values[7];
-    matrix[3][2] = values[8];
-}
-
-static __inline void e06_curve_apply(float value, struct Func00269F00Curve **curves,
+static inline void e06_curve_apply(float value, struct Func00269F00Curve **curves,
                    E06TransformOutput *output, float *values)
 {
     s32 i;
@@ -269,6 +221,17 @@ static __inline void e06_curve_apply(float value, struct Func00269F00Curve **cur
     }
     e06_apply_matrix_values(values, output->m);
     output->unk40 = values[9];
+}
+
+void func_00267D98(float *values, float matrix[4][4])
+{
+    e06_apply_matrix_values(values, matrix);
+}
+
+void func_00267E80(float value, struct Func00269F00Curve **curves,
+                   E06TransformOutput *output, float *values)
+{
+    e06_curve_apply(value, curves, output, values);
 }
 
 void func_00267FD0(s32 argument, E06TransformInput *input, E06TransformOutput *output)

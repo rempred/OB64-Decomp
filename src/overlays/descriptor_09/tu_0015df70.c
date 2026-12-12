@@ -1,3 +1,4 @@
+#include "game/character_record.h"
 #include "game/cold_boot_loader_panels.h"
 #include "game/ovl09_draw.h"
 #include "game/scenario_loader_draw.h"
@@ -42,31 +43,31 @@ static s32 func_0015E498(u8 kind);
 
 void func_0015DF70(void)
 {
-    D_80213EE8 = (void *)0;
+    D_80213EE8 = 0;
 }
 
 void func_0015DF7C(void) {
-    u8 f;
-    if (D_80213EE8 == ((void *)0)) {
+    u8 flags;
+    if (D_80213EE8 == 0) {
         D_80213EE8 = D_8009DD38(0x1DC326E);
     }
-    f = D_801F36A0;
-    if ((f & 1) && !(f & 4) && D_801F401C < 100) {
-        s32 i;
-        if (!(f & 2)) {
-            i = 0x30;
+    flags = D_801F36A0;
+    if ((flags & 1) && !(flags & 4) && D_801F401C < 100) {
+        s32 offset;
+        if (!(flags & 2)) {
+            offset = 0x30;
         } else {
-            i = 0x18;
+            offset = 0x18;
         }
-        D_80213EA4[i] = 1;
+        D_80213EA4[offset] = 1;
     }
 }
 
 void func_0015DFFC(void) {
-    if (D_80213EE8 != ((void *)0)) {
+    if (D_80213EE8 != 0) {
         func_000016C4(D_80213EE8);
     }
-    D_80213EE8 = ((void *)0);
+    D_80213EE8 = 0;
 }
 
 void func_0015E02C(u8 selector)
@@ -108,8 +109,10 @@ void func_0015E02C(u8 selector)
         D_80213EA0[selector].current = markers[current].down;
     }
     index = selector;
-    offset = index * 12;
-    if (before != ((MarkerList *)((u8 *)D_80213EA0 + offset))->current) func_0015DF10(2);
+    offset = index * sizeof(MarkerList);
+    if (before != ((MarkerList *)((u8 *)D_80213EA0 + offset))->current) {
+        func_0015DF10(2);
+    }
     selection = ((MarkerList *)((u8 *)D_80213EA0 + offset))->current;
     if (selection & 128) {
         if (index == 0) {
@@ -131,7 +134,7 @@ static inline void draw_image_at(s32 y, s32 right, u16 flags, s32 x) {
         func_00151F40(x, y, 56);
 }
 
-static inline void draw_marker(Marker *m, s16 x, u32 width, u32 height, u8 *texture) {
+static inline void draw_marker(Marker *marker, s16 x, u32 width, u32 height, u8 *texture) {
     s32 y;
     s32 left;
     u32 frame;
@@ -141,52 +144,57 @@ static inline void draw_marker(Marker *m, s16 x, u32 width, u32 height, u8 *text
     frame = D_80213EEC;
     image = texture + 64;
     palette = texture + ((frame << 3) & 32);
-    y = m->y;
+    y = marker->y;
     COMBAT_DRAW_PAIR(0xDE000000, (u32)data_00165060);
     func_001520E0(palette, image, width, height, 1);
 
     /* KMC needs the halfword round trip to keep the palette and cursor loads in order. */
     x = left;
     left = x;
-    draw_image_at(y, x + 16, m->flags, left);
+    draw_image_at(y, x + 16, marker->flags, left);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
 void func_0015E380(u8 selector) {
-    Marker *m;
-    m = (Marker *)(D_80213EA0[selector].current * sizeof(Marker) + (u32)D_80213EA0[selector].markers);
+    Marker *marker;
+    marker = (Marker *)(D_80213EA0[selector].current * sizeof(Marker) +
+                       (u32)D_80213EA0[selector].markers);
 
-    draw_marker(m, m->x, 32, 16, D_80213EE8);
+    draw_marker(marker, marker->x, 32, 16, D_80213EE8);
 }
 
 static s32 func_0015E498(u8 kind) {
-    u8 a;
-    u8 b;
+    enum {
+        PRIMARY_CLASS_OFFSET = (u32)&((CharacterRecord *)0)->primary_class_id,
+        SECONDARY_CLASS_OFFSET = (u32)&((CharacterRecord *)0)->secondary_class_id
+    };
+    u8 class_id;
+    u8 secondary_class_id;
     switch (kind) {
         case 0:
-            if (D_801F401F >= 100 || D_801F401F == 0) {
-                a = 1;
+            if (D_801F401F >= PLAYER_CHARACTER_TABLE_COUNT || D_801F401F == 0) {
+                class_id = 1;
             } else if (D_801F36A0 & 1) {
-                a = D_80195560_copy[D_801F401F][0x12];
+                class_id = D_80195560_copy[D_801F401F][SECONDARY_CLASS_OFFSET];
             } else {
-                a = D_80193BC0_copy[D_801F401F][0x12];
+                class_id = D_80193BC0_copy[D_801F401F][SECONDARY_CLASS_OFFSET];
             }
-            if (D_8018F481_check1 == 4 && a == 0x62) {
-                a = 0xE0;
+            if (D_8018F481_check1 == 4 && class_id == 0x62) {
+                class_id = 0xE0;
             }
-            return a | 0x5000;
+            return class_id | 0x5000;
         case 4:
-            b = 0;
-            if (D_801F401F >= 100 || D_801F401F == 0) {
-                a = 0;
+            secondary_class_id = 0;
+            if (D_801F401F >= PLAYER_CHARACTER_TABLE_COUNT || D_801F401F == 0) {
+                class_id = 0;
             } else if (D_801F36A0 & 1) {
-                a = D_80195560_copy[D_801F401F][0x11];
-                b = D_80195560_copy[D_801F401F][0x12];
+                class_id = D_80195560_copy[D_801F401F][PRIMARY_CLASS_OFFSET];
+                secondary_class_id = D_80195560_copy[D_801F401F][SECONDARY_CLASS_OFFSET];
             } else {
-                a = D_80193BC0_copy[D_801F401F][0x11];
-                b = D_80193BC0_copy[D_801F401F][0x12];
+                class_id = D_80193BC0_copy[D_801F401F][PRIMARY_CLASS_OFFSET];
+                secondary_class_id = D_80193BC0_copy[D_801F401F][SECONDARY_CLASS_OFFSET];
             }
-            return (unsigned char)D_8016DEC4((unsigned char)(a),(unsigned char)(b)) == 2 ? 0x4005 : 0x4004;
+            return D_8016DEC4(class_id, secondary_class_id) == 2 ? 0x4005 : 0x4004;
         case 15:
             return ((D_801F36BC >> 8) + 15) | 0x4000;
         case 18:

@@ -4,11 +4,12 @@
 #include "game/sound_loader_calls.h"
 
 typedef struct {
-    u8 fields40[8];
+    s32 saved;
+    u8 unk_44[4];
     u8 *buffer;
 } SoundBuffer;
 
-#define CHANNEL_BUFFER(channel) (((SoundBuffer *)(channel).unk40)->buffer)
+#define CHANNEL_BUFFER(channel) ((SoundBuffer *)(channel).unk40)
 
 extern u8 D_002B8BA0[], D_002BF250[], D_00423FF0[], D_00429CD0[];
 extern u8 D_004E3140[], D_004F0FB0[];
@@ -46,12 +47,12 @@ void func_0003f1b0(void)
 void func_0003f27c(void)
 {
     u8 *buffer;
-    CHANNEL_BUFFER(g_bgm_sound_channel[0]) = D_800EBB00;
-    buffer = CHANNEL_BUFFER(g_bgm_sound_channel[0]) + 0xA800;
+    CHANNEL_BUFFER(g_bgm_sound_channel[0])->buffer = D_800EBB00;
+    buffer = CHANNEL_BUFFER(g_bgm_sound_channel[0])->buffer + 0xA800;
     D_8016AF70 = buffer;
     D_80104700 = buffer;
-    CHANNEL_BUFFER(D_800EB100) = buffer;
-    CHANNEL_BUFFER(D_800EB150) = buffer;
+    CHANNEL_BUFFER(D_800EB100)->buffer = buffer;
+    CHANNEL_BUFFER(D_800EB150)->buffer = buffer;
     D_800EB240.unk28 = -1;
     D_800EB290.unk28 = -1;
 
@@ -94,7 +95,7 @@ void func_0003f3c4(void)
                 g_bgm_sound_channel[0].param = 1;
             } else if (g_bgm_sound_channel[0].unk38 == 2) {
                 g_bgm_sound_channel[0].unk38 = 0;
-                g_bgm_sound_channel[0].saved[0] = *(s32 *)&g_bgm_sound_channel[0].unk40[0];
+                g_bgm_sound_channel[0].saved[0] = CHANNEL_BUFFER(g_bgm_sound_channel[0])->saved;
                 func_0003fa18(&g_bgm_sound_channel[0]);
             }
         }
@@ -103,7 +104,7 @@ void func_0003f3c4(void)
         if (!--D_800EB100.param) {
             if (D_800EB100.unk38 == 2) {
                 D_800EB100.unk38 = 0;
-                D_800EB100.saved[0] = *(s32 *)&D_800EB100.unk40[0];
+                D_800EB100.saved[0] = CHANNEL_BUFFER(D_800EB100)->saved;
                 func_0003fa18(&D_800EB100);
             }
         }
@@ -112,7 +113,7 @@ void func_0003f3c4(void)
         if (!--D_800EB150.param) {
             if (D_800EB150.unk38 == 2) {
                 D_800EB150.unk38 = 0;
-                D_800EB150.saved[0] = *(s32 *)&D_800EB150.unk40[0];
+                D_800EB150.saved[0] = CHANNEL_BUFFER(D_800EB150)->saved;
                 func_0003fa18(&D_800EB150);
             }
         }
@@ -123,7 +124,7 @@ void func_0003f3c4(void)
         if (!--D_800EB1A0.param) {
             if (D_800EB1A0.unk38 == 2) {
                 D_800EB1A0.unk38 = 0;
-                D_800EB1A0.saved[0] = *(s32 *)&D_800EB1A0.unk40[0];
+                D_800EB1A0.saved[0] = CHANNEL_BUFFER(D_800EB1A0)->saved;
                 func_0003fa18(&D_800EB1A0);
             }
         }

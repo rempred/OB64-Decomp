@@ -21,7 +21,6 @@ enum {
     CLASS_ID_LOW_BYTE = CLASS_IDS + 1,
     CURRENT_COUNTS = 0x1C2E,
     ELIGIBLE_COUNTS = 0x1C6E,
-    ROSTER_LIMIT = 100,
     COUNT_ARRAY_BYTES = 64
 };
 
@@ -42,7 +41,7 @@ int func_0016B6FC(int);
 unsigned char func_00195410_helper(int);
 u8 class_get_leadership(s32 primary_class, s32 secondary_class);
 unsigned char D_8016DEC4(int, int);
-u8 func_000bea90(u8 l);
+u8 func_000bea90(u8 squad_index);
 unsigned char D_8016D200(int, int);
 s32 inventory_find_item_index(s32 item);
 u8 class_get_item_capacity(s32 primary, s32 secondary);
@@ -51,32 +50,34 @@ int func_0016B088(u8, u8, u8, u8, u8);
 
 #define EXCLUDED_RELATED_CLASS(id) \
     (((id) & 0xFF) == 0 || ((((id) & 0xFF) != 0) & (((id) & 0xFF) >= 0x2A)))
-#define GROUP_STATE (*(u8 **)0x80196AF8)
+/* Direct address views retain the original relocation-free table lookups. */
+#define GROUP_STATE (*(ArmyOrgWorkspace **)0x80196AF8U)
+#define CLASS_BYTES ((const u8 (*)[2])0x801EF2CCU)
 
-s32 func_000bbd50(s32 arg0)
+s32 func_000bbd50(s32 class_id)
 {
     u32 index;
     s32 result;
 
-    index = arg0 & 0xFF;
+    index = class_id & 0xFF;
     if (index >= 0x51U) {
         result = 0;
     } else {
-        result = *(u8 *)(0x801EF2CC + (index * 2)) & 0xF;
+        result = CLASS_BYTES[index][0] & 0xF;
     }
     return result;
 }
 
-s32 func_000bbd80(s32 arg0)
+s32 func_000bbd80(s32 class_id)
 {
     u32 index;
     u8 result;
 
-    index = arg0 & 0xFF;
+    index = class_id & 0xFF;
     if (index >= 0x51U) {
         result = 0;
     } else {
-        result = *(u8 *)(0x801EF2CD + (index * 2));
+        result = CLASS_BYTES[index][1];
     }
     return result;
 }
@@ -159,12 +160,13 @@ u16 func_000bbdac(u16 category)
             }
         }
         record++;
-        if (++index < ROSTER_LIMIT)
+        if (++index < PLAYER_CHARACTER_TABLE_COUNT) {
             goto next_member;
+        }
     }
     class_count = (u16)count;
     ((u16 *)ARMY_ORG_WORKSPACE->list_entries)[count] = 0;
-    for (index = 1; index < ROSTER_LIMIT; index++) {
+    for (index = 1; index < PLAYER_CHARACTER_TABLE_COUNT; index++) {
         CharacterRecord *character = &g_player_character_records[index].record;
         u8 primary = character->primary_class_id;
         effective_class = character->secondary_class_id;
@@ -186,8 +188,9 @@ u16 func_000bbdac(u16 category)
                     s32 offset = class_slot * 2;
                     (*(u16 *)(offset + workspace + ELIGIBLE_COUNTS))++;
                 }
-                if (++class_slot < count)
+                if (++class_slot < count) {
                     goto next_class;
+                }
             }
         }
     }
@@ -208,15 +211,6 @@ static inline int first_set_bit(u16 bits)
     return bit - 1;
 }
 
-static inline u16 category_mask(u16 *rows, u8 index)
-{
-    u8 *row;
-    if (index >= 0x51)
-        return 0;
-    row = (u8 *)(index * 2 + (u32)rows);
-    return row[1];
-}
-
 u16 func_000bc0bc(void)
 {
     u8 seen[8];
@@ -224,7 +218,7 @@ u16 func_000bc0bc(void)
     u16 *entry;
     int index, category, count;
     u16 *table;
-    bzero(seen, 8);
+    bzero(seen, sizeof(seen));
     table = g_class_change_table;
     index = 1;
     count = 0;
@@ -238,7 +232,7 @@ u16 func_000bc0bc(void)
         end_marker = 0xFFFF;
         do {
             if (g_unlocked_class_flags[index / 8] & D_801EF370[index % 8]) {
-                u16 mask = category_mask((u16 *)rows, index);
+                u16 mask = class_category_bits(rows, index);
                 if (mask != 0) {
                     if (mask == combined_mask) {
                         category = first_set_bit(1);
@@ -305,19 +299,20 @@ u16 func_000bc258(void)
     return missing;
 }
 
-u16 func_000bc3b8(void) {
-    s32 i;
-    u16 n = 0;
-    u16 *out = (u16 *)ARMY_ORG_WORKSPACE->list_entries;
-    for (i = 0; i < 0x28; i++) {
-        if ((g_item_inventory[i].field00 != 0) & (g_item_inventory[i].field03 != 0)) {
-            if (D_8016F520(g_item_inventory[i].field00) == 0) {
-                n++;
-                *out++ = i;
+u16 func_000bc3b8(void)
+{
+    s32 slot;
+    u16 count = 0;
+    u16 *output = (u16 *)ARMY_ORG_WORKSPACE->list_entries;
+    for (slot = 0; slot < 0x28; slot++) {
+        if ((g_item_inventory[slot].field00 != 0) & (g_item_inventory[slot].field03 != 0)) {
+            if (D_8016F520(g_item_inventory[slot].field00) == 0) {
+                count++;
+                *output++ = slot;
             }
         }
     }
-    return n;
+    return count;
 }
 
 static inline s32 item_matches_filter(u16 filter, u8 category)
@@ -406,83 +401,88 @@ u16 func_000bc464(u16 filter)
 
 void func_000bc684(void)
 {
-    EquipmentSelector *functions;
-    u8 classIndex;
-    int index;
-    int value;
+    EquipmentSelector *get_equipment;
+    u8 class_id;
+    int slot;
+    int inventory_index;
 
-    index = 0;
-    functions = g_army_org_default_equipment_getters;
-    classIndex = (*(u8 **)0x80196AF8)[0x5E9];
+    slot = 0;
+    get_equipment = g_army_org_default_equipment_getters;
+    class_id = ((u8 *)GROUP_STATE)[SELECTED_CLASS + 1];
     do {
-        value = (*functions)(classIndex, classIndex) & 0xFFFF;
-        if (value != 0) {
-            value = func_0016B6FC(value);
+        inventory_index = (*get_equipment)(class_id, class_id) & 0xFFFF;
+        if (inventory_index != 0) {
+            inventory_index = func_0016B6FC(inventory_index);
         } else {
-            value = 0xFFFF;
+            inventory_index = 0xFFFF;
         }
-        functions++;
-        *(u16 *)(*(u8 **)0x80196AF8 + 0x1BEE + (index * 2)) = value;
-        index++;
-    } while (index < 4);
+        get_equipment++;
+        ((u16 *)GROUP_STATE->list_entries)[slot] = inventory_index;
+        slot++;
+    } while (slot < 4);
 }
 
-u16 func_000bc718(u16 k) {
-    u16 n = 0;
-    s32 i;
-    u8 c;
-    u16 *out;
-    if (k == 0) {
+u16 func_000bc718(u16 equipment_id)
+{
+    u16 count = 0;
+    s32 slot;
+    u8 category;
+    u16 *output;
+    if (equipment_id == 0) {
         return 0;
     }
-    c = func_00195410_helper(k);
-    out = (u16 *)ARMY_ORG_WORKSPACE->list_entries;
-    for (i = 0; i < 0x116; i++) {
-        if (g_equipment_inventory[i].equipment_id != 0 && g_equipment_inventory[i].total_count != 0 && func_00195410_helper(g_equipment_inventory[i].equipment_id) == c) {
-            n++;
-            *out++ = i;
+    category = func_00195410_helper(equipment_id);
+    output = (u16 *)ARMY_ORG_WORKSPACE->list_entries;
+    for (slot = 0; slot < EQUIPMENT_INVENTORY_CAPACITY; slot++) {
+        if (g_equipment_inventory[slot].equipment_id != 0 && g_equipment_inventory[slot].total_count != 0 &&
+            func_00195410_helper(g_equipment_inventory[slot].equipment_id) == category) {
+            count++;
+            *output++ = slot;
         }
     }
-    *out = 0;
-    return n;
+    *output = 0;
+    return count;
 }
 
-void func_000bc7e4(s32 clear, s32 keep) {
-    s32 i;
-    for (i = 0; i < 0xDC; i++) {
-        u8 *p = &ARMY_ORG_WORKSPACE->members[i].flags;
-        s32 v = *p;
-        if ((keep & v) == 0) {
-            *p = v & ~clear;
-        }
-    }
-}
-
-void func_000bc828(s32 clear, s32 keep) {
-    s32 i;
-    for (i = 0; i < 0x1E; i++) {
-        ArmyOrgSquad *p = &ARMY_ORG_WORKSPACE->squads[i];
-        s32 v = p->flags;
-        if ((keep & v) == 0) {
-            p->flags = v & ~clear;
-        }
-    }
-}
-
-void func_000bc86c(s32 clear, s32 keep) {
-    s32 i;
-    for (i = 0; i < 0xA; i++) {
-        ArmyOrgLegion *p = &ARMY_ORG_WORKSPACE->legions[i];
-        s32 v = p->flags;
-        if ((keep & v) == 0) {
-            p->flags = v & ~clear;
-        }
-    }
-}
-
-static inline s32 character_is_available(const CharacterRecord *character)
+void func_000bc7e4(s32 clear, s32 keep)
 {
-    s32 available = 1;
+    s32 index;
+    for (index = 0; index < ARMY_ORG_MEMBER_INIT_COUNT; index++) {
+        u8 *member_flags = &ARMY_ORG_WORKSPACE->members[index].flags;
+        s32 flags = *member_flags;
+        if ((keep & flags) == 0) {
+            *member_flags = flags & ~clear;
+        }
+    }
+}
+
+void func_000bc828(s32 clear, s32 keep)
+{
+    s32 index;
+    for (index = 0; index < ARMY_ORG_PLAYER_SQUAD_LIMIT; index++) {
+        ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[index];
+        s32 flags = squad->flags;
+        if ((keep & flags) == 0) {
+            squad->flags = flags & ~clear;
+        }
+    }
+}
+
+void func_000bc86c(s32 clear, s32 keep)
+{
+    s32 index;
+    for (index = 0; index < ARMY_ORG_ACTIVE_LEGION_LIMIT; index++) {
+        ArmyOrgLegion *legion = &ARMY_ORG_WORKSPACE->legions[index];
+        s32 flags = legion->flags;
+        if ((keep & flags) == 0) {
+            legion->flags = flags & ~clear;
+        }
+    }
+}
+
+static inline u8 character_is_available(const CharacterRecord *character)
+{
+    u8 available = 1;
 
     if (!character->primary_class_id ||
         (character->status_flags & CHARACTER_STATUS_PETRIFIED) || !character->hp) {
@@ -517,10 +517,10 @@ u16 func_000bc8b0(void)
 static inline int find_unit(u8 character)
 {
     int unit, member;
-    for (unit = 0; unit < 30; unit++) {
+    for (unit = 0; unit < ARMY_ORG_PLAYER_SQUAD_LIMIT; unit++) {
         ArmyOrgSquad *record = &ARMY_ORG_WORKSPACE->squads[unit];
-        if (record->leader != 0xFF) {
-            for (member = 0; member < 9; member++) {
+        if (record->leader != ARMY_ORG_EMPTY_SLOT) {
+            for (member = 0; member < ARMY_ORG_SQUAD_FORMATION_SLOTS; member++) {
                 if (record->members[member] == character) {
                     return unit;
                 }
@@ -534,7 +534,7 @@ static inline int related_class(u32 primary)
 {
     u32 override = ((u8 *)0x801EF3B8)[primary];
     if (override == 0) {
-        return ((u8 *)0x80187C59)[primary * 72];
+        return ((CharacterClassRecord *)0x80187C14U)[primary].related_class_id;
     }
     return override;
 }
@@ -542,19 +542,19 @@ static inline int related_class(u32 primary)
 s32 func_000bc984(void)
 {
     int character, count;
-    for (character = 0, count = 0; character < 220; character++) {
+    for (character = 0, count = 0; character < ARMY_ORG_MEMBER_INIT_COUNT; character++) {
         CharacterRecord *record = &g_player_character_records[character].record;
         u8 *flags = &ARMY_ORG_WORKSPACE->members[character].flags;
         u32 primary = record->primary_class_id;
         u32 secondary = record->secondary_class_id;
         u32 related = related_class(primary);
-        if ((character == 0) | (character >= 100)) {
+        if ((character == 0) | (character >= PLAYER_CHARACTER_TABLE_COUNT)) {
             *flags |= 0x80;
         } else if ((u8)secondary != 0) {
-            if (*flags & 0x10) {
+            if (*flags & ARMY_ORG_FLAG_LOCKED) {
                 *flags |= 0x80;
             } else {
-                if (*flags & 8) {
+                if (*flags & ARMY_ORG_FLAG_ASSIGNED) {
                     ArmyOrgSquad *unit = &ARMY_ORG_WORKSPACE->squads[(u8)find_unit(character)];
                     if (unit->members[unit->leader] == character) {
                         *flags |= 0x80;
@@ -581,125 +581,113 @@ s32 func_000bc984(void)
     return (u16)count;
 }
 
-u16 func_000bcb90(void) {
-    s32 i;
-    s32 n;
-    CharacterRecord56 *pc;
-    for (i = 0, n = 0, pc = D_80193BC0_copy; i < 0xDC; pc++, i++) {
-        u8 *p = &ARMY_ORG_WORKSPACE->members[i].flags;
-        if (i == 0 || i >= 100) {
-            *p |= 0x80;
+u16 func_000bcb90(void)
+{
+    s32 index;
+    s32 count;
+    CharacterRecord56 *character;
+    for (index = 0, count = 0, character = D_80193BC0_copy; index < ARMY_ORG_MEMBER_INIT_COUNT; character++, index++) {
+        u8 *member_flags = &ARMY_ORG_WORKSPACE->members[index].flags;
+        if (index == 0 || index >= PLAYER_CHARACTER_TABLE_COUNT) {
+            *member_flags |= 0x80;
         } else {
-            u8 v = *p;
-            if ((v & 0x10) || pc->record.primary_class_id >= 0x51) {
-                *p = v | 0x80;
+            u8 flags = *member_flags;
+            if ((flags & ARMY_ORG_FLAG_LOCKED) || character->record.primary_class_id >= 0x51) {
+                *member_flags = flags | 0x80;
             } else {
-                *p = v & 0x7F;
-                n++;
+                *member_flags = flags & 0x7F;
+                count++;
             }
         }
     }
-    return n;
+    return count;
 }
 
-static inline int is_character_available(void *record) {
-    CharacterRecord *c = record;
-    u8 r = 1;
-    if (c->primary_class_id == 0 || (c->status_flags & 4) || c->hp == 0) {
-        r = 0;
-    }
-    return r;
-}
-
-u16 func_000bcc28(void) {
-    s32 i;
-    u16 n;
-    for (i = 0, n = 0; i < 30; i++) {
-        ArmyOrgSquad *g = (ArmyOrgSquad *)(g_army_org_workspace + (ARMY_ORG_OFFSETOF(ArmyOrgWorkspace, squads) + i * sizeof(ArmyOrgSquad)));
-        u8 l;
-        if (g->leader == 0xFF) {
+u16 func_000bcc28(void)
+{
+    s32 index;
+    u16 count;
+    for (index = 0, count = 0; index < ARMY_ORG_PLAYER_SQUAD_LIMIT; index++) {
+        ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[index];
+        u8 leader;
+        if (squad->leader == ARMY_ORG_EMPTY_SLOT) {
             continue;
         }
-        l = g->members[g->leader];
-        if (g->flags & 0x18) {
+        leader = squad->members[squad->leader];
+        if (squad->flags & (ARMY_ORG_FLAG_ASSIGNED | ARMY_ORG_FLAG_LOCKED)) {
             continue;
         }
-        if (D_8016DEC4(D_80193BD1[l][0], D_80193BD1[l][1]) != 2) {
+        if (D_8016DEC4(D_80193BD1[leader][0], D_80193BD1[leader][1]) != 2) {
             continue;
         }
-        if (is_character_available(&D_80193BC0_copy[g->members[g->leader]].record) != 0) {
-            n++;
+        if (character_is_available(&D_80193BC0_copy[squad->members[squad->leader]].record) != 0) {
+            count++;
         }
     }
-    return n;
+    return count;
 }
 
-u16 func_000bcd40(void) {
-    s32 i;
-    s32 n;
-    for (i = 0, n = 0; i < 0x1E; i++) {
-        ArmyOrgSquad *g = &ARMY_ORG_WORKSPACE->squads[i];
-        if (g->leader != 0xFF) {
-            if (func_000bea90(i) != 0) {
-                g->flags |= 0x80;
+u16 func_000bcd40(void)
+{
+    s32 index;
+    s32 count;
+    for (index = 0, count = 0; index < ARMY_ORG_PLAYER_SQUAD_LIMIT; index++) {
+        ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[index];
+        if (squad->leader != ARMY_ORG_EMPTY_SLOT) {
+            if (func_000bea90(index) != 0) {
+                squad->flags |= 0x80;
             } else {
-                n++;
+                count++;
             }
         }
     }
-    return n;
+    return count;
 }
 
-u16 army_org_get_squad_item_capacity(u8 l) {
+u16 army_org_get_squad_item_capacity(u8 squad_index)
+{
     s32 sum = 0;
-    s32 i = 0;
-    s32 o = l * sizeof(ArmyOrgSquad);
-    for (; i < 9; i++) {
-        u8 *b = g_army_org_workspace;
-        u8 *g = b + o;
-        u8 m = ((ArmyOrgWorkspace *)(g + i))->squads[0].members[0];
-        if (m != 0xFF) {
-            u8 a;
-            u8 bb;
-            if (m == 0 || m >= 100) {
-                a = 1;
-                bb = 1;
+    s32 slot = 0;
+    for (; slot < ARMY_ORG_SQUAD_FORMATION_SLOTS; slot++) {
+        u8 member = ARMY_ORG_WORKSPACE->squads[squad_index].members[slot];
+        if (member != ARMY_ORG_EMPTY_SLOT) {
+            u8 primary;
+            u8 secondary;
+            if (member == 0 || member >= PLAYER_CHARACTER_TABLE_COUNT) {
+                primary = 1;
+                secondary = 1;
             } else {
-                CharacterRecord56 *p = &D_80193BC0_copy[m];
-                a = p->record.primary_class_id;
-                bb = p->record.secondary_class_id;
+                CharacterRecord56 *character = &D_80193BC0_copy[member];
+                primary = character->record.primary_class_id;
+                secondary = character->record.secondary_class_id;
             }
-            sum += D_8016D200(a, bb);
+            sum += D_8016D200(primary, secondary);
         }
     }
     return sum;
 }
 
-u16 func_000bceb0(void) {
-    u16 n = 0;
-    s32 i;
-    for (i = 0; i < 0x28; i++) {
-        if (g_item_inventory[i].field00 != 0) {
-            n++;
+u16 func_000bceb0(void)
+{
+    u16 count = 0;
+    s32 slot;
+    for (slot = 0; slot < 0x28; slot++) {
+        if (g_item_inventory[slot].field00 != 0) {
+            count++;
         }
     }
-    return n;
+    return count;
 }
 
-static inline int member_capacity(u8 character_slot)
+static inline int member_capacity(u8 squad_index)
 {
-    int member, capacity;
+    int slot, capacity;
     capacity = 0;
-    for (member = 0; member < 9; member++) {
-        u32 character;
-        {
-            u8 *row = GROUP_STATE;
-            row += (u8)character_slot * 54;
-            character = (row + member)[0x1180];
-        }
-        if (character != 0xFF) {
+    for (slot = 0; slot < ARMY_ORG_SQUAD_FORMATION_SLOTS; slot++) {
+        u32 character = GROUP_STATE->squads[squad_index].members[slot];
+        if (character != ARMY_ORG_EMPTY_SLOT) {
             u8 primary, secondary;
-            if ((character == 0) | (character >= 100)) {
+            if ((character == 0) | (character >= PLAYER_CHARACTER_TABLE_COUNT)) {
                 primary = secondary = 1;
             } else {
                 CharacterRecord *record = &g_player_character_records[character].record;
@@ -712,47 +700,38 @@ static inline int member_capacity(u8 character_slot)
     return capacity;
 }
 
-void army_org_update_squad_item_capacity(s32 character_slot)
+void army_org_update_squad_item_capacity(s32 squad_index)
 {
     int capacity, read_slot, write_slot;
-    u8 *unit = GROUP_STATE + (0x117C + (u16)character_slot * 54);
-    u16 *items = (u16 *)unit;
-    capacity = member_capacity(character_slot);
-    for (read_slot = 0, write_slot = 0; read_slot < 10; read_slot++) {
-        u16 item = items[read_slot + 17];
+    ArmyOrgSquad *squad = &GROUP_STATE->squads[(u16)squad_index];
+    capacity = member_capacity(squad_index);
+    for (read_slot = 0, write_slot = 0; read_slot < ARMY_ORG_SQUAD_ITEM_SLOTS; read_slot++) {
+        u16 item = squad->items[read_slot];
         if (item != 0) {
-            items[write_slot++ + 17] = item;
+            squad->items[write_slot++] = item;
         }
     }
-    for (read_slot = (u16)capacity; read_slot < 10; read_slot++) {
-        u16 item = items[read_slot + 17];
+    for (read_slot = (u16)capacity; read_slot < ARMY_ORG_SQUAD_ITEM_SLOTS; read_slot++) {
+        u16 item = squad->items[read_slot];
         if (item != 0) {
             u16 stock = inventory_find_item_index(item);
             g_item_inventory[stock].field02--;
-            {
-                u8 *row = GROUP_STATE;
-                row += (u16)character_slot * 54;
-                *(u16 *)(row + read_slot * 2 + 0x119E) = 0;
-            }
+            GROUP_STATE->squads[(u16)squad_index].items[read_slot] = 0;
         }
     }
-    {
-        u8 *state = GROUP_STATE;
-        int unit_offset = (u16)character_slot * 54;
-        (state + unit_offset)[0x119C] = capacity;
-    }
+    GROUP_STATE->squads[(u16)squad_index].item_count = capacity;
 }
 
-u16 func_000bd0d8(u16 m) {
-    u8 *b = g_army_org_workspace;
-    ArmyOrgWorkspace *g = (ArmyOrgWorkspace *)(b + m * sizeof(ArmyOrgSquad));
-    u8 sq = g->squads[0].legion;
-    ArmyOrgLegion *s = &((ArmyOrgWorkspace *)b)->legions[sq];
-    s32 i;
-    if (sq != 0xFF) {
-        for (i = 0; i < 9; i++) {
-            if (s->squads[i] == m) {
-                return i;
+u16 func_000bd0d8(u16 squad_index)
+{
+    u8 legion_index = ARMY_ORG_WORKSPACE->squads[squad_index].legion;
+    u32 address = (u32)ARMY_ORG_WORKSPACE->legions + legion_index * sizeof(ArmyOrgLegion);
+    s32 slot;
+    if (legion_index != ARMY_ORG_EMPTY_SLOT) {
+        /* The search covers nine bytes starting at the five squad slots. */
+        for (slot = 0; slot < 9; slot++) {
+            if (((u8 *)(address + slot))[ARMY_ORG_OFFSETOF(ArmyOrgLegion, squads)] == squad_index) {
+                return slot;
             }
         }
     }
@@ -776,7 +755,7 @@ int army_org_get_squad_movement_type(int assignment_index)
     index = 4;
     clear_output = &values[4];
     assignment_index &= 0xFFFF;
-    entry = &(*(ArmyOrgWorkspace **)0x80196AF8)->squads[assignment_index];
+    entry = &GROUP_STATE->squads[assignment_index];
     do {
         *clear_output = 0;
         index--;
@@ -787,14 +766,13 @@ int army_org_get_squad_movement_type(int assignment_index)
     characters = g_player_character_records;
     output = values;
     end = values + 5;
-    for (; index < 9; index++) {
+    for (; index < ARMY_ORG_SQUAD_FORMATION_SLOTS; index++) {
         character_index = entry->members[index];
-        if ((character_index != 0xFF) & ((int)output < (int)end)) {
-            if (character_index >= 100) {
+        if ((character_index != ARMY_ORG_EMPTY_SLOT) & ((int)output < (int)end)) {
+            if (character_index >= PLAYER_CHARACTER_TABLE_COUNT) {
                 character = g_player_character_records;
             } else {
-                character = (CharacterRecord56 *)((character_index * sizeof(CharacterRecord56))
-                                                + (int)characters);
+                character = (CharacterRecord56 *)(character_index * sizeof(*characters) + (u32)characters);
             }
             result = class_get_movement_type(character->record.primary_class_id,
                                    character->record.secondary_class_id);
@@ -807,39 +785,36 @@ int army_org_get_squad_movement_type(int assignment_index)
                          values[4]) & 0xFF;
 }
 
-int func_000bd26c(int arg0)
+int func_000bd26c(int legion_index)
 {
     u8 values[5];
     int index;
     u8 *output;
     ArmyOrgLegion *entry;
-    u8 *lookup;
-    u8 item;
+    u8 squad_index;
     int sentinel;
 
     index = 0;
-    sentinel = 0xFF;
+    sentinel = ARMY_ORG_EMPTY_SLOT;
     output = values;
-    arg0 &= 0xFFFF;
-    entry = &(*(ArmyOrgWorkspace **)0x80196AF8)->legions[arg0];
+    legion_index &= 0xFFFF;
+    entry = &GROUP_STATE->legions[legion_index];
     do {
-        item = entry->squads[index];
-        if (item != sentinel) {
-            lookup = g_army_org_workspace;
-            lookup += item * (s32)sizeof(ArmyOrgSquad);
-            *output = ((ArmyOrgWorkspace *)lookup)->squads[0].field_1D;
+        squad_index = entry->squads[index];
+        if (squad_index != sentinel) {
+            *output = ARMY_ORG_WORKSPACE->squads[squad_index].field_1D;
         } else {
             *output = 0;
         }
         index++;
         output++;
-    } while (index < 5);
+    } while (index < ARMY_ORG_LEGION_SQUAD_SLOTS);
 
     return func_0016B088(values[0], values[1], values[2], values[3],
                          values[4]) & 0xFF;
 }
 
-int func_000bd318(int arg0)
+int func_000bd318(int legion_index)
 {
     int count;
     int index;
@@ -847,12 +822,12 @@ int func_000bd318(int arg0)
 
     count = 11;
     index = 0;
-    arg0 &= 0xFFFF;
-    entry = &(*(ArmyOrgWorkspace **)0x80196AF8)->legions[arg0];
+    legion_index &= 0xFFFF;
+    entry = &GROUP_STATE->legions[legion_index];
     do {
-        count -= entry->squads[index] != 0xFF;
+        count -= entry->squads[index] != ARMY_ORG_EMPTY_SLOT;
         index++;
-    } while (index < 5);
+    } while (index < ARMY_ORG_LEGION_SQUAD_SLOTS);
 
     return count & 0xFF;
 }

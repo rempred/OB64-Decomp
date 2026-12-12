@@ -1,5 +1,6 @@
-#include "game/resource_arena.h"
 #include "common/bcopy.h"
+#include "common/syncprintf.h"
+#include "game/resource_arena.h"
 
 static u16 arena_count;
 static u16 arena_mode;
@@ -14,8 +15,6 @@ extern const char D_800ADDCC[];
 extern const char D_800ADE1C[];
 
 extern void func_80093380(void *, u32);
-extern void func_80093540(const char *, ...);
-extern void func_00023940(const char *message, ...);
 
 static void func_00001D50_body(ArenaNode *node);
 static s32 resource_find_arena_index(void *pointer);
@@ -36,7 +35,7 @@ void resource_arena_init(void *start, u32 size)
     func_80093380(start, 0x20);
     D_800AEDB0[0].base->next = (ArenaNode *)end;
     D_800AEDB0[0].base->available = end - (u32)start - 0x20;
-    /* Retain the root address: a direct field store becomes a longer
+    /* Retain the root address. A direct field store becomes a longer
      * symbol-relative sequence in this compiler. */
     root = &arena->root;
     *root = 0;
@@ -101,7 +100,6 @@ s32 resource_arena_register(u32 start, u32 size)
     return slot;
 }
 
-/* Required independently callable leaf at owner offset 0x1F4. */
 static void func_00001314(void)
 {
     arena_count = 1;
@@ -138,7 +136,7 @@ void *resource_alloc(u32 requested)
             node = func_00001E3C(D_800AEDB0[index].root, needed);
             if (node != 0) {
                 anchor = (u8 *)node + node->used;
-                allocated = (ArenaNode *)(anchor + 0x20);
+                allocated = (ArenaNode *)(anchor + sizeof(ArenaNode));
                 allocated->next = node->next;
                 node->next = allocated;
                 if ((u32)allocated->next < (u32)D_800AEDB0[index].end)
@@ -152,7 +150,7 @@ void *resource_alloc(u32 requested)
                     func_00001DE8(&D_800AEDB0[index].root, allocated);
                 return anchor + 0x40;
             }
-            /* Keep this update on the miss path in C: GCC schedules it into
+            /* Keep this update on the miss path in C. GCC schedules it into
              * the node-null branch delay slot. */
             ++scanned;
             index = (index + 1) % arena_count;
@@ -191,7 +189,7 @@ void *resource_alloc_alt_scan(u32 requested)
             node = func_00001E3C(D_800AEDB0[index].root, needed);
             if (node != 0) {
                 anchor = (u8 *)node + node->used;
-                allocated = (ArenaNode *)(anchor + 0x20);
+                allocated = (ArenaNode *)(anchor + sizeof(ArenaNode));
                 allocated->next = node->next;
                 node->next = allocated;
                 if ((u32)allocated->next < (u32)D_800AEDB0[index].end)
@@ -205,7 +203,7 @@ void *resource_alloc_alt_scan(u32 requested)
                     func_00001DE8(&D_800AEDB0[index].root, allocated);
                 return anchor + 0x40;
             }
-            /* Keep this update on the miss path in C: GCC schedules it into
+            /* Keep this update on the miss path in C. GCC schedules it into
              * the node-null branch delay slot. */
             ++scanned;
             index = (index + 1) % arena_count;
@@ -234,7 +232,7 @@ void *resource_free(void *pointer)
     u8 *used_end;
 
     if (pointer != 0) {
-        header = (ArenaNode *)((u8 *)pointer - 0x20);
+        header = (ArenaNode *)pointer - 1;
         /* This local is reused for the predecessor after unlinking. */
         node = header;
         if (header->available >= 0x21) {
@@ -248,7 +246,7 @@ void *resource_free(void *pointer)
             func_00001D50(node);
         }
         /* Pointer arithmetic preserves the retail addition operand order. */
-        used_end = (u8 *)node + (node->used + 0x20);
+        used_end = (u8 *)node + (node->used + sizeof(ArenaNode));
         node->available = (u32)node->next - (u32)used_end;
         if (node->available >= 0x21)
             func_00001DE8(&D_800AEDB0[index].root, node);
@@ -302,9 +300,6 @@ u32 resource_largest_free_block(void)
     return largest;
 }
 
-/* Complete reconstructed source for the reviewed three-body owner.
- * Neutral static helper names identify the admitted body addresses; their
- * reconstructed LOCAL binding does not establish original reachability. */
 s32 resource_ptr_validate(void *pointer)
 {
     s32 arena_index = resource_find_arena_index(pointer);
@@ -316,82 +311,39 @@ s32 resource_ptr_validate(void *pointer)
     const char *message;
 
     if ((u32)pointer & 0xF) {
-        /* The common call receives the original pointer on this failure;
-         * every later failure receives its adjusted header instead. */
+        /* Only the alignment error reports the original pointer. */
         node = (ArenaNode *)pointer;
         message = D_800ADD98;
-        goto failure;
+    } else {
+        node = (ArenaNode *)pointer - 1;
+        base = D_800AEDB0[arena_index].base;
+        if ((u32)node < (u32)base ||
+            (u32)(end = D_800AEDB0[arena_index].end) < (u32)node ||
+            (u32)(previous = node->prev) < (u32)base ||
+            (u32)end < (u32)previous || ((u32)previous & 0xF) ||
+            (u32)(next = node->next) < (u32)base ||
+            (u32)end < (u32)next || ((u32)next & 0xF) ||
+            ((u32)base < (u32)previous && ((u32)previous->next & 0xF)) ||
+            ((u32)next < (u32)end && ((u32)next->prev & 0xF))) {
+            message = D_800ADDCC;
+        } else {
+            /* Recheck both links and reload the arena end after validating the header. */
+            if (previous->next == node && previous == node->prev && next == node->next &&
+                ((u32)next >= (u32)D_800AEDB0[arena_index].end || next->prev == node))
+                return 1;
+            message = D_800ADE1C;
+        }
     }
-
-    node = (ArenaNode *)((u32)pointer - 0x20U);
-    base = D_800AEDB0[arena_index].base;
-    if ((u32)node < (u32)base)
-        goto invalid_header;
-
-    /* Retail reads the upper bound after the lower-header guard. */
-    end = D_800AEDB0[arena_index].end;
-    if ((u32)end < (u32)node)
-        goto invalid_header;
-
-    previous = node->prev;
-    if ((u32)previous < (u32)base)
-        goto invalid_header;
-    if ((u32)end < (u32)previous)
-        goto invalid_header;
-    if ((u32)previous & 0xF)
-        goto invalid_header;
-
-    next = node->next;
-    if ((u32)next < (u32)base)
-        goto invalid_header;
-    if ((u32)end < (u32)next)
-        goto invalid_header;
-    if ((u32)next & 0xF)
-        goto invalid_header;
-
-    if ((u32)base < (u32)previous && ((u32)previous->next & 0xF))
-        goto invalid_header;
-    if ((u32)next < (u32)end && ((u32)next->prev & 0xF))
-        goto invalid_header;
-    goto check_links;
-
-/* Keeping this real failure block before the link checks preserves KMC's
- * branch layout and the later independent arena-end load. */
-invalid_header:
-    message = D_800ADDCC;
-    goto failure;
-check_links:
-
-    /* Preserve the retail repeated link checks and the fresh end expression.
-     * The intervening header-failure block lets this KMC source retain all
-     * three rereads without qualifiers. Moving that block to the common tail
-     * allowed earlier experiments to reuse the initial reads instead. */
-    if (previous->next != node ||
-        previous != node->prev || next != node->next)
-        goto invalid_links;
-    if ((u32)next < (u32)D_800AEDB0[arena_index].end &&
-        next->prev != node)
-        goto invalid_links;
-    return 1;
-
-invalid_links:
-    message = D_800ADE1C;
-failure:
-    /* The existing variadic declaration preserves the observed A1 value.
-     * The retail callee only homes incoming registers and returns; this does
-     * not establish formatting behavior or a new fixed-arity interface. */
     func_00023940(message, node);
     return 0;
 }
 
-/* Original ROM1A34..1A3C: return the observed payload-minus12 word. */
 static u32 func_00001A34(void *pointer)
 {
-    ArenaNode *node = (ArenaNode *)((u32)pointer - 0x20U);
+    ArenaNode *node = (ArenaNode *)pointer - 1;
     return node->used;
 }
 
-/* Original ROM1A3C..1A44: return zero; no input register is read. */
 static u32 func_00001A3C(void)
 {
     return 0;
@@ -408,7 +360,7 @@ u8 *resource_realloc(u8 *pointer, u32 requested)
     if (requested == 0) {
         index = func_00001F9C(pointer);
         if (pointer != 0) {
-            header = (ArenaNode *)(pointer - 0x20);
+            header = (ArenaNode *)pointer - 1;
             node = header;
             if (header->available >= 0x21) func_00001D50_body(node);
             header->prev->next = header->next;
@@ -417,7 +369,7 @@ u8 *resource_realloc(u8 *pointer, u32 requested)
             node = header->prev;
             if (node->available >= 0x21) func_00001D50_body(node);
             node->available = (u32)node->next -
-                (u32)((u8 *)node + (node->used + 0x20));
+                (u32)((u8 *)node + (node->used + sizeof(ArenaNode)));
             if (node->available >= 0x21)
                 func_00001DE8(&D_800AEDB0[index].root, node);
             header->next = 0;
@@ -434,7 +386,7 @@ u8 *resource_realloc(u8 *pointer, u32 requested)
 
     /* Initialize the real header before rounding. Moving this initialization
      * after the delta calculation makes GCC swap the mask and old-size load. */
-    header = (ArenaNode *)(pointer - 0x20);
+    header = (ArenaNode *)pointer - 1;
     requested = (requested + 15) & -16;
     delta = requested - ((ArenaNode *)pointer)[-1].used;
     if (delta < -0x7F ||
@@ -461,7 +413,7 @@ u8 *resource_realloc(u8 *pointer, u32 requested)
         node = header->prev;
         if (node->available >= 0x21) func_00001D50_body(node);
         node->available = (u32)node->next -
-            (u32)((u8 *)node + (node->used + 0x20));
+            (u32)((u8 *)node + (node->used + sizeof(ArenaNode)));
         if (node->available >= 0x21)
             func_00001DE8(&D_800AEDB0[index].root, node);
         header->next = 0;
@@ -476,8 +428,6 @@ u8 *resource_realloc(u8 *pointer, u32 requested)
     return pointer;
 }
 
-/* LOCAL body retains the fixed-address func_00001D50 entry.
- * Required independent unlink body at owner offset 0x30C. */
 static void func_00001D50_body(ArenaNode *node)
 {
     ArenaNode *cursor;
@@ -520,7 +470,6 @@ static void resource_tree_insert_find(ArenaNode **slot, ArenaNode *node)
     }
 }
 
-/* LOCAL body retains the fixed-address func_00001E3C entry. */
 static ArenaNode *func_00001E3C_body(ArenaNode *root, u32 bytes)
 {
     ArenaNode *fit = 0;
@@ -687,7 +636,7 @@ void *resource_alloc_tree_scan(u32 requested)
                         func_00001DE8(slot, node);
                     }
                 }
-                return (u8 *)allocated + 0x20;
+                return (u8 *)(allocated + 1);
             }
             /* GCC puts the real miss-path update in the null branch's slot. */
             ++scanned;
@@ -697,7 +646,6 @@ void *resource_alloc_tree_scan(u32 requested)
     return 0;
 }
 
-/* Required callable traversal body at owner offset 0x270. */
 static ArenaNode *func_00002274(ArenaNode *root, u32 bytes)
 {
     if (root == 0) return 0;

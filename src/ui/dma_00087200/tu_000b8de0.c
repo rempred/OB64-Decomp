@@ -1,35 +1,8 @@
-#include "game/army_org_window.h"
 #include "common/bcopy.h"
 #include "game/army_org.h"
+#include "game/army_org_window.h"
 #include "game/army_org_window_calls.h"
 
-typedef struct {
-    s32 f00;
-    s32 f04;
-    s32 f08;
-    s32 cur[4];
-    s32 v1C;
-    s32 v20;
-    s32 v24;
-    s32 v28;
-    s32 start[4];
-    u8 unk03C[0xAA];
-    u8 flags;
-    u8 unk0E7;
-    u16 mode;
-    u16 type;
-    u16 unk0EC;
-    u16 id;
-    s32 unk0F0;
-    void *data;
-    u8 unk0F8[0x10];
-} AnimSlot;
-
-typedef struct {
-    u8 unk0000[0x650];
-    AnimSlot slots[10];
-    u16 count;
-} AnimState;
 
 typedef struct {
     u8 order[16];
@@ -38,7 +11,7 @@ typedef struct {
 
 extern void *resource_free(void *pointer);
 
-static void func_000b92ac(s16 i);
+static void func_000b92ac(s16 index);
 static void func_000b9768(ArmyOrgWindowVertex *v, s16 x0, s16 y0, s16 x1, s16 y1);
 
 void func_000B8DE0(void)
@@ -222,65 +195,70 @@ void func_000b9234(s32 id)
     }
 }
 
-static void func_000b92ac(s16 i) {
-    AnimSlot *e = &((AnimState *)g_army_org_workspace)->slots[i];
-    if (e->cur[0] == e->start[0] && e->cur[1] == e->start[1] && e->cur[2] == e->start[2] && e->cur[3] == e->start[3]) {
-        s32 d0;
-        s32 d1;
+static void func_000b92ac(s16 index) {
+    ArmyOrgWindow *window = &ARMY_ORG_WINDOWS->windows[index];
+    if (window->current[0] == window->start[0] &&
+        window->current[1] == window->start[1] &&
+        window->current[2] == window->start[2] &&
+        window->current[3] == window->start[3]) {
+        s32 first_distance;
+        s32 second_distance;
         s32 top;
-        s32 bot;
-        d0 = e->cur[0] - 160;
-        if (d0 < 0) {
-            d0 = -d0;
+        s32 bottom;
+        first_distance = window->current[0] - 160;
+        if (first_distance < 0) {
+            first_distance = -first_distance;
         }
-        d1 = e->cur[2] - 160;
-        if (d1 < 0) {
-            d1 = -d1;
+        second_distance = window->current[2] - 160;
+        if (second_distance < 0) {
+            second_distance = -second_distance;
         }
-        if (d1 < d0) {
-            e->v1C = e->cur[0];
-            e->v24 = e->cur[0] + 8;
+        if (second_distance < first_distance) {
+            window->target[0] = window->current[0];
+            window->target[2] = window->current[0] + 8;
         } else {
-            e->v1C = e->cur[2] - 8;
-            e->v24 = e->cur[2];
+            window->target[0] = window->current[2] - 8;
+            window->target[2] = window->current[2];
         }
-        top = e->cur[1];
-        bot = e->cur[3];
-        d0 = top - 120;
-        if (d0 < 0) {
-            d0 = -d0;
+        top = window->current[1];
+        bottom = window->current[3];
+        first_distance = top - 120;
+        if (first_distance < 0) {
+            first_distance = -first_distance;
         }
-        d1 = bot - 120;
-        if (d1 < 0) {
-            d1 = -d1;
+        second_distance = bottom - 120;
+        if (second_distance < 0) {
+            second_distance = -second_distance;
         }
-        if (d1 < d0) {
-            e->v20 = e->cur[1];
-            e->v28 = e->cur[1] + 8;
+        if (second_distance < first_distance) {
+            window->target[1] = window->current[1];
+            window->target[3] = window->current[1] + 8;
         } else {
-            e->v20 = e->cur[3] - 8;
-            e->v28 = e->cur[3];
+            window->target[1] = window->current[3] - 8;
+            window->target[3] = window->current[3];
         }
     } else {
-        e->v1C = e->start[0];
-        e->v20 = e->start[1];
-        e->v24 = e->start[2];
-        e->v28 = e->start[3];
+        window->target[0] = window->start[0];
+        window->target[1] = window->start[1];
+        window->target[2] = window->start[2];
+        window->target[3] = window->start[3];
     }
-    e->type = 2;
-    e->mode = 0x8000;
+    window->type = 2;
+    window->mode = 0x8000;
 }
 
-s32 func_000b93d4(u16 kind, u8 b, ArmyOrgWindowCallback fn, s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, s16 w2, s16 h2) {
-    s32 i = func_000b94b0(kind, b, fn, x, y, w, h);
-    AnimSlot *e = &((AnimState *)g_army_org_workspace)->slots[i];
-    e->type = 1;
-    e->v1C = x2;
-    e->v20 = y2;
-    e->v24 = w2;
-    e->v28 = h2;
-    e->mode = 0x8000;
-    return i;
+s32 func_000b93d4(u16 kind, u8 flags, ArmyOrgWindowCallback callback,
+                  s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, s16 w2, s16 h2)
+{
+    s32 index = func_000b94b0(kind, flags, callback, x, y, w, h);
+    ArmyOrgWindow *window = &ARMY_ORG_WINDOWS->windows[index];
+    window->type = 1;
+    window->target[0] = x2;
+    window->target[1] = y2;
+    window->target[2] = w2;
+    window->target[3] = h2;
+    window->mode = 0x8000;
+    return index;
 }
 
 static inline void initialize_window(u8 flags, u16 id, ArmyOrgWindowCallback callback,

@@ -1,5 +1,6 @@
 #include "common/bcopy.h"
 #include "common/types.h"
+#include "game/army_org_list_cursor.h"
 #include "game/boot_mode_message_fields.h"
 #include "game/combat_draw_commands.h"
 #include "game/cutscene_panels.h"
@@ -8,6 +9,7 @@
 #include "game/sound_channel_services.h"
 
 typedef struct {
+    u8 pad00[0xC8];
     u8 *image;
     u8 *palette;
 } PanelTextures;
@@ -15,6 +17,12 @@ typedef struct {
 typedef struct {
     s32 playing, active, selected, top, count, visible, shade;
 } ListState;
+
+typedef struct {
+    u8 active;
+    u8 pad01[3];
+    s32 frame;
+} CursorTrack;
 
 static ListState *D_801BA550;
 static u8 *D_801BA554;
@@ -31,8 +39,6 @@ extern s8 D_801B87D4[];
 extern char D_801B8630[];
 extern u8 *D_801B8730;
 extern u8 D_801B8740[];
-extern u16 D_800E8700;
-extern u16 D_800E8100;
 extern SoundChannel g_func_0015DF10_match;
 extern SoundChannel g_func_0015DF10_default;
 extern SoundChannel g_bgm_sound_channel;
@@ -58,7 +64,8 @@ void bzero(void *destination, s32 bytes);
 void func_001CF65C(void);
 void func_001CFA18(void);
 
-#define TEXTURES ((PanelTextures *)((u8 *)g_panel_list + 0xC8))
+#define CURSOR_TRACK ((CursorTrack *)D_801BA554)
+#define TEXTURES ((PanelTextures *)g_panel_list)
 #define EMIT COMBAT_DRAW_PAIR
 #define SYNC() EMIT(0xE7000000, 0)
 #define SCALED(pixel) ((s32)((u32)(pixel) << coord_shift))
@@ -106,7 +113,6 @@ static void func_001DAAB0(s32 x, s32 y)
     DRAW_RECT(x + 3, y, x + 19, y + 12, 0);
 }
 
-#define SYNC_LIST() COMBAT_DRAW_PAIR(0xE7000000, 0)
 #define ROW_PALETTE(colors) { \
     { \
         CombatDrawCommand *image = g_display_list_cursor++; \
@@ -121,8 +127,8 @@ static void func_001DAAB0(s32 x, s32 y)
     COMBAT_DRAW_PAIR(0xF5000100, 0x07000000); \
     COMBAT_DRAW_PAIR(0xE6000000, 0); \
     COMBAT_DRAW_PAIR(0xF0000000, 0x0703C000); \
-    SYNC_LIST(); \
-    SYNC_LIST(); \
+    SYNC(); \
+    SYNC(); \
 }
 #define DRAW_ROW(colors, inset, panel_ptr, row_y) { \
     ROW_PALETTE(colors); \
@@ -134,18 +140,18 @@ static void func_001DAAB0(s32 x, s32 y)
 
 static inline void shade_rect(Panel *panel)
 {
-    SYNC_LIST();
+    SYNC();
     COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFDF6FB);
     COMBAT_DRAW_PAIR(0xE200001C, 0x504240);
     COMBAT_DRAW_PAIR(0xFA000000, 128);
-    SYNC_LIST();
+    SYNC();
     COMBAT_DRAW_PAIR((0xE4000000 | COMBAT_DRAW_FIELD((panel->field34 + 4) * 8, 12, 12)) |
                          COMBAT_DRAW_FIELD(panel->field38 * 8, 0, 12),
                      XY_WORD((panel->field2C - 4) * 8, panel->field30 * 8));
     COMBAT_DRAW_PAIR(0xE1000000, 0);
     COMBAT_DRAW_PAIR(0xF1000000, 0);
-    SYNC_LIST();
-    SYNC_LIST();
+    SYNC();
+    SYNC();
 }
 
 void func_001DAECC(Panel *panel, s32 index)
@@ -160,11 +166,11 @@ void func_001DAECC(Panel *panel, s32 index)
         s32 first = D_801BA550->top;
         s32 right = panel->field34;
         top = base_y + 6 + (selected - first) * 16;
-        SYNC_LIST();
+        SYNC();
         COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFDF6FB);
         COMBAT_DRAW_PAIR(0xE200001C, 0x504240);
         COMBAT_DRAW_PAIR(0xFA000000, 0x1236FF90);
-        SYNC_LIST();
+        SYNC();
         {
             CombatDrawCommand *rect;
             u32 right_bits = COMBAT_DRAW_FIELD(right * 8, 12, 12);
@@ -175,29 +181,27 @@ void func_001DAECC(Panel *panel, s32 index)
         }
         COMBAT_DRAW_PAIR(0xE1000000, 0);
         COMBAT_DRAW_PAIR(0xF1000000, 0);
-        SYNC_LIST();
-        SYNC_LIST();
+        SYNC();
+        SYNC();
     }
     func_000523b4(PANEL_ALPHA(panel, index));
     {
-        u8 *track = D_801BA554;
-        s32 *frame = (s32 *)(track + 4);
+        CursorTrack *track = CURSOR_TRACK;
         s32 delta;
         s32 x = panel->field2C + 3, y = top + 2;
-        if (!*track || (delta = D_801B87C0[*frame]) == -1) {
+        if (!track->active || (delta = D_801B87C0[track->frame]) == -1) {
             delta = 0;
-            *frame = 0;
+            track->frame = 0;
         }
         func_000577a0(x + delta, y);
     }
     {
-        u8 *track = D_801BA554;
-        s32 *frame = (s32 *)(track + 4);
+        CursorTrack *track = CURSOR_TRACK;
         s32 delta;
         s32 x = panel->field34 - 25, y = top + 2;
-        if (!*track || (delta = D_801B87D4[(*frame)++]) == -1) {
+        if (!track->active || (delta = D_801B87D4[track->frame++]) == -1) {
             delta = 0;
-            *frame = 0;
+            track->frame = 0;
         }
         func_001DAAB0(x - delta, y);
     }
@@ -225,13 +229,13 @@ void func_001DAECC(Panel *panel, s32 index)
         D_801BA558++;
     }
     func_00050614();
-    SYNC_LIST();
+    SYNC();
     COMBAT_DRAW_PAIR(0xED000000, 0xA00780);
-    SYNC_LIST();
+    SYNC();
     func_000535d0(panel, D_801BA550->top, D_801BA550->visible, D_801BA550->count - 1,
                   panel->field34 - 3, panel->field30 + 4, panel->field38 - 12);
     if (D_801BA550->shade) {
-        *D_801BA554 = 0;
+        CURSOR_TRACK->active = 0;
         shade_rect(panel);
     }
 }
@@ -257,13 +261,13 @@ void func_001DB690(Panel *panel, s32 index)
 
 static inline void mark_changed(void)
 {
-    *D_801BA554 = 0;
+    CURSOR_TRACK->active = 0;
     if (!D_801BA550->active) func_0003fb94(&g_func_0015DF10_default, 2);
 }
 
 static s32 func_001DB800(void)
 {
-    *D_801BA554 = 1;
+    CURSOR_TRACK->active = 1;
     if (D_801BA550->playing < -1) D_801BA550->playing++;
 
     if (D_800E8700 & 0x400) {
@@ -355,8 +359,8 @@ void func_001DBC6C(void)
     D_801BA550 = resource_alloc(sizeof(ListState));
     bzero(D_801BA550, sizeof(ListState));
     D_801BA558 = 0;
-    D_801BA554 = resource_alloc(8);
-    bzero(D_801BA554, 8);
+    D_801BA554 = resource_alloc(sizeof(CursorTrack));
+    bzero(D_801BA554, sizeof(CursorTrack));
 
     state = D_801BA550;
     full_list = D_80187030;
@@ -408,7 +412,7 @@ s32 func_001DBE14(void) {
         case 1:
             D_8017C074(0, 0, func_001DB690, 0x20, 0x20, 0x120, 0x3A);
             D_8017C074(0x400, 0, func_001DAECC, 0x20, 0x44, 0x120, 0xD0);
-            *D_801BA554 = 1;
+            CURSOR_TRACK->active = 1;
             D_801BA6EC++;
             break;
         case 2:

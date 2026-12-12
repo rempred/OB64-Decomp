@@ -1,11 +1,11 @@
-#include "game/resource_arena.h"
-#include "game/launch_config.h"
+#include "common/types.h"
 #include "game/battle_clash.h"
 #include "game/boot_mode_message_fields.h"
-#include "game/ovl14_scene.h"
-#include "common/types.h"
 #include "game/cutscene_audio_envelope.h"
 #include "game/cutscene_panels.h"
+#include "game/launch_config.h"
+#include "game/ovl14_scene.h"
+#include "game/resource_arena.h"
 
 extern u8 D_8018FC1C[];
 extern void *g_cutscene_fade_state;
@@ -67,33 +67,33 @@ extern u16 *D_8018FC0C;
 
 void func_00001314(void);
 void D_8009DAEC(void);
-extern void os_inval_icache(void *, s32);
-extern void os_inval_dcache(void *, s32);
-extern void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
-extern void func_80093380(void *, s32);
-extern void func_801D0A8C(void);
-extern void func_801D14E8(void);
-extern void func_801D0840(void);
-extern void func_801AFC0C(s32);
-extern void *resource_alloc(u32);
-extern void func_0020BCE0(void);
+void os_inval_icache(void *, s32);
+void os_inval_dcache(void *, s32);
+void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
+void func_80093380(void *, s32);
+void func_801D0A8C(void);
+void func_801D14E8(void);
+void func_801D0840(void);
+void func_801AFC0C(s32);
+void *resource_alloc(u32);
+void func_0020BCE0(void);
 void D_8022681C(s32 a, s32 b);
 void func_80198D08(void);
-extern s32 event_flag_test(s16 flag);
-extern s32 func_00283DF0(void);
-extern void func_00286524(void);
-extern void event_flag_set(s32 flag, s32 value);
-extern s32 func_00046694(s32 mask);
-extern u8 func_002836BC(void);
-extern void func_8007337C(void);
-extern s32 func_0020BCF4(void);
-extern void func_00208EB0(void);
-extern void func_00208D80(void);
+s32 event_flag_test(s16 flag);
+s32 func_00283DF0(void);
+void func_00286524(void);
+void event_flag_set(s32 flag, s32 value);
+s32 func_00046694(s32 mask);
+u8 func_002836BC(void);
+void func_8007337C(void);
+s32 func_0020BCF4(void);
+void func_00208EB0(void);
+void func_00208D80(void);
 void D_801C889C(s32 arg);
 u8 D_802276EC(s32 arg);
 void D_80227348(void);
 void *func_000016C4(void *p);
-void D_801B00B0();
+void D_801B00B0(void);
 void D_801C58F0(void);
 void func_00019e10(void);
 void D_8022F264(void);
@@ -120,12 +120,22 @@ static void func_0004ebcc(s32 flags);
 static void func_0004ec3c(void);
 void func_0004ed30(void);
 
+#define LOAD_OVERLAY(name) { \
+    os_inval_icache(name##_icache_text_start, name##_icache_data_start - name##_icache_text_start); \
+    os_inval_dcache(name##_dcache_data_start, name##_dcache_bss_start - name##_dcache_data_start); \
+    func_0002de50((u32)name##_rom_start, name##_dma_text_start, \
+                  (u32)name##_rom_end - (u32)name##_rom_start); \
+    if (&name##_bss_start[0] != &name##_bss_end[0]) { \
+        func_80093380(name##_bss_start, name##_bss_end - name##_bss_start); \
+    } \
+}
+
 void *func_0004e360(void) {
     return D_8018FC1C;
 }
 
 void *func_0004e36c(void) {
-    g_cutscene_fade_state = ((void *)0);
+    g_cutscene_fade_state = 0;
     func_0004ebcc(1);
     func_00001314();
     resource_arena_init(D_80243DB0, 0x80400000U - (u32)D_80243DB0);
@@ -134,7 +144,7 @@ void *func_0004e36c(void) {
 }
 
 void *func_0004e3bc(void) {
-    g_cutscene_fade_state = ((void *)0);
+    g_cutscene_fade_state = 0;
     func_0004ebcc(1);
     func_00001314();
     resource_arena_init(D_80243DB0, 0x80400000U - (u32)D_80243DB0);
@@ -143,13 +153,13 @@ void *func_0004e3bc(void) {
 }
 
 void func_0004e40c(void) {
-    if (D_800C4BBC != ((void *)0) && D_800C4BBC->state == 13) {
+    if (D_800C4BBC != 0 && D_800C4BBC->state == 13) {
         D_800C4BBC->state = 2;
     }
 }
 
 void func_0004e434(void) {
-    *(unsigned short *)0x800E9C0C = *(unsigned short *)0x80190F30;
+    *(u16 *)0x800E9C0C = *(u16 *)0x80190F30;
 }
 
 void func_0004e448(void)
@@ -159,22 +169,10 @@ void func_0004e448(void)
     D_8022A999 = 0;
     D_80190F30 = D_800E9C0C;
     if ((g_battle_clash_descriptor.flags & 8) || D_80197B60 != 0) {
-        os_inval_icache(cold_23a3a0_icache_text_start, cold_23a3a0_icache_data_start - cold_23a3a0_icache_text_start);
-        os_inval_dcache(cold_23a3a0_dcache_data_start, cold_23a3a0_dcache_bss_start - cold_23a3a0_dcache_data_start);
-        func_0002de50((u32)cold_23a3a0_rom_start, cold_23a3a0_dma_text_start,
-            (u32)cold_23a3a0_rom_end - (u32)cold_23a3a0_rom_start);
-        if (&cold_23a3a0_bss_start[0] != &cold_23a3a0_bss_end[0]) {
-            func_80093380(cold_23a3a0_bss_start, cold_23a3a0_bss_end - cold_23a3a0_bss_start);
-        }
+        LOAD_OVERLAY(cold_23a3a0);
         func_801D0A8C();
     } else if (g_battle_clash_descriptor.flags & 0x40) {
-        os_inval_icache(cold_23a3a0_icache_text_start, cold_23a3a0_icache_data_start - cold_23a3a0_icache_text_start);
-        os_inval_dcache(cold_23a3a0_dcache_data_start, cold_23a3a0_dcache_bss_start - cold_23a3a0_dcache_data_start);
-        func_0002de50((u32)cold_23a3a0_rom_start, cold_23a3a0_dma_text_start,
-            (u32)cold_23a3a0_rom_end - (u32)cold_23a3a0_rom_start);
-        if (&cold_23a3a0_bss_start[0] != &cold_23a3a0_bss_end[0]) {
-            func_80093380(cold_23a3a0_bss_start, cold_23a3a0_bss_end - cold_23a3a0_bss_start);
-        }
+        LOAD_OVERLAY(cold_23a3a0);
         func_801D14E8();
     }
     launch = D_80190C80;
@@ -185,20 +183,8 @@ void func_0004e448(void)
     request = &D_8018F1A0;
     if ((*request & 0x8000) || *request == 0) {
         D_8018FC19 = 2;
-        os_inval_icache(cold_213b10_icache_text_start, cold_213b10_icache_data_start - cold_213b10_icache_text_start);
-        os_inval_dcache(cold_213b10_dcache_data_start, cold_213b10_dcache_bss_start - cold_213b10_dcache_data_start);
-        func_0002de50((u32)cold_213b10_rom_start, cold_213b10_dma_text_start,
-            (u32)cold_213b10_rom_end - (u32)cold_213b10_rom_start);
-        if (&cold_213b10_bss_start[0] != &cold_213b10_bss_end[0]) {
-            func_80093380(cold_213b10_bss_start, cold_213b10_bss_end - cold_213b10_bss_start);
-        }
-        os_inval_icache(cold_22a280_icache_text_start, cold_22a280_icache_data_start - cold_22a280_icache_text_start);
-        os_inval_dcache(cold_22a280_dcache_data_start, cold_22a280_dcache_bss_start - cold_22a280_dcache_data_start);
-        func_0002de50((u32)cold_22a280_rom_start, cold_22a280_dma_text_start,
-            (u32)cold_22a280_rom_end - (u32)cold_22a280_rom_start);
-        if (&cold_22a280_bss_start[0] != &cold_22a280_bss_end[0]) {
-            func_80093380(cold_22a280_bss_start, cold_22a280_bss_end - cold_22a280_bss_start);
-        }
+        LOAD_OVERLAY(cold_213b10);
+        LOAD_OVERLAY(cold_22a280);
         *request = 0;
         func_801D0840();
         func_801AFC0C(0);
@@ -211,11 +197,11 @@ void func_0004e448(void)
 }
 
 void func_0004e798(void) {
-    u16 *p = &D_8018F1A0;
-    *p = 0;
+    u16 *request = &D_8018F1A0;
+    *request = 0;
     func_0004ec3c();
     func_00003564(0, 8, 8, 0x80, 8, 0x80, 0x2800);
-    D_8022681C(-5, *p & 0xFFF);
+    D_8022681C(-5, *request & 0xFFF);
 }
 
 void func_0004e800(void)
@@ -285,11 +271,11 @@ void func_0004ea5c(void) {
         D_801B00B0();
     }
     func_0004ed30();
-    if (D_800C4BBC != ((void *)0) && D_800C4BBC->state == 0xD) {
+    if (D_800C4BBC != 0 && D_800C4BBC->state == 13) {
         D_800C4BBC->state = 2;
     }
     D_801C58F0();
-    if (g_cutscene_fade_state != ((void *)0)) {
+    if (g_cutscene_fade_state != 0) {
         func_000016C4(g_cutscene_fade_state);
     }
 }
@@ -299,10 +285,10 @@ void func_0004eaf4(void) {
     func_00019e10();
     D_8022F264();
     g_panel_list->fieldD2 = 0;
-    if (D_800C4BBC != ((void *)0) && D_800C4BBC->state == 13) {
+    if (D_800C4BBC != 0 && D_800C4BBC->state == 13) {
         D_800C4BBC->state = 2;
     }
-    if (g_cutscene_fade_state != ((void *)0)) {
+    if (g_cutscene_fade_state != 0) {
         func_000016C4(g_cutscene_fade_state);
     }
 }
@@ -388,7 +374,7 @@ s32 func_0004ed60(s32 selector, Func0004ED60Launch *launch)
     flags = 0;
     buffer = resource_alloc_tree_scan(resource_read_header_size(0x019A8804));
     resource_dma_read(buffer, 0x019A8804);
-    selector *= 4;
+    selector *= sizeof(*buffer);
     selector += (u32)buffer;
     resource = *(u32 *)selector;
     resource_free(buffer);

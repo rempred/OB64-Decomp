@@ -15,24 +15,31 @@ static inline void e06_set_node_flags(E06Model *record, E06FlagsNode **nodes, u1
 {
     u32 i;
     for (i = 0; i < record->count; i++) {
-        if (nodes[i] != 0) nodes[i]->flags18 = flags;
+        if (nodes[i] != 0) {
+            nodes[i]->flags18 = flags;
+        }
     }
 }
 
-u32 func_00269470(u32 selector_arg, Func00269470State *state)
+u32 func_00269470(u32 selector, Func00269470State *state)
 {
     Func00269470Fields *fields = &state->fields;
     u32 result = 0;
 
-    switch (selector_arg & 0xFFFF) {
+    switch (selector & 0xFFFF) {
     case 1:
-        if ((fields->flags_4A & 1) && fields->callback_70) fields->callback_70(1, fields, 0);
-        func_00268798((struct E06State *)(&fields->work_4C));
+        if ((fields->flags_4A & 1) && fields->callback_70) {
+            fields->callback_70(1, fields, 0);
+        }
+        func_00268798(&fields->work_4C);
         break;
     case 2:
         if (fields->flags_4A & 4) {
-            func_00268AD8((struct E06State *)(&fields->work_4C), (u16)(fields->value_64), (s32)(fields->value_68), (u16)(fields->value_66), (s32)(fields->value_6C));
-        } else func_00268800((struct E06State *)(&fields->work_4C));
+            func_00268AD8(&fields->work_4C, fields->value_64, fields->value_68,
+                          fields->value_66, fields->value_6C);
+        } else {
+            func_00268800(&fields->work_4C);
+        }
         break;
     case 6:
         result = fields->work_4C.model->unk00;
@@ -63,34 +70,57 @@ u32 func_00269470(u32 selector_arg, Func00269470State *state)
             u16 value_64 = setup->value_64;
             func_00268890(&fields->work_4C, (s32)*argument_slot, value_64, fields->value_68,
                           value_66, fields->value_6C);
-        } else func_00268678((struct E06State *)(&fields->work_4C), (s32)(g_func_00269470_value_3C));
+        } else {
+            func_00268678(&fields->work_4C, (s32)g_func_00269470_value_3C);
+        }
 
         mask = 0;
-        if (fields->flags_4A & 0x10) mask |= 1;
-        if (fields->flags_4A & 0x20) mask |= 2;
+        if (fields->flags_4A & 0x10) {
+            mask |= 1;
+        }
+        if (fields->flags_4A & 0x20) {
+            mask |= 2;
+        }
         e06_set_node_flags(fields->work_4C.model, (E06FlagsNode **)fields->work_4C.nodes, mask);
         func_00028C40(fields->matrix_00);
         fields->value_40.as_float = 1.0f;
-        if ((fields->flags_4A & 1) && fields->callback_70) fields->callback_70(0, fields, 0);
+        if ((fields->flags_4A & 1) && fields->callback_70) {
+            fields->callback_70(0, fields, 0);
+        }
         break;
     }
     case 5:
-        func_00268358((s32)(fields->work_4C.model->count), (void **)(fields->work_4C.nodes));
+        func_00268358((s32)fields->work_4C.model->count, fields->work_4C.nodes);
         state->flags_08 &= ~4;
         break;
     case 3:
-        func_00267FD0((s32)(state->value_10), (struct E06TransformInput *)(fields->work_4C.model), (struct E06TransformOutput *)(fields->work_4C.matrices));
-        func_002682A4((float (*)[4])(fields->matrix_00), (struct E06HierarchyInput *)(fields->work_4C.model), (struct E06TransformOutput *)(fields->work_4C.matrices));
-        func_00268400((s32)(fields->work_4C.model->count), (struct E06TransformOutput *)(fields->work_4C.matrices), (struct E06TripleNode **)(fields->work_4C.nodes));
-        if (state->flags_0A & 0x1000) func_002677D0((s32)(fields->work_4C.model->count), (struct E06TripleNode **)(fields->work_4C.nodes), (s32)(state->value_0C));
+        func_00267FD0(state->value_10, (E06TransformInput *)fields->work_4C.model,
+                      fields->work_4C.matrices);
+        func_002682A4(fields->matrix_00, (E06HierarchyInput *)fields->work_4C.model,
+                      fields->work_4C.matrices);
+        func_00268400((s32)fields->work_4C.model->count, fields->work_4C.matrices,
+                      (E06TripleNode **)fields->work_4C.nodes);
+        if (state->flags_0A & 0x1000) {
+            func_002677D0((s32)fields->work_4C.model->count,
+                          (E06TripleNode **)fields->work_4C.nodes, state->value_0C);
+        }
         break;
     case 4:
-        if (fields->flags_4A & 2) func_00268478((s32)(fields->work_4C.model->count), (struct E06TransformOutput *)(fields->work_4C.matrices), fields->value_40.as_float);
-        if (fields->work_4C.unk10) {
-            if (fields->flags_4A & 4) func_0026909C((s32)(state->value_10), (struct E06Model *)(fields->work_4C.model), (struct E06Node **)(fields->work_4C.nodes), (u16)(fields->value_66), (s32)(fields->value_6C));
-            else func_00268F64((s32)(state->value_10), (struct E06Model *)(fields->work_4C.model), (struct E06Node **)(fields->work_4C.nodes));
+        if (fields->flags_4A & 2) {
+            func_00268478((s32)fields->work_4C.model->count, fields->work_4C.matrices,
+                          fields->value_40.as_float);
         }
-        if ((fields->flags_4A & 1) && fields->callback_70) fields->callback_70(2, fields, (void *)state->value_10);
+        if (fields->work_4C.unk10) {
+            if (fields->flags_4A & 4) {
+                func_0026909C(state->value_10, fields->work_4C.model,
+                              (E06Node **)fields->work_4C.nodes, fields->value_66, fields->value_6C);
+            } else {
+                func_00268F64(state->value_10, fields->work_4C.model, (E06Node **)fields->work_4C.nodes);
+            }
+        }
+        if ((fields->flags_4A & 1) && fields->callback_70) {
+            fields->callback_70(2, fields, (void *)state->value_10);
+        }
         break;
     }
     return result;
@@ -155,6 +185,14 @@ void *func_00269964(s32 argument)
     return func_00262328((void *)func_00269470);
 }
 
+static inline void set_model_values(u16 value_44, u32 value_48, u16 value_46, u32 value_4C)
+{
+    g_func_00269470_value_44 = value_44;
+    g_func_00269470_value_48 = (void *)value_48;
+    g_func_00269470_value_46 = value_46;
+    g_func_00269470_value_4C = (void *)value_4C;
+}
+
 void *func_002699BC(s32 argument, u16 value_44, u32 value_48,
                    u16 value_46, u32 value_4C)
 {
@@ -163,10 +201,7 @@ void *func_002699BC(s32 argument, u16 value_44, u32 value_48,
     func_00023780((void *)flags, 0x18);
     *flags = 4;
     g_func_00269470_value_3C = (void *)argument;
-    g_func_00269470_value_44 = value_44;
-    g_func_00269470_value_48 = (void *)value_48;
-    g_func_00269470_value_46 = value_46;
-    g_func_00269470_value_4C = (void *)value_4C;
+    set_model_values(value_44, value_48, value_46, value_4C);
     return func_00262328((void *)func_00269470);
 }
 
@@ -178,10 +213,7 @@ void *func_00269A64(s32 argument, u16 value_44, u32 value_48,
     func_00023780((void *)flags, 0x18);
     *flags = 0x24;
     g_func_00269470_value_3C = (void *)argument;
-    g_func_00269470_value_44 = value_44;
-    g_func_00269470_value_48 = (void *)value_48;
-    g_func_00269470_value_46 = value_46;
-    g_func_00269470_value_4C = (void *)value_4C;
+    set_model_values(value_44, value_48, value_46, value_4C);
     return func_00262328((void *)func_00269470);
 }
 
@@ -193,10 +225,7 @@ void *func_00269B0C(s32 argument, u16 value_44, u32 value_48,
     func_00023780((void *)flags, 0x18);
     *flags = 5;
     g_func_00269470_value_3C = (void *)argument;
-    g_func_00269470_value_44 = value_44;
-    g_func_00269470_value_48 = (void *)value_48;
-    g_func_00269470_value_46 = value_46;
-    g_func_00269470_value_4C = (void *)value_4C;
+    set_model_values(value_44, value_48, value_46, value_4C);
     g_func_00269470_callback = (Func00269470Callback)callback;
     return func_00262328((void *)func_00269470);
 }
@@ -206,10 +235,7 @@ void *func_00269BC8(s32 argument, u16 value_44, u32 value_48,
 {
     g_func_00269470_value_3C = (void *)argument;
     g_func_00269470_flags = 0x25;
-    g_func_00269470_value_44 = value_44;
-    g_func_00269470_value_48 = (void *)value_48;
-    g_func_00269470_value_46 = value_46;
-    g_func_00269470_value_4C = (void *)value_4C;
+    set_model_values(value_44, value_48, value_46, value_4C);
     g_func_00269470_callback = (Func00269470Callback)callback;
     return func_00262328((void *)func_00269470);
 }
@@ -222,10 +248,7 @@ void *func_00269C2C(s32 argument, u16 value_44, u32 value_48,
     func_00023780((void *)flags, 0x18);
     *flags = 0x14;
     g_func_00269470_value_3C = (void *)argument;
-    g_func_00269470_value_44 = value_44;
-    g_func_00269470_value_48 = (void *)value_48;
-    g_func_00269470_value_46 = value_46;
-    g_func_00269470_value_4C = (void *)value_4C;
+    set_model_values(value_44, value_48, value_46, value_4C);
     return func_00262328((void *)func_00269470);
 }
 
@@ -237,10 +260,7 @@ void *func_00269CD4(s32 argument, u16 value_44, u32 value_48,
     func_00023780((void *)flags, 0x18);
     *flags = 0x34;
     g_func_00269470_value_3C = (void *)argument;
-    g_func_00269470_value_44 = value_44;
-    g_func_00269470_value_48 = (void *)value_48;
-    g_func_00269470_value_46 = value_46;
-    g_func_00269470_value_4C = (void *)value_4C;
+    set_model_values(value_44, value_48, value_46, value_4C);
     return func_00262328((void *)func_00269470);
 }
 
@@ -252,10 +272,7 @@ void *func_00269D7C(s32 argument, u16 value_44, u32 value_48,
     func_00023780((void *)flags, 0x18);
     *flags = 0x15;
     g_func_00269470_value_3C = (void *)argument;
-    g_func_00269470_value_44 = value_44;
-    g_func_00269470_value_48 = (void *)value_48;
-    g_func_00269470_value_46 = value_46;
-    g_func_00269470_value_4C = (void *)value_4C;
+    set_model_values(value_44, value_48, value_46, value_4C);
     g_func_00269470_callback = (Func00269470Callback)callback;
     return func_00262328((void *)func_00269470);
 }
@@ -268,10 +285,7 @@ void *func_00269E38(s32 argument, u16 value_44, u32 value_48,
     func_00023780((void *)flags, 0x18);
     *flags = 0x35;
     g_func_00269470_value_3C = (void *)argument;
-    g_func_00269470_value_44 = value_44;
-    g_func_00269470_value_48 = (void *)value_48;
-    g_func_00269470_value_46 = value_46;
-    g_func_00269470_value_4C = (void *)value_4C;
+    set_model_values(value_44, value_48, value_46, value_4C);
     g_func_00269470_callback = (Func00269470Callback)callback;
     return func_00262328((void *)func_00269470);
 }

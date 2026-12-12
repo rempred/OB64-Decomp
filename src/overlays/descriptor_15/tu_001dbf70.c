@@ -1,6 +1,7 @@
 #include "common/bcopy.h"
 #include "common/ob64_runtime_strings.h"
 #include "common/types.h"
+#include "game/boot_euler_matrix.h"
 #include "game/boot_mode_message_fields.h"
 #include "game/combat_draw_commands.h"
 #include "game/cutscene_panels.h"
@@ -87,7 +88,6 @@ void func_001CE174(void *image, u32 textureMemory, u32 tile,
 u32 resource_read_header_size(u32 key);
 void *resource_dma_read(void *destination, u32 key);
 void func_001D01F0(void *set);
-void guMtxIdentF(float matrix[4][4]);
 void bzero(void *destination, s32 bytes);
 s32 rand(void);
 u16 func_0004f3c8(s8 *text);
@@ -595,7 +595,7 @@ static SizeCE *func_001DD48C(void)
     memcpy(D_80190CF0, first_palette(image) + 0x100, 8);
     memcpy(D_80190CC0, second_palette(image) + 0x100, 8);
     memcpy(D_801B8BF0, first_palette(image) + 0x140, 48);
-    *(u16 *)(second_palette(image) + 0x106) = 0xE7AF;
+    ((u16 *)second_palette(image))[0x83] = 0xE7AF;
     return image;
 }
 
@@ -706,33 +706,27 @@ static void func_001DD880(SizeCE *destination, SizeCE *source, s32 left, s32 top
     }
 }
 
+#define FILL_GRID(image, source) { \
+    u8 *from = first_palette(source); \
+    memcpy(from, first_palette(image) + 0x130, 16); \
+    for (y = 0; y < 10; y++) { \
+        for (x = 0; x < 10; x++) { \
+            func_001DD880(image, source, (x * 11) + 16, 16 + y * 8); \
+        } \
+    } \
+}
+
 static void func_001DDAB4(void)
 {
     SizeCE *source = func_001CED40(0x39A1B0, 16);
     SizeCE *image;
     s32 x, y;
     image = func_001DD220(0, 0);
-    {
-        u8 *from = first_palette(source);
-        memcpy(from, first_palette(image) + 0x130, 16);
-        for (y = 0; y < 10; y++) {
-            for (x = 0; x < 10; x++) {
-                func_001DD880(image, source, (x * 11) + 16, 16 + y * 8);
-            }
-        }
-    }
+    FILL_GRID(image, source);
     image_scene->grids[0] = image;
     if (image != 0) image_scene->images[6] = image;
     image = func_001DD220(0, 1);
-    {
-        u8 *from = first_palette(source);
-        memcpy(from, first_palette(image) + 0x130, 16);
-        for (y = 0; y < 10; y++) {
-            for (x = 0; x < 10; x++) {
-                func_001DD880(image, source, (x * 11) + 16, 16 + y * 8);
-            }
-        }
-    }
+    FILL_GRID(image, source);
     image_scene->grids[1] = image;
     if (image != 0) image_scene->images[7] = image;
     resource_free(source);
@@ -897,17 +891,15 @@ static inline void load_glyph(s16 code, u32 size, u8 *buffer)
 static inline void draw_glyphs(SizeCE *image, u8 *cursor, s32 x, s32 top)
 {
     u8 glyph[0x70];
-    u8 *buffer;
 
     if (*cursor) {
-        buffer = glyph;
         do {
             u32 advance;
             s16 code;
 
             advance = (u8)func_0004f2e4(*cursor, 0);
             code = (s16)func_00050620(&cursor);
-            LOAD_GLYPH(code, sizeof(glyph), buffer);
+            LOAD_GLYPH(code, sizeof(glyph), glyph);
             func_001DE484(image, x, top, glyph);
             x += advance;
         } while (*cursor);
@@ -1139,20 +1131,31 @@ static void func_001DF494(void)
     COMBAT_DRAW_PAIR(0xDA380003, (u32)D_801969B0++);
 }
 
-static inline void *entry_source(s32 index)
+static inline ImageTextRecord *entry_source(s32 index)
 {
-    Descriptor15ImageScene *scene = image_scene;
-    u32 offset = (u32)index * sizeof(scene->entries[0]);
-    u32 field_offset = (u8 *)scene->entries - (u8 *)scene;
-    return ((Descriptor15ImageEntry *)((u8 *)(offset + (u32)scene) + field_offset))->source;
+    return entry_at(index)->source;
+}
+
+static inline s32 selection_color(ImageTextRecord *record)
+{
+    s32 color = 11;
+    if (record != 0) {
+        u8 kind = record->kind;
+        if (record->category == 0x35) kind++;
+        switch (kind) {
+        case 0: case 1: case 2: color = 11; break;
+        case 3: color = 12; break;
+        case 4: color = 13; break;
+        default: color = 11; break;
+        }
+    }
+    return color;
 }
 
 static void func_001DF5F4(void)
 {
     u32 index;
-    u8 *record;
     s32 active;
-    s32 color;
 
     for (index = 0; index < 3; index++) {
         void **destination = &image_scene->entries[index].source;
@@ -1164,21 +1167,7 @@ static void func_001DF5F4(void)
     if (D_80187031 >= 2) D_80187031 = 0;
     if (entry_source(D_80187031) == 0) D_80187031 ^= 1;
     active = image_scene->entries[2].source ? 2 : D_80187031;
-    record = entry_source(active);
-    color = 11;
-    if (record != 0) {
-        u8 kind = record[0];
-        if (record[2] == 0x35) kind++;
-        switch (kind) {
-        case 0:
-        case 1:
-        case 2: color = 11; break;
-        case 3: color = 12; break;
-        case 4: color = 13; break;
-        default: color = 11; break;
-        }
-    }
-    image_scene->color = color;
+    image_scene->color = selection_color(entry_source(active));
     image_scene->previous = -1;
     image_scene->selection = -1;
 }
@@ -1210,41 +1199,17 @@ void func_001DF788(void)
     func_00003564(0, 2, 1, 0x200, 1, 0x80, 0x3700);
 }
 
-static inline s32 selection_color(u8 *record)
-{
-    s32 color = 11;
-    if (record != 0) {
-        u8 kind = record[0];
-        if (record[2] == 0x35) kind++;
-        switch (kind) {
-        case 0: case 1: case 2: color = 11; break;
-        case 3: color = 12; break;
-        case 4: color = 13; break;
-        default: color = 11; break;
-        }
-    }
-    return color;
-}
-
 static inline s32 scan_records(s32 previous)
 {
     s32 found = 0;
     s32 slot = 0;
-    Descriptor15ImageScene *owner = image_scene;
-
 
     do {
-        u8 *record;
-        s32 byte_offset;
-
-        /* Keep the entry offset separate from the scene base across the loop. */
-        do {
-            byte_offset = slot * sizeof(Descriptor15ImageEntry) + ((u8 *)owner->entries - (u8 *)owner);
-        } while (0);
-        record = ((Descriptor15ImageEntry *)((u8 *)owner + byte_offset))->source;
+        ImageTextRecord *record;
+        record = entry_at(slot)->source;
         if (record != 0) {
-            u8 kind = record[0];
-            if (record[2] == 0x35) kind++;
+            u8 kind = record->kind;
+            if (record->category == 0x35) kind++;
             switch (previous - 3) {
             case 0:
                 if (kind < 3) found = 1;
@@ -1317,7 +1282,7 @@ s32 func_001DF888(void)
         else if (scene->animation.resources.frame == 96) {
             s32 active;
             if (D_80187031 >= 2) D_80187031 = 0;
-            if (!(*(u8 **)((u32)D_80187031 * sizeof(Descriptor15ImageEntry) + (u32)image_scene + 0xDC))) D_80187031 ^= 1;
+            if (!entry_source(D_80187031)) D_80187031 ^= 1;
             active = image_scene->entries[2].source ? 2 : D_80187031;
             image_scene->selection = active;
             image_scene->previous = active == 2 ? D_80187031 : active;
@@ -1326,10 +1291,11 @@ s32 func_001DF888(void)
         break;
     case 4:
         D_801B8BEC = 1;
+        /* Fall through. */
     case 5:
         if (func_001DF2C0()) {
             func_0003fb94(&D_800EB1F0, 2);
-            image_scene->color = selection_color((*(u8 **)((u32)image_scene->selection * sizeof(Descriptor15ImageEntry) + (u32)image_scene + 0xDC)));
+            image_scene->color = selection_color(entry_source(image_scene->selection));
         }
         if (D_800E8100 & 0x9000) {
             D_801BA6F0 = 0;
@@ -1387,6 +1353,7 @@ s32 func_001DF888(void)
             func_0003fd74(&g_bgm_sound_channel, 20 - D_801BA6F0);
             D_801BA6EC = 15;
         }
+        /* Fall through. */
     case 15:
         if (++D_801BA6F0 == 21) D_801BA6EC = 16;
         break;

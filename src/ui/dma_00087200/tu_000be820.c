@@ -10,20 +10,28 @@
 #include "game/equipment_data.h"
 
 typedef struct {
-    u8 reserved_000[0x130];
+    u8 reserved_000[0x80];
+    u8 *requirements;
+    u8 reserved_084[0xA4 - 0x84];
+    u16 flags_A4;
+    u8 reserved_0A6[0x130 - 0xA6];
     u16 flags;
     u8 reserved_132[0x18B - 0x132];
     u8 member;
     u8 reserved_18C[0x5E8 - 0x18C];
     u16 selected_class;
     u16 position;
-    u8 reserved_5EC[0x1BFC - 0x5EC];
+    u8 reserved_5EC;
+    u8 error;
+    u8 reserved_5EE[0x1BF6 - 0x5EE];
+    u16 selected_count, available_count, eligible_count;
     u16 count;
     u8 reserved_1BFE[0x1C0E - 0x1BFE];
     u16 classes[0];
 } PromotionMenu;
 
-enum { PROMOTION_CLASSES_OFFSET = 0x1C0E };
+/* Keep the class list offset last in the address calculation for KMC. */
+#define PROMOTION_CLASSES_OFFSET ARMY_ORG_OFFSETOF(PromotionMenu, classes)
 
 struct PreviewStatMultipliers {
     float values[3];
@@ -51,7 +59,7 @@ extern u8 D_80187C59[][72];
 unsigned char D_8016DEC4(int, int);
 s32 func_000c37ec(s32 current_class, s32 new_class);
 s32 event_flag_test(s16 flag);
-unsigned int func_0016F9D4(int arg0);
+unsigned int func_0016F9D4(int equipment_id);
 int D_8016B6FC(int);
 void func_00023780(void *destination, u32 bytes);
 float func_00020bf0(float angle);
@@ -65,12 +73,12 @@ u16 func_000bdb74(u8 table, u8 member, u8 row);
 u16 func_000bddcc(u8 table, u8 member, u8 row);
 u16 func_000be024(u8 table, u8 member, u8 row);
 
-int func_000bf228(int arg0);
-static s32 func_000bf88c(u8 x);
-s32 army_org_get_class_equipment_set_price(u8 x);
+int func_000bf228(int equipment_id);
+static s32 func_000bf88c(u8 class_id);
+s32 army_org_get_class_equipment_set_price(u8 class_id);
 s32 army_org_calc_class_change_equipment_cost(s32 character_index, s32 class_index);
 
-#define CLASS_CHANGE_ERROR(menu) ((menu)[0x5ED])
+#define CLASS_CHANGE_ERROR(menu) (((PromotionMenu *)(menu))->error)
 #define RESET_CLASS_CHANGE_ERROR(menu) do { CLASS_CHANGE_ERROR(menu) = 0; } while (0)
 #define CHECK_CLASS_STAT(number, field, compare) {                          \
     if (!(u8)valid) {                                                       \
@@ -87,11 +95,12 @@ s32 army_org_calc_class_change_equipment_cost(s32 character_index, s32 class_ind
 #define INVENTORY_RECORDS ((InventoryEntry *)0x80196B00)
 #define CLASS_EQUIPMENT_SELECTORS ((EquipmentSelector *)0x801EF288)
 
-s32 func_000be820(u8 l) {
-    ArmyOrgSquad *g = &ARMY_ORG_WORKSPACE->squads[l];
-    u8 m = g->members[g->leader];
-    CharacterRecord *c = &D_80193BC0_copy[m].record;
-    return D_8016DEC4(c->primary_class_id, c->secondary_class_id) == 2;
+s32 func_000be820(u8 index)
+{
+    ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[index];
+    u8 leader = squad->members[squad->leader];
+    CharacterRecord *character = &D_80193BC0_copy[leader].record;
+    return D_8016DEC4(character->primary_class_id, character->secondary_class_id) == 2;
 }
 
 static inline u8 find_legion(u8 squad)
@@ -157,35 +166,29 @@ s32 army_org_is_squad_leader(u8 character)
     return result;
 }
 
-s32 func_000bea34(u8 id) {
-    s32 r = 0;
-    if (id >= 100 || id == 0) {
+static inline u8 special_class(u8 member)
+{
+    u8 result = 0;
+    if (member >= 100 || member == 0) {
+        /* Reserve entries have no character class here. */
     } else {
-        u8 c = D_80193BD1[id][0];
-        if ((u8)(c - 0x51) < 3) {
-            r = 1;
-        } else if (c == 0xA3) {
-            r = 1;
-        }
+        u8 cls = D_80193BD1[member][0];
+        if ((u8)(cls - 0x51) < 3) result = 1;
+        else if (cls == 0xA3) result = 1;
     }
-    return r;
+    return result;
 }
 
-u8 func_000bea90(u8 l) {
-    u8 *b = g_army_org_workspace;
-    u8 *g = b + l * (s32)sizeof(ArmyOrgSquad);
-    u8 id = ((ArmyOrgWorkspace *)(g + ((ArmyOrgWorkspace *)g)->squads[0].leader))->squads[0].members[0];
-    u8 r = 0;
-    if (id >= 100 || id == 0) {
-    } else {
-        u8 c = D_80193BD1[id][0];
-        if ((u8)(c - 0x51) < 3) {
-            r = 1;
-        } else if (c == 0xA3) {
-            r = 1;
-        }
-    }
-    return r;
+s32 func_000bea34(u8 id)
+{
+    return special_class(id);
+}
+
+u8 func_000bea90(u8 squad)
+{
+    ArmyOrgWorkspace *workspace = ARMY_ORG_WORKSPACE;
+    u8 id = workspace->squads[squad].members[workspace->squads[squad].leader];
+    return special_class(id);
 }
 
 static inline int is_commander_squad(u8 squad)
@@ -236,7 +239,7 @@ static s32 func_000bec90(s32 character_index_word, s32 target_equipment_word)
         slot_character = character;
         target_equipment = target_equipment_word;
         check = g_army_org_default_equipment_getters;
-loop:
+check_slot:
         switch_value = (slot + 1) & 0xFF;
         switch (switch_value) {
         case 1:
@@ -266,13 +269,13 @@ loop:
             if (result_value == 0) {
                 check += 1;
                 if (slot >= 4) {
-                    goto done;
+                    goto no_match;
                 }
-                goto loop;
+                goto check_slot;
             }
         }
     } else {
-done:
+no_match:
         result_value = result & 0xFF;
     }
     return result_value;
@@ -294,7 +297,7 @@ s32 func_000bedb8(s32 member, s32 class_id)
     RESET_CLASS_CHANGE_ERROR(menu);
     entry = &g_player_character_records[member_index];
     current = entry->record.secondary_class_id;
-    requirements = *(u8 **)(g_army_org_workspace + 0x80) + new_class * 8;
+    requirements = PROMOTION_MENU->requirements + new_class * 8;
     primary = entry->record.primary_class_id;
     mapped = D_801EF3B8[primary];
     if (mapped && g_class_records[primary].related_class_id == current) {
@@ -368,9 +371,9 @@ finish:
     return (u8)valid;
 }
 
-int func_000bf228(int arg0)
+int func_000bf228(int equipment_id)
 {
-    return func_0016F9D4(arg0 & 0xFFFF) & 0xFF;
+    return func_0016F9D4(equipment_id & 0xFFFF) & 0xFF;
 }
 
 static inline u16 class_family(u8 selected)
@@ -433,7 +436,7 @@ void army_org_count_class_change_availability(void)
     u32 available = 0;
     u32 selected = 0;
     u8 class_id;
-    u8 *state;
+    PromotionMenu *menu;
 
     for (index = 1; index < CHARACTER_TABLE_CAPACITY; index++) {
         CharacterRecord *character = &g_player_character_records[index].record;
@@ -445,7 +448,7 @@ void army_org_count_class_change_availability(void)
             effective = mapped;
         }
         if (primary) {
-            u16 current = *(u16 *)(g_army_org_workspace + 0x5E8);
+            u16 current = PROMOTION_MENU->selected_class;
             if (effective == current) {
                 selected++;
                 eligible++;
@@ -468,47 +471,49 @@ void army_org_count_class_change_availability(void)
             available = count;
         }
     }
-    state = g_army_org_workspace;
-    *(u16 *)(state + 0x1BF6) = selected;
-    *(u16 *)(state + 0x1BF8) = selected + available;
-    *(u16 *)(state + 0x1BFA) = eligible;
+    menu = PROMOTION_MENU;
+    menu->selected_count = selected;
+    menu->available_count = selected + available;
+    menu->eligible_count = eligible;
 }
 
-void army_org_build_purchasable_class_list(void) {
-    s32 i;
-    u16 *p;
-    s32 n;
-    u16 e;
+void army_org_build_purchasable_class_list(void)
+{
+    s32 index;
+    u16 *cursor;
+    s32 position;
+    u16 entry;
     army_org_count_class_change_availability();
-    i = 0;
-    p = g_class_change_table;
-    n = 0x10;
-    while ((e = *p++) != 0xFFFF) {
-        if ((e & 0x8000) && (g_unlocked_class_flags[i / 8] & D_801EF370[i % 8])) {
-            u8 id = i;
-            *(u16 *)&ARMY_ORG_WORKSPACE->list_entries[n] = id;
-            if ((u32)g_player_goth < (u32)army_org_get_class_equipment_set_price(id) || (u8)func_000bf88c(id) != 0) {
-                *(u16 *)&ARMY_ORG_WORKSPACE->list_entries[n] |= 0x80;
+    index = 0;
+    cursor = g_class_change_table;
+    position = 0x10;
+    while ((entry = *cursor++) != 0xFFFF) {
+        if ((entry & 0x8000) && (g_unlocked_class_flags[index / 8] & D_801EF370[index % 8])) {
+            u8 class_id = index;
+            *(u16 *)&ARMY_ORG_WORKSPACE->list_entries[position] = class_id;
+            if ((u32)g_player_goth < (u32)army_org_get_class_equipment_set_price(class_id) || (u8)func_000bf88c(class_id) != 0) {
+                *(u16 *)&ARMY_ORG_WORKSPACE->list_entries[position] |= 0x80;
             }
-            n++;
+            position++;
         }
-        i++;
+        index++;
     }
-    *(u16 *)&ARMY_ORG_WORKSPACE->list_entries[n] = 0;
-    (*(u16 *)((u8 *)(g_army_org_workspace) + (0x1BFC))) = n - 0x10;
+    *(u16 *)&ARMY_ORG_WORKSPACE->list_entries[position] = 0;
+    PROMOTION_MENU->count = position - 0x10;
 }
 
-u8 func_000bf728(u8 l, u8 m, u8 slot) {
-    u8 r = 0;
-    s32 i;
-    ArmyOrgSquad *g = &ARMY_ORG_WORKSPACE->squads[l];
-    for (i = 0; i < 9; i++) {
-        if (g->members[i] == m) {
-            r++;
+u8 func_000bf728(u8 index, u8 member, u8 slot)
+{
+    u8 found = 0;
+    s32 position;
+    ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[index];
+    for (position = 0; position < 9; position++) {
+        if (squad->members[position] == member) {
+            found++;
             break;
         }
     }
-    return r;
+    return found;
 }
 
 s32 func_000bf788(u8 class_id)
@@ -545,28 +550,30 @@ s32 func_000bf788(u8 class_id)
     return limit;
 }
 
-static s32 func_000bf88c(u8 x) {
-    s32 i;
-    s32 r;
-    for (i = 0, r = 0; i < 4; i++) {
-        u16 k = g_army_org_default_equipment_getters[i](x, x);
-        if (k != 0) {
-            u16 slot = D_8016B6FC(k);
+static s32 func_000bf88c(u8 class_id)
+{
+    s32 index;
+    s32 full;
+    for (index = 0, full = 0; index < 4; index++) {
+        u16 equipment = g_army_org_default_equipment_getters[index](class_id, class_id);
+        if (equipment != 0) {
+            u16 slot = D_8016B6FC(equipment);
             if (slot != 0x1FF && g_equipment_inventory[slot].total_count >= 99) {
-                r = 1;
+                full = 1;
             }
         }
     }
-    return r;
+    return full;
 }
 
-s32 army_org_get_class_equipment_set_price(u8 x) {
-    s32 i;
+s32 army_org_get_class_equipment_set_price(u8 class_id)
+{
+    s32 slot;
     s32 sum;
-    for (i = 0, sum = 0; i < 4; i++) {
-        u16 r = g_army_org_default_equipment_getters[i](x, x);
-        if (r != 0) {
-            sum += D_8018C414[r][0];
+    for (slot = 0, sum = 0; slot < 4; slot++) {
+        u16 equipment = g_army_org_default_equipment_getters[slot](class_id, class_id);
+        if (equipment != 0) {
+            sum += D_8018C414[equipment][0];
         }
     }
     return sum;
@@ -742,22 +749,6 @@ static inline ArmyOrgSquad *squad_row(u8 index)
     return &ARMY_ORG_WORKSPACE->squads[index];
 }
 
-static inline int special_leader_class(u8 member)
-{
-    int result = 0;
-    if (member >= 100 || member == 0) {
-        /* Reserve entries have no character class here. */
-    } else {
-        u8 cls = D_80193BD1[member][0];
-        if ((u8)(cls - 0x51) < 3)
-            result = 1;
-        else if (cls == 0xA3)
-            result = 1;
-    }
-    if (result) return 1;
-    return 0;
-}
-
 static inline u8 leader_available(ArmyOrgSquad *row)
 {
     CharacterRecord *character = &g_player_character_records[row->members[row->leader]].record;
@@ -776,10 +767,9 @@ static inline int leader_class(u8 squad)
 
 static inline int special_squad(u8 squad)
 {
-    u8 *base = g_army_org_workspace;
-    u8 *row = base + squad * (s32)sizeof(ArmyOrgSquad);
-    u8 member = ((ArmyOrgWorkspace *)(row + ((ArmyOrgWorkspace *)row)->squads[0].leader))->squads[0].members[0];
-    if (special_leader_class(member)) return 1;
+    ArmyOrgWorkspace *workspace = ARMY_ORG_WORKSPACE;
+    u8 member = workspace->squads[squad].members[workspace->squads[squad].leader];
+    if (special_class(member)) return 1;
     return 0;
 }
 
@@ -823,19 +813,6 @@ static inline u8 available(CharacterRecord *c)
     u8 ok = 1;
     if (!c->primary_class_id || (c->status_flags & 4) || !c->hp) ok = 0;
     return ok;
-}
-
-static inline u8 special_class(u8 member)
-{
-    u8 result = 0;
-    if (member >= 100 || member == 0) {
-        /* Reserve entries have no character class here. */
-    } else {
-        u8 cls = D_80193BD1[member][0];
-        if ((u8)(cls - 81) < 3) result = 1;
-        else if (cls == 163) result = 1;
-    }
-    return result;
 }
 
 static inline u8 commander_squad(u8 squad)
@@ -985,7 +962,7 @@ s32 func_000c01dc(u8 member, u16 checks, u8 mode)
             /* KMC barrier: preserves register allocation and zero-extension elision for secondary. */
             do { secondary = effective_secondary(primary, secondary); } while (0);
 
-            choice = *(u16 *)(g_army_org_workspace + 0x5E8);
+            choice = PROMOTION_MENU->selected_class;
             if (class_byte(secondary) == choice) result = 12;
             else if (!(u8)func_000bedb8(character, (u8)choice)) result = 11;
             break;
@@ -993,7 +970,7 @@ s32 func_000c01dc(u8 member, u16 checks, u8 mode)
         case 10: {
             u8 effective;
             u16 choice;
-            choice = *(u16 *)(g_army_org_workspace + 0x5E8);
+            choice = PROMOTION_MENU->selected_class;
             /* Both paths retain the same class byte across the menu selection comparison. */
             if (secondary != choice) effective = class_byte(secondary);
             else effective = class_byte(secondary);
@@ -1111,7 +1088,7 @@ s32 func_000c0c68(ArmyOrgSquad *squad, u8 member, u8 row)
         u8 *menu = g_army_org_workspace;
         u16 leader;
         u8 slot;
-        u16 flags = *(u16 *)(menu + 0xA4);
+        u16 flags = ((PromotionMenu *)menu)->flags_A4;
         CharacterRecord *leader_record;
 
         if (flags & 0x100) {
@@ -1122,7 +1099,7 @@ s32 func_000c0c68(ArmyOrgSquad *squad, u8 member, u8 row)
             leader = squad->members[(u8)slot];
         } else if (flags & 0x400) {
             slot = menu[0x19B];
-            leader = menu[0x18B];
+            leader = ((PromotionMenu *)menu)->member;
             if (squad->members[slot] == ARMY_ORG_EMPTY_SLOT) {
                 leader = squad->members[squad->leader];
             }

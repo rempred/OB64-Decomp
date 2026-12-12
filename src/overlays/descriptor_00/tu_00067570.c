@@ -38,25 +38,27 @@ void *resource_dma_read(void *destination, u32 resource);
 void *resource_alloc(u32 size);
 u32 func_8007A7E0(const u8 *source);
 u32 boot_lzss_decompress(u8 *destination, const u8 *source);
-void * func_00001330(unsigned int);
+void *func_00001330(unsigned int size);
 void *func_000016C4(void *ptr);
 u32 D_8009DAF4(u32 handle);
 void *D_8009DBB8(void *dst, u32 handle);
 void func_0004ec10(void);
 
-s32 func_00067570(u32 fmt, u8 *img) {
-    s32 r;
-    if (fmt & 1) {
-        r = ((((*(u16 *)((u8 *)(img) + (4))) + 3U) >> 2) << 3) * (*(u16 *)((u8 *)(img) + (6)));
-    } else if ((fmt & 3) == 3) {
-        r = ((((*(u16 *)((u8 *)(img) + (4))) + 3U) >> 2) << 4) * (*(u16 *)((u8 *)(img) + (6)));
+s32 func_00067570(u32 format, u8 *data)
+{
+    s32 size;
+
+    if (format & 1) {
+        size = (((((ImagePart *)data)->width + 3U) >> 2) << 3) * ((ImagePart *)data)->height;
+    } else if ((format & 3) == 3) {
+        size = (((((ImagePart *)data)->width + 3U) >> 2) << 4) * ((ImagePart *)data)->height;
     } else {
-        u32 w = (*(u16 *)((u8 *)(img) + (4)));
-        u32 a = (w + 3) >> 2;
-        u32 b = (w + 7) >> 3;
-        r = ((b + a) << 3) * (*(u16 *)((u8 *)(img) + (6)));
+        u32 width = ((ImagePart *)data)->width;
+        u32 groups_of_four = (width + 3) >> 2;
+        u32 groups_of_eight = (width + 7) >> 3;
+        size = ((groups_of_eight + groups_of_four) << 3) * ((ImagePart *)data)->height;
     }
-    return r;
+    return size;
 }
 
 s32 func_00067600(u32 selector)
@@ -197,7 +199,7 @@ void func_00067b48(void)
     u32 resource;
     u32 size;
     u8 *raw;
-    u8 *image;
+    ImageHeader *image;
 
     if (g_battle_clash_descriptor.flags & 8) {
         D_801976DA = 0x18;
@@ -215,11 +217,11 @@ void func_00067b48(void)
     if (size != 0) {
         raw = resource_alloc(size);
         resource_dma_read(raw, resource);
-        image = raw;
+        image = (ImageHeader *)raw;
         if (raw[0] == 'H' && raw[1] == 'U') {
             func_00069328(raw, 1, 0);
             D_80197774 = func_0006947c();
-        } else if (*(u16 *)image == 0x4235 && ((image[2] & 4) ? 1 : !(image[2] & 2))) {
+        } else if (image->magic == 0x4235 && ((image->format & 4) ? 1 : !(image->format & 2))) {
             D_80197774 = func_00067844(image);
         } else if (raw[0] == 'B' && raw[1] == '5') {
             func_00069328(raw, 1, 0);
@@ -252,12 +254,16 @@ void *func_00067da4(u32 resource)
     if (size != 0) {
         raw = resource_alloc(size);
         resource_dma_read(raw, resource);
-        if (*(u16 *)raw == 0x4855) goto decode;
-        if (*(u16 *)raw == 0x4235) {
-            u8 flags = raw[2];
+        if (((ImageHeader *)raw)->magic == 0x4855) goto decode;
+        if (((ImageHeader *)raw)->magic == 0x4235) {
+            u8 flags = ((ImageHeader *)raw)->format;
             image = raw;
-            if (flags & 4) goto copy_raw;
-            if (!(flags & 2)) goto copy_raw;
+            if (flags & 4) {
+                goto copy_raw;
+            }
+            if (!(flags & 2)) {
+                goto copy_raw;
+            }
         decode:
             func_00069328(raw, 1, 0);
             result = func_0006947c();
@@ -284,14 +290,15 @@ void *func_00067da4(u32 resource)
     return result;
 }
 
-void func_00067f1c(s32 k) {
-    u32 *tab = func_00001330(D_8009DAF4(0x16B3D18));
-    u32 *p;
-    D_8009DBB8(tab, 0x16B3D18);
-    p = D_8009DBB8(((void *)0), tab[k]);
-    func_000016C4(tab);
-    D_8018FC14 = func_00067da4(*p);
-    func_000016C4(p);
+void func_00067f1c(s32 index)
+{
+    u32 *table = func_00001330(D_8009DAF4(0x16B3D18));
+    u32 *group;
+    D_8009DBB8(table, 0x16B3D18);
+    group = D_8009DBB8(0, table[index]);
+    func_000016C4(table);
+    D_8018FC14 = func_00067da4(*group);
+    func_000016C4(group);
 }
 
 s32 func_00067fa8(void)

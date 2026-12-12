@@ -1,5 +1,8 @@
-#include "game/scenario_17f9c0.h"
 #include "common/matrix_float.h"
+#include "game/boot_display_frame_buffers.h"
+#include "game/camera_f63_view.h"
+#include "game/ovl04_window_records.h"
+#include "game/scenario_17f9c0.h"
 #include "game/sound_channel_services.h"
 
 typedef struct {
@@ -8,17 +11,6 @@ typedef struct {
 
 typedef float f32;
 
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx181;
-
-typedef struct {
-    void *p0;
-    void *p1;
-    u8 (*mtx)[0x40];
-} FbSet181;
-
 typedef signed long long s64;
 
 typedef union {
@@ -26,51 +18,14 @@ typedef union {
     s64 force_structure_alignment;
 } Mtx;
 
-typedef Gfx181 Gfx;
-
-typedef struct {
-    u16 flags;
-    u8 flags2;
-    u8 flags3;
-    u8 unk04[2];
-    s16 x;
-    s16 y;
-    s16 x2;
-    s16 y2;
-    u16 unk0E;
-    void *owner;
-    u8 unk14[0x14];
-    s16 unk28;
-    s16 unk2A;
-    u8 unk2C[0xC];
-    void *slotsA[10];
-    void *slotsB[10];
-    u8 unk88;
-    u8 unk89;
-    u8 unk8A;
-    u8 unk8B;
-    u8 unk8C;
-    u8 unk8D;
-    u8 unk8E;
-    u8 unk8F;
-    u8 unk90[4];
-    u8 unk94;
-    u8 unk95;
-    u8 unk96;
-    u8 unk97;
-    u8 unk98[0xA];
-    s16 parent;
-    u8 unkA4[4];
-} Scene;
-
 extern const double D_8021E100;
 extern const double D_8021E108;
 extern const double D_8021E110;
 extern const double D_8021E118;
 extern TileVector D_8021AC58[];
 extern TileVector D_8021AD50[];
-extern Gfx181 *gTitleCardDisplayListCursor;
-extern FbSet181 *g_active_frame_buffers;
+extern CombatDrawCommand *gTitleCardDisplayListCursor;
+
 extern u16 gCardMatrixCount;
 extern u16 D_800C4C24;
 extern u16 D_800E7A0E;
@@ -103,9 +58,8 @@ static u8 sceneState = 0;
 static u8 padAF08[8] = { 0 };
 
 extern u8 D_8021AE48[];
-extern Gfx *D_8021DE98[];
+extern CombatDrawCommand *D_8021DE98[];
 extern SoundChannel D_800EB290;
-extern Scene g_state_slot_records[];
 extern SoundChannel g_func_0015DF10_default;
 extern u8 D_801F365D;
 extern u8 g_scenario_resource_containers[];
@@ -125,7 +79,14 @@ void D_801DFF50(void);
 void D_801DFF80(void);
 void D_8017BED4(void);
 
-s32 func_00181520(void) {
+#define EMIT_PAIR(a, b) { \
+    CombatDrawCommand *command = gTitleCardDisplayListCursor++; \
+    command->first = (a); \
+    command->second = (b); \
+}
+
+s32 func_00181520(void)
+{
     s16 *p = sceneContext->alphaPtr;
     s16 target = sceneContext->unk10;
     s32 frames = sceneContext->unk14;
@@ -196,68 +157,67 @@ void func_00181648(float matrix[4][4], int index)
     }
 }
 
-void func_0018197C(void) {
-    (((f32 *)D_8018F58C->data)[5]) = 160.0f;
-    (((f32 *)D_8018F58C->data)[6]) = 120.0f;
-    (((f32 *)D_8018F58C->data)[7]) = 60.0f;
-    (((f32 *)D_8018F58C->data)[8]) = 160.0f;
-    (((f32 *)D_8018F58C->data)[9]) = 120.0f;
-    (((f32 *)D_8018F58C->data)[10]) = 0.0f;
-    (((f32 *)D_8018F58C->data)[11]) = 0.0f;
-    (((f32 *)D_8018F58C->data)[12]) = 1.0f;
-    (((f32 *)D_8018F58C->data)[13]) = 0.0f;
+void func_0018197C(void)
+{
+    ((CamF63 *)D_8018F58C)->eye[0] = 160.0f;
+    ((CamF63 *)D_8018F58C)->eye[1] = 120.0f;
+    ((CamF63 *)D_8018F58C)->eye[2] = 60.0f;
+    ((CamF63 *)D_8018F58C)->at[0] = 160.0f;
+    ((CamF63 *)D_8018F58C)->at[1] = 120.0f;
+    ((CamF63 *)D_8018F58C)->at[2] = 0.0f;
+    ((CamF63 *)D_8018F58C)->up[0] = 0.0f;
+    ((CamF63 *)D_8018F58C)->up[1] = 1.0f;
+    ((CamF63 *)D_8018F58C)->up[2] = 0.0f;
     D_800E7A0E = gCardMatrixCount;
-    func_000225d0(g_active_frame_buffers->mtx[gCardMatrixCount], -160.0f, 160.0f, -120.0f, 120.0f, 1.0f, 2000.0f, 1.0f);
-    {
-        Gfx181 *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xDA380007;
-        _g->w1 = (u32)g_active_frame_buffers->mtx[gCardMatrixCount] - 0x80000000;
-    }
+    func_000225d0(g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix, -160.0f, 160.0f, -120.0f, 120.0f, 1.0f, 2000.0f, 1.0f);
+    EMIT_PAIR(0xDA380007, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix - 0x80000000);
     D_800C4C24 = ++gCardMatrixCount;
-    func_000210c0(g_active_frame_buffers->mtx[D_800C4C24], (((f32 *)D_8018F58C->data)[5]), (((f32 *)D_8018F58C->data)[6]), (((f32 *)D_8018F58C->data)[7]), (((f32 *)D_8018F58C->data)[8]), (((f32 *)D_8018F58C->data)[9]), (((f32 *)D_8018F58C->data)[10]), (((f32 *)D_8018F58C->data)[11]), (((f32 *)D_8018F58C->data)[12]),
-             (((f32 *)D_8018F58C->data)[13]));
-    {
-        Gfx181 *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xDA380005;
-        _g->w1 = (u32)g_active_frame_buffers->mtx[gCardMatrixCount++] - 0x80000000;
-    }
-    {
-        Gfx181 *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xDE000000;
-        _g->w1 = (u32)D_8021ABC0;
-    }
+    func_000210c0(g_active_frame_buffers->matrix_slots[D_800C4C24].matrix,
+                  ((CamF63 *)D_8018F58C)->eye[0], ((CamF63 *)D_8018F58C)->eye[1], ((CamF63 *)D_8018F58C)->eye[2],
+                  ((CamF63 *)D_8018F58C)->at[0], ((CamF63 *)D_8018F58C)->at[1], ((CamF63 *)D_8018F58C)->at[2],
+                  ((CamF63 *)D_8018F58C)->up[0], ((CamF63 *)D_8018F58C)->up[1], ((CamF63 *)D_8018F58C)->up[2]);
+    EMIT_PAIR(0xDA380005, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount++].matrix - 0x80000000);
+    EMIT_PAIR(0xDE000000, (u32)D_8021ABC0);
 }
 
-void func_00181B54(void) {
-    f32 mf[4][4];
+#define TILE_X(value) COMBAT_DRAW_FIELD((value) << 2, 12, 12)
+#define TILE_Y(value) COMBAT_DRAW_FIELD((value) << 2, 0, 12)
+
+void func_00181B54(void)
+{
+    f32 matrix[4][4];
     s16 i;
     s16 j;
-    s16 n = 0;
-    u8 k;
-    s32 col;
+    s16 tile_index = 0;
+    u8 tile;
+    s32 column;
     s32 row;
     u16 uls;
     u16 ult;
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xDE) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)(D_8021ABE8); };
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xFB) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)(0xFF) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0xFF) & ((0x01 << (8)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(0xFF) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(sceneContext->alpha) & ((0x01 << (8)) - 1)) << (0))))); };
+    EMIT_PAIR(0xDE000000, (u32)D_8021ABE8);
+    EMIT_PAIR(0xFB000000, 0xFFFFFF00 | (u8)sceneContext->alpha);
     for (i = 0; i < 41; i++) {
-        func_00181648(mf, i);
-        guMtxF2L(mf, (Mtx *)g_active_frame_buffers->mtx[gCardMatrixCount]);
-        {
-            Gfx *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0xDA380003;
-            _g->w1 = (u32)g_active_frame_buffers->mtx[gCardMatrixCount++] - 0x80000000;
-        }
+        func_00181648(matrix, i);
+        guMtxF2L(matrix, (Mtx *)g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix);
+        EMIT_PAIR(0xDA380003, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount++].matrix - 0x80000000);
         for (j = 0; j < D_8021AED4[i]; j++) {
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
-            k = D_8021AE48[n];
-            col = k % 5;
-            row = k / 5;
-            uls = col * 64;
+            EMIT_PAIR(0xE7000000, 0);
+            tile = D_8021AE48[tile_index];
+            column = tile % 5;
+            row = tile / 5;
+            uls = column * 64;
             ult = row * 32;
-            { { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xFD) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((320) - 1) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = (unsigned int)(sceneContext->arg); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((((((uls + 63) - (uls) + 1) * 2) + 7) >> 3)) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(5) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(6) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE6) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((uls) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((ult) << 2) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((uls + 63) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((ult + 31) << 2) & ((0x01 << (12)) - 1)) << (0))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((((((uls + 63) - (uls) + 1) * 2) + 7) >> 3)) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(5) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(6) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF2) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((uls) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((ult) << 2) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((uls + 63) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((ult + 31) << 2) & ((0x01 << (12)) - 1)) << (0))); } };
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF2) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(63 << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(31 << 2) & ((0x01 << (12)) - 1)) << (0))); };
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xDE) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)(D_8021DE98[n++]); };
+            EMIT_PAIR(0xFD10013F, (u32)sceneContext->arg);
+            EMIT_PAIR(0xF5102000, 0x07094260);
+            EMIT_PAIR(0xE6000000, 0);
+            EMIT_PAIR(0xF4000000 | TILE_X(uls) | TILE_Y(ult),
+                      0x07000000 | TILE_X(uls + 63) | TILE_Y(ult + 31));
+            EMIT_PAIR(0xE7000000, 0);
+            EMIT_PAIR(0xF5102000, 0x00094260);
+            EMIT_PAIR(0xF2000000 | TILE_X(uls) | TILE_Y(ult),
+                      TILE_X(uls + 63) | TILE_Y(ult + 31));
+            EMIT_PAIR(0xF2000000, 0x000FC07C);
+            EMIT_PAIR(0xDE000000, (u32)D_8021DE98[tile_index++]);
         }
     }
 }
@@ -310,7 +270,8 @@ unsigned char func_001820A4(void)
     return *(unsigned char *)0x8021AF04;
 }
 
-static inline void func_80217474_ovl_17F9C0(s32 arg) {
+static inline void func_80217474_ovl_17F9C0(s32 arg)
+{
     sceneContext = func_00001330(sizeof(Ovl17F9C0Ctx));
     sceneContext->arg = arg;
     sceneContext->saved = func_00001330(sizeof(Camera));
@@ -319,7 +280,8 @@ static inline void func_80217474_ovl_17F9C0(s32 arg) {
     sceneContext->alpha = 0xFF;
 }
 
-static inline void func_8021751C_ovl_17F9C0(void) {
+static inline void func_8021751C_ovl_17F9C0(void)
+{
     *D_8018F58C = *sceneContext->saved;
     func_000016C4(sceneContext->saved);
     func_000016C4(sceneContext);
@@ -327,7 +289,8 @@ static inline void func_8021751C_ovl_17F9C0(void) {
     sceneState = 0;
 }
 
-static inline void func_802175B0_ovl_17F9C0(void) {
+static inline void func_802175B0_ovl_17F9C0(void)
+{
     Ovl17F9C0Ctx *ctx = sceneContext;
     if (ctx->timer == 0) {
         D_800EA604(&g_func_0015DF10_default, 0x288);
@@ -344,7 +307,8 @@ static inline void func_802175B0_ovl_17F9C0(void) {
     }
 }
 
-s32 func_001820B0(void) {
+s32 func_001820B0(void)
+{
     s32 ret = 0;
     D_801F365D |= 1;
     g_state_slot_records[g_scenario_resource_containers[0x29]].unk8B |= 4;

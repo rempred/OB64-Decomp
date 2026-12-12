@@ -13,6 +13,12 @@ typedef struct {
     s32 w[0x58 / 4];
 } Blk58;
 
+typedef struct {
+    s16 remaining, duration;
+    u8 red, green, blue, state;
+    u8 alpha, target, start;
+} SceneFade;
+
 extern u8 cold_213b10_icache_text_start[];
 extern u8 cold_213b10_icache_data_start[];
 extern u8 cold_213b10_dcache_bss_start[];
@@ -419,11 +425,11 @@ void func_00282160(int slot)
 }
 
 void func_002821DC(int slot) {
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xDC080008); _g->second = ((u32)D_8022A7D0); };
+    COMBAT_DRAW_PAIR(0xDC080008, (u32)D_8022A7D0);
     if (!D_8023E050()) {
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xED000060); _g->second = (0x004FC35C); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xED000060, 0x004FC35C);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
     }
     if (D_8022A998 == 0) {
         D_8023C9EC();
@@ -487,194 +493,135 @@ void func_0028240C(int id) {
 }
 
 void func_00282508(int slot) {
-    u8 *f = g_cutscene_fade_state;
-    if (f == ((void *)0)) {
+    SceneFade *fade = (SceneFade *)g_cutscene_fade_state;
+    if (fade == 0) {
         return;
     }
-    if (f[7] == 1) {
+    if (fade->state == 1) {
         u8 *flags = &D_800E7A32;
         *flags |= 2;
         return;
     }
-    if (f[7] == 2) {
-        f[7] = 0;
+    if (fade->state == 2) {
+        fade->state = 0;
     }
-    if (*(s16 *)f > 0) {
-        s16 n = *(s16 *)f - 1;
-        f[8] = f[9] + (f[0xA] - f[9]) * n / *(s16 *)(f + 2);
-        *(s16 *)f = n;
+    if (fade->remaining > 0) {
+        s16 remaining = fade->remaining - 1;
+        fade->alpha = fade->target + (fade->start - fade->target) * remaining / fade->duration;
+        fade->remaining = remaining;
     }
 }
 
 void func_002825BC(int slot) {
-    u8 *f = g_cutscene_fade_state;
-    if (f != ((void *)0)) {
+    SceneFade *fade = (SceneFade *)g_cutscene_fade_state;
+    if (fade != 0) {
         func_00008A74(D_800E7A36, D_800E7A38, D_800E7A3A, D_800E7A3C);
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE3000A01); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xD9C0F9FA); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFA000000); _g->second = ((f[4] << 24) | (f[5] << 16) | (f[6] << 8) | f[8]); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xFCFFFFFF); _g->second = (0xFFFDF6FB); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE200001C); _g->second = (0x5041C8); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE44FC3BC); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE1000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xF1000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
-        { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = (0xE7000000); _g->second = (0); };
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xE3000A01, 0);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xD9C0F9FA, 0);
+        COMBAT_DRAW_PAIR(0xFA000000, (fade->red << 24) | (fade->green << 16) | (fade->blue << 8) | fade->alpha);
+        COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFDF6FB);
+        COMBAT_DRAW_PAIR(0xE200001C, 0x5041C8);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xE44FC3BC, 0);
+        COMBAT_DRAW_PAIR(0xE1000000, 0);
+        COMBAT_DRAW_PAIR(0xF1000000, 0);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
     }
 }
 
 void func_002827AC(int slot)
 {
-    u8 *entry = g_cutscene_fade_state;
+    SceneFade *fade = (SceneFade *)g_cutscene_fade_state;
 
-    if (entry != 0) {
-        *(s16 *)entry = 0;
-        if (entry[7] == 1) {
-            resource_free(entry);
+    if (fade != 0) {
+        fade->remaining = 0;
+        if (fade->state == 1) {
+            resource_free(fade);
             g_cutscene_fade_state = 0;
         }
     }
 }
 
-void func_002827EC(s32 arg0, s32 arg1) {
-    s32 scene_id;
-    s32 resolved_scene_id;
+#define LOAD_OVERLAY(name) { \
+    os_inval_icache(name##_icache_text_start, name##_icache_data_start - name##_icache_text_start); \
+    os_inval_dcache(name##_dcache_data_start, name##_dcache_bss_start - name##_dcache_data_start); \
+    func_0002de50((u32)name##_dma_rom_start, name##_dma_text_start, \
+        (u32)name##_dma_rom_end - (u32)name##_dma_rom_start); \
+    if ((u8 *)name##_bss_start != name##_bss_end) \
+        memset_00023780(name##_bss_start, name##_bss_end - name##_bss_start); \
+}
+
+void func_002827EC(s32 requested_scene, s32 resource_id) {
+    s32 scene_id = requested_scene;
+    s32 resolved_scene_id = 0;
     u8 *flags_ptr;
     u32 flags_val;
 
-    scene_id = arg0;
-    resolved_scene_id = 0;
-    if (arg1 == -1) {
-        goto block_2;
+    if (resource_id != -1) {
+        *(s16 *)0x8022A994 = resource_id;
     }
-    *(s16 *)0x8022A994 = arg1;
-block_2:
-    if (scene_id >= -2) {
-        goto block_4;
+    if (scene_id < -2) {
+        resolved_scene_id = func_00283E14(*(s16 *)0x8022A994);
     }
-    resolved_scene_id = func_00283E14(*(s16 *)0x8022A994);
-block_4:
-    if (resolved_scene_id == 0) {
-        goto block_6;
+    if (resolved_scene_id != 0) {
+        scene_id = resolved_scene_id;
     }
-    scene_id = resolved_scene_id;
-    goto block_8;
-block_6:
-block_8:
-    if (scene_id == -2) {
-        goto block_10;
+    if (scene_id != -2) {
+        *(s8 *)0x8022AC80 = scene_id;
     }
-    *(s8 *)0x8022AC80 = scene_id;
-block_10:
-    if ((u32) (scene_id + 0xA) >= 9U) {
-        goto block_44;
+    if ((u32)(scene_id + 10) >= 9U) {
+        return;
     }
     switch (scene_id) {
     case -9:
-        os_inval_icache(overlay_29a4c0_icache_text_start, overlay_29a4c0_icache_data_start - overlay_29a4c0_icache_text_start);
-        os_inval_dcache(overlay_29a4c0_dcache_data_start, overlay_29a4c0_dcache_bss_start - overlay_29a4c0_dcache_data_start);
-        func_0002de50((u32)overlay_29a4c0_dma_rom_start, overlay_29a4c0_dma_text_start,
-            (u32)overlay_29a4c0_dma_rom_end - (u32)overlay_29a4c0_dma_rom_start);
-        if ((u8 *)overlay_29a4c0_bss_start != overlay_29a4c0_bss_end)
-            memset_00023780(overlay_29a4c0_bss_start, overlay_29a4c0_bss_end - overlay_29a4c0_bss_start);
-        os_inval_icache(overlay_2a8d20_icache_text_start, overlay_2a8d20_icache_data_start - overlay_2a8d20_icache_text_start);
-        os_inval_dcache(overlay_2a8d20_dcache_data_start, overlay_2a8d20_dcache_bss_start - overlay_2a8d20_dcache_data_start);
-        func_0002de50((u32)overlay_2a8d20_dma_rom_start, overlay_2a8d20_dma_text_start,
-            (u32)overlay_2a8d20_dma_rom_end - (u32)overlay_2a8d20_dma_rom_start);
-        if ((u8 *)overlay_2a8d20_bss_start != overlay_2a8d20_bss_end)
-            memset_00023780(overlay_2a8d20_bss_start, overlay_2a8d20_bss_end - overlay_2a8d20_bss_start);
+        LOAD_OVERLAY(overlay_29a4c0);
+        LOAD_OVERLAY(overlay_2a8d20);
         func_002836B0(2);
         *(s8 *)0x8022A981 = 2;
         func_80076F5C(0xC000, resource_80226324, 0, 0, 0x13F, 0xEF, 0x12C);
         break;
     case -8:
-        os_inval_icache(overlay_286bd0_icache_text_start, overlay_286bd0_icache_data_start - overlay_286bd0_icache_text_start);
-        os_inval_dcache(overlay_286bd0_dcache_data_start, overlay_286bd0_dcache_bss_start - overlay_286bd0_dcache_data_start);
-        func_0002de50((u32)overlay_286bd0_dma_rom_start, overlay_286bd0_dma_text_start,
-            (u32)overlay_286bd0_dma_rom_end - (u32)overlay_286bd0_dma_rom_start);
-        if ((u8 *)overlay_286bd0_bss_start != overlay_286bd0_bss_end)
-            memset_00023780(overlay_286bd0_bss_start, overlay_286bd0_bss_end - overlay_286bd0_bss_start);
+        LOAD_OVERLAY(overlay_286bd0);
         func_002836B0(2);
         *(s8 *)0x8022A980 = 0;
-        if (*(s16 *)0x8022A994 != 0)
-            goto resource_nonzero;
-        func_80076F5C(0xC000, resource_80225C08, 0, 0, 0x13F, 0xEF, 0x12C);
-        break;
-resource_nonzero:
-        func_80076F5C(0xC000, resource_80225F40, 0, 0, 0x13F, 0xEF, 0x12C);
+        if (*(s16 *)0x8022A994 == 0) {
+            func_80076F5C(0xC000, resource_80225C08, 0, 0, 0x13F, 0xEF, 0x12C);
+        } else {
+            func_80076F5C(0xC000, resource_80225F40, 0, 0, 0x13F, 0xEF, 0x12C);
+        }
         break;
     case -7:
         *(s8 *)0x8022A980 = 0;
-        os_inval_icache(overlay_29a4c0_icache_text_start, overlay_29a4c0_icache_data_start - overlay_29a4c0_icache_text_start);
-        os_inval_dcache(overlay_29a4c0_dcache_data_start, overlay_29a4c0_dcache_bss_start - overlay_29a4c0_dcache_data_start);
-        func_0002de50((u32)overlay_29a4c0_dma_rom_start, overlay_29a4c0_dma_text_start,
-            (u32)overlay_29a4c0_dma_rom_end - (u32)overlay_29a4c0_dma_rom_start);
-        if ((u8 *)overlay_29a4c0_bss_start != overlay_29a4c0_bss_end)
-            memset_00023780(overlay_29a4c0_bss_start, overlay_29a4c0_bss_end - overlay_29a4c0_bss_start);
-        os_inval_icache(overlay_2ae3c0_icache_text_start, overlay_2ae3c0_icache_data_start - overlay_2ae3c0_icache_text_start);
-        os_inval_dcache(overlay_2ae3c0_dcache_data_start, overlay_2ae3c0_dcache_bss_start - overlay_2ae3c0_dcache_data_start);
-        func_0002de50((u32)overlay_2ae3c0_dma_rom_start, overlay_2ae3c0_dma_text_start,
-            (u32)overlay_2ae3c0_dma_rom_end - (u32)overlay_2ae3c0_dma_rom_start);
-        if ((u8 *)overlay_2ae3c0_bss_start != overlay_2ae3c0_bss_end)
-            memset_00023780(overlay_2ae3c0_bss_start, overlay_2ae3c0_bss_end - overlay_2ae3c0_bss_start);
+        LOAD_OVERLAY(overlay_29a4c0);
+        LOAD_OVERLAY(overlay_2ae3c0);
         *(s32 *)0x8022A970 = 0;
         func_002836B0(0);
         func_80076F5C(0xC000, resource_80225A1C, 0, 0, 0x13F, 0xEF, 0x12C);
         break;
     case -6:
-        os_inval_icache(overlay_29a4c0_icache_text_start, overlay_29a4c0_icache_data_start - overlay_29a4c0_icache_text_start);
-        os_inval_dcache(overlay_29a4c0_dcache_data_start, overlay_29a4c0_dcache_bss_start - overlay_29a4c0_dcache_data_start);
-        func_0002de50((u32)overlay_29a4c0_dma_rom_start, overlay_29a4c0_dma_text_start,
-            (u32)overlay_29a4c0_dma_rom_end - (u32)overlay_29a4c0_dma_rom_start);
-        if ((u8 *)overlay_29a4c0_bss_start != overlay_29a4c0_bss_end)
-            memset_00023780(overlay_29a4c0_bss_start, overlay_29a4c0_bss_end - overlay_29a4c0_bss_start);
-        os_inval_icache(overlay_2a8d20_icache_text_start, overlay_2a8d20_icache_data_start - overlay_2a8d20_icache_text_start);
-        os_inval_dcache(overlay_2a8d20_dcache_data_start, overlay_2a8d20_dcache_bss_start - overlay_2a8d20_dcache_data_start);
-        func_0002de50((u32)overlay_2a8d20_dma_rom_start, overlay_2a8d20_dma_text_start,
-            (u32)overlay_2a8d20_dma_rom_end - (u32)overlay_2a8d20_dma_rom_start);
-        if ((u8 *)overlay_2a8d20_bss_start != overlay_2a8d20_bss_end)
-            memset_00023780(overlay_2a8d20_bss_start, overlay_2a8d20_bss_end - overlay_2a8d20_bss_start);
+        LOAD_OVERLAY(overlay_29a4c0);
+        LOAD_OVERLAY(overlay_2a8d20);
         func_002836B0(2);
         *(s8 *)0x8022A981 = 1;
         func_80076F5C(0xC000, resource_80226324, 0, 0, 0x13F, 0xEF, 0x12C);
         break;
     case -4:
         *(s8 *)0x8022A980 = 0;
-        os_inval_icache(overlay_29a4c0_icache_text_start, overlay_29a4c0_icache_data_start - overlay_29a4c0_icache_text_start);
-        os_inval_dcache(overlay_29a4c0_dcache_data_start, overlay_29a4c0_dcache_bss_start - overlay_29a4c0_dcache_data_start);
-        func_0002de50((u32)overlay_29a4c0_dma_rom_start, overlay_29a4c0_dma_text_start,
-            (u32)overlay_29a4c0_dma_rom_end - (u32)overlay_29a4c0_dma_rom_start);
-        if ((u8 *)overlay_29a4c0_bss_start != overlay_29a4c0_bss_end)
-            memset_00023780(overlay_29a4c0_bss_start, overlay_29a4c0_bss_end - overlay_29a4c0_bss_start);
-        os_inval_icache(overlay_2ae3c0_icache_text_start, overlay_2ae3c0_icache_data_start - overlay_2ae3c0_icache_text_start);
-        os_inval_dcache(overlay_2ae3c0_dcache_data_start, overlay_2ae3c0_dcache_bss_start - overlay_2ae3c0_dcache_data_start);
-        func_0002de50((u32)overlay_2ae3c0_dma_rom_start, overlay_2ae3c0_dma_text_start,
-            (u32)overlay_2ae3c0_dma_rom_end - (u32)overlay_2ae3c0_dma_rom_start);
-        if ((u8 *)overlay_2ae3c0_bss_start != overlay_2ae3c0_bss_end)
-            memset_00023780(overlay_2ae3c0_bss_start, overlay_2ae3c0_bss_end - overlay_2ae3c0_bss_start);
+        LOAD_OVERLAY(overlay_29a4c0);
+        LOAD_OVERLAY(overlay_2ae3c0);
         func_8024026C();
         func_80076F5C(0xC000, resource_80225A1C, 0, 0, 0x13F, 0xEF, 0x12C);
         break;
     case -10:
     case -3:
         *(s8 *)0x8022A980 = 0;
-        os_inval_icache(overlay_29a4c0_icache_text_start, overlay_29a4c0_icache_data_start - overlay_29a4c0_icache_text_start);
-        os_inval_dcache(overlay_29a4c0_dcache_data_start, overlay_29a4c0_dcache_bss_start - overlay_29a4c0_dcache_data_start);
-        func_0002de50((u32)overlay_29a4c0_dma_rom_start, overlay_29a4c0_dma_text_start,
-            (u32)overlay_29a4c0_dma_rom_end - (u32)overlay_29a4c0_dma_rom_start);
-        if ((u8 *)overlay_29a4c0_bss_start != overlay_29a4c0_bss_end)
-            memset_00023780(overlay_29a4c0_bss_start, overlay_29a4c0_bss_end - overlay_29a4c0_bss_start);
-        os_inval_icache(overlay_2a8d20_icache_text_start, overlay_2a8d20_icache_data_start - overlay_2a8d20_icache_text_start);
-        os_inval_dcache(overlay_2a8d20_dcache_data_start, overlay_2a8d20_dcache_bss_start - overlay_2a8d20_dcache_data_start);
-        func_0002de50((u32)overlay_2a8d20_dma_rom_start, overlay_2a8d20_dma_text_start,
-            (u32)overlay_2a8d20_dma_rom_end - (u32)overlay_2a8d20_dma_rom_start);
-        if ((u8 *)overlay_2a8d20_bss_start != overlay_2a8d20_bss_end)
-            memset_00023780(overlay_2a8d20_bss_start, overlay_2a8d20_bss_end - overlay_2a8d20_bss_start);
+        LOAD_OVERLAY(overlay_29a4c0);
+        LOAD_OVERLAY(overlay_2a8d20);
         func_002836B0(2);
         func_80076F5C(0xC000, resource_802260F0, 0, 0, 0x13F, 0xEF, 0x12C);
         break;
@@ -685,8 +632,6 @@ resource_nonzero:
         func_80076F5C(0xC000, resource_8022643C, 0, 0, 0x13F, 0xEF, 0xFFFF);
         break;
     }
-block_44:
-    return;
 }
 
 int func_00282F58(void)

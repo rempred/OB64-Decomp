@@ -1,21 +1,8 @@
-#include "game/battle_scene.h"
 #include "common/types.h"
+#include "game/battle_record_flag.h"
+#include "game/battle_scene.h"
 #include "game/cutscene_scene.h"
-
-typedef struct BriefingRow {
-    void *components[3];
-    u8 pad0C[0x2A];
-    u16 field36;
-    u16 field38;
-    u16 field3A;
-    u16 field3C;
-    u8 pad3E[0x0A];
-    s32 field48;
-    s32 field4C;
-    u8 pad50[8];
-    s32 field58;
-    u8 pad5C[0x9C];
-} BriefingRow;
+#include "game/equipment_data.h"
 
 typedef union AnimationSeedWord {
     u32 bits;
@@ -53,7 +40,7 @@ typedef struct BriefingActor {
 extern u8 D_8022A7F0;
 
 void *func_00001330(unsigned int size);
-void bzero(void *p, s32 n);
+void bzero(void *destination, s32 size);
 void D_801BE71C(void);
 void D_801C1D90(void);
 void D_801C1A94(void);
@@ -62,18 +49,15 @@ void D_801AECA4(u8 a);
 s32 func_0020C120(void *row);
 void *resource_alloc(u32 size);
 void func_00023780(void *record, s32 size);
-s32 equipment_find_weapon(s32, s32, s32, s32);
 void func_00207658(s32 *, s32 *, s32 *, s32 *, s32 *, u32);
 void func_8022E9E8(void *actor);
-s32 battle_actor_is_side_one(void *row);
-s32 battle_actor_has_flag_9(void *row);
 
 void func_002B8610(void) {
-    BattleSceneContext *p;
+    BattleSceneContext *context;
     D_801BE71C();
-    p = func_00001330(sizeof(*p));
-    g_battle_scene_context = p;
-    bzero(p, sizeof(*p));
+    context = func_00001330(sizeof(*context));
+    g_battle_scene_context = context;
+    bzero(context, sizeof(*context));
     g_battle_command_stream = (BattleCommandStream *)g_battle_scene_context->field_57E0;
     D_801C1D90();
     D_801C1A94();
@@ -81,8 +65,8 @@ void func_002B8610(void) {
     D_801AECA4(D_8022A7F0);
 }
 
-static void func_002B867C(BriefingRow *row, s32 rowIndex, s32 mode, s32 field48,
-                  s32 field4C, u8 anchor, s16 initialAnimation)
+static void func_002B867C(BattleRosterRecord *row, s32 rowIndex, s32 mode, s32 primary_class,
+                  s32 secondary_class, u8 anchor, s16 initialAnimation)
 {
     s32 slots[3];
     s32 tag;
@@ -114,8 +98,8 @@ static void func_002B867C(BriefingRow *row, s32 rowIndex, s32 mode, s32 field48,
     animationWord.copyView = seed.copyView;
     animation = (u16)animationWord.bits;
     do {
-        if (row->components[ordinal] != 0) {
-            s32 actorSlot, rowField48, rowField4C;
+        if (row->primary_children[ordinal] != 0) {
+            s32 actorSlot, actor_primary_class, actor_secondary_class;
             u16 modeHalf;
             u8 modeByte, actorRow;
 
@@ -138,8 +122,8 @@ static void func_002B867C(BriefingRow *row, s32 rowIndex, s32 mode, s32 field48,
             }
 
             actorSlot = slots[ordinal];
-            rowField48 = field48;
-            rowField4C = field4C;
+            actor_primary_class = primary_class;
+            actor_secondary_class = secondary_class;
             actor->field145 = 1;
             actor->active = 1;
             modeHalf = (u16)mode;
@@ -152,13 +136,13 @@ static void func_002B867C(BriefingRow *row, s32 rowIndex, s32 mode, s32 field48,
             actor->sequenceFlags = 0;
             actor->sequenceTimer = 0;
             actor->slot = actorSlot;
-            actor->field0E8 = rowField48;
-            actor->field0EC = rowField4C;
+            actor->field0E8 = actor_primary_class;
+            actor->field0EC = actor_secondary_class;
             actor->field13A = modeHalf;
             actor->field146 = modeByte;
-            tag = (u16)equipment_find_weapon(row->field36, row->field38,
-                                    row->field3A, row->field3C);
-            func_00207658(&field48, &field4C, &mode, &mode, &tag, 1);
+            tag = (u16)equipment_find_weapon(row->equipment_slot_0, row->equipment_slot_1,
+                                    row->equipment_slot_2, row->equipment_slot_3);
+            func_00207658(&primary_class, &secondary_class, &mode, &mode, &tag, 1);
             func_8022E9E8(actor);
             previous = actor;
         }
@@ -171,17 +155,16 @@ static void func_002B867C(BriefingRow *row, s32 rowIndex, s32 mode, s32 field48,
 s32 func_002B88C8(s16 anchor, s16 animation)
 {
     s32 rowIndex = 0;
-    s32 anchorOffset = anchor * (s32)sizeof(void *);
     u8 anchorByte = (u8)anchor;
 
     do {
-        BriefingRow *row = (BriefingRow *)&g_battle_scene_context->roster[rowIndex];
+        BattleRosterRecord *row = &g_battle_scene_context->roster[rowIndex];
 
-        if (row->field48 != 0 && battle_actor_is_side_one(row) == 0 &&
+        if (row->primary_class_id.word != 0 && battle_actor_is_side_one(row) == 0 &&
             battle_actor_has_flag_9(row) != 0 &&
-            *(void **)((u8 *)g_cutscene_scene_manager->actors + anchorOffset) != 0) {
-            func_002B867C(row, rowIndex, row->field58 < 4, row->field48,
-                          row->field4C, anchorByte, animation);
+            g_cutscene_scene_manager->actors[anchor] != 0) {
+            func_002B867C(row, rowIndex, row->formation_row < 4, row->primary_class_id.word,
+                          row->secondary_class_id.word, anchorByte, animation);
             return 0;
         }
         rowIndex++;

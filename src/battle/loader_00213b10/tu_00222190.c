@@ -10,7 +10,7 @@ unsigned char func_002018A0(int sourceArt, int ownerContext);
 float func_002016F4(int sourceArt, int ownerContext);
 void battle_roster_write_back_members(void);
 void func_00048294(void);
-s32 func_0004813C(s32 arg0);
+s32 func_0004813C(s32 value);
 void func_000466f4(void);
 
 int func_00222190(BattleRosterRecord *actor, int x0, int z0, int x1, int z1)
@@ -18,13 +18,13 @@ int func_00222190(BattleRosterRecord *actor, int x0, int z0, int x1, int z1)
     float origin[3];
     float destination[3];
     float distance;
-    int allocation_value;
+    int combined_bits;
 
     /* Pinned GCC needs this equivalent word identity to retain the incoming
      * integer in a general register. The plain form uses a direct COP1 load
      * and is eight bytes shorter than retail. */
-    allocation_value = z1 | x1;
-    z1 = allocation_value & z1;
+    combined_bits = z1 | x1;
+    z1 = combined_bits & z1;
 
     origin[0] = (float)x0;
     origin[1] = 0.0f;
@@ -43,16 +43,16 @@ int func_0022222C(BattleRosterRecord *actor, BattleRosterRecord *target, int x, 
     float destination[3];
     int target_x;
     int target_z;
-    unsigned char sourceAdjustment;
-    unsigned char targetAdjustment;
+    unsigned char source_adjustment;
+    unsigned char target_adjustment;
     int adjustment;
     float distance;
 
     target_x = battle_formation_row_to_world_x(target->formation_row);
     target_z = battle_formation_column_to_world_z(target->formation_column);
-    sourceAdjustment = func_00201838(actor->primary_class_id.word, actor->secondary_class_id.word);
-    targetAdjustment = func_002018A0(target->primary_class_id.word, target->secondary_class_id.word);
-    adjustment = (int)sourceAdjustment + (int)targetAdjustment;
+    source_adjustment = func_00201838(actor->primary_class_id.word, actor->secondary_class_id.word);
+    target_adjustment = func_002018A0(target->primary_class_id.word, target->secondary_class_id.word);
+    adjustment = (int)source_adjustment + (int)target_adjustment;
     origin[0] = (float)x;
     origin[1] = 0.0f;
     origin[2] = (float)z;
@@ -70,13 +70,13 @@ int func_00222344(BattleRosterRecord *actor, int x0, int z0, int x1, int z1)
     float destination[3];
     float origin[3];
     float distance;
-    int allocation_value;
+    int combined_bits;
 
     /* The plain form loads the fifth integer directly through COP1 and is
      * eight bytes short. Reuse the equivalent word identity proven for the
      * corresponding incoming argument in func_00222190. */
-    allocation_value = z1 | x1;
-    z1 = allocation_value & z1;
+    combined_bits = z1 | x1;
+    z1 = combined_bits & z1;
 
     destination[0] = (float)x1;
     destination[1] = 0.0f;
@@ -95,8 +95,8 @@ int func_002223E0(BattleRosterRecord *actor, BattleRosterRecord *target, int for
     float destination[3];
     int target_x;
     int target_z;
-    unsigned char sourceAdjustment;
-    unsigned char targetAdjustment;
+    unsigned char source_adjustment;
+    unsigned char target_adjustment;
     int adjustment;
     float distance;
 
@@ -109,9 +109,9 @@ int func_002223E0(BattleRosterRecord *actor, BattleRosterRecord *target, int for
     destination[1] = 0.0f;
     destination[2] = (float)target_z;
     distance = vec3_distance(origin, destination);
-    sourceAdjustment = func_00201838(actor->primary_class_id.word, actor->secondary_class_id.word);
-    targetAdjustment = func_002018A0(target->primary_class_id.word, target->secondary_class_id.word);
-    adjustment = (int)sourceAdjustment + (int)targetAdjustment;
+    source_adjustment = func_00201838(actor->primary_class_id.word, actor->secondary_class_id.word);
+    target_adjustment = func_002018A0(target->primary_class_id.word, target->secondary_class_id.word);
+    adjustment = (int)source_adjustment + (int)target_adjustment;
     distance -= (float)adjustment;
     distance /= func_002016F4(actor->primary_class_id.word, actor->secondary_class_id.word);
     return (int)distance;

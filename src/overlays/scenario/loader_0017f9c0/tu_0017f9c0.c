@@ -1,12 +1,13 @@
-#include "game/scenario_17f9c0.h"
-#include "game/panel_constructor.h"
 #include "game/battle_clash.h"
-#include "game/texture_load_calls.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
-#include "game/display_list_cursor.h"
 #include "game/combat_draw_commands.h"
-#include "game/ovl08_resource_slots.h"
+#include "game/display_list_cursor.h"
+#include "game/ovl08_marker.h"
+#include "game/panel_constructor.h"
+#include "game/scenario_17f9c0.h"
+#include "game/scenario_loader_draw.h"
+#include "game/texture_load_calls.h"
 
 extern u8 D_80214A68;
 extern u8 D_8021E120;
@@ -60,14 +61,6 @@ extern const double D_8021E0E8;
 extern const double D_8021E0F0;
 extern const double D_8021E0F8;
 
-void func_000523b4(s32 fade);
-void func_001524F4(s32 x0, s32 y0, s32 x1, s32 y1);
-void func_0004ef34(void *text, s32 x, s32 y);
-void *resource_alloc(u32 bytes);
-s32 func_00145210(s32 index, s32 alt);
-void func_00145C14(u8 *source, u8 *dest, s32 size);
-void func_00145C4C(u8 *source, u8 *image, u16 alt, u16 *dest, s32 size);
-
 void func_0017F9C0(void)
 {
     if (D_80214A68 == 0) {
@@ -97,12 +90,12 @@ void func_0017FAD4(Panel *panel, s32 index)
 {
     s32 x, y;
     s32 unit_slot;
-    Panel *layer = (Panel *)((u32)(index * 2) + (u32)panel);
-    if (layer->field18 != 0) {
+
+    if (PANEL_ALPHA(panel, index) != 0) {
         x = panel->field2C;
         y = panel->field30;
         EMIT_PAIR(0xE7000000, 0);
-        func_000523b4(layer->field18);
+        func_000523b4(PANEL_ALPHA(panel, index));
         func_001524F4(panel->field2C, panel->field30 - 8, panel->field34, panel->field38);
         {
             CombatDrawCommand *sync = g_display_list_cursor;
@@ -414,7 +407,7 @@ void func_00181118(void)
             member = D_801971F2[g_battle_side0_source.squad_index].members[0];
             primary = g_player_character_records[member].record.primary_class_id;
             fallback = g_player_character_records[member].record.secondary_class_id;
-            mode = unit->unit_kind == 1 && !(unit->flags & 0x40);
+            mode = unit->unit_kind == 1 && !(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER);
             palette_variant = 0;
             {
                 s16 direction;
@@ -433,7 +426,7 @@ void func_00181118(void)
             member = D_801971F2[g_battle_side1_source.squad_index].members[0];
             primary = g_scenario_character_records[member].primary_class_id;
             fallback = g_scenario_character_records[member].secondary_class_id;
-            mode = unit->unit_kind == 1 && !(unit->flags & 0x40);
+            mode = unit->unit_kind == 1 && !(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER);
             palette_variant = 1;
             offset = D_8021E122 == 1 || D_8021E122 == 2 ? 4 : 10;
             if (primary == 0x87) {

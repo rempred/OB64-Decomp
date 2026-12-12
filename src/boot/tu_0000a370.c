@@ -1,9 +1,4 @@
-/* Independently reconstructed from the accepted Rev 0 owner at ROM A370. */
-typedef unsigned int u32;
-
-typedef unsigned short u16;
-
-typedef unsigned char u8;
+#include "common/types.h"
 
 void *boot_byte_copy_aligned_leaf(void *destination, const void *source, u32 bytes)
 {

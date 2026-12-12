@@ -1,6 +1,5 @@
 #include "game/character_record.h"
 #include "game/equipment_data.h"
-#include "game/indexed_record_lookup.h"
 
 #define PLAYER_CHARACTER_RECORDS ((CharacterRecord56 *)0x80193BC0U)
 
@@ -24,34 +23,34 @@ s8 *item_get_name(s32 item_id)
     return ITEM_TABLE[(u16)item_id].name;
 }
 
-unsigned char func_00045400(int arg0)
+unsigned char func_00045400(int item_id)
 {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) * 0xC) + 0x80190000)) + (-0x1930)));
+    return ITEM_TABLE[(u16)item_id].field_04[0];
 }
 
-unsigned char func_00045420(int arg0)
+unsigned char func_00045420(int item_id)
 {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) * 0xC) + 0x80190000)) + (-0x192F)));
+    return ITEM_TABLE[(u16)item_id].field_04[1];
 }
 
-unsigned char func_00045440(int arg0)
+unsigned char func_00045440(int item_id)
 {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) * 0xC) + 0x80190000)) + (-0x192C)));
+    return ITEM_TABLE[(u16)item_id].field_08[0];
 }
 
-unsigned char func_00045460(int arg0)
+unsigned char func_00045460(int item_id)
 {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) * 0xC) + 0x80190000)) + (-0x192B)));
+    return ITEM_TABLE[(u16)item_id].field_08[1];
 }
 
-int equipment_get_inflict_flags(int arg0)
+int equipment_get_inflict_flags(int equipment_id)
 {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) << 5) + 0x80190000)) + (-0x3BD9)));
+    return EQUIPMENT_TABLE[(u16)equipment_id].inflict;
 }
 
-unsigned char equipment_get_protect_flags(int arg0)
+unsigned char equipment_get_protect_flags(int equipment_id)
 {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) << 5) + 0x80190000)) + (-0x3BD8)));
+    return EQUIPMENT_TABLE[(u16)equipment_id].protect;
 }
 
 s8 *equipment_get_name(s32 equipment_id)
@@ -75,9 +74,9 @@ s32 equipment_get_element(s32 equipment_id)
     return element;
 }
 
-unsigned char equipment_get_rank(int arg0)
+unsigned char equipment_get_rank(int equipment_id)
 {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) << 5) + 0x80190000)) + (-0x3BEE)));
+    return EQUIPMENT_TABLE[(u16)equipment_id].rank;
 }
 
 u16 equipment_get_price(s32 equipment_id)
@@ -197,61 +196,54 @@ s8 equipment_get_bane_resistance_bonus(s32 equipment_id)
     return EQUIPMENT_TABLE[(u16)equipment_id].bane_resist;
 }
 
-/* Extract the equipped item's max HP and strength growth bonus. */
 u32 equipment_get_hp_growth_bonus(s32 equipment_id)
 {
     return EQUIPMENT_TABLE[(u16)equipment_id].growth[0] >> 6;
 }
 
-int func_00045800(int arg0)
+int func_00045800(int equipment_id)
 {
-    return ((unsigned char) (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) << 5) + 0x80190000)) + (-0x3BDC))) >> 4) & 3;
+    return (EQUIPMENT_TABLE[(u16)equipment_id].growth[0] >> 4) & 3;
 }
 
-/* Extract the equipped item's intelligence growth bonus. */
 s32 equipment_get_intelligence_growth_bonus(s32 equipment_id)
 {
     return (EQUIPMENT_TABLE[(u16)equipment_id].growth[0] >> 2) & 3;
 }
 
-/* Extract the equipped item's agility growth bonus. */
 s32 equipment_get_agility_growth_bonus(s32 equipment_id)
 {
     return EQUIPMENT_TABLE[(u16)equipment_id].growth[0] & 3;
 }
 
-/* Extract the equipped item's dexterity growth bonus. */
 u32 equipment_get_dexterity_growth_bonus(s32 equipment_id)
 {
     return EQUIPMENT_TABLE[(u16)equipment_id].growth[1] >> 6;
 }
 
-/* Extract the equipped item's vitality growth bonus. */
 s32 equipment_get_vitality_growth_bonus(s32 equipment_id)
 {
     return (EQUIPMENT_TABLE[(u16)equipment_id].growth[1] >> 4) & 3;
 }
 
-/* Extract the equipped item's mentality growth bonus. */
 s32 equipment_get_mentality_growth_bonus(s32 equipment_id)
 {
     return (EQUIPMENT_TABLE[(u16)equipment_id].growth[1] >> 2) & 3;
 }
 
-/* Extract the equipped item's luck growth bonus. */
 s32 equipment_get_luck_growth_bonus(s32 equipment_id)
 {
     return EQUIPMENT_TABLE[(u16)equipment_id].growth[1] & 3;
 }
 
-unsigned int func_000458d4(int arg0)
+unsigned int func_000458d4(int equipment_id)
 {
-    return (unsigned char) (*(unsigned char *)((signed char *)((((arg0 & 0xFFFF) << 5) + 0x80190000)) + (-0x3BDA))) >> 7;
+    return EQUIPMENT_TABLE[(u16)equipment_id].flags >> 7;
 }
 
-int equipment_is_weapon(int itemId)
+static inline int has_weapon_type(int equipment_id)
 {
-    int type = ((unsigned char *)0x8018C410)[(itemId & 0xFFFF) * 32];
+    int type = EQUIPMENT_TABLE[(u16)equipment_id].category;
 
     /* Separate returns retain KMC's branch chain; a combined boolean is shorter. */
     if (type != 0) {
@@ -265,34 +257,23 @@ int equipment_is_weapon(int itemId)
     return 0;
 }
 
-/* Retail repeats this test in each slot and makes no classification calls. */
-static __inline__ int hasWeaponType(int itemId)
+int equipment_is_weapon(int equipment_id)
 {
-    int type = ((unsigned char *)0x8018C410)[(itemId & 0xFFFF) * 32];
-
-    if (type != 0) {
-        if (type < 14) {
-            return 1;
-        }
-        if (type == 24) {
-            return 1;
-        }
-    }
-    return 0;
+    return has_weapon_type(equipment_id);
 }
 
 int equipment_find_weapon(int item0, int item1, int item2, int item3)
 {
-    if (hasWeaponType(item0)) {
+    if (has_weapon_type(item0)) {
         return item0 & 0xFFFF;
     }
-    if (hasWeaponType(item1)) {
+    if (has_weapon_type(item1)) {
         return item1 & 0xFFFF;
     }
-    if (hasWeaponType(item2)) {
+    if (has_weapon_type(item2)) {
         return item2 & 0xFFFF;
     }
-    if (hasWeaponType(item3)) {
+    if (has_weapon_type(item3)) {
         return item3 & 0xFFFF;
     }
     return 0;

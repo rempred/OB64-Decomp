@@ -5,6 +5,7 @@
 #include "game/character_record.h"
 #include "game/class_entry.h"
 #include "game/class_field_lookups.h"
+#include "game/equipment_data.h"
 #include "game/record_name_selection.h"
 
 /* Points to &g_class_records[0].movement_type (+0x2C view used by the retail compiler). */
@@ -25,7 +26,6 @@ extern u8 D_801936E0;
 extern u8 D_801936A7;
 
 u8 *lib_strcpy(u8 *destination, const u8 *source);
-u8 equipment_get_category(s32 equipment_id);
 u8 class_get_body_code(s32 primary_class_id, s32 secondary_class_id);
 int rand(void);
 void *resource_dma_read(void *destination, u32 key);
@@ -99,7 +99,7 @@ void character_build_from_class(CharacterRecord *character, u32 class_id, s32 ta
 }
 
 /* Every optional source count constructs another output index. */
-#define RESOLVE_SOURCE(group, kind, base_level, result) {            \
+#define RESOLVE_SOURCE(group, kind, base_level, result) { \
     s32 target_level; \
     u32 first_equipment_override, second_equipment_override; \
     u32 high_b, low_a, low_b; \
@@ -116,33 +116,33 @@ void character_build_from_class(CharacterRecord *character, u32 class_id, s32 ta
     target_level = level_offset + (base_level); \
     second_equipment_override = shifted_b + low_b; \
     first_equipment_override = shifted_a + low_a; \
-    if (kind_value == 1) {                                                      \
-        u32 free_index = 0;                                                 \
-        while (free_index < 0x78 && (g_scenario_soldier_pool.status_flags[free_index] & 1)) {         \
-            free_index++;                                                   \
-        }                                                                   \
-        g_scenario_soldier_pool.hp[free_index] = D_801953F2;                               \
-        g_scenario_soldier_pool.status_flags[free_index] = 1;                                        \
-        (result) = (s32)free_index + 0x64;                                  \
-    } else {                                                                \
-        CharacterRecord *character = &g_scenario_character_records[1];                                   \
-        if (D_801955A5 != 0) {                                              \
-            do { character++; } while (character->primary_class_id != 0);                     \
-        }                                                                   \
-        character_build_from_class(character, kind_value, target_level,                 \
-                      first_equipment_override, second_equipment_override);                                   \
-        (result) = (s32)(character - g_scenario_character_records);                                  \
-    }                                                                       \
+    if (kind_value == 1) { \
+        u32 free_index = 0; \
+        while (free_index < 0x78 && (g_scenario_soldier_pool.status_flags[free_index] & 1)) { \
+            free_index++; \
+        } \
+        g_scenario_soldier_pool.hp[free_index] = D_801953F2; \
+        g_scenario_soldier_pool.status_flags[free_index] = 1; \
+        (result) = (s32)free_index + 0x64; \
+    } else { \
+        CharacterRecord *character = &g_scenario_character_records[1]; \
+        if (D_801955A5 != 0) { \
+            do { character++; } while (character->primary_class_id != 0); \
+        } \
+        character_build_from_class(character, kind_value, target_level, \
+                      first_equipment_override, second_equipment_override); \
+        (result) = (s32)(character - g_scenario_character_records); \
+    } \
 }
 
-#define EMIT_OPTION(group, kind, field, base_level, output_count) {           \
-    if ((group)[field] != 0) {                                               \
-        s32 selected_index;                                                 \
-        RESOLVE_SOURCE((group), (kind), (base_level), selected_index);         \
-        *(output + (output_count) + 2) = (u8)selected_index;               \
-        *(output + (output_count) + 7) = (u8)((group)[field] - 1);          \
-        (output_count)++;                                                   \
-    }                                                                       \
+#define EMIT_OPTION(group, kind, field, base_level, output_count) { \
+    if ((group)[field] != 0) { \
+        s32 selected_index; \
+        RESOLVE_SOURCE((group), (kind), (base_level), selected_index); \
+        *(output + (output_count) + 2) = (u8)selected_index; \
+        *(output + (output_count) + 7) = (u8)((group)[field] - 1); \
+        (output_count)++; \
+    } \
 }
 
 /* Load a scenario record and construct its selected character entries. */
@@ -255,28 +255,27 @@ void func_0023B048(void)
     int previous_group = g_battle_side1_source.squad_index;
     int level = D_801936AC;
     unsigned group;
-    int offset;
     unsigned index;
     int member_index;
     SquadRecord *squad;
     CharacterRecord *character;
 
-    for (group = 49, offset = 49 * 25; group >= 30; group--, offset -= 25) {
-        if (!(*(u8 *)(0x80190000 + offset + 0x71F1) & 1))
+    for (group = 49; group >= 30; group--) {
+        if (!(g_squad_records[group].flags & 1))
             break;
     }
     if (D_801936E0 && D_801936A7 == 63)
         level += 15;
     g_battle_side1_source.squad_index = group;
     squad = &g_squad_records[(u8)group];
-    memset_00023780(squad, 25);
+    memset_00023780(squad, sizeof(*squad));
     squad->flags = 0x81;
     if (previous_group == 1) {
         for (index = 0; index < 120; index++)
-            if (!(((u8 *)0x801954E4)[index] & 1))
+            if (!(g_scenario_soldier_pool.status_flags[index] & 1))
                 break;
-        ((u16 *)0x801953F4)[index] = D_801953F2;
-        ((u8 *)0x801954E4)[index] = 1;
+        g_scenario_soldier_pool.hp[index] = D_801953F2;
+        g_scenario_soldier_pool.status_flags[index] = 1;
         member_index = index + 100;
     } else {
         for (character = g_scenario_character_records + 1; character->primary_class_id; character++)
@@ -285,12 +284,8 @@ void func_0023B048(void)
         member_index = character - g_scenario_character_records;
     }
     squad->members[1] = member_index;
-    if (D_801936E0) {
-        if (D_801936A7 == 63)
-            squad->positions[1] = 7;
-        else
-            squad->positions[1] = 4;
-    } else {
+    if (D_801936E0 && D_801936A7 == 63)
+        squad->positions[1] = 7;
+    else
         squad->positions[1] = 4;
-    }
 }

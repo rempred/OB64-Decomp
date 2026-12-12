@@ -1,10 +1,5 @@
 #include "common/audio_heap.h"
-
-typedef unsigned char u8;
-
-typedef signed int s32;
-
-typedef unsigned int u32;
+#include "common/types.h"
 
 L4Heap D_800B1A70;
 
@@ -19,11 +14,11 @@ void func_00015e90(u8 *heap, s32 length) {
 }
 
 void *func_00015edc(s32 size) {
-    return alHeapDBAlloc(((void *)0), 0, &D_800B1A70, 1, size);
+    return alHeapDBAlloc(0, 0, &D_800B1A70, 1, size);
 }
 
 int func_00015f0c(void) {
-    return *(int *)0x800B1A74 - *(int *)0x800B1A70;
+    return D_800B1A70.current - D_800B1A70.base;
 }
 
 L4Heap *func_00015f24(void) {
@@ -31,9 +26,9 @@ L4Heap *func_00015f24(void) {
 }
 
 void func_00015f30(void *dest, u8 value, u32 length) {
-    u8 *p = dest;
+    u8 *write = dest;
     while (length--) {
-        *p++ = value;
+        *write++ = value;
     }
 }
 

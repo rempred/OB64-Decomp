@@ -1,25 +1,37 @@
-#include "game/army_org_selection_list.h"
-#include "game/army_org.h"
-#include "game/army_org_six_column_projection.h"
 #include "common/types.h"
+#include "game/army_org.h"
+#include "game/army_org_list_cursor.h"
+#include "game/army_org_selection_list.h"
+#include "game/army_org_six_column_projection.h"
 
 typedef struct {
-    u8 reserved_000[0x97];
+    u8 reserved_000[0x92];
+    s8 field_92, field_93, field_94, field_95;
+    u8 field_96;
     u8 layout;
     u8 reserved_098;
     u8 detail_open;
-    u8 reserved_09A[0x130 - 0x9A];
+    u8 reserved_09A[0xA4 - 0x9A];
+    u16 flags_A4;
+    u8 reserved_0A6[0x130 - 0xA6];
     u16 flags;
     u8 reserved_132[2];
     ArmyOrgSelectionCursor lists[2];
-    u8 reserved_174[0x184 - 0x174];
+    u8 reserved_174[0x182 - 0x174];
+    u16 page;
     u16 selection;
     u16 first;
     u8 reserved_188[2];
     s16 member;
     u8 reserved_18C[0x198 - 0x18C];
     u16 legion_slot;
-    u8 reserved_19A[0x2C0 - 0x19A];
+    u16 formation_slot;
+    u8 reserved_19C[4];
+    u16 previous_legion_slot;
+    u16 previous_formation_slot;
+    u16 previous_member;
+    u16 field_1A6;
+    u8 reserved_1A8[0x2C0 - 0x1A8];
     s32 independent_squads;
     u8 reserved_2C4[0x5DC - 0x2C4];
     s32 legion_count;
@@ -47,8 +59,6 @@ typedef struct {
     s16 x, y;
 } CellOrigin;
 
-extern u16 D_800E8100;
-extern u16 D_800E8700;
 extern const s32 D_801EF160[];
 extern const s16 D_801EF188[];
 extern const float D_801EF194[][2];
@@ -58,7 +68,6 @@ extern CellOrigin D_801EE38C[];
 extern u8 func_000c9324(void);
 extern void func_000B0BFC(s32 index, s32 direction);
 extern void func_000c6fe8(u16 member);
-extern void army_org_play_sound_effect(s32 sound);
 extern u8 *func_000b8e70(s32 id);
 extern void func_000b8bf0(void);
 void func_000b3a7c(float *x, float *y, s32 i, s32 slot_index);
@@ -73,16 +82,17 @@ void func_000b34c4(float *outX, float *outY, int index);
 void func_000b362c(f32 *x, f32 *y, s32 n);
 static void func_000b3704(f32 *x, f32 *y, s32 i);
 
-void func_000b1f00(void) {
+void func_000b1f00(void)
+{
     func_000b1f4c(0, 0, 0);
 }
 
-void func_000b1f24(u8 a, u8 b) {
-    func_000b1f4c(0, a, b);
+void func_000b1f24(u8 check_action, u8 input_mode)
+{
+    func_000b1f4c(0, check_action, input_mode);
 }
 
-#define LIST_AT(index) ((ArmyOrgSelectionCursor *)(g_army_org_workspace + (0x134 + (index) * sizeof(ArmyOrgSelectionCursor))))
-#define HALF_AT(offset) (*(u16 *)(g_army_org_workspace + (offset)))
+#define CAM_WS ((CameraWorkspace *)g_army_org_workspace)
 
 void func_000b1f4c(s32 list_index, u8 check_action, u8 input_mode)
 {
@@ -107,13 +117,13 @@ void func_000b1f4c(s32 list_index, u8 check_action, u8 input_mode)
             direction = func_000b246c();
         }
     }
-    list = LIST_AT(list_number);
+    list = &CAM_WS->lists[list_number];
     previous_mode = list->mode;
     previous_page = list->page;
     previous_cursor = list->cursor;
-    previous_formation_slot = HALF_AT(0x19A);
-    previous_legion_slot = HALF_AT(0x198);
-    HALF_AT(0x1A4) = HALF_AT(0x18A);
+    previous_formation_slot = CAM_WS->formation_slot;
+    previous_legion_slot = CAM_WS->legion_slot;
+    CAM_WS->previous_member = (u16)CAM_WS->member;
     if (action_enabled) {
         action = func_000c9324();
         if (action) {
@@ -128,42 +138,38 @@ void func_000b1f4c(s32 list_index, u8 check_action, u8 input_mode)
         }
     }
     if (list_number == 0) {
-        HALF_AT(0x184) = list->cursor;
+        CAM_WS->selection = list->cursor;
     }
     if (mode == 1) {
-        if (list_number) {
+        if (list_number || CAM_WS->page <= 1) {
             goto refresh_selection;
         }
-        if (HALF_AT(0x182) <= 1) {
-            goto refresh_selection;
-        }
-        if (HALF_AT(0x182) == 6) {
+        if (CAM_WS->page == 6) {
             goto refresh_selection;
         }
     }
-    HALF_AT(0x182) = list->page;
-
+    CAM_WS->page = list->page;
 refresh_selection:
     func_000b22e0();
-    if (HALF_AT(0x1A4) != HALF_AT(0x18A) && g_army_org_workspace[0x99]) {
-        HALF_AT(0x1A6) = HALF_AT(0x1A4);
-        func_000c6fe8(HALF_AT(0x18A));
+    if (CAM_WS->previous_member != (u16)CAM_WS->member && CAM_WS->detail_open) {
+        CAM_WS->field_1A6 = CAM_WS->previous_member;
+        func_000c6fe8((u16)CAM_WS->member);
     }
     changed = 0;
-    if (previous_formation_slot != HALF_AT(0x19A)) {
-        HALF_AT(0x1A2) = previous_formation_slot;
+    if (previous_formation_slot != CAM_WS->formation_slot) {
+        CAM_WS->previous_formation_slot = previous_formation_slot;
         changed++;
     }
-    if (previous_legion_slot != HALF_AT(0x198)) {
+    if (previous_legion_slot != CAM_WS->legion_slot) {
         changed++;
-        HALF_AT(0x1A0) = previous_legion_slot;
+        CAM_WS->previous_legion_slot = previous_legion_slot;
         list->previous_cursor = previous_cursor;
         list->previous_page = previous_page;
         list->previous_mode = previous_mode;
     }
     if (list->cursor != previous_cursor || ((previous_page != list->page) | (changed != 0))) {
-        if (HALF_AT(0xA4) & 0x800) {
-            HALF_AT(0xA4) &= ~0x800;
+        if (CAM_WS->flags_A4 & 0x800) {
+            CAM_WS->flags_A4 &= ~0x800;
         } else {
             army_org_play_sound_effect(0x2E2);
         }
@@ -172,22 +178,22 @@ refresh_selection:
         return;
     }
     for (index = 0; index < 1; index++) {
-        list = LIST_AT(index);
+        list = &CAM_WS->lists[index];
         if (list->cursor != (u16)previous_cursor || list->page != (u16)previous_page) {
             list->previous_cursor = previous_cursor;
             list->previous_page = previous_page;
             list->previous_mode = previous_mode;
-            list->duration = g_army_org_workspace[0x609] == 2 ? 0x70 : 0x80;
+            list->duration = CAM_WS->reserved_609 == 2 ? 0x70 : 0x80;
             list->active_step = 1;
-            if (g_army_org_workspace[0x99] == 1) {
-                g_army_org_workspace[0x609] = 0;
+            if (CAM_WS->detail_open == 1) {
+                CAM_WS->reserved_609 = 0;
             }
         }
     }
-    if (!g_army_org_workspace[0x99]) {
-        if (((ArmyOrgSelectionCursor *)(g_army_org_workspace + (list_number << 5) + 0x134))->page != previous_page) {
-            if (func_000b8e70(0) && !g_army_org_workspace[0x99]) {
-                list = LIST_AT(list_number);
+    if (!CAM_WS->detail_open) {
+        if (CAM_WS->lists[list_number].page != previous_page) {
+            if (func_000b8e70(0) && !CAM_WS->detail_open) {
+                list = &CAM_WS->lists[list_number];
                 if (!func_000b8e70(2)) {
                     if (((list->field_04 == 3 && list->previous_page == 4) ||
                          (list->field_04 == 4 && list->previous_page == 3)) && list->mode == 2) {
@@ -260,7 +266,8 @@ void func_000b22e0(void)
     }
 }
 
-s32 func_000b246c(void) {
+s32 func_000b246c(void)
+{
     u16 b = D_800E8700;
     s32 r = -1;
     if (b & 0x800) {
@@ -274,8 +281,6 @@ s32 func_000b246c(void) {
     }
     return r;
 }
-
-#define CAM_WS ((CameraWorkspace *)g_army_org_workspace)
 
 static inline s32 negative_grid_column(s32 index)
 {
@@ -625,62 +630,65 @@ void func_000b24bc(void)
     func_000b4650((s32)cursor_x, (s32)cursor_y, 0);
 }
 
-s32 func_000b31c0(void) {
-    u16 b = D_800E79BC;
-    s32 r = -1;
-    if (b & 8) {
-        r = 0;
-    } else if (b & 4) {
-        r = 1;
-    } else if (b & 2) {
-        r = 2;
-    } else if (b & 1) {
-        r = 3;
+s32 func_000b31c0(void)
+{
+    u16 buttons = D_800E79BC;
+    s32 direction = -1;
+    if (buttons & 8) {
+        direction = 0;
+    } else if (buttons & 4) {
+        direction = 1;
+    } else if (buttons & 2) {
+        direction = 2;
+    } else if (buttons & 1) {
+        direction = 3;
     }
-    return r;
+    return direction;
 }
 
-void func_000b3210(s32 sq) {
-    u8 *p = (u8 *)&ARMY_ORG_WORKSPACE->squads[sq];
+void func_000b3210(s32 squad_index)
+{
+    ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[squad_index];
     s32 i;
     for (i = 0; i < 15; i++) {
-        ((ArmyOrgSquad *)(p + i))->reserved_0E[0] = (i < 9) ? 0xF : 0;
+        squad->reserved_0E[i] = (i < ARMY_ORG_SQUAD_FORMATION_SLOTS) ? 0xF : 0;
     }
-    for (i = 0; i < 9; i++) {
-        if (((ArmyOrgSquad *)p)->members[i] != 0xFF && ((ArmyOrgWorkspace *)(g_army_org_workspace + (((ArmyOrgSquad *)p)->members[i] << 1)))->members[0].kind == 3) {
-            ((ArmyOrgSquad *)p)->reserved_0E[i] = 0xF;
+    for (i = 0; i < ARMY_ORG_SQUAD_FORMATION_SLOTS; i++) {
+        u8 member = squad->members[i];
+        if (member != ARMY_ORG_EMPTY_SLOT && ARMY_ORG_WORKSPACE->members[member].kind == 3) {
+            squad->reserved_0E[i] = 0xF;
             if (i < 6) {
-                p[i + 0x17] |= 3;
+                squad->reserved_0E[i + 9] |= 3;
                 switch (i % 3) {
-                    case 0:
-                        p[i + 0x18] |= 1;
-                        p[i + 0xF] |= 5;
-                        break;
-                    case 1:
-                        p[i + 0x18] |= 1;
-                        p[i + 0x16] |= 2;
-                        p[i + 0xD] |= 0xA;
-                        p[i + 0xF] |= 5;
-                        break;
-                    case 2:
-                        p[i + 0x16] |= 2;
-                        p[i + 0xD] |= 0xA;
-                        break;
+                case 0:
+                    squad->reserved_0E[i + 10] |= 1;
+                    squad->reserved_0E[i + 1] |= 5;
+                    break;
+                case 1:
+                    squad->reserved_0E[i + 10] |= 1;
+                    squad->reserved_0E[i + 8] |= 2;
+                    squad->reserved_0E[i - 1] |= 0xA;
+                    squad->reserved_0E[i + 1] |= 5;
+                    break;
+                case 2:
+                    squad->reserved_0E[i + 8] |= 2;
+                    squad->reserved_0E[i - 1] |= 0xA;
+                    break;
                 }
             }
             if (i >= 3) {
-                p[i + 0xB] &= 3;
+                squad->reserved_0E[i - 3] &= 3;
                 switch (i % 3) {
-                    case 0:
-                        p[i + 0xC] &= 0xB;
-                        break;
-                    case 1:
-                        p[i + 0xC] &= 0xB;
-                        p[i + 0xA] &= 7;
-                        break;
-                    case 2:
-                        p[i + 0xA] &= 7;
-                        break;
+                case 0:
+                    squad->reserved_0E[i - 2] &= 0xB;
+                    break;
+                case 1:
+                    squad->reserved_0E[i - 2] &= 0xB;
+                    squad->reserved_0E[i - 4] &= 7;
+                    break;
+                case 2:
+                    squad->reserved_0E[i - 4] &= 7;
+                    break;
                 }
             }
         }
@@ -689,37 +697,38 @@ void func_000b3210(s32 sq) {
 
 void func_000b3438(void)
 {
-    void *state = *(void **)0x80196AF8;
-
-    *(signed char *)((unsigned char *)state + 0x98) = 0;
+    CameraWorkspace *state = *(CameraWorkspace **)0x80196AF8;
+    state->reserved_098 = 0;
 }
 
-s32 func_000b3448(u16 row) {
-    s32 i = 0;
-    s32 n = 0;
-    ArmyOrgWorkspace *m = ARMY_ORG_WORKSPACE;
-    u8 *r;
-    r = (u8 *)m + row * sizeof(m->squads[0]);
-loop:
-    n += ((ArmyOrgWorkspace *)(r + i))->squads[0].members[0] != 0xFF;
-    i++;
-    if (i < 9) {
-        goto loop;
-    }
-    return n;
+s32 func_000b3448(u16 squad)
+{
+    s32 slot = 0;
+    s32 count = 0;
+    ArmyOrgWorkspace *workspace = ARMY_ORG_WORKSPACE;
+    u8 *row = (u8 *)workspace + squad * sizeof(workspace->squads[0]);
+
+    do {
+        count += ((ArmyOrgWorkspace *)(row + slot))->squads[0].members[0] != ARMY_ORG_EMPTY_SLOT;
+        slot++;
+    } while (slot < ARMY_ORG_SQUAD_FORMATION_SLOTS);
+    return count;
 }
 
-void func_000b34a0(signed char v0, signed char v1, signed char v2, signed char v3, unsigned char v4) {
-    unsigned char *state = *(unsigned char **)0x80196AF8;
+void func_000b34a0(signed char field_92, signed char field_93, signed char field_94,
+                   signed char field_95, unsigned char field_96)
+{
+    CameraWorkspace *state = *(CameraWorkspace **)0x80196AF8;
 
-    *(signed char *)(state + 0x92) = v0;
-    *(signed char *)(state + 0x93) = v1;
-    *(signed char *)(state + 0x94) = v2;
-    *(signed char *)(state + 0x95) = v3;
-    *(unsigned char *)(state + 0x96) = v4;
+    state->field_92 = field_92;
+    state->field_93 = field_93;
+    state->field_94 = field_94;
+    state->field_95 = field_95;
+    state->field_96 = field_96;
 }
 
-void func_000b34c4(float *outX, float *outY, int index) {
+void func_000b34c4(float *outX, float *outY, int index)
+{
     float row = (float)(index / 6);
     float col = (float)(5 - (index % 6));
 
@@ -739,7 +748,8 @@ void func_000b3588(float *x, float *y, s32 index)
     *y = row * 25.0f + -5.0f + (slot / 4) * scale + 0.5f;
 }
 
-void func_000b362c(f32 *x, f32 *y, s32 n) {
+void func_000b362c(f32 *x, f32 *y, s32 n)
+{
     s32 col = (ARMY_ORG_WORKSPACE->independent_squads - 1) / 3 - n / 3 + 1;
     s32 row = 2 - n % 3;
     f32 c = col;
@@ -748,7 +758,8 @@ void func_000b362c(f32 *x, f32 *y, s32 n) {
     *y = r * 50.0f - c * 20.0f + 0.5f - 72.0f;
 }
 
-static void func_000b3704(f32 *x, f32 *y, s32 i) {
+static void func_000b3704(f32 *x, f32 *y, s32 i)
+{
     s32 c = (ARMY_ORG_WORKSPACE->independent_squads - 1) / 3 - i / 3 + 1;
     s32 r = 2 - i % 3;
     f32 col = c;

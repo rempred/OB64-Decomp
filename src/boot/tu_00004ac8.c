@@ -1,8 +1,8 @@
-#include "common/types.h"
-#include "common/syncprintf.h"
-#include "game/resource_probe_bits.h"
 #include "common/bcopy.h"
+#include "common/syncprintf.h"
+#include "common/types.h"
 #include "game/boot_resource_dma.h"
+#include "game/resource_probe_bits.h"
 
 typedef void (*ProbeCallback)(void *);
 
@@ -18,10 +18,6 @@ typedef struct ProbeChunkRecord {
     BootResourceDmaCallback volatile callback;
 } ProbeChunkRecord;
 
-typedef struct ProbeRecordPrefix {
-    u32 field00;
-} ProbeRecordPrefix;
-
 extern u8 *D_800A83B8;
 extern u8 D_800A83BC;
 extern u8 D_800AEFD0[];
@@ -29,18 +25,18 @@ extern const char D_800ADE78[];
 extern const char D_800ADEA4[];
 extern const char D_800ADEC8[];
 extern const char D_800ADEE8[];
-/* Separate fields in the retained table, whose entries are 0x1C bytes apart. */
-extern u8 D_800A8254[];
-extern u8 D_800A8258[];
 extern const char D_800ADF08[];
-/* Separate fields in the retained table, whose entries are 0x1C bytes apart. */
-extern u8 D_800A8250[];
 extern volatile u8 D_800C4800;
 extern u8 D_800A8240[];
+
+/* Each symbol addresses a separate field in the same 0x1C byte table entry. */
 extern u8 D_800A824C[];
+extern u8 D_800A8250[];
+extern u8 D_800A8254[];
+extern u8 D_800A8258[];
+extern u8 D_800A825C[];
 extern u8 D_800A8260[];
 extern u8 D_800A8264[];
-extern u8 D_800A825C[];
 
 s32 func_00005760(s32 id);
 void func_0000539C(s32 id);
@@ -122,7 +118,7 @@ void boot_resource_probe_dispatch_prepare(s32 id)
     ProbeRecord *record;
     u32 generation;
     s32 count;
-    s32 tableOffset;
+    s32 table_offset;
     ProbeCallback callback;
 
     if (id == 15) {
@@ -143,14 +139,14 @@ void boot_resource_probe_dispatch_prepare(s32 id)
             record->field0C = -1;
         }
         count = 0;
-        tableOffset = 0;
+        table_offset = 0;
         do {
-            callback = *(ProbeCallback *)(D_800A8254 + tableOffset);
+            callback = *(ProbeCallback *)(D_800A8254 + table_offset);
             if (callback != 0) {
-                callback((u8 *)record + (*(s32 *)(D_800A8258 + tableOffset) + 0xC));
+                callback((u8 *)record + (*(s32 *)(D_800A8258 + table_offset) + 0xC));
             }
             count++;
-            tableOffset += 0x1C;
+            table_offset += 0x1C;
         } while (count < 13);
         func_00005D9C(id, record);
         func_00005B8C(id, record);
@@ -168,7 +164,7 @@ void boot_resource_probe_dispatch_apply(s32 id)
     ProbeBitsRecord *small;
     u8 *record;
     s32 count;
-    s32 tableOffset;
+    s32 table_offset;
     ProbeCallback callback;
 
     if (id == 15) {
@@ -182,14 +178,14 @@ void boot_resource_probe_dispatch_apply(s32 id)
         record = func_00001330(0x1850);
         func_000050F0(record, id * 0x1850 + 0x10, 0x1850);
         count = 0;
-        tableOffset = 0;
+        table_offset = 0;
         do {
-            callback = *(ProbeCallback *)(D_800A8250 + tableOffset);
+            callback = *(ProbeCallback *)(D_800A8250 + table_offset);
             if (callback != 0) {
-                callback(record + (*(s32 *)(D_800A8258 + tableOffset) + 0xC));
+                callback(record + (*(s32 *)(D_800A8258 + table_offset) + 0xC));
             }
             count++;
-            tableOffset += 0x1C;
+            table_offset += 0x1C;
         } while (count < 13);
         func_000016C4(record);
     }
@@ -263,7 +259,7 @@ static void boot_resource_probe_chunk_callback_walk(u8 *buffer)
     resource_free(record);
 }
 
-void boot_resource_probe_global_buffer_copy(void *destination, u32 sourceOffset, u32 bytes)
+void boot_resource_probe_global_buffer_copy(void *destination, u32 source_offset, u32 bytes)
 {
     s32 offset;
 
@@ -275,7 +271,7 @@ void boot_resource_probe_global_buffer_copy(void *destination, u32 sourceOffset,
             offset += 0x100;
         } while (offset < 0x8000);
     }
-    func_00023460(D_800A83B8 + sourceOffset, destination, bytes);
+    func_00023460(D_800A83B8 + source_offset, destination, bytes);
 }
 
 static inline void read_probe(s32 offset, void *signature, u32 bytes)
@@ -387,10 +383,10 @@ static void boot_resource_probe_dual_callback_materialize(void)
 
 static void boot_resource_probe_global_buffer_dual_callback_apply(void)
 {
-    ProbeRecordPrefix *record;
+    ProbeRecord *record;
     s32 offset;
     s32 count;
-    s32 tableOffset;
+    s32 table_offset;
     ProbeCallback callback;
 
     record = resource_alloc(0x4AE8);
@@ -405,25 +401,25 @@ static void boot_resource_probe_global_buffer_dual_callback_apply(void)
     func_00023460(D_800A83B8 + 0x30B0, record, 0x4AE8);
     if (record->field00 != 0) {
         count = 0;
-        tableOffset = 0;
+        table_offset = 0;
         do {
-            callback = *(ProbeCallback *)(D_800A8250 + tableOffset);
+            callback = *(ProbeCallback *)(D_800A8250 + table_offset);
             if (callback != 0) {
-                callback((u8 *)record + (*(s32 *)(D_800A8258 + tableOffset) + 0xC));
+                callback((u8 *)record + (*(s32 *)(D_800A8258 + table_offset) + 0xC));
             }
             count++;
-            tableOffset += 0x1C;
+            table_offset += 0x1C;
         } while (count < 13);
 
         count = 0;
-        tableOffset = 0;
+        table_offset = 0;
         do {
-            callback = *(ProbeCallback *)(D_800A825C + tableOffset);
+            callback = *(ProbeCallback *)(D_800A825C + table_offset);
             if (callback != 0) {
-                callback((u8 *)record + (*(s32 *)(D_800A8264 + tableOffset) + 0x1850));
+                callback((u8 *)record + (*(s32 *)(D_800A8264 + table_offset) + 0x1850));
             }
             count++;
-            tableOffset += 0x1C;
+            table_offset += 0x1C;
         } while (count < 13);
     }
     resource_free(record);

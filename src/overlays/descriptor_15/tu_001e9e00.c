@@ -3,6 +3,8 @@
 #include "game/combat_draw.h"
 #include "game/combat_draw_commands.h"
 #include "game/descriptor_10_resource_header.h"
+#include "game/descriptor_15_image_scene.h"
+#include "game/descriptor_15_indexed_pixels.h"
 
 typedef struct ImageRecord {
     Descriptor10ResourceHeader header;
@@ -20,15 +22,11 @@ static u8 *D_801BA6BC;
 extern u8 D_801BA70D;
 
 extern void func_00023780(void *, unsigned int);
-u32 func_001CE070(s32 size, u32 width);
-void *resource_alloc(u32 bytes);
-void *resource_free(void *allocation);
 u32 D_8009DAF4(u32 handle);
 void *D_8009DBB8(void *destination, u32 handle);
 void *func_00001330(u32 size);
 void *func_000016C4(void *allocation);
 
-/* Same code as func_002103EC apart from placement-relative jumps. */
 void func_001E9E00(CombatDrawVertex *vertex, int xInput, int yInput, int uInput, int vInput)
 {
     short x = xInput;
@@ -61,7 +59,7 @@ void *func_001E9E78(void *input)
     ImageRecord *record, **link;
     int payload, bytes;
     unsigned int index;
-    void *copy;
+    Descriptor10ResourceHeader *copy;
 
     if (*(u16 *)header == 0x4235) {
         record = (ImageRecord *)(header + 1);
@@ -69,7 +67,7 @@ void *func_001E9E78(void *input)
         bytes = payload + 24;
         copy = resource_alloc(bytes);
         memcpy_aligned(copy, header, bytes);
-        link = &((ImageRecord *)((u8 *)copy + 8))->next;
+        link = &((ImageRecord *)(copy + 1))->next;
         *link = 0;
         for (index = 1; index < header->flags; index++) {
             record = (ImageRecord *)((u8 *)record + (payload + 16));
@@ -94,22 +92,25 @@ void *func_001E9E78(void *input)
     }
 }
 
-void func_001EA0B8(void) {
-    u8 *p = func_00001330(D_8009DAF4(0x315736));
-    s32 a;
-    s32 b;
-    s32 c;
-    D_8009DBB8(p, 0x315736);
-    a = (*(u16 *)((u8 *)(p) + (0xC)));
-    b = (*(u16 *)((u8 *)(p) + (0x12)));
-    c = (*(u16 *)((u8 *)(p) + (0x14)));
-    D_801BA6B0 = (s32 *)p;
-    D_801BA6BC = (u8 *)((s32)p + a);
-    D_801BA6B4 = (s16 *)((s32)p + b);
-    D_801BA6B8 = (u8 *)((s32)p + c);
+void func_001EA0B8(void)
+{
+    u16 *header = func_00001330(D_8009DAF4(0x315736));
+    s32 color_offset;
+    s32 sequence_offset;
+    s32 table_offset;
+
+    D_8009DBB8(header, 0x315736);
+    color_offset = header[6];
+    sequence_offset = header[9];
+    table_offset = header[10];
+    D_801BA6B0 = (s32 *)header;
+    D_801BA6BC = (u8 *)header + color_offset;
+    D_801BA6B4 = (s16 *)((u8 *)header + sequence_offset);
+    D_801BA6B8 = (u8 *)header + table_offset;
 }
 
-void func_001EA134(void) {
+void func_001EA134(void)
+{
     func_000016C4(D_801BA6B0);
 }
 
@@ -129,60 +130,62 @@ s16 func_001EA158(s32 sequence, s32 index, s32 *out1, s32 *out2, s32 *out3,
     return record[0];
 }
 
-s32 func_001EA1FC(s32 k, s32 j, s32 *a, s32 *b, s32 *c, s32 *d, s32 *e, s32 *f, s32 *g, s32 *h) {
-    s16 *t;
-    t = (s16 *)(D_801BA6B8 + ((s16 *)D_801BA6B8)[k]);
-    t += j * 13;
-    if (t[0] != -1) {
-        if (a != ((void *)0)) {
-            *a = t[1];
+s32 func_001EA1FC(s32 sequence, s32 index, s32 *out1, s32 *out2, s32 *out3, s32 *out4,
+                  s32 *out5, s32 *out6, s32 *out7, s32 *out8)
+{
+    s16 *record = (s16 *)(D_801BA6B8 + ((s16 *)D_801BA6B8)[sequence]);
+    record += index * 13;
+    if (record[0] != -1) {
+        if (out1) {
+            *out1 = record[1];
         }
-        if (b != ((void *)0)) {
-            *b = t[2];
+        if (out2) {
+            *out2 = record[2];
         }
-        if (c != ((void *)0)) {
-            *c = t[3];
+        if (out3) {
+            *out3 = record[3];
         }
-        if (d != ((void *)0)) {
-            if ((u16)t[4] == 0x8000) {
-                *d = 0x80000000;
+        if (out4) {
+            if ((u16)record[4] == 0x8000) {
+                *out4 = 0x80000000;
             } else {
-                *d = t[4];
+                *out4 = record[4];
             }
         }
-        if (e != ((void *)0)) {
-            *e = t[5];
+        if (out5) {
+            *out5 = record[5];
         }
-        if (f != ((void *)0)) {
-            *f = t[6];
+        if (out6) {
+            *out6 = record[6];
         }
-        if (g != ((void *)0)) {
-            *g = t[7];
+        if (out7) {
+            *out7 = record[7];
         }
-        if (h != ((void *)0)) {
-            *h = t[8];
+        if (out8) {
+            *out8 = record[8];
         }
     }
-    return t[0];
+    return record[0];
 }
 
-void func_001EA2F4(u8 *o, f32 *r, f32 *g, f32 *b) {
-    s32 y = (*(s16 *)((u8 *)(o) + (0x16)));
-    s32 h = (*(s16 *)((u8 *)(o) + (0x1A)));
-    f32 t = h + y + 190;
-    u8 *c = D_801BA6BC + D_801BA70D * 6;
-    f32 k;
-    if (t < 0.0f) {
-        t = 0.0f;
-    } else if (380.0f < t) {
-        t = 380.0f;
+void func_001EA2F4(u8 *data, f32 *red, f32 *green, f32 *blue)
+{
+    s16 *values = (s16 *)data;
+    s32 y = values[11];
+    s32 height = values[13];
+    f32 position = height + y + 190;
+    u8 *colors = D_801BA6BC + D_801BA70D * 6;
+    f32 weight;
+    if (position < 0.0f) {
+        position = 0.0f;
+    } else if (380.0f < position) {
+        position = 380.0f;
     }
-    k = 380.0f - t;
-    *r = k * ((f32)c[3] - (f32)c[0]) / 380.0f + (f32)c[0];
-    *g = k * ((f32)c[4] - (f32)c[1]) / 380.0f + (f32)c[1];
-    *b = k * ((f32)c[5] - (f32)c[2]) / 380.0f + (f32)c[2];
+    weight = 380.0f - position;
+    *red = weight * ((f32)colors[3] - (f32)colors[0]) / 380.0f + (f32)colors[0];
+    *green = weight * ((f32)colors[4] - (f32)colors[1]) / 380.0f + (f32)colors[1];
+    *blue = weight * ((f32)colors[5] - (f32)colors[2]) / 380.0f + (f32)colors[2];
 }
-
 /* Same code as func_001FCB28 apart from placement-relative jumps. */
 #define FIELD COMBAT_DRAW_FIELD
 #define PAIR COMBAT_DRAW_PAIR

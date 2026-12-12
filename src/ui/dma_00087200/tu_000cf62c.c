@@ -5,7 +5,13 @@
 #include "game/combat_draw.h"
 
 typedef struct ClassChangeMenu {
-    u8 reserved_000[0x18B];
+    u8 reserved_000[0x7C];
+    u8 changes;
+    u8 lower;
+    u8 upper;
+    u8 reserved_07F;
+    u8 *previews;
+    u8 reserved_084[0x18B - 0x84];
     u8 member;
     u8 reserved_18C[0x5E8 - 0x18C];
     s16 selected_class;
@@ -98,21 +104,22 @@ void func_000cf62c(s32 class_index)
     u8 lower;
     s32 upper;
     CharacterRecord *character;
-    u8 *preview, *menu, *active_menu;
+    u8 *preview;
+    ClassChangeMenu *menu, *active_menu;
     float center_y = 69.0f;
     float outer_radius = 24.0f;
     float preview_radius = 24.5f;
     float center_x = 100.0f;
 
-    menu = g_army_org_workspace;
+    menu = CLASS_CHANGE_MENU;
     changes = 0;
     axis = 0;
     selected = class_index & 0xFF;
     can_preview = selected < 81;
     missing = 255;
     vertex_offset = 0;
-    preview = *(u8 **)(menu + 0x80) + selected * 8;
-    character = &g_player_character_records[menu[0x18B]].record;
+    preview = menu->previews + selected * 8;
+    character = &g_player_character_records[menu->member].record;
 
     do {
         degrees = (float)(s32)axis * 60.0f + 90.0f;
@@ -148,27 +155,27 @@ void func_000cf62c(s32 class_index)
         plot_corner(vertex_offset, 15, (CombatDrawVertex *)(vertex_offset + (u32)RADIAL_VERTICES),
                     angle, scaled_radius, center_y, center_x);
 
-        g_army_org_workspace[0x7D] = 0;
-        g_army_org_workspace[0x7E] = 100;
-        active_menu = g_army_org_workspace;
-        if (*(u16 *)(active_menu + 0x5E8) < 81) {
+        CLASS_CHANGE_MENU->lower = 0;
+        CLASS_CHANGE_MENU->upper = 100;
+        active_menu = CLASS_CHANGE_MENU;
+        if ((u16)active_menu->selected_class < 81) {
             lower = preview[6];
             if (lower != missing) {
-                active_menu[0x7D] = lower;
+                active_menu->lower = lower;
                 if (character->alignment < preview[6]) {
                     changes |= 0x40;
                 }
             }
             upper = preview[7];
             if (upper != missing) {
-                g_army_org_workspace[0x7E] = upper;
+                CLASS_CHANGE_MENU->upper = upper;
                 if (character->alignment > preview[7]) {
                     changes |= 0x40;
                 }
             }
         }
         axis++;
-        g_army_org_workspace[0x7C] = changes;
+        CLASS_CHANGE_MENU->changes = changes;
         vertex_offset += sizeof(CombatDrawVertex);
     } while ((s32)axis < 6);
 
@@ -202,7 +209,7 @@ void func_000d0150(u8 keep_previous) {
     s32 status;
 
     member = CLASS_CHANGE_MENU->member;
-    if (((member == 0) | (member >= 100)) != 0) {
+    if ((member == 0) | (member >= PLAYER_CHARACTER_TABLE_COUNT)) {
         ClassChangeMenu *menu = CLASS_CHANGE_MENU;
         menu->current_class = 0;
         menu->selected_class = 0;
@@ -220,12 +227,12 @@ void func_000d0150(u8 keep_previous) {
 
     prev_class = 0;
     if (keep_previous) {
-        prev_class = *((u8 *)&CLASS_CHANGE_MENU->selected_class + 1);
+        prev_class = (u8)CLASS_CHANGE_MENU->selected_class;
     }
 
-    primary_class = *(u8 *)(member * 0x38 + 0x80193BD1);
+    primary_class = g_player_character_records[member].record.primary_class_id;
     mapped_class = *(u8 *)(primary_class + 0x801EF3B8);
-    fallback_class = *(u8 *)(member * 0x38 + 0x80193BD2);
+    fallback_class = g_player_character_records[member].record.secondary_class_id;
 
     if (mapped_class == 0) {
         selected_class = fallback_class;
@@ -260,12 +267,13 @@ void func_000d0150(u8 keep_previous) {
 
     for (i = 0; i < 4; i++) {
         u16 equip = army_org_get_character_equipment(0, member, (u8)(i + 1));
+        /* KMC adds the slot stride before the field displacement. */
         u8 *workspace = g_army_org_workspace;
-        s32 offset = i * 2;
-        *(u16 *)((workspace + offset) + 0x1BFE) = equip;
+        s32 offset = i * sizeof(u16);
+        *(u16 *)(workspace + offset + ARMY_ORG_OFFSETOF(ClassChangeMenu, equipment_slots)) = equip;
     }
 
-    status = func_000bbd50(*((u8 *)&CLASS_CHANGE_MENU->selected_class + 1));
+    status = func_000bbd50((u8)CLASS_CHANGE_MENU->selected_class);
     CLASS_CHANGE_MENU->can_accept = (((u32)((status - 1) & 0xFFFF) < 2U) | ((status & 0xFFFF) == 5));
     CLASS_CHANGE_MENU->selected_class = selected_class;
 }

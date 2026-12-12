@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/army_org_inventory_menu.h"
 #include "game/army_records.h"
 #include "game/boot_memory_copy.h"
 #include "game/character_equipment_preview.h"
@@ -8,15 +9,21 @@
 #include "game/story_event_entry.h"
 
 typedef struct {
-    u8 state00[8];
+    u8 row, index, field02, phase;
+    u16 cursor;
+    s16 field06;
     s16 field08;
-    u8 state0A[0x16];
+    u8 pad_0A[2];
+    s32 request;
+    s32 field10;
+    s32 result;
+    u8 pad_18[8];
     u32 data20[0x10];
     u16 field60;
     u16 field62;
 } EventContext;
 
-typedef struct { u16 id; u8 count; u8 unk3; } InvEntry;
+#define EVENT_CONTEXT ((EventContext *)0x80197B00U)
 
 typedef struct {
     u16 year;
@@ -40,8 +47,7 @@ extern u16 D_8018F1A0;
 extern s32 D_80197B18;
 extern volatile s32 D_80197B1C;
 extern u16 D_80197B60;
-extern struct { u8 v; u8 pad[3]; } D_80196B03[];
-extern InvEntry g_item_inventory[];
+extern struct { u8 total_count; u8 pad[3]; } D_80196B03[];
 extern u8 D_801936A6;
 extern struct { u8 primary_class_id; u8 pad[55]; } D_80193BD1[];
 extern u8 D_8018F320;
@@ -51,7 +57,7 @@ extern u8 D_80196A86[];
 extern u8 D_80196A81[];
 extern u8 D_80196A93[];
 extern CharacterClassRecord D_80187BCC[];
-extern struct { u8 v; u8 pad[55]; } D_80193BD2[];
+extern struct { u8 secondary_class_id; u8 pad[55]; } D_80193BD2[];
 extern Date420 g_calendar_date;
 extern u8 D_8019367C[];
 
@@ -100,7 +106,7 @@ s32 func_00047ee0(s32 row, s32 index)
     status = selection;
 
     directory = func_8009DBB8(0, 0x3A5668);
-    key = directory[D_80197B00.state00[0]];
+    key = directory[D_80197B00.row];
     resource_free((u8 *)directory);
     program = resource_load_decompressed(key);
     func_00046854((s32)(program + ((u16 *)program)[D_80197B01]));
@@ -138,27 +144,28 @@ s32 func_00048024(void)
 
     case 2:
         resources = func_8009DBB8(0, 0x3A5668);
-        resource = resources[D_80197B00.state00[0]];
+        resource = resources[D_80197B00.row];
         resource_free((u8 *)resources);
         programs = resource_load_decompressed(resource);
         func_00046854((s32)(programs + ((u16 *)programs)[D_80197B01]));
         resource_free(programs);
-        return *(s32 *)0x80197B14;
+        return EVENT_CONTEXT->result;
 
     default:
         return 0;
     }
 }
 
-s32 func_0004813C(s32 arg0)
+s32 func_0004813C(s32 request_mask)
 {
     s32 request;
     s32 active;
 
     active = D_80197B06;
-    arg0 = (s16)arg0;
-    *(s32 *)0x80197B10 = arg0;
-    *(s32 *)0x80197B0C = arg0;
+    request_mask = (s16)request_mask;
+    /* Individual addresses prevent KMC from hoisting the context base. */
+    *(s32 *)0x80197B10 = request_mask;
+    *(s32 *)0x80197B0C = request_mask;
     *(s8 *)0x80197B03 = 0;
     if (active != 0) {
         request = D_80197B0C;
@@ -190,14 +197,15 @@ void func_0004820c(short state, int slot0, int slot1)
     D_80197B10 = state;
     D_80197B0C = state;
     D_80197B03 = 1;
-    D_80197B00.state00[0] = slot0;
+    D_80197B00.row = slot0;
     D_80197B01 = slot1;
     D_80197B02 = 0;
     D_80197B04 = 0;
     func_80171B94();
 }
 
-void func_00048268(void) {
+void func_00048268(void)
+{
     bzero(&D_80197B00, sizeof(EventContext));
     D_801936A8 = 0;
 }
@@ -209,7 +217,7 @@ void func_00048294(void)
     EventContext saved;
     EventContext *context;
     s32 field08;
-    /* Ordered directory reads keep each branch complete before its free. */
+    /* Ordered directory reads keep each branch complete before its free_slot. */
     volatile u32 *directory;
     u32 primary_key;
     u32 secondary_key;
@@ -260,15 +268,16 @@ void func_00048294(void)
 
 void func_000484b4(short value)
 {
-    *(short *)0x80197B08 = value;
+    EVENT_CONTEXT->field08 = value;
 }
 
-inline s32 func_000484c0(u8 c) {
-    s32 r = 0;
-    if ((u8)(c - 0x2D) < 2 || c == 0x2F || (u8)(c - 0x24) < 2 || c == 0x30) {
-        r = 1;
+inline s32 func_000484c0(u8 class_id)
+{
+    s32 result = 0;
+    if ((u8)(class_id - 0x2D) < 2 || class_id == 0x2F || (u8)(class_id - 0x24) < 2 || class_id == 0x30) {
+        result = 1;
     }
-    return r;
+    return result;
 }
 
 static void army_remove_character_from_squads(u8 character_index)
@@ -311,71 +320,78 @@ static void army_remove_character_from_squads(u8 character_index)
     }
 }
 
-void inventory_add_equipment(u16 id, s32 n, s32 unused) {
+void inventory_add_equipment(u16 id, s32 amount, s32 unused)
+{
     u16 i;
-    u16 free = 0xFFFF;
+    u16 free_slot = 0xFFFF;
     if (id == 0) {
         return;
     }
-    for (i = 0; i < 0x116; i++) {
+    for (i = 0; i < EQUIPMENT_INVENTORY_CAPACITY; i++) {
         if (g_equipment_inventory[i].equipment_id == id) {
-            u8 c = D_80196B03[i].v + n;
-            D_80196B03[i].v = c;
-            if (c >= 100) {
-                D_80196B03[i].v = 99;
+            u8 total = D_80196B03[i].total_count + amount;
+            D_80196B03[i].total_count = total;
+            if (total >= EQUIPMENT_INVENTORY_STACK_LIMIT) {
+                D_80196B03[i].total_count = EQUIPMENT_INVENTORY_MAX_STACK;
             }
             break;
         }
-        if (g_equipment_inventory[i].equipment_id == 0 && free == 0xFFFF) {
-            free = i;
+        if (g_equipment_inventory[i].equipment_id == 0 && free_slot == 0xFFFF) {
+            free_slot = i;
         }
     }
-    if (i >= 0x116) {
-        if (free != 0xFFFF) {
-            g_equipment_inventory[free].equipment_id = id;
-            D_80196B03[free].v = n;
+    if (i >= EQUIPMENT_INVENTORY_CAPACITY) {
+        if (free_slot != 0xFFFF) {
+            g_equipment_inventory[free_slot].equipment_id = id;
+            D_80196B03[free_slot].total_count = amount;
         }
     }
     inventory_recount_equipped();
 }
 
-s32 func_000487ec(u8 id) {
+s32 func_000487ec(u8 id)
+{
     u16 slot = D_8016B738(id);
     if (slot < 40) {
-        return g_item_inventory[slot].unk3 - g_item_inventory[slot].count;
+        return g_item_inventory[slot].field03 - g_item_inventory[slot].field02;
     }
     return 0;
 }
 
-s32 func_0004883c(u16 id) {
+s32 func_0004883c(u16 id)
+{
     u16 slot = D_8016B6FC(id);
-    if (slot < 278) {
+    if (slot < EQUIPMENT_INVENTORY_CAPACITY) {
         return g_equipment_inventory[slot].total_count - g_equipment_inventory[slot].equipped_count;
     }
     return 0;
 }
 
-u8 func_0004888c(u16 id) {
+u8 func_0004888c(u16 id)
+{
     u16 slot = D_8016B738(id);
     if (slot < 40) {
-        return g_item_inventory[slot].unk3;
+        return g_item_inventory[slot].field03;
     }
     return 0;
 }
 
-u8 func_000488cc(u16 id) {
+u8 func_000488cc(u16 id)
+{
     u16 slot = D_8016B6FC(id);
-    if (slot < 278) {
-        return g_item_inventory[slot].unk3;
+    if (slot < EQUIPMENT_INVENTORY_CAPACITY) {
+        return g_item_inventory[slot].field03;
     }
     return 0;
 }
 
-static u8 func_0004890C(u8 i) {
+static u8 func_0004890C(u8 i)
+{
     return (D_801936A6 >> (i * 2)) & 3;
 }
 
-void func_00048928(s32 mode, s32 kind, s32 val, u8 extra) {
+void func_00048928(s32 mode, s32 kind, s32 val, u8 extra)
+{
     u8 *state_mode = &D_8018F320;
     u16 character_index;
     *state_mode = 0;
@@ -399,13 +415,14 @@ void func_00048928(s32 mode, s32 kind, s32 val, u8 extra) {
     }
 }
 
-void func_00048a10(u8 n, u8 v) {
-    s32 i = n - 1;
-    s32 sh;
-    u8 old = D_80196A86[i / 4];
-    sh = (i & 3) * 2;
-    old &= ~(3 << sh);
-    D_80196A86[i / 4] = old | (v << sh);
+void func_00048a10(u8 number, u8 value)
+{
+    s32 index = number - 1;
+    s32 shift;
+    u8 current = D_80196A86[index / 4];
+    shift = (index & 3) * 2;
+    current &= ~(3 << shift);
+    D_80196A86[index / 4] = current | (value << shift);
 }
 
 void func_00048a68(u8 number, u8 value)
@@ -448,8 +465,8 @@ static inline void change_default(u16 old_item, u16 new_item)
     if (old_item == new_item) return;
     remove_equipped(old_item);
     index = inventory_find_equipment_index(new_item);
-    if (index == 0x1FF) {
-        for (i = 0; i < 0x116; ++i) {
+    if (index == EQUIPMENT_INVENTORY_NOT_FOUND) {
+        for (i = 0; i < EQUIPMENT_INVENTORY_CAPACITY; ++i) {
             entry = &g_equipment_inventory[i];
             if (!entry->equipment_id) {
                 index = i;
@@ -488,14 +505,15 @@ static void character_replace_default_equipment(CharacterRecord *character)
     replace_default_equipment(character);
 }
 
-void character_promote_matching_class(u8 v, u8 cls, u8 base) {
-    u8 i;
-    for (i = 1; i < 100; i++) {
-        if (func_000484c0(D_80193BD2[i].v) == 0) {
-            if (class_ids_are_equivalent(D_80193BD1[i].primary_class_id, v) == 1) {
-                D_80193BD2[i].v = cls;
-                D_80193BD1[i].primary_class_id = base;
-                character_replace_default_equipment(&g_player_character_records[i].record);
+void character_promote_matching_class(u8 matching_class, u8 secondary_class, u8 primary_class)
+{
+    u8 character_index;
+    for (character_index = 1; character_index < 100; character_index++) {
+        if (func_000484c0(D_80193BD2[character_index].secondary_class_id) == 0) {
+            if (class_ids_are_equivalent(D_80193BD1[character_index].primary_class_id, matching_class) == 1) {
+                D_80193BD2[character_index].secondary_class_id = secondary_class;
+                D_80193BD1[character_index].primary_class_id = primary_class;
+                character_replace_default_equipment(&g_player_character_records[character_index].record);
             }
         }
     }
@@ -522,6 +540,7 @@ void func_000490ec(void)
         }
     }
     record = &g_squad_records[unit_index];
+    /* KMC emits the empty five-iteration loop before writing the descriptor. */
     for (pad_index = 0; pad_index < 5; pad_index++) {
     }
     descriptor[0] = 1;
@@ -535,48 +554,51 @@ void func_000490ec(void)
     descriptor[10] = 0xA;
 }
 
-void func_000491e0(s16 n) {
+void func_000491e0(s16 days)
+{
     s16 i;
-    if (n >= 0) {
+    if (days >= 0) {
         func_00047ee0(0x43, 3);
-        for (i = 0; i < n; i++) {
+        for (i = 0; i < days; i++) {
             calendar_increment_day(&g_calendar_date);
             func_00047ee0(0x43, 3);
         }
     } else {
-        for (n++; n != 1; n++) {
+        for (days++; days != 1; days++) {
             calendar_decrement_day(&g_calendar_date);
         }
     }
 }
 
-s32 func_000492a0(s32 i) {
-    s32 *buf;
-    s32 *out;
-    buf = resource_alloc_tree_scan(D_8009DAF4(0x19A8804));
-    D_8009DBB8(buf, 0x19A8804);
-    i *= 4;
-    i += (s32)buf;
-    i = *(s32 *)i;
-    func_000016C4(buf);
-    buf = resource_alloc_tree_scan(D_8009DAF4(i));
-    D_8009DBB8(buf, i);
-    i = (s32)func_0000ABE0((const u8 *)buf);
-    out = resource_alloc_tree_scan(i);
-    func_0000A510((u8 *)out, (const u8 *)buf);
-    i = out[i / 4 - 1];
-    func_000016C4(buf);
-    func_000016C4(out);
-    if ((i & 0xFF000000) == 0xFF000000) {
-        return i & 0xFF;
+s32 func_000492a0(s32 resource)
+{
+    s32 *data;
+    s32 *decoded;
+    data = resource_alloc_tree_scan(D_8009DAF4(0x19A8804));
+    D_8009DBB8(data, 0x19A8804);
+    resource *= (s32)sizeof(*data);
+    resource += (s32)data;
+    resource = *(s32 *)resource;
+    func_000016C4(data);
+    data = resource_alloc_tree_scan(D_8009DAF4(resource));
+    D_8009DBB8(data, resource);
+    resource = (s32)func_0000ABE0((const u8 *)data);
+    decoded = resource_alloc_tree_scan(resource);
+    func_0000A510((u8 *)decoded, (const u8 *)data);
+    resource = decoded[resource / 4 - 1];
+    func_000016C4(data);
+    func_000016C4(decoded);
+    if ((resource & 0xFF000000) == 0xFF000000) {
+        return resource & 0xFF;
     }
     return 0;
 }
 
-s32 func_00049390(u8 v) {
+s32 func_00049390(u8 value)
+{
     u8 i;
     for (i = 0; i < 5; i++) {
-        if (D_8019367C[i] == v) {
+        if (D_8019367C[i] == value) {
             return 1;
         }
     }

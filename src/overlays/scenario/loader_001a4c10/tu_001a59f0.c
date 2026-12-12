@@ -1,14 +1,14 @@
-#include "game/scenario_loader_1a4c10.h"
 #include "common/types.h"
-#include "game/map_unit.h"
-#include "game/unit_record_lookup.h"
 #include "game/boot_command_stream.h"
 #include "game/dialog134.h"
-#include "game/panel_constructor.h"
+#include "game/map_unit.h"
 #include "game/ovl09_draw.h"
-#include "game/scenario_loader_draw.h"
-#include "game/scenario_item_views.h"
+#include "game/panel_constructor.h"
 #include "game/panel_rect_call.h"
+#include "game/scenario_item_views.h"
+#include "game/scenario_loader_1a4c10.h"
+#include "game/scenario_loader_draw.h"
+#include "game/unit_record_lookup.h"
 
 typedef struct {
     s32 x, y;
@@ -112,7 +112,8 @@ void func_001A59F0(void)
     D_80210219 = 0x22;
 }
 
-void func_001A5B70(void) {
+void func_001A5B70(void)
+{
     s32 pad[4];
     if (D_80219678[0] != ((void *)0)) {
         D_8017C384(D_80219678[0]);
@@ -268,14 +269,16 @@ void func_001A612C(void)
     D_80219670[second] = D_801969BA[D_8021964C][second];
 }
 
-static void func_001A61FC(void) {
+static void func_001A61FC(void)
+{
     Panel **p = &D_80219678[0];
     if (*p == ((void *)0)) {
         *p = D_8017BFB0(0, 0, func_001A62F4, 0x18, 0x18, 0x1C, 0x1C, 0x18, 0x18, 0x91, 0x4A);
     }
 }
 
-static void func_001A6270(void) {
+static void func_001A6270(void)
+{
     if (D_80219630 == -1) {
         D_80219630 = D_80219660;
         D_80219678[1] = D_8017BFB0(0, 0, func_001A62F4, 0x124, 0x18, 0x128, 0x1C, 0xAF, 0x18, 0x128, 0x4A);
@@ -484,88 +487,90 @@ void func_001A6D5C(void)
 
 #undef LOAD_TILE
 
-static void func_001A7700(void) {
-    s32 n;
-    s32 i;
+static void func_001A7700(void)
+{
+    s32 selected_slot;
+    s32 slot;
     bzero(D_80219619, 5);
     D_80219619[0] = 1;
-    n = D_80219664;
-    if (n < 3 && D_80219670[n + 2] != 0xFF) {
-        D_80219619[1 + n % 2] = 1;
+    selected_slot = D_80219664;
+    if (selected_slot < 3 && D_80219670[selected_slot + 2] != 0xFF) {
+        D_80219619[1 + selected_slot % 2] = 1;
         D_80219619[3 + D_80219664 % 2] = 1;
     }
-    for (i = 1; i < 5; i++) {
-        u8 v = D_80219670[i];
-        if (v != 0xFF) {
-            D_80219619[i] = 0;
-        } else if (D_80219664 % 2 == i % 2 || (i >= 3 && D_80219670[i - 2] == v)) {
-            D_80219619[i] = 1;
+    for (slot = 1; slot < 5; slot++) {
+        u8 member = D_80219670[slot];
+        if (member != 0xFF) {
+            D_80219619[slot] = 0;
+        } else if (D_80219664 % 2 == slot % 2 || (slot >= 3 && D_80219670[slot - 2] == member)) {
+            D_80219619[slot] = 1;
         }
     }
     D_80219619[D_80219664] = 1;
 }
 
-void func_001A7854(void) {
-    s32 cur;
-    s32 old;
+void func_001A7854(void)
+{
+    s32 slot;
+    s32 previous_slot;
     if (D_8021966C == -100) {
         D_801F0FE1 = D_801DADF0(g_map_unit_ptrs[(D_801F0DE0 = 4, D_801F3658)]);
         D_801F0FDF = 3;
         D_801F0FE0 = 1;
         return;
     }
-    if ((*D_800C4BDC & D_801F0CA0[3]) && D_8017F36C(0x300) == ((void *)0) && D_80219648 == 0xFF) {
+    if ((*D_800C4BDC & D_801F0CA0[3]) && D_8017F36C(0x300) == 0 && D_80219648 == 0xFF) {
         D_8017EF24(0x31012, 0x200, 0x98, 0x70, 0xA8, 0x80, 0x18, 0x64, 0x128, 0x8C);
         D_8020CDA0(0x10);
         return;
     }
-    if (D_8017F36C(0x300) != ((void *)0)) {
+    if (D_8017F36C(0x300) != 0) {
         return;
     }
-    cur = D_8021965D;
-    old = cur;
+    slot = D_8021965D;
+    previous_slot = slot;
     if (D_80219648 == 0xFF) {
         if (D_80219668 == 0) {
             if (*D_800C4C4C & 0x800) {
-                s32 t = cur - 2;
-                cur = t & (~t >> 31);
+                s32 candidate = slot - 2;
+                slot = candidate & (~candidate >> 31);
             } else if (*D_800C4C4C & 0x400) {
-                if (cur == 0) {
-                    cur = 1;
+                if (slot == 0) {
+                    slot = 1;
                 } else {
-                    s32 t = cur;
-                    if (cur + 2 < 5) {
-                        t = cur + 2;
+                    s32 candidate = slot;
+                    if (slot + 2 < 5) {
+                        candidate = slot + 2;
                     }
-                    cur = t;
+                    slot = candidate;
                 }
             } else if (*D_800C4C4C & 0x200) {
-                if (cur == 0) {
-                    cur = 1;
+                if (slot == 0) {
+                    slot = 1;
                 } else {
-                    s32 odd = cur & 1;
-                    cur -= odd == 0;
+                    s32 odd = slot & 1;
+                    slot -= odd == 0;
                 }
             } else if (*D_800C4C4C & 0x100) {
-                if (cur == 0) {
-                    cur = 2;
+                if (slot == 0) {
+                    slot = 2;
                 } else {
-                    cur += cur & 1;
+                    slot += slot & 1;
                 }
             }
         }
-        D_8021965D = cur;
+        D_8021965D = slot;
         if (*D_800C4BDC & D_801F0CA0[0]) {
             D_8021966C = 1;
         } else if (*D_800C4BDC & D_801F0CA0[1]) {
             D_8021966C = -1;
         }
-        if (cur != old) {
+        if (slot != previous_slot) {
             D_8020CDA0(2);
         }
         {
             u8 *row = D_801969BA[D_8021964C];
-            D_801F3618 = row[cur];
+            D_801F3618 = row[slot];
         }
     }
     func_001A5BCC();

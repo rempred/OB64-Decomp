@@ -1,5 +1,4 @@
 #include "common/mus_voice.h"
-#include "common/types.h"
 
 typedef struct {
     u32 w0, w1;
@@ -17,7 +16,6 @@ Acmd *func_000177b0(N_PVoice *voice, s16 *output, Acmd *commands)
     s16 offset = 0x170;
     s32 samples;
     u16 encoded_pitch;
-    float output_ratio;
     float total, pitch;
     if (voice->rs_upitch) {
         commands = func_00017090(voice, &offset, 184, commands);
@@ -34,8 +32,7 @@ Acmd *func_000177b0(N_PVoice *voice, s16 *output, Acmd *commands)
         voice->rs_ratio = pitch;
         voice->rs_delta = total - samples;
         commands = func_00017090(voice, &offset, samples, commands);
-        output_ratio = voice->rs_ratio * 32768.0f;
-        encoded_pitch = (u16)(s32)output_ratio;
+        encoded_pitch = (u16)(s32)(voice->rs_ratio * 32768.0f);
         packet = commands++;
         packet->w0 = 0x05000000 | (osVirtualToPhysical(voice->rs_state) & 0xFFFFFF);
         packet->w1 = ((u32)voice->rs_first << 30) | ((u32)encoded_pitch << 14) | ((offset & 0xFFF) << 2);

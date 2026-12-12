@@ -1,7 +1,6 @@
-#include "game/sound_channel_table.h"
+#include "common/types.h"
 #include "game/sound_channel_services.h"
-
-typedef signed int s32;
+#include "game/sound_channel_table.h"
 
 static s32 D_801D06B0[8];
 
@@ -16,37 +15,40 @@ extern SoundChannel g_func_0015DF10_default;
 
 extern void func_800EA604(SoundChannel *channel, int request);
 
+/* These stores use the fixed address of the request array. */
+#define REQUEST_SLOTS ((s32 *)0x801D06B0)
+
 void func_00208D80(void) {
-    *(int *)0x801D06CC = -1;
-    *(int *)0x801D06C8 = -1;
-    *(int *)0x801D06C4 = -1;
-    *(int *)0x801D06C0 = -1;
-    *(int *)0x801D06BC = -1;
-    *(int *)0x801D06B8 = -1;
-    *(int *)0x801D06B4 = -1;
-    *(int *)0x801D06B0 = -1;
+    REQUEST_SLOTS[7] = -1;
+    REQUEST_SLOTS[6] = -1;
+    REQUEST_SLOTS[5] = -1;
+    REQUEST_SLOTS[4] = -1;
+    REQUEST_SLOTS[3] = -1;
+    REQUEST_SLOTS[2] = -1;
+    REQUEST_SLOTS[1] = -1;
+    REQUEST_SLOTS[0] = -1;
 }
 
-void func_00208DC8(void *arg0, int arg1)
+void func_00208DC8(void *channel, int request)
 {
-    if (arg0 == &g_func_0015DF10_match) {
-        *(int *)0x801D06C4 = arg1;
-    } else if (arg0 == &g_func_0015DF10_default) {
-        *(int *)0x801D06C8 = arg1;
-    } else if (arg0 == 0) {
+    if (channel == &g_func_0015DF10_match) {
+        REQUEST_SLOTS[5] = request;
+    } else if (channel == &g_func_0015DF10_default) {
+        REQUEST_SLOTS[6] = request;
+    } else if (channel == 0) {
         if (D_800E810E != 12) {
-            func_800EA604(0, arg1);
+            func_800EA604(0, request);
         }
-    } else if (arg0 == &g_bgm_sound_channel) {
-        *(int *)0x801D06B0 = arg1;
-    } else if (arg0 == &D_800EB100) {
-        *(int *)0x801D06B4 = arg1;
-    } else if (arg0 == &D_800EB150) {
-        *(int *)0x801D06B8 = arg1;
-    } else if (arg0 == &D_800EB1A0) {
-        *(int *)0x801D06BC = arg1;
+    } else if (channel == &g_bgm_sound_channel) {
+        REQUEST_SLOTS[0] = request;
+    } else if (channel == &D_800EB100) {
+        REQUEST_SLOTS[1] = request;
+    } else if (channel == &D_800EB150) {
+        REQUEST_SLOTS[2] = request;
+    } else if (channel == &D_800EB1A0) {
+        REQUEST_SLOTS[3] = request;
     } else {
-        *(int *)0x801D06C0 = arg1;
+        REQUEST_SLOTS[4] = request;
     }
 }
 

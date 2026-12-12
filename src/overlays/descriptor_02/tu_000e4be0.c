@@ -2,16 +2,9 @@
 #include "game/combat_draw_commands.h"
 #include "game/ovl02_texture.h"
 
-typedef struct Phase8PackedFields {
-    unsigned char unused_00[3];
-    unsigned char shift_03;
-    unsigned short value_04;
-    unsigned short scale_06;
-} Phase8PackedFields;
-
 extern u8 D_8018F480;
 
-static unsigned int func_000E5938(Phase8PackedFields *fields);
+static unsigned int func_000E5938(OverlayTexture *image);
 
 u8 *func_000E4BE0(u32 resource, s32 group, s32 index)
 {
@@ -211,63 +204,29 @@ void func_000E5170(u8 size, u8 *pixels, s32 format, u32 width, u32 height,
 #undef TILE_MASKS
 #undef LOAD_TEXTURE
 
-void func_000E5780(u8 *img) {
-    if (img[2] == 2) {
+void func_000E5780(u8 *data)
+{
+    if (((OverlayTexture *)data)->format == 2) {
         if (D_8018F480 < 2) {
             D_8018F480 = 2;
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xE3001001;
-                _g->second = 0x8000;
-            }
+            COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
         }
-        if (img[1] != 0) {
-            CombatDrawCommand *g = g_display_list_cursor++;
-            g->first = 0xFD100000;
-            g->second = (u32)(img + (func_000E5938((struct Phase8PackedFields *)img) + 8));
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xE8000000;
-                _g->second = 0;
-            }
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xF5000100;
-                _g->second = 0x7000000;
-            }
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xE6000000;
-                _g->second = 0;
-            }
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xF0000000;
-                _g->second = (img[1] << 14) | 0x7000000;
-            }
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xE7000000;
-                _g->second = 0;
-            }
+        if (((OverlayTexture *)data)->palette_count != 0) {
+            COMBAT_DRAW_PAIR(0xFD100000, (u32)(data + (func_000E5938((OverlayTexture *)data) + 8)));
+            COMBAT_DRAW_PAIR(0xE8000000, 0);
+            COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF0000000, (((OverlayTexture *)data)->palette_count << 14) | 0x07000000);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
         }
     } else if ((D_8018F480 == 2) | (D_8018F480 == 0)) {
         D_8018F480 = 1;
-        {
-            CombatDrawCommand *_g = g_display_list_cursor++;
-            _g->first = 0xE3001001;
-            _g->second = 0;
-        }
+        COMBAT_DRAW_PAIR(0xE3001001, 0);
     }
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xE7000000;
-        _g->second = 0;
-    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
-static unsigned int func_000E5938(Phase8PackedFields *fields)
+static unsigned int func_000E5938(OverlayTexture *image)
 {
-    return (((unsigned int)fields->value_04 << fields->shift_03) >> 1) *
-        fields->scale_06;
+    return (((u32)image->width << image->texel_size) >> 1) * image->height;
 }

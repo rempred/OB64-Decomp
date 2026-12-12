@@ -49,13 +49,13 @@ extern float sinf(float);
 extern float hypotf(float, float);
 extern f32 D_801A63FC(s32 slot, f32 x, f32 z);
 
-int func_0012E950(int arg0);
+int func_0012E950(int index);
 s32 map_unit_find_legion_slot(void *unit);
 
 /* Check the first member's HP in the selected persistent table. */
 s32 func_0012DA10(void *unit)
 {
-    u32 source_index = ((const u8 *)unit)[4];
+    u32 source_index = ((const RuntimeUnitSource *)unit)->source_index;
     s32 member_index = D_801971F2[source_index][0];
     s32 result;
 
@@ -72,7 +72,7 @@ s32 func_0012DA10(void *unit)
 
 /* Check status bit 2 on the source's first persistent character. */
 inline s32 func_0012DA9C(void *unit) {
-    u8 source_index = ((const u8 *)unit)[4];
+    u8 source_index = ((const RuntimeUnitSource *)unit)->source_index;
     s32 member_index = g_squad_records[source_index].members[0];
     u8 status_bit;
     if (member_index == 0 || member_index >= 100) {
@@ -94,7 +94,7 @@ s32 func_0012DB2C(void *unit)
     for (slot = 0; slot < 5; slot++) {
         u32 member = row->squads[slot];
         if (member != 0xFF) {
-            if (g_map_unit_ptrs[member]->flags & 0x00020000) {
+            if (g_map_unit_ptrs[member]->flags & MAP_UNIT_FLAG_CLASH_ALT) {
                 return 1;
             }
         }
@@ -102,17 +102,17 @@ s32 func_0012DB2C(void *unit)
     return 0;
 }
 
-void func_0012DBB4(s32 n, signed char *buf) {
-    s32 tens = n / 10;
-    s32 ones = n % 10;
+void func_0012DBB4(s32 value, signed char *digits) {
+    s32 tens = value / 10;
+    s32 ones = value % 10;
     if (tens) {
-        *buf = tens + '0';
+        *digits = tens + '0';
     } else {
-        *buf = ' ';
+        *digits = ' ';
     }
-    buf++;
-    *buf = ones + '0';
-    buf[1] = 0;
+    digits++;
+    *digits = ones + '0';
+    digits[1] = 0;
 }
 
 int *func_0012DC0C(int *list, int include_members)
@@ -389,10 +389,8 @@ void *func_0012E7E8(void *unitView)
     RuntimeUnitSource *unit = unitView;
     s32 slot;
     SquadRecord *source = &g_squad_records[unit->source_index];
-    /* Keep base + slot before the two-byte field displacement; folding the
-       field into the row base reverses KMC address-add operands. */
     for (slot = 0; slot < 5; slot++) {
-        u32 member_index = *(u8 *)((u32)source + slot + 2);
+        u32 member_index = source->members[slot];
         CharacterRecord *character;
         if (member_index >= 100) {
             continue;
@@ -408,9 +406,9 @@ void *func_0012E7E8(void *unitView)
     }
     slot = slot < 5 ? slot : 0;
     if (unit->source_index >= 30) {
-        return &g_scenario_character_records[*(u8 *)((u32)source + slot + 2)];
+        return &g_scenario_character_records[source->members[slot]];
     }
-    return &g_player_character_records[*(u8 *)((u32)source + slot + 2)];
+    return &g_player_character_records[source->members[slot]];
 }
 
 s32 func_0012E8EC(void *unit)
@@ -426,17 +424,17 @@ s32 func_0012E8EC(void *unit)
     return count;
 }
 
-int func_0012E950(int arg0) {
-    if (!(arg0 < 0x32)) {
+int func_0012E950(int index) {
+    if (index >= 0x32) {
         return -1;
     }
-    return arg0;
+    return index;
 }
 
 s32 func_0012E968(void *unit)
 {
-    const u8 *record = unit;
-    u32 source_index = record[4];
+    const RuntimeUnitSource *record = unit;
+    u32 source_index = record->source_index;
     s32 row_index;
     for (row_index = 0; row_index < 10; row_index++) {
         LegionRecord *row = &g_legion_records[row_index];
@@ -445,7 +443,7 @@ s32 func_0012E968(void *unit)
         if (!(flags & 1)) {
             continue;
         }
-        if ((*(const u32 *)record) & 8) {
+        if (record->flags & MAP_UNIT_FLAG_PLAYER) {
             if (flags & 0x80) {
                 continue;
             }
@@ -463,7 +461,7 @@ s32 func_0012E968(void *unit)
 
 s32 map_unit_find_legion_slot(void *unit)
 {
-    u32 source_index = ((u8 *)unit)[4];
+    u32 source_index = ((const RuntimeUnitSource *)unit)->source_index;
     s32 row_index;
     for (row_index = 0; row_index < 10; row_index++) {
         LegionRecord *row = &g_legion_records[row_index];
@@ -472,7 +470,7 @@ s32 map_unit_find_legion_slot(void *unit)
         if (!(flags & 1)) {
             continue;
         }
-        if (*(u32 *)unit & 8) {
+        if (((const RuntimeUnitSource *)unit)->flags & MAP_UNIT_FLAG_PLAYER) {
             if (flags & 0x80) {
                 continue;
             }
@@ -510,11 +508,9 @@ void func_0012EA80(s32 site, float *out)
     x = coordinates[index * 2];
     z = coordinates[index * 2 + 1];
     stage = D_8018F481;
-    if ((stage & 0xFF) == 0x27 && site == 0)
-        goto use_unit;
-    if (((stage >= 0x2F && stage <= 0x30) || (stage >= 0x3C && stage <= 0x3D))
-            ? site == 0 : ((stage & 0xFF) == 0x33 && site == 0)) {
-    use_unit:
+    if (((stage & 0xFF) == 0x27 && site == 0) ||
+        (((stage >= 0x2F && stage <= 0x30) || (stage >= 0x3C && stage <= 0x3D))
+             ? site == 0 : ((stage & 0xFF) == 0x33 && site == 0))) {
         x = D_801F0D28[2];
         z = D_801F0D28[4];
     }
@@ -523,13 +519,13 @@ void func_0012EA80(s32 site, float *out)
     *out = z;
 }
 
-void stage_map_grid_to_world_pos(s32 gx, s32 gz, f32 *o) {
-    f32 v[3];
-    v[0] = D_801F0D98 + (D_801F0DA0 - D_801F0D98) * gx / 256.0f;
-    v[2] = D_801F0D9C + (D_801F0DA4 - D_801F0D9C) * gz / 256.0f;
-    *o++ = v[0];
-    *o = D_801A63FC(g_scenario_resource_containers[0x29], v[0], v[2]);
-    o[1] = v[2];
+void stage_map_grid_to_world_pos(s32 gx, s32 gz, f32 *out) {
+    f32 position[3];
+    position[0] = D_801F0D98 + (D_801F0DA0 - D_801F0D98) * gx / 256.0f;
+    position[2] = D_801F0D9C + (D_801F0DA4 - D_801F0D9C) * gz / 256.0f;
+    *out++ = position[0];
+    *out = D_801A63FC(g_scenario_resource_containers[0x29], position[0], position[2]);
+    out[1] = position[2];
 }
 
 /* Tests whether the unit is within the stored horizontal distance of site -1. */

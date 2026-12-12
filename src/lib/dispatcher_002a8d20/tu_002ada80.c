@@ -1,18 +1,17 @@
-#include "game/cutscene_scene.h"
-#include "game/resource_dispatcher.h"
-#include "game/resource_dispatcher_types.h"
-#include "game/combat_draw_commands.h"
-#include "game/boot_memory_copy.h"
-#include "game/battle_scene.h"
 #include "game/battle_roster_record.h"
+#include "game/battle_scene.h"
+#include "game/boot_memory_copy.h"
 #include "game/class_comparison.h"
 #include "game/class_field_lookups.h"
-
-typedef struct { u8 kind, pad01; u16 elapsed, duration; } ActorFade;
+#include "game/combat_draw_commands.h"
+#include "game/cutscene_scene.h"
+#include "game/dispatch_view.h"
+#include "game/loader_scene.h"
+#include "game/resource_dispatcher.h"
+#include "game/resource_dispatcher_types.h"
 
 typedef float f32;
 
-extern DispatchMatrix *D_801969B0;
 extern float D_801D06FC;
 extern u8 D_8022AB18[];
 extern s32 D_801CEAB0;
@@ -23,7 +22,9 @@ extern u8 D_80193BD2[][0x38];
 void *resource_alloc(unsigned int);
 void guScale(void *, float, float, float);
 int func_002AA608(u8 *);
-void func_00205760(int), func_00205778(int);
+
+void func_00205760(int);
+void func_00205778(int);
 void *resource_free(void *);
 void func_00201D24(void);
 void func_001FF108(void);
@@ -56,13 +57,13 @@ void func_002ADAB4(void)
 }
 
 #define ACTOR(index) ((DispatchActor *)g_cutscene_scene_manager->actors[index])
-#define ACTOR_FADE ((ActorFade *)g_cutscene_scene_manager->field_1CA4)
+#define ACTOR_FADE ((struct SceneTransition *)g_cutscene_scene_manager->field_1CA4)
 
 void func_002ADAF4(void)
 {
     DispatchCounter *counter = (DispatchCounter *)g_cutscene_scene_manager->field_1CAC;
     DispatchActor *actor;
-    ActorFade *fade;
+    struct SceneTransition *fade;
     int index, alpha;
     u8 saved_alpha;
 
@@ -93,7 +94,7 @@ void func_002ADAF4(void)
         memcpy_aligned(D_801969B0, &actor->transforms[2], sizeof(DispatchMatrix));
         COMBAT_DRAW_PAIR(0xDA380002, (u32)D_801969B0++);
         func_002ADF9C((u8 *)actor);
-        if (ACTOR_FADE && ACTOR_FADE->kind == 4) {
+        if (ACTOR_FADE && ACTOR_FADE->mode == 4) {
             func_00205760(1);
             actor->draw(actor, 255, 0);
             func_00205778(1);
@@ -101,7 +102,7 @@ void func_002ADAF4(void)
         saved_alpha = actor->alpha;
         fade = ACTOR_FADE;
         actor->alpha = 255;
-        if (fade && fade->kind == 4) {
+        if (fade && fade->mode == 4) {
             actor->alpha = 255 - (u8)(fade->elapsed * 255 / fade->duration);
         }
         actor->draw(actor, 255, 1);
@@ -128,25 +129,26 @@ void func_002ADF30(void)
 }
 
 void func_002ADF9C(u8 *obj) {
-    f32 y = (*(f32 *)((u8 *)(obj) + (0x11C))) + 152.0f + (*(f32 *)((u8 *)(obj) + (0x124))) + 38.0f;
-    u8 *col = &D_801D06F4[D_801CEAB0 * 6];
-    f32 t;
-    f32 r;
-    f32 g;
-    f32 b;
+    const struct BodyActor *actor = (const struct BodyActor *)obj;
+    f32 y = actor->x + 152.0f + actor->z + 38.0f;
+    u8 *colors = &D_801D06F4[D_801CEAB0 * 6];
+    f32 distance;
+    f32 red;
+    f32 green;
+    f32 blue;
     CombatDrawCommand *gfx;
     if (y < 0.0f) {
         y = 0.0f;
     } else if (380.0f < y) {
         y = 380.0f;
     }
-    t = 380.0f - y;
-    r = t * (col[3] - (f32)col[0]) / 380.0f + col[0];
-    g = t * (col[4] - (f32)col[1]) / 380.0f + col[1];
-    b = t * (col[5] - (f32)col[2]) / 380.0f + col[2];
+    distance = 380.0f - y;
+    red = distance * (colors[3] - (f32)colors[0]) / 380.0f + colors[0];
+    green = distance * (colors[4] - (f32)colors[1]) / 380.0f + colors[1];
+    blue = distance * (colors[5] - (f32)colors[2]) / 380.0f + colors[2];
     gfx = g_display_list_cursor++;
     gfx->first = 0xFB000000;
-    gfx->second = ((u32)r << 24) | (((u32)g & 0xFF) << 16) | (((u32)b & 0xFF) << 8) | 1;
+    gfx->second = ((u32)red << 24) | (((u32)green & 0xFF) << 16) | (((u32)blue & 0xFF) << 8) | 1;
 }
 
 int func_002AE1A4(u8 class_id, BattleRosterRecord *actor)

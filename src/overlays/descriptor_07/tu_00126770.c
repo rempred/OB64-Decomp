@@ -45,8 +45,6 @@ extern void func_801D376C(RuntimeUnit *unit);
 extern void func_00106F34(RuntimeUnit *unit);
 extern f32 func_8009CFE0(f32, f32);
 
-#define FIELD(p, type, offset) (*(type *)((u8 *)(p) + (offset)))
-
 /* Keep the original eleven-byte group stride and unchecked row/member
  * results. The native switch table covers selectors 1 through 8.
  *
@@ -54,7 +52,7 @@ extern f32 func_8009CFE0(f32, f32);
  * The first three cases keep a named zero comparison boundary; case 4 has
  * its own leader value. Once the heading is formed, base/difference hold
  * the actual zero boundary and unit increment for lower normalization. */
-static f32 func_00126770(RuntimeUnit *first, RuntimeUnit *unit)
+static f32 func_00126770(RuntimeUnit *first, MapUnit *unit)
 {
     f32 base, leaderHeading, difference, result, normalizationFloor;
     s32 row = func_0012E968(first);
@@ -62,14 +60,14 @@ static f32 func_00126770(RuntimeUnit *first, RuntimeUnit *unit)
     LegionRecord *group = &g_legion_records[row];
     MapUnit *leader = g_map_unit_ptrs[func_0012E950(group->squads[0])];
     if (leader->flags & 0xC000)
-        return FIELD(unit, f32, 0xAC);
+        return unit->floats_ac[0];
     switch (group->formation) {
     case 1:
     case 7:
     case 8:
     {
-        if (FIELD(unit, u32, 0) & 2)
-            base = FIELD(unit, f32, 0x18);
+        if (unit->flags & 2)
+            base = unit->angle;
         else
             base = leader->angle - 0.5f;
         normalizationFloor = 0.0f;
@@ -98,8 +96,8 @@ static f32 func_00126770(RuntimeUnit *first, RuntimeUnit *unit)
     case 2:
 minusEighth:
     {
-        if (FIELD(unit, u32, 0) & 2)
-            base = FIELD(unit, f32, 0x18);
+        if (unit->flags & 2)
+            base = unit->angle;
         else
             base = leader->angle - 0.5f;
         normalizationFloor = 0.0f;
@@ -129,8 +127,8 @@ minusEighth:
     case 3:
 plusEighth:
     {
-        if (FIELD(unit, u32, 0) & 2)
-            base = FIELD(unit, f32, 0x18);
+        if (unit->flags & 2)
+            base = unit->angle;
         else
             base = leader->angle - 0.5f;
         normalizationFloor = 0.0f;
@@ -160,8 +158,8 @@ plusEighth:
     case 4:
     {
         f32 quarterLeaderHeading;
-        if (FIELD(unit, u32, 0) & 2)
-            base = FIELD(unit, f32, 0x18);
+        if (unit->flags & 2)
+            base = unit->angle;
         else
             base = leader->angle - 0.25f;
         if (base < 0.0f)
@@ -197,9 +195,9 @@ plusEighth:
 
 /* Returning the shared row preserves its actual lifetime through the
  * compatibility lookup. No row or map capacity is inferred. */
-static inline u16 *select_unit_row(RuntimeUnit *unit)
+static inline u16 *select_unit_row(MapUnit *unit)
 {
-    s32 type = FIELD(unit, s32, 0x70);
+    s32 type = unit->unit_kind;
     if (type == 1)
         return D_801F3758;
     if (type == 7)
@@ -209,29 +207,30 @@ static inline u16 *select_unit_row(RuntimeUnit *unit)
 
 /* Keep the countdown computation within each actual movement path; the
  * compiler shares its flag tail while retaining both float comparisons. */
-static inline void update_expiry(RuntimeUnit *unit, f32 step)
+static inline void update_expiry(MapUnit *unit, f32 step)
 {
-    f32 remaining = FIELD(unit, f32, 0xB0) - step;
-    FIELD(unit, f32, 0xB0) = remaining;
+    f32 remaining = unit->floats_ac[1] - step;
+    unit->floats_ac[1] = remaining;
     if (remaining < 0.0f) {
-        u32 flags = FIELD(unit, u32, 0x00);
-        u32 cleared = flags & ~0x1000U;
-        FIELD(unit, u32, 0x00) = cleared;
-        if (flags & 0x40)
-            FIELD(unit, u32, 0x00) = cleared | 0x10000;
-        if (FIELD(unit, u32, 0x00) & 0x80)
-            FIELD(unit, u32, 0x00) |= 0x8000;
+        u32 flags = unit->flags;
+        u32 cleared = flags & ~MAP_UNIT_FLAG_NO_DORMANT;
+        unit->flags = cleared;
+        if (flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)
+            unit->flags = cleared | 0x10000;
+        if (unit->flags & MAP_UNIT_FLAG_LEGION_ANCHOR)
+            unit->flags |= 0x8000;
     }
 }
 
-void func_00126D24(RuntimeUnit *unit)
+void func_00126D24(RuntimeUnit *runtime)
 {
-    f32 angle = FIELD(unit, f32, 0xAC) * 6.2831855f;
+    MapUnit *unit = (MapUnit *)runtime;
+    f32 angle = unit->floats_ac[0] * 6.2831855f;
     f32 step = 0.1171875f;
     f32 dx = func_800907F0(angle) * step;
     f32 dz = -(func_80092DB0(angle) * step);
-    f32 x = FIELD(unit, f32, 0x08) + dx;
-    f32 z = FIELD(unit, f32, 0x10) + dz;
+    f32 x = unit->pos[0] + dx;
+    f32 z = unit->pos[2] + dz;
     u16 *row;
     u8 *map;
     f32 lowX, highX, lowZ, highZ;
@@ -239,7 +238,7 @@ void func_00126D24(RuntimeUnit *unit)
     s32 index;
 
     row = select_unit_row(unit);
-    map = *(u8 **)(g_scenario_resource_containers + g_scenario_resource_containers[0x33] * 4);
+    map = ((u8 **)g_scenario_resource_containers)[g_scenario_resource_containers[0x33]];
 
     /* Keep the observed floating status and ordered comparisons. In
      * particular, an unordered coordinate does not enter the map reads. */
@@ -252,8 +251,8 @@ void func_00126D24(RuntimeUnit *unit)
             if (lowZ < z) {
                 highZ = D_801F0DA4;
                 if (z < highZ) {
-                    f32 gridZ = ((FIELD(unit, f32, 0x10) + dz) - lowZ) * 64.0f / (highZ - lowZ);
-                    f32 gridX = ((FIELD(unit, f32, 0x08) + dx) - lowX) * 64.0f / (highX - lowX);
+                    f32 gridZ = ((unit->pos[2] + dz) - lowZ) * 64.0f / (highZ - lowZ);
+                    f32 gridX = ((unit->pos[0] + dx) - lowX) * 64.0f / (highX - lowX);
                     index = ((s32)gridZ << 6) + (s32)gridX;
                     inside = 1.0f;
                     goto bounds_ready;
@@ -265,58 +264,58 @@ void func_00126D24(RuntimeUnit *unit)
 bounds_ready:
     if (inside != 0.0f) {
         u8 cell = map[index];
-        if (row[cell] != 0xFFFF && D_801EB520[map[FIELD(unit, s32, 0x14)]][cell] == 0) {
+        if (row[cell] != 0xFFFF && D_801EB520[map[unit->map_cell]][cell] == 0) {
             f32 height;
             f32 newZ;
-            FIELD(unit, f32, 0x08) += dx;
-            newZ = FIELD(unit, f32, 0x10) + dz;
-            FIELD(unit, f32, 0x10) = newZ;
-            if (FIELD(unit, s32, 0x70) == 1)
-                height = func_801A66C8(D_800E7AB9, FIELD(unit, f32, 0x08), newZ);
+            unit->pos[0] += dx;
+            newZ = unit->pos[2] + dz;
+            unit->pos[2] = newZ;
+            if (unit->unit_kind == 1)
+                height = func_801A66C8(D_800E7AB9, unit->pos[0], newZ);
             else
-                height = func_801A63FC(D_800E7AB9, FIELD(unit, f32, 0x08), newZ);
-            FIELD(unit, f32, 0x0C) = height;
-            FIELD(unit, s32, 0x14) = index;
+                height = func_801A63FC(D_800E7AB9, unit->pos[0], newZ);
+            unit->pos[1] = height;
+            unit->map_cell = index;
             update_expiry(unit, step);
             goto remaining_ready;
         }
     }
     update_expiry(unit, step);
 remaining_ready:
-    if (FIELD(unit, u32, 0x00) & 0x1000)
+    if (unit->flags & MAP_UNIT_FLAG_NO_DORMANT)
         return;
     func_001072B8(unit);
-    if (!(FIELD(unit, u32, 0x00) & 8) && func_801DBE74(unit) != 0)
+    if (!(unit->flags & MAP_UNIT_FLAG_PLAYER) && func_801DBE74((RuntimeUnit *)unit) != 0)
         return;
-    if (FIELD(unit, u8, 0x91) == 1 && FIELD(unit, s32, 0x84) != -1) {
-        FIELD(unit, s32, 0x84) = -1;
-        func_801D376C(unit);
-        if (FIELD(unit, s32, 0x84) != -1)
+    if (unit->bytes_90[1] == 1 && (s32)unit->words_7c[2] != -1) {
+        unit->words_7c[2] = -1;
+        func_801D376C((RuntimeUnit *)unit);
+        if ((s32)unit->words_7c[2] != -1)
             return;
     }
-    if ((FIELD(unit, u32, 0x00) & 0x206) == 6) {
-        if (FIELD(unit, s32, 0x24) == FIELD(unit, u8, 0x20)) {
-            s32 position = FIELD(unit, s32, 0x24) - 1;
-            MapUnit *other = g_map_unit_ptrs[FIELD(unit, s32, 0x80)];
-            RuntimeUnit *point = (RuntimeUnit *)((u8 *)unit + position * 12);
+    if ((unit->flags & 0x206) == 6) {
+        if (unit->word_24 == unit->field_20) {
+            s32 position = (s32)unit->word_24 - 1;
+            MapUnit *other = g_map_unit_ptrs[(s32)unit->words_7c[1]];
+            MapUnit *point = (MapUnit *)((u8 *)unit + position * sizeof(unit->waypoint_pos));
             f32 gridZ, gridX;
             f32 lowerZ, lowerX;
-            FIELD(point, f32, 0x28) = other->pos[0];
-            FIELD(point, f32, 0x30) = other->pos[2];
-            FIELD(point, f32, 0x2C) = other->pos[1];
+            /* The pointer keeps the height store before the grid origin load in KMC. */
+            f32 *height = &point->waypoint_pos[1];
+            point->waypoint_pos[0] = other->pos[0];
+            point->waypoint_pos[2] = other->pos[2];
+            *height = other->pos[1];
             lowerZ = D_801F0D9C;
-            gridZ = (FIELD(point, f32, 0x30) - lowerZ) * 64.0f / (D_801F0DA4 - lowerZ);
+            gridZ = (point->waypoint_pos[2] - lowerZ) * 64.0f / (D_801F0DA4 - lowerZ);
             lowerX = D_801F0D98;
-            gridX = (FIELD(point, f32, 0x28) - lowerX) * 64.0f / (D_801F0DA0 - lowerX);
-            FIELD(unit, s32, 0x58 + position * 4) = ((s32)gridZ << 6) + (s32)gridX;
-            /* The accepted full helper reads only the unit argument. Its
-             * residual a1/a2/a3 values are not additional callee inputs. */
-            func_00106F34(unit);
+            gridX = (point->waypoint_pos[0] - lowerX) * 64.0f / (D_801F0DA0 - lowerX);
+            unit->words_58[position] = ((s32)gridZ << 6) + (s32)gridX;
+            func_00106F34((RuntimeUnit *)unit);
         }
     }
 }
 
-static __inline__ f32 wrap_once(f64 wide)
+static inline f32 wrap_once(f64 wide)
 {
     f32 floor = 0.0f;
     f32 value = (f32)wide;
@@ -342,7 +341,7 @@ void func_00127154(s32 first_index, s32 second_index, s32 mode)
         func_001072B8(unit);
     if (other->flags & 2)
         func_001072B8(other);
-    unit->flags |= 0x1000;
+    unit->flags |= MAP_UNIT_FLAG_NO_DORMANT;
     second = unit->pos[0] - other->pos[0];
     first = other->pos[2] - unit->pos[2];
     if (second == 0.0f) {
@@ -395,7 +394,7 @@ void func_00127154(s32 first_index, s32 second_index, s32 mode)
         unit->floats_ac[1] = scaled;
     }
     if ((other->flags & 0xC0) == 0x40)
-        unit->floats_ac[0] = func_00126770((RuntimeUnit *)other, (RuntimeUnit *)unit);
+        unit->floats_ac[0] = func_00126770((RuntimeUnit *)other, unit);
     for (slot = 0; slot < 8; ++slot) {
         if (D_801F1039[slot] == unit->squad_index)
             break;
@@ -407,7 +406,7 @@ void func_00127154(s32 first_index, s32 second_index, s32 mode)
     }
     if (mode) {
         f32 difference, scaled;
-        other->flags |= 0x1000;
+        other->flags |= MAP_UNIT_FLAG_NO_DORMANT;
         value = unit->floats_ac[1];
         value /= 2.0f;
         base = (f32)((f64)base - D_801EE7A8);
@@ -438,7 +437,7 @@ void func_00127154(s32 first_index, s32 second_index, s32 mode)
         other->bytes_b4[0] = second_index;
         other->floats_ac[1] = scaled;
         if ((unit->flags & 0xC0) == 0x40)
-            other->floats_ac[0] = func_00126770((RuntimeUnit *)unit, (RuntimeUnit *)other);
+            other->floats_ac[0] = func_00126770((RuntimeUnit *)unit, other);
         for (slot = 0; slot < 8; ++slot) {
             if (D_801F1039[slot] == other->squad_index)
                 break;

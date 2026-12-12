@@ -3,6 +3,7 @@
 #include "game/boot_memory_copy.h"
 #include "game/ovl00_image.h"
 #include "game/ovl00_image_layout.h"
+#include "game/resource_arena.h"
 #include "game/stage_site.h"
 
 extern u8 D_801936A7;
@@ -23,7 +24,6 @@ void *resource_dma_read(void *destination, u32 resource);
 void *resource_alloc(u32 size);
 u32 func_8007A7E0(const u8 *source);
 u32 boot_lzss_decompress(u8 *destination, const u8 *source);
-void *resource_alloc_tree_scan(u32 size);
 
 static inline u32 part_size(u8 format, ImagePart *part)
 {
@@ -71,10 +71,15 @@ void *func_00066e10(void *source)
         u32 width = image->width;
         u32 stride;
 
-        if (image->size_code == 3) stride = ((width + 3) >> 2) << 4;
-        else if (image->size_code == 2) stride = ((width + 3) >> 2) << 3;
-        else if (image->size_code == 1) stride = ((width + 7) >> 3) << 3;
-        else stride = ((width + 15) >> 4) << 3;
+        if (image->size_code == 3) {
+            stride = ((width + 3) >> 2) << 4;
+        } else if (image->size_code == 2) {
+            stride = ((width + 3) >> 2) << 3;
+        } else if (image->size_code == 1) {
+            stride = ((width + 7) >> 3) << 3;
+        } else {
+            stride = ((width + 15) >> 4) << 3;
+        }
         payload_size = stride * image->height + sizeof(SingleImageHeader);
         image = resource_alloc_mode1_wrapper(payload_size);
         memcpy_aligned(image, source, payload_size);
@@ -146,6 +151,12 @@ s32 func_000670dc(u32 selector)
     return rand() % 2 + 0x15;
 }
 
+static inline void load_image(u8 *raw)
+{
+    func_00069328(raw, 1, 0);
+    D_80197774 = func_0006947c();
+}
+
 void func_00067320(s32 selection)
 {
     u32 *table;
@@ -172,11 +183,9 @@ void func_00067320(s32 selection)
         raw = resource_alloc(size);
         resource_dma_read(raw, resource);
         if (raw[0] == 'H' && raw[1] == 'U') {
-            func_00069328(raw, 1, 0);
-            D_80197774 = func_0006947c();
+            load_image(raw);
         } else if (raw[0] == 'B' && raw[1] == '5') {
-            func_00069328(raw, 1, 0);
-            D_80197774 = func_0006947c();
+            load_image(raw);
         } else if (raw[2] == '-' && raw[3] == 'l' && raw[4] == 'h') {
             ResourceArchiveInput input = D_8019A4DC.input;
             ResourceArchiveRequest request = D_8019A4DC.request;

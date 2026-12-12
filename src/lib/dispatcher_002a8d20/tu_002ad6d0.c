@@ -1,6 +1,6 @@
+#include "game/combat_draw_commands.h"
 #include "game/resource_dispatcher.h"
 #include "game/resource_dispatcher_types.h"
-#include "game/combat_draw_commands.h"
 
 extern DispatchScissor *D_8022A978;
 extern u8 D_8022A980;
@@ -9,25 +9,26 @@ void *func_00001330(unsigned int size);
 void *resource_free(void *);
 int func_00283D94(int end, int start, int step, int duration);
 
-void func_002AD6D0(s32 w, s32 h, s32 x, s32 y, s32 a, s32 b) {
+void func_002AD6D0(s32 start_top, s32 start_bottom, s32 top, s32 bottom, s32 duration, s32 hold)
+{
     D_8022A980 = 0x80;
-    if (D_8022A978 == ((void *)0)) {
-        D_8022A978 = func_00001330(0xE);
+    if (D_8022A978 == 0) {
+        D_8022A978 = func_00001330(sizeof(*D_8022A978));
     }
-    if (w == -1 && h == -1) {
+    if (start_top == -1 && start_bottom == -1) {
         D_8022A978->start_top = 24;
         D_8022A978->start_bottom = 24;
     } else {
-        D_8022A978->start_top = w;
-        D_8022A978->start_bottom = h;
+        D_8022A978->start_top = start_top;
+        D_8022A978->start_bottom = start_bottom;
     }
     {
-        DispatchScissor *p = D_8022A978;
-        p->top = x;
-        p->bottom = y;
-        p->elapsed = 0;
-        p->duration = a;
-        p->hold = b;
+        DispatchScissor *state = D_8022A978;
+        state->top = top;
+        state->bottom = bottom;
+        state->elapsed = 0;
+        state->duration = duration;
+        state->hold = hold;
     }
 }
 
@@ -64,13 +65,10 @@ int func_002AD7B0(void)
     return 1;
 }
 
-s32 func_002ADA20(void) {
-    DispatchScissor *p = D_8022A978;
-    s32 r = 0;
-    if (p != ((void *)0)) {
-        r = p->elapsed != p->duration;
-    }
-    return r;
+s32 func_002ADA20(void)
+{
+    DispatchScissor *state = D_8022A978;
+    return state && state->elapsed != state->duration;
 }
 
 void func_002ADA48(void)

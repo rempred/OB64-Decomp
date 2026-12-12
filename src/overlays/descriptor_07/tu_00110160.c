@@ -2,6 +2,7 @@
 #include "game/combat_draw_commands.h"
 #include "game/map_unit.h"
 #include "game/stage_map_clock.h"
+#include "game/stage_map_command_data.h"
 #include "game/stage_map_draw.h"
 #include "game/texture_load_calls.h"
 
@@ -14,8 +15,6 @@ typedef struct { s32 value; } ScreenCoordinate;
 
 typedef struct { u8 value; } ClockByte;
 
-typedef union { u8 value; } CounterByte;
-
 typedef struct {
     unsigned char pad[0x20];
     unsigned char point_count;
@@ -24,7 +23,6 @@ typedef struct {
     float points[3][3];
 } PointUnit;
 
-extern s32 D_801F0DE8[];
 extern s32 D_801F0BAC;
 extern s32 D_801E9174;
 extern s32 D_801E9178;
@@ -343,18 +341,17 @@ static __inline__ u8 clock_value(ClockByte field)
 }
 
 /* Read the same byte again for the ones digit after emitting the tens digit. */
-#define COUNTER_VALUE (((CounterByte *)&D_801F106C)->value)
+#define COUNTER_VALUE (((ClockByte *)&D_801F106C)->value)
 #define CLOCK_RESOURCE 0x0218E9B4U
-#define SYNC_PIPE() COMBAT_DRAW_PAIR(0xE7000000, 0)
 #define QUARTER_PIXEL(n) (((u32)(n) * 4) & 0xFFF)
 #define DRAW_RECT(x0, y0, x1, y1, texture_x) { \
     u32 right = (x1), bottom = (y1), left = (x0), top = (y0); \
-    SYNC_PIPE(); \
+    SYNC(); \
     COMBAT_DRAW_PAIR(0xE4000000 | (QUARTER_PIXEL(right) << 12) | QUARTER_PIXEL(bottom), \
                      (QUARTER_PIXEL(left) << 12) | QUARTER_PIXEL(top)); \
     COMBAT_DRAW_PAIR(0xE1000000, (u32)(texture_x) << 21); \
     COMBAT_DRAW_PAIR(0xF1000000, 0x04000400); \
-    SYNC_PIPE(); \
+    SYNC(); \
 }
 #define DRAW_IMAGE(dx, dy, width, height) { \
     s32 left_pixel = position_value(gStageMapClockOrigin.x) + (dx); \
@@ -393,30 +390,30 @@ void stage_map_draw_clock_hud(void)
     COMBAT_DRAW_PAIR(0xE200001C, 0x00504240);
     COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFCF279);
     COMBAT_DRAW_PAIR(0xFB000000, 255);
-    SYNC_PIPE();
+    SYNC();
     func_000E4FE4(CLOCK_RESOURCE, 2, 0, 0, 32);
-    SYNC_PIPE();
+    SYNC();
     DRAW_IMAGE(0, 0, 64, 32);
-    SYNC_PIPE();
+    SYNC();
     func_000E4FE4(CLOCK_RESOURCE, 2, 0, 1, 32);
-    SYNC_PIPE();
+    SYNC();
     DRAW_IMAGE(0, 32, 64, 32);
-    SYNC_PIPE();
+    SYNC();
     if (func_801DD244()) {
         func_000E4FE4(CLOCK_RESOURCE, 2, 0, 2, 32);
-        SYNC_PIPE();
+        SYNC();
         DRAW_IMAGE(0, 53, 64, 32);
-        SYNC_PIPE();
+        SYNC();
     }
 
     func_000E4BE0(CLOCK_RESOURCE, 2, 9);
-    SYNC_PIPE();
+    SYNC();
     DRAW_DIGIT(8, 46, 7, 9, ((TENS(COUNTER_VALUE) + 9) % 10) * 7);
     DRAW_DIGIT(15, 46, 7, 9, ((ONES(COUNTER_VALUE) + 9) % 10) * 7);
-    SYNC_PIPE();
+    SYNC();
 
     func_000E4BE0(CLOCK_RESOURCE, 2, 10);
-    SYNC_PIPE();
+    SYNC();
     DRAW_DIGIT(28, 46, 6, 8, TENS(clock_value(gStageMapClock.hour)) * 6);
     DRAW_DIGIT(33, 46, 6, 8, ONES(clock_value(gStageMapClock.hour)) * 6);
     DRAW_DIGIT(40, 46, 6, 8, TENS(clock_value(gStageMapClock.minute)) * 6);
@@ -428,11 +425,11 @@ void stage_map_draw_clock_hud(void)
         DRAW_OTHER_DIGIT(45, ONES(gStageMapClock.other_minute.value));
     }
 
-    SYNC_PIPE();
+    SYNC();
     func_000E4BE0(CLOCK_RESOURCE, 2, data_0013D880.images[gStageMapClock.hour.value][0]);
-    SYNC_PIPE();
+    SYNC();
     DRAW_IMAGE(24, 10, 16, 16);
-    SYNC_PIPE();
+    SYNC();
 
     /* Alpha advances across the three-hour interval between the two images. */
     draw_value = (gStageMapClock.minute.value +
@@ -441,9 +438,9 @@ void stage_map_draw_clock_hud(void)
     COMBAT_DRAW_PAIR(0xE200001C, 0x00504240);
     COMBAT_DRAW_PAIR(0xFCFF9BFF, 0xFF34FE7F);
     COMBAT_DRAW_PAIR(0xFB000000, (u8)draw_value);
-    SYNC_PIPE();
+    SYNC();
     DRAW_IMAGE(24, 10, 16, 16);
-    SYNC_PIPE();
+    SYNC();
 }
 
 #define DRAW_MARKER(ordinal) { \
@@ -464,7 +461,7 @@ void stage_map_draw_clock_hud(void)
     func_0004cb6c(x + 8.0f, y - 16.0f, x + 7.0f + 8.0f, y + 7.0f - 16.0f, 0, tile, 0); \
 }
 
-void func_00112650(int selector, float height)
+void func_00112650(int unused_selector, float height)
 {
     int tile;
     unsigned frame, bounded;

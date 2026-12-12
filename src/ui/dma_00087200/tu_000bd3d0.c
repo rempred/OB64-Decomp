@@ -210,26 +210,22 @@ s16 army_org_sum_preview_stat_bonus(s32 table_mode, s32 character_index, s32 sta
 
                 adjustment_argument = g_equipment_inventory[inventory_index].equipment_id;
             }
-        } else {
-            if (preview_flags & PREVIEW_FLAG_CLASS_EQUIPMENT) {
-                /* Preserve the full callback result until the final halfword conversion. */
-                class_equipment = get_default_equipment(selected_mode, army_offset,
-                    scenario_offset, army_base, equipment_selector_base, slot);
-                adjustment_argument = class_equipment;
-            }
+        } else if (preview_flags & PREVIEW_FLAG_CLASS_EQUIPMENT) {
+            /* Retain the full callback result until the final halfword conversion. */
+            class_equipment = get_default_equipment(selected_mode, army_offset,
+                scenario_offset, army_base, equipment_selector_base, slot);
+            adjustment_argument = class_equipment;
         }
 
         slot++;
         if ((u16)adjustment_argument != 0) {
             total += (*adjustment_table)((u16)adjustment_argument);
         }
-        goto check_next_slot;
+        continue;
 
     /* Keep this increment on the taken edge of the empty-slot branch. */
     empty_preview_slot:
         slot++;
-    check_next_slot:
-        ;
     } while (slot < 5);
 
     return (s16)total;

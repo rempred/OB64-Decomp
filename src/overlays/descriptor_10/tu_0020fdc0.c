@@ -4,23 +4,23 @@ typedef int (*Comparator)(const void *, const void *);
 
 void *func_00001330(unsigned int);
 void *func_000016C4(void *ptr);
-void *memcpy_00023884(void *dst, const void *src, u32 n);
+void *memcpy_00023884(void *dst, const void *src, u32 count);
 
-inline void func_0020FDC0(u8 *base, s32 size, s32 n, s32 (*cmp)(void *, void *)) {
-    void *tmp = func_00001330(size);
+inline void func_0020FDC0(u8 *base, s32 size, s32 count, s32 (*compare)(void *, void *)) {
+    void *item = func_00001330(size);
     s32 i;
     s32 j;
     u8 *src;
-    for (i = 1; i < n; i++) {
+    for (i = 1; i < count; i++) {
         src = base;
         src += i * size;
-        memcpy_00023884(tmp, src, size);
-        for (j = i - 1; j >= 0 && cmp(tmp, base + j * size) < 0; j--) {
+        memcpy_00023884(item, src, size);
+        for (j = i - 1; j >= 0 && compare(item, base + j * size) < 0; j--) {
             memcpy_00023884(base + (j + 1) * size, base + j * size, size);
         }
-        memcpy_00023884(base + (j + 1) * size, tmp, size);
+        memcpy_00023884(base + (j + 1) * size, item, size);
     }
-    func_000016C4(tmp);
+    func_000016C4(item);
 }
 
 static inline void insertion_sort(u8 *base, int size, int count, Comparator compare)
@@ -31,10 +31,10 @@ static inline void insertion_sort(u8 *base, int size, int count, Comparator comp
         u8 *source = base;
         source += i * size;
         memcpy_00023884(item, source, size);
-        for (j = i - 1; j >= 0 && compare(item, (u8 *)base + j * size) < 0; j--) {
-            memcpy_00023884((u8 *)base + (j + 1) * size, (u8 *)base + j * size, size);
+        for (j = i - 1; j >= 0 && compare(item, base + j * size) < 0; j--) {
+            memcpy_00023884(base + (j + 1) * size, base + j * size, size);
         }
-        memcpy_00023884((u8 *)base + (j + 1) * size, item, size);
+        memcpy_00023884(base + (j + 1) * size, item, size);
     }
     func_000016C4(item);
 }
@@ -64,12 +64,12 @@ void func_0020FEEC(void *base, int size, int count, Comparator compare)
             while (compare(pivot, (u8 *)base + right * size) < 0) right--;
             if (left >= right) break;
             {
-                u8 *a = (u8 *)base + left * size, *b = (u8 *)base + right * size;
+                u8 *left_byte = (u8 *)base + left * size, *right_byte = (u8 *)base + right * size;
                 int bytes = size;
                 while (bytes--) {
-                    u8 saved = *a;
-                    *a++ = *b;
-                    *b++ = saved;
+                    u8 saved = *left_byte;
+                    *left_byte++ = *right_byte;
+                    *right_byte++ = saved;
                 }
             }
             left++;

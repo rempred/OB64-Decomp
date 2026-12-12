@@ -11,14 +11,14 @@ typedef struct {
     s16 y1;
     s16 s;
     s16 t;
-} Spr836;
+} FormationSprite;
 
 typedef struct {
     FormationDisplayState display;
     void *image_30;
 } FormationBuffers;
 
-extern Spr836 D_801A7900[];
+extern FormationSprite D_801A7900[];
 
 static u16 D_801A79D8[] = {
     0x0000, 0x0001, 0x5209, 0x6452, 0xFFC5, 0xFFFF, 0x0000, 0x0000
@@ -124,15 +124,29 @@ void func_000851d0(void);
 #define TILE(op, x, y) ((u32)(op) | COMBAT_DRAW_FIELD(x, 12, 12) | COMBAT_DRAW_FIELD(y, 0, 12))
 #define XY(x, y) (COMBAT_DRAW_FIELD(x, 12, 12) | COMBAT_DRAW_FIELD(y, 0, 12))
 
-static void func_00083610(s32 x, s32 y, u16 k) {
-    Spr836 *e = &D_801A7900[k];
-    s32 pad;
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)((e->x1 + x) << 2)) > (0) ? ((s16)((e->x1 + x) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)((e->y1 + y) << 2)) > (0) ? ((s16)((e->y1 + y) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->second = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)((e->x0 + x) << 2)) > (0) ? ((s16)((e->x0 + x) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)((y + e->y0) << 2)) > (0) ? ((s16)((y + e->y0) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)(((e->s << 5) - (((s16)((e->x0 + x) << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)((e->x0 + x) << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)((e->x0 + x) << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)((e->x0 + x) << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)((e->x0 + x) << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(((e->t << 5) - ((((y + e->y0) << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)((y + e->y0) << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)((y + e->y0) << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)((y + e->y0) << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)((y + e->y0) << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (0))))); }; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
+#define SPRITE_CLIP(value) ((u32)((s16)((value) << 2) > 0 ? (s16)((value) << 2) : 0) & 0xFFF)
+#define SPRITE_SHIFT(value) (((s16)((value) << 2) * 1024) >> 7)
+#define SPRITE_OFFSET_X(value) ((s16)((value) << 2) < 0 ? (SPRITE_SHIFT(value) < 0 ? SPRITE_SHIFT(value) : 0) : 0)
+#define SPRITE_OFFSET_Y(value) (((value) << 2) < 0 ? (SPRITE_SHIFT(value) < 0 ? SPRITE_SHIFT(value) : 0) : 0)
+
+static void func_00083610(s32 x, s32 y, u16 index)
+{
+    FormationSprite *sprite = &D_801A7900[index];
+    s32 frame_padding; /* Preserve the eight-byte stack frame. */
+
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE4000000 | (SPRITE_CLIP(sprite->x1 + x) << 12) |
+                     SPRITE_CLIP(sprite->y1 + y),
+                     (SPRITE_CLIP(sprite->x0 + x) << 12) | SPRITE_CLIP(y + sprite->y0));
+    COMBAT_DRAW_PAIR(0xE1000000,
+        COMBAT_DRAW_FIELD((sprite->s << 5) - SPRITE_OFFSET_X(sprite->x0 + x), 16, 16) |
+        COMBAT_DRAW_FIELD((sprite->t << 5) - SPRITE_OFFSET_Y(y + sprite->y0), 0, 16));
+    COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
-void func_000837f0(void) {
+void func_000837f0(void)
+{
     D_801A7960 = func_00001330(sizeof(FormationBuffers));
     D_801A7960->member_image_14 = (u32)D_8009DD38(0x1DBB2AC);
     D_801A7960->member_image_18 = (u32)D_8009DD38(0x1DB47A0);
@@ -145,7 +159,8 @@ void func_000837f0(void) {
     ((FormationBuffers *)D_801A7960)->image_30 = D_8009DD38(0x1DC3064);
 }
 
-void func_000838d0(void) {
+void func_000838d0(void)
+{
     func_000016C4(((FormationBuffers *)D_801A7960)->image_30);
     func_000016C4((void *)D_801A7960->cell_image);
     func_000016C4((void *)D_801A7960->background_image);
@@ -291,9 +306,6 @@ void func_00083c5c(s32 x, s32 y)
             s32 cell_y;
             CombatDrawCommand *palette_command;
 
-            /* Keep the variable palette offset multiplication in the native loop. */
-            goto *&&cell_palette;
-cell_palette:
             column_quotient = index / 3;
             layer = index / 9;
             palette_command = g_display_list_cursor++;
@@ -378,8 +390,6 @@ cell_palette:
                     palette_command->first = 0xFD100000u;
                     palette = sprite_display->member_image_14;
                     tile_index = sprite - 1;
-                    goto *&&palette_mode_1;
-palette_mode_1:
                     if (alternate == 0) {
                         palette += 0x200;
                     }
@@ -402,8 +412,6 @@ palette_mode_1:
                 u8 member_size;
 
                 {
-                    goto *&&palette_mode_2;
-palette_mode_2:
                     if (alternate != 0) {
                         primary_class = g_scenario_character_records[member_id].primary_class_id;
                         secondary_class = g_scenario_character_records[member_id].secondary_class_id;
@@ -428,8 +436,6 @@ palette_mode_2:
                     palette_command = g_display_list_cursor++;
                     palette_command->first = 0xFD100000u;
                     palette = image;
-                    goto *&&palette_mode_3;
-palette_mode_3:
                     if (alternate == 0) {
                         palette += 0x200;
                     }
@@ -457,8 +463,6 @@ palette_mode_3:
                     palette_command = g_display_list_cursor++;
                     palette_command->first = 0xFD100000u;
                     palette = sprite_display->member_image_18;
-                    goto *&&palette_mode_4;
-palette_mode_4:
                     if (alternate == 0) {
                         palette += 0x200;
                     }
@@ -490,12 +494,14 @@ void func_000851d0(void)
     u16 *source;
 
     for (bank = 0; (u32)bank < 3; bank++) {
-        if (bank == 1) goto bank1;
-        if (bank != 0) goto bank2;
-        source = (u16 *)D_801A7960->member_image_14;
-        goto convert;
-bank1:
-        source = (u16 *)D_801A7960->member_image_1C;
+        if (bank != 1) {
+            if (bank != 0) {
+                goto bank2;
+            }
+            source = (u16 *)D_801A7960->member_image_14;
+        } else {
+            source = (u16 *)D_801A7960->member_image_1C;
+        }
         goto convert;
 bank2:
         source = (u16 *)D_801A7960->member_image_18;
@@ -525,11 +531,11 @@ convert:
     }
 }
 
-void func_00085450(s32 x, s32 y, s32 c)
+void func_00085450(s32 x, s32 y, s32 character)
 {
-    s32 column = (c - 'A') % 16;
+    s32 column = (character - 'A') % 16;
     s32 s = column * 16;
-    s32 row = (c - 'A') / 16;
+    s32 row = (character - 'A') / 16;
     s32 t = row * 16;
     PAIR(0xFD08007F, (u32)((u8 *)D_80197AF8->palette + 0x20));
     PAIR(0xF5080200, 0x07080200);
@@ -545,57 +551,26 @@ void func_00085450(s32 x, s32 y, s32 c)
     PAIR(0xE7000000, 0);
 }
 
-void func_00085684(s32 x, s32 y, u8 *s) {
-    u8 c;
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xFD100000;
-        _g->second = (u32)D_80197AF8->palette;
-    }
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xE8000000;
-        _g->second = 0;
-    }
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xF5000100;
-        _g->second = 0x7000000;
-    }
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xE6000000;
-        _g->second = 0;
-    }
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xF0000000;
-        _g->second = 0x703C000;
-    }
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xE7000000;
-        _g->second = 0;
-    }
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xE200001C;
-        _g->second = 0xF0A7008;
-    }
-    {
-        CombatDrawCommand *_g = g_display_list_cursor++;
-        _g->first = 0xE3001001;
-        _g->second = 0x8000;
-    }
-    while ((c = *s) != 0) {
-        u32 k = c - 'A';
-        s++;
-        if (k >= 59) {
+void func_00085684(s32 x, s32 y, u8 *text)
+{
+    u8 character;
+    PAIR(0xFD100000, (u32)D_80197AF8->palette);
+    PAIR(0xE8000000, 0);
+    PAIR(0xF5000100, 0x7000000);
+    PAIR(0xE6000000, 0);
+    PAIR(0xF0000000, 0x703C000);
+    PAIR(0xE7000000, 0);
+    PAIR(0xE200001C, 0xF0A7008);
+    PAIR(0xE3001001, 0x8000);
+    while ((character = *text) != 0) {
+        u32 glyph = character - 'A';
+        text++;
+        if (glyph >= 59) {
             x += 8;
             continue;
         }
-        x -= D_801A7A60[k][0];
-        func_00085450(x, y, c);
-        x = x + (16 - D_801A7A60[k][1]);
+        x -= D_801A7A60[glyph][0];
+        func_00085450(x, y, character);
+        x = x + (16 - D_801A7A60[glyph][1]);
     }
 }

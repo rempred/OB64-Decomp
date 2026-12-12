@@ -1,27 +1,16 @@
 #include "common/bcopy.h"
+#include "game/combat_draw_commands.h"
+#include "game/ovl08_marker.h"
 #include "game/ovl08_resource_slots.h"
-#include "game/scenario_graphics_request.h"
 
 typedef struct {
     u16 *colors[3];
     u8 *indices[3];
 } ResourceFrames;
 
-typedef struct {
-    s32 a;
-    u8 b;
-    u8 c;
-    u8 pad[2];
-} Msg8;
-
 typedef struct MapObj {
     void (*fn)(struct MapObj *self);
 } MapObj;
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
 
 static s32 D_801FDA10;
 static s32 *D_801FDA14;
@@ -31,20 +20,16 @@ u8 D_801FDA02;
 u8 D_801FDA24;
 Ovl08ResourceSlot *D_801FDA54;
 
-extern Gfx *gTitleCardDisplayListCursor;
-extern Gfx D_801FCF70[];
-extern Gfx D_801FCF98[];
+/* KMC schedules this cursor through its nonvolatile view. */
+extern CombatDrawCommand *gTitleCardDisplayListCursor;
+extern CombatDrawCommand D_801FCF70[];
+extern CombatDrawCommand D_801FCF98[];
 
-void *resource_alloc(u32 bytes);
-void memset_00023780(void *destination, int bytes);
 void bzero(void *p, s32 size);
 void *func_00001330(unsigned int size);
 void *func_000016C4(void *p);
 
-void func_00145C14(unsigned char *src, unsigned char *dst, int size);
-void func_00145C4C(u8 *src, u8 *img, u16 alt, u16 *dst, s32 n);
-
-static __inline__ void release_slot(Ovl08ResourceSlot *slot)
+static inline void release_slot(Ovl08ResourceSlot *slot)
 {
     Ovl08ResourceMessage *message = &slot->message;
     switch (slot->kind) {
@@ -69,7 +54,7 @@ static __inline__ void release_slot(Ovl08ResourceSlot *slot)
     slot->references = 0;
 }
 
-static __inline__ Ovl08ResourceSlot *find_resource(void *resource)
+static inline Ovl08ResourceSlot *find_resource(void *resource)
 {
     Ovl08ResourceSlot *slot = 0;
     s32 i;
@@ -95,7 +80,7 @@ void func_00145290(void *resource)
     }
 }
 
-static __inline__ void set_frame_storage(ResourceFrames *frames, s32 frame_count, s32 color_words,
+static inline void set_frame_storage(ResourceFrames *frames, s32 frame_count, s32 color_words,
                                          s32 index_words)
 {
     s32 i, total;
@@ -151,7 +136,7 @@ u8 *func_001453E8(u16 variant)
     return (u8 *)frames;
 }
 
-static __inline__ s32 message_differs(u8 *stored, u8 *requested, s32 remaining)
+static inline s32 message_differs(u8 *stored, u8 *requested, s32 remaining)
 {
     do {
         if (*stored != *requested) {
@@ -163,7 +148,7 @@ static __inline__ s32 message_differs(u8 *stored, u8 *requested, s32 remaining)
     return 0;
 }
 
-static __inline__ Ovl08ResourceSlot *find_slot(s32 kind, Ovl08ResourceMessage *message)
+static inline Ovl08ResourceSlot *find_slot(s32 kind, Ovl08ResourceMessage *message)
 {
     s32 i;
     Ovl08ResourceSlot *match = 0;
@@ -179,7 +164,7 @@ static __inline__ Ovl08ResourceSlot *find_slot(s32 kind, Ovl08ResourceMessage *m
     return match;
 }
 
-static __inline__ Ovl08ResourceSlot *allocate_slot(void)
+static inline Ovl08ResourceSlot *allocate_slot(void)
 {
     Ovl08ResourceSlot *slot;
     if (D_801FDA02 == 0xFF) {
@@ -211,52 +196,55 @@ u8 *func_00145538(s32 kind, void *request)
             }
         }
         slot->references++;
-        goto acquired;
+    } else {
+        slot = allocate_slot();
+        slot->kind = resource_kind;
+        slot->references = 1;
+        memcpy(message, &slot->message, 8);
+        resource_kind = (u8)resource_kind;
+        switch ((u8)resource_kind) {
+        case 2:
+            slot->resource = boot_command_stream_dispatch(message->request.key, message->request.index, -2);
+            break;
+        case 3:
+            slot->resource = boot_command_stream_dispatch(message->request.key, message->request.index, -3,
+                                                          message->request.variant);
+            break;
+        case 4:
+            slot->resource = boot_command_stream_dispatch(0x0209D322, message->short_key, -10);
+            break;
+        case 5:
+            slot->resource = boot_command_stream_dispatch(0x0209D322, message->short_key, -1);
+            break;
+        case 6:
+            slot->resource = func_001453E8(message->bytes[0]);
+            break;
+        }
     }
-    slot = allocate_slot();
-    slot->kind = resource_kind;
-    slot->references = 1;
-    memcpy(message, &slot->message, 8);
-    resource_kind = (u8)resource_kind;
-    switch ((u8)resource_kind) {
-    case 2:
-        slot->resource = boot_command_stream_dispatch(message->request.key, message->request.index, -2);
-        break;
-    case 3:
-        slot->resource = boot_command_stream_dispatch(message->request.key, message->request.index, -3,
-                                                      message->request.variant);
-        break;
-    case 4:
-        slot->resource = boot_command_stream_dispatch(0x0209D322, message->short_key, -10);
-        break;
-    case 5:
-        slot->resource = boot_command_stream_dispatch(0x0209D322, message->short_key, -1);
-        break;
-    case 6:
-        slot->resource = func_001453E8(message->bytes[0]);
-        break;
-    }
-acquired:
     return slot->resource;
 }
 
-void func_00145758(s32 a, u8 b) {
-    Msg8 m;
-    Msg8 *p = &m;
-    bzero(p, 8);
-    m.a = a;
-    m.b = b;
-    func_00145538(2, p);
+void func_00145758(s32 key, u8 index)
+{
+    Ovl08ResourceMessage message;
+    Ovl08ResourceMessage *request = &message;
+
+    bzero(request, sizeof(message));
+    message.request.key = key;
+    message.request.index = index;
+    func_00145538(2, request);
 }
 
-u8 *func_001457B0(s32 a, u8 b, u8 c) {
-    Msg8 m;
-    Msg8 *p = &m;
-    bzero(p, 8);
-    m.a = a;
-    m.b = b;
-    m.c = c;
-    return func_00145538(3, p);
+u8 *func_001457B0(s32 key, u8 index, u8 variant)
+{
+    Ovl08ResourceMessage message;
+    Ovl08ResourceMessage *request = &message;
+
+    bzero(request, sizeof(message));
+    message.request.key = key;
+    message.request.index = index;
+    message.request.variant = variant;
+    return func_00145538(3, request);
 }
 
 u8 *func_00145818(u32 key, u8 index, u8 variant)
@@ -276,28 +264,34 @@ u8 *func_00145818(u32 key, u8 index, u8 variant)
     return slot->resource;
 }
 
-u8 *func_00145914(u16 a) {
-    u16 msg[4];
-    u16 *p = msg;
-    bzero(p, 8);
-    p[0] = a;
-    return func_00145538(4, p);
+u8 *func_00145914(u16 index)
+{
+    Ovl08ResourceMessage message;
+    Ovl08ResourceMessage *request = &message;
+
+    bzero(request, sizeof(message));
+    message.short_key = index;
+    return func_00145538(4, request);
 }
 
-u8 *func_0014595C(u16 a) {
-    u16 msg[4];
-    u16 *p = msg;
-    bzero(p, 8);
-    p[0] = a;
-    return func_00145538(5, p);
+u8 *func_0014595C(u16 index)
+{
+    Ovl08ResourceMessage message;
+    Ovl08ResourceMessage *request = &message;
+
+    bzero(request, sizeof(message));
+    message.short_key = index;
+    return func_00145538(5, request);
 }
 
-u8 *func_001459A4(u8 a) {
-    u8 msg[8];
-    u8 *p = msg;
-    bzero(p, 8);
-    p[0] = a;
-    return func_00145538(6, p);
+u8 *func_001459A4(u8 palette)
+{
+    Ovl08ResourceMessage message;
+    Ovl08ResourceMessage *request = &message;
+
+    bzero(request, sizeof(message));
+    message.bytes[0] = palette;
+    return func_00145538(6, request);
 }
 
 void func_001459EC(void)
@@ -312,7 +306,8 @@ void func_001459EC(void)
     D_801FDA54 = resource_free(D_801FDA54);
 }
 
-void func_00145B40(void) {
+void func_00145B40(void)
+{
     s32 i;
     D_801FDA00 = 0x20;
     D_801FDA54 = func_00001330(0x280);
@@ -326,7 +321,8 @@ void func_00145B40(void) {
     D_801FDA02 = 0;
 }
 
-void func_00145C14(unsigned char *src, unsigned char *dst, int size) {
+void func_00145C14(unsigned char *src, unsigned char *dst, int size)
+{
     int remaining = size - (size / 2);
 
     if (remaining > 0) {
@@ -337,52 +333,58 @@ void func_00145C14(unsigned char *src, unsigned char *dst, int size) {
     }
 }
 
-void func_00145C4C(u8 *src, u8 *img, u16 alt, u16 *dst, s32 n) {
-    u16 *pal;
-    if (img[0] < 2) {
-        pal = (u16 *)(img + 8);
-    } else if (alt == 0) {
-        pal = (u16 *)(img + 8);
+void func_00145C4C(u8 *source, u8 *image, u16 variant, u16 *colors, s32 size)
+{
+    u16 *palette;
+    if (image[0] < 2) {
+        palette = (u16 *)(image + 8);
+    } else if (variant == 0) {
+        palette = (u16 *)(image + 8);
     } else {
-        pal = (u16 *)(img + 0x208);
+        palette = (u16 *)(image + 0x208);
     }
-    src += n / 2;
-    for (; n > 0; n--) {
-        *dst++ = pal[*src++];
+    source += size / 2;
+    for (; size > 0; size--) {
+        *colors++ = palette[*source++];
     }
 }
 
-void func_00145CB0(void) {
+void func_00145CB0(void)
+{
     D_801FDA10 = 105;
     D_801FDA14 = func_00001330(0x1A4);
     bzero(D_801FDA14, 0x1A4);
     D_801FDA18 = 0;
 }
 
-void func_00145CF4(void) {
+void func_00145CF4(void)
+{
     func_000016C4(D_801FDA14);
 }
 
-void func_00145D18(void) {
+void func_00145D18(void)
+{
     *(int *)0x801FDA18 = 0;
     *(int *)0x801FDA1C = 0;
     *(int *)0x801FDA20 = 0;
     *(signed char *)0x801FDA24 = 0;
 }
 
-void func_00145D3C(void) {
+void func_00145D3C(void)
+{
     s32 i;
-    MapObj *o;
+    MapObj *object;
     for (i = D_801FDA18 - 1; i >= 0; i--) {
-        o = ((MapObj **)D_801FDA14)[i];
-        if (o != ((void *)0)) {
-            o->fn(o);
+        object = ((MapObj **)D_801FDA14)[i];
+        if (object != 0) {
+            object->fn(object);
         }
     }
 }
 
-void func_00145D9C(s32 v) {
-    D_801FDA14[D_801FDA18++] = v;
+void func_00145D9C(s32 value)
+{
+    D_801FDA14[D_801FDA18++] = value;
 }
 
 void func_00145DC8(int *destination, int value)
@@ -392,7 +394,7 @@ void func_00145DC8(int *destination, int value)
 
 void func_00145DD0(void *state, int value)
 {
-    *(int *)((unsigned char *)state + 4) = value;
+    ((int *)state)[1] = value;
 }
 
 void func_00145DD8(int value)
@@ -400,8 +402,9 @@ void func_00145DD8(int value)
     *(int *)0x801FDA1C = value;
 }
 
-int func_00145DE4(int arg0) {
-    return *(int *)0x801FDA1C == arg0;
+int func_00145DE4(int value)
+{
+    return *(int *)0x801FDA1C == value;
 }
 
 void func_00145DF8(int value)
@@ -409,23 +412,25 @@ void func_00145DF8(int value)
     *(int *)0x801FDA20 = value;
 }
 
-int func_00145E04(int arg0) {
-    return *(int *)0x801FDA20 == arg0;
+int func_00145E04(int value)
+{
+    return *(int *)0x801FDA20 == value;
 }
 
-void func_00145E18(s32 on) {
-    Gfx *g;
+void func_00145E18(s32 on)
+{
+    CombatDrawCommand *command;
     if (on != 0) {
         if (D_801FDA24 != 1) {
             D_801FDA24 = 1;
-            g = gTitleCardDisplayListCursor++;
-            g->w0 = 0xDE000000;
-            g->w1 = (u32)D_801FCF70;
+            command = gTitleCardDisplayListCursor++;
+            command->first = 0xDE000000;
+            command->second = (u32)D_801FCF70;
         }
     } else if (D_801FDA24 != 2) {
         D_801FDA24 = 2;
-        g = gTitleCardDisplayListCursor++;
-        g->w0 = 0xDE000000;
-        g->w1 = (u32)D_801FCF98;
+        command = gTitleCardDisplayListCursor++;
+        command->first = 0xDE000000;
+        command->second = (u32)D_801FCF98;
     }
 }

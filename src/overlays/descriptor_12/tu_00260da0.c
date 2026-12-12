@@ -1,5 +1,4 @@
-#include "common/types.h"
-#include "game/effect_model_e06.h"
+#include "game/effect_model_e06_internal.h"
 
 typedef struct ResourceRecord10 {
     u16 unknown00;
@@ -37,16 +36,12 @@ static s32 D_80220D48;
 
 extern u32 D_80220210[];
 
-extern void *func_80070F30(unsigned int size);
-extern void *func_800712C4(void *data);
 extern u32 func_8009DAF4(u32 key);
 extern void *func_8009DBB8(void *dest, u32 key);
 extern u32 func_8007A7E0(const u8 *data);
 extern u32 func_8007A110(u8 *dest, const u8 *source);
-extern void *func_00260B0C(u16 code, s32 key04, s32 key08);
 extern void func_00260B44(void *data);
 extern ResourceSlot *func_00260B98(void);
-extern void func_00260CE0(u16 code, s32 key04, s32 key08);
 
 void func_00260DA0(void)
 {
@@ -191,6 +186,15 @@ static void func_0026109C(ResourceBlock *block)
     }
 }
 
+static inline void register_resource(ResourceSlot *slot, void *data, u16 code, s32 key)
+{
+    slot->unknown00 = 1;
+    slot->data0C = data;
+    slot->code02 = code;
+    slot->key04 = key;
+    slot->key08 = 0;
+}
+
 void *func_002611F4(s32 key04)
 {
     void *data = 0;
@@ -207,11 +211,7 @@ void *func_002611F4(s32 key04)
             data = func_00260F30(3, key04);
             if (data != 0) {
                 func_0026109C(data);
-                slot->unknown00 = 1;
-                slot->data0C = data;
-                slot->code02 = 3;
-                slot->key04 = key04;
-                slot->key08 = 0;
+                register_resource(slot, data, 3, key04);
             } else {
                 /* Retail spins if the resource allocation fails. */
                 for (;;) {
@@ -237,11 +237,7 @@ void *func_002612B4(s32 key04)
         if (slot != 0) {
             data = func_00260F30(4, key04);
             if (data != 0) {
-                slot->unknown00 = 1;
-                slot->data0C = data;
-                slot->code02 = 4;
-                slot->key04 = key04;
-                slot->key08 = 0;
+                register_resource(slot, data, 4, key04);
             } else {
                 /* Retail spins if the resource allocation fails. */
                 for (;;) {
@@ -267,11 +263,7 @@ void *func_00261368(s32 key04)
         if (slot != 0) {
             data = func_00260F30(5, key04);
             if (data != 0) {
-                slot->unknown00 = 1;
-                slot->data0C = data;
-                slot->code02 = 5;
-                slot->key04 = key04;
-                slot->key08 = 0;
+                register_resource(slot, data, 5, key04);
             }
         }
     }
@@ -293,11 +285,7 @@ void *func_00261410(s32 key04)
         if (slot != 0) {
             data = func_00260F30(6, key04);
             if (data != 0) {
-                slot->unknown00 = 1;
-                slot->data0C = data;
-                slot->code02 = 6;
-                slot->key04 = key04;
-                slot->key08 = 0;
+                register_resource(slot, data, 6, key04);
             }
         }
     }
@@ -319,11 +307,7 @@ void *func_002614B8(s32 key04)
         if (slot != 0) {
             data = func_00260F30(7, key04);
             if (data != 0) {
-                slot->unknown00 = 1;
-                slot->data0C = data;
-                slot->code02 = 7;
-                slot->key04 = key04;
-                slot->key08 = 0;
+                register_resource(slot, data, 7, key04);
             }
         }
     }
@@ -345,11 +329,7 @@ void *func_00261560(s32 key04)
         if (slot != 0) {
             data = func_00260F30(8, key04);
             if (data != 0) {
-                slot->unknown00 = 1;
-                slot->data0C = data;
-                slot->code02 = 8;
-                slot->key04 = key04;
-                slot->key08 = 0;
+                register_resource(slot, data, 8, key04);
             }
         }
     }
@@ -387,7 +367,7 @@ void *func_00261608(u16 code, s32 key04)
                 }
             }
         }
-        goto done;
+        return data;
     case 7:
         data = 0;
         if (key04 > 0) {
@@ -405,7 +385,7 @@ void *func_00261608(u16 code, s32 key04)
                 }
             }
         }
-        goto done;
+        return data;
     case 8:
         data = 0;
         if (key04 > 0) {
@@ -430,7 +410,6 @@ register_slot:
                 }
             }
         }
-done:
         return data;
     default:
         /* Retail spins for an unsupported code. */

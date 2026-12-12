@@ -10,6 +10,12 @@ typedef struct ResourceSlot {
     u16 unknown12;
 } ResourceSlot;
 
+enum {
+    RESOURCE_SLOT_COUNT = 128,
+    RESOURCE_CACHE_COUNT = 32,
+    RESOURCE_SLOT_END = 0xFFFF
+};
+
 extern s32 D_80220CA0;
 s32 D_80220CA4;
 ResourceSlot *D_80220CA8;
@@ -25,41 +31,38 @@ void func_00260420(void)
 {
     s32 i;
 
-    D_80220CA0 = 128;
-    D_80220CA8 = func_80070F30(2560);
-    func_80093380(D_80220CA8, 2560);
+    D_80220CA0 = RESOURCE_SLOT_COUNT;
+    D_80220CA8 = func_80070F30(RESOURCE_SLOT_COUNT * sizeof(ResourceSlot));
+    func_80093380(D_80220CA8, RESOURCE_SLOT_COUNT * sizeof(ResourceSlot));
     for (i = 0; i < D_80220CA0 - 1; i++) {
         D_80220CA8[i].next = i + 1;
     }
-    D_80220CAC = 32;
+    D_80220CAC = RESOURCE_CACHE_COUNT;
     D_80220CA4 = 0;
     D_80220CB0 = 0;
-    D_80220CA8[i].next = 0xFFFF;
-    func_80093380(D_80220CB8, 128);
+    D_80220CA8[i].next = RESOURCE_SLOT_END;
+    func_80093380(D_80220CB8, RESOURCE_CACHE_COUNT * sizeof(*D_80220CB8));
+}
+
+static inline void clear_resource_slots(void)
+{
+    s32 index;
+    for (index = 0; index < D_80220CA0; index++) {
+        if (D_80220CA8[index].data0C != 0) {
+            func_800712C4(D_80220CA8[index].data0C);
+        }
+    }
+    func_80093380(D_80220CA8, D_80220CA0 * sizeof(ResourceSlot));
 }
 
 void func_002604F0(void)
 {
-    s32 i;
-
-    for (i = 0; i < D_80220CA0; i++) {
-        if (D_80220CA8[i].data0C != 0) {
-            func_800712C4(D_80220CA8[i].data0C);
-        }
-    }
-    func_80093380(D_80220CA8, D_80220CA0 * sizeof(ResourceSlot));
+    clear_resource_slots();
 }
 
 void func_00260580(void)
 {
-    s32 i;
-
-    for (i = 0; i < D_80220CA0; i++) {
-        if (D_80220CA8[i].data0C != 0) {
-            func_800712C4(D_80220CA8[i].data0C);
-        }
-    }
-    func_80093380(D_80220CA8, D_80220CA0 * sizeof(ResourceSlot));
+    clear_resource_slots();
     func_800712C4(D_80220CA8);
 }
 
@@ -233,7 +236,7 @@ ResourceSlot *func_00260B98(void)
 {
     ResourceSlot *slot;
 
-    if (D_80220CA4 == 0xFFFF) {
+    if (D_80220CA4 == RESOURCE_SLOT_END) {
         /* Retail spins here when the free-list sentinel is reached. */
         for (;;) {
         }
@@ -248,6 +251,18 @@ ResourceSlot *func_00260B98(void)
     return slot;
 }
 
+static inline void release_slot(ResourceSlot *slot)
+{
+    slot->next = D_80220CA4;
+    D_80220CA4 = slot - D_80220CA8;
+    func_800712C4(slot->data0C);
+    slot->data0C = 0;
+    slot->unknown00 = 0;
+    slot->code02 = 0;
+    slot->key04 = 0;
+    slot->key08 = 0;
+}
+
 void func_00260C24(void *data)
 {
     ResourceSlot *slot;
@@ -255,14 +270,7 @@ void func_00260C24(void *data)
     if (data != 0) {
         slot = func_0026061C(data);
         if (slot != 0 && --slot->unknown00 == 0) {
-            slot->next = D_80220CA4;
-            D_80220CA4 = slot - D_80220CA8;
-            func_800712C4(slot->data0C);
-            slot->data0C = 0;
-            slot->unknown00 = 0;
-            slot->code02 = 0;
-            slot->key04 = 0;
-            slot->key08 = 0;
+            release_slot(slot);
         }
     } else {
         /* Retail does not return when passed a null pointer. */
@@ -277,14 +285,7 @@ void func_00260CE0(u16 code, s32 key04, s32 key08)
 
     if (slot != 0) {
         if (--slot->unknown00 == 0) {
-            slot->next = D_80220CA4;
-            D_80220CA4 = slot - D_80220CA8;
-            func_800712C4(slot->data0C);
-            slot->data0C = 0;
-            slot->unknown00 = 0;
-            slot->code02 = 0;
-            slot->key04 = 0;
-            slot->key08 = 0;
+            release_slot(slot);
         }
     } else {
         /* Retail spins if the typed lookup finds no entry. */

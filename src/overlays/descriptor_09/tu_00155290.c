@@ -1,71 +1,19 @@
 #include "game/army_records.h"
-#include "game/boot_state_slot_callbacks.h"
 #include "game/cold_boot_loader_panels.h"
 #include "game/display_list_cursor.h"
 #include "game/map_unit.h"
+#include "game/ovl04_window_records.h"
 #include "game/ovl09_menu.h"
 #include "game/panel_constructor.h"
 #include "game/scenario_loader_draw.h"
 #include "game/texture_load_calls.h"
 #include "game/unit_record_lookup.h"
 
-typedef struct {
-    u16 flags;
-    u8 flags2;
-    u8 flags3;
-    u8 unk04[2];
-    s16 x;
-    s16 y;
-    s16 x2;
-    s16 y2;
-    u16 unk0E;
-    void *owner;
-    u8 unk14[0x14];
-    s16 unk28;
-    s16 unk2A;
-    u8 unk2C[0xC];
-    void *slotsA[10];
-    void *slotsB[10];
-    u8 unk88;
-    u8 unk89;
-    u8 unk8A;
-    u8 unk8B;
-    u8 unk8C;
-    u8 unk8D;
-    u8 unk8E;
-    u8 unk8F;
-    u8 unk90[4];
-    u8 unk94;
-    u8 unk95;
-    u8 unk96;
-    u8 unk97;
-    u8 unk98[0xA];
-    s16 parent;
-    u8 unkA4[4];
-} Scene;
-
-typedef struct {
-    u16 flags;
-    u8 flags2;
-    u8 flags3;
-    u8 field04[0x10];
-    BootStateSlotCallback update;
-    BootStateSlotCallback draw;
-    BootStateSlotCallback exit;
-    u16 size;
-    u8 field22[2];
-    s32 field24;
-    u8 padding28[0x60];
-    u8 parameters[3];
-} SceneSettings;
-
-extern Scene g_state_slot_records[];
-
 static s32 *D_80214E60;
 
 extern u8 D_80214EB8;
 extern u8 D_80214EB9;
-extern SceneSettings D_800E7A30;
+extern Scene D_800E7A30;
 extern u8 D_800E7A33;
 extern s16 D_800E91D0;
 extern s32 *D_800E9230;
@@ -101,31 +49,40 @@ static void func_0015638C(s32 x, s32 spacing, s16 alpha, u8 count, u8 position, 
     STATE->current = func_00155D58(STATE->entries, STATE->group); \
     STATE->last = STATE->current; \
 }
-#define ENTRY_HALF(entry, offset) (*(u16 *)((u8 *)(entry) + (offset)))
 
-void func_00155290(u8 mode, s32 *p, u8 b, u8 c) {
-    s32 i;
-    D_80214E60 = p;
+/* The menu reads these two halfwords from MenuEntry.pad18. */
+typedef struct {
+    u8 reserved_18[6];
+    u16 field_1E, field_20;
+} MenuImageFields;
+
+#define MENU_IMAGE(entry) ((const MenuImageFields *)(entry)->pad18)
+
+void func_00155290(u8 mode, s32 *selection, u8 initial, u8 parameter) {
+    s32 slot;
+    D_80214E60 = selection;
     if (mode) {
-        D_80214EB9 = *p | 0x80;
+        D_80214EB9 = *selection | 0x80;
     } else {
-        D_80214EB8 = b;
-        if (b < 8) {
-            D_80214EB8 = b | 0x80;
+        D_80214EB8 = initial;
+        if (initial < 8) {
+            D_80214EB8 = initial | 0x80;
         } else {
             D_80214EB8 = 0x80;
         }
         D_80214EB9 = D_80214EB8;
     }
-    i = func_0000735C(0xC000, func_00155380, 0x58, 0x78, 0x62, 0x82, 0xC8);
-    g_state_slot_records[i].unk88 = b;
-    g_state_slot_records[i].unk89 = c;
-    g_state_slot_records[i].unk8A = mode;
+    slot = func_0000735C(0xC000, func_00155380, 0x58, 0x78, 0x62, 0x82, 0xC8);
+    g_state_slot_records[slot].unk88 = initial;
+    g_state_slot_records[slot].unk89 = parameter;
+    g_state_slot_records[slot].unk8A = mode;
 }
 
 void func_00155380(s32 slot)
 {
-    u8 *state;
+    MenuState *state;
+    MenuEntry **entries;
+
     D_800E7A30.flags2 |= 8;
     D_800E7A33 |= 1;
     D_800E7A30.flags2 |= 1;
@@ -133,14 +90,15 @@ void func_00155380(s32 slot)
     D_800E7A30.update = func_0015550C;
     D_800E7A30.draw = func_00155CA4;
     D_800E7A30.size = 0x7C;
-    D_800E7A30.field24 = 0;
+    D_800E7A30.data = 0;
     D_800E91D0 = slot;
     D_800E9230 = D_80214E60;
-    D_800E9238 = D_800E7A30.parameters[0];
-    D_800E9236 = D_800E7A30.parameters[1];
-    D_800E9248 = D_800E7A30.parameters[2];
-    state = ((u8 *)D_80213670);
-    D_80213670->count = func_00155D14(*(MenuEntry **)(state + 0x60), state[0x66]);
+    D_800E9238 = D_800E7A30.unk88;
+    D_800E9236 = D_800E7A30.unk89;
+    D_800E9248 = D_800E7A30.unk8A;
+    state = D_80213670;
+    entries = &state->entries;
+    D_80213670->count = func_00155D14(*entries, state->group);
     D_80213670->current = func_00155D58(D_80213670->entries, D_80213670->group);
     D_80213670->saved[0] = 0;
     D_80213670->saved[1] = 0;
@@ -194,7 +152,7 @@ void func_0015550C(s32 slot)
             STATE->step++;
             fade_state = STATE;
             value = raise_opacity(fade_state->opacity);
-            goto store_opacity;
+            fade_state->opacity = value;
         }
         return;
     case 1:
@@ -224,7 +182,6 @@ void func_0015550C(s32 slot)
             STATE->step++;
             fade_state = STATE;
             value = lower_opacity(fade_state->opacity);
-        store_opacity:
             fade_state->opacity = value;
         }
         return;
@@ -349,32 +306,32 @@ static void func_00155CF0(void) {
     func_000016C4(D_80214F5C);
 }
 
-u8 func_00155D14(MenuEntry *r, u8 k) {
-    u8 n = 0;
+u8 func_00155D14(MenuEntry *rows, u8 group) {
+    u8 count = 0;
     u8 i = 0;
-    MenuEntry *e;
+    MenuEntry *entry;
     do {
-        e = &r[i];
-        if (e->group == k) {
-            n++;
+        entry = &rows[i];
+        if (entry->group == group) {
+            count++;
         }
         i++;
-    } while (e->end != -1);
-    return n;
+    } while (entry->end != -1);
+    return count;
 }
 
-u8 func_00155D58(MenuEntry *a, u8 id) {
-    s8 j = -1;
+u8 func_00155D58(MenuEntry *rows, u8 group) {
+    s8 position = -1;
     u32 i = 0;
-    MenuEntry *r;
+    MenuEntry *entry;
     do {
-        r = &a[(u8)i];
-        if (r->group == id) {
-            j++;
+        entry = &rows[(u8)i];
+        if (entry->group == group) {
+            position++;
         }
         i++;
-    } while (j != (s8)D_80213670->position);
-    return (*(u8 *)((u8 *)(r) + (3)));
+    } while (position != (s8)D_80213670->position);
+    return (u8)entry->end;
 }
 
 static inline u8 count_in_group(MenuEntry *rows, u8 group) {
@@ -713,7 +670,7 @@ static void func_0015638C(s32 x, s32 spacing, s16 alpha, u8 count, u8 position, 
             if (entry->group != group) {
                 continue;
             }
-            func_000E4FE4(0x0218E9B4U, 1, 2, (u16)(ENTRY_HALF(entry, 0x1E) >> 4), 16);
+            func_000E4FE4(0x0218E9B4U, 1, 2, (u16)(MENU_IMAGE(entry)->field_1E >> 4), 16);
         } else {
             func_000E4BE0(0x02093576U, 2, 10);
         }
@@ -758,7 +715,7 @@ static void func_0015638C(s32 x, s32 spacing, s16 alpha, u8 count, u8 position, 
         func_000523b4(255);
         if (returning != 0) {
             entry = &D_80213670->entries[selected];
-            strip_width = func_000E4FE4(0x0218E9B4U, 1, 3, (u16)(ENTRY_HALF(entry, 0x20) / 13), 13);
+            strip_width = func_000E4FE4(0x0218E9B4U, 1, 3, (u16)(MENU_IMAGE(entry)->field_20 / 13), 13);
         } else {
             strip_width = func_000E4FE4(0x02093576U, 2, 11, position, 13);
         }

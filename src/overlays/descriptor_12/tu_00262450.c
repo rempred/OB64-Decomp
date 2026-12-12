@@ -144,18 +144,20 @@ void func_002627E0(E03Task *task)
 
 void func_00262830(short value)
 {
-    void *state = *(void **)0x80220FE8;
+    E03Task *task = *(E03Task **)0x80220FE8;
 
-    *(short *)((unsigned char *)state + 8) = value;
+    task->state_08 = value;
 }
 
-void func_00262840(void *arg0)
+void func_00262840(void *taskView)
 {
-    (*(signed short *)((signed char *)(arg0) + (8))) = 0x100;
-    (*(int *)((signed char *)(arg0) + (4))) = 0;
-    (*(int *)((signed char *)(arg0) + (0x14))) = 0;
-    (*(int *)((signed char *)(arg0) + (0x10))) = 0;
-    (*(int *)((signed char *)(arg0) + (0xC))) = 0;
+    E03Task *task = taskView;
+
+    task->state_08 = 0x100;
+    task->callback_04 = 0;
+    task->field_14 = 0;
+    task->next_10 = 0;
+    task->previous_0C = 0;
 }
 
 s32 func_0026285C(void *taskView, u16 command)
@@ -172,9 +174,9 @@ s32 func_0026285C(void *taskView, u16 command)
 
 void func_002628E4(int value)
 {
-    unsigned char *state = *(unsigned char **)0x80220FE8;
+    E03Task *task = *(E03Task **)0x80220FE8;
 
-    (*(int (**)(int, void *))(state + 4))(value & 0xFFFF, state + 0x24);
+    task->callback_04(value & 0xFFFF, task->payload_24);
 }
 
 /* Keep acquisition inline to retain KMC returned-pointer lifetimes. */
@@ -324,25 +326,25 @@ void *func_00262C04(void *parentView, void *callback)
 
 short func_00262C44(void)
 {
-    void *state = *(void **)0x80220FE8;
+    E03Task *task = *(E03Task **)0x80220FE8;
 
-    return *(short *)((unsigned char *)state + 0x1A);
+    return task->countdown_1A;
 }
 
 void func_00262C54(short value)
 {
-    void *state = *(void **)0x80220FE8;
+    E03Task *task = *(E03Task **)0x80220FE8;
 
-    *(short *)((unsigned char *)state + 0x1A) = value;
+    task->countdown_1A = value;
 }
 
 void func_00262C64(signed short count, signed short command)
 {
-    unsigned char *state = *(unsigned char **)0x80220FE8;
+    E03Task *task = *(E03Task **)0x80220FE8;
 
-    *(signed short *)(state + 0x1A) = count;
-    *(signed short *)(state + 0x18) = command;
-    *(signed short *)(state + 8) = 1;
+    task->countdown_1A = count;
+    task->resume_state_18 = command;
+    task->state_08 = 1;
 }
 
 void func_00262C80(void)

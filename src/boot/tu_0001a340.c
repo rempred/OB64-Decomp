@@ -21,7 +21,7 @@ OSPiHandle *D_800E7A20;
 extern PiLinkHandle *D_800E79AC;
 
 void func_0001bcc0(int priority, MessageQueue *queue, void **messages, int count);
-extern void os_inval_dcache(void *, s32);
+void os_inval_dcache(void *address, s32 size);
 void bzero(void *p, s32 n);
 
 void func_0001a340(void) {
@@ -42,7 +42,9 @@ void func_0001a380(u32 rom_address, u8 *destination, u32 remaining)
     os_inval_dcache(destination, remaining);
     while (remaining != 0) {
         chunk = remaining;
-        if (chunk > 0x200) chunk = 0x200;
+        if (chunk > 0x200) {
+            chunk = 0x200;
+        }
         io.device_address = rom_address;
         io.dram_address = destination;
         io.size = chunk;

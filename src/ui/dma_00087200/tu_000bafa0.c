@@ -111,20 +111,23 @@ void func_000bb1ec(u8 k) {
     }
 }
 
-void func_000bb2f4(u8 *p, u16 k, s32 v) {
-    switch (k) {
-        case 1:
-            (*(s16 *)((u8 *)(p) + (0x2A))) = v;
-            break;
-        case 2:
-            (*(s16 *)((u8 *)(p) + (0x2C))) = v;
-            break;
-        case 3:
-            (*(s16 *)((u8 *)(p) + (0x2E))) = v;
-            break;
-        case 4:
-            (*(s16 *)((u8 *)(p) + (0x30))) = v;
-            break;
+void func_000bb2f4(u8 *record, u16 slot, s32 value)
+{
+    CharacterRecord *character = (CharacterRecord *)record;
+
+    switch (slot) {
+    case 1:
+        character->equipment_slot_0 = value;
+        break;
+    case 2:
+        character->equipment_slot_1 = value;
+        break;
+    case 3:
+        character->equipment_slot_2 = value;
+        break;
+    case 4:
+        character->equipment_slot_3 = value;
+        break;
     }
 }
 
@@ -216,25 +219,25 @@ u16 army_org_get_character_equipment(s32 table_mode, s32 character_index, s32 sl
 u16 func_000bb584(u8 remove, u16 id) {
     s32 i;
     s32 j;
-    s32 n;
-    for (i = 0, n = 0; i < 0x1E; i++) {
-        u8 *b = g_army_org_workspace;
-        ArmyOrgSquad *g = (ArmyOrgSquad *)(b + (0x117C + i * (s32)sizeof(ArmyOrgSquad)));
-        if (g->leader == 0xFF || (g->flags & 0x10)) {
+    s32 count;
+    for (i = 0, count = 0; i < ARMY_ORG_PLAYER_SQUAD_LIMIT; i++) {
+        ArmyOrgWorkspace *workspace = ARMY_ORG_WORKSPACE;
+        ArmyOrgSquad *squad = &workspace->squads[i];
+        if (squad->leader == ARMY_ORG_EMPTY_SLOT || (squad->flags & ARMY_ORG_FLAG_LOCKED)) {
             continue;
         }
         for (j = 0; j < 10; j++) {
-            u16 *e = (u16 *)((u8 *)g + j * 2 + 0x22);
-            if (*e == id) {
-                n++;
+            u16 *item = (u16 *)((u8 *)squad + j * sizeof(u16) + ARMY_ORG_OFFSETOF(ArmyOrgSquad, items));
+            if (*item == id) {
+                count++;
                 if (remove) {
-                    g_item_inventory[(u16)D_8016B738(*e)].field02--;
-                    *e = 0;
+                    g_item_inventory[(u16)D_8016B738(*item)].field02--;
+                    *item = 0;
                 }
             }
         }
     }
-    return n;
+    return count;
 }
 
 static inline u32 stored_slot_equipment(const CharacterRecord *character, u16 slot)
@@ -326,7 +329,9 @@ u8 army_org_get_squad_slot_cost(u16 squad)
 
 int func_000bb9e4(void *state)
 {
-    return *(unsigned char *)((unsigned char *)state + 0x11) >= 0x51;
+    const CharacterRecord *character = state;
+
+    return character->primary_class_id >= 0x51;
 }
 
 u8 func_000bb9f4(CharacterRecord *c) {
@@ -344,12 +349,12 @@ u8 func_000bb9f4(CharacterRecord *c) {
 }
 
 int func_000bba9c(void *entry) {
-    unsigned char *base = (unsigned char *)entry;
+    const CharacterRecord *character = entry;
     int result = 1;
 
-    if ((*(unsigned char *)(base + 0x11) == 0) ||
-        (*(unsigned char *)(base + 0x33) & 4) ||
-        (*(unsigned short *)(base + 0x18) == 0)) {
+    if (character->primary_class_id == 0 ||
+        (character->status_flags & CHARACTER_STATUS_PETRIFIED) ||
+        character->hp == 0) {
         result = 0;
     }
     return result;

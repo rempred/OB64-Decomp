@@ -2,10 +2,7 @@
 #include "game/combat_pose_lookup.h"
 #include "game/combat_pose_pool.h"
 #include "game/combat_pose_record.h"
-/* The pose headers also include combat_types.h by its relative path. */
-#ifndef COMBAT_TYPES_H
-#include "game/combat_types.h"
-#endif
+#include "game/combat_draw.h"
 
 typedef struct CombatPoseBounds {
     int low04;
@@ -31,8 +28,6 @@ extern void *func_0002E348(u32);
 extern void *func_00204A70(void *, u32, u16 *, u8 *, u32);
 extern void *func_002043E0(void *, u32, u16 *, u8 *, u32);
 extern u32 func_00201E38(int, u32);
-extern int func_00201E08(int, int, int);
-extern float sqrtf(float);
 extern float __builtin_sqrtf(float);
 
 static void func_0020626C(int handle, int *fieldA8, int *fieldAA,
@@ -105,11 +100,11 @@ CombatPoseBounds func_00205378(int handle, int directoryIndex)
     return bounds;
 }
 
-int func_00205484(int a, int b, int c, int d, int directoryIndex,
+int func_00205484(int key, int variant_key, int selector_c, int selector_d, int directoryIndex,
                   u32 selected, CombatPoseIndexedRecord *out)
 {
     int firstIndex, firstReplacement, secondIndex, secondReplacement;
-    int handle = func_002015C8(a, b, c, d);
+    int handle = func_002015C8(key, variant_key, selector_c, selector_d);
     u32 *directory;
     u16 *record;
     int result;
@@ -183,12 +178,14 @@ int func_00205608(int handle, int directoryIndex, u32 selected,
     return result;
 }
 
-int func_00205720(unsigned int arg0) {
-    return (arg0 >> 0x18) | ((arg0 >> 8) & 0xFF00) | ((arg0 & 0xFF00) << 8) | (arg0 << 0x18);
+int func_00205720(unsigned int value)
+{
+    return (value >> 24) | ((value >> 8) & 0xFF00) | ((value & 0xFF00) << 8) | (value << 24);
 }
 
-int func_00205748(int arg0) {
-    return ((unsigned int) (arg0 & 0xFF00) >> 8) | ((arg0 & 0xFF) << 8);
+int func_00205748(int value)
+{
+    return ((unsigned int)(value & 0xFF00) >> 8) | ((value & 0xFF) << 8);
 }
 
 void func_00205760(int mask)
@@ -303,7 +300,7 @@ void func_00205BA0(CombatPosePoolRecord *record)
 }
 
 static CombatPosePoolRecord *func_00205C88(CombatPosePoolRecord *record,
-                                 int a, int b, int c, int d, int variant)
+                                 int key, int variant_key, int selector_c, int selector_d, int variant)
 {
     u32 *offsets;
     u32 *decoded;
@@ -316,7 +313,7 @@ static CombatPosePoolRecord *func_00205C88(CombatPosePoolRecord *record,
     u8 *cursor;
     u32 index, count;
 
-    switch (a) {
+    switch (key) {
     case 0x3B: variant = 11; break;
     case 0x3C: variant = 13; break;
     case 0x3D: variant = 15; break;
@@ -332,7 +329,7 @@ static CombatPosePoolRecord *func_00205C88(CombatPosePoolRecord *record,
     case 0x46: variant = 8; break;
     }
 
-    record->field_00 = func_002015C8(a, b, c, d);
+    record->field_00 = func_002015C8(key, variant_key, selector_c, selector_d);
     if (record->field_00 == 0)
         return 0;
     offsets = func_80071C04(func_8009DAF4(0x003B6CD0));
@@ -351,7 +348,7 @@ static CombatPosePoolRecord *func_00205C88(CombatPosePoolRecord *record,
     record->field_6C = resource_load_decompressed(record->field_08[3]);
     record->field_50 = record->field_48[0] >> 2;
     record->field_4C = record->field_44[0] >> 2;
-    record->field_0C = func_0020161C(a, b, c, d);
+    record->field_0C = func_0020161C(key, variant_key, selector_c, selector_d);
     record->field_10 = (u8)func_0020156C((u16)variant);
     record->field_14 = (u8)equipment_get_element((u16)variant);
     record->field_1C = decoded[0];
@@ -563,8 +560,8 @@ void func_002062D0(int handle, u8 *out)
     } while (repeat);
 }
 
-void *func_00206340(int a, int b, CombatPoseIndexedRecord *request,
-                    int d, int c, int variant, u8 *valueOut)
+void *func_00206340(int key, int variant_key, CombatPoseIndexedRecord *request,
+                    int selector_d, int selector_c, int variant, u8 *valueOut)
 {
     CombatPosePoolRecord *record;
     u32 selected = 0;
@@ -577,7 +574,7 @@ void *func_00206340(int a, int b, CombatPoseIndexedRecord *request,
     u16 *table;
     void *result;
 
-    switch (a) {
+    switch (key) {
     case 0x3B: resolvedVariant = 11; break;
     case 0x3C: resolvedVariant = 13; break;
     case 0x3D: resolvedVariant = 15; break;
@@ -596,7 +593,7 @@ void *func_00206340(int a, int b, CombatPoseIndexedRecord *request,
 
     /* A separate switch result keeps the parameter in its argument home. */
     variant = resolvedVariant;
-    handle = func_002015C8(a, b, c, d);
+    handle = func_002015C8(key, variant_key, selector_c, selector_d);
     for (i = 0; i < 20; i++) {
         record = &D_801D0728[i];
         if (record->field_00 != handle)
@@ -611,12 +608,12 @@ void *func_00206340(int a, int b, CombatPoseIndexedRecord *request,
             else
                 index = record->field_1C + request->index + 5;
         }
-        if ((a == 0x39 || a == 0x3F) && kind == 2)
+        if ((key == 0x39 || key == 0x3F) && kind == 2)
             kind = 1;
         if (kind < 2) {
             switch (kind) {
             case 0:
-                selected = func_0020161C(a, b, c, d);
+                selected = func_0020161C(key, variant_key, selector_c, selector_d);
                 previous = record->field_0C;
                 break;
             case 1:
@@ -774,8 +771,8 @@ void *func_00206888(int handle, CombatPoseIndexedRecord *request,
     record->counter[index] = 15; \
     return record->slot[index]
 
-void *func_00206BE0(int a, int b, CombatPoseIndexedRecord *request,
-                    int d, int c, int variant, u8 *valueOut)
+void *func_00206BE0(int key, int variant_key, CombatPoseIndexedRecord *request,
+                    int selector_d, int selector_c, int variant, u8 *valueOut)
 {
     CombatPosePoolRecord *record;
     u32 selected = 0;
@@ -786,7 +783,7 @@ void *func_00206BE0(int a, int b, CombatPoseIndexedRecord *request,
     int handle, resolvedVariant;
     u8 kind;
 
-    switch (a) {
+    switch (key) {
     case 0x3B: resolvedVariant = 11; break;
     case 0x3C: resolvedVariant = 13; break;
     case 0x3D: resolvedVariant = 15; break;
@@ -803,7 +800,7 @@ void *func_00206BE0(int a, int b, CombatPoseIndexedRecord *request,
     default: resolvedVariant = variant; break;
     }
     variant = resolvedVariant;
-    handle = func_002015C8(a, b, c, d);
+    handle = func_002015C8(key, variant_key, selector_c, selector_d);
     for (i = 0; i < 20; i++) {
         record = &D_801D0728[i];
         if (record->field_00 != handle)
@@ -818,12 +815,12 @@ void *func_00206BE0(int a, int b, CombatPoseIndexedRecord *request,
             else
                 index = record->field_1C + request->index + 5;
         }
-        if ((a == 0x39 || a == 0x3F) && kind == 2)
+        if ((key == 0x39 || key == 0x3F) && kind == 2)
             kind = 1;
         if (kind < 2) {
             switch (kind) {
             case 0:
-                selected = func_0020161C(a, b, c, d);
+                selected = func_0020161C(key, variant_key, selector_c, selector_d);
                 previous = record->field_0C;
                 break;
             case 1:
@@ -1016,10 +1013,10 @@ static __inline__ int resolve_variant(int a, int variant)
     return variant;
 }
 
-static __inline__ CombatPosePoolRecord *find_0C(int a, int b, int c, int d)
+static __inline__ CombatPosePoolRecord *find_0C(int key, int variant_key, int selector_c, int selector_d)
 {
-    int handle = func_002015C8(a, b, c, d);
-    int selected = func_0020161C(a, b, c, d);
+    int handle = func_002015C8(key, variant_key, selector_c, selector_d);
+    int selected = func_0020161C(key, variant_key, selector_c, selector_d);
     CombatPosePoolRecord *record;
     u32 i;
     for (i = 0, record = D_801D0728; i < 20; i++, record++) {
@@ -1030,13 +1027,13 @@ static __inline__ CombatPosePoolRecord *find_0C(int a, int b, int c, int d)
 }
 
 #define DEFINE_VARIANT_LOOKUP(name, field, map) \
-static __inline__ CombatPosePoolRecord *name(int a, int b, int c, int d, int variant) \
+static __inline__ CombatPosePoolRecord *name(int key, int variant_key, int selector_c, int selector_d, int variant) \
 { \
     int handle; \
     u32 selected, i; \
     CombatPosePoolRecord *record; \
-    variant = resolve_variant(a, variant); \
-    handle = func_002015C8(a, b, c, d); \
+    variant = resolve_variant(key, variant); \
+    handle = func_002015C8(key, variant_key, selector_c, selector_d); \
     selected = (u8)map((u16)variant); \
     for (i = 0, record = D_801D0728; i < 20; i++, record++) { \
         if (record->field_00 == handle && record->field == selected) \
@@ -1047,7 +1044,7 @@ static __inline__ CombatPosePoolRecord *name(int a, int b, int c, int d, int var
 DEFINE_VARIANT_LOOKUP(find_10, field_10, func_0020156C)
 DEFINE_VARIANT_LOOKUP(find_14, field_14, equipment_get_element)
 
-void func_00207658(int *a, int *b, int *d, int *c, int *variants, u32 count)
+void func_00207658(int *key, int *variant_key, int *selector_d, int *selector_c, int *variants, u32 count)
 {
     CombatPosePoolRecord *found[3][10];
     u32 i;
@@ -1055,10 +1052,10 @@ void func_00207658(int *a, int *b, int *d, int *c, int *variants, u32 count)
     int remaining, repeat;
 
     for (i = 0; i < count; i++) {
-        variants[i] = resolve_variant(a[i], variants[i]);
-        found[0][i] = find_0C(a[i], b[i], c[i], d[i]);
-        found[1][i] = find_10(a[i], b[i], c[i], d[i], variants[i]);
-        found[2][i] = find_14(a[i], b[i], c[i], d[i], variants[i]);
+        variants[i] = resolve_variant(key[i], variants[i]);
+        found[0][i] = find_0C(key[i], variant_key[i], selector_c[i], selector_d[i]);
+        found[1][i] = find_10(key[i], variant_key[i], selector_c[i], selector_d[i], variants[i]);
+        found[2][i] = find_14(key[i], variant_key[i], selector_c[i], selector_d[i], variants[i]);
         if (found[0][i] == 0 || found[1][i] == 0 || found[2][i] == 0) {
             /* Keep the old countdown value: the retail scan tests it before
              * decrementing. The shared exit prevents KMC from peeling the scan. */
@@ -1075,7 +1072,7 @@ found_slot:
             /* Retail waits here if all twenty records were occupied. */
             do {
             } while (remaining < 0);
-            record = func_00205C88(record, a[i], b[i], c[i], d[i], variants[i]);
+            record = func_00205C88(record, key[i], variant_key[i], selector_c[i], selector_d[i], variants[i]);
             if (found[0][i] == 0)
                 found[0][i] = record;
             if (found[1][i] == 0)
@@ -1169,7 +1166,7 @@ void func_00207C08(int key)
     if (coverage > 255) coverage = 255; \
     alphaRow[n] = coverage
 
-void *func_00207E30(int a, int b, int directoryIndex, int d, int c,
+void *func_00207E30(int key, int variant_key, int directoryIndex, int selector_d, int selector_c,
                    int variant, CombatPoseBounds *bounds)
 {
     CombatPoseScratch scratch;
@@ -1189,7 +1186,7 @@ void *func_00207E30(int a, int b, int directoryIndex, int d, int c,
     int coverage;
     u32 alpha, expanded;
 
-    switch (a) {
+    switch (key) {
     case 0x3B: resolvedVariant = 11; break;
     case 0x3C: resolvedVariant = 13; break;
     case 0x3D: resolvedVariant = 15; break;
@@ -1203,7 +1200,7 @@ void *func_00207E30(int a, int b, int directoryIndex, int d, int c,
     default: resolvedVariant = variant; break;
     }
     variant = resolvedVariant;
-    handle = func_002015C8(a, b, c, d);
+    handle = func_002015C8(key, variant_key, selector_c, selector_d);
     localBounds = func_00205378(handle, directoryIndex);
     *bounds = localBounds;
     width = bounds->high04 - bounds->low04;
@@ -1226,7 +1223,7 @@ void *func_00207E30(int a, int b, int directoryIndex, int d, int c,
     output->height = outputMask->height = height;
 
     while (func_00205608(handle, directoryIndex, index, &scratch.indexed.record)) {
-        input = func_00206340(a, b, &scratch.indexed, d, c, variant, 0);
+        input = func_00206340(key, variant_key, &scratch.indexed, selector_d, selector_c, variant, 0);
         sourceRow = (u16 *)(input + 1);
         maskBase = (CombatImage *)((u8 *)input +
                     func_00201E08(input->field_03, input->width, input->height));
@@ -1368,7 +1365,7 @@ static void func_00208508(CombatImage *input, int parameter)
 }
 
 void *func_00208900(int slot, int key, int variant, int directoryIndex,
-                   int arg5, int arg6, int selected)
+                   int selector_d, int selector_c, int selected)
 {
     CombatPoseScratch scratch;
     CombatPoseBounds bounds;
@@ -1397,11 +1394,11 @@ void *func_00208900(int slot, int key, int variant, int directoryIndex,
     default: resolved = selected; break;
     }
     selected = resolved;
-    handle = func_002015C8(key, variant, arg6, arg5);
+    handle = func_002015C8(key, variant, selector_c, selector_d);
     for (index = 0; index < 20; index++) {
         record = &D_801D0728[index];
         if (record->field_00 == handle &&
-            func_0020161C(key, variant, arg6, arg5) == record->field_0C)
+            func_0020161C(key, variant, selector_c, selector_d) == record->field_0C)
             break;
     }
     /* The original waits on this fixed failure condition without rescanning. */
@@ -1439,7 +1436,7 @@ void *func_00208900(int slot, int key, int variant, int directoryIndex,
         }
         index = 0;
         while (func_00205608(handle, directoryIndex, index, &scratch.indexed.record)) {
-            input = func_00206340(key, variant, &scratch.indexed, arg5, arg6, selected, 0);
+            input = func_00206340(key, variant, &scratch.indexed, selector_d, selector_c, selected, 0);
             maskBase = (CombatImage *)((u8 *)input +
                 func_00201E08(input->field_03, input->width, input->height));
             sourceStride = func_00201E38(2, input->width);

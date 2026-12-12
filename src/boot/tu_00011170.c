@@ -1,16 +1,16 @@
-#include "game/dispatch_ribbon.h"
 #include "common/mus_config.h"
-#include "common/task_framebuffer.h"
 #include "common/os_message_queue.h"
-#include "game/nu_sc_client.h"
+#include "common/task_framebuffer.h"
 #include "common/types.h"
+#include "game/dispatch_ribbon.h"
 #include "game/mus_task_message.h"
+#include "game/nu_sc_client.h"
 
 extern const double D_800AE400;
 extern u8 D_800A9890;
 extern u8 D_800A9898[];
-extern unsigned long long D_8009ECB0[];
-extern unsigned long long rspbootTextEnd[];
+extern u64 D_8009ECB0[];
+extern u64 rspbootTextEnd[];
 
 static void *D_800B17D0[4];
 static void *D_800B17E0[1];
@@ -39,16 +39,15 @@ s32 func_00011170(float value)
 
 void func_000111c0(MusConfig *config)
 {
-    u8 *start;
-    u8 *end;
-    start = (u8 *)D_8009ECB0;
+    u64 *boot_start = D_8009ECB0;
+    u64 *boot_end;
     D_800A9890 = 1;
     D_800C4B50.msgQ = &D_800C49E8;
     D_800C4B50.list.type = 2;
-    end = (u8 *)rspbootTextEnd;
-    D_800C4B50.list.ucode_boot_size = (u32)end - (u32)start;
+    boot_end = rspbootTextEnd;
+    D_800C4B50.list.ucode_boot_size = (u32)boot_end - (u32)boot_start;
     D_800C4B50.msg = 0;
-    D_800C4B50.list.ucode_boot = (u64 *)start;
+    D_800C4B50.list.ucode_boot = boot_start;
     D_800C4B50.list.ucode_data_size = 0x800;
     D_800C4B50.list.dram_stack = 0;
     D_800C4B50.list.dram_stack_size = 0;

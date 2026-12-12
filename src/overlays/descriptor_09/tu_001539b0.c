@@ -41,84 +41,89 @@ u16 func_00152CD8(u8 record_pool, u8 member_index, u8 equipment_slot);
 }
 
 void func_001539B0(void) {
-    Ovl16Gfx *g = gTitleCardDisplayListCursor++;
-    g->command = 0xDE000000;
-    g->argument = (u32)D_80213648;
+    OVL16_GFX(0xDE000000, (u32)D_80213648);
     func_001520E0(D_802102B8, D_801F0B90 + 0x948, 0x40, 0x40, 2);
 }
 
-void func_00153A14(s32 p, s32 b, u16 c, u16 d) {
-    func_00151F40(p, b, 2);
-    D_802001A8(p + 0x14, b, c, -3);
-    func_00151F40(p + 0x2A, b, 7);
-    D_802001A8(p + 0x32, b, d, -3);
+void func_00153A14(s32 x, s32 y, u16 first_value, u16 second_value) {
+    func_00151F40(x, y, 2);
+    D_802001A8(x + 0x14, y, first_value, -3);
+    func_00151F40(x + 0x2A, y, 7);
+    D_802001A8(x + 0x32, y, second_value, -3);
 }
 
-void func_00153A98(s32 p, s32 b) {
-    func_00151F40(p, b, 2);
-    func_00151F40(p + 0x2A, b, 7);
+void func_00153A98(s32 x, s32 y) {
+    func_00151F40(x, y, 2);
+    func_00151F40(x + 0x2A, y, 7);
 }
 
-void func_00153ADC(s32 x, s32 y, s32 k) {
-    { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xDE) & ((0x01 << (8)) - 1)) << (24))); _g->argument = (unsigned int)(D_80213648); };
-    func_001520E0(D_801F36C0 + ((k << 5) + 0x1E0), D_801F0B90 + 0x1868, 16, 80, 2);
-    { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; };
-    { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)((x + 15) << 2)) > (0) ? ((s16)((x + 15) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)((y + 15) << 2)) > (0) ? ((s16)((y + 15) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->argument = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x << 2)) > (0) ? ((s16)(x << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y << 2)) > (0) ? ((s16)(y << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->argument = (unsigned int)((((unsigned int)(((unsigned int)(((0) - (((s16)(x << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(x << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(x << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(x << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(x << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(((k << 9) - (((y << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->argument = (unsigned int)((((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (0))))); }; };
-    { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; };
+void func_00153ADC(s32 x, s32 y, s32 row) {
+    OVL16_GFX(0xDE000000, (u32)D_80213648);
+    func_001520E0(D_801F36C0 + ((row << 5) + 0x1E0), D_801F0B90 + 0x1868, 16, 80, 2);
+    OVL16_GFX(0xE7000000, 0);
+    OVL16_RECT(x, y, x + 15, y + 15, 0, row << 9, 1024, 1024);
+    OVL16_GFX(0xE7000000, 0);
 }
 
-void func_00153CE0(s32 a, s32 b, u8 k) {
-    if (k == 0) {
+static inline void load_icon_palette(u8 *palette)
+{
+    OVL16_GFX(0xFD100000, (u32)palette);
+    OVL16_GFX(0xE8000000, 0);
+    OVL16_GFX(0xF5000100, 0x07000000);
+    OVL16_GFX(0xE6000000, 0);
+    OVL16_GFX(0xF0000000, 0x0703C000);
+    OVL16_GFX(0xE7000000, 0);
+}
+
+void func_00153CE0(s32 x, s32 y, u8 index) {
+    if (index == 0) {
         return;
     }
-    { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = (((unsigned int)(((unsigned int)(0xE3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(32 - (14) - (2)) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) - 1) & ((0x01 << (8)) - 1)) << (0)))); _g->argument = (unsigned int)((2 << 14)); };
-    if (k == 1) {
-        { { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xFD) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((1) - 1) & ((0x01 << (12)) - 1)) << (0))); _g->argument = (unsigned int)(D_801F36C0 + 0x40); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE8) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)((256 + (((0) & 0xf) * 16))) & ((0x01 << (9)) - 1)) << (0))); _g->argument = ((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE6) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xF0) & ((0x01 << (8)) - 1)) << (24))); _g->argument = ((unsigned int)(((unsigned int)((7)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((15)) & ((0x01 << (10)) - 1)) << (14))); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; } };
+    OVL16_GFX(0xE3001001, 0x8000);
+    if (index == 1) {
+        load_icon_palette(D_801F36C0 + 0x40);
     } else {
-        { { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xFD) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((1) - 1) & ((0x01 << (12)) - 1)) << (0))); _g->argument = (unsigned int)(D_801F36C0 + 0x60); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE8) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)((256 + (((0) & 0xf) * 16))) & ((0x01 << (9)) - 1)) << (0))); _g->argument = ((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE6) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xF0) & ((0x01 << (8)) - 1)) << (24))); _g->argument = ((unsigned int)(((unsigned int)((7)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((15)) & ((0x01 << (10)) - 1)) << (14))); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; } };
+        load_icon_palette(D_801F36C0 + 0x60);
     }
-    { { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xFD) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((1) - 1) & ((0x01 << (12)) - 1)) << (0))); _g->argument = (unsigned int)(D_801F0B90 + ((k << 7) + 0x450)); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->argument = ((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE6) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = (((unsigned int)(((unsigned int)(0xF3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0)))); _g->argument = (((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(((((((16) * (16) + 3) >> 2) - 1) < (2047) ? ((((16) * (16) + 3) >> 2) - 1) : (2047)))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((1 << 11) + ((1) > (((16) / 16)) ? (1) : (((16) / 16))) - 1) / ((1) > (((16) / 16)) ? (1) : (((16) / 16))))) & ((0x01 << (12)) - 1)) << (0)))); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(((((16) >> 1) + 7) >> 3)) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->argument = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xF2) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0))); _g->argument = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(((16) - 1) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(((16) - 1) << 2) & ((0x01 << (12)) - 1)) << (0))); } };
-    func_00151F40(a, b, 0xD);
+    OVL16_GFX(0xFD500000, (u32)(D_801F0B90 + ((index << 7) + 0x450)));
+    OVL16_GFX(0xF5500000, 0x07000000);
+    OVL16_GFX(0xE6000000, 0);
+    OVL16_GFX(0xF3000000, 0x0703F800);
+    OVL16_GFX(0xE7000000, 0);
+    OVL16_GFX(0xF5400200, 0);
+    OVL16_GFX(0xF2000000, 0x0003C03C);
+    func_00151F40(x, y, 0xD);
 }
 
-void func_00153F80(s32 x, s32 y, u8 v) {
-    u16 k = v / 14.285714f;
-    if (k > 6) {
-        k = 6;
+void func_00153F80(s32 x, s32 y, u8 value) {
+    u16 index = value / 14.285714f;
+    if (index > 6) {
+        index = 6;
     }
-    { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xDE) & ((0x01 << (8)) - 1)) << (24))); _g->argument = (unsigned int)(D_80213648); };
-    {
-        Ovl16Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->command = 0xE3000C00;
-        _g->argument = 0;
-    }
-    func_001520E0(D_80210AD0, D_80214E80 + (k << 8), 32, 16, 2);
+    OVL16_GFX(0xDE000000, (u32)D_80213648);
+    OVL16_GFX(0xE3000C00, 0);
+    func_001520E0(D_80210AD0, D_80214E80 + (index << 8), 32, 16, 2);
     func_00151F40(x, y, 9);
-    {
-        Ovl16Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->command = 0xD7000000;
-        _g->argument = 0x80008000;
-    }
+    OVL16_GFX(0xD7000000, 0x80008000);
 }
 
-void func_001540C4(s32 p, s32 b, u8 pct) {
-    u16 v = pct / 14.285714f;
-    if (v > 6) {
-        v = 6;
+void func_001540C4(s32 x, s32 y, u8 percent) {
+    u16 index = percent / 14.285714f;
+    if (index > 6) {
+        index = 6;
     }
-    /* Centering x offset is 12 - 2*v. KMC reassociates subtraction;
-       its equivalent two-complement form preserves the original code. */
-    switch (v) {
+    /* KMC preserves the centered offset with the two's complement expression. */
+    switch (index) {
         case 0:
         case 1:
-            func_00151F40(p + (~(v * 2 - 12) + 1), b + 8, 10);
+            func_00151F40(x + (~(index * 2 - 12) + 1), y + 8, 10);
             break;
         case 5:
         case 6:
-            func_00151F40(p + (~(v * 2 - 12) + 1), b + 8, 12);
+            func_00151F40(x + (~(index * 2 - 12) + 1), y + 8, 12);
             break;
         default:
-            func_00151F40(p + (~(v * 2 - 12) + 1), b + 8, 11);
+            func_00151F40(x + (~(index * 2 - 12) + 1), y + 8, 11);
             break;
     }
 }
@@ -169,11 +174,11 @@ void func_001541C0(s32 x, s32 y, u8 record_pool, s32 member_index)
     }
 }
 
-void func_00154694(s32 a, s32 b, u8 c) {
-    if (c == 3) {
-        func_00151F40(a, b, 0x11);
+void func_00154694(s32 x, s32 y, u8 mode) {
+    if (mode == 3) {
+        func_00151F40(x, y, 0x11);
     } else {
-        func_00151F40(a, b, 0x10);
+        func_00151F40(x, y, 0x10);
     }
 }
 
@@ -195,57 +200,32 @@ void func_001546C8(s32 left, s32 top, s32 right, s32 bottom)
     DRAW_EDGE(right - 8, bottom - 8, right, bottom, 0);
 }
 
-void func_00154F0C(s32 x, s32 y, s32 n) {
-    s32 d = n % 9;
-    if (d != 0) {
-        d--;
+void func_00154F0C(s32 x, s32 y, s32 value) {
+    s32 column = value % 9;
+    if (column != 0) {
+        column--;
     }
     func_00151F40(x, y + 3, 0x46);
-    { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; };
-    { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)((x + 13) << 2)) > (0) ? ((s16)((x + 13) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)((y + 9) << 2)) > (0) ? ((s16)((y + 9) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->argument = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)((x + 7) << 2)) > (0) ? ((s16)((x + 7) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y << 2)) > (0) ? ((s16)(y << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->argument = (unsigned int)((((unsigned int)(((unsigned int)(((d * 7 << 5) - (((s16)((x + 7) << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)((x + 7) << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)((x + 7) << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)((x + 7) << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)((x + 7) << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((((n == 0 ? 0x340 : 0) | 0x200) - (((y << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(y << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->argument = (unsigned int)((((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (0))))); }; };
-    { Ovl16Gfx *_g = gTitleCardDisplayListCursor++; _g->command = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->argument = 0; };
+    OVL16_GFX(0xE7000000, 0);
+    OVL16_RECT(x + 7, y, x + 13, y + 9, column * 7 << 5, value == 0 ? 0x340 : 0x200, 1024, 1024);
+    OVL16_GFX(0xE7000000, 0);
 }
 
-void func_00155114(s32 a, s32 b) {
-    Ovl16Gfx *g;
-    g = gTitleCardDisplayListCursor++;
-    g->command = 0xE7000000;
-    g->argument = 0;
-    g = gTitleCardDisplayListCursor++;
-    g->command = 0xD7000002;
-    g->argument = 0x80008000;
+void func_00155114(s32 x, s32 y) {
+    OVL16_GFX(0xE7000000, 0);
+    OVL16_GFX(0xD7000002, 0x80008000);
     func_001520E0(D_801F36C0 + 0x2E0, D_801F0B90 + 0x27A8, 16, 8, 2);
-    func_00151F40(a, b, 0x47);
+    func_00151F40(x, y, 0x47);
 }
 
-void func_001551C0(s32 a) {
-    {
-        Ovl16Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->command = 0xFA000000;
-        _g->argument = a | 0xFFFFFF00;
-    }
-    {
-        Ovl16Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->command = 0xE3000C00;
-        _g->argument = 0;
-    }
-    {
-        Ovl16Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->command = 0xE3001201;
-        _g->argument = 0;
-    }
-    if (a == 0xFF) {
-        Ovl16Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->command = 0xE200001C;
-        _g->argument = 0x0F0A7008;
+void func_001551C0(s32 alpha) {
+    OVL16_GFX(0xFA000000, alpha | 0xFFFFFF00);
+    OVL16_GFX(0xE3000C00, 0);
+    OVL16_GFX(0xE3001201, 0);
+    if (alpha == 0xFF) {
+        OVL16_GFX(0xE200001C, 0x0F0A7008);
     } else {
-        Ovl16Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->command = 0xE200001C;
-        _g->argument = 0x00504240;
+        OVL16_GFX(0xE200001C, 0x00504240);
     }
-    {
-        Ovl16Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->command = 0xFC119623;
-        _g->argument = 0xFF2FFFFF;
-    }
+    OVL16_GFX(0xFC119623, 0xFF2FFFFF);
 }

@@ -8,8 +8,6 @@ typedef struct { u8 values[4]; } LoaderFrameOrder;
 
 typedef struct { u8 values[10]; } NodeList;
 
-typedef struct { u8 values[4]; } FrameList;
-
 extern u8 D_80196A32;
 extern u8 D_80196A33;
 extern u8 D_801A7887[];
@@ -18,7 +16,7 @@ extern u8 *D_801A7894[];
 extern const DigitTable D_801A81EC;
 extern const LoaderFrameOrder D_801A8214;
 extern const NodeList D_801A8218;
-extern const FrameList D_801A8224;
+extern const LoaderFrameOrder D_801A8224;
 extern u8 D_80196A86[];
 extern u8 D_80196A93[];
 extern u16 D_801A70B0[][14];
@@ -34,10 +32,8 @@ s32 func_0005148c(void *text);
 #define CORNER(x, y) (COMBAT_DRAW_FIELD(CLAMPED(x), 12, 12) | COMBAT_DRAW_FIELD(CLAMPED(y), 0, 12))
 #define MIN_ZERO(v) ((v) < 0 ? (v) : 0)
 #define CLIP_OFFSET(v) MIN_ZERO(((int)COORD(v) * 1024) >> 7)
-#define QUARTER(v) ((s16)((v) * 4))
-#define EDGE(v) ((u32)(QUARTER(v) > 0 ? QUARTER(v) : 0) & 0xFFF)
-#define STEP(v) (((s32)QUARTER(v) * 1024) >> 7)
-#define NEGATIVE(v) ((v) < 0 ? (v) : 0)
+#define EDGE(v) ((u32)(COORD(v) > 0 ? COORD(v) : 0) & 0xFFF)
+#define STEP(v) (((s32)COORD(v) * 1024) >> 7)
 #define LABEL (D_801A7510[D_80197AF8->nodes[1 + D_80197AF8->pathIndex] - 1].text)
 #define TILE_COORD(p) (((u32)(p) * 4) & 0xFFF)
 #define ST(tile) (((u32)(tile)->s << 21) | (((u32)(tile)->t << 5) & 0xFFFF))
@@ -59,9 +55,11 @@ void func_000810dc(int left, int y, int number, int digits)
     }
     number = magnitude;
     x = left + (digits - 1) * 7;
-    for (index = 0; index < digits; index++) {
+    for (index = 0; index < digits; number /= 10, x -= 7, index++) {
         digit = number % 10;
-        if ((suppress && number == 0) && index != 0) goto advance;
+        if (suppress && number == 0 && index != 0) {
+            continue;
+        }
         {
             COMBAT_DRAW_PAIR(0xE7000000, 0);
             COMBAT_DRAW_PAIR((0xE4000000 | COMBAT_DRAW_FIELD(CLAMPED(x + 7), 12, 12)) | COMBAT_DRAW_FIELD(CLAMPED(y + 9), 0, 12), CORNER(x, y));
@@ -73,9 +71,6 @@ void func_000810dc(int left, int y, int number, int digits)
             COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
             COMBAT_DRAW_PAIR(0xE7000000, 0);
         }
-advance:
-        number /= 10;
-        x -= 7;
     }
     COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
@@ -105,13 +100,12 @@ void func_00081474(s32 left, s32 y, s32 value, s32 digits)
     } else width = digits;
     remaining = value;
     x = left + (width - 1) * 12;
-    for (i = 0; i < width; i++) {
+    for (i = 0; i < width; i++, remaining /= 10, x -= 12) {
         digit = remaining % 10;
-        if ((suppress && remaining == 0) && i != 0) goto advance;
+        if (suppress && remaining == 0 && i != 0) {
+            continue;
+        }
         func_0004ef34(table.digits[digit], x, y);
-advance:
-        remaining /= 10;
-        x -= 12;
     }
     COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
@@ -137,8 +131,8 @@ void func_00081630(s32 x, s32 y)
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE4000000 | (EDGE(right) << 12) | EDGE(y + 23), (EDGE(x + 24) << 12) | EDGE(y));
     COMBAT_DRAW_PAIR(0xE1000000,
-        ((u32)(0x7E0 - (QUARTER(x + 24) < 0 ? NEGATIVE(STEP(x + 24)) : 0)) << 16) |
-        ((0 - (y * 4 < 0 ? NEGATIVE(STEP(y)) : 0)) & 0xFFFF));
+        ((u32)(0x7E0 - (COORD(x + 24) < 0 ? MIN_ZERO(STEP(x + 24)) : 0)) << 16) |
+        ((0 - (y * 4 < 0 ? MIN_ZERO(STEP(y)) : 0)) & 0xFFFF));
     COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     func_0007e7ac(right, y, 8);
@@ -178,8 +172,8 @@ static inline void draw_node(s32 x, s32 y, s32 height)
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE4000000 | (EDGE(x + 16) << 12) | EDGE(y + height), (EDGE(x) << 12) | EDGE(y));
     COMBAT_DRAW_PAIR(0xE1000000,
-        ((u32)(0 - (QUARTER(x) < 0 ? NEGATIVE(STEP(x)) : 0)) << 16) |
-        ((0 - (y * 4 < 0 ? NEGATIVE(STEP(y)) : 0)) & 0xFFFF));
+        ((u32)(0 - (COORD(x) < 0 ? MIN_ZERO(STEP(x)) : 0)) << 16) |
+        ((0 - (y * 4 < 0 ? MIN_ZERO(STEP(y)) : 0)) & 0xFFFF));
     COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
@@ -187,7 +181,7 @@ static inline void draw_node(s32 x, s32 y, s32 height)
 void func_00081cf4(s32 left, s32 top)
 {
     NodeList list = D_801A8218;
-    FrameList frames = D_801A8224;
+    LoaderFrameOrder frames = D_801A8224;
     s32 i, j, x, y;
     u8 kind;
     s32 listed;
@@ -313,11 +307,13 @@ void func_0008265c(int left, int y, int number, int digits)
     }
     number = magnitude;
     x = left + (digits - 1) * 7;
-    for (index = 0; index < digits; index++) {
+    for (index = 0; index < digits; number /= 10, x -= 7, index++) {
         digit = number % 10;
         column = digit;
         if (digit != 0) --column;
-        if ((suppress && number == 0) && index != 0) goto advance;
+        if (suppress && number == 0 && index != 0) {
+            continue;
+        }
         {
             COMBAT_DRAW_PAIR(0xE7000000, 0);
             COMBAT_DRAW_PAIR((0xE4000000 | COMBAT_DRAW_FIELD(CLAMPED(x + 7), 12, 12)) | COMBAT_DRAW_FIELD(CLAMPED(y + 9), 0, 12), CORNER(x, y));
@@ -329,9 +325,6 @@ void func_0008265c(int left, int y, int number, int digits)
             COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
             COMBAT_DRAW_PAIR(0xE7000000, 0);
         }
-advance:
-        number /= 10;
-        x -= 7;
     }
     COMBAT_DRAW_PAIR(0xE7000000, 0);
 }

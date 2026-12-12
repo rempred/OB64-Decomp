@@ -59,50 +59,55 @@ void func_000f8004(int id);
 void func_000f809c(int slot);
 void func_000f82bc(int slot);
 
-s32 func_000f7d80(s32 a, u8 b) {
-    s32 i = func_0000745C(0xC000, func_000f8004, 0, 0, 0, 0, 0xF000);
-    g_state_slot_records[i].unk89 = 11;
-    g_state_slot_records[i].unk88 = a;
-    g_state_slot_records[i].unk8A = b;
-    g_state_slot_records[i].unk8B = 0;
-    g_state_slot_records[i].unk8C = 0;
-    g_state_slot_records[i].unk8D = 0;
-    g_state_slot_records[i].unk8E = 0xFF;
-    g_state_slot_records[i].unk8F = 0;
-    g_state_slot_records[i].unk97 = 0;
-    return i;
+s32 func_000f7d80(s32 source_slot, u8 red)
+{
+    s32 slot = func_0000745C(0xC000, func_000f8004, 0, 0, 0, 0, 0xF000);
+    g_state_slot_records[slot].unk89 = 11;
+    g_state_slot_records[slot].unk88 = source_slot;
+    g_state_slot_records[slot].unk8A = red;
+    g_state_slot_records[slot].unk8B = 0;
+    g_state_slot_records[slot].unk8C = 0;
+    g_state_slot_records[slot].unk8D = 0;
+    g_state_slot_records[slot].unk8E = 0xFF;
+    g_state_slot_records[slot].unk8F = 0;
+    g_state_slot_records[slot].unk97 = 0;
+    return slot;
 }
 
-s32 func_000f7e5c(s32 a, u8 b) {
-    s32 i = func_0000745C(0xC000, func_000f8004, 0, 0, 0, 0, 0xF000);
-    g_state_slot_records[i].unk89 = 15;
-    g_state_slot_records[i].unk88 = a;
-    g_state_slot_records[i].unk8A = b;
-    g_state_slot_records[i].unk8B = 0;
-    g_state_slot_records[i].unk8C = 0;
-    g_state_slot_records[i].unk8D = 0;
-    g_state_slot_records[i].unk8E = 0;
-    g_state_slot_records[i].unk8F = 0xFF;
-    g_state_slot_records[i].unk97 = 0;
-    return i;
+s32 func_000f7e5c(s32 source_slot, u8 red)
+{
+    s32 slot = func_0000745C(0xC000, func_000f8004, 0, 0, 0, 0, 0xF000);
+    g_state_slot_records[slot].unk89 = 15;
+    g_state_slot_records[slot].unk88 = source_slot;
+    g_state_slot_records[slot].unk8A = red;
+    g_state_slot_records[slot].unk8B = 0;
+    g_state_slot_records[slot].unk8C = 0;
+    g_state_slot_records[slot].unk8D = 0;
+    g_state_slot_records[slot].unk8E = 0;
+    g_state_slot_records[slot].unk8F = 0xFF;
+    g_state_slot_records[slot].unk97 = 0;
+    return slot;
 }
 
-void func_000f7f38(void) {
+void func_000f7f38(void)
+{
     func_0000745C(0xC000, func_000f8004, 0, 0, 0, 0, 0xF000);
 }
 
-static void func_000F7F74(u8 i, s16 a, u8 b, u8 c, u8 d, u8 e, u8 f, u8 g, u8 h) {
-    g_state_slot_records[i].unk88 = a;
-    g_state_slot_records[i].unk89 = b;
-    g_state_slot_records[i].unk8A = c;
-    g_state_slot_records[i].unk8B = d;
-    g_state_slot_records[i].unk8C = e;
-    g_state_slot_records[i].unk8D = f;
-    g_state_slot_records[i].unk8E = g;
-    g_state_slot_records[i].unk8F = h;
+static void func_000F7F74(u8 slot, s16 source_slot, u8 flags, u8 red, u8 green, u8 blue, u8 start, u8 end, u8 duration)
+{
+    g_state_slot_records[slot].unk88 = source_slot;
+    g_state_slot_records[slot].unk89 = flags;
+    g_state_slot_records[slot].unk8A = red;
+    g_state_slot_records[slot].unk8B = green;
+    g_state_slot_records[slot].unk8C = blue;
+    g_state_slot_records[slot].unk8D = start;
+    g_state_slot_records[slot].unk8E = end;
+    g_state_slot_records[slot].unk8F = duration;
 }
 
-void func_000f8004(int id) {
+void func_000f8004(int id)
+{
     D_800E7A30.update = func_000f809c;
     D_800E7A30.draw = func_000f82bc;
     D_800E7A30.size = 0x28;
@@ -149,40 +154,42 @@ void func_000f809c(int slot)
     }
 }
 
-void func_000f82bc(int slot) {
+void func_000f82bc(int slot)
+{
     func_00008A74(D_800E7A36.left, D_800E7A38, D_800E7A3A, D_800E7A3C);
-    emit_rdp_setup_displaylist((Gfx **)&gTitleCardDisplayListCursor, (Fade *)(D_801AD100 + 4));
+    emit_rdp_setup_displaylist((Gfx **)&gTitleCardDisplayListCursor, &((MapFade *)D_801AD100)->channel);
 }
 
-static u32 func_000F8310(u8 *src, u32 size, void *dst) {
+static u32 func_000F8310(u8 *src, u32 size, void *dst)
+{
     u32 in = 0;
     u8 fill = 0xFF;
     u32 out = 0;
-    u8 c;
-    u8 n;
+    u8 control;
+    u8 count;
     u8 i;
     while (in < size) {
-        n = src[in++];
-        c = n;
-        if (c < 0x80) {
-            n = c + 1;
-            for (i = 0; i < n; i++) {
+        count = src[in++];
+        control = count;
+        if (control < 0x80) {
+            count = control + 1;
+            for (i = 0; i < count; i++) {
                 ((u8 *)dst)[out++] = src[in++];
             }
-        } else if (!(c & 0x40)) {
-            n = (c & 0x3F) + 2;
-            for (i = 0; i < n; i++) {
+        } else if (!(control & 0x40)) {
+            count = (control & 0x3F) + 2;
+            for (i = 0; i < count; i++) {
                 ((u8 *)dst)[out++] = 0;
             }
-        } else if (!(c & 0x20)) {
-            n = (c & 0x1F) + 2;
-            for (i = 0; i < n; i++) {
+        } else if (!(control & 0x20)) {
+            count = (control & 0x1F) + 2;
+            for (i = 0; i < count; i++) {
                 ((u8 *)dst)[out++] = fill;
             }
         } else {
             fill = src[in++];
-            n = (c & 0x1F) + 3;
-            for (i = 0; i < n; i++) {
+            count = (control & 0x1F) + 3;
+            for (i = 0; i < count; i++) {
                 ((u8 *)dst)[out++] = fill;
             }
         }
@@ -190,13 +197,14 @@ static u32 func_000F8310(u8 *src, u32 size, void *dst) {
     return out;
 }
 
-int func_000F8480(void *arg0) {
-    return ((*(unsigned char *)((signed char *)(arg0) + (0))) << 0x18) | ((*(unsigned char *)((signed char *)(arg0) + (1))) << 0x10) | ((*(unsigned char *)((signed char *)(arg0) + (2))) << 8) | (*(unsigned char *)((signed char *)(arg0) + (3)));
-}
-
 static inline u32 read_size(const u8 *bytes)
 {
     return ((u32)bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3];
+}
+
+int func_000F8480(void *source)
+{
+    return read_size(source);
 }
 
 u32 func_000f84ac(void *destination, void *source)

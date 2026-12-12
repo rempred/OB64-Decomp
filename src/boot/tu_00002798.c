@@ -1,9 +1,9 @@
-#include "game/rdp_setup_displaylist.h"
-#include "game/clock420.h"
 #include "common/types.h"
 #include "game/boot_display_frame_buffers.h"
-#include "game/dispatch_view.h"
+#include "game/clock420.h"
 #include "game/combat_draw_commands.h"
+#include "game/dispatch_view.h"
+#include "game/rdp_setup_displaylist.h"
 
 /* The bitstream header declares its own unsigned byte type. */
 #define u8 BitstreamByte
@@ -211,20 +211,20 @@ void boot_state_service_loop(s32 retrace) {
         D_800E9E34();
         D_800EAF1C();
         if (D_800E810C && retrace < (D_800E7A0C & 1) + 1) {
-            Gfx *g;
+            Gfx *command;
             boot_resource_display_list_update();
             boot_display_list_sync_modes();
             gTitleCardDisplayListCursor->w0 = 0xDE000000;
             gTitleCardDisplayListCursor->w1 = (u32)D_801869C8;
             gTitleCardDisplayListCursor++;
-            if (D_800E8294->draw != ((void *)0)) {
+            if (D_800E8294->draw != 0) {
                 D_800E8294->draw(g_active_frame_buffers);
             }
             boot_state_slot_render_callback_walk();
-            g = gTitleCardDisplayListCursor;
-            gTitleCardDisplayListCursor = g + 1;
-            g->w0 = 0xDE000000;
-            g->w1 = (u32)D_801869C8;
+            command = gTitleCardDisplayListCursor;
+            gTitleCardDisplayListCursor = command + 1;
+            command->w0 = 0xDE000000;
+            command->w1 = (u32)D_801869C8;
             D_80180BDC();
             boot_display_list_finalize_flip();
             D_800C4CE4 = 1;
@@ -237,7 +237,7 @@ void boot_state_service_loop(s32 retrace) {
                 if (D_800AEFA0 == 0 || D_800AEFA0 == 0x83) {
                     D_8016CB44(&D_80196A28);
                     D_8007FD10();
-                    if (D_800E8294->update != ((void *)0)) {
+                    if (D_800E8294->update != 0) {
                         D_800E8294->update();
                     }
                     func_000071C8();
@@ -298,43 +298,43 @@ void boot_flag_table_reset(void) {
             D_800AEE90[i][j] = D_800AEF10[i][j] = 0;
         }
     }
-    bzero(D_800AEE78, 0x18);
+    bzero(D_800AEE78, sizeof(D_800AEE78));
 }
 
 static void func_00002C4C(unsigned int message) {
-    u8 f = D_800AEF9A;
-    if ((f & 1) && !(f & 4)) {
-        if (f & 2) {
+    u8 flags = D_800AEF9A;
+    if ((flags & 1) && !(flags & 4)) {
+        if (flags & 2) {
             if (D_800C4BF0[0].button == 0) {
-                D_800AEF9A = f & ~2;
+                D_800AEF9A = flags & ~2;
             }
         } else if (D_800C4BF0[0].button == 0xD020 || D_800C4BF0[0].button == 0xF000) {
-            D_800AEF9A = f | 6;
+            D_800AEF9A = flags | 6;
         }
     }
 }
 
 u8 boot_status_flag_set(void) {
-    u32 mask = osSetIntMask(1);
-    u8 v = D_800AEF9A | 1;
-    D_800AEF9A = v;
-    osSetIntMask(mask);
-    return v;
+    u32 previous_mask = osSetIntMask(1);
+    u8 flags = D_800AEF9A | 1;
+    D_800AEF9A = flags;
+    osSetIntMask(previous_mask);
+    return flags;
 }
 
 u8 boot_status_flag_clear(void) {
-    u32 mask = osSetIntMask(1);
-    u8 v = D_800AEF9A & ~5;
-    D_800AEF9A = v;
-    osSetIntMask(mask);
-    return v;
+    u32 previous_mask = osSetIntMask(1);
+    u8 flags = D_800AEF9A & ~5;
+    D_800AEF9A = flags;
+    osSetIntMask(previous_mask);
+    return flags;
 }
 
 u8 boot_status_flag_test(void) {
-    u32 mask = osSetIntMask(1);
-    u8 v = D_800AEF9A;
-    osSetIntMask(mask);
-    return v & 4;
+    u32 previous_mask = osSetIntMask(1);
+    u8 flags = D_800AEF9A;
+    osSetIntMask(previous_mask);
+    return flags & 4;
 }
 
 void boot_table_mask_reconcile(void)
@@ -504,11 +504,11 @@ void boot_table_mask_reconcile(void)
     }
 }
 
-void boot_mode_message_accumulator_update(FrameMsg *msg) {
-    u8 s;
-    D_800C4BB8 = msg->fb;
-    s = D_8016CD3C();
-    if (s == 2) {
+void boot_mode_message_accumulator_update(FrameMsg *message) {
+    u8 mode;
+    D_800C4BB8 = message->fb;
+    mode = D_8016CD3C();
+    if (mode == 2) {
         switch (osTvType) {
             case 1:
                 osViSetMode(D_800AB9B0);
@@ -517,7 +517,7 @@ void boot_mode_message_accumulator_update(FrameMsg *msg) {
                 osViSetMode(D_800ABA50);
                 break;
         }
-    } else if (s == 1) {
+    } else if (mode == 1) {
         switch (osTvType) {
             case 1:
                 osViSetMode(&osViModeNtscLan1);
@@ -527,39 +527,40 @@ void boot_mode_message_accumulator_update(FrameMsg *msg) {
                 break;
         }
     }
-    if (s != 0) {
+    if (mode != 0) {
         func_00025a10(0x5A);
     }
-    osViSwapBuffer(msg->fb);
+    osViSwapBuffer(message->fb);
 }
 
-static void func_00003564(u8 relative, s16 a, s16 b, s16 c, s16 d, s16 e, s16 f) {
+static void func_00003564(u8 relative, s16 lookat_count, s16 hilite_count, s16 matrix_count,
+                          s16 slot3_count, s16 slot4_count, s16 command_count) {
     if (!relative) {
-        if (a >= 0) {
-            D_800C4C08 = a;
+        if (lookat_count >= 0) {
+            D_800C4C08 = lookat_count;
         }
-        if (b >= 0) {
-            D_800E7D68 = b;
+        if (hilite_count >= 0) {
+            D_800E7D68 = hilite_count;
         }
-        if (c >= 0) {
-            D_800C4A18 = c;
+        if (matrix_count >= 0) {
+            D_800C4A18 = matrix_count;
         }
-        if (d >= 0) {
-            D_800E7A1C = d;
+        if (slot3_count >= 0) {
+            D_800E7A1C = slot3_count;
         }
-        if (e >= 0) {
-            D_800C4BCA = e;
+        if (slot4_count >= 0) {
+            D_800C4BCA = slot4_count;
         }
-        if (f >= 0) {
-            D_800C4AD8 = f;
+        if (command_count >= 0) {
+            D_800C4AD8 = command_count;
         }
     } else {
-        D_800C4C08 += a;
-        D_800E7D68 += b;
-        D_800C4A18 += c;
-        D_800E7A1C += d;
-        D_800C4BCA += e;
-        D_800C4AD8 += f;
+        D_800C4C08 += lookat_count;
+        D_800E7D68 += hilite_count;
+        D_800C4A18 += matrix_count;
+        D_800E7A1C += slot3_count;
+        D_800C4BCA += slot4_count;
+        D_800C4AD8 += command_count;
     }
     D_800AEE72 = 2;
 }
@@ -683,120 +684,120 @@ void boot_display_list_state_emit(void) {
         return;
     }
     if (g_resource_state_byte_3) {
-        Gfx *g = gTitleCardDisplayListCursor;
-        gTitleCardDisplayListCursor = g + 1;
-        g[0].w0 = 0xFE000000;
-        g[0].w1 = g_resource_state_word - 0x80000000;
-        gTitleCardDisplayListCursor = g + 2;
-        g[1].w0 = 0xE7000000;
-        g[1].w1 = 0;
-        gTitleCardDisplayListCursor = g + 3;
-        g[2].w0 = 0xE7000000;
-        g[2].w1 = 0;
-        gTitleCardDisplayListCursor = g + 4;
-        g[3].w0 = 0xE3000A01;
-        g[3].w1 = 0x300000;
-        gTitleCardDisplayListCursor = g + 5;
-        g[4].w0 = 0xE7000000;
-        g[4].w1 = 0;
-        gTitleCardDisplayListCursor = g + 6;
-        g[5].w0 = 0xE200001C;
-        g[5].w1 = 0;
-        gTitleCardDisplayListCursor = g + 7;
-        g[6].w0 = 0xFF10013F;
-        g[6].w1 = g_resource_state_word - 0x80000000;
-        gTitleCardDisplayListCursor = g + 8;
-        g[7].w0 = 0xF7000000;
-        g[7].w1 = 0xFFFCFFFC;
-        gTitleCardDisplayListCursor = g + 9;
-        g[8].w0 = 0xE7000000;
-        g[8].w1 = 0;
-        gTitleCardDisplayListCursor = g + 10;
-        g[9].w0 = 0xF64FC3BC;
-        g[9].w1 = 0;
-        gTitleCardDisplayListCursor = g + 11;
-        g[10].w0 = 0xE7000000;
-        g[10].w1 = 0;
-        gTitleCardDisplayListCursor = g + 12;
-        g[11].w0 = 0xE7000000;
-        g[11].w1 = 0;
+        Gfx *command = gTitleCardDisplayListCursor;
+        gTitleCardDisplayListCursor = command + 1;
+        command[0].w0 = 0xFE000000;
+        command[0].w1 = g_resource_state_word - 0x80000000;
+        gTitleCardDisplayListCursor = command + 2;
+        command[1].w0 = 0xE7000000;
+        command[1].w1 = 0;
+        gTitleCardDisplayListCursor = command + 3;
+        command[2].w0 = 0xE7000000;
+        command[2].w1 = 0;
+        gTitleCardDisplayListCursor = command + 4;
+        command[3].w0 = 0xE3000A01;
+        command[3].w1 = 0x300000;
+        gTitleCardDisplayListCursor = command + 5;
+        command[4].w0 = 0xE7000000;
+        command[4].w1 = 0;
+        gTitleCardDisplayListCursor = command + 6;
+        command[5].w0 = 0xE200001C;
+        command[5].w1 = 0;
+        gTitleCardDisplayListCursor = command + 7;
+        command[6].w0 = 0xFF10013F;
+        command[6].w1 = g_resource_state_word - 0x80000000;
+        gTitleCardDisplayListCursor = command + 8;
+        command[7].w0 = 0xF7000000;
+        command[7].w1 = 0xFFFCFFFC;
+        gTitleCardDisplayListCursor = command + 9;
+        command[8].w0 = 0xE7000000;
+        command[8].w1 = 0;
+        gTitleCardDisplayListCursor = command + 10;
+        command[9].w0 = 0xF64FC3BC;
+        command[9].w1 = 0;
+        gTitleCardDisplayListCursor = command + 11;
+        command[10].w0 = 0xE7000000;
+        command[10].w1 = 0;
+        gTitleCardDisplayListCursor = command + 12;
+        command[11].w0 = 0xE7000000;
+        command[11].w1 = 0;
     }
     {
-        Gfx *g = gTitleCardDisplayListCursor;
-        gTitleCardDisplayListCursor = g + 1;
-        g[0].w0 = 0xE7000000;
-        g[0].w1 = 0;
-        gTitleCardDisplayListCursor = g + 2;
-        g[1].w0 = 0xE7000000;
-        g[1].w1 = 0;
-        gTitleCardDisplayListCursor = g + 3;
-        g[2].w0 = 0xE3000A01;
-        g[2].w1 = 0x300000;
-        gTitleCardDisplayListCursor = g + 4;
-        g[3].w0 = 0xE7000000;
-        g[3].w1 = 0;
-        gTitleCardDisplayListCursor = g + 5;
-        g[4].w0 = 0xE200001C;
-        g[4].w1 = 0;
-        gTitleCardDisplayListCursor = g + 6;
-        g[5].w0 = 0xFF10013F;
-        g[5].w1 = osVirtualToPhysical(D_800E8210);
+        Gfx *command = gTitleCardDisplayListCursor;
+        gTitleCardDisplayListCursor = command + 1;
+        command[0].w0 = 0xE7000000;
+        command[0].w1 = 0;
+        gTitleCardDisplayListCursor = command + 2;
+        command[1].w0 = 0xE7000000;
+        command[1].w1 = 0;
+        gTitleCardDisplayListCursor = command + 3;
+        command[2].w0 = 0xE3000A01;
+        command[2].w1 = 0x300000;
+        gTitleCardDisplayListCursor = command + 4;
+        command[3].w0 = 0xE7000000;
+        command[3].w1 = 0;
+        gTitleCardDisplayListCursor = command + 5;
+        command[4].w0 = 0xE200001C;
+        command[4].w1 = 0;
+        gTitleCardDisplayListCursor = command + 6;
+        command[5].w0 = 0xFF10013F;
+        command[5].w1 = osVirtualToPhysical(D_800E8210);
     }
     {
-        Gfx *g = gTitleCardDisplayListCursor;
-        gTitleCardDisplayListCursor = g + 1;
-        g[0].w0 = 0xF7000000;
-        g[0].w1 = 0x10001;
-        gTitleCardDisplayListCursor = g + 2;
-        g[1].w0 = 0xE7000000;
-        g[1].w1 = 0;
-        gTitleCardDisplayListCursor = g + 3;
-        g[2].w0 = 0xF64FC3BC;
-        g[2].w1 = 0;
-        gTitleCardDisplayListCursor = g + 4;
-        g[3].w0 = 0xE7000000;
-        g[3].w1 = 0;
-        gTitleCardDisplayListCursor = g + 5;
-        g[4].w0 = 0xDE000000;
-        g[4].w1 = (u32)D_801869C8;
+        Gfx *command = gTitleCardDisplayListCursor;
+        gTitleCardDisplayListCursor = command + 1;
+        command[0].w0 = 0xF7000000;
+        command[0].w1 = 0x10001;
+        gTitleCardDisplayListCursor = command + 2;
+        command[1].w0 = 0xE7000000;
+        command[1].w1 = 0;
+        gTitleCardDisplayListCursor = command + 3;
+        command[2].w0 = 0xF64FC3BC;
+        command[2].w1 = 0;
+        gTitleCardDisplayListCursor = command + 4;
+        command[3].w0 = 0xE7000000;
+        command[3].w1 = 0;
+        gTitleCardDisplayListCursor = command + 5;
+        command[4].w0 = 0xDE000000;
+        command[4].w1 = (u32)D_801869C8;
     }
 }
 
 static void boot_display_list_finalize_flip(void) {
-    Gfx *g;
+    Gfx *command;
     boot_display_list_counter_step();
-    g = gTitleCardDisplayListCursor++;
-    g->w0 = 0xDE000000;
-    g->w1 = (u32)D_801869C8;
-    g = gTitleCardDisplayListCursor++;
-    g->w0 = 0xDE000000;
-    g->w1 = (u32)D_80186E70;
-    g = gTitleCardDisplayListCursor++;
-    g->w0 = 0xE7000000;
-    g->w1 = 0;
-    g = gTitleCardDisplayListCursor++;
-    g->w0 = 0xE9000000;
-    g->w1 = 0;
-    g = gTitleCardDisplayListCursor++;
-    g->w0 = 0xDF000000;
-    g->w1 = 0;
+    command = gTitleCardDisplayListCursor++;
+    command->w0 = 0xDE000000;
+    command->w1 = (u32)D_801869C8;
+    command = gTitleCardDisplayListCursor++;
+    command->w0 = 0xDE000000;
+    command->w1 = (u32)D_80186E70;
+    command = gTitleCardDisplayListCursor++;
+    command->w0 = 0xE7000000;
+    command->w1 = 0;
+    command = gTitleCardDisplayListCursor++;
+    command->w0 = 0xE9000000;
+    command->w1 = 0;
+    command = gTitleCardDisplayListCursor++;
+    command->w0 = 0xDF000000;
+    command->w1 = 0;
     func_00019c04((Gfx *)g_active_frame_buffers->display_list, (gTitleCardDisplayListCursor - (Gfx *)g_active_frame_buffers->display_list) * sizeof(Gfx), D_800C4808, 1);
     g_resource_state_byte_3 = 0;
     D_800A81F0 ^= 1;
 }
 
 static void boot_display_list_sync_modes(void) {
-    Gfx *g;
+    Gfx *command;
     func_00025a10(0x5A);
-    g = gTitleCardDisplayListCursor++;
-    g->w0 = 0xE7000000;
-    g->w1 = 0;
-    g = gTitleCardDisplayListCursor++;
-    g->w0 = 0xE3001801;
-    g->w1 = 0;
-    g = gTitleCardDisplayListCursor++;
-    g->w0 = 0xE3001A01;
-    g->w1 = 0x30;
+    command = gTitleCardDisplayListCursor++;
+    command->w0 = 0xE7000000;
+    command->w1 = 0;
+    command = gTitleCardDisplayListCursor++;
+    command->w0 = 0xE3001801;
+    command->w1 = 0;
+    command = gTitleCardDisplayListCursor++;
+    command->w0 = 0xE3001A01;
+    command->w1 = 0x30;
 }
 
 static void boot_display_list_counter_step(void) {
@@ -811,69 +812,69 @@ static void boot_display_list_counter_step(void) {
 static void boot_display_list_counter_packet_emit(u8 alpha) {
     if (alpha != 0) {
         {
-            Gfx *g = gTitleCardDisplayListCursor;
-            gTitleCardDisplayListCursor = g + 1;
-            g[0].w0 = 0xE7000000;
-            g[0].w1 = 0;
-            gTitleCardDisplayListCursor = g + 2;
-            g[1].w0 = 0xDE000000;
-            g[1].w1 = (u32)D_801869C8;
-            gTitleCardDisplayListCursor = g + 3;
-            g[2].w0 = 0xD9000000;
-            g[2].w1 = 0;
-            gTitleCardDisplayListCursor = g + 4;
-            g[3].w0 = 0xE7000000;
-            g[3].w1 = 0;
-            gTitleCardDisplayListCursor = g + 5;
-            g[4].w0 = 0xE7000000;
-            g[4].w1 = 0;
-            gTitleCardDisplayListCursor = g + 6;
-            g[5].w0 = 0xE3000A01;
-            g[5].w1 = 0;
-            gTitleCardDisplayListCursor = g + 7;
-            g[6].w0 = 0xE7000000;
-            g[6].w1 = 0;
-            gTitleCardDisplayListCursor = g + 8;
-            g[7].w0 = 0xFCFFFFFF;
-            g[7].w1 = 0xFFFDF6FB;
-            gTitleCardDisplayListCursor = g + 9;
-            g[8].w0 = 0xE200001C;
-            g[8].w1 = 0x504340;
-            gTitleCardDisplayListCursor = g + 10;
-            g[9].w0 = 0xFA000000;
-            g[9].w1 = alpha;
+            Gfx *command = gTitleCardDisplayListCursor;
+            gTitleCardDisplayListCursor = command + 1;
+            command[0].w0 = 0xE7000000;
+            command[0].w1 = 0;
+            gTitleCardDisplayListCursor = command + 2;
+            command[1].w0 = 0xDE000000;
+            command[1].w1 = (u32)D_801869C8;
+            gTitleCardDisplayListCursor = command + 3;
+            command[2].w0 = 0xD9000000;
+            command[2].w1 = 0;
+            gTitleCardDisplayListCursor = command + 4;
+            command[3].w0 = 0xE7000000;
+            command[3].w1 = 0;
+            gTitleCardDisplayListCursor = command + 5;
+            command[4].w0 = 0xE7000000;
+            command[4].w1 = 0;
+            gTitleCardDisplayListCursor = command + 6;
+            command[5].w0 = 0xE3000A01;
+            command[5].w1 = 0;
+            gTitleCardDisplayListCursor = command + 7;
+            command[6].w0 = 0xE7000000;
+            command[6].w1 = 0;
+            gTitleCardDisplayListCursor = command + 8;
+            command[7].w0 = 0xFCFFFFFF;
+            command[7].w1 = 0xFFFDF6FB;
+            gTitleCardDisplayListCursor = command + 9;
+            command[8].w0 = 0xE200001C;
+            command[8].w1 = 0x504340;
+            gTitleCardDisplayListCursor = command + 10;
+            command[9].w0 = 0xFA000000;
+            command[9].w1 = alpha;
         }
         if (!D_8016CD30()) {
-            Gfx *g = gTitleCardDisplayListCursor;
-            gTitleCardDisplayListCursor = g + 1;
-            g[0].w0 = 0xE7000000;
-            g[0].w1 = 0;
-            gTitleCardDisplayListCursor = g + 2;
-            g[1].w0 = 0xE45003C0;
-            g[1].w1 = 0;
-            gTitleCardDisplayListCursor = g + 3;
-            g[2].w0 = 0xE1000000;
-            g[2].w1 = 0;
-            gTitleCardDisplayListCursor = g + 4;
-            g[3].w0 = 0xF1000000;
-            g[3].w1 = 0;
-            gTitleCardDisplayListCursor = g + 5;
-            g[4].w0 = 0xE7000000;
-            g[4].w1 = 0;
+            Gfx *command = gTitleCardDisplayListCursor;
+            gTitleCardDisplayListCursor = command + 1;
+            command[0].w0 = 0xE7000000;
+            command[0].w1 = 0;
+            gTitleCardDisplayListCursor = command + 2;
+            command[1].w0 = 0xE45003C0;
+            command[1].w1 = 0;
+            gTitleCardDisplayListCursor = command + 3;
+            command[2].w0 = 0xE1000000;
+            command[2].w1 = 0;
+            gTitleCardDisplayListCursor = command + 4;
+            command[3].w0 = 0xF1000000;
+            command[3].w1 = 0;
+            gTitleCardDisplayListCursor = command + 5;
+            command[4].w0 = 0xE7000000;
+            command[4].w1 = 0;
         } else {
-            Gfx *g = gTitleCardDisplayListCursor;
-            gTitleCardDisplayListCursor = g + 1;
-            g[0].w0 = 0xDE000000;
-            g[0].w1 = (u32)D_80186358;
-            gTitleCardDisplayListCursor = g + 2;
-            g[1].w0 = 0xDE000000;
-            g[1].w1 = (u32)D_80186610;
+            Gfx *command = gTitleCardDisplayListCursor;
+            gTitleCardDisplayListCursor = command + 1;
+            command[0].w0 = 0xDE000000;
+            command[0].w1 = (u32)D_80186358;
+            gTitleCardDisplayListCursor = command + 2;
+            command[1].w0 = 0xDE000000;
+            command[1].w1 = (u32)D_80186610;
         }
         {
-            Gfx *g = gTitleCardDisplayListCursor;
-            gTitleCardDisplayListCursor = g + 1;
-            g[0].w0 = 0xE7000000;
-            g[0].w1 = 0;
+            Gfx *command = gTitleCardDisplayListCursor;
+            gTitleCardDisplayListCursor = command + 1;
+            command[0].w0 = 0xE7000000;
+            command[0].w1 = 0;
         }
     }
 }

@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/boot_euler_matrix.h"
 #include "game/loader_2447a0.h"
 #include "game/loader_2447a0_entries.h"
 #include "game/loader_2447a0_vertex.h"
@@ -9,17 +10,18 @@ extern const double D_801D7B80;
 extern u8 D_801D7540[];
 
 void bzero(void *p, s32 n);
-float func_00020bf0(float radians);
-float sinf(float radians);
 
-inline void func_002480D0(u16 *p, s16 a, s16 b, s32 c) {
-    bzero(p, 0x10);
-    p[0] = a;
-    p[1] = b;
-    ((u8 *)p)[0xC] = 0;
-    ((u8 *)p)[0xD] = 0;
-    ((u8 *)p)[0xE] = 0;
-    ((u8 *)p)[0xF] = c;
+inline void func_002480D0(u16 *storage, s16 x, s16 y, s32 alpha)
+{
+    Loader244Vertex *vertex = (Loader244Vertex *)storage;
+
+    bzero(vertex, sizeof(*vertex));
+    vertex->x = x;
+    vertex->y = y;
+    vertex->red = 0;
+    vertex->green = 0;
+    vertex->blue = 0;
+    vertex->alpha = alpha;
 }
 
 void func_00248134(s32 radiusX, s32 radiusY, s32 centerX, s32 centerY, s32 alpha)
@@ -93,27 +95,27 @@ void func_00248708(Loader244Counter *counter, u16 radiusX, u16 radiusY,
     counter->direction = direction;
 }
 
-void func_00248754(Loader244Counter *c) {
-    if (c != ((void *)0)) {
-        if (c->direction == 0) {
-            if (!(c->current > c->end)) {
-                c->current++;
+void func_00248754(Loader244Counter *counter) {
+    if (counter != 0) {
+        if (counter->direction == 0) {
+            if (counter->current <= counter->end) {
+                counter->current++;
             }
-        } else if (c->current != 0) {
-            c->current--;
+        } else if (counter->current != 0) {
+            counter->current--;
         }
     }
 }
 
-u16 func_0024879C(Loader244Counter *c) {
-    if (c == ((void *)0)) {
+u16 func_0024879C(Loader244Counter *counter) {
+    if (counter == 0) {
         return 0;
     }
-    if (c->direction == 0) {
-        if (c->current > c->end) {
+    if (counter->direction == 0) {
+        if (counter->current > counter->end) {
             return 0;
         }
-        return c->end - c->current;
+        return counter->end - counter->current;
     }
-    return c->current;
+    return counter->current;
 }

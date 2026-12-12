@@ -1,7 +1,9 @@
-#include "game/dispatch_path.h"
-#include "game/dispatch_ribbon.h"
+#include "game/boot_euler_matrix.h"
 #include "game/boot_memory_copy.h"
 #include "game/dispatch_color.h"
+#include "game/dispatch_path.h"
+#include "game/dispatch_ribbon.h"
+#include "game/resource_arena.h"
 
 typedef float f32;
 
@@ -9,11 +11,6 @@ typedef struct {
     u8 pad[0x10];
     s32 idx[1];
 } Match2B6;
-
-typedef struct {
-    u8 unk0[0xF];
-    u8 flag;
-} Rec2B6;
 
 extern const double D_80243D40;
 extern const double D_80243D48;
@@ -29,17 +26,12 @@ extern u8 D_80243BC0[];
 extern float __builtin_sqrtf(float value);
 extern void memset_00023780(void *destination, s32 bytes);
 void *resource_alloc(u32 bytes);
-void *resource_alloc_tree_scan(u32 bytes);
 void *resource_free(void *pointer);
 float func_0002d3e0(float y, float x);
-float func_00020bf0(float angle);
-float sinf(float angle);
 void func_002A1EC4(float *out_x, float *out_y, s16 samples, s16 count, float *x, float *y);
 void guScale(void *matrix, float x, float y, float z);
 void *func_000016C4(void *ptr);
 void func_00019e10(void);
-
-static void func_002B7D50(u8 *o, s32 k);
 
 s16 func_002B6F40(float x, float y, float *point_x, float *point_y, s16 count)
 {
@@ -132,12 +124,12 @@ static inline s16 Nearest2B6(f32 x, f32 y, f32 *ax, f32 *ay, s16 n) {
     return k;
 }
 
-void func_002B730C(Match2B6 *o, f32 *ax, f32 *ay, s32 n, s32 m, f32 *bx, f32 *by) {
+void func_002B730C(Match2B6 *matches, f32 *source_x, f32 *source_y, s32 source_count, s32 count, f32 *point_x, f32 *point_y) {
     s32 i;
-    o->idx[0] = 0;
-    o->idx[m - 1] = n - 1;
-    for (i = 1; i < m - 1; i++) {
-        o->idx[i] = Nearest2B6(bx[i], by[i], ax, ay, n);
+    matches->idx[0] = 0;
+    matches->idx[count - 1] = source_count - 1;
+    for (i = 1; i < count - 1; i++) {
+        matches->idx[i] = Nearest2B6(point_x[i], point_y[i], source_x, source_y, source_count);
     }
 }
 
@@ -345,54 +337,60 @@ s32 func_002B7B40(s32 start, s32 vertex_address, u8 *record, DispatchColor *firs
     return 0;
 }
 
-void func_002B7D28(u8 *o) {
-    u16 t = (*(u16 *)((u8 *)(o) + (0x80))) + 2;
+void func_002B7D28(u8 *record)
+{
+    DispatchRibbon *ribbon = (DispatchRibbon *)record;
+    u16 *phase = (u16 *)&ribbon->fields78[0x80 - 0x78];
+    u16 next = *phase + 2;
     s32 wrap;
-    (*(u16 *)((u8 *)(o) + (0x80))) = t;
-    wrap = (s16)t > 0x40;
+
+    *phase = next;
+    wrap = (s16)next > 0x40;
     if (wrap) {
-        (*(u16 *)((u8 *)(o) + (0x80))) = 0;
+        *phase = 0;
     }
 }
 
-static void func_002B7D50(u8 *o, s32 k) {
-    DispatchColor c1 = D_80243D58;
-    DispatchColor c2 = D_80243D68;
-    s32 w = 0x20;
+static void func_002B7D50(DispatchRibbon *ribbon, s32 buffer)
+{
+    DispatchColor first = D_80243D58;
+    DispatchColor second = D_80243D68;
+    s32 width = 0x20;
     s32 base;
     s32 x;
-    switch (o[0x83]) {
+    switch (ribbon->color_style) {
         case 0:
             break;
         case 1:
-            c1.channels[0] = 0xFF;
-            c1.channels[1] = 0x32;
-            c1.channels[2] = 0x32;
-            c2.channels[0] = 0xFF;
-            c2.channels[1] = 0x32;
-            c2.channels[2] = 0x32;
+            first.channels[0] = 0xFF;
+            first.channels[1] = 0x32;
+            first.channels[2] = 0x32;
+            second.channels[0] = 0xFF;
+            second.channels[1] = 0x32;
+            second.channels[2] = 0x32;
             break;
         case 2:
-            c1.channels[0] = 0x32;
-            c1.channels[1] = 0xFF;
-            c1.channels[2] = 0x64;
-            c2.channels[0] = 0x32;
-            c2.channels[1] = 0xFF;
-            c2.channels[2] = 0x64;
+            first.channels[0] = 0x32;
+            first.channels[1] = 0xFF;
+            first.channels[2] = 0x64;
+            second.channels[0] = 0x32;
+            second.channels[1] = 0xFF;
+            second.channels[2] = 0x64;
             break;
         case 3:
-            c1.channels[0] = 0xC8;
-            c1.channels[1] = 0x64;
-            c1.channels[2] = 0xB4;
-            c2.channels[0] = 0xC8;
-            c2.channels[1] = 0x64;
-            c2.channels[2] = 0xB4;
+            first.channels[0] = 0xC8;
+            first.channels[1] = 0x64;
+            first.channels[2] = 0xB4;
+            second.channels[0] = 0xC8;
+            second.channels[1] = 0x64;
+            second.channels[2] = 0xB4;
             break;
     }
-    base = (*(s16 *)((u8 *)(o) + (0x80)));
+    base = *(s16 *)&ribbon->fields78[0x80 - 0x78];
     base *= 2;
-    for (x = -0x82; x < ((*(s32 *)((u8 *)(o) + (0x58))) + w) * 2; x += 0x82) {
-        func_002B7B40(base + x, (*(s32 *)((u8 *)(o + k * 4) + (0))) + (base + x) * 16, o, &c1, &c2, w);
+    for (x = -0x82; x < (ribbon->pairs + width) * 2; x += 0x82) {
+        func_002B7B40(base + x, (s32)ribbon->vertices[buffer] + (base + x) * sizeof(RibbonVertex),
+                      (u8 *)ribbon, &first, &second, width);
     }
 }
 
@@ -504,19 +502,22 @@ fill_remaining:
     }
 }
 
-void func_002B8290(u8 *o, s32 k) {
-    Rec2B6 *src = (*(Rec2B6 * *)((u8 *)(o) + (8)));
-    s32 n = (*(s32 *)((u8 *)(o) + (0x68)));
-    Rec2B6 *e = ((Rec2B6 **)o)[k];
-    Rec2B6 *end = e + n;
-    if (o[0x84] != 0) {
-    loop:
-        if (e < end) {
-            u8 v = src->flag;
+void func_002B8290(u8 *record, s32 buffer)
+{
+    DispatchRibbon *ribbon = (DispatchRibbon *)record;
+    RibbonVertex *src = ribbon->base;
+    s32 count = ribbon->visible;
+    RibbonVertex *vertex = ribbon->vertices[buffer];
+    RibbonVertex *end = vertex + count;
+
+    if (ribbon->shade) {
+        for (;;) {
+            u8 alpha;
+            if (vertex >= end) break;
+            alpha = src->color[3];
             src += 2;
-            (e++)->flag = v;
-            (e++)->flag = v;
-            goto loop;
+            (vertex++)->color[3] = alpha;
+            (vertex++)->color[3] = alpha;
         }
     }
 }
@@ -572,7 +573,7 @@ void func_002B8394(DispatchRibbon *ribbon, CombatDrawCommand **list, RibbonMatri
             }
         }
     }
-    func_002B7D50((u8 *)ribbon, buffer);
+    func_002B7D50(ribbon, buffer);
     func_002B7EDC(ribbon, buffer);
     {
         RibbonVertex *vertex, *end;
@@ -615,6 +616,9 @@ void func_002B85B8(void **o) {
     func_000016C4(o);
 }
 
-void func_002B8600(u8 *p, s32 v) {
-    (*(s32 *)((u8 *)(p) + (0x50))) = v;
+void func_002B8600(u8 *record, s32 percent)
+{
+    DispatchRibbon *ribbon = (DispatchRibbon *)record;
+
+    ribbon->percent = percent;
 }

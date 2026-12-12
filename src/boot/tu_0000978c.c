@@ -189,16 +189,20 @@ void boot_command_stream_resource_node_dispatch(u32 resourceKey, ...)
     }
 }
 
-ResourceNode28 *boot_resource_node_payload_materialize(ResourceNode28 *node)
+static inline void load_node_payload(ResourceNode28 *node)
 {
     if (node->field_04 == 0) {
         node->field_08 = resource_read_header_size(node->field_00);
         if (node->field_08 != 0) {
-            resource_dma_read(
-                (node->field_04 = func_00001330(node->field_08)),
-                node->field_00);
+            node->field_04 = func_00001330(node->field_08);
+            resource_dma_read(node->field_04, node->field_00);
         }
     }
+}
+
+ResourceNode28 *boot_resource_node_payload_materialize(ResourceNode28 *node)
+{
+    load_node_payload(node);
     return node;
 }
 
@@ -215,12 +219,25 @@ ResourceNode28 *boot_resource_node_insert_find(ResourceNode28 *node, u32 key)
             node->field_18 = boot_resource_node_insert_find(node->field_18, key);
         }
     } else {
-        node = func_80071288(0x1C);
+        node = func_80071288(sizeof(*node));
         g_node28_current = node;
-        func_00023780(node, 0x1C);
+        func_00023780(node, sizeof(*node));
         node->field_00 = key;
     }
     return node;
+}
+
+static inline void publish_context_size(void)
+{
+    ContextNode24 *context = g_boot_resource_context;
+    u32 size = context->field_08;
+
+    /* KMC merges these stores after allocating the size and context separately. */
+    if (context) {
+        g_resource_context_output = (void *)size;
+    } else {
+        g_resource_context_output = (void *)size;
+    }
 }
 
 void boot_resource_node_context_materialize(ResourceNode28 *node, u32 mode)
@@ -234,14 +251,7 @@ void boot_resource_node_context_materialize(ResourceNode28 *node, u32 mode)
     input.buffer = node->field_04;
     input.size = node->field_08;
     if (mode == (u32)-22) {
-        if (node->field_04 == 0) {
-            node->field_08 = resource_read_header_size(node->field_00);
-            if (node->field_08 != 0) {
-                resource_dma_read(
-                    (node->field_04 = func_00001330(node->field_08)),
-                    node->field_00);
-            }
-        }
+        load_node_payload(node);
         input.buffer = node->field_04;
         input.size = node->field_08;
         index = 0;
@@ -255,14 +265,7 @@ void boot_resource_node_context_materialize(ResourceNode28 *node, u32 mode)
         node->field_0C = func_00009CB4(node->field_0C, index);
         if (g_boot_resource_context->field_04 == 0) {
             if (mode != (u32)-22) {
-                if (node->field_04 == 0) {
-                    node->field_08 = resource_read_header_size(node->field_00);
-                    if (node->field_08 != 0) {
-                        resource_dma_read(
-                            (node->field_04 = func_00001330(node->field_08)),
-                            node->field_00);
-                    }
-                }
+                load_node_payload(node);
                 input.buffer = node->field_04;
                 input.size = node->field_08;
             }
@@ -274,97 +277,39 @@ void boot_resource_node_context_materialize(ResourceNode28 *node, u32 mode)
             g_boot_resource_context->field_0C = 1;
         }
     }
-    {
-        ContextNode24 *context = g_boot_resource_context;
-        u32 value = context->field_08;
-        /* The accepted sibling's late-merged branch keeps the context live
-         * through allocation of this output value in v1. */
-        if (context) {
-            g_resource_context_output = (void *)value;
-        } else {
-            g_resource_context_output = (void *)value;
-        }
-    }
+    publish_context_size();
 }
 
 void func_00009EFC(ResourceNode28 *node)
 {
     node->field_0C = func_00009CB4(node->field_0C, 0);
     if (g_boot_resource_context->field_04 == 0) {
-        if (node->field_04 == 0) {
-            node->field_08 = resource_read_header_size(node->field_00);
-            if (node->field_08 != 0) {
-                resource_dma_read(
-                    (node->field_04 = func_00001330(node->field_08)),
-                    node->field_00);
-            }
-        }
+        load_node_payload(node);
         if (node->field_04 != 0) {
-            u32 size;
-
-            size = func_0000ABE0(node->field_04);
+            u32 size = func_0000ABE0(node->field_04);
             g_boot_resource_context->field_08 = size;
             g_boot_resource_context->field_04 = func_00001330(size);
             func_0000A510(g_boot_resource_context->field_04, node->field_04);
             g_boot_resource_context->field_0C = 2;
         }
     }
-    {
-        ContextNode24 *context = g_boot_resource_context;
-        u32 output = context->field_08;
-
-        /* KMC 2.7.2: keep context live through output's register allocation.
-         * The late jump pass merges these identical stores and removes the
-         * condition, leaving one unconditional load/store with output in v1.
-         * A direct assignment reuses v0 for output. This is no null guard:
-         * the field read above still requires a valid context.
-         */
-        if (context) {
-            g_resource_context_output = (void *)output;
-        } else {
-            g_resource_context_output = (void *)output;
-        }
-    }
+    publish_context_size();
 }
 
 void boot_resource_node_overlay_context_materialize(ResourceNode28 *node)
 {
     node->field_0C = func_00009CB4(node->field_0C, 0);
     if (g_boot_resource_context->field_04 == 0) {
-        if (node->field_04 == 0) {
-            node->field_08 = resource_read_header_size(node->field_00);
-            if (node->field_08 != 0) {
-                resource_dma_read(
-                    (node->field_04 = func_00001330(node->field_08)),
-                    node->field_00);
-            }
-        }
+        load_node_payload(node);
         if (node->field_04 != 0) {
-            u32 size;
-
-            size = func_801AB720(node->field_04);
+            u32 size = func_801AB720(node->field_04);
             g_boot_resource_context->field_08 = size;
             g_boot_resource_context->field_04 = func_00001330(size);
             func_801AB74C(g_boot_resource_context->field_04, node->field_04);
             g_boot_resource_context->field_0C = 3;
         }
     }
-    {
-        ContextNode24 *context = g_boot_resource_context;
-        u32 output = context->field_08;
-
-        /* KMC 2.7.2: keep context live through output's register allocation.
-         * The late jump pass merges these identical stores and removes the
-         * condition, leaving one unconditional load/store with output in v1.
-         * A direct assignment reuses v0 for output. This is no null guard:
-         * the field read above still requires a valid context.
-         */
-        if (context) {
-            g_resource_context_output = (void *)output;
-        } else {
-            g_resource_context_output = (void *)output;
-        }
-    }
+    publish_context_size();
 }
 
 ContextNode24 *boot_resource_node_recursive_insert_slot_search(ContextNode24 *node, u32 key)
@@ -380,7 +325,7 @@ ContextNode24 *boot_resource_node_recursive_insert_slot_search(ContextNode24 *no
             node->field_14 = boot_resource_node_recursive_insert_slot_search(node->field_14, key);
         }
     } else {
-        node = func_80071288(0x18);
+        node = func_80071288(sizeof(*node));
         g_boot_resource_context = node;
         node->field_00 = key;
         node->field_0C = 0;

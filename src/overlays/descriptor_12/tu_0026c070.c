@@ -10,7 +10,7 @@ typedef struct Func0026C09CFields {
     u16 value_50;
 } Func0026C09CFields;
 
-/* This describes the accessed fields, not the complete allocation. */
+/* Only the accessed prefix of this state is known. */
 typedef struct Func0026C09CState {
     u8 unknown_00[8];
     u16 flags_08;
@@ -38,33 +38,33 @@ u32 func_0026C09C(u16 command, Func0026C09CState *state)
 
     switch (command) {
     case 1:
-        func_00268E6C((struct E06State *)(&fields->work_40));
+        func_00268E6C((struct E06State *)&fields->work_40);
         break;
     case 2:
-        func_00268ED4((struct E06State *)(&fields->work_40));
+        func_00268ED4((struct E06State *)&fields->work_40);
         break;
     case 6:
         result = fields->record_44[0];
         break;
     case 0:
-        func_00268D4C((struct E06State *)(&fields->work_40), (s32)(g_func_0026B820_value_38));
+        func_00268D4C((struct E06State *)&fields->work_40, (s32)g_func_0026B820_value_38);
         func_00028C40(fields->matrix_00);
         break;
     case 5:
-        func_00267750((s32)(fields->record_44[1]), (struct E06FlagNode **)(fields->slots_4C));
+        func_00267750((s32)fields->record_44[1], fields->slots_4C);
         state->flags_08 &= ~4;
         break;
     case 3:
-        func_00267FD0((s32)(state->value_10), (struct E06TransformInput *)(fields->record_44), (struct E06TransformOutput *)(fields->records_48));
-        func_002682A4((float (*)[4])(fields->matrix_00), (struct E06HierarchyInput *)(fields->record_44), (struct E06TransformOutput *)(fields->records_48));
-        func_002683B4((s32)(fields->record_44[1]), (struct E06TransformOutput *)(fields->records_48), (struct E06FloatNode **)(fields->slots_4C));
+        func_00267FD0((s32)state->value_10, (struct E06TransformInput *)fields->record_44, fields->records_48);
+        func_002682A4(fields->matrix_00, (struct E06HierarchyInput *)fields->record_44, fields->records_48);
+        func_002683B4((s32)fields->record_44[1], fields->records_48, fields->slots_4C);
         if (state->flags_0A & 0x1000) {
-            func_00267788((s32)(fields->record_44[1]), (struct E06FloatNode **)(fields->slots_4C), (s32)(state->value_0C));
+            func_00267788((s32)fields->record_44[1], fields->slots_4C, (s32)state->value_0C);
         }
         break;
     case 4:
         if (fields->value_50) {
-            func_002691EC((s32)(state->value_10), (struct E06Model *)(fields->record_44), (struct E06RenderNode **)(fields->slots_4C));
+            func_002691EC((s32)state->value_10, (struct E06Model *)fields->record_44, fields->slots_4C);
         }
         break;
     }

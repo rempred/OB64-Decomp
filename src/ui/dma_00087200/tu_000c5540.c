@@ -5,6 +5,7 @@
 #include "game/army_org_selection_list.h"
 #include "game/army_org_selection_message.h"
 #include "game/army_org_sprite_preview.h"
+#include "game/army_org_window.h"
 #include "game/army_records.h"
 #include "game/battle_clash.h"
 #include "game/character_equipment_preview.h"
@@ -17,6 +18,24 @@ typedef struct SortName {
     u8 reserved[7];
     u8 key;
 } SortName;
+
+typedef struct {
+    u8 reserved_00[0x20];
+    u16 *palette_20, *palette_24, *palette_28;
+    u8 reserved_2C[0x48 - 0x2C];
+    u16 *warm, *dark;
+    u8 reserved_50[0x68 - 0x50];
+    void *resources[2];
+    u16 *pixels[2];
+    u8 reserved_78[0x9D - 0x78];
+    u8 sort_index;
+    u8 reserved_9E[2];
+    u8 flags;
+    u8 reserved_A1[0x5E9 - 0xA1];
+    u8 class_id;
+} MenuAssets;
+
+#define MENU_ASSETS ((MenuAssets *)g_army_org_workspace)
 
 typedef float f32;
 
@@ -46,54 +65,49 @@ u16 func_000b86f8(u8 member);
     } while (0)
 
 s32 func_000c5540(void) {
-    s32 r = 0;
+    s32 pressed = 0;
     if (D_800E9C0A[0xE] == 0) {
-        u8 *w = D_801CC464();
-        if (w == ((void *)0) || (*(u16 *)((u8 *)(w) + (0xEA))) == 0) {
-            if (D_800E79B0 & 0x10) {
-                if (!(g_army_org_workspace[0xA0] & 0x80)) {
-                    r = 1;
-                }
-            }
+        ArmyOrgWindow *window = (ArmyOrgWindow *)D_801CC464();
+        if ((window == 0 || window->type == 0) &&
+            (D_800E79B0 & 0x10) && !(MENU_ASSETS->flags & 0x80)) {
+            pressed = 1;
         }
     }
-    return r;
+    return pressed;
 }
 
 s32 func_000c55b8(void) {
-    s32 r = 0;
+    s32 pressed = 0;
     if (D_800E9C0A[0xD] == 0) {
-        u8 *w = D_801CC464();
-        if (w == ((void *)0) || (*(u16 *)((u8 *)(w) + (0xEA))) == 0) {
-            if (D_800E79B0 & 0x2020) {
-                if (!(g_army_org_workspace[0xA0] & 0x80)) {
-                    r = 1;
-                }
-            }
+        ArmyOrgWindow *window = (ArmyOrgWindow *)D_801CC464();
+        if ((window == 0 || window->type == 0) &&
+            (D_800E79B0 & 0x2020) && !(MENU_ASSETS->flags & 0x80)) {
+            pressed = 1;
         }
     }
-    return r;
+    return pressed;
+}
+
+static inline u16 *select_palette(s32 bank)
+{
+    if (bank != 1) {
+        if (bank == 0) return MENU_ASSETS->palette_24;
+    } else {
+        return MENU_ASSETS->palette_28;
+    }
+    return MENU_ASSETS->palette_20;
 }
 
 void func_000c5630(void)
 {
     s32 bank;
     u32 index;
-    u16 *warm = *(u16 **)(g_army_org_workspace + 0x48);
-    u16 *dark = *(u16 **)(g_army_org_workspace + 0x4C);
+    u16 *warm = MENU_ASSETS->warm;
+    u16 *dark = MENU_ASSETS->dark;
     u16 *source;
 
     for (bank = 0; (u32)bank < 3; bank++) {
-        if (bank == 1) goto second_palette;
-        if (bank != 0) goto third_palette;
-        source = *(u16 **)(g_army_org_workspace + 0x24);
-        goto convert;
-second_palette:
-        source = *(u16 **)(g_army_org_workspace + 0x28);
-        goto convert;
-third_palette:
-        source = *(u16 **)(g_army_org_workspace + 0x20);
-convert:
+        source = select_palette(bank);
         for (index = 0; index < 256; index++) {
             u16 pixel = *source++;
             u16 first, second;
@@ -132,7 +146,7 @@ s32 func_000c58b0(u8 selection)
 
     switch (selection) {
     case 1:
-        member = g_army_org_workspace[ARMY_ORG_OFFSETOF(ArmyOrgSelection, member) + 1];
+        member = (u8)((ArmyOrgSelection *)g_army_org_workspace)->member;
         if ((member >= PLAYER_CHARACTER_TABLE_COUNT) | (member == 0)) {
             member_class = 1;
         } else {
@@ -145,7 +159,7 @@ s32 func_000c58b0(u8 selection)
     case 3:
     case 4:
     case 5:
-        member = g_army_org_workspace[ARMY_ORG_OFFSETOF(ArmyOrgSelection, member) + 1];
+        member = (u8)((ArmyOrgSelection *)g_army_org_workspace)->member;
         result = 0x100000 | army_org_get_character_equipment(
             0, member < PLAYER_CHARACTER_TABLE_COUNT ? member : 0, (u8)(selection + 0xFF));
         break;
@@ -155,7 +169,7 @@ s32 func_000c58b0(u8 selection)
         result = 0x15002E;
         break;
     case 8:
-        func_000bd3d0(0, g_army_org_workspace[ARMY_ORG_OFFSETOF(ArmyOrgSelection, member) + 1],
+        func_000bd3d0(0, (u8)((ArmyOrgSelection *)g_army_org_workspace)->member,
                       &primary, &secondary);
         result = class_get_leadership(primary, secondary) == 2 ? 0x150005 : 0x150004;
         break;
@@ -180,14 +194,14 @@ s32 func_000c58b0(u8 selection)
         }
         break;
     case 19:
-        class_id = g_army_org_workspace[0x5E9];
+        class_id = MENU_ASSETS->class_id;
         result = class_id ? (0x160000 | class_id) : 0x150048;
         break;
     case 20:
     case 21:
     case 22:
     case 23:
-        class_id = g_army_org_workspace[0x5E9];
+        class_id = MENU_ASSETS->class_id;
         count = 0;
         for (index = 0; index < 4; index++) {
             equipment = g_army_org_default_equipment_getters[index](class_id, class_id);
@@ -204,7 +218,7 @@ s32 func_000c58b0(u8 selection)
     case 25:
     case 26:
     case 27:
-        class_id = g_army_org_workspace[0x5E9];
+        class_id = MENU_ASSETS->class_id;
         equipment = g_army_org_default_equipment_getters[selection - 24](class_id, class_id);
         D_801939DC[0] = equipment;
         D_801939DC[1] = equipment_get_price(equipment);
@@ -212,7 +226,7 @@ s32 func_000c58b0(u8 selection)
         result = 0x150042;
         break;
     case 28:
-        member = g_army_org_workspace[ARMY_ORG_OFFSETOF(ArmyOrgSelection, member) + 1];
+        member = (u8)((ArmyOrgSelection *)g_army_org_workspace)->member;
         if ((member >= PLAYER_CHARACTER_TABLE_COUNT) | (member == 0)) {
             primary = secondary = 1;
         } else {
@@ -239,28 +253,29 @@ static s32 func_000c5c30(u8 squad_index, u8 mode, u8 *member_count)
     squad = &ARMY_ORG_WORKSPACE->squads[squad_index];
     for (slot = 0; slot < ARMY_ORG_SQUAD_FORMATION_SLOTS; slot++) {
         u8 member = squad->members[slot];
-        if (member >= PLAYER_CHARACTER_TABLE_COUNT && ((mode == 2) | (mode == 5))) {
+        u32 record_address;
+
+        if ((member >= PLAYER_CHARACTER_TABLE_COUNT && ((mode == 2) | (mode == 5))) ||
+            member == ARMY_ORG_EMPTY_SLOT) {
             continue;
         }
-        if (member != ARMY_ORG_EMPTY_SLOT) {
-            u32 character_address = (u32)g_player_character_records + member * sizeof(CharacterRecord56);
-            switch (mode) {
-            case 2:
-                total += ((CharacterRecord56 *)character_address)->record.level;
-                break;
-            case 3:
-                total += func_000c0c68(squad, member, 2 - slot / 3);
-                break;
-            case 4:
-                total += func_000be27c(0, member);
-                total += func_000be494(0, member);
-                break;
-            case 5:
-                total += ((CharacterRecord56 *)character_address)->record.alignment;
-                break;
-            }
-            (*member_count)++;
+        record_address = (u32)g_player_character_records + member * sizeof(CharacterRecord56);
+        switch (mode) {
+        case 2:
+            total += ((CharacterRecord56 *)record_address)->record.level;
+            break;
+        case 3:
+            total += func_000c0c68(squad, member, 2 - slot / 3);
+            break;
+        case 4:
+            total += func_000be27c(0, member);
+            total += func_000be494(0, member);
+            break;
+        case 5:
+            total += ((CharacterRecord56 *)record_address)->record.alignment;
+            break;
         }
+        (*member_count)++;
     }
     return total;
 }
@@ -282,7 +297,7 @@ static inline s32 legion_total(u8 legion, s32 key, u8 *member_count)
     return total;
 }
 
-#define SORT_ORDER D_80193A51[g_army_org_workspace[0x9D]]
+#define SORT_ORDER D_80193A51[MENU_ASSETS->sort_index]
 #define CHARACTER(id) g_player_character_records[id].record
 #define SQUAD(id) ARMY_ORG_WORKSPACE->squads[id]
 #define LEGION(id) ARMY_ORG_WORKSPACE->legions[id]
@@ -583,21 +598,21 @@ void army_org_load_class_sprite(s32 resource_index, s32 grayscale)
     u32 index;
 
     early_data = g_army_org_workspace;
-    active_index = *(u16 *)(early_data + 0x24EC);
-    resource = *(void **)(early_data + (active_index * 4) + 0x68);
+    active_index = ((ArmyOrgSpritePreview *)early_data)->active;
+    resource = ((MenuAssets *)early_data)->resources[active_index];
     if (resource != 0) {
         resource_free(resource);
         early_data = g_army_org_workspace;
-        active_index = *(u16 *)(early_data + 0x24EC);
-        *(void **)(early_data + (active_index * 4) + 0x68) = 0;
+        active_index = ((ArmyOrgSpritePreview *)early_data)->active;
+        ((MenuAssets *)early_data)->resources[active_index] = 0;
     }
 
     resource = class_load_sprite(resource_index & 0xFF, *(u8 *)0x801939D3, &loaded_pixels);
     data = g_army_org_workspace;
-    active_index = *(u16 *)(data + 0x24EC);
-    *(void **)(data + (active_index * 4) + 0x68) = resource;
-    active_index = *(u16 *)(data + 0x24EC);
-    *(u16 **)(data + (active_index * 4) + 0x70) = loaded_pixels;
+    active_index = ((ArmyOrgSpritePreview *)data)->active;
+    ((MenuAssets *)data)->resources[active_index] = resource;
+    active_index = ((ArmyOrgSpritePreview *)data)->active;
+    ((MenuAssets *)data)->pixels[active_index] = loaded_pixels;
 
     if ((grayscale & 0xFF) != 0) {
         pixels = loaded_pixels;

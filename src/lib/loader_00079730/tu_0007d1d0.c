@@ -98,7 +98,7 @@ void func_0007d450(u8 start, u8 end, u8 *route)
 {
     LoaderRouteSearch search;
     u8 *out;
-    s32 i, j, best;
+    s32 i, j, best_distance;
     u8 from, to;
     s32 current;
 
@@ -106,7 +106,9 @@ void func_0007d450(u8 start, u8 end, u8 *route)
         search.visited[i] = 0;
         search.distance[i] = 255;
         search.previous[i] = 255;
-        for (j = 39; j >= 0; j--) search.cost[i][j] = 255;
+        for (j = 39; j >= 0; j--) {
+            search.cost[i][j] = 255;
+        }
     }
     for (i = 0; i < 31; i++) {
         u8 *row = D_801A6890[i];
@@ -135,7 +137,7 @@ void func_0007d450(u8 start, u8 end, u8 *route)
     do {
         i = current;
         search.visited[i] = 1;
-        best = 255;
+        best_distance = 255;
         for (j = 1; j < 40; j++) {
             if (!search.visited[j]) {
                 if (search.cost[i][j] < 255 &&
@@ -143,13 +145,13 @@ void func_0007d450(u8 start, u8 end, u8 *route)
                     search.distance[j] = search.distance[i] + search.cost[i][j];
                     search.previous[j] = i;
                 }
-                if (search.distance[j] < best) {
-                    best = search.distance[j];
+                if (search.distance[j] < best_distance) {
+                    best_distance = search.distance[j];
                     current = j;
                 }
             }
         }
-    } while (best < 255);
+    } while (best_distance < 255);
     out = route;
     i = 0;
     search.path[0] = end;
@@ -158,7 +160,9 @@ void func_0007d450(u8 start, u8 end, u8 *route)
             i++;
             search.path[i] = search.previous[search.path[i - 1]];
         } while (search.path[i] != start);
-        while (i >= 0) *out++ = search.path[i--];
+        while (i >= 0) {
+            *out++ = search.path[i--];
+        }
     }
     *out = 0;
 }
@@ -200,33 +204,36 @@ void func_0007d90c(u8 number, u8 value)
     D_80196A81[index / 8] = cleared | (value << shift);
 }
 
-static int func_0007d960(int index) {
+static int func_0007d960(int index)
+{
     int bitIndex = (index & 0xFF) - 1;
 
     return (((unsigned char *)0x80196A81)[bitIndex / 8] >> (bitIndex & 7)) & 1;
 }
 
-int func_0007d994(int index) {
+int func_0007d994(int index)
+{
     int slot = (index & 0xFF) - 1;
 
     return (((unsigned char *)0x80196A86)[slot / 4] >> ((slot & 3) * 2)) & 3;
 }
 
-static inline void store_pair(u8 number, u8 value) {
-    s32 i = number - 1;
+static inline void store_pair(u8 number, u8 value)
+{
+    s32 index = number - 1;
     s32 shift;
-    u8 old = D_80196A86[i / 4];
-    shift = (i & 3) * 2;
-    old &= ~(3 << shift);
-    D_80196A86[i / 4] = old | (value << shift);
+    u8 bits = D_80196A86[index / 4];
+    shift = (index & 3) * 2;
+    bits &= ~(3 << shift);
+    D_80196A86[index / 4] = bits | (value << shift);
 }
 
 static inline void store_bit(u8 number, u8 value)
 {
     s32 cleared;
-    s32 i = number - 1;
-    cleared = D_80196A93[i / 8] & (~(1 << (i & 7)));
-    D_80196A93[i / 8] = cleared | (value << ((number - 1) & 7));
+    s32 index = number - 1;
+    cleared = D_80196A93[index / 8] & (~(1 << (index & 7)));
+    D_80196A93[index / 8] = cleared | (value << ((number - 1) & 7));
 }
 
 s8 func_0007d9cc(void)
@@ -255,16 +262,15 @@ s8 func_0007d9cc(void)
             if (mode == 6) func_0003fb94(&D_800EB240, 0x2E3);
             store_bit(endpoint, mode != 5);
         }
-        if (*cursor == 0xFF) cursor++;
-        else {
-            if ((path->pair = func_0007dc08(endpoint, *cursor)) != 0) {
-                path->reverse = path->pair < 0;
-                path->active = 0;
-                path->step = path->reverse ? 6 : 0;
-                path->pair = __builtin_abs(path->pair);
-                path->visible = mode != 0 && mode != 4 && cursor[1] != 0;
-                result++;
-            }
+        if (*cursor == 0xFF) {
+            cursor++;
+        } else if ((path->pair = func_0007dc08(endpoint, *cursor)) != 0) {
+            path->reverse = path->pair < 0;
+            path->active = 0;
+            path->step = path->reverse ? 6 : 0;
+            path->pair = __builtin_abs(path->pair);
+            path->visible = mode != 0 && mode != 4 && cursor[1] != 0;
+            result++;
         }
         D_80193A8C = cursor;
     }
@@ -320,28 +326,28 @@ void func_0007dce8(u16 *dst, const u16 *src)
     *dst = ((r & 31) << 11) | ((g & 31) << 6) | ((b & 31) << 1) | 1;
 }
 
-void func_0007dea8(s16 cx, s16 cy)
+void func_0007dea8(s16 center_x, s16 center_y)
 {
     u16 *center;
-    s16 sx, sy, x, y, error;
+    s16 source_x, source_y, x, y, error;
     s32 radius, limit;
     s16 scale = D_80197AF8->radiusScale;
-    center = (u16 *)D_80197AF8->buffer3C + cx + cy * 320;
+    center = (u16 *)D_80197AF8->buffer3C + center_x + center_y * 320;
     for (radius = scale * 2 + 1, limit = scale * 8 + 3; radius < limit; radius++) {
         x = radius;
         y = 0;
         error = x;
         while (x >= y) {
-            s32 wideX = (s16)x;
-            s16 wideY = y;
-            sx = x + 1;
-            if (wideY == 0 || wideY * 2 < wideX) sy = y;
-            else sy = y + 1;
-            if ((sx < 160) & (sy < 120)) {
-                BLEND_FOUR(x, y, sx, sy);
+            s32 wide_x = (s16)x;
+            s16 wide_y = y;
+            source_x = x + 1;
+            if (wide_y == 0 || wide_y * 2 < wide_x) source_y = y;
+            else source_y = y + 1;
+            if ((source_x < 160) & (source_y < 120)) {
+                BLEND_FOUR(x, y, source_x, source_y);
             }
-            if ((sy < 160) & (sx < 120)) {
-                BLEND_FOUR(y, x, sy, sx);
+            if ((source_y < 160) & (source_x < 120)) {
+                BLEND_FOUR(y, x, source_y, source_x);
             }
             error = (error + 1) - ((u32)y++ << 1);
             if (error < 0) {
@@ -395,42 +401,46 @@ static inline s16 scaled_hp(s32 rank, s16 third, CharacterRecord *base)
 
 void func_0007e2e4(void)
 {
-    s32 i, total, count;
+    s32 i, level_sum, character_count;
     s16 third;
     CharacterRecord *base;
     s32 slot;
     u16 *hp;
     LegionRecord *legion;
     SquadRecord *squad;
-    for (i = 0, legion = g_legion_records; i < 10; i++, legion++) ((volatile LegionRecord *)legion)->flags &= 1;
-    for (i = 0, squad = g_squad_records; i < 30; i++, squad++) ((volatile SquadRecord *)squad)->flags &= 3;
-    total = 0;
+    for (i = 0, legion = g_legion_records; i < 10; i++, legion++) {
+        ((volatile LegionRecord *)legion)->flags &= 1;
+    }
+    for (i = 0, squad = g_squad_records; i < SQUAD_RECORD_COUNT; i++, squad++) {
+        ((volatile SquadRecord *)squad)->flags &= 3;
+    }
+    level_sum = 0;
     i = 1;
-    count = 0;
-    for (; i < 100; i++) {
+    character_count = 0;
+    for (; i < PLAYER_CHARACTER_TABLE_COUNT; i++) {
         CharacterRecord *row = &g_player_character_records[i].record;
         if (row->primary_class_id) {
             if (row->primary_class_id == 44)
                 row->secondary_class_id = row->primary_class_id = 43;
             if (row->hp) row->hp = row->max_hp;
             row->fatigue = 0;
-            row->status_flags &= 2;
-            total += row->level;
-            count++;
+            row->status_flags &= CHARACTER_STATUS_SQUAD_LEADER;
+            level_sum += row->level;
+            character_count++;
         }
     }
-    if (count) total /= count;
+    if (character_count) level_sum /= character_count;
     base = &g_player_character_records[0].record;
-    func_8016F11C(base, (u8)total);
+    func_8016F11C(base, (u8)level_sum);
     third = (u32)g_player_character_records[0].record.hp / 3;
     i = 0;
-    hp = &g_player_soldier_hp_table[100];
-    slot = 100;
+    hp = &g_player_soldier_hp_table[PLAYER_CHARACTER_TABLE_COUNT];
+    slot = PLAYER_CHARACTER_TABLE_COUNT;
     do {
         s32 rank = (u8)func_00040FF4(0, slot);
         *hp = scaled_hp(rank, third, base);
         hp++;
-        *(D_80191010 + slot) = 0;
+        D_80191010[slot] = 0;
         slot++;
         i++;
     } while (i < 120);

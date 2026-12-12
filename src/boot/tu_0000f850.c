@@ -8,39 +8,39 @@ extern s32 D_800E79A0;
 
 s32 func_80076F5C(u16 flags, void *callback, s16 x, s16 y, s16 x2, s16 y2, u16 layer);
 
-u8 *strcpy(u8 *d, const u8 *s) {
-    u8 *p = d;
-    while (*s != 0) {
-        *p++ = *s++;
+u8 *strcpy(u8 *destination, const u8 *source) {
+    u8 *cursor = destination;
+    while (*source != 0) {
+        *cursor++ = *source++;
     }
-    *p = 0;
-    return d;
+    *cursor = 0;
+    return destination;
 }
 
-s32 strcmp(const u8 *a, const u8 *b) {
-    u8 c1 = *a++;
-    u8 c2 = *b++;
-    if (c1 != c2) {
-        return c1 - c2;
+s32 strcmp(const u8 *left, const u8 *right) {
+    u8 left_byte = *left++;
+    u8 right_byte = *right++;
+    if (left_byte != right_byte) {
+        return left_byte - right_byte;
     }
-    if (c1 == 0) {
+    if (left_byte == 0) {
         return 0;
     }
-    return strcmp(a, b);
+    return strcmp(left, right);
 }
 
-void *memset(void *d, s32 c, u32 n) {
-    u8 *p = d;
-    while (n-- != 0) {
-        *p++ = c;
+void *memset(void *destination, s32 value, u32 count) {
+    u8 *cursor = destination;
+    while (count-- != 0) {
+        *cursor++ = value;
     }
-    return d;
+    return destination;
 }
 
 ArcFile *boot_io_open_stream(void *name, const u8 *mode, u8 *buf, s32 size) {
     if (mode[0] == 'r') {
         if (D_800AF340.open) {
-            return ((void *)0);
+            return 0;
         }
         D_800AF340.name = name;
         D_800AF340.extent.buf = buf;
@@ -49,7 +49,7 @@ ArcFile *boot_io_open_stream(void *name, const u8 *mode, u8 *buf, s32 size) {
         return &D_800AF340;
     }
     if (D_800AF358.open) {
-        return ((void *)0);
+        return 0;
     }
     D_800AF358.name = name;
     D_800AF358.extent.buf = buf;
@@ -58,32 +58,32 @@ ArcFile *boot_io_open_stream(void *name, const u8 *mode, u8 *buf, s32 size) {
     return &D_800AF358;
 }
 
-s32 boot_io_fread(u8 *dst, s32 size, s32 n, ArcFile *f) {
-    s32 i, j;
-    for (i = 0; i < n; i++) {
-        for (j = 0; j < size; j++) {
-            if (f->pos >= f->extent.size) {
-                return i;
+s32 boot_io_fread(u8 *destination, s32 size, s32 count, ArcFile *stream) {
+    s32 item, byte;
+    for (item = 0; item < count; item++) {
+        for (byte = 0; byte < size; byte++) {
+            if (stream->pos >= stream->extent.size) {
+                return item;
             }
-            *dst++ = f->extent.buf[f->pos++];
+            *destination++ = stream->extent.buf[stream->pos++];
         }
     }
-    return i;
+    return item;
 }
 
-s32 boot_io_fwrite(const u8 *src, s32 size, s32 n, ArcFile *f) {
-    /* The cursor only reads bytes. Its type keeps KMC's retail load and store order. */
-    u8 *cursor = (u8 *)src;
-    s32 i, j;
-    for (i = 0; i < n; i++) {
-        for (j = 0; j < size; j++) {
-            if (f->pos >= f->extent.size) {
-                return i;
+s32 boot_io_fwrite(const u8 *source, s32 size, s32 count, ArcFile *stream) {
+    /* KMC needs a mutable cursor type for the retail load and store order. */
+    u8 *cursor = (u8 *)source;
+    s32 item, byte;
+    for (item = 0; item < count; item++) {
+        for (byte = 0; byte < size; byte++) {
+            if (stream->pos >= stream->extent.size) {
+                return item;
             }
-            f->extent.buf[f->pos++] = *cursor++;
+            stream->extent.buf[stream->pos++] = *cursor++;
         }
     }
-    return i;
+    return item;
 }
 
 static void func_0000FA40(void) {

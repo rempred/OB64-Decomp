@@ -1,5 +1,6 @@
 #include "common/syncprintf.h"
 #include "common/types.h"
+#include "game/map_unit.h"
 #include "game/route_record.h"
 
 typedef float f32;
@@ -10,6 +11,8 @@ typedef struct RuntimeUnit {
     unsigned char padding_00_A4[0xA4];
     RouteRecord *route;
 } RuntimeUnit;
+
+#define MAP_UNIT(unit) ((MapUnit *)(unit))
 
 extern char D_801EE3D0[];
 extern struct {
@@ -60,7 +63,8 @@ static void func_0011A540(float *x, float *y, float *coefficient, s32 count)
     resource_free(slope);
 }
 
-f32 func_0011A778(f32 t, f32 *x, f32 *y, f32 *m, s32 n) {
+f32 func_0011A778(f32 t, f32 *x, f32 *y, f32 *m, s32 n)
+{
     s32 lo = 0;
     s32 hi = n - 1;
     s32 mid;
@@ -135,8 +139,6 @@ void func_0011A9B8(float value, float *x_out, float *z_out, float *knots,
     *z_out = sample_coordinate(value, knots, z, z_coefficients, count);
 }
 
-#define FIELD(p, type, offset) (*(type *)((u8 *)(p) + (offset)))
-
 void func_0011AB74(f32 value, RuntimeUnit *unit, f32 *firstOut, f32 *secondOut)
 {
     RouteRecord *record = unit->route;
@@ -149,47 +151,49 @@ void func_0011AB74(f32 value, RuntimeUnit *unit, f32 *firstOut, f32 *secondOut)
         unit->route->field14);
 }
 
-static s32 func_0011ABD4(struct RuntimeUnit *u, s32 cell) {
-    s32 n = 0;
-    s32 sy = 0;
-    s32 sx = 0;
+static s32 func_0011ABD4(struct RuntimeUnit *unit, s32 cell)
+{
+    s32 ties = 0;
+    s32 sum_y = 0;
+    s32 sum_x = 0;
     s32 found = 0;
-    s32 bx = cell % 64 * 4;
-    s32 by = cell / 64 * 4;
+    s32 base_x = cell % 64 * 4;
+    s32 base_y = cell / 64 * 4;
     u16 best = 0xFFFF;
     u8 *map = (u8 *)((s32 *)&g_scenario_resource_containers)[g_scenario_resource_containers.b32];
-    s32 res = by * 256 + bx;
-    u16 *cost = D_801F36D8[(*(s32 *)((u8 *)(u) + (0x70)))];
+    s32 result = base_y * 256 + base_x;
+    u16 *cost = D_801F36D8[MAP_UNIT(unit)->unit_kind];
     s32 x;
     s32 y;
     for (x = 0; x < 4; x++) {
         for (y = 0; y < 4; y++) {
-            s32 off = ((by + y) << 8) + (bx + x);
-            u16 c = cost[map[off]];
-            if (c < best) {
-                n = 0;
-                sy = 0;
-                sx = 0;
-                best = c;
-                res = off;
+            s32 offset = ((base_y + y) << 8) + (base_x + x);
+            u16 tile_cost = cost[map[offset]];
+            if (tile_cost < best) {
+                ties = 0;
+                sum_y = 0;
+                sum_x = 0;
+                best = tile_cost;
+                result = offset;
                 found = 1;
-            } else if (c == best) {
-                n++;
-                sx += x;
-                sy += y;
+            } else if (tile_cost == best) {
+                ties++;
+                sum_x += x;
+                sum_y += y;
                 found = 1;
             }
         }
     }
     if (!found) {
-        res = ((by << 8) | 0x101) + bx;
-    } else if (n != 0) {
-        res = ((by + sy / (n + 1)) << 8) + (bx + sx / (n + 1));
+        result = ((base_y << 8) | 0x101) + base_x;
+    } else if (ties != 0) {
+        result = ((base_y + sum_y / (ties + 1)) << 8) + (base_x + sum_x / (ties + 1));
     }
-    return res;
+    return result;
 }
 
-f32 func_0011AD7C(RouteRecord *s) {
+f32 func_0011AD7C(RouteRecord *s)
+{
     f32 k = 0.01f;
     f32 x;
     f32 z;
@@ -199,7 +203,8 @@ f32 func_0011AD7C(RouteRecord *s) {
     return k / 3840.0f;
 }
 
-float func_0011AE34(RouteRecord *record) {
+float func_0011AE34(RouteRecord *record)
+{
     float k = 0.01f;
     float x;
     float z;
@@ -210,17 +215,17 @@ float func_0011AE34(RouteRecord *record) {
 
 void func_0011AECC(RuntimeUnit *unit)
 {
-    s32 *route = FIELD(unit, s32 *, 0x68);
+    s32 *route = (s32 *)MAP_UNIT(unit)->runtime_68;
     s32 count = 0;
     s32 i;
     s32 pointIndex;
     s32 phaseCount;
     RouteRecord *record;
     f32 lowX, lowZ, spanX, spanZ;
-    f32 *first, *second, *third, *fourth, *fifth;
-    f32 outFirst, outSecond;
-    f32 *firstTarget;
-    f32 *secondTarget;
+    f32 *x, *z, *distance, *x_coefficients, *z_coefficients;
+    f32 sample_x, sample_z;
+    f32 *x_target;
+    f32 *target_end;
 
     if (route[0] != -1) {
         do {
@@ -230,20 +235,20 @@ void func_0011AECC(RuntimeUnit *unit)
     if (count < 3)
         return;
 
-    record = resource_alloc(0x20);
+    record = resource_alloc(sizeof(*record));
     if (record == 0)
         func_00023940(D_801EE3EC);
     lowX = D_801F0D98;
     lowZ = D_801F0D9C;
     spanX = D_801F0DA0 - lowX;
     spanZ = D_801F0DA4 - lowZ;
-    record->field00 = resource_alloc(count * 4);
-    record->field04 = resource_alloc(count * 4);
-    record->field08 = resource_alloc(count * 4);
-    record->field0C = resource_alloc(count * 4);
-    record->field10 = resource_alloc(count * 4);
-    record->field00[0] = FIELD(unit, f32, 0x08);
-    record->field04[0] = FIELD(unit, f32, 0x10);
+    record->field00 = resource_alloc(count * sizeof(f32));
+    record->field04 = resource_alloc(count * sizeof(f32));
+    record->field08 = resource_alloc(count * sizeof(f32));
+    record->field0C = resource_alloc(count * sizeof(f32));
+    record->field10 = resource_alloc(count * sizeof(f32));
+    record->field00[0] = MAP_UNIT(unit)->pos[0];
+    record->field04[0] = MAP_UNIT(unit)->pos[2];
 
     pointIndex = 1;
     while (pointIndex < count) {
@@ -254,57 +259,56 @@ void func_0011AECC(RuntimeUnit *unit)
         record->field04[pointIndex] = lowZ + (f32)(point / 256) * spanZ / 256.0f + spanZ / 512.0f;
         ++pointIndex;
     }
-    if (FIELD(unit, u8, 0x91) == 1 && FIELD(unit, s32, 0x84) != -1) {
+    if (MAP_UNIT(unit)->bytes_90[1] == 1 && (s32)MAP_UNIT(unit)->words_7c[2] != -1) {
         /* The existing source float is consumed before destination setup. */
-        firstTarget = (f32 *)((u8 *)unit + 0x4C);
-        record->field00[pointIndex - 1] = *firstTarget;
-        record->field04[pointIndex - 1] = FIELD(unit, f32, 0x54);
+        x_target = MAP_UNIT(unit)->dest_pos;
+        record->field00[pointIndex - 1] = *x_target;
+        record->field04[pointIndex - 1] = MAP_UNIT(unit)->dest_pos[2];
     } else {
-        RuntimeUnit *point;
-        u32 firstAddress;
-        firstTarget = record->field00;
+        MapUnit *point;
+        u32 x_address;
+        x_target = record->field00;
         /* Form the real address separately, then advance its pointer. */
-        firstAddress = (u32)pointIndex * 4 + (u32)firstTarget;
-        firstTarget = (f32 *)firstAddress;
-        point = (RuntimeUnit *)((u8 *)unit + (FIELD(unit, s32, 0x24) - 1) * 12);
-        firstTarget[-1] = FIELD(point, f32, 0x28);
+        x_address = (u32)pointIndex * 4 + (u32)x_target;
+        x_target = (f32 *)x_address;
+        point = (MapUnit *)((u8 *)unit + ((s32)MAP_UNIT(unit)->word_24 - 1) * sizeof(point->waypoint_pos));
+        x_target[-1] = point->waypoint_pos[0];
         {
-            secondTarget = record->field04;
-            point = (RuntimeUnit *)((u8 *)unit + (FIELD(unit, s32, 0x24) - 1) * 12);
-            secondTarget[pointIndex - 1] = FIELD(point, f32, 0x30);
+            target_end = record->field04;
+            point = (MapUnit *)((u8 *)unit + ((s32)MAP_UNIT(unit)->word_24 - 1) * sizeof(point->waypoint_pos));
+            target_end[pointIndex - 1] = point->waypoint_pos[2];
         }
     }
 
     {
-        f32 *capturedSecond = record->field04;
-        third = record->field08;
-        first = record->field00;
-        second = capturedSecond;
+        f32 *captured_z = record->field04;
+        distance = record->field08;
+        x = record->field00;
+        z = captured_z;
     }
-    fourth = record->field0C;
-    fifth = record->field10;
+    x_coefficients = record->field0C;
+    z_coefficients = record->field10;
     record->field14 = count;
     phaseCount = count;
-    third[0] = 0.0f;
+    distance[0] = 0.0f;
     for (i = 1; i < phaseCount; ++i) {
-        f32 dx = first[i] - first[i - 1];
-        f32 dz = second[i] - second[i - 1];
-        third[i] = (f64)third[i - 1] + __builtin_fsqrt((f64)(dx * dx + dz * dz));
+        f32 dx = x[i] - x[i - 1];
+        f32 dz = z[i] - z[i - 1];
+        distance[i] = (f64)distance[i - 1] + __builtin_fsqrt((f64)(dx * dx + dz * dz));
     }
     for (i = 1; i < phaseCount; ++i) {
-        /* Form this invariant address after loop entry. The explicit word
-         * address keeps the pinned compiler's offset-first operand order. */
-        secondTarget = (f32 *)((u32)phaseCount * 4 + (u32)third);
-        third[i] /= secondTarget[-1];
+        /* KMC requires the offset operand first here. */
+        target_end = (f32 *)((u32)phaseCount * 4 + (u32)distance);
+        distance[i] /= target_end[-1];
     }
-    func_0011A540(third, first, fourth, phaseCount);
-    func_0011A540(third, second, fifth, phaseCount);
+    func_0011A540(distance, x, x_coefficients, phaseCount);
+    func_0011A540(distance, z, z_coefficients, phaseCount);
     {
         f32 value = 0.01f;
         record->field1C = 0.0f;
-        func_0011A9B8(value, &outFirst, &outSecond, record->field08,
+        func_0011A9B8(value, &sample_x, &sample_z, record->field08,
             record->field00, record->field04, record->field0C, record->field10, record->field14);
-        value = func_0002CB80(outFirst - record->field00[0], outSecond - record->field04[0]);
+        value = func_0002CB80(sample_x - record->field00[0], sample_z - record->field04[0]);
         value = 0.01f / value;
         value = value * 45.0f / 3840.0f;
         record->field18 = value;

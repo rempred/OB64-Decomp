@@ -1,9 +1,9 @@
-#include "game/resource_dispatcher_types.h"
+#include "game/dispatch_view.h"
 #include "game/effect_geometry_e05_internal.h"
-
-extern DispatchMatrix *D_801969B0;
+#include "game/resource_dispatcher_types.h"
 
 #define E05_EMIT(a, b) COMBAT_DRAW_PAIR((a), (u32)(b))
+#define TILE_COORD(value) (((u32)(value) << 2) & 0xFFF)
 
 void func_00264770(E05Object264770 *object)
 {
@@ -16,8 +16,8 @@ void func_00264770(E05Object264770 *object)
         E05_EMIT(0xE7000000, 0);
         E05_EMIT(0xDE000000, object->list_08);
     }
-    E05_EMIT(0xF2000000 | ((((u32)object->value_20 << 2) & 0xFFF) << 12) | (((u32)object->value_22 << 2) & 0xFFF),
-             ((((u32)object->value_24 << 2) & 0xFFF) << 12) | (((u32)object->value_26 << 2) & 0xFFF));
+    E05_EMIT(0xF2000000 | (TILE_COORD(object->value_20) << 12) | TILE_COORD(object->value_22),
+             (TILE_COORD(object->value_24) << 12) | TILE_COORD(object->value_26));
     E05_EMIT(0xE7000000, 0);
     E05_EMIT(0xDB060038, (u32)object->segment_14 - 0x80000000);
     E05_EMIT(0xE7000000, 0);
@@ -29,8 +29,8 @@ void func_00264770(E05Object264770 *object)
         E05_EMIT(0xDB06003C, (u32)object->segment_1C - 0x80000000);
         E05_EMIT(0xE7000000, 0);
         E05_EMIT(0xDE000000, object->list_18);
-        E05_EMIT(0xF2000000 | ((((u32)object->value_28 << 2) & 0xFFF) << 12) | (((u32)object->value_2A << 2) & 0xFFF),
-                 ((((u32)object->value_2C << 2) & 0xFFF) << 12) | (((u32)object->value_2E << 2) & 0xFFF));
+        E05_EMIT(0xF2000000 | (TILE_COORD(object->value_28) << 12) | TILE_COORD(object->value_2A),
+                 (TILE_COORD(object->value_2C) << 12) | TILE_COORD(object->value_2E));
         E05_EMIT(0xE7000000, 0);
         E05_EMIT(0xDB060038, (u32)object->segment_14 - 0x80000000);
         E05_EMIT(0xE7000000, 0);
@@ -40,21 +40,22 @@ void func_00264770(E05Object264770 *object)
     D_801969B0++;
 }
 
+#undef TILE_COORD
 #undef E05_EMIT
 
 s32 func_00264b1c(u8 *input)
 {
     void *object = input + 0x18;
-    func_002639E0((struct E05DrawObject *)(object));
-    func_00264770((struct E05Object264770 *)(object));
+    func_002639E0(object);
+    func_00264770(object);
     return 0;
 }
 
 s32 func_00264b50(u8 *input)
 {
     void *object = input + 0x18;
-    func_002639E0((struct E05DrawObject *)(object));
+    func_002639E0(object);
     COMBAT_DRAW_PAIR(0xD9FFFFFF, 0x400);
-    func_00264770((struct E05Object264770 *)(object));
+    func_00264770(object);
     return 0;
 }

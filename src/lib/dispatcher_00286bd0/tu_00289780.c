@@ -1,30 +1,19 @@
-#include "game/chapter_card.h"
-#include "game/boot_memory_copy.h"
-#include "game/cutscene_scene.h"
 #include "common/types.h"
+#include "game/boot_display_frame_buffers.h"
+#include "game/boot_memory_copy.h"
+#include "game/chapter_card.h"
 #include "game/combat_draw.h"
 #include "game/combat_draw_commands.h"
-
-typedef struct CardMatrix {
-    u32 words[16];
-} CardMatrix;
-
-typedef struct CardGraphics {
-    u8 pad00[8];
-    CardMatrix *matrices;
-    u8 pad0C[4];
-    CombatDrawVertex *vertices;
-} CardGraphics;
+#include "game/cutscene_scene.h"
 
 extern u16 D_8018F1A0;
 extern s32 D_8022A990;
 extern s16 D_8022A994;
-extern CardGraphics *g_active_frame_buffers;
 extern volatile u8 D_800A81F0;
 extern volatile u16 D_800C4BE4;
 extern u16 D_800E79E0;
 extern u8 D_8022A996;
-extern CardMatrix *D_801969B0;
+extern BootMatrixSlot *D_801969B0;
 extern CombatDrawVertex *D_80197178;
 
 void bzero(void *buffer, s32 bytes);
@@ -287,7 +276,8 @@ void func_00289780(void)
     }
 }
 
-void func_00289D04(void) {
+void func_00289D04(void)
+{
     unsigned char *state = *(unsigned char **)0x8023DE20;
 
     *(signed short *)(state + 0x52) = 0x55;
@@ -581,12 +571,12 @@ void func_0028A534(void)
 {
     {
         /* Preserve the KMC order and allocation of the two pool loads. */
-        volatile CardGraphics *graphics = g_active_frame_buffers;
+        volatile BootFrameBuffers *graphics = g_active_frame_buffers;
         u8 renderState = D_800A81F0;
         u16 matrixCount = D_800C4BE4;
         CombatDrawCommand *command = gTitleCardDisplayListCursor;
-        CardMatrix *matrices = graphics->matrices;
-        CombatDrawVertex *vertices = graphics->vertices;
+        BootMatrixSlot *matrices = graphics->matrix_slots;
+        CombatDrawVertex *vertices = (CombatDrawVertex *)graphics->slot4;
         u16 vertexCount;
         u16 selector;
         s32 variant;
@@ -619,13 +609,13 @@ void func_0028A534(void)
     }
 
     {
-        CardGraphics *graphics = g_active_frame_buffers;
+        BootFrameBuffers *graphics = g_active_frame_buffers;
         u16 matrixCount = D_800C4BE4;
         u16 vertexCount;
 
-        D_800C4BE4 = matrixCount + (D_801969B0 - (graphics->matrices + matrixCount));
+        D_800C4BE4 = matrixCount + (D_801969B0 - (graphics->matrix_slots + matrixCount));
         vertexCount = D_800E79E0;
-        D_800E79E0 = vertexCount + (D_80197178 - (graphics->vertices + vertexCount));
+        D_800E79E0 = vertexCount + (D_80197178 - ((CombatDrawVertex *)graphics->slot4 + vertexCount));
     }
 }
 

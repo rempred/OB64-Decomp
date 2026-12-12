@@ -44,15 +44,15 @@ s32 func_0003feb4(SoundChannel *channel, s32 command, u16 value, s32 priority)
 
 void func_0003ff4c(u8 command, u8 channel, u16 value, u16 priority, u8 flags)
 {
-    s32 i;
+    s32 slot;
 
     switch (command) {
     case 1:
         if (!(flags & 2)) {
-            for (i = 0; i < 16; i++) {
-                if (D_800EB8F0[i].command == 1 && value == D_800EB8F0[i].value) {
-                    if (D_800EB8F0[i].priority < priority)
-                        D_800EB8F0[i].priority = priority;
+            for (slot = 0; slot < 16; slot++) {
+                if (D_800EB8F0[slot].command == 1 && value == D_800EB8F0[slot].value) {
+                    if (D_800EB8F0[slot].priority < priority)
+                        D_800EB8F0[slot].priority = priority;
                     return;
                 }
             }
@@ -60,16 +60,16 @@ void func_0003ff4c(u8 command, u8 channel, u16 value, u16 priority, u8 flags)
         break;
     case 2:
         if (value == 0) {
-            for (i = 0; i < 16; i++) {
-                if (D_800EB8F0[i].command == 1 && D_800EB8F0[i].channel == channel)
-                    D_800EB8F0[i].command = 0;
+            for (slot = 0; slot < 16; slot++) {
+                if (D_800EB8F0[slot].command == 1 && D_800EB8F0[slot].channel == channel)
+                    D_800EB8F0[slot].command = 0;
             }
         }
-        for (i = 0; i < 16; i++) {
-            if (D_800EB8F0[i].command == 2 && channel == D_800EB8F0[i].channel) {
-                D_800EB8F0[i].value = value;
-                if (D_800EB8F0[i].priority < priority)
-                    D_800EB8F0[i].priority = priority;
+        for (slot = 0; slot < 16; slot++) {
+            if (D_800EB8F0[slot].command == 2 && channel == D_800EB8F0[slot].channel) {
+                D_800EB8F0[slot].value = value;
+                if (D_800EB8F0[slot].priority < priority)
+                    D_800EB8F0[slot].priority = priority;
                 return;
             }
         }
@@ -80,54 +80,54 @@ void func_0003ff4c(u8 command, u8 channel, u16 value, u16 priority, u8 flags)
 
 static void func_000400D0(u8 command, u8 channel, u16 value, u16 priority, u8 flags)
 {
-    int i, lowest = 0;
+    int slot, lowest_priority_slot = 0;
 
-    for (i = 0; i < 16; i++) {
-        if (D_800EB8F0[i].command == 0) {
-            D_800EB8F0[i].command = command;
-            D_800EB8F0[i].channel = channel;
-            D_800EB8F0[i].value = value;
-            D_800EB8F0[i].priority = priority;
-            D_800EB8F0[i].flags = flags;
+    for (slot = 0; slot < 16; slot++) {
+        if (D_800EB8F0[slot].command == 0) {
+            D_800EB8F0[slot].command = command;
+            D_800EB8F0[slot].channel = channel;
+            D_800EB8F0[slot].value = value;
+            D_800EB8F0[slot].priority = priority;
+            D_800EB8F0[slot].flags = flags;
             return;
         }
-        if (D_800EB8F0[i].priority < D_800EB8F0[lowest].priority)
-            lowest = i;
+        if (D_800EB8F0[slot].priority < D_800EB8F0[lowest_priority_slot].priority)
+            lowest_priority_slot = slot;
     }
-    if (D_800EB8F0[lowest].priority < priority) {
-        D_800EB8F0[lowest].command = command;
-        D_800EB8F0[lowest].channel = channel;
-        D_800EB8F0[lowest].value = value;
-        D_800EB8F0[lowest].priority = priority;
-        D_800EB8F0[lowest].flags = flags;
+    if (D_800EB8F0[lowest_priority_slot].priority < priority) {
+        D_800EB8F0[lowest_priority_slot].command = command;
+        D_800EB8F0[lowest_priority_slot].channel = channel;
+        D_800EB8F0[lowest_priority_slot].value = value;
+        D_800EB8F0[lowest_priority_slot].priority = priority;
+        D_800EB8F0[lowest_priority_slot].flags = flags;
     }
 }
 
 void func_000401b4(void)
 {
-    s32 available = 8;
-    s32 i, request;
+    s32 remaining_cost = 8;
+    s32 voice, request;
     s32 voice_usage;
     u16 priority;
 
     sound_action_count = 0;
-    for (i = 0; i < 16; i++) {
-        if (sound_voices[i].state) {
-            voice_usage = func_00011f08(sound_voices[i].handle);
+    for (voice = 0; voice < 16; voice++) {
+        if (sound_voices[voice].state) {
+            voice_usage = func_00011f08(sound_voices[voice].handle);
             if (!voice_usage)
-                sound_voices[i].state = 0;
+                sound_voices[voice].state = 0;
             else {
-                available -= sound_voices[i].cost;
-                sound_voices[i].state = 2;
+                remaining_cost -= sound_voices[voice].cost;
+                sound_voices[voice].state = 2;
             }
         }
     }
     priority = 0xFFFF;
     while ((request = func_000405B8(2, priority)) >= 0) {
         priority = D_800EB8F0[request].priority;
-        for (i = 0; i < 16; i++) {
-            if (sound_voices[i].state && sound_voices[i].channel == D_800EB8F0[request].channel) {
-                sound_actions[sound_action_count].handle = &sound_voices[i].handle;
+        for (voice = 0; voice < 16; voice++) {
+            if (sound_voices[voice].state && sound_voices[voice].channel == D_800EB8F0[request].channel) {
+                sound_actions[sound_action_count].handle = &sound_voices[voice].handle;
                 sound_actions[sound_action_count].value = D_800EB8F0[request].value;
                 sound_actions[sound_action_count].command = 2;
                 sound_action_count++;
@@ -140,23 +140,23 @@ void func_000401b4(void)
         u16 value = D_800EB8F0[request].value;
         priority = D_800EB8F0[request].priority;
         voice_usage = (D_800EB700[value >> 1] >> ((~value & 1) * 4)) & 15;
-        if (available < voice_usage && !(D_800EB8F0[request].flags & 1))
+        if (remaining_cost < voice_usage && !(D_800EB8F0[request].flags & 1))
             break;
-        for (i = 0; i < 16; i++) {
-            if (!sound_voices[i].state) {
-                sound_voices[i].state = 1;
-                sound_voices[i].channel = D_800EB8F0[request].channel;
-                sound_voices[i].cost = voice_usage;
-                sound_actions[sound_action_count].handle = &sound_voices[i].handle;
+        for (voice = 0; voice < 16; voice++) {
+            if (!sound_voices[voice].state) {
+                sound_voices[voice].state = 1;
+                sound_voices[voice].channel = D_800EB8F0[request].channel;
+                sound_voices[voice].cost = voice_usage;
+                sound_actions[sound_action_count].handle = &sound_voices[voice].handle;
                 sound_actions[sound_action_count].value = D_800EB8F0[request].value;
                 sound_actions[sound_action_count].command = 1;
                 sound_action_count++;
                 D_800EB8F0[request].command = 0;
-                available -= voice_usage;
+                remaining_cost -= voice_usage;
                 break;
             }
         }
-        if (i >= 16)
+        if (voice >= 16)
             break;
     }
     sound_action_count |= 0x80000000;
@@ -164,19 +164,19 @@ void func_000401b4(void)
 
 static void func_000404AC(void)
 {
-    u32 i;
+    u32 action;
 
     if ((s32)sound_action_count < 0) {
         sound_action_count &= 0x7FFFFFFF;
-        for (i = 0; i < sound_action_count; i++) {
-            switch (sound_actions[i].command) {
+        for (action = 0; action < sound_action_count; action++) {
+            switch (sound_actions[action].command) {
             case 1:
                 func_000121f0(&D_80104710);
-                *sound_actions[i].handle = func_00011b70(sound_actions[i].value);
+                *sound_actions[action].handle = func_00011b70(sound_actions[action].value);
                 break;
             case 2:
-                func_00011e54(*sound_actions[i].handle,
-                              sound_actions[i].value < 2 ? 2 : sound_actions[i].value);
+                func_00011e54(*sound_actions[action].handle,
+                              sound_actions[action].value < 2 ? 2 : sound_actions[action].value);
                 break;
             }
         }
@@ -188,14 +188,14 @@ static s32 func_000405B8(u8 command, u16 limit)
     s32 selected = -1;
     /* Retail leaves this flag clear throughout the scan. */
     s32 found = 0;
-    s32 i;
+    s32 slot;
 
-    for (i = 0; i < 16; i++) {
-        if (D_800EB8F0[i].command == command && D_800EB8F0[i].priority <= limit) {
+    for (slot = 0; slot < 16; slot++) {
+        if (D_800EB8F0[slot].command == command && D_800EB8F0[slot].priority <= limit) {
             if (!found)
-                selected = i;
-            else if (D_800EB8F0[selected].priority < D_800EB8F0[i].priority)
-                selected = i;
+                selected = slot;
+            else if (D_800EB8F0[selected].priority < D_800EB8F0[slot].priority)
+                selected = slot;
         }
     }
     return selected;

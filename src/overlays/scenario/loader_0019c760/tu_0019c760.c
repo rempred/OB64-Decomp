@@ -1,23 +1,26 @@
+#include "common/types.h"
 #include "game/army_records.h"
-#include "game/dialog134.h"
+#include "game/character_display_records.h"
+#include "game/character_record.h"
+#include "game/class_field_lookups.h"
 #include "game/cold_boot_loader_panels.h"
+#include "game/combat_draw_commands.h"
+#include "game/dialog134.h"
+#include "game/equipment_data.h"
+#include "game/map_unit.h"
+#include "game/panel_constructor.h"
+#include "game/rect_0015f964.h"
+#include "game/scenario_19c760.h"
+#include "game/scenario_loader_draw.h"
+#include "game/stage_site.h"
+#include "game/unit_record_lookup.h"
+
 /* Keep the alternate header declarations separate. The code uses the shared character records. */
 #define D_801971F2 scenario_item_groups
 #define g_player_character_records scenario_item_characters
 #include "game/scenario_item_views.h"
 #undef g_player_character_records
 #undef D_801971F2
-#include "game/scenario_19c760.h"
-#include "game/scenario_loader_draw.h"
-#include "game/combat_draw_commands.h"
-#include "game/character_record.h"
-#include "game/character_display_records.h"
-#include "game/rect_0015f964.h"
-#include "common/types.h"
-#include "game/map_unit.h"
-#include "game/unit_record_lookup.h"
-#include "game/panel_constructor.h"
-#include "game/stage_site.h"
 
 struct ShopCategoryRow;
 
@@ -133,9 +136,6 @@ void memset_00023780(void *, int);
 u32 func_0014F300(s32 index);
 u8 class_get_item_capacity(int, int);
 int class_get_row_attack_id(int, int, int);
-int class_get_row_attack_count(int, int, int);
-int attack_get_category(int);
-char *attack_get_name(int);
 u8 attack_resolve_effective_category(u8 *, s32, s32, s32, u8, u16, u16, u16, u16);
 void func_00153A14(s32, s32, u16, u16);
 void func_00153ADC(s32, s32, s32);
@@ -410,7 +410,8 @@ u8 func_0019C760(void *entries)
                         D_801F0B9C = -1;
                         func_0015DF10(0);
                     } else {
-                        goto formation_error;
+                        D_8021B39F = 12;
+                        func_0015DF10(9);
                     }
                 } else {
                     D_8021B441 = func_001A1424();
@@ -425,7 +426,6 @@ u8 func_0019C760(void *entries)
                         func_0015DF10(6);
                     } else {
                         if (D_8021B441 >= 2) {
-                        formation_error:
                             D_8021B39F = 12;
                         }
                         func_0015DF10(9);
@@ -1293,7 +1293,7 @@ int func_001A131C(u8 slot, u8 mode)
 }
 
 static int func_001A1424(void) {
-    return (*(unsigned char *)((signed char *)((*(unsigned char *)0x8021B4D6 + 0x80220000)) + (-0x4B58))) == 0;
+    return D_8021B4A8[D_8021B4D6] == 0;
 }
 
 static __inline__ s32 slot_group(s32 slot)

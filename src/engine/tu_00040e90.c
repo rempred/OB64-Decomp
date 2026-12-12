@@ -11,18 +11,21 @@ extern s32 event_flag_test(s16 index);
 
 void func_00040e90(u8 *destination)
 {
-    s16 index = 1;
+    s16 flag_index = 1;
+    const u32 name_size = sizeof(g_player_character_records[0].record.name);
     u8 count;
 
-    g_player_character_records[character_find_protagonist_index()].record.name[16] = 0;
-    bcopy(g_player_character_records[character_find_protagonist_index()].record.name, destination + 8, 17);
+    g_player_character_records[character_find_protagonist_index()].record.name[name_size - 1] = 0;
+    bcopy(g_player_character_records[character_find_protagonist_index()].record.name,
+          destination + 8, name_size);
     bcopy(D_80196A28, destination + 4, 4);
     destination[2] = D_801936AA;
     destination[1] = D_801936AB;
     count = 0;
-    for (; index < 5; index++) {
-        if (!event_flag_test(index))
+    for (; flag_index < 5; flag_index++) {
+        if (!event_flag_test(flag_index)) {
             break;
+        }
         count++;
     }
     destination[0] = count;

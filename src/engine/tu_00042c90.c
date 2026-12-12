@@ -1,11 +1,11 @@
-#include "game/resource_probe_bits.h"
-#include "game/clock420.h"
 #include "common/bcopy.h"
 #include "game/character_record.h"
+#include "game/clock420.h"
+#include "game/resource_probe_bits.h"
 
 typedef struct {
-    u8 b[16];
-    s16 h;
+    u8 bytes[16];
+    s16 field_10;
 } Opts42;
 
 typedef struct BitRecordSet BitRecordSet;
@@ -32,23 +32,27 @@ extern void func_80093380(void *destination, int size);
 
 void save_encode_player_roster(void *save_buffer);
 
-void func_00042c90(Bits42 *p) {
-    p->flag = D_80187030 = 0;
-    p->mode = D_80187031 = 0;
+void func_00042c90(Bits42 *bits)
+{
+    bits->flag = D_80187030 = 0;
+    bits->mode = D_80187031 = 0;
 }
 
-void func_00042ccc(Bits42 *p) {
-    D_80187030 = p->flag;
-    D_80187031 = p->mode;
+void func_00042ccc(Bits42 *bits)
+{
+    D_80187030 = bits->flag;
+    D_80187031 = bits->mode;
 }
 
-void func_00042cf4(Bits42 *p) {
-    p->flag = D_80187030;
-    p->mode = D_80187031;
+void func_00042cf4(Bits42 *bits)
+{
+    bits->flag = D_80187030;
+    bits->mode = D_80187031;
 }
 
 /* Copy the save options before encoding the 0x38-byte character table. */
-void func_00042d40(void *save_buffer) {
+void func_00042d40(void *save_buffer)
+{
     func_00042800();
     D_800E9C08 = D_800ABD80;
     save_encode_player_roster(save_buffer);
@@ -63,7 +67,7 @@ void func_00042dc4(u8 *save_buffer)
 
     boot_bitstream_descriptor_decode(save_buffer, &D_80187444);
     encoded_name = func_00001330(16);
-    for (record_index = 0, record = g_player_character_records; record_index < 100; record_index++, record++) {
+    for (record_index = 0, record = g_player_character_records; record_index < PLAYER_CHARACTER_TABLE_COUNT; record_index++, record++) {
         func_00023460(record, encoded_name, 16);
         func_000509f4(encoded_name, record->record.name);
     }
@@ -80,14 +84,14 @@ void save_encode_player_roster(void *save_buffer)
     int record_index;
 
     func_8016BA10(0);
-    saved_names = func_00001330(100 * sizeof(*saved_names));
-    for (record_index = 0; record_index < 100; record_index++) {
+    saved_names = func_00001330(PLAYER_CHARACTER_TABLE_COUNT * sizeof(*saved_names));
+    for (record_index = 0; record_index < PLAYER_CHARACTER_TABLE_COUNT; record_index++) {
         saved_names[record_index] = func_00001330(16);
         func_00023460(&g_player_character_records[record_index], saved_names[record_index], 16);
         func_00050918(saved_names[record_index], g_player_character_records[record_index].record.name);
     }
     boot_bitstream_descriptor_encode(save_buffer, &D_80187444);
-    for (record_index = 0; record_index < 100; record_index++) {
+    for (record_index = 0; record_index < PLAYER_CHARACTER_TABLE_COUNT; record_index++) {
         func_00023460(saved_names[record_index], &g_player_character_records[record_index], 16);
         func_000016C4(saved_names[record_index]);
     }

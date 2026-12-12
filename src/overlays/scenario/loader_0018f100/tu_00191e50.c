@@ -1,14 +1,15 @@
-#include "game/scenario_18f100_panels.h"
-#include "game/scenario_18f100_slots.h"
-#include "game/panel_constructor.h"
-#include "game/cold_boot_loader_panels.h"
+#include "common/types.h"
 #include "game/army_records.h"
-#include "game/scenario_loader_draw.h"
-#include "game/scenario_item_views.h"
+#include "game/cold_boot_loader_panels.h"
 #include "game/indexed_record_lookup.h"
 #include "game/map_unit.h"
+#include "game/panel_constructor.h"
+#include "game/scenario_18f100_panels.h"
+#include "game/scenario_18f100_slots.h"
+#include "game/scenario_item_views.h"
+#include "game/scenario_loader_draw.h"
 #include "game/stage_site.h"
-#include "common/types.h"
+#include "game/texture_load_calls.h"
 #include "game/unit_record_lookup.h"
 
 struct ShopCategoryRow;
@@ -89,7 +90,6 @@ u32 func_0014F300(s32 source);
 void func_0015EF40(struct ShopCategoryRow *row);
 void func_0015239C(u32 palette);
 s32 func_00043e18(s32 primary, s32 secondary);
-void func_000E4DC8(u32 resource, s32 group, s32 index);
 void func_0004cb6c(s32, s32, s32, s32, s32, s32, s32);
 void func_001551C0(s32 fade);
 void func_000577a0(s32 x, s32 y);
@@ -97,13 +97,13 @@ void func_00050604(void);
 void func_00050614(void);
 void *D_8009DD38(u32 handle);
 void *func_000016C4(void *ptr);
-s32 D_801DADF0(void *u);
-s32 D_801DA228(void *u);
+s32 D_801DADF0(void *unit);
+s32 D_801DA228(void *unit);
 s32 D_801DD244(void);
-void D_801DCC48(u8 *sq);
+void D_801DCC48(u8 *squad);
 
-static s32 func_00194858(s32 i, u8 rev);
-static s32 func_0019498C(s32 i, u8 rev);
+static s32 func_00194858(s32 frame, u8 reverse);
+static s32 func_0019498C(s32 frame, u8 reverse);
 static void func_00194F1C(void);
 static void func_00194F6C(void);
 
@@ -145,21 +145,23 @@ u8 func_00191E50(void)
     switch (D_8021B1FC) {
     case 0: {
         s32 *start, *cursor;
-        s32 n = 0;
+        s32 entry_count = 0;
         func_00194F1C();
         start = D_8021B324;
-        for (cursor = start; *cursor >= 0; ++cursor) ++n;
-        D_8021B314 = resource_alloc(n + 1);
-        for (n = 0; *D_8021B324 >= 0; ++n) {
-            D_8021B314[n] = ((u8 *)D_8021B324)[3];
+        for (cursor = start; *cursor >= 0; ++cursor) {
+            ++entry_count;
+        }
+        D_8021B314 = resource_alloc(entry_count + 1);
+        for (entry_count = 0; *D_8021B324 >= 0; ++entry_count) {
+            D_8021B314[entry_count] = ((u8 *)D_8021B324)[3];
             ++D_8021B324;
         }
         resource_free(start);
-        D_8021B314[n] = 0xFF;
-        D_8021B31E = n - 1;
+        D_8021B314[entry_count] = 0xFF;
+        D_8021B31E = entry_count - 1;
         D_8021B318[0] = D_8021B31A = 0;
         if (D_8021B31E >= 3) D_8021B31C = 3;
-        else D_8021B31C = n;
+        else D_8021B31C = entry_count;
         *(Panel **)(u32)&D_8021B2D8 = func_00051eb0(0, 0, func_00192B50, 0x120, 0x16, 0x128, 0x1E, 0x52, 0x16, 0x128, 0x52);
         D_8021B2D8->field22 = 1;
         D_8021B2D8->flags |= 8;
@@ -234,31 +236,32 @@ u8 func_00191E50(void)
                 if (side) {
                     side = 0;
                     slot = bottom_slot(slot, other_count);
-                    goto limit_selected;
+                    if (other_count - 1 < slot) slot = other_count - 1;
                 } else {
                     side = 1;
                     slot = bottom_slot(slot, other_count);
-                    goto limit_other;
+                    if (other_count - 1 < slot) slot = other_count - 1;
                 }
             }
         } else if (*D_800C4C4C & 0x400) {
             if (slot < 3) {
-                if (count >= 4) { slot = slot + 3 < count ? slot + 3 : count - 1; }
-                else { side ^= 1; goto limit_other; }
+                if (count >= 4) {
+                    slot = slot + 3 < count ? slot + 3 : count - 1;
+                } else {
+                    side ^= 1;
+                    if (other_count - 1 < slot) slot = other_count - 1;
+                }
             } else if (slot < 7) {
-                if (count >= 8) { slot = slot + 4 < count ? slot + 4 : count - 1; }
-                else {
+                if (count >= 8) {
+                    slot = slot + 4 < count ? slot + 4 : count - 1;
+                } else {
                     side ^= 1;
                     slot = slot == 6 ? 2 : slot % 3;
-                    goto limit_other;
+                    if (other_count - 1 < slot) slot = other_count - 1;
                 }
             } else {
                 side ^= 1;
                 slot = (slot - 1) % 3;
-                limit_selected:
-                if (other_count - 1 < slot) slot = other_count - 1;
-                goto compare_slots;
-                limit_other:
                 if (other_count - 1 < slot) slot = other_count - 1;
             }
         } else if (*D_800C4C4C & 0x200) {
@@ -270,7 +273,6 @@ u8 func_00191E50(void)
             else if (slot < 7) slot += slot < 6;
             else slot += slot < 9;
         }
-        compare_slots:
         if ((slot != previous) | (side != previous_side)) {
             if (side != previous_side) {
                 func_00194C50(D_8021B2E4, slot + side * D_8021B309);
@@ -671,7 +673,7 @@ void func_001936F4(Panel *panel, s32 page)
                 x = D_8021B2F0 + 8.0f + ((D_8021B2F8 - D_8021B2F0) * D_8021B300[0]) / 8.0f;
                 y = D_8021B2F4 + 4.0f + ((D_8021B2FC - D_8021B2F4) * D_8021B300[0]) / 8.0f;
                 x = adjust_x(x, y, D_8021B2F4, D_8021B2FC);
-                goto no_grid_slot;
+                slot = 255;
             } else if (D_8021B1FC == 5) {
                 if (D_8021B2E4 < D_8021B309) { x = 188; y = 22; slot = D_8021B2E4; }
                 else { x = 24; y = 162; slot = D_8021B2E4 - D_8021B309; }
@@ -680,7 +682,6 @@ void func_001936F4(Panel *panel, s32 page)
                 y = D_8021B2F4 + 4.0f + frame_offset(D_8021B2F4, D_8021B2FC, D_8021B308, (float)interpolation_frames);
                 x = D_8021B2F0 + 8.0f - (y < 120 ? 26.0f : 0.0f)
                     + frame_offset(D_8021B2F0, D_8021B2F8, D_8021B308, (float)interpolation_frames);
-no_grid_slot:
                 slot = 255;
             }
             cursor_inset = D_80214F4C < 4 ? D_80214F4C : 7 - D_80214F4C;
@@ -782,32 +783,34 @@ void func_00194624(u8 *first, u8 *second)
     }
 }
 
-static s32 func_00194858(s32 i, u8 rev) {
-    Curve191 c = D_8021B244;
-    u8 p = c.b[i];
-    f32 lo = D_8021B2F0;
-    f32 hi = D_8021B2F8;
-    f32 v;
-    if (rev == 0) {
-        v = lo + (hi - lo) * p / 100.0f;
+static s32 func_00194858(s32 frame, u8 reverse)
+{
+    Curve191 curve = D_8021B244;
+    u8 percent = curve.b[frame];
+    f32 start = D_8021B2F0;
+    f32 end = D_8021B2F8;
+    f32 position;
+    if (reverse == 0) {
+        position = start + (end - start) * percent / 100.0f;
     } else {
-        v = hi - (hi - lo) * p / 100.0f;
+        position = end - (end - start) * percent / 100.0f;
     }
-    return v;
+    return position;
 }
 
-static s32 func_0019498C(s32 i, u8 rev) {
-    Curve191 c = D_8021B268;
-    u8 p = c.b[i];
-    f32 lo = D_8021B2F4;
-    f32 hi = D_8021B2FC;
-    f32 v;
-    if (rev == 0) {
-        v = lo + (hi - lo) * p / 100.0f;
+static s32 func_0019498C(s32 frame, u8 reverse)
+{
+    Curve191 curve = D_8021B268;
+    u8 percent = curve.b[frame];
+    f32 start = D_8021B2F4;
+    f32 end = D_8021B2FC;
+    f32 position;
+    if (reverse == 0) {
+        position = start + (end - start) * percent / 100.0f;
     } else {
-        v = hi - (hi - lo) * p / 100.0f;
+        position = end - (end - start) * percent / 100.0f;
     }
-    return v;
+    return position;
 }
 
 void func_00194AC0(void)
@@ -896,53 +899,56 @@ static void func_00194F6C(void) {
     func_000016C4(D_80214F5C);
 }
 
-void func_00194FA8(void) {
-    MapUnit *u;
-    s32 n;
+void func_00194FA8(void)
+{
+    MapUnit *unit;
+    s32 mode;
     s32 bit;
-    s32 loc;
-    s32 i;
-    SquadRecord *sq;
+    s32 location;
+    s32 index;
+    SquadRecord *squad;
+
     if (func_00191E50() != 0) {
         return;
     }
-    u = g_map_unit_ptrs[D_801F3658];
+    unit = g_map_unit_ptrs[D_801F3658];
     D_801F0DE0 = 4;
-    D_801F0FE1 = D_801DADF0(u);
+    D_801F0FE1 = D_801DADF0(unit);
     D_801F0FDF = 5;
-    n = 3;
-    if (!(*(u32 *)u & 0x40)) {
-        loc = u->location;
+    mode = 3;
+    if (!(*(u32 *)unit & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
+        location = unit->location;
     } else {
-        loc = g_map_unit_ptrs[D_801969BA[D_801DA228(u)][0]]->location;
+        location = g_map_unit_ptrs[D_801969BA[D_801DA228(unit)][0]]->location;
     }
     bit = 0x200;
     {
-        u16 f = g_stage_site_records[loc].flags;
-        if (f & 0x100) {
-            n++;
+        u16 flags = g_stage_site_records[location].flags;
+        if (flags & 0x100) {
+            mode++;
         } else {
-            n += (f & 0x200) == bit;
+            mode += (flags & 0x200) == bit;
         }
     }
     if (D_801DD244() != 0) {
-        n = 2;
+        mode = 2;
     }
-    D_801F0FE0 = n;
+    D_801F0FE0 = mode;
     {
-        s32 o;
-        for (i = 0, sq = g_squad_records, o = 0; i < 30; i++, o += 25) {
-            if (D_801971F1[o] & 1) {
-                D_801DCC48((u8 *)sq);
+        s32 byte_offset;
+        for (index = 0, squad = g_squad_records, byte_offset = 0;
+             index < SQUAD_RECORD_COUNT; index++, byte_offset += sizeof(*squad)) {
+            if (D_801971F1[byte_offset] & 1) {
+                D_801DCC48((u8 *)squad);
             }
-            sq++;
+            squad++;
         }
     }
 }
 
 static __inline__ s32 unit_location(MapUnit *unit)
 {
-    if (!(unit->flags & 0x40)) {
+    if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         return unit->location;
     }
     return g_map_unit_ptrs[D_801969BA[func_0012E968(unit)][0]]->location;

@@ -1,5 +1,5 @@
-#include "common/types.h"
 #include "common/bcopy.h"
+#include "common/types.h"
 #include "game/battle_art_lookup.h"
 #include "game/character_record.h"
 #include "game/combat_pose_lookup.h"
@@ -52,8 +52,9 @@ extern void *resource_dma_read(void *data, u32 key);
 extern void *resource_alloc(u32 size);
 extern void *resource_free(void *resource);
 
-signed char *func_00201430(u8 i) {
-    return (s8 *)g_attack_table[i + 0x37].name;
+signed char *func_00201430(u8 index)
+{
+    return (s8 *)g_attack_table[index + 0x37].name;
 }
 
 s32 func_0020144C(u8 code)
@@ -76,31 +77,34 @@ s32 func_0020144C(u8 code)
     return 1;
 }
 
-u8 func_002014C4(unsigned int a) {
-    if ((u8)a < 36) {
-        return a + 55;
+u8 func_002014C4(unsigned int code)
+{
+    if ((u8)code < 36) {
+        return code + 55;
     }
-    if ((u8)(a - 36) < 3) {
-        return a + 118;
+    if ((u8)(code - 36) < 3) {
+        return code + 118;
     }
-    if ((u8)(a - 39) < 54) {
-        return a + 52;
+    if ((u8)(code - 39) < 54) {
+        return code + 52;
     }
-    if ((u8)(a - 97) < 28) {
-        return a + 176;
+    if ((u8)(code - 97) < 28) {
+        return code + 176;
     }
-    if ((u8)(a - 125) < 8) {
-        return a + 21;
+    if ((u8)(code - 125) < 8) {
+        return code + 21;
     }
     return 1;
 }
 
-unsigned char func_00201538(int arg0) {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFF) * 2) + 0x801D0000)) + (-0x1310)));
+unsigned char func_00201538(int index)
+{
+    return ((u8 (*)[2])0x801CECF0)[index & 0xFF][0];
 }
 
-int func_00201550(int arg0) {
-    return (*(unsigned char *)((signed char *)((((arg0 & 0xFF) * 2) + 0x801D0000)) + (-0x130F))) & 0xF;
+int func_00201550(int index)
+{
+    return ((u8 (*)[2])0x801CECF0)[index & 0xFF][1] & 0xF;
 }
 
 unsigned char func_0020156C(unsigned short itemId)
@@ -131,7 +135,7 @@ int func_002015C8(int sourceArt, int ownerContext, int flagA, int flagB)
         flagOffset = flagA * 2;
         classBlock = sourceArt * 4;
     }
-    return *(unsigned short *)((flagOffset + classBlock + flagB) * 2 + *(unsigned int *)0x801D0690) & 0xFFF;
+    return (*(u16 **)0x801D0690)[flagOffset + classBlock + flagB] & 0xFFF;
 }
 
 int func_0020161C(int sourceArt, int ownerContext, int flagA, int flagB)
@@ -145,7 +149,7 @@ int func_0020161C(int sourceArt, int ownerContext, int flagA, int flagB)
         flagOffset = flagA * 2;
         classBlock = sourceArt * 4;
     }
-    return (unsigned int)*(unsigned short *)((flagOffset + classBlock + flagB) * 2 + *(unsigned int *)0x801D0690) >> 12;
+    return (unsigned int)(*(u16 **)0x801D0690)[flagOffset + classBlock + flagB] >> 12;
 }
 
 float func_00201670(int sourceArt, int ownerContext)
@@ -221,7 +225,8 @@ unsigned char func_00201838(int sourceArt, int ownerContext)
     return (*(unsigned char **)0x801D068C)[ownerContext * 2];
 }
 
-u8 func_002018A0(s32 primary_class_id, s32 secondary_class_id) {
+u8 func_002018A0(s32 primary_class_id, s32 secondary_class_id)
+{
     if (g_class_records[primary_class_id].related_class_id == secondary_class_id && D_801D068C[primary_class_id][1] == 0xFF &&
         D_801D068C[secondary_class_id][1] == 0xFF) {
         return 0;
@@ -229,18 +234,19 @@ u8 func_002018A0(s32 primary_class_id, s32 secondary_class_id) {
     return D_801D068C[secondary_class_id][1];
 }
 
-s16 func_00201908(s32 a, s32 b, s16 *out) {
+s16 func_00201908(s32 table_index, s32 row_index, s16 *out)
+{
     s16 pad[1];
     s16 *row;
-    s16 v;
-    row = (s16 *)((u8 *)D_801D069C + D_801D069C[a]);
-    row += b * 11;
-    v = row[0];
-    if (v != -1) {
-        if (out == ((void *)0)) {
-            return v;
+    s16 kind;
+    row = (s16 *)((u8 *)D_801D069C + D_801D069C[table_index]);
+    row += row_index * 11;
+    kind = row[0];
+    if (kind != -1) {
+        if (out == 0) {
+            return kind;
         }
-        if (v == -2) {
+        if (kind == -2) {
             out[0] = row[1];
             out[1] = row[2];
             out[2] = row[3];
@@ -252,7 +258,7 @@ s16 func_00201908(s32 a, s32 b, s16 *out) {
             out[11] = row[9];
             out[5] = row[10];
         } else {
-            out[0] = v;
+            out[0] = kind;
             out[1] = row[1];
             out[2] = row[2];
             out[3] = row[3];
@@ -264,69 +270,75 @@ s16 func_00201908(s32 a, s32 b, s16 *out) {
     return row[0];
 }
 
-s16 func_002019F4(s32 a, s32 b, s16 *out) {
-    s16 *e = (s16 *)((u8 *)D_801D06A0 + D_801D06A0[a]);
+s16 func_002019F4(s32 table_index, s32 row_index, s16 *out)
+{
+    s16 *row = (s16 *)((u8 *)D_801D06A0 + D_801D06A0[table_index]);
     s16 kind;
-    e += b * 13;
-    kind = e[0];
+    row += row_index * 13;
+    kind = row[0];
     if (kind != -1) {
-        if (out == ((void *)0)) {
+        if (out == 0) {
             return kind;
         }
         if (kind == -2) {
-            out[0] = e[1];
-            out[1] = e[2];
-            out[2] = e[3];
-            out[9] = e[4];
-            out[10] = e[5];
-            out[11] = e[6];
-            out[12] = e[7];
-            out[13] = e[8];
-            out[14] = e[9];
-            out[15] = e[10];
-            out[16] = e[11];
-            out[17] = e[12];
+            out[0] = row[1];
+            out[1] = row[2];
+            out[2] = row[3];
+            out[9] = row[4];
+            out[10] = row[5];
+            out[11] = row[6];
+            out[12] = row[7];
+            out[13] = row[8];
+            out[14] = row[9];
+            out[15] = row[10];
+            out[16] = row[11];
+            out[17] = row[12];
         } else {
             out[0] = kind;
-            out[1] = e[1];
-            out[2] = e[2];
-            out[4] = e[3];
-            if ((u16)e[4] == 0x8000) {
+            out[1] = row[1];
+            out[2] = row[2];
+            out[4] = row[3];
+            if ((u16)row[4] == 0x8000) {
                 out[5] = 0;
             } else {
-                out[5] = e[4];
+                out[5] = row[4];
             }
-            out[6] = e[5];
-            out[3] = e[6];
-            out[7] = e[7];
-            out[8] = e[8];
+            out[6] = row[5];
+            out[3] = row[6];
+            out[7] = row[7];
+            out[8] = row[8];
             out[11] = 1;
         }
     }
-    return e[0];
+    return row[0];
 }
 
-int func_00201B18(unsigned int arg0) {
-    if (!(arg0 < 0xA0U)) {
+int func_00201B18(unsigned int index)
+{
+    if (index >= 0xA0U) {
         return 0x64;
     }
-    return D_801CEE14[arg0];
+    return D_801CEE14[index];
 }
 
-s32 func_00201B38(s32 i) {
-    return D_801D06A4[i];
+s32 func_00201B38(s32 index)
+{
+    return D_801D06A4[index];
 }
 
-s32 func_00201B4C(s32 i) {
-    return D_801D06A8[i].x;
+s32 func_00201B4C(s32 index)
+{
+    return D_801D06A8[index].x;
 }
 
-int func_00201B6C(int arg0) {
-    return (*(signed short *)((signed char *)(((arg0 * 6) + *(int *)0x801D06A8)) + (2)));
+int func_00201B6C(int index)
+{
+    return (*(PosePoint **)0x801D06A8)[index].y;
 }
 
-int func_00201B8C(int arg0) {
-    return (*(signed short *)((signed char *)(((arg0 * 6) + *(int *)0x801D06A8)) + (4)));
+int func_00201B8C(int index)
+{
+    return (*(PosePoint **)0x801D06A8)[index].z;
 }
 
 void func_00201BAC(void)

@@ -1,26 +1,22 @@
-#include "game/scenario_1b_scene.h"
-#include "game/panel_constructor.h"
-#include "game/sound_channel_services.h"
-#include "common/matrix_float.h"
-#include "game/combat_draw_commands.h"
-#include "game/scenario_1b_resources.h"
-#include "game/scenario_loader_draw.h"
-#include "game/ovl09_draw.h"
-#include "game/indexed_record_lookup.h"
 #include "common/bcopy.h"
+#include "common/matrix_float.h"
+#include "game/army_records.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/character_equipment_preview.h"
 #include "game/character_record.h"
-#include "game/army_records.h"
 #include "game/class_sprite.h"
+#include "game/combat_draw_commands.h"
+#include "game/indexed_record_lookup.h"
 #include "game/map_unit.h"
+#include "game/ovl09_draw.h"
+#include "game/panel_constructor.h"
+#include "game/scenario_1b_resources.h"
+#include "game/scenario_1b_scene.h"
+#include "game/scenario_loader_draw.h"
+#include "game/sound_channel_services.h"
 #include "game/unit_record_lookup.h"
 
 typedef float Matrix[4][4];
-
-typedef struct {
-    void *field00, *field04;
-    u8 (*matrices)[64];
-} DrawFrame;
 
 typedef struct {
     u8 v[17];
@@ -99,7 +95,6 @@ extern const double D_8021C910;
 extern SoundChannel D_800EB1F0;
 extern SoundChannel D_800EB240;
 extern SoundChannel D_800EB290;
-extern DrawFrame *g_active_frame_buffers;
 extern u16 D_800C4BE4;
 extern u8 D_8021C230[];
 extern u8 D_8021C518[];
@@ -603,8 +598,8 @@ void scenario_end_update_sequence(void)
 #undef TARGET_COUNT
 
 #define PAIR COMBAT_DRAW_PAIR
-#define MATRIX g_active_frame_buffers->matrices[D_800C4BE4]
-#define USE_MATRIX(op) PAIR(op, (u32)g_active_frame_buffers->matrices[D_800C4BE4++] - 0x80000000U)
+#define MATRIX g_active_frame_buffers->matrix_slots[D_800C4BE4].matrix
+#define USE_MATRIX(op) PAIR(op, (u32)g_active_frame_buffers->matrix_slots[D_800C4BE4++].matrix - 0x80000000U)
 
 void func_001B3ED8(void)
 {
@@ -685,14 +680,15 @@ void func_001B3ED8(void)
 #undef MATRIX
 #undef USE_MATRIX
 
-static void func_001B45CC(u8 *src) {
-    Order1B2 t = D_8021C928;
+static void func_001B45CC(u8 *source)
+{
+    Order1B2 order = D_8021C928;
     s32 i;
     for (i = 0; i < 17; i++) {
-        D_8021C594[i][0] = src[t.v[i] * 4 + 0];
-        D_8021C594[i][1] = src[t.v[i] * 4 + 1];
-        D_8021C594[i][2] = src[t.v[i] * 4 + 2];
-        D_8021C594[i][3] = src[t.v[i] * 4 + 3];
+        D_8021C594[i][0] = source[order.v[i] * 4];
+        D_8021C594[i][1] = source[order.v[i] * 4 + 1];
+        D_8021C594[i][2] = source[order.v[i] * 4 + 2];
+        D_8021C594[i][3] = source[order.v[i] * 4 + 3];
     }
 }
 
@@ -904,13 +900,11 @@ void func_001B4F74(Panel *panel, s32 page)
                 s32 step = D_8021C9DE & 0x7F;
                 if (step) {
                     alpha = 256 - (i - 1) * 64 - step * 8 + (4U - i) * 16;
-                    if (alpha < 256)
-                        goto alpha_ready;
-                    alpha = 255;
+                    if (alpha >= 256)
+                        alpha = 255;
                 } else
                     alpha = (4U - i) * 16 + 256 - i * 64;
             }
-        alpha_ready:
             if (D_8021C9B0 == 3 && PANEL_ALPHA(panel, page) < alpha)
                 alpha = PANEL_ALPHA(panel, page);
             PAIR(0xFA000000, 0xFFFFFF00 | (u8)alpha);
@@ -929,7 +923,8 @@ void func_001B4F74(Panel *panel, s32 page)
 #undef SYNC
 #undef TEX
 
-static void func_001B5D48(void) {
+static void func_001B5D48(void)
+{
     s32 *p = &D_8021C990;
     if (*p != 0) {
         return;
@@ -954,7 +949,8 @@ static void func_001B5D48(void) {
     D_8021C9AC = (s32)func_0000978C(0x218E9B4, 0x18, -3, 5);
 }
 
-static void func_001B5EC4(void) {
+static void func_001B5EC4(void)
+{
     s32 *on = &D_8021C990;
     if (*on != 0) {
         D_80079618(0x218E9B4, 0x18, -0x14, 0);
@@ -1175,11 +1171,13 @@ void scenario_end_update_fallen_transformations(void)
                             PLAYER_RECORD(member).mentality >= ANGEL_KNIGHT_MIN_MENTALITY &&
                             PLAYER_RECORD(member).dexterity >= ANGEL_KNIGHT_MIN_DEXTERITY &&
                             (u32)(PLAYER_RECORD(member).alignment - ANGEL_KNIGHT_MIN_ALIGNMENT) <
-                                ANGEL_KNIGHT_ALIGNMENT_SPAN) {
+                                ANGEL_KNIGHT_ALIGNMENT_SPAN)
+{
                             if (rand() % ANGEL_KNIGHT_LUCK_ROLL_MOD >= PLAYER_RECORD(member).luck) {
                                 /* Redundant leader-flag test matches original KMC control flow. */
                                 if (!(PLAYER_RECORD(member).status_flags & CHARACTER_STATUS_SQUAD_LEADER) &&
-                                    rand() % ZOMBIE_ROLL_MOD < ZOMBIE_ROLL_THRESHOLD) {
+                                    rand() % ZOMBIE_ROLL_MOD < ZOMBIE_ROLL_THRESHOLD)
+{
                                     if (IS_MASTABA_PROTECTED(member))
                                         goto count_member;
                                     break;
@@ -1190,7 +1188,8 @@ void scenario_end_update_fallen_transformations(void)
                             }
                         } else {
                             if (!(PLAYER_RECORD(member).status_flags & CHARACTER_STATUS_SQUAD_LEADER) &&
-                                rand() % ZOMBIE_ROLL_MOD < ZOMBIE_ROLL_THRESHOLD) {
+                                rand() % ZOMBIE_ROLL_MOD < ZOMBIE_ROLL_THRESHOLD)
+{
                                 if (IS_MASTABA_PROTECTED(member))
                                     goto count_member;
                                 break;

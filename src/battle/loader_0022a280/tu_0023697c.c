@@ -7,6 +7,8 @@ typedef struct BattleActionEntry {
     u8 bytes[16];
 } BattleActionEntry;
 
+enum { PRIMARY_EFFECT_OFFSET = 4, SECONDARY_EFFECT_OFFSET = 8 };
+
 extern const BattleActionEntry g_battle_action_table[];
 extern s8 g_battle_element_affinity_table[][5];
 
@@ -33,7 +35,7 @@ int battle_compute_magic_attack_power(BattleRosterRecord *actor, BattleRosterRec
     static inline s16 sum_fn(BattleRosterRecord *unit) \
     { \
         s16 sum; \
-        if (unit == (void *)0) { \
+        if (unit == 0) { \
             return 0; \
         } \
         sum = first_fn(unit->equipment_slot_0); \
@@ -46,14 +48,24 @@ int battle_compute_magic_attack_power(BattleRosterRecord *actor, BattleRosterRec
         return unit->equipment_slot_3 != 0 ? sum + getter(unit->equipment_slot_3) : sum; \
     }
 
-DEFINE_EQUIPMENT_SUM(equipment_sum_physical_resistance, equipment_first_physical_resistance, equipment_get_physical_resistance_bonus)
-DEFINE_EQUIPMENT_SUM(equipment_sum_air_resistance, equipment_first_air_resistance, equipment_get_air_resistance_bonus)
-DEFINE_EQUIPMENT_SUM(equipment_sum_fire_resistance, equipment_first_fire_resistance, equipment_get_fire_resistance_bonus)
-DEFINE_EQUIPMENT_SUM(equipment_sum_earth_resistance, equipment_first_earth_resistance, equipment_get_earth_resistance_bonus)
-DEFINE_EQUIPMENT_SUM(equipment_sum_water_resistance, equipment_first_water_resistance, equipment_get_water_resistance_bonus)
-DEFINE_EQUIPMENT_SUM(equipment_sum_virtue_resistance, equipment_first_virtue_resistance, equipment_get_virtue_resistance_bonus)
-DEFINE_EQUIPMENT_SUM(equipment_sum_bane_resistance, equipment_first_bane_resistance, equipment_get_bane_resistance_bonus)
-DEFINE_EQUIPMENT_SUM(equipment_sum_luck, equipment_first_luck, equipment_get_luck_bonus)
+DEFINE_EQUIPMENT_SUM(equipment_sum_physical_resistance, equipment_first_physical_resistance,
+                     equipment_get_physical_resistance_bonus)
+DEFINE_EQUIPMENT_SUM(equipment_sum_air_resistance, equipment_first_air_resistance,
+                     equipment_get_air_resistance_bonus)
+DEFINE_EQUIPMENT_SUM(equipment_sum_fire_resistance, equipment_first_fire_resistance,
+                     equipment_get_fire_resistance_bonus)
+DEFINE_EQUIPMENT_SUM(equipment_sum_earth_resistance, equipment_first_earth_resistance,
+                     equipment_get_earth_resistance_bonus)
+DEFINE_EQUIPMENT_SUM(equipment_sum_water_resistance, equipment_first_water_resistance,
+                     equipment_get_water_resistance_bonus)
+DEFINE_EQUIPMENT_SUM(equipment_sum_virtue_resistance, equipment_first_virtue_resistance,
+                     equipment_get_virtue_resistance_bonus)
+DEFINE_EQUIPMENT_SUM(equipment_sum_bane_resistance, equipment_first_bane_resistance,
+                     equipment_get_bane_resistance_bonus)
+DEFINE_EQUIPMENT_SUM(equipment_sum_luck, equipment_first_luck,
+                     equipment_get_luck_bonus)
+
+#undef DEFINE_EQUIPMENT_SUM
 
 static inline float battle_element_adjustment(u32 element, BattleRosterRecord *target)
 {
@@ -96,6 +108,43 @@ static inline float battle_element_adjustment(u32 element, BattleRosterRecord *t
 #define LOWER_BOUND(value, minimum) ((value) > (minimum) ? (value) : (minimum))
 #define UPPER_BOUND(value, maximum) ((value) < (maximum) ? (value) : (maximum))
 
+#define ADJUST_POWER(power, effect) { \
+    switch (effect) { \
+    case 7: \
+        power *= 1.5; \
+        break; \
+    case 8: \
+        power *= 1.6; \
+        break; \
+    } \
+}
+
+#define ADJUST_AMOUNT(amount, power, fixed_amount, actor, target, effect) { \
+    switch (effect) { \
+    case 5: \
+        amount = power / 6.0f; \
+        break; \
+    case 2: \
+        amount /= 2; \
+        break; \
+    case 3: \
+        amount = (u16)((actor)->hp / 20); \
+        break; \
+    case 4: \
+        amount = (target)->hp / 2; \
+        break; \
+    case 6: \
+        amount = fixed_amount; \
+        break; \
+    case 9: \
+        amount = (actor)->hp / 2; \
+        break; \
+    case 10: \
+        amount *= 0.8; \
+        break; \
+    } \
+}
+
 int battle_compute_attack_amount(BattleRosterRecord *actor, BattleRosterRecord *target, float power,
                                  int secondary, int fixed_amount, int flags)
 {
@@ -108,23 +157,9 @@ int battle_compute_attack_amount(BattleRosterRecord *actor, BattleRosterRecord *
     u8 element;
 
     if (!secondary) {
-        switch (g_battle_action_table[actor->action_id].bytes[4]) {
-        case 7:
-            power *= 1.5;
-            break;
-        case 8:
-            power *= 1.6;
-            break;
-        }
+        ADJUST_POWER(power, g_battle_action_table[actor->action_id].bytes[PRIMARY_EFFECT_OFFSET]);
     } else {
-        switch (g_battle_action_table[actor->action_id].bytes[8]) {
-        case 7:
-            power *= 1.5;
-            break;
-        case 8:
-            power *= 1.6;
-            break;
-        }
+        ADJUST_POWER(power, g_battle_action_table[actor->action_id].bytes[SECONDARY_EFFECT_OFFSET]);
     }
 
     defense = actor->action_kind == 3
@@ -203,53 +238,11 @@ int battle_compute_attack_amount(BattleRosterRecord *actor, BattleRosterRecord *
     amount = (power - defense + luck_difference) * (100.0f - resistance) / 100.0f * variation;
 
     if (!secondary) {
-        switch (g_battle_action_table[actor->action_id].bytes[4]) {
-        case 5:
-            amount = power / 6.0f;
-            break;
-        case 2:
-            amount /= 2;
-            break;
-        case 3:
-            amount = (u16)(actor->hp / 20);
-            break;
-        case 4:
-            amount = target->hp / 2;
-            break;
-        case 6:
-            amount = fixed_amount;
-            break;
-        case 9:
-            amount = actor->hp / 2;
-            break;
-        case 10:
-            amount *= 0.8;
-            break;
-        }
+        ADJUST_AMOUNT(amount, power, fixed_amount, actor, target,
+                      g_battle_action_table[actor->action_id].bytes[PRIMARY_EFFECT_OFFSET]);
     } else {
-        switch (g_battle_action_table[actor->action_id].bytes[8]) {
-        case 5:
-            amount = power / 6.0f;
-            break;
-        case 2:
-            amount /= 2;
-            break;
-        case 3:
-            amount = (u16)(actor->hp / 20);
-            break;
-        case 4:
-            amount = target->hp / 2;
-            break;
-        case 6:
-            amount = fixed_amount;
-            break;
-        case 9:
-            amount = actor->hp / 2;
-            break;
-        case 10:
-            amount *= 0.8;
-            break;
-        }
+        ADJUST_AMOUNT(amount, power, fixed_amount, actor, target,
+                      g_battle_action_table[actor->action_id].bytes[SECONDARY_EFFECT_OFFSET]);
     }
 
     if (amount < 1) {
@@ -266,6 +259,9 @@ int battle_compute_attack_amount(BattleRosterRecord *actor, BattleRosterRecord *
     }
     return amount;
 }
+
+#undef ADJUST_POWER
+#undef ADJUST_AMOUNT
 
 int battle_resolve_single_attack_amount(BattleRosterRecord *actor, BattleRosterRecord *target,
                                         int secondary, int fixed_amount, int flags)

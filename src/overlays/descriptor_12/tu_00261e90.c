@@ -47,7 +47,7 @@ void func_00261F84(void)
     s32 used;
     s32 index;
     s32 other_index;
-    s32 pair_offset;
+    s32 pair_index;
     u32 flags;
 
     count = D_80220D68;
@@ -94,9 +94,9 @@ void func_00261F84(void)
                 record->flags_08 |= 0x4000;
             }
         } else {
-            for (pair_offset = 0; pair_offset < 3; pair_offset++) {
-                if (D_80220240[pair_offset].mask_00 & flags) {
-                    record->callback_04(D_80220240[pair_offset].command_02,
+            for (pair_index = 0; pair_index < 3; pair_index++) {
+                if (D_80220240[pair_index].mask_00 & flags) {
+                    record->callback_04(D_80220240[pair_index].command_02,
                                         record);
                 }
             }
@@ -134,21 +134,23 @@ void *func_00262264(void)
     return record;
 }
 
-void func_002622B4(void *recordView)
+void func_002622B4(void *record_view)
 {
-    E03Pool94 *record = recordView;
+    E03Pool94 *record = record_view;
     record->callback_04 = 0;
     record->next_00 = D_80220D64;
     D_80220D64 = record - D_80220D6C;
 }
 
-void func_00262308(void *arg0)
+void func_00262308(void *record_view)
 {
-    (*(signed short *)((signed char *)(arg0) + (8))) = 7;
-    (*(int *)((signed char *)(arg0) + (4))) = 0;
-    (*(signed short *)((signed char *)(arg0) + (0xA))) = 0;
-    (*(int *)((signed char *)(arg0) + (0xC))) = 0x708;
-    (*(int *)((signed char *)(arg0) + (0x10))) = 0;
+    E03Pool94 *record = record_view;
+
+    record->flags_08 = 7;
+    record->callback_04 = 0;
+    record->flags_0A = 0;
+    record->field_0C = 0x708;
+    record->field_10 = 0;
 }
 
 void *func_00262328(void *callback)
@@ -174,26 +176,32 @@ void *func_00262328(void *callback)
     return record;
 }
 
-void func_002623C4(void *arg0)
+void func_002623C4(void *record_view)
 {
-    (*(unsigned short *)((signed char *)(arg0) + (0xA))) = (unsigned short) ((*(unsigned short *)((signed char *)(arg0) + (0xA))) & 0x3FFF);
-    (*(unsigned short *)((signed char *)(arg0) + (8))) = (unsigned short) ((*(unsigned short *)((signed char *)(arg0) + (8))) | 0x8000);
+    E03Pool94 *record = record_view;
+
+    record->flags_0A &= 0x3FFF;
+    record->flags_08 |= 0x8000;
 }
 
-int func_002623E0(void *arg0)
+int func_002623E0(void *record_view)
 {
-    return (*(int *)((signed char *)(arg0) + (0x10))) >= (*(int (**)(int, void *))((signed char *)(arg0) + (4)))(6, arg0);
+    E03Pool94 *record = record_view;
+
+    return record->field_10 >= record->callback_04(6, record);
 }
 
-void func_0026241C(void *arg0, int arg1, int arg2)
+void func_0026241C(void *record_view, int first, int last)
 {
-    (*(int *)((signed char *)(arg0) + (0x14))) = arg1;
-    (*(int *)((signed char *)(arg0) + (0x18))) = arg2;
-    (*(unsigned short *)((signed char *)(arg0) + (0xA))) = (unsigned short) ((*(unsigned short *)((signed char *)(arg0) + (0xA))) | 0x200);
+    E03Pool94 *record = record_view;
+
+    record->field_14 = first;
+    record->field_18 = last;
+    record->flags_0A |= 0x200;
 }
 
-void func_00262434(void *recordView)
+void func_00262434(void *record_view)
 {
-    E03Pool94 *record = recordView;
+    E03Pool94 *record = record_view;
     record->flags_0A &= 0xFDFF;
 }

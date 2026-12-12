@@ -1,26 +1,48 @@
 #include "common/bcopy.h"
-#include "game/cutscene_scene.h"
 #include "game/boot_memory_copy.h"
+#include "game/cutscene_scene.h"
+#include "game/ovl00_image_layout.h"
+#include "game/resource_arena.h"
 
 typedef struct {
     s32 id;
     s32 chunk;
-    s32 *p08;
+    s32 *resources;
     s32 kind;
-    u32 n;
-    void *p14;
+    u32 count;
+    void *storage;
     u8 unk18[4];
     void **list;
     u32 *age;
-    u8 *p24;
-    u8 *w28;
-    u8 *w2C;
-    u8 *w30;
-    u8 *p34;
-    void *p38;
-} Rec2A;
+    u8 *palette_indices;
+    u8 *program_table;
+    u8 *field_2C;
+    u8 *field_30;
+    u8 *palette_offsets;
+    void *palettes;
+} PoseEntry;
 
-static Rec2A *g_cutscene_pose_dir;
+typedef struct {
+    u8 reserved_00[0xE4];
+    s32 slot, id;
+    u8 reserved_EC[0x146 - 0xEC];
+    u8 kind;
+} PoseActor;
+
+typedef struct {
+    u8 reserved_00[0x30];
+    s32 id;
+    u8 reserved_34[0x4C - 0x34];
+    u8 kind;
+} PoseEdge;
+
+typedef struct {
+    u8 reserved_00[4];
+    s16 side;
+} PoseGrid;
+
+enum { POSE_ENTRY_COUNT = 40 };
+static PoseEntry *g_cutscene_pose_dir;
 
 void *func_00001330(u32 size);
 void bzero(void *p, s32 n);
@@ -28,251 +50,248 @@ void *func_000016C4(void *p);
 u32 D_8009DAF4(u32 id);
 void *D_8009DBB8(void *dst, u32 id);
 void *D_8009DD38(u32 id);
-void *resource_alloc_tree_scan(u32 size);
 u32 func_0000ABE0(const u8 *p);
 u32 func_0000A510(u8 *dst, const u8 *src);
 s32 D_801C2304(void);
-void *D_801C15E0(u8 *img, u32 pal, u8 *palData, u8 *out, s32 flag);
-u32 D_801BE9A8(s32 siz, u32 w);
+void *D_801C15E0(u8 *image, u32 palette, u8 *palette_data, u8 *out_index, s32 flag);
+u32 D_801BE9A8(s32 size_code, u32 width);
 void func_00019e10(void);
 void D_801BFBA0(void *p);
 
-static Rec2A *func_002A2458(s32 id, s32 kind);
+static PoseEntry *func_002A2458(s32 id, s32 kind);
 
 void func_002A21E0(void) {
-    Rec2A *p = func_00001330(0x960);
-    g_cutscene_pose_dir = p;
-    bzero(p, 0x960);
+    PoseEntry *directory = func_00001330(POSE_ENTRY_COUNT * sizeof(PoseEntry));
+    g_cutscene_pose_dir = directory;
+    bzero(directory, POSE_ENTRY_COUNT * sizeof(PoseEntry));
 }
 
 void func_002A2210(s32 keep) {
     u32 i;
-    u32 k;
-    if (g_cutscene_pose_dir == ((void *)0)) {
+    u32 index;
+    if (g_cutscene_pose_dir == 0) {
         return;
     }
-    for (i = 0; i < 40; i++) {
-        for (k = 0; k < g_cutscene_pose_dir[i].n; k++) {
-            if (g_cutscene_pose_dir[i].list[k] != ((void *)0)) {
-                func_000016C4(g_cutscene_pose_dir[i].list[k]);
+    for (i = 0; i < POSE_ENTRY_COUNT; i++) {
+        for (index = 0; index < g_cutscene_pose_dir[i].count; index++) {
+            if (g_cutscene_pose_dir[i].list[index] != 0) {
+                func_000016C4(g_cutscene_pose_dir[i].list[index]);
             }
         }
         func_000016C4(g_cutscene_pose_dir[i].age);
-        func_000016C4(g_cutscene_pose_dir[i].p08);
-        func_000016C4(g_cutscene_pose_dir[i].w2C);
-        func_000016C4(g_cutscene_pose_dir[i].w28);
-        func_000016C4(g_cutscene_pose_dir[i].p38);
-        func_000016C4(g_cutscene_pose_dir[i].p14);
+        func_000016C4(g_cutscene_pose_dir[i].resources);
+        func_000016C4(g_cutscene_pose_dir[i].field_2C);
+        func_000016C4(g_cutscene_pose_dir[i].program_table);
+        func_000016C4(g_cutscene_pose_dir[i].palettes);
+        func_000016C4(g_cutscene_pose_dir[i].storage);
     }
     if (!keep) {
         func_000016C4(g_cutscene_pose_dir);
-        g_cutscene_pose_dir = ((void *)0);
+        g_cutscene_pose_dir = 0;
     }
 }
 
-static inline void Rec2AFree(s32 id, s32 kind) {
-    Rec2A *r;
+static inline void free_pose_entry(s32 id, s32 kind) {
+    PoseEntry *entry;
     u32 i;
-    u32 k;
-    if (g_cutscene_pose_dir == ((void *)0)) {
+    u32 index;
+    if (g_cutscene_pose_dir == 0) {
         return;
     }
-    r = g_cutscene_pose_dir;
-    for (i = 0; i < 40; r++, i++) {
-        if (r->id == id && r->kind == kind) {
-            for (k = 0; k < r->n; k++) {
-                if (r->list[k] != ((void *)0)) {
-                    func_000016C4(r->list[k]);
-                    r->list[k] = ((void *)0);
+    entry = g_cutscene_pose_dir;
+    for (i = 0; i < POSE_ENTRY_COUNT; entry++, i++) {
+        if (entry->id == id && entry->kind == kind) {
+            for (index = 0; index < entry->count; index++) {
+                if (entry->list[index] != 0) {
+                    func_000016C4(entry->list[index]);
+                    entry->list[index] = 0;
                 }
             }
-            func_000016C4(r->age);
-            func_000016C4(r->p08);
-            func_000016C4(r->w2C);
-            func_000016C4(r->w28);
-            func_000016C4(r->p38);
-            func_000016C4(r->p14);
-            bzero(r, 0x3C);
+            func_000016C4(entry->age);
+            func_000016C4(entry->resources);
+            func_000016C4(entry->field_2C);
+            func_000016C4(entry->program_table);
+            func_000016C4(entry->palettes);
+            func_000016C4(entry->storage);
+            bzero(entry, sizeof(*entry));
             return;
         }
     }
 }
 
 void func_002A2350(s32 id, s32 kind) {
-    Rec2AFree(id, kind);
+    free_pose_entry(id, kind);
 }
 
-static Rec2A *func_002A2458(s32 id, s32 kind) {
-    Rec2A *r = g_cutscene_pose_dir;
-    s32 i = 39;
-    s32 *tbl;
-    u32 *hdr;
-    u32 a;
-    u32 b;
-    u8 *m;
+static PoseEntry *func_002A2458(s32 id, s32 kind) {
+    PoseEntry *entry = g_cutscene_pose_dir;
+    s32 i = POSE_ENTRY_COUNT - 1;
+    s32 *chunks;
+    u32 *header;
+    u32 table_bytes;
+    u32 byte_count;
+    u8 *storage;
+
     while (1) {
-        if (r->id == 0) {
+        if (entry->id == 0) {
             break;
         }
-        r++;
+        entry++;
         if (i-- == 0) {
             break;
         }
     }
-    r->id = id;
-    tbl = func_00001330(D_8009DAF4(0x109F95E));
-    D_8009DBB8(tbl, 0x109F95E);
-    r->chunk = tbl[r->id - 1];
-    r->p08 = func_00001330(D_8009DAF4(r->chunk));
-    D_8009DBB8(r->p08, r->chunk);
-    func_000016C4(tbl);
-    r->w2C = D_8009DD38(r->p08[0]);
-    r->w28 = D_8009DD38(r->p08[1]);
-    hdr = D_8009DD38(r->p08[2]);
-    r->p38 = D_8009DD38(r->p08[3]);
-    r->kind = kind;
-    r->n = hdr[0];
-    b = (r->n + 7) & ~7;
-    a = (r->n * 4 + 7) & ~7;
-    m = func_00001330(b * 3 + a);
-    r->p14 = m;
-    r->list = (void **)m;
-    r->w30 = m + a;
-    r->p24 = m + a + b;
-    r->p34 = m + a + b + b;
-    r->age = func_00001330(a);
-    bzero(r->age, a);
-    bzero(r->list, a);
-    bzero(r->p24, b);
-    bcopy(hdr + 8, r->w30, r->n);
-    bcopy((u8 *)hdr + hdr[7], r->p34, r->n);
-    func_000016C4(hdr);
-    return r;
+    entry->id = id;
+    chunks = func_00001330(D_8009DAF4(0x109F95E));
+    D_8009DBB8(chunks, 0x109F95E);
+    entry->chunk = chunks[entry->id - 1];
+    entry->resources = func_00001330(D_8009DAF4(entry->chunk));
+    D_8009DBB8(entry->resources, entry->chunk);
+    func_000016C4(chunks);
+    entry->field_2C = D_8009DD38(entry->resources[0]);
+    entry->program_table = D_8009DD38(entry->resources[1]);
+    header = D_8009DD38(entry->resources[2]);
+    entry->palettes = D_8009DD38(entry->resources[3]);
+    entry->kind = kind;
+    entry->count = header[0];
+    byte_count = (entry->count + 7) & ~7;
+    table_bytes = (entry->count * sizeof(*entry->list) + 7) & ~7;
+    storage = func_00001330(byte_count * 3 + table_bytes);
+    entry->storage = storage;
+    entry->list = (void **)storage;
+    entry->field_30 = storage + table_bytes;
+    entry->palette_indices = storage + table_bytes + byte_count;
+    entry->palette_offsets = storage + table_bytes + byte_count + byte_count;
+    entry->age = func_00001330(table_bytes);
+    bzero(entry->age, table_bytes);
+    bzero(entry->list, table_bytes);
+    bzero(entry->palette_indices, byte_count);
+    bcopy(header + 8, entry->field_30, entry->count);
+    bcopy((u8 *)header + header[7], entry->palette_offsets, entry->count);
+    func_000016C4(header);
+    return entry;
 }
 
 u8 *func_002A2610(s32 id, s32 kind)
 {
-  Rec2A *r = g_cutscene_pose_dir;
-  s32 i;
-  for (i = 40; (i--) != 0; r++)
-  {
-    if ((r->id == id) && (r->kind == kind))
-    {
-      return r->w2C;
+    PoseEntry *entry = g_cutscene_pose_dir;
+    s32 i;
+    for (i = POSE_ENTRY_COUNT; i-- != 0; entry++) {
+        if (entry->id == id && entry->kind == kind) {
+            return entry->field_2C;
+        }
     }
-  }
-  r = func_002A2458(id, kind);
-  return r->w2C;
+    entry = func_002A2458(id, kind);
+    return entry->field_2C;
 }
 
 u8 *cutscene_resolve_pose_program_table(s32 id, s32 kind)
 {
-  Rec2A *r = g_cutscene_pose_dir;
-  s32 i;
-  for (i = 40; (i--) != 0; r++)
-  {
-    if ((r->id == id) && (r->kind == kind))
-    {
-      return r->w28;
+    PoseEntry *entry = g_cutscene_pose_dir;
+    s32 i;
+    for (i = POSE_ENTRY_COUNT; i-- != 0; entry++) {
+        if (entry->id == id && entry->kind == kind) {
+            return entry->program_table;
+        }
     }
-  }
-  r = func_002A2458(id, kind);
-  return r->w28;
+    entry = func_002A2458(id, kind);
+    return entry->program_table;
 }
 
-u8 func_002A26D8(s32 id, s32 k) {
-    Rec2A *r = g_cutscene_pose_dir;
+u8 func_002A26D8(s32 id, s32 index) {
+    PoseEntry *entry = g_cutscene_pose_dir;
     s32 i;
-    for (i = 40; i-- != 0; r++) {
-        if (r->id == id) {
-            return r->w30[k];
+    for (i = POSE_ENTRY_COUNT; i-- != 0; entry++) {
+        if (entry->id == id) {
+            return entry->field_30[index];
         }
     }
     return 0;
 }
 
-void *func_002A2718(s32 id, u32 *idx, u8 *outPal, s32 side, u8 kind) {
-    u32 n = *idx;
+void *func_002A2718(s32 id, u32 *image_index, u8 *out_palette, s32 side, u8 kind) {
+    u32 index = *image_index;
     u32 i;
-    Rec2A *r;
+    PoseEntry *entry;
     u8 *raw;
-    u8 *img;
-    u8 *pal;
-    void *res;
+    u8 *image;
+    u8 *palette;
+    void *result;
     s32 flag;
     u32 size;
-    for (i = 0; i < 40; i++) {
-        r = &g_cutscene_pose_dir[i];
-        if (r->id != id || r->kind != kind) {
+    for (i = 0; i < POSE_ENTRY_COUNT; i++) {
+        entry = &g_cutscene_pose_dir[i];
+        if (entry->id != id || entry->kind != kind) {
             continue;
         }
-        if (r->list[n] == ((void *)0)) {
-            raw = resource_alloc_tree_scan(D_8009DAF4(r->p08[n + 4]));
-            D_8009DBB8(raw, r->p08[n + 4]);
-            img = resource_alloc_tree_scan(func_0000ABE0(raw));
-            func_0000A510(img, raw);
+        if (entry->list[index] == 0) {
+            raw = resource_alloc_tree_scan(D_8009DAF4(entry->resources[index + 4]));
+            D_8009DBB8(raw, entry->resources[index + 4]);
+            image = resource_alloc_tree_scan(func_0000ABE0(raw));
+            func_0000A510(image, raw);
             func_000016C4(raw);
-            if (*(u16 *)img == 0x5554) {
+            if (((SingleImageHeader *)image)->magic == 0x5554) {
                 flag = 0;
-                pal = (u8 *)r->p38 + (r->p34[n] << 9);
-                if (g_cutscene_scene_manager->grid != ((void *)0) &&
-                    (*(s16 *)((u8 *)(g_cutscene_scene_manager->grid) + (4))) != side) {
+                palette = (u8 *)entry->palettes + (entry->palette_offsets[index] << 9);
+                if (g_cutscene_scene_manager->grid != 0 &&
+                    ((PoseGrid *)g_cutscene_scene_manager->grid)->side != side) {
                     flag = D_801C2304() & 1;
                 }
-                if (g_cutscene_scene_manager->field_1CA4 != ((void *)0)) {
+                if (g_cutscene_scene_manager->field_1CA4 != 0) {
                     flag &= -(*(u8 *)(g_cutscene_scene_manager->field_1CA4) != 3);
                 }
-                res = D_801C15E0(img, kind < img[2] ? kind : 0, pal, r->p24 + n, flag);
-                func_000016C4(img);
-            } else if (*(u16 *)(res = img) == 0x3634) {
-                size = D_801BE9A8(((u8 *)res)[3], *(u16 *)((u8 *)res + 4)) * *(u16 *)((u8 *)res + 6) + 8;
-                res = func_00001330(size);
-                memcpy_aligned(res, img, size);
+                result = D_801C15E0(image, kind < image[2] ? kind : 0, palette, entry->palette_indices + index, flag);
+                func_000016C4(image);
+            } else if (((SingleImageHeader *)(result = image))->magic == 0x3634) {
+                SingleImageHeader *header = result;
+                size = D_801BE9A8(header->size_code, header->width) * header->height + sizeof(*header);
+                result = func_00001330(size);
+                memcpy_aligned(result, image, size);
             } else {
                 goto done;
             }
-            r->list[n] = res;
+            entry->list[index] = result;
         }
-    done:
-        if (outPal != ((void *)0)) {
-            *outPal = r->p24[n];
+done:
+        if (out_palette != 0) {
+            *out_palette = entry->palette_indices[index];
         }
-        r->age[n] = 0;
-        return r->list[n];
+        entry->age[index] = 0;
+        return entry->list[index];
     }
-    return ((void *)0);
+    return 0;
 }
 
-void func_002A2964(s32 id, s32 w, s32 kind) {
+void func_002A2964(s32 id, s32 slot, s32 kind) {
     u32 i;
-    u8 *u;
+    PoseActor *actor;
     func_00019e10();
     for (i = 0; i < 28; i++) {
-        u = (u8 *)g_cutscene_scene_manager->actors[i];
-        if (u != ((void *)0) && (*(s32 *)((u8 *)(u) + (0xE8))) == id && kind == u[0x146] && w != (*(s32 *)((u8 *)(u) + (0xE4)))) {
+        actor = g_cutscene_scene_manager->actors[i];
+        if (actor != 0 && actor->id == id && kind == actor->kind && slot != actor->slot) {
             break;
         }
     }
     if (i == 28) {
-        Rec2AFree(id, kind);
+        free_pose_entry(id, kind);
     }
 }
 
 void func_002A2AD0(void) {
-    Rec2A *r;
+    PoseEntry *entry;
     u32 i;
-    u32 k;
-    if (g_cutscene_pose_dir == ((void *)0)) {
+    u32 index;
+    if (g_cutscene_pose_dir == 0) {
         return;
     }
-    for (i = 0; i < 40; i++) {
-        r = &g_cutscene_pose_dir[i];
-        for (k = 0; k < g_cutscene_pose_dir[i].n; k++) {
-            if (r->list[k] != ((void *)0)) {
-                r->age[k]++;
-                if (r->age[k] >= 3) {
-                    func_000016C4(r->list[k]);
-                    r->list[k] = ((void *)0);
+    for (i = 0; i < POSE_ENTRY_COUNT; i++) {
+        entry = &g_cutscene_pose_dir[i];
+        for (index = 0; index < g_cutscene_pose_dir[i].count; index++) {
+            if (entry->list[index] != 0) {
+                entry->age[index]++;
+                if (entry->age[index] >= 3) {
+                    func_000016C4(entry->list[index]);
+                    entry->list[index] = 0;
                 }
             }
         }
@@ -280,77 +299,50 @@ void func_002A2AD0(void) {
 }
 
 void func_002A2BC8(void) {
-    Rec2A *r;
+    PoseEntry *entry;
     u32 i;
-    u32 k;
-    if (g_cutscene_pose_dir == ((void *)0)) {
+    u32 index;
+    if (g_cutscene_pose_dir == 0) {
         return;
     }
-    for (i = 0; i < 40; i++) {
-        r = &g_cutscene_pose_dir[i];
-        for (k = 0; k < g_cutscene_pose_dir[i].n; k++) {
-            if (r->list[k] != ((void *)0)) {
-                D_801BFBA0(r->list[k]);
+    for (i = 0; i < POSE_ENTRY_COUNT; i++) {
+        entry = &g_cutscene_pose_dir[i];
+        for (index = 0; index < g_cutscene_pose_dir[i].count; index++) {
+            if (entry->list[index] != 0) {
+                D_801BFBA0(entry->list[index]);
             }
         }
     }
 }
 
 void func_002A2C78(void) {
-    s16 side = (*(s16 *)((u8 *)(g_cutscene_scene_manager->grid) + (4)));
-    u8 *u;
-    Rec2A *r;
-    s32 id;
-    s32 kind;
-    u32 i;
-    u32 k;
+    s16 side = ((PoseGrid *)g_cutscene_scene_manager->grid)->side;
+    PoseActor *actor;
     if (side == -1) {
         return;
     }
-    u = (u8 *)g_cutscene_scene_manager->actors[side];
-    if (u == ((void *)0)) {
+    actor = g_cutscene_scene_manager->actors[side];
+    if (actor == 0) {
         return;
     }
-    id = (*(s32 *)((u8 *)(u) + (0xE8)));
-    kind = u[0x146];
-    if (g_cutscene_pose_dir == ((void *)0)) {
-        return;
-    }
-    r = g_cutscene_pose_dir;
-    for (i = 0; i < 40; r++, i++) {
-        if (r->id == id && r->kind == kind) {
-            for (k = 0; k < r->n; k++) {
-                if (r->list[k] != ((void *)0)) {
-                    func_000016C4(r->list[k]);
-                    r->list[k] = ((void *)0);
-                }
-            }
-            func_000016C4(r->age);
-            func_000016C4(r->p08);
-            func_000016C4(r->w2C);
-            func_000016C4(r->w28);
-            func_000016C4(r->p38);
-            func_000016C4(r->p14);
-            bzero(r, 0x3C);
-            return;
-        }
-    }
+    free_pose_entry(actor->id, actor->kind);
 }
 
 void func_002A2DB0(void) {
     u8 i;
-    u8 *o;
+    PoseActor *actor;
+    PoseEdge *edge;
     func_00019e10();
     for (i = 0; i < 28; i++) {
-        o = (u8 *)g_cutscene_scene_manager->actors[i];
-        if (o != ((void *)0)) {
-            Rec2AFree((*(s32 *)((u8 *)(o) + (0xE8))), o[0x146]);
+        actor = g_cutscene_scene_manager->actors[i];
+        if (actor != 0) {
+            free_pose_entry(actor->id, actor->kind);
         }
     }
     for (i = 0; i < 30; i++) {
-        o = (u8 *)g_cutscene_scene_manager->edge_records[i];
-        if (o != ((void *)0)) {
-            Rec2AFree((*(s32 *)((u8 *)(o) + (0x30))), o[0x4C]);
+        edge = g_cutscene_scene_manager->edge_records[i];
+        if (edge != 0) {
+            free_pose_entry(edge->id, edge->kind);
         }
     }
 }

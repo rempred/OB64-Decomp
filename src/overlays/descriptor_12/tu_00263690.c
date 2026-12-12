@@ -1,7 +1,13 @@
-#include "common/types.h"
+#include "game/effect_model_e06_internal.h"
+
+enum {
+    RESOURCE_ENTRY_COUNT = 64,
+    RESOURCE_ENTRY_LIFETIME = 5,
+    RESOURCE_ENTRY_END = 0xFFFF
+};
 
 typedef struct ResourceEntry16 {
-    s16 unknown00;
+    s16 remaining;
     u16 code02;
     s32 key04;
     void *data08;
@@ -12,23 +18,19 @@ typedef struct ResourceEntry16 {
 static u16 D_80220E10;
 static ResourceEntry16 *D_80220E14;
 
-extern void *func_80070F30(unsigned int size);
-extern void func_80093380(void *destination, u32 bytes);
-extern void *func_800712C4(void *data);
-extern void func_00260C24(void *data);
 extern void *func_00261608(u16 code, s32 key04);
 
 void func_00263690(void)
 {
-    s32 i;
+    s32 index;
 
-    D_80220E14 = func_80070F30(1024);
-    func_80093380(D_80220E14, 1024);
-    for (i = 0; i < 63; i++) {
-        D_80220E14[i].next0C = i + 1;
+    D_80220E14 = func_80070F30(RESOURCE_ENTRY_COUNT * sizeof(*D_80220E14));
+    func_80093380(D_80220E14, RESOURCE_ENTRY_COUNT * sizeof(*D_80220E14));
+    for (index = 0; index < RESOURCE_ENTRY_COUNT - 1; index++) {
+        D_80220E14[index].next0C = index + 1;
     }
     D_80220E10 = 0;
-    D_80220E14[i].next0C = 0xFFFF;
+    D_80220E14[index].next0C = RESOURCE_ENTRY_END;
 }
 
 void func_00263708(void)
@@ -40,8 +42,8 @@ void func_0026372C(void)
 {
     ResourceEntry16 *entry;
 
-    for (entry = D_80220E14; entry < D_80220E14 + 64; entry++) {
-        if (entry->unknown00 != 0 && --entry->unknown00 == 0) {
+    for (entry = D_80220E14; entry < D_80220E14 + RESOURCE_ENTRY_COUNT; entry++) {
+        if (entry->remaining != 0 && --entry->remaining == 0) {
             func_00260C24(entry->data08);
             /* This store order preserves the retail field-relative addressing
              * in KMC; placing the link store after the clears changes it. */
@@ -60,7 +62,7 @@ static inline ResourceEntry16 *take_resource_entry(void)
 {
     ResourceEntry16 *entry;
 
-    if (D_80220E10 == 0xFFFF) {
+    if (D_80220E10 == RESOURCE_ENTRY_END) {
         for (;;) {
         }
     }
@@ -73,15 +75,15 @@ void *func_002637DC(u16 code, s32 key04)
 {
     ResourceEntry16 *entry;
 
-    for (entry = D_80220E14; entry < D_80220E14 + 64; entry++) {
-        if (entry->unknown00 != 0 && entry->code02 == code &&
+    for (entry = D_80220E14; entry < D_80220E14 + RESOURCE_ENTRY_COUNT; entry++) {
+        if (entry->remaining != 0 && entry->code02 == code &&
             entry->key04 == key04) {
-            entry->unknown00 = 5;
+            entry->remaining = RESOURCE_ENTRY_LIFETIME;
             return entry->data08;
         }
     }
     entry = take_resource_entry();
-    entry->unknown00 = 5;
+    entry->remaining = RESOURCE_ENTRY_LIFETIME;
     entry->code02 = code;
     entry->key04 = key04;
     entry->data08 = func_00261608(code, key04);

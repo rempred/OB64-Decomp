@@ -1,31 +1,23 @@
-#include "game/army_records.h"
-#include "game/scenario_18f100_panels.h"
-#include "game/panel_constructor.h"
-#include "game/scenario_loader_draw.h"
-#include "game/scenario_item_views.h"
-#include "game/map_unit.h"
-#include "game/unit_record_lookup.h"
 #include "common/types.h"
-#include "game/cutscene_panels.h"
-#include "game/runtime_unit_source.h"
-#include "game/dialog134.h"
+#include "game/army_records.h"
+#include "game/class_field_lookups.h"
 #include "game/cold_boot_loader_panels.h"
+#include "game/cutscene_panels.h"
+#include "game/dialog134.h"
+#include "game/map_unit.h"
+#include "game/panel_constructor.h"
+#include "game/runtime_unit_source.h"
+#include "game/scenario_18f100_panels.h"
+#include "game/scenario_item_views.h"
+#include "game/scenario_loader_draw.h"
+#include "game/unit_record_lookup.h"
 
 typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
+    u8 header[0x7C];
+    s32 left;
+} ClipBounds;
 
-typedef struct {
-    u8 unk00[0x11];
-    u8 b11;
-    u8 b12;
-    u8 rest[0x25];
-} Unit18F;
-
-typedef struct { u8 header[0x7C]; s32 left; } ClipBounds;
-
-extern Gfx *gTitleCardDisplayListCursor;
+extern CombatDrawCommand *gTitleCardDisplayListCursor;
 extern Panel *D_8021B170;
 
 u8 D_8021B299[9];
@@ -38,7 +30,7 @@ s32 D_8021B2B8;
 
 extern Panel *D_8021B174;
 extern u8 D_80210219;
-extern Unit18F D_80193BC0_copy[];
+extern ScenarioCharacter D_80193BC0_copy[];
 extern s32 D_801F3658;
 extern s32 D_801ED5B0;
 extern u8 D_8021B290[];
@@ -78,7 +70,6 @@ void D_8017C384(struct Panel *);
 void D_8020CDA0(s32 se);
 u8 class_get_item_capacity(s32, s32);
 s32 class_get_row_attack_id(s32, s32, s32);
-s32 class_get_row_attack_count(s32, s32, s32);
 char *attack_get_name(s32 attack);
 s32 attack_get_category(s32 attack);
 u8 attack_resolve_effective_category(u8 *attacks, s32 primary, s32 secondary, s32 attack, u8 element,
@@ -91,29 +82,48 @@ void func_0015DF10(u32 value);
 
 static void func_0018FA38(void);
 void func_0018FAAC(void);
-static s32 func_00191174(s32 i, s32 lvl);
+static s32 func_00191174(s32 position, s32 minimum);
 
-void func_0018F100(s32 x0, s32 y0, s32 x1, s32 y1, s32 s, s32 t) {
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x1 << 2)) > (0) ? ((s16)(x1 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y1 << 2)) > (0) ? ((s16)(y1 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x0 << 2)) > (0) ? ((s16)(x0 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y0 << 2)) > (0) ? ((s16)(y0 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)(((s << 5) - (((s16)(x0 << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(((t << 5) - (((y0 << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (0))))); }; };
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
+#define FORMATION_PAIR(first_word, second_word) { \
+    CombatDrawCommand *command = gTitleCardDisplayListCursor++; \
+    command->first = (first_word); \
+    command->second = (second_word); \
+}
+#define TEX_OFFSET(v) (((s16)((v) << 2) * 1024) >> 7)
+#define NEGATIVE_OFFSET(v) (TEX_OFFSET(v) < 0 ? TEX_OFFSET(v) : 0)
+
+void func_0018F100(s32 x0, s32 y0, s32 x1, s32 y1, s32 s, s32 t)
+{
+    FORMATION_PAIR(0xE7000000, 0);
+    FORMATION_PAIR(0xE4000000 | COMBAT_DRAW_FIELD(CLIP_PIXEL(x1), 12, 12) | COMBAT_DRAW_FIELD(CLIP_PIXEL(y1), 0, 12),
+                   COMBAT_DRAW_FIELD(CLIP_PIXEL(x0), 12, 12) | COMBAT_DRAW_FIELD(CLIP_PIXEL(y0), 0, 12));
+    FORMATION_PAIR(0xE1000000,
+                   COMBAT_DRAW_FIELD((s << 5) - ((s16)(x0 << 2) < 0 ? NEGATIVE_OFFSET(x0) : 0), 16, 16) |
+                   COMBAT_DRAW_FIELD((t << 5) - ((y0 << 2) < 0 ? NEGATIVE_OFFSET(y0) : 0), 0, 16));
+    FORMATION_PAIR(0xF1000000, 0x04000400);
+    FORMATION_PAIR(0xE7000000, 0);
 }
 
+#undef NEGATIVE_OFFSET
+#undef TEX_OFFSET
+#undef FORMATION_PAIR
+
 void func_0018F27C(void) {
-    s32 i;
-    s32 m;
-    u8 p;
+    s32 slot;
+    s32 member;
+    u8 position;
     bzero(D_8021B290, 9);
     bzero(D_8021B299, 9);
-    for (i = 0; i < 5; i++) {
-        m = g_squad_records[D_801F3658].members[i];
-        if (m != 0) {
-            p = g_squad_records[D_801F3658].positions[i];
-            D_8021B290[p] = m;
-            if (m >= 100) {
-                D_8021B299[p] = 1;
+    for (slot = 0; slot < 5; slot++) {
+        member = g_squad_records[D_801F3658].members[slot];
+        if (member != 0) {
+            position = g_squad_records[D_801F3658].positions[slot];
+            D_8021B290[position] = member;
+            if (member >= 100) {
+                D_8021B299[position] = 1;
             } else {
-                D_8021B299[p] = (unsigned char)D_8016DE1C((unsigned char)(D_80193BC0_copy[m].b11),(unsigned char)(D_80193BC0_copy[m].b12));
+                D_8021B299[position] = D_8016DE1C(D_80193BC0_copy[member].primary_class_id,
+                                                 D_80193BC0_copy[member].secondary_class_id);
             }
         }
     }
@@ -122,8 +132,8 @@ void func_0018F27C(void) {
     D_8021B2AC = -1;
     D_8021B2B4 = -1;
     D_8021B2B0 = -1;
-    D_8021B170 = ((void *)0);
-    D_8021B174 = ((void *)0);
+    D_8021B170 = 0;
+    D_8021B174 = 0;
     D_8021B2A4 = 0;
     D_8021B2B8 = 0;
     D_80210219 = (D_80210219 & 0xF) | 0x20;
@@ -131,7 +141,7 @@ void func_0018F27C(void) {
 
 void func_0018F418(void) {
     s32 pad[4];
-    if (D_8021B170 != ((void *)0)) {
+    if (D_8021B170 != 0) {
         D_8017C384(D_8021B170);
     }
     if (D_8021B2AC != -1) {
@@ -169,28 +179,27 @@ static void func_0018F474(void) {
 
 static void func_0018F5B8(void) {
     s32 i;
-    s32 j;
-    u8 t;
-    u8 f;
-    s32 cur;
+    s32 target_slot;
+    u8 swap;
+    u8 flags;
+    s32 selected_slot;
     if (D_801F0B9C == -1) {
         D_8021B2B0 = D_8021B290[D_801ED5B0];
     }
     func_0018FA38();
-    cur = D_801F0B9C;
-    if (cur != -1) {
+    selected_slot = D_801F0B9C;
+    if (selected_slot != -1) {
         D_8021B2B4 = D_8021B290[D_801ED5B0];
         func_0018FAAC();
-    } else if (D_8021B2AC != cur) {
+    } else if (D_8021B2AC != selected_slot) {
         D_8017C384(D_8021B174);
-        D_8021B2AC = cur;
+        D_8021B2AC = selected_slot;
     }
     if (D_8021B2A4 == 0) {
         return;
     }
     if (D_8021B2A4 > 0) {
         if (D_801F3678 < 0x80) {
-        done:
             D_8021B2A4 = 0;
             return;
         }
@@ -198,7 +207,8 @@ static void func_0018F5B8(void) {
             if (D_801F0B9C == -1) {
                 if (D_8021B290[D_801ED5B0] == 0) {
                     D_8020CDA0(9);
-                    goto done;
+                    D_8021B2A4 = 0;
+                    return;
                 } else {
                     D_801F0B9C = D_801ED5B0;
                     D_8021B2A4 = 0;
@@ -214,19 +224,19 @@ static void func_0018F5B8(void) {
                             break;
                         }
                     }
-                    for (j = 0; j < 5; j++) {
-                        if (g_squad_records[D_801F3658].members[j] == D_8021B290[D_801ED5B0]) {
+                    for (target_slot = 0; target_slot < 5; target_slot++) {
+                        if (g_squad_records[D_801F3658].members[target_slot] == D_8021B290[D_801ED5B0]) {
                             break;
                         }
                     }
-                    t = g_squad_records[D_801F3658].positions[i];
-                    g_squad_records[D_801F3658].positions[i] = g_squad_records[D_801F3658].positions[j];
-                    g_squad_records[D_801F3658].positions[j] = t;
-                    D_8021B290[D_801F0B9C] = g_squad_records[D_801F3658].members[j];
+                    swap = g_squad_records[D_801F3658].positions[i];
+                    g_squad_records[D_801F3658].positions[i] = g_squad_records[D_801F3658].positions[target_slot];
+                    g_squad_records[D_801F3658].positions[target_slot] = swap;
+                    D_8021B290[D_801F0B9C] = g_squad_records[D_801F3658].members[target_slot];
                     D_8021B290[D_801ED5B0] = g_squad_records[D_801F3658].members[i];
-                    t = D_8021B299[D_801F0B9C];
+                    swap = D_8021B299[D_801F0B9C];
                     D_8021B299[D_801F0B9C] = D_8021B299[D_801ED5B0];
-                    D_8021B299[D_801ED5B0] = t;
+                    D_8021B299[D_801ED5B0] = swap;
                 } else {
                     for (; i < 5; i++) {
                         if (g_squad_records[D_801F3658].members[i] == D_8021B2B0) {
@@ -243,17 +253,18 @@ static void func_0018F5B8(void) {
                 D_801F0B9C = -1;
             } else {
                 D_8020CDA0(9);
-                f = D_8021B330[D_801ED5B0];
+                flags = D_8021B330[D_801ED5B0];
                 for (i = 0; i < 8; i++) {
-                    if (f & 1) {
+                    if (flags & 1) {
                         break;
                     }
-                    f >>= 1;
+                    flags >>= 1;
                 }
                 D_8021B2B8 = i + 0x36;
             }
         }
-        goto done;
+        D_8021B2A4 = 0;
+        return;
     }
     if (D_801F0B9C != -1) {
         D_801ED5B0 = D_801F0B9C;
@@ -266,7 +277,7 @@ static void func_0018F5B8(void) {
 }
 
 static void func_0018FA38(void) {
-    if (D_8021B170 == ((void *)0)) {
+    if (D_8021B170 == 0) {
         D_8021B170 =
             D_8017BFB0(0, 0, func_0018FB30, 0x18, 0x14, 0x20, 0x1C, 0x18, 0x14, 0x9A, 0x40);
     }
@@ -521,17 +532,17 @@ attack_bar:
 #undef DRAW_EMPTY_CARD
 #undef RECT_COORD
 
-static s32 func_00191174(s32 i, s32 lvl) {
-    s8 *l = &D_8021B188[i * 9];
-    s32 k;
-    if (l[0] != -1) {
-        k = 0;
+static s32 func_00191174(s32 position, s32 minimum) {
+    s8 *slots = &D_8021B188[position * 9];
+    s32 index;
+    if (slots[0] != -1) {
+        index = 0;
         do {
-            if (l[k] != D_801F0B9C && D_8021B299[l[k]] >= lvl) {
+            if (slots[index] != D_801F0B9C && D_8021B299[slots[index]] >= minimum) {
                 return 1;
             }
-            k++;
-        } while (l[k] != -1);
+            index++;
+        } while (slots[index] != -1);
     }
     return 0;
 }

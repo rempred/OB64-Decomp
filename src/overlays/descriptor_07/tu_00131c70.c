@@ -3,8 +3,10 @@
 #include "game/chapter_card.h"
 #include "game/combat_draw_commands.h"
 #include "game/cutscene_panels.h"
+#include "game/equipment_data.h"
 #include "game/indexed_record_lookup.h"
 #include "game/panel_constructor.h"
+#include "game/scenario_loader_draw.h"
 #include "game/stage_map_display.h"
 #include "game/stage_map_draw.h"
 
@@ -31,9 +33,6 @@ extern void *D_80214B60;
 extern void func_00019e10(void);
 extern void func_0015DF10(u32);
 extern void D_8017C384(struct Panel *);
-extern void func_000523b4(int value);
-extern s8 *equipment_get_name(s32 selector);
-extern void func_0004ef34(void *text, s32 x, s32 y);
 extern void memset_00023780(void *buffer, s32 bytes);
 extern void *D_8009DD38(u32 handle);
 extern void *func_00001330(unsigned int);
@@ -125,10 +124,10 @@ void func_00131CC4(void)
 }
 
 void func_001324E8(void) {
-    struct Panel **p = &D_801EB280;
-    if (*p != 0) {
-        D_8017C384(*p);
-        *p = 0;
+    struct Panel **panel = &D_801EB280;
+    if (*panel != 0) {
+        D_8017C384(*panel);
+        *panel = 0;
     }
     D_8017C384(D_801EB284);
     D_801EB284 = 0;
@@ -162,14 +161,14 @@ void func_00132538(Panel *panel, s32 slot) {
     u16 selector;
     u16 label_id;
 
-    if (!((Panel *)((u32)panel + slot * 2))->field18)
+    if (!PANEL_ALPHA(panel, slot))
         return;
     panel_x = panel->field2C;
     panel_y = panel->field30;
     g_display_list_cursor->first = 0xE7000000;
     g_display_list_cursor->second = 0;
     g_display_list_cursor++;
-    func_000523b4(((Panel *)((u32)panel + slot * 2))->field18);
+    func_000523b4(PANEL_ALPHA(panel, slot));
     x = panel_x + 6;
     y = panel_y + 11;
     PAIR(0xE3001001, 0);
@@ -208,23 +207,23 @@ void func_00132538(Panel *panel, s32 slot) {
     }
 }
 
-void func_00132B80(s32 k) {
-    s16 saved_k = k;
-    void **p = &D_801EB288;
-    *p = 0;
-    D_801EB28C = ((void *)0);
-    if (k & 0x8000) {
-        u8 *src = D_8009DD38(0x01DEE82C);
-        u8 *pal = func_00001330(0x300);
-        bcopy(src, pal, 0x200);
-        bcopy(src + (((k & 0x7FFF) << 8) + 0x100), pal + 0x200, 0x100);
-        func_000016C4(src);
-        D_801EB28C = pal;
+void func_00132B80(s32 selector) {
+    s16 saved_selector = selector;
+    void **frame = &D_801EB288;
+    *frame = 0;
+    D_801EB28C = 0;
+    if (selector & 0x8000) {
+        u8 *resource = D_8009DD38(0x01DEE82C);
+        u8 *palette = func_00001330(0x300);
+        bcopy(resource, palette, 0x200);
+        bcopy(resource + (((selector & 0x7FFF) << 8) + 0x100), palette + 0x200, 0x100);
+        func_000016C4(resource);
+        D_801EB28C = palette;
     }
-    *p = func_0000978C(0x0218E9B4, 0x15, -3, 6);
+    *frame = func_0000978C(0x0218E9B4, 0x15, -3, 6);
     D_801EB284 = D_8017BFB0(0, 0, func_00132538, 0x9E, 0xA4, 0xA2, 0xA8, 0x5A, 0x95, 0xE6, 0xB7);
     D_8020CDA0(0x2D3);
-    D_801F0B50 = saved_k;
+    D_801F0B50 = saved_selector;
 }
 
 void func_00132CBC(void)

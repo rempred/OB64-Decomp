@@ -1,5 +1,5 @@
-#include "game/boot_display_frame_buffers.h"
 #include "common/types.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/boot_mode_message_fields.h"
 
 typedef struct BootSlot {
@@ -19,8 +19,9 @@ typedef struct {
 typedef void *(*SceneGetter)(void);
 
 static BootSlot D_800AEFE0[8];
-extern BootSlot *D_800C4BBC;
 u8 D_800AF020;
+
+extern BootSlot *D_800C4BBC;
 extern u8 D_800A81FC;
 extern u8 D_800C4808;
 extern u8 D_800C4CE4;
@@ -103,7 +104,8 @@ void func_00001314(void);
 static s32 func_00006550(s32 state);
 static void *func_00006588(void);
 
-static inline void set_stack_top(BootSlot *parent, BootSlot *top, u16 state) {
+static inline void set_stack_top(BootSlot *parent, BootSlot *top, u16 state)
+{
     top->parent = parent;
     top->state = state;
 }
@@ -191,14 +193,15 @@ void boot_state_dispatch_loop_init(void)
             D_800C4CE4 = 1;
             func_00019d90((void *)boot_state_service_loop);
             func_0001a050();
-            while (g_state_slot_status == 0xFFFF || g_state_slot_status == 0xFFFD) {}
+            while (g_state_slot_status == 0xFFFF || g_state_slot_status == 0xFFFD) {
+            }
             func_00019fc0();
             func_00019d90(0);
         }
         func_00019e10();
         func_00019fc0();
         func_00019e30(1);
-        if ((g_state_slot_status & 0xFFFF) == 0xFFFC) {
+        if (g_state_slot_status == 0xFFFC) {
             break;
         }
         callback = D_800E8294->leave;
@@ -207,7 +210,7 @@ void boot_state_dispatch_loop_init(void)
         }
         func_00003798();
         func_00001314();
-        if ((g_state_slot_status & 0xFFFF) == 0xFFFE) {
+        if (g_state_slot_status == 0xFFFE) {
             top = D_800C4BBC;
             if (top->parent) {
                 g_state_slot_status = top->state;
@@ -258,7 +261,7 @@ static void *func_00006588(void)
 
 static void func_00006594(void)
 {
-    g_state_slot_status = 0xfffe;
+    g_state_slot_status = 0xFFFE;
 }
 
 void boot_mode_message_accumulator_seed_wrapper(void)

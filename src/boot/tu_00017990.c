@@ -1,7 +1,6 @@
-#include "common/mus_synth.h"
-#include "common/mus_effect.h"
-#include "common/mus_voice.h"
 #include "common/audio_filter.h"
+#include "common/mus_effect.h"
+#include "common/mus_synth.h"
 
 typedef struct {
     u32 w0;
@@ -11,68 +10,98 @@ typedef struct {
 extern AlGlobalsLike *D_800A9E54;
 extern const double D_800AE5E0;
 
-Acmd *func_00016100(s32 sampleOffset, Acmd *p);
+Acmd *func_00016100(s32 sampleOffset, Acmd *commands);
 void _init_lpfilter(L4Lowpass *filter);
 float func_0001fa3c(L4Delay *delay, int count);
 u32 osVirtualToPhysical(void *address);
 
 static Acmd *func_00017e90(ALFx *effect, ALDelay *delay, int output, Acmd *commands);
-static Acmd *func_000180a0(ALFx *r, s16 *curr_ptr, s32 buff, s32 count, Acmd *p);
-static Acmd *func_000181c8(ALFx *r, s16 *curr_ptr, s32 buff, Acmd *p);
-static Acmd *func_000182e0(ALLowPass *lp, s32 buff, Acmd *p);
+static Acmd *func_000180a0(ALFx *effect, s16 *cursor, s32 buffer, s32 count, Acmd *commands);
+static Acmd *func_000181c8(ALFx *effect, s16 *cursor, s32 buffer, Acmd *commands);
+static Acmd *func_000182e0(ALLowPass *lowpass, s32 buffer, Acmd *commands);
 
-Acmd *func_00017990(s32 sampleOffset, Acmd *p) {
-    Acmd *ptr = p;
-    ALFx *r = D_800A9E54->unk34->unk20;
-    s16 i, buff1, buff2, input, output;
+Acmd *func_00017990(s32 sampleOffset, Acmd *commands) {
+    Acmd *packet;
+    ALFx *effect = D_800A9E54->unk34->unk20;
+    s16 i, input_buffer, output_buffer, input, output;
     s16 *in_ptr, *out_ptr, *prev_out_ptr = 0;
-    ALDelay *d;
-    ptr = func_00016100(sampleOffset, p);
+    ALDelay *delay;
+    packet = func_00016100(sampleOffset, commands);
     input = 0x7C0;
     output = 0x930;
-    buff1 = 0;
-    buff2 = 0x170;
-    { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(12) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(0) & ((0x01 << (8)) - 1)) << (16))) | ((u32)(((u32)(0xDA83) & ((0x01 << (16)) - 1)) << (0))); _a->w1 = ((u32)(((u32)(0x7C0) & ((0x01 << (16)) - 1)) << (16))) | ((u32)(((u32)(input) & ((0x01 << (16)) - 1)) << (0))); };
-    { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(12) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(0) & ((0x01 << (8)) - 1)) << (16))) | ((u32)(((u32)(0x5A82) & ((0x01 << (16)) - 1)) << (0))); _a->w1 = ((u32)(((u32)(0x930) & ((0x01 << (16)) - 1)) << (16))) | ((u32)(((u32)(input) & ((0x01 << (16)) - 1)) << (0))); };
-    ptr = func_000181c8(r, r->input, input, ptr);
-    { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(2) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(output) & ((0x01 << (24)) - 1)) << (0))); _a->w1 = (u32)(184 << 1); };
-    for (i = 0; i < r->section_count; i++) {
-        d = &r->delay[i];
-        in_ptr = &r->input[-d->input];
-        out_ptr = &r->input[-d->output];
+    input_buffer = 0;
+    output_buffer = 0x170;
+    {
+        Acmd *command = packet++;
+        command->w0 = 0x0C000000U | 0xDA83U;
+        command->w1 = (0x7C0U << 16) | ((u32)input & 0xFFFF);
+    }
+    {
+        Acmd *command = packet++;
+        command->w0 = 0x0C000000U | 0x5A82U;
+        command->w1 = (0x930U << 16) | ((u32)input & 0xFFFF);
+    }
+    packet = func_000181c8(effect, effect->input, input, packet);
+    {
+        Acmd *command = packet++;
+        command->w0 = 0x02000000U | (output & 0xFFFFFFU);
+        command->w1 = 184 * 2;
+    }
+    for (i = 0; i < effect->section_count; i++) {
+        delay = &effect->delay[i];
+        in_ptr = &effect->input[-delay->input];
+        out_ptr = &effect->input[-delay->output];
         if (in_ptr == prev_out_ptr) {
-            { s16 t = buff2; buff2 = buff1; buff1 = t; };
+            s16 saved = output_buffer;
+            output_buffer = input_buffer;
+            input_buffer = saved;
         } else {
-            ptr = func_000180a0(r, in_ptr, buff1, 184, ptr);
+            packet = func_000180a0(effect, in_ptr, input_buffer, 184, packet);
         }
-        ptr = func_00017e90(r, d, buff2, ptr);
-        if (d->ffcoef) {
-            { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(12) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(0) & ((0x01 << (8)) - 1)) << (16))) | ((u32)(((u32)((u16)d->ffcoef) & ((0x01 << (16)) - 1)) << (0))); _a->w1 = ((u32)(((u32)(buff1) & ((0x01 << (16)) - 1)) << (16))) | ((u32)(((u32)(buff2) & ((0x01 << (16)) - 1)) << (0))); };
-            if (!d->rs && !d->lp) {
-                ptr = func_000181c8(r, out_ptr, buff2, ptr);
+        packet = func_00017e90(effect, delay, output_buffer, packet);
+        if (delay->ffcoef) {
+            {
+                Acmd *command = packet++;
+                command->w0 = 0x0C000000U | (u16)delay->ffcoef;
+                command->w1 = ((u32)input_buffer << 16) | ((u32)output_buffer & 0xFFFF);
+            }
+            if (!delay->rs && !delay->lp) {
+                packet = func_000181c8(effect, out_ptr, output_buffer, packet);
             }
         }
-        if (d->fbcoef) {
-            { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(12) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(0) & ((0x01 << (8)) - 1)) << (16))) | ((u32)(((u32)((u16)d->fbcoef) & ((0x01 << (16)) - 1)) << (0))); _a->w1 = ((u32)(((u32)(buff2) & ((0x01 << (16)) - 1)) << (16))) | ((u32)(((u32)(buff1) & ((0x01 << (16)) - 1)) << (0))); };
-            ptr = func_000181c8(r, in_ptr, buff1, ptr);
+        if (delay->fbcoef) {
+            {
+                Acmd *command = packet++;
+                command->w0 = 0x0C000000U | (u16)delay->fbcoef;
+                command->w1 = ((u32)output_buffer << 16) | ((u32)input_buffer & 0xFFFF);
+            }
+            packet = func_000181c8(effect, in_ptr, input_buffer, packet);
         }
-        if (d->lp) {
-            ptr = func_000182e0(d->lp, buff2, ptr);
+        if (delay->lp) {
+            packet = func_000182e0(delay->lp, output_buffer, packet);
         }
-        if (!d->rs) {
-            ptr = func_000181c8(r, out_ptr, buff2, ptr);
+        if (!delay->rs) {
+            packet = func_000181c8(effect, out_ptr, output_buffer, packet);
         }
-        if (d->gain) {
-            { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(12) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(0) & ((0x01 << (8)) - 1)) << (16))) | ((u32)(((u32)((u16)d->gain) & ((0x01 << (16)) - 1)) << (0))); _a->w1 = ((u32)(((u32)(buff2) & ((0x01 << (16)) - 1)) << (16))) | ((u32)(((u32)(output) & ((0x01 << (16)) - 1)) << (0))); };
+        if (delay->gain) {
+            {
+                Acmd *command = packet++;
+                command->w0 = 0x0C000000U | (u16)delay->gain;
+                command->w1 = ((u32)output_buffer << 16) | ((u32)output & 0xFFFF);
+            }
         }
-        prev_out_ptr = &r->input[d->output];
+        prev_out_ptr = &effect->input[delay->output];
     }
-    r->input += 184;
-    if (r->input > &r->base[r->length]) {
-        r->input -= r->length;
+    effect->input += 184;
+    if (effect->input > &effect->base[effect->length]) {
+        effect->input -= effect->length;
     }
-    { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(10) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(output) & ((0x01 << (24)) - 1)) << (0))); _a->w1 = ((u32)(((u32)(0x7C0) & ((0x01 << (16)) - 1)) << (16))) | ((u32)(((u32)(184 << 1) & ((0x01 << (16)) - 1)) << (0))); };
-    return ptr;
+    {
+        Acmd *command = packet++;
+        command->w0 = 0x0A000000U | (output & 0xFFFFFFU);
+        command->w1 = (0x7C0U << 16) | (184 * 2);
+    }
+    return packet;
 }
 
 int func_00017ca0(L4Effect *effect, int selector, int *value)
@@ -142,51 +171,83 @@ static Acmd *func_00017e90(ALFx *effect, ALDelay *delay, int output, Acmd *comma
     return commands;
 }
 
-static Acmd *func_000180a0(ALFx *r, s16 *curr_ptr, s32 buff, s32 count, Acmd *p) {
-    Acmd *ptr = p;
+static Acmd *func_000180a0(ALFx *effect, s16 *cursor, s32 buffer, s32 count, Acmd *commands) {
+    Acmd *packet = commands;
     s32 after_end, before_end;
     s16 *updated_ptr, *delay_end;
-    delay_end = &r->base[r->length];
-    if (curr_ptr < r->base) {
-        curr_ptr += r->length;
+    delay_end = &effect->base[effect->length];
+    if (cursor < effect->base) {
+        cursor += effect->length;
     }
-    updated_ptr = curr_ptr + count;
+    updated_ptr = cursor + count;
     if (updated_ptr > delay_end) {
         after_end = updated_ptr - delay_end;
-        before_end = delay_end - curr_ptr;
-        { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(4) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(before_end << 1) & ((0x01 << (12)) - 1)) << (12))) | ((u32)(((u32)(buff) & ((0x01 << (12)) - 1)) << (0))); _a->w1 = (u32)(osVirtualToPhysical(curr_ptr)); };
-        { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(4) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(after_end << 1) & ((0x01 << (12)) - 1)) << (12))) | ((u32)(((u32)(buff + (before_end << 1)) & ((0x01 << (12)) - 1)) << (0))); _a->w1 = (u32)(osVirtualToPhysical(r->base)); };
+        before_end = delay_end - cursor;
+        {
+            Acmd *command = packet++;
+            command->w0 = 0x04000000U | (((before_end << 1) & 0xFFFU) << 12) | (buffer & 0xFFFU);
+            command->w1 = osVirtualToPhysical(cursor);
+        }
+        {
+            Acmd *command = packet++;
+            command->w0 = 0x04000000U | (((after_end << 1) & 0xFFFU) << 12) | ((buffer + (before_end << 1)) & 0xFFFU);
+            command->w1 = osVirtualToPhysical(effect->base);
+        }
     } else {
-        { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(4) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(count << 1) & ((0x01 << (12)) - 1)) << (12))) | ((u32)(((u32)(buff) & ((0x01 << (12)) - 1)) << (0))); _a->w1 = (u32)(osVirtualToPhysical(curr_ptr)); };
+        {
+            Acmd *command = packet++;
+            command->w0 = 0x04000000U | (((count << 1) & 0xFFFU) << 12) | (buffer & 0xFFFU);
+            command->w1 = osVirtualToPhysical(cursor);
+        }
     }
-    return ptr;
+    return packet;
 }
 
-static Acmd *func_000181c8(ALFx *r, s16 *curr_ptr, s32 buff, Acmd *p) {
-    Acmd *ptr = p;
+static Acmd *func_000181c8(ALFx *effect, s16 *cursor, s32 buffer, Acmd *commands) {
+    Acmd *packet = commands;
     s32 after_end, before_end;
     s16 *updated_ptr, *delay_end;
-    delay_end = &r->base[r->length];
-    if (curr_ptr < r->base) {
-        curr_ptr += r->length;
+    delay_end = &effect->base[effect->length];
+    if (cursor < effect->base) {
+        cursor += effect->length;
     }
-    updated_ptr = curr_ptr + 184;
+    updated_ptr = cursor + 184;
     if (updated_ptr > delay_end) {
         after_end = updated_ptr - delay_end;
-        before_end = delay_end - curr_ptr;
-        { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(6) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(before_end << 1) & ((0x01 << (12)) - 1)) << (12))) | ((u32)(((u32)(buff) & ((0x01 << (12)) - 1)) << (0))); _a->w1 = (u32)(osVirtualToPhysical(curr_ptr)); };
-        { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(6) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(after_end << 1) & ((0x01 << (12)) - 1)) << (12))) | ((u32)(((u32)(buff + (before_end << 1)) & ((0x01 << (12)) - 1)) << (0))); _a->w1 = (u32)(osVirtualToPhysical(r->base)); };
+        before_end = delay_end - cursor;
+        {
+            Acmd *command = packet++;
+            command->w0 = 0x06000000U | (((before_end << 1) & 0xFFFU) << 12) | (buffer & 0xFFFU);
+            command->w1 = osVirtualToPhysical(cursor);
+        }
+        {
+            Acmd *command = packet++;
+            command->w0 = 0x06000000U | (((after_end << 1) & 0xFFFU) << 12) | ((buffer + (before_end << 1)) & 0xFFFU);
+            command->w1 = osVirtualToPhysical(effect->base);
+        }
     } else {
-        { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(6) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(184 << 1) & ((0x01 << (12)) - 1)) << (12))) | ((u32)(((u32)(buff) & ((0x01 << (12)) - 1)) << (0))); _a->w1 = (u32)(osVirtualToPhysical(curr_ptr)); };
+        {
+            Acmd *command = packet++;
+            command->w0 = 0x06000000U | (((184 << 1) & 0xFFFU) << 12) | (buffer & 0xFFFU);
+            command->w1 = osVirtualToPhysical(cursor);
+        }
     }
-    return ptr;
+    return packet;
 }
 
-static Acmd *func_000182e0(ALLowPass *lp, s32 buff, Acmd *p) {
-    Acmd *ptr = p;
-    s32 t = buff >> 8;
-    { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(11) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(32) & ((0x01 << (24)) - 1)) << (0))); _a->w1 = (u32)(osVirtualToPhysical(lp->fcvec.fccoef)); };
-    { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(14) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(lp->first) & ((0x01 << (8)) - 1)) << (16))) | ((u32)(((u32)(lp->fgain) & ((0x01 << (16)) - 1)) << (0))); _a->w1 = ((u32)(((u32)(t) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)((u32)(osVirtualToPhysical(lp->fstate))) & ((0x01 << (24)) - 1)) << (0))); };
-    lp->first = 0;
-    return ptr;
+static Acmd *func_000182e0(ALLowPass *lowpass, s32 buffer, Acmd *commands) {
+    Acmd *packet = commands;
+    s32 buffer_index = buffer >> 8;
+    {
+        Acmd *command = packet++;
+        command->w0 = 0x0B000000U | 32U;
+        command->w1 = osVirtualToPhysical(lowpass->fcvec.fccoef);
+    }
+    {
+        Acmd *command = packet++;
+        command->w0 = 0x0E000000U | ((u32)(lowpass->first & 0xFFU) << 16) | (u16)lowpass->fgain;
+        command->w1 = ((u32)(buffer_index & 0xFFU) << 24) | (osVirtualToPhysical(lowpass->fstate) & 0xFFFFFFU);
+    }
+    lowpass->first = 0;
+    return packet;
 }

@@ -1,5 +1,5 @@
-#include "game/scenario_177ed0.h"
 #include "game/map_unit.h"
+#include "game/scenario_177ed0.h"
 
 u8 D_8021E300[50];
 
@@ -15,15 +15,17 @@ extern s32 D_801F3658;
 extern s32 D_801F0DE8;
 
 void func_001782C0(void) {
-    int i;
+    const int unit_count = sizeof(D_8021E300) / sizeof(D_8021E300[0]);
+    int unit_index;
+
     if (D_80218D94 == 0) {
-        for (i = 0; i < 50; ++i) {
-            if (g_map_unit_ptrs[i]->flags & MAP_UNIT_FLAG_MOVING) {
-                D_8021E300[i] = 1;
+        for (unit_index = 0; unit_index < unit_count; ++unit_index) {
+            if (g_map_unit_ptrs[unit_index]->flags & MAP_UNIT_FLAG_MOVING) {
+                D_8021E300[unit_index] = 1;
             } else {
-                D_8021E300[i] = 0;
+                D_8021E300[unit_index] = 0;
             }
-            g_map_unit_ptrs[i]->flags &= ~MAP_UNIT_FLAG_MOVING;
+            g_map_unit_ptrs[unit_index]->flags &= ~MAP_UNIT_FLAG_MOVING;
         }
         D_80218D94 = 1;
         D_801F3A34 = 1;
@@ -39,9 +41,9 @@ void func_001782C0(void) {
         D_801F0FE0 = 3;
         D_8018F53E = 0;
         D_801F365D |= 1;
-        for (i = 0; i < 50; ++i) {
-            if (D_8021E300[i]) {
-                g_map_unit_ptrs[i]->flags |= MAP_UNIT_FLAG_MOVING;
+        for (unit_index = 0; unit_index < unit_count; ++unit_index) {
+            if (D_8021E300[unit_index]) {
+                g_map_unit_ptrs[unit_index]->flags |= MAP_UNIT_FLAG_MOVING;
             }
         }
         D_80218D94 = 0;

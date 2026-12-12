@@ -277,28 +277,28 @@ static inline void rebuild_order(void)
 
 void func_000c1d68(void)
 {
-    u8 order[30];
+    u8 order[ARMY_ORG_PLAYER_SQUAD_LIMIT];
     int index, slot, count, position, packed_offset;
-    for (index = 0; index < 100; index++) {
+    for (index = 0; index < PLAYER_CHARACTER_TABLE_COUNT; index++) {
         CharacterRecord56 *character = &g_player_character_records[index];
-        character->record.status_flags &= ~2;
+        character->record.status_flags &= ~CHARACTER_STATUS_SQUAD_LEADER;
     }
     {
-        int empty = 0xFF;
-        index = 29;
+        int empty = ARMY_ORG_EMPTY_SLOT;
+        index = ARMY_ORG_PLAYER_SQUAD_LIMIT - 1;
         do {
             order[index] = empty;
         } while (--index >= 0);
     }
-    for (index = 0; index < 30; index++) {
+    for (index = 0; index < ARMY_ORG_PLAYER_SQUAD_LIMIT; index++) {
         ArmyOrgSquad *squad = &ARMY_ORG_WORKSPACE->squads[index];
         SquadRecord *saved;
         int source;
         u8 flags;
-        if (squad->leader == 0xFF)
+        if (squad->leader == ARMY_ORG_EMPTY_SLOT)
             continue;
         source = squad->source;
-        if (source == 0xFF) {
+        if (source == ARMY_ORG_EMPTY_SLOT) {
             for (slot = 0; slot < 50; slot++) {
                 if (!(g_squad_records[slot].flags & 1))
                     break;
@@ -307,26 +307,26 @@ void func_000c1d68(void)
             bzero(&g_squad_records[source], sizeof(SquadRecord));
         }
         order[func_000bac44(index)] = source;
-        if (squad->legion != 0xFF) {
-            for (slot = 0; slot < 5; slot++) {
+        if (squad->legion != ARMY_ORG_EMPTY_SLOT) {
+            for (slot = 0; slot < ARMY_ORG_LEGION_SQUAD_SLOTS; slot++) {
                 if (ARMY_ORG_WORKSPACE->legions[squad->legion].squads[slot] == index)
                     ARMY_ORG_WORKSPACE->legions[squad->legion].squads[slot] = source;
             }
         }
         saved = &g_squad_records[source];
-        for (slot = 0; slot < 5; slot++) {
+        for (slot = 0; slot < ARMY_ORG_SQUAD_MEMBER_SLOTS; slot++) {
             saved->members[slot] = 0;
             saved->positions[slot] = 0;
         }
         count = 1;
-        for (slot = 0; slot < 9; slot++) {
+        for (slot = 0; slot < ARMY_ORG_SQUAD_FORMATION_SLOTS; slot++) {
             u8 member = squad->members[slot];
             position = count;
-            if (member != 0xFF) {
+            if (member != ARMY_ORG_EMPTY_SLOT) {
                 if (slot == squad->leader) {
                     CharacterRecord56 *character = &g_player_character_records[member];
                     position = 0;
-                    character->record.status_flags |= 2;
+                    character->record.status_flags |= CHARACTER_STATUS_SQUAD_LEADER;
                 }
                 member = squad->members[slot];
                 count += position != 0;
@@ -336,7 +336,7 @@ void func_000c1d68(void)
         }
         bzero(saved->items, 10);
         packed_offset = 0;
-        for (slot = 0; slot < 10; slot++) {
+        for (slot = 0; slot < ARMY_ORG_SQUAD_ITEM_SLOTS; slot++) {
             u16 item = squad->items[slot];
             if (item)
                 saved->items[packed_offset++] = item;
@@ -347,10 +347,10 @@ void func_000c1d68(void)
         saved->field_17 = squad->field_1E;
         saved->field_0C = squad->field_1F;
         saved->flags = flags | 1;
-        if (squad->flags & 0x10)
+        if (squad->flags & ARMY_ORG_FLAG_LOCKED)
             saved->flags = flags | 5;
     }
-    for (index = 0; index < 10; index++) {
+    for (index = 0; index < ARMY_ORG_ACTIVE_LEGION_LIMIT; index++) {
         ArmyOrgLegion *legion = &ARMY_ORG_WORKSPACE->legions[index];
         LegionRecord *saved;
         int source;
@@ -358,7 +358,7 @@ void func_000c1d68(void)
         if (!legion->count)
             continue;
         source = legion->source;
-        if (source == 0xFF) {
+        if (source == ARMY_ORG_EMPTY_SLOT) {
             for (slot = 0; slot < 10; slot++) {
                 if (!(g_legion_records[slot].flags & 1)) {
                     count = 0;
@@ -379,7 +379,7 @@ void func_000c1d68(void)
             bzero(&g_legion_records[source], sizeof(LegionRecord));
         }
         saved = &g_legion_records[source];
-        for (slot = 0; slot < 5; slot++) {
+        for (slot = 0; slot < ARMY_ORG_LEGION_SQUAD_SLOTS; slot++) {
             saved->squads[slot] = legion->squads[slot];
             if (!slot)
                 g_squad_records[legion->squads[0]].flags |= 2;
@@ -391,10 +391,10 @@ void func_000c1d68(void)
         saved->field_07 = legion->field_0C;
         saved->formation = legion->field_07;
         saved->flags = flags | 1;
-        if (legion->flags & 0x10)
+        if (legion->flags & ARMY_ORG_FLAG_LOCKED)
             saved->flags = flags | 5;
     }
-    for (index = 0; index < 30; index++)
+    for (index = 0; index < ARMY_ORG_PLAYER_SQUAD_LIMIT; index++)
         g_army_squad_order[index] = order[index];
     rebuild_order();
 
@@ -408,11 +408,10 @@ void func_000c1d68(void)
             slot = 0;
             start = group_offset;
             for (; slot < 6; slot++) {
-                MenuList *pair = (MenuList *)((u8 *)list + slot);
                 u8 *dest = (u8 *)((start + slot) + (u32)bytes);
-                u32 value = pair->values[0] & 15;
+                u32 value = list->values[slot] & 15;
                 u8 packed;
-                if (pair->flags[0])
+                if (list->flags[slot])
                     packed = value | 0x80;
                 else
                     packed = value;
@@ -433,24 +432,25 @@ void func_000c1d68(void)
             slot = (s32)row;
             end = (s32)row + 6;
             dest = (u8 *)(packed_offset++ + (u32)bytes);
-        pack_pair: {
-            MenuList *entry = (MenuList *)slot;
-            u32 low_value;
-            int packed_pair, value;
-            value = entry->values[1] << 4;
-            packed_pair = entry->flags[0];
-            low_value = entry->values[0];
-            if (packed_pair)
-                value |= 8;
-            packed_pair = low_value | value;
-            value = entry->flags[1];
-            if (!value)
-                value = packed_pair;
-            else
-                value = packed_pair | 128;
-            *dest = value;
-            slot += 2;
-        }
+        pack_pair:
+            {
+                MenuList *entry = (MenuList *)slot;
+                u32 low_value;
+                int packed_pair, value;
+                value = entry->values[1] << 4;
+                packed_pair = entry->flags[0];
+                low_value = entry->values[0];
+                if (packed_pair)
+                    value |= 8;
+                packed_pair = low_value | value;
+                value = entry->flags[1];
+                if (!value)
+                    value = packed_pair;
+                else
+                    value = packed_pair | 128;
+                *dest = value;
+                slot += 2;
+            }
             if (slot < end) {
                 dest = (u8 *)(packed_offset++ + (u32)bytes);
                 goto pack_pair;

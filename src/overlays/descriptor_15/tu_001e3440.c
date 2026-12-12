@@ -153,14 +153,43 @@ static void *func_001E3440(s32 index)
     return decoded;
 }
 
+static inline void initialize_parts(Descriptor15Sprite *model, u32 *layout)
+{
+    u32 pointer_bytes, index_bytes, count;
+    u8 *cursor, *source, *attributes, *palette_indices, *timers;
+
+    model->count = layout[0];
+    model->field1C = layout[1];
+    model->field20 = layout[2];
+    count = model->count;
+    model->field24 = layout[3];
+    index_bytes = (count + 7) & ~7U;
+    pointer_bytes = (count * sizeof(void *) + 7) & ~7U;
+    cursor = resource_alloc(pointer_bytes + index_bytes + index_bytes + index_bytes + index_bytes);
+    model->parts = (void **)cursor;
+    model->allocation = cursor;
+    source = cursor + pointer_bytes;
+    model->source = source;
+    attributes = source + index_bytes;
+    model->attributes = attributes;
+    palette_indices = attributes + index_bytes;
+    model->palette_indices = palette_indices;
+    timers = palette_indices + index_bytes;
+    model->timers = timers;
+    bzero(model->parts, pointer_bytes);
+    bzero(model->attributes, index_bytes);
+    bzero(model->timers, index_bytes);
+    memcpy(layout + 8, model->source, model->count);
+    memcpy((u8 *)layout + layout[7], model->palette_indices, model->count);
+    resource_free(layout);
+}
+
 static void func_001E361C(s32 key, s32 selector)
 {
     Descriptor15Sprite *scan = D_801BA6F8;
     Descriptor15Sprite *model;
     u32 previous;
     u32 *handles, *layout;
-    u32 pointer_bytes, index_bytes, count;
-    u8 *cursor, *source, *attributes, *palette_indices, *timers;
     u32 index;
 
     for (index = 0; index < 10; index++, scan++) {
@@ -191,30 +220,7 @@ initialize:
     model->selector = selector;
     model->field10 = selector;
     model->element = selector;
-    model->count = layout[0];
-    model->field1C = layout[1];
-    model->field20 = layout[2];
-    count = model->count;
-    model->field24 = layout[3];
-    index_bytes = (count + 7) & ~7U;
-    pointer_bytes = (count * sizeof(void *) + 7) & ~7U;
-    cursor = resource_alloc(pointer_bytes + index_bytes + index_bytes + index_bytes + index_bytes);
-    model->parts = (void **)cursor;
-    model->allocation = cursor;
-    source = cursor + pointer_bytes;
-    model->source = source;
-    attributes = source + index_bytes;
-    model->attributes = attributes;
-    palette_indices = attributes + index_bytes;
-    model->palette_indices = palette_indices;
-    timers = palette_indices + index_bytes;
-    model->timers = timers;
-    bzero(model->parts, pointer_bytes);
-    bzero(model->attributes, index_bytes);
-    bzero(model->timers, index_bytes);
-    memcpy(layout + 8, model->source, model->count);
-    memcpy((u8 *)layout + layout[7], model->palette_indices, model->count);
-    resource_free(layout);
+    initialize_parts(model, layout);
 }
 
 static void func_001E3848(u32 archive, s32 selector)
@@ -222,8 +228,6 @@ static void func_001E3848(u32 archive, s32 selector)
     Descriptor15Sprite *model = D_801BA6F8;
     u32 remaining, previous;
     u32 *handles, *layout;
-    u32 pointer_bytes, index_bytes, count;
-    u8 *cursor, *source, *attributes, *palette_indices, *timers;
     remaining = 9;
     do {
         if (!model->id) goto initialize;
@@ -248,30 +252,7 @@ initialize:
     model->element = 0;
     model->field10 = 0;
     model->selector = 0;
-    model->count = layout[0];
-    model->field1C = layout[1];
-    model->field20 = layout[2];
-    count = model->count;
-    model->field24 = layout[3];
-    index_bytes = (count + 7) & ~7U;
-    pointer_bytes = (count * sizeof(void *) + 7) & ~7U;
-    cursor = resource_alloc(pointer_bytes + index_bytes + index_bytes + index_bytes + index_bytes);
-    model->parts = (void **)cursor;
-    model->allocation = cursor;
-    source = cursor + pointer_bytes;
-    model->source = source;
-    attributes = source + index_bytes;
-    model->attributes = attributes;
-    palette_indices = attributes + index_bytes;
-    model->palette_indices = palette_indices;
-    timers = palette_indices + index_bytes;
-    model->timers = timers;
-    bzero(model->parts, pointer_bytes);
-    bzero(model->attributes, index_bytes);
-    bzero(model->timers, index_bytes);
-    memcpy(layout + 8, model->source, model->count);
-    memcpy((u8 *)layout + layout[7], model->palette_indices, model->count);
-    resource_free(layout);
+    initialize_parts(model, layout);
 }
 
 static void *func_001E3A38(s32 id, s32 *part_index, u32 selector, u8 *attribute)
@@ -711,18 +692,20 @@ static inline void configure_pose(Descriptor15Panel *pose, s32 sequence)
     bzero(pose->deltas, sizeof(pose->deltas));
 }
 
+#define DRAW_POOL(queue) ((Descriptor15DrawEntry *)&(queue)->field00[0x141C])
+
 static inline Descriptor15DrawEntry *reserve_entry(Descriptor15DrawQueue *queue)
 {
     u32 index;
     Descriptor15DrawEntry *entry;
     for (index = 0; index < 80; index++) {
-        if (!*(s32 *)(((u8 *)queue + index * sizeof(*entry)) + 0x14CC)) {
+        if (!DRAW_POOL(queue)[index].id) {
             break;
         }
     }
     while (index >= 80) {
     }
-    entry = (Descriptor15DrawEntry *)((u8 *)queue + (index * sizeof(*entry) + 0x141C));
+    entry = &DRAW_POOL(queue)[index];
     bzero(entry, sizeof(*entry));
     return entry;
 }
@@ -742,19 +725,19 @@ static void func_001E4C74(Descriptor15DrawQueue *queue)
     if (D_801BA604) {
         keys = resource_dma_read(0, 0x2938C8);
         key = keys[D_801BA70D];
+        resource_free(keys);
+        archive.size = resource_read_header_size(key);
     } else {
         archive.size = 0;
-        if (D_801BA70D != 4) {
-            goto read_image;
+        if (D_801BA70D == 4) {
+            archive.directory = resource_dma_read(0, 0x016B3D18);
+            keys = resource_dma_read(0, archive.directory[4]);
+            key = keys[1];
+            resource_free(archive.directory);
+            resource_free(keys);
+            archive.size = resource_read_header_size(key);
         }
-        archive.directory = resource_dma_read(0, 0x016B3D18);
-        keys = resource_dma_read(0, archive.directory[4]);
-        key = keys[1];
-        resource_free(archive.directory);
     }
-    resource_free(keys);
-    archive.size = resource_read_header_size(key);
-read_image:
     if (archive.size) {
         u8 *source = resource_alloc(archive.size);
         resource_dma_read(source, key);
@@ -860,11 +843,11 @@ static inline void free_image(u8 *image)
     if (image) {
         if (image[0] == 'B' && image[1] == '5') {
             Descriptor10ResourceHeader *bank = (Descriptor10ResourceHeader *)image;
-            u8 *next = *(u8 **)((u8 *)bank + 0x14);
+            ImagePart *next = ((ImagePart *)(bank + 1))->next;
             u32 index;
             for (index = 1; index < bank->flags; index++) {
-                u8 *part = next;
-                next = *(u8 **)(part + 0xC);
+                ImagePart *part = next;
+                next = part->next;
                 resource_free(part);
             }
         }
@@ -912,7 +895,7 @@ void func_001E5694(Descriptor15ImageObject *object)
     int strip, row, remaining;
     int next_accumulated, next_normal_row, next_row, next_remaining;
 
-    pose = (Descriptor15Panel *)((u8 *)object + 0x10);
+    pose = (Descriptor15Panel *)&object->id;
     sequence = pose->image;
     red = 255;
     green = 255;
@@ -942,7 +925,7 @@ void func_001E5694(Descriptor15ImageObject *object)
         }
         header = (Descriptor10ResourceHeader *)image;
         stride = func_001CE070(header->flags, header->width);
-        if (*(u16 *)((u8 *)header + 2) == 2) {
+        if (*(u16 *)&header->field_02 == 2) {
             companion = (Descriptor10ResourceHeader *)((image + 8) + stride * header->height);
             capacity = 4096 / (int)(stride + func_001CE070(companion->flags, companion->width));
             if (state != D_801B9608) {
@@ -1122,7 +1105,7 @@ void func_001E5FD4(SizeCE *source, s16 x, s16 y, s16 format)
 
 void func_001E65B4(u8 *image)
 {
-    ImagePart *part = (ImagePart *)(image + 8);
+    ImagePart *part = (ImagePart *)(image + sizeof(ImageHeader));
     int part_index;
     for (part_index = 0; part_index < image[3]; part = part->next, part_index++) {
         ImagePart *current = part;
@@ -1179,7 +1162,7 @@ void func_001E65B4(u8 *image)
 
 void func_001E6AF4(u8 *image, u8 mode, int offset_x, int offset_y)
 {
-    ImagePart *part = (ImagePart *)(image + 8);
+    ImagePart *part = (ImagePart *)(image + sizeof(ImageHeader));
     int part_index;
     for (part_index = 0; part_index < image[3]; part = part->next, part_index++) {
         ImagePart *current = part;
@@ -1231,7 +1214,7 @@ void func_001E6AF4(u8 *image, u8 mode, int offset_x, int offset_y)
 
 void func_001E6FAC(u8 *image, u8 mode, int offset_x, int offset_y)
 {
-    ImagePart *part = (ImagePart *)(image + 8);
+    ImagePart *part = (ImagePart *)(image + sizeof(ImageHeader));
     int part_index;
     for (part_index = 0; part_index < image[3]; part = part->next, part_index++) {
         ImagePart *current = part;
@@ -1305,7 +1288,7 @@ void func_001E6FAC(u8 *image, u8 mode, int offset_x, int offset_y)
 
 void func_001E7884(u8 *image)
 {
-    ImagePart *part = (ImagePart *)(image + 8);
+    ImagePart *part = (ImagePart *)(image + sizeof(ImageHeader));
     int part_index;
     for (part_index = 0; part_index < image[3]; part = part->next, part_index++) {
         ImagePart *current = part;
@@ -1477,10 +1460,10 @@ static inline void insertion_sort(u8 *base, int size, int count, Descriptor15Com
         u8 *source = base;
         source += i * size;
         memcpy_00023884(item, source, size);
-        for (j = i - 1; j >= 0 && compare(item, (u8 *)base + j * size) < 0; j--) {
-            memcpy_00023884((u8 *)base + (j + 1) * size, (u8 *)base + j * size, size);
+        for (j = i - 1; j >= 0 && compare(item, base + j * size) < 0; j--) {
+            memcpy_00023884(base + (j + 1) * size, base + j * size, size);
         }
-        memcpy_00023884((u8 *)base + (j + 1) * size, item, size);
+        memcpy_00023884(base + (j + 1) * size, item, size);
     }
     resource_free(item);
 }
@@ -1510,12 +1493,13 @@ void func_001E8504(void *base, int size, int count, Descriptor15Compare compare)
             while (compare(pivot, (u8 *)base + right * size) < 0) right--;
             if (left >= right) break;
             {
-                u8 *a = (u8 *)base + left * size, *b = (u8 *)base + right * size;
+                u8 *left_byte = (u8 *)base + left * size;
+                u8 *right_byte = (u8 *)base + right * size;
                 int bytes = size;
                 while (bytes--) {
-                    u8 saved = *a;
-                    *a++ = *b;
-                    *b++ = saved;
+                    u8 saved = *left_byte;
+                    *left_byte++ = *right_byte;
+                    *right_byte++ = saved;
                 }
             }
             left++;
@@ -1792,7 +1776,7 @@ void func_001E920C(s32 index)
     D_801B9570 = (double)(func_0002d3e0(dx, dz) * 180.0f) / pi;
     func_001E4C74(queue);
     for (i = 0; i < D_801BA608.count; i++) {
-        func_001E8DD8((Descriptor15Panel *)((u8 *)&D_801BA608.objects[i] + 0x10), 256, 0, 0, 0);
+        func_001E8DD8((Descriptor15Panel *)&D_801BA608.objects[i].id, 256, 0, 0, 0);
     }
     for (i = 0; i < D_801BA674; i++) {
         BattleRosterRecord *record = (BattleRosterRecord *)(i * sizeof(*record) + (u32)D_801BA670);

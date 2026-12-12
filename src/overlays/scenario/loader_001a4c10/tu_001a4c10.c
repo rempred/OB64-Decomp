@@ -1,10 +1,12 @@
-#include "game/scenario_loader_1a4c10.h"
-#include "game/panel_constructor.h"
 #include "game/cold_boot_loader_options.h"
-#include "game/scenario_item_views.h"
 #include "game/cutscene_panels.h"
 #include "game/icon_coordinate.h"
 #include "game/map_unit.h"
+#include "game/panel_constructor.h"
+#include "game/panel_list_aliases.h"
+#include "game/scenario_item_views.h"
+#include "game/scenario_loader_1a4c10.h"
+#include "game/scenario_loader_draw.h"
 
 extern LoaderOption D_80219420[13];
 extern ScenarioCursor D_80219634;
@@ -37,16 +39,11 @@ void *resource_free(void *memory);
 void func_0015DF10(u32 value);
 void func_8020DDD0(ScenarioCursor *cursor);
 void func_00052284(Panel *panel);
-void func_001524F4(s32 x0, s32 y0, s32 x1, s32 y1);
-void func_001520E0(void *palette, void *image, u16 width, u16 height, u16 mode);
-void func_000523b4(s32 alpha);
-void func_0004ef34(void *text, s32 x, s32 y);
 void func_00057b2c(s32 left, s32 y, s32 right, s32 selected, s32 count);
 void func_000577a0(s32 x, s32 y);
 void *func_000016C4(void *ptr);
 void D_8017C584(Panel *, s32);
 struct Panel *D_8017F36C(unsigned short id);
-struct Panel * D_8017F334(unsigned short);
 void D_801807F4(Panel *w, u32 a);
 
 static void func_001A5658(void);
@@ -265,7 +262,7 @@ void func_001A4C10(void)
 void func_001A5388(Panel *panel, s32 index)
 {
     s32 i, row_index, x, y, text_x, offset;
-    s16 alpha = *(s16 *)((u8 *)panel + 0x18 + index * 2);
+    s16 alpha = PANEL_ALPHA(panel, index);
     if (!alpha)
         return;
     x = panel->field2C;
@@ -298,9 +295,9 @@ void func_001A5388(Panel *panel, s32 index)
         func_0004ef34(D_80219500[(row->flags & 0x7F) + row->saved - row->first], text_x, y + offset);
     }
     {
-        s32 *rect = (s32 *)((u8 *)panel + 0x7C);
         s32 phase;
-        func_001524F4(rect[0] - 4, rect[1] - 4, rect[2] + 8, rect[3]);
+        func_001524F4(PANEL_RECT(panel, 0) - 4, PANEL_RECT(panel, 1) - 4,
+                      PANEL_RECT(panel, 2) + 8, PANEL_RECT(panel, 3));
         D_80214F4C++;
         D_80214F4C %= 8;
         if (D_80214F4C < 4)
@@ -320,8 +317,9 @@ void func_001A5388(Panel *panel, s32 index)
                       panel->field38 - 12);
 }
 
-static void func_001A5658(void) {
-    LoaderOption *o = D_80219420;
+static void func_001A5658(void)
+{
+    LoaderOption *option = D_80219420;
     if (D_800E9C0A.h2 == 0x100) {
         D_80219420[0].saved = 0;
     } else if (D_800E9C0A.h2 == 0x200) {
@@ -329,26 +327,27 @@ static void func_001A5658(void) {
     } else {
         D_80219420[0].saved = 2;
     }
-    (++o)->saved = 4 - (D_800E9C0A.h0 - 0x100) / 128;
-    (++o)->saved = D_800E9C0A.b6;
-    (++o)->saved = D_800E9C0A.b4;
-    (++o)->saved = D_800E9C0A.b9;
-    (++o)->saved = D_800E9C0A.bA;
-    (++o)->saved = D_800E9C0A.bB;
-    (++o)->saved = D_800E9C0A.bC;
-    (++o)->saved = D_800E9C0A.b5;
-    (++o)->saved = D_800E9C0A.b8;
-    (++o)->saved = D_800E9C0A.bD;
-    (++o)->saved = D_800E9C0A.bE;
-    o[1].saved = D_800E9C0A.b7;
+    (++option)->saved = 4 - (D_800E9C0A.h0 - 0x100) / 128;
+    (++option)->saved = D_800E9C0A.b6;
+    (++option)->saved = D_800E9C0A.b4;
+    (++option)->saved = D_800E9C0A.b9;
+    (++option)->saved = D_800E9C0A.bA;
+    (++option)->saved = D_800E9C0A.bB;
+    (++option)->saved = D_800E9C0A.bC;
+    (++option)->saved = D_800E9C0A.b5;
+    (++option)->saved = D_800E9C0A.b8;
+    (++option)->saved = D_800E9C0A.bD;
+    (++option)->saved = D_800E9C0A.bE;
+    option[1].saved = D_800E9C0A.b7;
     D_800EA8CC(D_800E9C0A.b7 == 0);
 }
 
-static void func_001A578C(void) {
+static void func_001A578C(void)
+{
     s32 i;
-    LoaderOption *o = D_80219420;
+    LoaderOption *option = D_80219420;
     for (i = 0; i < 13; i++) {
-        (o + i)->saved = (o + i)->value;
+        option[i].saved = option[i].value;
     }
     D_800E9C0A.h2 = ((2 - D_80219420[0].saved) << 8) + 0x100;
     D_800E9C0A.h0 = ((4 - D_80219420[1].saved) << 7) + 0x100;
@@ -366,28 +365,30 @@ static void func_001A578C(void) {
     D_800EA8CC(D_80219420[12].saved == 0);
 }
 
-static void func_001A58BC(s32 a) {
-    Panel *w;
+static void func_001A58BC(s32 value)
+{
+    Panel *panel;
     if (D_8017F36C(5) == 0) {
-        w = D_8017BFB0(5, 0, D_8017C584, 0x98, 0xAA, 0xA8, 0xBA, 0x1C, 0x9E, 0x124, 0xC6);
+        panel = D_8017BFB0(5, 0, D_8017C584, 0x98, 0xAA, 0xA8, 0xBA, 0x1C, 0x9E, 0x124, 0xC6);
     } else {
-        w = D_8017F334(5);
-        func_000016C4((*(void * *)((u8 *)(w) + (0xD0))));
+        panel = D_8017F334(5);
+        func_000016C4(panel->content);
     }
-    D_801807F4(w, a);
+    D_801807F4(panel, value);
 }
 
 s32 func_001A5968(void)
 {
     s32 id = D_801936A7;
     s32 allowed = 1;
-    if (!(g_map_unit_ptrs[0]->flags & 0x40) || ((id == 0x27) | (id == 0x33)) ||
+    if (!(g_map_unit_ptrs[0]->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) || ((id == 0x27) | (id == 0x33)) ||
         (((u32)(id - 0x2F) < 2) | (id == 0x3C)) || id == 0x3D)
         allowed = 0;
     return allowed;
 }
 
-void func_001A59D8(void) {
+void func_001A59D8(void)
+{
     D_80214A66 = 0;
     D_80214A67 = 0;
 }

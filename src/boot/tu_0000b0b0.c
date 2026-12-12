@@ -1,5 +1,5 @@
-#include "game/boot_archive_record.h"
 #include "common/bcopy.h"
+#include "game/boot_archive_record.h"
 #include "game/boot_archive_stream.h"
 
 #define INPUT_BYTE(input) ((input)->extent.buf[(input)->pos++])
@@ -62,7 +62,7 @@ static u16 func_0000BB10(void);
 static u32 func_0000BB44(void);
 static void func_0000BBA8(u8 *path, int length);
 static void func_0000BC3C(u8 *path, int length);
-static void func_0000BC8C(ArcFile *context, u8 *record);
+static void func_0000BC8C(ArcFile *context, ResourceRecord *record);
 static void func_0000BF48(u8 *path, int length);
 
 void boot_resource_archive_load_many(ResourceArchiveInput *input,
@@ -103,7 +103,7 @@ void boot_resource_archive_load_many(ResourceArchiveInput *input,
                     : func_0000F47C(requests[index].name, scratch.record.bytes16) == 0) {
                 if (scratch.record.word0C != 0) {
                     u32 second_result;
-                    func_0000BC8C(handle, (u8 *)&scratch.record);
+                    func_0000BC8C(handle, &scratch.record);
                     /* The result and index stores keep their observed order here. */
                     *(u8 *volatile *)&requests[index].buffer = result->buf;
                     /* Preserve the second result read before the index store. */
@@ -146,7 +146,7 @@ u32 func_0000B29C(ResourceArchiveInput *input)
     state.input = input;
     func_0000B33C(1);
     func_0000C204();
-    /* Archive table800AE0A8, relative to the existing800B0000 anchor. */
+    /* Archive table at 0x800AE0A8 relative to the 0x800B0000 anchor. */
     record = func_0000F4E4((void *)state.input->field_00,
                          g_boot_resource_lzss_error_anchor - 0x1F58,
                          state.input->buffer, (s32)state.input->size);
@@ -177,7 +177,7 @@ static void func_0000B33C(unsigned int acquire)
         entry = (ResourcePoolEntry *)&resource_pool;
         do {
             *entry->slot = func_00001330(
-                *(unsigned int *)((unsigned char *)&resource_pool + 4 + offset));
+                ((ResourcePoolEntry *)((u8 *)&resource_pool + offset))->size);
             offset += 8;
             entry++;
         } while (entry->slot != 0);
@@ -576,10 +576,8 @@ static void func_0000BC3C(u8 *path, int length)
     }
 }
 
-static void func_0000BC8C(ArcFile *context, u8 *record)
+static void func_0000BC8C(ArcFile *context, ResourceRecord *record)
 {
-    /* This function observes only the offsets used below; the record's complete
-       layout and the reporting fields' meanings remain unresolved. */
     u8 scratch[0x108];
     ArcFile *output;
     void **directory;
@@ -589,20 +587,20 @@ static void func_0000BC8C(ArcFile *context, u8 *record)
     u32 status;
     u32 type;
 
-    path = record + 0x16;
-    if (record[0] & 0x80) {
+    path = record->bytes16;
+    if (record->byte00 & 0x80) {
         output = func_0000F4E4(scratch, g_resource_template,
-                             func_00001330(*(u32 *)(record + 0x0C)),
-                             (s32)*(u32 *)(record + 0x0C));
-        func_0000BE98(context, output, *(u32 *)(record + 0x0C),
-                     *(u32 *)(record + 0x08), 0, record[0] & 0x7F);
+                             func_00001330(record->word0C),
+                             (s32)record->word0C);
+        func_0000BE98(context, output, record->word0C,
+                     record->word08, 0, record->byte00 & 0x7F);
         output->open = 0;
         return;
     }
 
-    if (record[0x16] == '/') {
-        u8 flags = record[0x11C];
-        path = record + 0x17;
+    if (record->bytes16[0] == '/') {
+        u8 flags = record->byte11C;
+        path = record->bytes16 + 1;
         if ((flags == 'K') | (flags == 'X')) {
             u8 character;
             do {
@@ -614,7 +612,7 @@ static void func_0000BC8C(ArcFile *context, u8 *record)
         }
     }
     func_0000F450(scratch, path);
-    type = *(u16 *)(record + 0x124) & 0xF000;
+    type = record->half124 & 0xF000;
     if (type == 0x8000) {
         match_count = 0;
         directory = g_resource_directory_table;
@@ -624,7 +622,7 @@ static void func_0000BC8C(ArcFile *context, u8 *record)
                 message = g_resource_missing_entry;
                 goto report;
             }
-            status = func_00092F50(record + 1, entry, 5);
+            status = func_00092F50(record->bytes01, entry, 5);
             directory++;
             if (!status) {
                 break;
@@ -632,8 +630,8 @@ static void func_0000BC8C(ArcFile *context, u8 *record)
             match_count++;
         }
         output = func_0000F4E4(scratch, g_resource_template,
-                             func_00001330(*(u32 *)(record + 0x0C)),
-                             (s32)*(u32 *)(record + 0x0C));
+                             func_00001330(record->word0C),
+                             (s32)record->word0C);
         {
             /* Keeping the first guard as a Boolean-result phase prevents KMC's
                first CSE pass from deleting the later retail null check. */
@@ -642,16 +640,16 @@ static void func_0000BC8C(ArcFile *context, u8 *record)
                 return;
             }
         }
-        status = func_0000BE98(context, output, *(u32 *)(record + 0x0C),
-                              *(u32 *)(record + 0x08), scratch, match_count);
+        status = func_0000BE98(context, output, record->word0C,
+                              record->word08, scratch, match_count);
         /* Clear before the repeated guard so KMC places this real store in the
            branch delay slot, after the dispatch-result copy. */
         output->open = 0;
         if ((u32)output == 0) {
             return;
         }
-        if (*(u32 *)(record + 0x118) == 0 ||
-            status == *(u16 *)(record + 0x116)) {
+        if (record->word118 == 0 ||
+            status == record->half116) {
             return;
         }
         message = g_resource_result_equal;
@@ -665,34 +663,34 @@ report:
     func_0000BF90(message, scratch);
 }
 
-static u32 boot_resource_op_dispatch(void *arg0, void *arg1, u32 arg2, u32 arg3,
-                              void *arg4, u32 operation)
+static u32 boot_resource_op_dispatch(void *context, void *output, u32 size, u32 record_value,
+                              void *scratch, u32 operation)
 {
     u32 mode_value;
     D_800AF388 = 13;
-    D_800AF378 = arg0;
-    D_800AF37C = arg1;
-    D_800AF380 = arg2;
-    D_800AF384 = arg3;
+    D_800AF378 = context;
+    D_800AF37C = output;
+    D_800AF380 = size;
+    D_800AF384 = record_value;
     D_800AF38C = operation;
     switch (operation) {
     case 0:
     case 8:
-        func_0000C990(arg0, arg1, (long)arg2, 2);
+        func_0000C990(context, output, (long)size, 2);
         break;
     case 6:
         /* The incoming pointer is dead on these decode paths; its next phase
          * addresses the actual mode word, preserving KMC's argument register. */
-        arg0 = &D_800AF388;
+        context = &D_800AF388;
         mode_value = 11;
         goto set_mode;
     case 1:
     case 4:
     case 7:
-        arg0 = &D_800AF388;
+        context = &D_800AF388;
         mode_value = 12;
 set_mode:
-        *(u32 *)arg0 = mode_value;
+        *(u32 *)context = mode_value;
     case 2:
     case 3:
     case 5:

@@ -1,7 +1,7 @@
 #include "common/mus_dma.h"
 #include "common/os_message_queue.h"
-#include "common/types.h"
 #include "common/os_pi_handle.h"
+#include "common/types.h"
 #include "game/boot_dma_platform.h"
 
 typedef struct DmaBuffer {
@@ -11,8 +11,6 @@ typedef struct DmaBuffer {
     u32 startAddr;
     u8 *ptr;
 } DmaBuffer;
-
-typedef void *OSMesg;
 
 static DmaBuffer *D_800B1860;
 static DmaBuffer *D_800B1864;
@@ -33,18 +31,19 @@ u32 osVirtualToPhysical(void *addr);
 
 static DmaBuffer *func_0001587c(u32 address, s32 length);
 
-ALDMANew func_000155c0(s32 count, s32 length) {
+ALDMANew func_000155c0(s32 count, s32 length)
+{
     s32 i;
-    DmaBuffer *b;
+    DmaBuffer *buffer;
     D_800B1898 = func_0001c130();
     D_800B186C = func_00015edc(count * 2 * sizeof(DmaIoMessage));
     D_800B1870 = func_00015edc(count * 2 * sizeof(*D_800B1870));
     D_800B1868 = func_00015edc(count * sizeof(DmaBuffer));
     func_00015f30(D_800B1868, 0, count * sizeof(DmaBuffer));
     for (i = 0; i < count - 1; i++) {
-        b = (DmaBuffer *)(i * sizeof(DmaBuffer) + (u32)D_800B1868);
-        b->next = b + 1;
-        b[1].prev = b;
+        buffer = (DmaBuffer *)(i * sizeof(DmaBuffer) + (u32)D_800B1868);
+        buffer->next = buffer + 1;
+        buffer[1].prev = buffer;
         D_800B1868[i].ptr = func_00015edc(length);
         D_800B1868[i].startAddr = -1;
     }
@@ -52,57 +51,60 @@ ALDMANew func_000155c0(s32 count, s32 length) {
     D_800B1868[i].startAddr = -1;
     D_800B1874 = length;
     D_800B1878 = 0;
-    D_800B1860 = ((void *)0);
+    D_800B1860 = 0;
     D_800B1864 = D_800B1868;
     osCreateMesgQueue(&D_800B1880, D_800B1870, count * 2);
     return func_00015804;
 }
 
-void func_00015734(void) {
-    OSMesg msg;
-    DmaBuffer *dmaPtr, *next;
+void func_00015734(void)
+{
+    void *msg;
+    DmaBuffer *active, *next;
     while (D_800B1878 != 0) {
         func_00023AE0(&D_800B1880, &msg, 0);
         D_800B1878--;
     }
-    dmaPtr = D_800B1860;
-    while (dmaPtr != ((void *)0)) {
-        if (--dmaPtr->frames == 0) {
-            next = dmaPtr->next;
-            if (next != ((void *)0)) {
-                next->prev = dmaPtr->prev;
+    active = D_800B1860;
+    while (active != 0) {
+        if (--active->frames == 0) {
+            next = active->next;
+            if (next != 0) {
+                next->prev = active->prev;
             }
-            if (dmaPtr->prev != ((void *)0)) {
-                dmaPtr->prev->next = dmaPtr->next;
+            if (active->prev != 0) {
+                active->prev->next = active->next;
             } else {
-                D_800B1860 = dmaPtr->next;
+                D_800B1860 = active->next;
             }
-            dmaPtr->prev = ((void *)0);
-            dmaPtr->next = D_800B1864;
-            D_800B1864 = dmaPtr;
-            dmaPtr = next;
+            active->prev = 0;
+            active->next = D_800B1864;
+            D_800B1864 = active;
+            active = next;
         } else {
-            dmaPtr = dmaPtr->next;
+            active = active->next;
         }
     }
 }
 
-ALDMAproc func_00015804(void *state) {
+ALDMAproc func_00015804(void *state)
+{
     return func_00015810;
 }
 
-s32 func_00015810(s32 address, s32 len, void *state) {
+s32 func_00015810(s32 address, s32 length, void *state)
+{
     /* Callback arguments carry the address bits; calculations are unsigned. */
     u32 addr = address;
-    DmaBuffer *dmaPtr = func_0001587c(addr, len);
-    if (dmaPtr == ((void *)0)) {
+    DmaBuffer *active = func_0001587c(addr, length);
+    if (active == 0) {
         return osVirtualToPhysical((void *)addr);
     }
     if ((addr & 0xFF000000) == 0xFF000000) {
         addr &= 0xFFFFFF;
         addr += 0x140000;
     }
-    return osVirtualToPhysical(dmaPtr->ptr + addr - dmaPtr->startAddr);
+    return osVirtualToPhysical(active->ptr + addr - active->startAddr);
 }
 
 static DmaBuffer *func_0001587c(u32 address, s32 length)

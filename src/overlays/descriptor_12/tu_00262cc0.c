@@ -1,12 +1,11 @@
+#include "game/combat_draw_commands.h"
+#include "game/dispatch_view.h"
 #include "game/effect_runtime_e03_internal.h"
 #include "game/resource_dispatcher_types.h"
-#include "game/combat_draw_commands.h"
 
 u16 D_80220DA0;
 E03RenderRecord *D_80220DA8;
 E03RenderRecord **D_80220DAC;
-
-extern DispatchMatrix *D_801969B0;
 
 extern void func_000225d0(void *matrix, float left, float right, float bottom,
                           float top, float near, float far, float scale);
@@ -18,12 +17,12 @@ void func_00262CC0(void)
     s32 index;
 
     D_80220DA4 = 256;
-    D_80220DA8 = func_80070F30(0x7800);
+    D_80220DA8 = func_80070F30(256 * sizeof(*D_80220DA8));
     for (index = 0; index < D_80220DA4; index++) {
         D_80220DA8[index].callback_04 = 0;
         D_80220DA8[index].field_0C = 0;
     }
-    D_80220DAC = func_80070F30(D_80220DA4 * 4);
+    D_80220DAC = func_80070F30(D_80220DA4 * sizeof(*D_80220DAC));
     D_80220DA0 = 0;
     for (index = 0; index < D_80220DA4 - 1; index++) {
         D_80220DA8[index].next_free_00 = index + 1;
@@ -81,21 +80,14 @@ void func_00262DD4(u16 value)
 
 void func_00262F50(u16 value)
 {
-    CombatDrawCommand *command;
 
-    command = g_display_list_cursor++;
-    command->first = 0xE7000000;
-    command->second = 0;
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
     func_000225d0(D_801969B0, -160.0f, 160.0f, -120.0f, 120.0f,
                  -500.0f, 2000.0f, 1.0f);
     guMtxIdent(D_801969B0 + 1);
 
-    command = g_display_list_cursor++;
-    command->first = 0xDA380007;
-    command->second = (u32)D_801969B0++;
-    command = g_display_list_cursor++;
-    command->first = 0xDA380003;
-    command->second = (u32)D_801969B0++;
+    COMBAT_DRAW_PAIR(0xDA380007, (u32)D_801969B0++);
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)D_801969B0++);
     func_00262DD4(value);
 }
 

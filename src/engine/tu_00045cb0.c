@@ -1,38 +1,46 @@
 #include "common/types.h"
-#include "game/class_comparison.h"
 #include "game/army_records.h"
+#include "game/character_record.h"
+#include "game/class_comparison.h"
+
+typedef struct {
+    u8 id, field_01;
+    u16 date;
+    u8 date_02, date_03;
+} DatedEntry;
 
 extern u8 g_chaos_frame;
 extern u8 D_80197810[][6];
 extern u16 g_calendar_date[];
 extern u8 g_event_flags[];
-extern u8 g_scenario_character_records[][0x34];
 extern u16 D_801953F4[];
 
-extern void bzero(void *p, s32 n);
+extern void bzero(void *destination, s32 size);
 
 void chaos_frame_adjust(s8 delta) {
-    u8 *p = &g_chaos_frame;
-    s16 v = *p;
-    v += delta;
-    if (v < 0) {
-        *p = 0;
-    } else if (v > 100) {
-        *p = 100;
+    u8 *frame = &g_chaos_frame;
+    s16 adjusted = *frame;
+
+    adjusted += delta;
+
+    if (adjusted < 0) {
+        *frame = 0;
+    } else if (adjusted > 100) {
+        *frame = 100;
     } else {
-        *p = v;
+        *frame = adjusted;
     }
 }
 
 void func_00045cfc(u8 id) {
     s16 i;
     for (i = 0; i < 121; i++) {
-        u8 *e = D_80197810[i];
-        if (e[0] == 0xFF) {
-            e[0] = id;
-            *(u16 *)(e + 2) = g_calendar_date[0];
-            e[4] = ((u8 *)g_calendar_date)[2];
-            e[5] = ((u8 *)g_calendar_date)[3];
+        DatedEntry *entry = (DatedEntry *)D_80197810[i];
+        if (entry->id == 0xFF) {
+            entry->id = id;
+            entry->date = g_calendar_date[0];
+            entry->date_02 = ((u8 *)g_calendar_date)[2];
+            entry->date_03 = ((u8 *)g_calendar_date)[3];
             return;
         }
     }
@@ -46,30 +54,26 @@ void event_flag_set(s32 flag, s32 value) {
     }
 }
 
-int event_flag_test(s16 arg0)
+int event_flag_test(s16 flag)
 {
     s16 magnitude;
     int byte_index;
     int result;
     int was_negative;
 
-    magnitude = arg0;
+    magnitude = flag;
     was_negative = 0;
-    if (arg0 < 0) {
-        magnitude = -arg0;
+    if (flag < 0) {
+        magnitude = -flag;
         was_negative = 1;
     }
 
     byte_index = magnitude / 8;
-    if (((*(u8 *)((s8 *)(byte_index + 0x80190000) + 0x3686)) >>
-         (magnitude - (byte_index * 8))) & 1) {
+    if ((((const u8 *)0x80193686)[byte_index] >> (magnitude - byte_index * 8)) & 1) {
         result = 1 - was_negative;
-        goto done;
+    } else {
+        result = was_negative;
     }
-
-    result = was_negative;
-
-done:
     return result;
 }
 
@@ -101,7 +105,7 @@ u8 class_ids_are_equivalent(u8 primary_class_id, u8 secondary_class_id)
 void army_clear_scenario_records(void) {
     s16 index;
     for (index = 1; index < 99; index++) {
-        bzero(g_scenario_character_records[index], 0x34);
+        bzero(&g_scenario_character_records[index], sizeof(CharacterRecord));
     }
     for (index = 0; index < 120; index++) {
         D_801953F4[index] = 0;

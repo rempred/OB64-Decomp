@@ -20,7 +20,8 @@ typedef struct {
 
 void mem_byte_copy(const void *src, void *dest, s32 len);
 
-static Acmd *func_00017664(Acmd *ptr, N_PVoice *f, s32 tsam, s32 nbytes, s16 outp, s16 inp, u32 flags);
+static Acmd *func_00017664(Acmd *commands, N_PVoice *voice, s32 samples, s32 nbytes, s16 output,
+                           s16 input, u32 flags);
 
 Acmd *func_00017090(N_PVoice *source, s16 *output, s32 count, Acmd *commands)
 {
@@ -126,76 +127,92 @@ Acmd *func_00017090(N_PVoice *source, s16 *output, s32 count, Acmd *commands)
     return commands;
 }
 
-void func_000174d8(void *filter, s32 paramID, void *param) {
-    N_PVoice *a = (N_PVoice *)filter;
+void func_000174d8(void *filter, s32 paramID, void *param)
+{
+    N_PVoice *voice = filter;
     switch (paramID) {
-        case 5:
-            a->dc_table = (ALWaveTable *)param;
-            a->dc_memin = (s32)a->dc_table->base;
-            a->dc_sample = 0;
-            switch (a->dc_table->type) {
-                case 0:
-                    a->dc_table->len = 9 * ((s32)(a->dc_table->len / 9));
-                    a->dc_bookSize = 2 * a->dc_table->waveInfo.adpcmWave.book->order *
-                                     a->dc_table->waveInfo.adpcmWave.book->npredictors * 8;
-                    if (a->dc_table->waveInfo.adpcmWave.loop) {
-                        a->dc_loop.start = a->dc_table->waveInfo.adpcmWave.loop->start;
-                        a->dc_loop.end = a->dc_table->waveInfo.adpcmWave.loop->end;
-                        a->dc_loop.count = a->dc_table->waveInfo.adpcmWave.loop->count;
-                        mem_byte_copy(a->dc_table->waveInfo.adpcmWave.loop->state, a->dc_lstate, 0x20);
-                    } else {
-                        a->dc_loop.start = a->dc_loop.end = a->dc_loop.count = 0;
-                    }
-                    break;
-                case 1:
-                    if (a->dc_table->waveInfo.rawWave.loop) {
-                        a->dc_loop.start = a->dc_table->waveInfo.rawWave.loop->start;
-                        a->dc_loop.end = a->dc_table->waveInfo.rawWave.loop->end;
-                        a->dc_loop.count = a->dc_table->waveInfo.rawWave.loop->count;
-                    } else {
-                        a->dc_loop.start = a->dc_loop.end = a->dc_loop.count = 0;
-                    }
-                    break;
-                default:
-                    break;
+    case 5:
+        voice->dc_table = param;
+        voice->dc_memin = (s32)voice->dc_table->base;
+        voice->dc_sample = 0;
+        switch (voice->dc_table->type) {
+        case 0:
+            voice->dc_table->len = 9 * ((s32)(voice->dc_table->len / 9));
+            voice->dc_bookSize = 2 * voice->dc_table->waveInfo.adpcmWave.book->order *
+                             voice->dc_table->waveInfo.adpcmWave.book->npredictors * 8;
+            if (voice->dc_table->waveInfo.adpcmWave.loop) {
+                voice->dc_loop.start = voice->dc_table->waveInfo.adpcmWave.loop->start;
+                voice->dc_loop.end = voice->dc_table->waveInfo.adpcmWave.loop->end;
+                voice->dc_loop.count = voice->dc_table->waveInfo.adpcmWave.loop->count;
+                mem_byte_copy(voice->dc_table->waveInfo.adpcmWave.loop->state, voice->dc_lstate, 0x20);
+            } else {
+                voice->dc_loop.start = voice->dc_loop.end = voice->dc_loop.count = 0;
             }
             break;
-        case 4:
-            a->dc_lastsam = 0;
-            a->dc_first = 1;
-            a->dc_sample = 0;
-            if (a->dc_table) {
-                a->dc_memin = (s32)a->dc_table->base;
-                if (a->dc_table->type == 0) {
-                    if (a->dc_table->waveInfo.adpcmWave.loop) {
-                        a->dc_loop.count = a->dc_table->waveInfo.adpcmWave.loop->count;
-                    }
-                } else if (a->dc_table->type == 1) {
-                    if (a->dc_table->waveInfo.rawWave.loop) {
-                        a->dc_loop.count = a->dc_table->waveInfo.rawWave.loop->count;
-                    }
-                }
+        case 1:
+            if (voice->dc_table->waveInfo.rawWave.loop) {
+                voice->dc_loop.start = voice->dc_table->waveInfo.rawWave.loop->start;
+                voice->dc_loop.end = voice->dc_table->waveInfo.rawWave.loop->end;
+                voice->dc_loop.count = voice->dc_table->waveInfo.rawWave.loop->count;
+            } else {
+                voice->dc_loop.start = voice->dc_loop.end = voice->dc_loop.count = 0;
             }
             break;
         default:
             break;
+        }
+        break;
+    case 4:
+        voice->dc_lastsam = 0;
+        voice->dc_first = 1;
+        voice->dc_sample = 0;
+        if (voice->dc_table) {
+            voice->dc_memin = (s32)voice->dc_table->base;
+            if (voice->dc_table->type == 0) {
+                if (voice->dc_table->waveInfo.adpcmWave.loop) {
+                    voice->dc_loop.count = voice->dc_table->waveInfo.adpcmWave.loop->count;
+                }
+            } else if (voice->dc_table->type == 1) {
+                if (voice->dc_table->waveInfo.rawWave.loop) {
+                    voice->dc_loop.count = voice->dc_table->waveInfo.rawWave.loop->count;
+                }
+            }
+        }
+        break;
+    default:
+        break;
     }
 }
 
-static Acmd *func_00017664(Acmd *ptr, N_PVoice *f, s32 tsam, s32 nbytes, s16 outp, s16 inp, u32 flags) {
-    s32 dramAlign, dramLoc;
+static Acmd *func_00017664(Acmd *commands, N_PVoice *voice, s32 samples, s32 nbytes, s16 output,
+                           s16 input, u32 flags)
+{
+    s32 alignment, address;
     if (nbytes > 0) {
-        dramLoc = (f->dc_dma)(f->dc_memin, nbytes, f->dc_dmaState);
-        dramAlign = dramLoc & 0x7;
-        nbytes += dramAlign;
-        { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(4) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(nbytes + 8 - (nbytes & 0x7)) & ((0x01 << (12)) - 1)) << (12))) | ((u32)(((u32)(inp) & ((0x01 << (12)) - 1)) << (0))); _a->w1 = (u32)(dramLoc - dramAlign); };
+        address = (voice->dc_dma)(voice->dc_memin, nbytes, voice->dc_dmaState);
+        alignment = address & 0x7;
+        nbytes += alignment;
+        {
+            Acmd *command = commands++;
+            u32 length = nbytes + 8 - (nbytes & 7);
+
+            command->w0 = 0x04000000U | ((length & 0xFFF) << 12) | (input & 0xFFF);
+            command->w1 = address - alignment;
+        }
     } else {
-        dramAlign = 0;
+        alignment = 0;
     }
     if (flags & 2) {
-        { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(15) & ((0x01 << (8)) - 1)) << (24))); _a->w1 = (u32)(((u32)(f->dc_lstate) & 0x1FFFFFFF)); };
+        Acmd *command = commands++;
+        command->w0 = 0x0F000000U;
+        command->w1 = (u32)voice->dc_lstate & 0x1FFFFFFF;
     }
-    { Acmd *_a = (Acmd *)ptr++; _a->w0 = ((u32)(((u32)(1) & ((0x01 << (8)) - 1)) << (24))) | ((u32)(((u32)(f->dc_state) & ((0x01 << (24)) - 1)) << (0))); _a->w1 = ((u32)(((u32)(flags) & ((0x01 << (4)) - 1)) << (28))) | ((u32)(((u32)(tsam << 1) & ((0x01 << (12)) - 1)) << (16))) | ((u32)(((u32)(dramAlign) & ((0x01 << (4)) - 1)) << (12))) | ((u32)(((u32)(outp) & ((0x01 << (12)) - 1)) << (0))); };
-    f->dc_first = 0;
-    return ptr;
+    {
+        Acmd *command = commands++;
+        command->w0 = 0x01000000U | ((u32)voice->dc_state & 0xFFFFFF);
+        command->w1 = ((flags & 15) << 28) | (((u32)samples * 2 & 0xFFF) << 16) |
+                      ((alignment & 15) << 12) | (output & 0xFFF);
+    }
+    voice->dc_first = 0;
+    return commands;
 }

@@ -1,19 +1,12 @@
 #include "common/types.h"
 #include "game/boot_memory_copy.h"
-#include "game/cutscene_scene.h"
-#include "game/resource_dispatcher_types.h"
-#include "game/loader_scene.h"
 #include "game/combat_draw_commands.h"
+#include "game/cutscene_scene.h"
+#include "game/loader_scene.h"
+#include "game/resource_dispatcher_types.h"
 #include "game/scenario_panel_rect.h"
 
-typedef struct SceneTransition Transition;
-
 typedef struct SceneTransition SceneTransition;
-
-typedef struct {
-    u8 unk0[0xC];
-    void *data;
-} Res2A3;
 
 extern u8 *D_80197AF0;
 extern u8 D_8022AA40[];
@@ -50,33 +43,32 @@ void *func_002a3f20(void)
         memcpy_aligned(D_80197AF0, func_000255a0(), 0x12C00);
         source = func_000255a0();
         source += 0x12C00;
-        destination = (u8 *)D_80197AF0;
+        destination = D_80197AF0;
         destination += 0x12C00;
         memcpy_aligned(destination, source, 0x12C00);
     }
     return D_80197AF0;
 }
 
-s32 func_002a3fa0(void) {
-    u8 *e = (u8 *)g_cutscene_scene_manager->field_1CA4;
-    if (e == ((void *)0)) {
+s32 func_002a3fa0(void)
+{
+    SceneTransition *transition = g_cutscene_scene_manager->field_1CA4;
+
+    if (transition == 0 || transition->mode < 2) {
         return 0;
     }
-    if (e[0] < 2) {
-        return 0;
-    }
-    switch (e[0]) {
-        case 2:
-        case 3:
-            if (++*(u16 *)(e + 2) == *(u16 *)(e + 4)) {
-                func_002A4680();
-            }
-            break;
-        case 4:
-            if (*(u16 *)(e + 2) != *(u16 *)(e + 4)) {
-                (*(u16 *)(e + 2))++;
-            }
-            break;
+    switch (transition->mode) {
+    case 2:
+    case 3:
+        if (++transition->elapsed == transition->duration) {
+            func_002A4680();
+        }
+        break;
+    case 4:
+        if (transition->elapsed != transition->duration) {
+            transition->elapsed++;
+        }
+        break;
     }
     return 1;
 }
@@ -85,39 +77,47 @@ s32 func_002a3fa0(void) {
 
 s32 func_002a4044(void)
 {
-    Transition *found = (Transition *)g_cutscene_scene_manager->field_1CA4;
-    Transition *transition;
+    SceneTransition *found = g_cutscene_scene_manager->field_1CA4;
+    SceneTransition *transition;
     s16 strip;
-    if (found) {
-        transition = found;
-        if (transition->mode >= 2) goto live;
+
+    if (!found) {
+        return 0;
     }
-    return 0;
-live:
+    transition = found;
+    if (transition->mode < 2) {
+        return 0;
+    }
+
     PAIR(0xDE000000, (u32)D_8022AA40);
-    { s32 mode = transition->mode;
-    if (mode >= 4) goto sync;
-    if (mode >= 2) {
-        guMtxIdent(D_801969B0);
-        PAIR(0xDA380002, (u32)D_801969B0++);
-        PAIR(0xE7000000, 0);
-        PAIR(0xE3000C00, 0);
-        PAIR(0xE200001C, 0x00504240);
-        PAIR(0xFCFFFFFF, 0xFFFCF67B);
-        { s32 alpha = transition->elapsed * 255 / transition->duration;
-          PAIR(0xFA000000, ~alpha & 255); }
-        for (strip = 0; strip < 60; strip++) {
-            PAIR(0xFD100000, (u32)(transition->image + strip * 0xA00));
-            PAIR(0xF5100000, 0x07000000);
-            PAIR(0xE6000000, 0);
-            PAIR(0xF3000000, 0x074FF01A);
-            PAIR(0xE7000000, 0);
-            PAIR(0xF510A000, 0);
-            PAIR(0xF2000000, 0x4FC00C);
-            PANEL_RECT(0, strip * 4, 320, (strip + 1) * 4, 0, 0);
+    {
+        s32 mode = transition->mode;
+        if (mode >= 4) {
+            goto sync;
         }
-        PAIR(0xD8380002, 0x40);
-    }
+        if (mode >= 2) {
+            guMtxIdent(D_801969B0);
+            PAIR(0xDA380002, (u32)D_801969B0++);
+            PAIR(0xE7000000, 0);
+            PAIR(0xE3000C00, 0);
+            PAIR(0xE200001C, 0x00504240);
+            PAIR(0xFCFFFFFF, 0xFFFCF67B);
+            {
+                s32 alpha = transition->elapsed * 255 / transition->duration;
+                PAIR(0xFA000000, ~alpha & 255);
+            }
+            for (strip = 0; strip < 60; strip++) {
+                PAIR(0xFD100000, (u32)(transition->image + strip * 0xA00));
+                PAIR(0xF5100000, 0x07000000);
+                PAIR(0xE6000000, 0);
+                PAIR(0xF3000000, 0x074FF01A);
+                PAIR(0xE7000000, 0);
+                PAIR(0xF510A000, 0);
+                PAIR(0xF2000000, 0x4FC00C);
+                PANEL_RECT(0, strip * 4, 320, (strip + 1) * 4, 0, 0);
+            }
+            PAIR(0xD8380002, 0x40);
+        }
     }
 sync:
     PAIR(0xE7000000, 0);
@@ -201,11 +201,13 @@ void func_002A44EC(u8 mode, u16 duration)
     }
 }
 
-void func_002A4680(void) {
-    Res2A3 *r = (Res2A3 *)g_cutscene_scene_manager->field_1CA4;
-    if (r != ((void *)0)) {
-        func_000016C4(r->data);
-        func_000016C4(r);
-        g_cutscene_scene_manager->field_1CA4 = ((void *)0);
+void func_002A4680(void)
+{
+    SceneTransition *transition = g_cutscene_scene_manager->field_1CA4;
+
+    if (transition != 0) {
+        func_000016C4(transition->data);
+        func_000016C4(transition);
+        g_cutscene_scene_manager->field_1CA4 = 0;
     }
 }

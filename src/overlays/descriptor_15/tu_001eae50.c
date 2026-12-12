@@ -18,6 +18,34 @@ typedef struct { s16 *value, target, frames; } Fade;
 
 typedef struct { u8 *text; s16 x, y, alpha; u8 shown, flags; } Caption;
 
+/* Each archive slot has an image, a palette and 0x20 bytes of display state. */
+typedef struct {
+    SizeCE *image;
+    u16 *palette;
+    union {
+        Label label;
+        Number number;
+        PalettePosition label_draw;
+        NumberPosition number_draw;
+        u8 reserved[0x20];
+    } position;
+} DisplaySlot;
+
+typedef struct {
+    Fade fade;
+    SizeCE *font;
+    u8 reserved_0C[0xC];
+    DisplaySlot slots[7];
+    Caption caption;
+    u8 reserved_13C[0x14];
+} DisplayState;
+
+#define DISPLAY ((DisplayState *)D_801B989C)
+#define DISPLAY_SLOTS { \
+    &DISPLAY->slots[0], &DISPLAY->slots[1], &DISPLAY->slots[2], &DISPLAY->slots[3], \
+    &DISPLAY->slots[4], &DISPLAY->slots[5], &DISPLAY->slots[6], 0 \
+}
+
 static const struct {
     u32 pad;
     ResourceArchiveTemplate archive;
@@ -60,24 +88,23 @@ void func_001E91C0(void);
 void func_001E9154(void);
 void *resource_free(void *allocation);
 
-static inline void ArcInit1E9(ResourceArchiveTemplate *a) {
-    *a = D_801BA4DC.archive;
+static inline void init_archive(ResourceArchiveTemplate *destination) {
+    *destination = D_801BA4DC.archive;
 }
 
 static void func_001EAE50(void) {
-    u8 **slots[8] = { (u8 **)(D_801B989C + 0x18), (u8 **)(D_801B989C + 0x40), (u8 **)(D_801B989C + 0x68), (u8 **)(D_801B989C + 0x90),
-                      (u8 **)(D_801B989C + 0xB8), (u8 **)(D_801B989C + 0xE0), (u8 **)(D_801B989C + 0x108), ((void *)0) };
-    s16 i;
-    for (i = 0; slots[i] != ((void *)0); i++) {
-        u8 **e = slots[i];
+    DisplaySlot *slots[] = DISPLAY_SLOTS;
+    s16 index;
+    for (index = 0; slots[index] != 0; index++) {
+        DisplaySlot *slot = slots[index];
         ResourceArchiveTemplate arc;
         ResourceArchiveTemplate req;
         s32 size;
         u8 *raw;
-        u8 *img;
-        ArcInit1E9(&arc);
-        ArcInit1E9(&req);
-        req.request.record_index = i;
+        SizeCE *image;
+        init_archive(&arc);
+        init_archive(&req);
+        req.request.record_index = index;
         size = D_8009DAF4(0x374CBA);
         raw = func_00001330(size);
         D_8009DBB8(raw, 0x374CBA);
@@ -85,16 +112,16 @@ static void func_001EAE50(void) {
         arc.input.buffer = raw;
         boot_resource_archive_load_many(&arc.input, &req.request, 1);
         func_000016C4(raw);
-        e[0] = req.request.buffer;
-        e[1] = func_00001330(0x20);
-        img = e[0];
-        memcpy_aligned(e[1], img + (func_001CE114(0, ((u16 *)img)[2], ((u16 *)img)[3]) + 8), 0x20);
+        slot->image = (SizeCE *)req.request.buffer;
+        slot->palette = func_00001330(0x20);
+        image = slot->image;
+        memcpy_aligned(slot->palette, (u8 *)image + (func_001CE114(0, image->w, image->h) + sizeof(*image)), 0x20);
     }
 }
 
 void func_001EB030(s32 character, s32 x, s32 y)
 {
-    u8 *state = D_801B989C;
+    DisplayState *state = DISPLAY;
     s32 index = character - 'A';
     s32 column = (index % 16) * 16;
     s32 row = (index / 16) * 16;
@@ -102,7 +129,7 @@ void func_001EB030(s32 character, s32 x, s32 y)
         u8 *pixels;
         CombatDrawCommand *command = g_display_list_cursor;
         command->first = 0xFD08007F;
-        pixels = *(u8 **)(state + 8);
+        pixels = (u8 *)state->font;
         g_display_list_cursor = command + 1;
         command->second = (u32)pixels + 32;
     }
@@ -121,7 +148,7 @@ void func_001EB030(s32 character, s32 x, s32 y)
 
 static void func_001EB308(u8 *string, s32 x, s32 y)
 {
-    u8 *state = D_801B989C;
+    DisplayState *state = DISPLAY;
     u8 *text;
     s32 character, index;
     text = string;
@@ -129,7 +156,7 @@ static void func_001EB308(u8 *string, s32 x, s32 y)
         u8 *pixels;
         CombatDrawCommand *command = g_display_list_cursor;
         command->first = 0xFD100000;
-        pixels = *(u8 **)(state + 8);
+        pixels = (u8 *)state->font;
         g_display_list_cursor = command + 1;
         command->second = (u32)pixels;
     }
@@ -161,9 +188,9 @@ static void func_001EB308(u8 *string, s32 x, s32 y)
 
 static s32 func_001EB4D8(void)
 {
-    s16 *current = *(s16 **)D_801B989C;
-    s16 target = *(s16 *)(D_801B989C + 4);
-    s16 step = *(s16 *)(D_801B989C + 6);
+    s16 *current = DISPLAY->fade.value;
+    s16 target = DISPLAY->fade.target;
+    s16 step = DISPLAY->fade.frames;
     s16 delta;
     s16 distance = target - *current;
     if (distance == 0) {
@@ -207,11 +234,11 @@ static inline s32 elapsed_days(void)
 static s16 func_001EB608(void)
 {
     Label *labels[] = {
-        (Label *)(D_801B989C + 0x20), (Label *)(D_801B989C + 0x48),
-        (Label *)(D_801B989C + 0x70), (Label *)(D_801B989C + 0x98), 0
+        &DISPLAY->slots[0].position.label, &DISPLAY->slots[1].position.label,
+        &DISPLAY->slots[2].position.label, &DISPLAY->slots[3].position.label, 0
     };
-    Number *numbers[] = {(Number *)(D_801B989C + 0xC0), (Number *)(D_801B989C + 0xE8), 0};
-    Label *title = (Label *)(D_801B989C + 0x110);
+    Number *numbers[] = {&DISPLAY->slots[4].position.number, &DISPLAY->slots[5].position.number, 0};
+    Label *title = &DISPLAY->slots[6].position.label;
     Fade *fade;
     s16 index;
     u8 complete;
@@ -273,7 +300,7 @@ static s16 func_001EB608(void)
         case 3:
             complete = 0;
             index = 0;
-            fade = (Fade *)D_801B989C;
+            fade = &DISPLAY->fade;
             for (; labels[index]; index++) {
                 if (labels[index]->delay > 0) {
                     labels[index]->delay--;
@@ -314,7 +341,7 @@ static s16 func_001EB608(void)
         case 5:
             complete = 0;
             index = 0;
-            fade = (Fade *)D_801B989C;
+            fade = &DISPLAY->fade;
             for (; labels[index]; index++) {
                 if (labels[index]->delay > 0) {
                     labels[index]->delay--;
@@ -363,8 +390,8 @@ static s32 func_001EBD5C(void)
         switch (*D_801BA6C4) {
         case 0: {
             Caption *caption;
-            D_801B989C[0x13B] &= ~1;
-            caption = (Caption *)(D_801B989C + 0x130);
+            DISPLAY->caption.flags &= ~1;
+            caption = &DISPLAY->caption;
             caption->shown = 1;
             caption->flags |= 1;
             caption->alpha = 0;
@@ -379,10 +406,10 @@ static s32 func_001EBD5C(void)
             if (--D_801B98AC < 0) *D_801BA6C4 = 3;
             break;
         case 3: {
-            u8 *state = D_801B989C;
-            *(s16 **)state = (s16 *)(state + 0x138);
-            *(s16 *)(state + 4) = 255;
-            *(s16 *)(state + 6) = 60;
+            DisplayState *state = DISPLAY;
+            state->fade.value = &state->caption.alpha;
+            state->fade.target = 255;
+            state->fade.frames = 60;
             if ((s16)func_001EB4D8()) {
                 D_801B98AC = 60;
                 *D_801BA6C4 = 4;
@@ -393,10 +420,10 @@ static s32 func_001EBD5C(void)
             if (--D_801B98AC < 0) *D_801BA6C4 = 5;
             break;
         case 5: {
-            u8 *state = D_801B989C;
-            *(s16 **)state = (s16 *)(state + 0x138);
-            *(s16 *)(state + 4) = 0;
-            *(s16 *)(state + 6) = 60;
+            DisplayState *state = DISPLAY;
+            state->fade.value = &state->caption.alpha;
+            state->fade.target = 0;
+            state->fade.frames = 60;
             if ((s16)func_001EB4D8()) {
                 *D_801BA6C4 = 6;
                 D_801B98AC = 0;
@@ -412,13 +439,13 @@ static s32 func_001EBD5C(void)
 }
 
 void func_001EBF30(void) {
-    u8 *p;
+    DisplayState *state;
     func_001E9138();
     func_00003564(0, 1, 1, 0x200, 1, 0x800, 0x2000);
-    D_801B989C = func_00001330(0x150);
-    bzero(D_801B989C, 0x150);
-    p = D_801B989C;
-    (*(void * *)((u8 *)(p) + (8))) = D_8009DD38(0x1DD375A);
+    D_801B989C = func_00001330(sizeof(DisplayState));
+    bzero(D_801B989C, sizeof(DisplayState));
+    state = DISPLAY;
+    state->font = D_8009DD38(0x1DD375A);
     func_001EAE50();
     D_801BA6C0 = (D_801BA6C0 ^ D_801BA6C0) | 1;
 }
@@ -426,33 +453,28 @@ void func_001EBF30(void) {
 static inline void release_slots(void)
 {
     s16 index;
-    u8 **slots[] = {
-        (u8 **)(D_801B989C + 0x18), (u8 **)(D_801B989C + 0x40),
-        (u8 **)(D_801B989C + 0x68), (u8 **)(D_801B989C + 0x90),
-        (u8 **)(D_801B989C + 0xB8), (u8 **)(D_801B989C + 0xE0),
-        (u8 **)(D_801B989C + 0x108), 0
-    };
+    DisplaySlot *slots[] = DISPLAY_SLOTS;
 
     for (index = 0; slots[index]; index++) {
-        u8 **slot = slots[index];
-        if (slot[0]) {
-            resource_free(slot[0]);
-            resource_free(slot[1]);
-            slot[0] = 0;
-            slot[1] = 0;
+        DisplaySlot *slot = slots[index];
+        if (slot->image) {
+            resource_free(slot->image);
+            resource_free(slot->palette);
+            slot->image = 0;
+            slot->palette = 0;
         }
     }
 }
 
 void func_001EBFCC(void)
 {
-    u8 *state;
+    DisplayState *state;
 
     func_001E91C0();
-    state = D_801B989C;
-    if (*(void **)(state + 8)) {
-        resource_free(*(void **)(state + 8));
-        *(void **)(state + 8) = 0;
+    state = DISPLAY;
+    if (state->font) {
+        resource_free(state->font);
+        state->font = 0;
     }
     release_slots();
     resource_free(D_801B989C);
@@ -461,9 +483,9 @@ void func_001EBFCC(void)
 }
 
 s16 func_001EC124(void) {
-    u16 v = D_801BA6C0;
-    if ((v & 4) && (D_800E79B0 & 0x8000)) {
-        D_801BA6C0 = (v & 0xFFFB) | 8;
+    u16 flags = D_801BA6C0;
+    if ((flags & 4) && (D_800E79B0 & 0x8000)) {
+        D_801BA6C0 = (flags & 0xFFFB) | 8;
     }
     func_001EBD5C();
     return func_001EB608() != 0;
@@ -479,23 +501,23 @@ s16 func_001EC124(void) {
 }
 
 static void func_001EC184(void) {
-    u8 *d = D_801B989C;
-    SizeCE *image = *(SizeCE **)(d + 8);
-    if (!(d[0x13B] & 1)) {
+    DisplayState *state = DISPLAY;
+    SizeCE *image = state->font;
+    if (!(state->caption.flags & 1)) {
         return;
     }
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801B98B8);
     LOAD_SLOT_PALETTE((u8 *)image + (func_001CE114(0, image->w, image->h) + 8));
-    COMBAT_DRAW_PAIR(0xFB000000, d[0x139] | 0xEFEFEF00);
-    func_001EB308(*(u8 **)(d + 0x130), *(s16 *)(d + 0x134), *(s16 *)(d + 0x136));
+    COMBAT_DRAW_PAIR(0xFB000000, (u8)state->caption.alpha | 0xEFEFEF00);
+    func_001EB308(state->caption.text, state->caption.x, state->caption.y);
 }
 
 static void func_001EC2E8(void)
 {
-    u8 *state = D_801B989C;
-    SizeCE *image = *(SizeCE **)(state + 0x18);
-    u16 *palette = *(u16 **)(state + 0x1c);
-    PalettePosition *position = (PalettePosition *)(state + 0x20);
+    DisplayState *state = DISPLAY;
+    SizeCE *image = state->slots[0].image;
+    u16 *palette = state->slots[0].palette;
+    PalettePosition *position = &state->slots[0].position.label_draw;
     if (!(position->flags & 1)) return;
     if (D_801B9900++ >= 3) {
         D_801B9900 = 0;
@@ -508,10 +530,10 @@ static void func_001EC2E8(void)
 
 static void func_001EC480(void)
 {
-    u8 *state = D_801B989C;
-    SizeCE *image = *(SizeCE **)(state + 0x40);
-    u16 *palette = *(u16 **)(state + 0x44);
-    PalettePosition *position = (PalettePosition *)(state + 0x48);
+    DisplayState *state = DISPLAY;
+    SizeCE *image = state->slots[1].image;
+    u16 *palette = state->slots[1].palette;
+    PalettePosition *position = &state->slots[1].position.label_draw;
     if (!(position->flags & 1)) return;
     if (D_801B9902++ >= 3) {
         D_801B9902 = 0;
@@ -524,10 +546,10 @@ static void func_001EC480(void)
 
 static void func_001EC618(void)
 {
-    u8 *state = D_801B989C;
-    SizeCE *image = *(SizeCE **)(state + 0x68);
-    u16 *palette = *(u16 **)(state + 0x6c);
-    PalettePosition *position = (PalettePosition *)(state + 0x70);
+    DisplayState *state = DISPLAY;
+    SizeCE *image = state->slots[2].image;
+    u16 *palette = state->slots[2].palette;
+    PalettePosition *position = &state->slots[2].position.label_draw;
     if (!(position->flags & 1)) return;
     if (D_801B9904++ >= 3) {
         D_801B9904 = 0;
@@ -540,10 +562,10 @@ static void func_001EC618(void)
 
 static void func_001EC7B0(void)
 {
-    u8 *state = D_801B989C;
-    SizeCE *image = *(SizeCE **)(state + 0x90);
-    u16 *palette = *(u16 **)(state + 0x94);
-    PalettePosition *position = (PalettePosition *)(state + 0x98);
+    DisplayState *state = DISPLAY;
+    SizeCE *image = state->slots[3].image;
+    u16 *palette = state->slots[3].palette;
+    PalettePosition *position = &state->slots[3].position.label_draw;
     if (!(position->flags & 1)) return;
     if (D_801B9906++ >= 3) {
         D_801B9906 = 0;
@@ -556,10 +578,10 @@ static void func_001EC7B0(void)
 
 static void func_001EC948(void)
 {
-    u8 *state = D_801B989C;
-    SizeCE *image = *(SizeCE **)(state + 0xb8);
-    u16 *palette = *(u16 **)(state + 0xbc);
-    NumberPosition *position = (NumberPosition *)(state + 0xc0);
+    DisplayState *state = DISPLAY;
+    SizeCE *image = state->slots[4].image;
+    u16 *palette = state->slots[4].palette;
+    NumberPosition *position = &state->slots[4].position.number_draw;
     s16 digits;
     s16 place;
     s16 value;
@@ -589,10 +611,10 @@ static void func_001EC948(void)
 
 static void func_001ECC28(void)
 {
-    u8 *state = D_801B989C;
-    SizeCE *image = *(SizeCE **)(state + 0xe0);
-    u16 *palette = *(u16 **)(state + 0xe4);
-    NumberPosition *position = (NumberPosition *)(state + 0xe8);
+    DisplayState *state = DISPLAY;
+    SizeCE *image = state->slots[5].image;
+    u16 *palette = state->slots[5].palette;
+    NumberPosition *position = &state->slots[5].position.number_draw;
     s16 digits;
     s16 place;
     s16 value;
@@ -624,7 +646,7 @@ static void func_001ECC28(void)
 
 static void func_001ECF34(void)
 {
-    u8 *state = D_801B989C;
+    DisplayState *state = DISPLAY;
     SizeCE *image;
 
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801B9920);
@@ -632,10 +654,10 @@ static void func_001ECF34(void)
     COMBAT_DRAW_PAIR(0xE200001C, 0x504240);
     COMBAT_DRAW_PAIR(0xE3001001, 0);
     COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFCFA7D);
-    image = *(SizeCE **)(state + 0x108);
-    if (state[0x118] & 1) {
-        COMBAT_DRAW_PAIR(0xFB000000, 0xFFFFFF00 | state[0x115]);
-        func_001CEE8C(image, 0, 0, image->w, image->h, *(s16 *)(state + 0x110), *(s16 *)(state + 0x112));
+    image = state->slots[6].image;
+    if (state->slots[6].position.label_draw.flags & 1) {
+        COMBAT_DRAW_PAIR(0xFB000000, 0xFFFFFF00 | state->slots[6].position.label_draw.alpha);
+        func_001CEE8C(image, 0, 0, image->w, image->h, state->slots[6].position.label.x, state->slots[6].position.label.y);
     }
     COMBAT_DRAW_PAIR(0xE6000000, 0);
     COMBAT_DRAW_PAIR(0xE200001C, 0x504240);

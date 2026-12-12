@@ -1,34 +1,19 @@
-#include "game/rdp_setup_displaylist.h"
 #include "common/bcopy.h"
-#include "game/boot_state_slot_callbacks.h"
-#include "game/boot_slot_payload.h"
-#include "game/cutscene_panels.h"
-#include "common/types.h"
-#include "game/ovl04_window_records.h"
 #include "common/syncprintf.h"
+#include "common/types.h"
+#include "game/boot_slot_payload.h"
+#include "game/boot_state_slot_callbacks.h"
+#include "game/cutscene_panels.h"
+#include "game/ovl04_window_records.h"
+#include "game/rdp_setup_displaylist.h"
 
 typedef unsigned long long u64;
 
-typedef struct {
-    u16 h0;
-    u8 b2;
-    u8 b3;
-    u8 b4;
-} Pad0A0;
-
-typedef Panel SceneWin;
 
 typedef struct {
     void *unk00;
-    SceneWin *win;
+    Panel *win;
 } SceneWinList;
-
-typedef struct {
-    u32 unk_hi : 3;
-    u32 f1000 : 1;
-    u32 f0800 : 1;
-    u32 unk_lo : 27;
-} SceneBits;
 
 typedef struct {
     u16 button;
@@ -41,8 +26,8 @@ u16 g_boot_state_slot_queue_service_gate;
 u16 D_800C4C10[6];
 extern s32 D_800E79A0;
 
-static Pad0A0 *D_800AF090[4];
-static Pad0A0 D_800AF0A0;
+static OSContPad *D_800AF090[4];
+static OSContPad D_800AF0A0;
 static u16 D_800AF0A6[4];
 static SceneWinList *D_800AF0B0;
 s32 D_800C4C20;
@@ -112,15 +97,15 @@ void boot_state_global_reset(void) {
     u16 i;
     osGetTime();
     bzero(g_state_slot_records, 0x3F0);
-    bzero(D_800C4C10, 0xC);
+    bzero(D_800C4C10, sizeof(D_800C4C10));
     D_800C4C20 = 1;
     D_800E79A0 = 8;
     g_boot_state_slot_queue_service_gate = 0;
-    D_800AF0B0 = ((void *)0);
-    D_800AF0A0.h0 = 0;
-    D_800AF0A0.b3 = 0;
-    D_800AF0A0.b2 = 0;
-    D_800AF0A0.b4 = 0;
+    D_800AF0B0 = 0;
+    D_800AF0A0.button = 0;
+    D_800AF0A0.stick_y = 0;
+    D_800AF0A0.stick_x = 0;
+    D_800AF0A0.errno = 0;
     for (i = 0; i < 4; i++) {
         D_800AF0A6[i] = 0;
         D_800AF090[i] = &D_800AF0A0;
@@ -137,24 +122,24 @@ void boot_state_slot_callback_dispatch(void) {
     i = 0;
     do {
         D_800C4C20 = i;
-        if (!(g_state_slot_records[i].flags & 0x2000) && (g_state_slot_records[i].flags & 0x8000) && g_state_slot_records[i].owner != ((void *)0)) {
+        if (!(g_state_slot_records[i].flags & 0x2000) && (g_state_slot_records[i].flags & 0x8000) && g_state_slot_records[i].owner != 0) {
             bcopy(&g_state_slot_records[i], &D_800E7A30, 0xA8);
-            if (i == ((u16 *)D_800C4C10)[0]) {
+            if (i == D_800C4C10[0]) {
                 D_800E7A30.flags2 |= 4;
             }
             D_800E7A30.unk04[0] = 6;
             D_800E7A30.unk98 = D_800AF0B0;
-            ((void (*)(s32))D_800E7A30.owner)(i);
-            if (((SceneWinList *)D_800E7A30.unk98)->win != ((void *)0)) {
+            ((BootStateSlotCallback)D_800E7A30.owner)(i);
+            if (((SceneWinList *)D_800E7A30.unk98)->win != 0) {
                 D_800E7A30.unk98 = D_80173B60(D_800E7A30.unk98);
                 ((SceneWinList *)D_800E7A30.unk98)->win = D_800AF0B0->win;
-                D_800AF0B0->win = ((void *)0);
+                D_800AF0B0->win = 0;
                 D_800E7A30.flags3 |= 2;
             } else {
-                D_800E7A30.unk98 = ((void *)0);
+                D_800E7A30.unk98 = 0;
             }
             D_800E7A30.flags |= 0x2000;
-            if (i == ((u16 *)D_800C4C10)[0]) {
+            if (i == D_800C4C10[0]) {
                 D_800E7A30.flags2 &= ~4;
             }
             boot_state_slot_payload_alloc_copy(D_800E7A30.flags, D_800E91D0, D_800E7A30.size, &D_800E7A30.data);
@@ -170,24 +155,24 @@ void boot_state_slot_callback_dispatch(void) {
     func_0000859C();
     for (i = 0; i < 6; i++) {
         D_800C4C20 = i;
-        if (!(g_state_slot_records[i].flags & 0x2000) || !(g_state_slot_records[i].flags & 0x8000) || g_state_slot_records[i].update == ((void *)0)) {
+        if (!(g_state_slot_records[i].flags & 0x2000) || !(g_state_slot_records[i].flags & 0x8000) || g_state_slot_records[i].update == 0) {
             continue;
         }
         bcopy(&g_state_slot_records[i], &D_800E7A30, 0xA8);
-        if (i == ((u16 *)D_800C4C10)[0]) {
+        if (i == D_800C4C10[0]) {
             D_800E7A30.flags2 |= 4;
         }
         func_00008564((BootStateSlotPayload *)D_800E7A30.data, D_800E91D0);
         func_00007894(i);
         D_800E7A30.update(i);
         if (D_800E7A30.flags3 & 2) {
-            if (!((SceneBits *)&D_800E7A30)->f1000 && !((SceneBits *)&D_800E7A30)->f0800) {
+            if (!(D_800E7A30.flags & 0x1000) && !(D_800E7A30.flags & 0x0800)) {
                 D_8017C29C(((SceneWinList *)D_800E7A30.unk98)->win, D_800E7A30.x - 6, D_800E7A30.y - 6,
                               D_800E7A30.x2 + 6, D_800E7A30.y2 + 6);
             }
             D_80173D14(D_800E7A30.unk98);
             D_80173D4C(D_800E7A30.unk98);
-            if (((SceneWinList *)D_800E7A30.unk98)->win == ((void *)0)) {
+            if (((SceneWinList *)D_800E7A30.unk98)->win == 0) {
                 D_800E7A30.flags2 |= 2;
             } else if (((SceneWinList *)D_800E7A30.unk98)->win->field26 == 0) {
                 if (D_800E7A30.flags & 0x800) {
@@ -206,7 +191,7 @@ void boot_state_slot_callback_dispatch(void) {
                 }
             }
         }
-        if (i == ((u16 *)D_800C4C10)[0]) {
+        if (i == D_800C4C10[0]) {
             D_800E7A30.flags2 &= ~4;
         }
         boot_state_slot_payload_alloc_copy(D_800E7A30.flags, D_800E91D0, D_800E7A30.size, &D_800E7A30.data);
@@ -228,9 +213,9 @@ void boot_state_slot_render_callback_walk(void) {
     s32 i;
     s32 s;
     for (i = g_boot_state_slot_queue_service_gate - 1; i >= 0; i--) {
-        s = ((u16 *)D_800C4C10)[i];
+        s = D_800C4C10[i];
         D_800C4C20 = s;
-        if (!(g_state_slot_records[s].flags & 0x2000) && g_state_slot_records[s].draw == ((void *)0)) {
+        if (!(g_state_slot_records[s].flags & 0x2000) && g_state_slot_records[s].draw == 0) {
             continue;
         }
         bcopy(&g_state_slot_records[s], &D_800E7A30, 0xA8);
@@ -500,7 +485,7 @@ static s32 func_0000785C(void)
 
 static void func_00007894(s32 slot)
 {
-    if (slot == *(u16 *)D_800C4C10) {
+    if (slot == D_800C4C10[0]) {
         D_800C4BE0 = (u8 **)D_800C47F0;
         D_800E8108 = D_800E79B0;
         D_800C4BDC = D_800E8100;
@@ -538,7 +523,7 @@ static void boot_state_slot_queue_record_step(void)
     const s32 right = 319, bottom = 239;
 
     for (index = 0; index < g_boot_state_slot_queue_service_gate; ++index) {
-        s32 slot = ((u16 *)D_800C4C10)[index];
+        s32 slot = D_800C4C10[index];
         u16 flags = g_state_slot_records[slot].flags;
         u8 finished_axes;
 
@@ -635,7 +620,7 @@ static void boot_state_slot_queue_f000_record_step(void) {
     s32 dx;
     s32 dy;
     for (i = 0; i < g_boot_state_slot_queue_service_gate; i++) {
-        s = ((u16 *)D_800C4C10)[i];
+        s = D_800C4C10[i];
         if ((g_state_slot_records[s].flags & 0xF000) != 0xF000) {
             continue;
         }
@@ -709,21 +694,21 @@ static void boot_state_slot_record_release_recursive(s32 slot)
     bzero(&g_state_slot_records[slot], sizeof(Scene));
 }
 
-static void boot_state_slot_payload_alloc_copy(u8 kind, void *src, u16 n, u8 **out) {
-    u8 *p;
-    if (n == 0) {
-        *out = ((void *)0);
+static void boot_state_slot_payload_alloc_copy(u8 kind, void *source, u16 size, u8 **out) {
+    u8 *payload;
+    if (size == 0) {
+        *out = 0;
         return;
     }
     if (kind & 1) {
         return;
     }
-    p = resource_alloc_mode1_wrapper(n + 6);
-    *out = p;
-    p[0] = kind;
-    *(u16 *)(p + 2) = n;
-    *(u16 *)(p + 4) = n;
-    bcopy(src, p + 6, n);
+    payload = resource_alloc_mode1_wrapper(size + 6);
+    *out = payload;
+    payload[0] = kind;
+    ((BootStateSlotPayload *)payload)->payload_size_02 = size;
+    ((u16 *)payload)[2] = size;
+    bcopy(source, payload + 6, size);
 }
 
 void func_00008564(BootStateSlotPayload *payload, void *destination)
@@ -737,8 +722,8 @@ void func_00008564(BootStateSlotPayload *payload, void *destination)
 static void boot_state_slot_queue_rebuild_priority_order(void)
 {
     s32 slot, rank, ordered_slot, count;
-    u16 *const order = (u16 *)D_800C4C10;
-    u16 *const following = (u16 *)D_800C4C10 + 1;
+    u16 *const order = D_800C4C10;
+    u16 *const following = D_800C4C10 + 1;
 
     g_boot_state_slot_queue_service_gate = 0;
     for (slot = 0; slot < 6; slot++) {

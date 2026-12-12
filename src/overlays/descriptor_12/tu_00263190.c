@@ -55,9 +55,8 @@ void func_002631CC(void)
             switch (record->state) {
             case 1:
                 if (record == D_80220E08) {
-                    i = 0;
                     values[0] = 10;
-                    for (; i < 3; i++) {
+                    for (i = 0; i < 3; i++) {
                         values[i + 1] = record->components[i] * D_80220078[D_801CEAB0][i] / 100;
                         if ((s16)values[i + 1] < 0) {
                             values[i + 1] = 0;
@@ -100,7 +99,7 @@ void func_002631CC(void)
     }
 }
 
-void func_00263400(s16 code, u8 *arg1, u8 *arg2, u8 *arg3)
+void func_00263400(s16 code, u8 *first, u8 *second, u8 *third)
 {
     s32 slot = D_80220DB0;
     s16 previousCode = 0;
@@ -133,17 +132,17 @@ void func_00263400(s16 code, u8 *arg1, u8 *arg2, u8 *arg3)
     /* KMC needs the volatile byte view to retain the retail reload.
      * The original flag declaration remains unknown. */
     if (*(volatile u8 *)flag != 1) {
-        *(u8 **)0x80220F68 = arg1;
-        *(u8 **)0x80220F6C = arg2;
+        *(u8 **)0x80220F68 = first;
+        *(u8 **)0x80220F6C = second;
         *(s16 *)0x80220F70 = previousCode;
     } else if ((u16)(code - 0x61) < 0x24) {
-        *(u8 **)0x80220F68 = arg1;
-        *(u8 **)0x80220F6C = arg2;
-        *(u8 **)0x80220F70 = arg3;
+        *(u8 **)0x80220F68 = first;
+        *(u8 **)0x80220F6C = second;
+        *(u8 **)0x80220F70 = third;
         *(s16 *)0x80220F74 = code;
     } else {
-        *(u8 **)0x80220F68 = arg1;
-        *(u8 **)0x80220F6C = arg2;
+        *(u8 **)0x80220F68 = first;
+        *(u8 **)0x80220F6C = second;
         *(s16 *)0x80220F70 = code;
         *(s32 *)0x8020A2D0 = code;
     }
@@ -154,7 +153,7 @@ void func_00263400(s16 code, u8 *arg1, u8 *arg2, u8 *arg3)
     entryValue = *entry;
     record->value04 = result;
     record->value08 = entryValue;
-    record->byte0E = arg1[0];
+    record->byte0E = first[0];
     metadataOffset = lookupCode * 3;
     record->components[0] = D_8021FEE0[metadataOffset];
     record->components[1] = D_8021FEE0[metadataOffset + 1];

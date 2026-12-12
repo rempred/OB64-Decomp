@@ -1,5 +1,6 @@
 #include "common/types.h"
 
+/* The private definitions precede the shared extern declarations to retain internal linkage. */
 static u16 D_80220D50;
 static u32 D_80220D54;
 static struct E03Pool80 *D_80220D58;
@@ -13,7 +14,7 @@ void func_00261C90(void)
     u32 index;
 
     D_80220D54 = 0x100;
-    slot = func_80070F30(0x8000);
+    slot = func_80070F30(0x100 * sizeof(*slot));
     last = D_80220D54 - 1;
     D_80220D58 = slot;
     D_80220D50 = 0;
@@ -29,7 +30,6 @@ void func_00261D00(void)
     func_800712C4(D_80220D58);
 }
 
-/* Includes the physical 00261D60 continuation in the same callable body. */
 void *func_00261D24(void)
 {
     E03Pool80 *record;
@@ -50,17 +50,22 @@ void *func_00261D24(void)
     return &record->field_04;
 }
 
-void func_00261D7C(void *payload)
+static inline void release_pool_record(void *payload)
 {
     E03Pool80 *record;
 
     record = (E03Pool80 *)((u8 *)payload - 4);
     record->next_00 = D_80220D50;
-    D_80220D50 = ((s32)record - (s32)D_80220D58) >> 7;
+    D_80220D50 = record - D_80220D58;
+}
+
+void func_00261D7C(void *payload)
+{
+    release_pool_record(payload);
 }
 
 /* The inline helper preserves KMC allocation and return-value lifetimes. */
-static inline void *e03AllocatePool80(void)
+static inline void *allocate_pool_record(void)
 {
     E03Pool80 *record;
 
@@ -83,7 +88,7 @@ void *func_00261DA8(void *value)
 {
     void *payload;
 
-    payload = e03AllocatePool80();
+    payload = allocate_pool_record();
     if (payload != 0) {
         *(s32 *)payload = (s32)value;
         func_001F0F6C(payload);
@@ -93,12 +98,8 @@ void *func_00261DA8(void *value)
 
 void func_00261E30(void *payload)
 {
-    E03Pool80 *record;
-
     if (payload != 0) {
         func_001F0F90(payload);
-        record = (E03Pool80 *)((u8 *)payload - 4);
-        record->next_00 = D_80220D50;
-        D_80220D50 = ((s32)record - (s32)D_80220D58) >> 7;
+        release_pool_record(payload);
     }
 }

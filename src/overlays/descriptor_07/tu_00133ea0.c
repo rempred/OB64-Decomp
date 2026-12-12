@@ -28,7 +28,7 @@ extern void *func_000016C4(void *ptr);
 extern void func_0004b7c0(CombatDrawCommand **, const void *, u32, u32, u32, u32,
                           u32, u32, float, float, float, float);
 
-static int func_0013466C(void *arg0);
+static int func_0013466C(const TextureHeader *image);
 
 #define FIELD COMBAT_DRAW_FIELD
 #define MAX_ONE(n) ((n) < 1 ? 1 : (n))
@@ -48,7 +48,8 @@ static int func_0013466C(void *arg0);
                      FIELD((height - 1) * 4, 0, 12)); \
 }
 
-void func_00133EA0(u32 key, s32 group, s32 index) {
+void func_00133EA0(u32 key, s32 group, s32 index)
+{
     TextureHeader *image = boot_command_stream_dispatch(key, group, -3, index);
     u32 width;
     u32 height;
@@ -94,68 +95,44 @@ void func_00133EA0(u32 key, s32 group, s32 index) {
     func_001344D4((u8 *)image);
 }
 
-void func_001344D4(u8 *img) {
-    if (img[2] == 2) {
+void func_001344D4(u8 *img)
+{
+    if (((TextureHeader *)img)->format == 2) {
         if (D_8018F480 < 2) {
             D_8018F480 = 2;
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xE3001001;
-                _g->second = 0x8000;
-            }
+            COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
         }
         if (img[1] != 0) {
             CombatDrawCommand *g = g_display_list_cursor++;
             g->first = 0xFD100000;
-            g->second = (u32)(img + (func_0013466C(img) + 8));
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xE8000000;
-                _g->second = 0;
-            }
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xF5000100;
-                _g->second = 0x7000000;
-            }
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xE6000000;
-                _g->second = 0;
-            }
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xF0000000;
-                _g->second = (img[1] << 14) | 0x7000000;
-            }
-            {
-                CombatDrawCommand *_g = g_display_list_cursor++;
-                _g->first = 0xE7000000;
-                _g->second = 0;
-            }
+            g->second = (u32)(img + (func_0013466C((TextureHeader *)img) + 8));
+            COMBAT_DRAW_PAIR(0xE8000000, 0);
+            COMBAT_DRAW_PAIR(0xF5000100, 0x7000000);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF0000000, (img[1] << 14) | 0x7000000);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
         }
     } else if ((D_8018F480 == 2) | (D_8018F480 == 0)) {
         D_8018F480 = 1;
-        {
-            CombatDrawCommand *_g = g_display_list_cursor++;
-            _g->first = 0xE3001001;
-            _g->second = 0;
-        }
+        COMBAT_DRAW_PAIR(0xE3001001, 0);
     }
 }
 
-static int func_0013466C(void *arg0) {
-    return ((unsigned int) ((*(unsigned short *)((signed char *)(arg0) + (4))) << (*(unsigned char *)((signed char *)(arg0) + (3)))) >> 1) * (*(unsigned short *)((signed char *)(arg0) + (6)));
+static int func_0013466C(const TextureHeader *image)
+{
+    return (((u32)image->width << image->size) >> 1) * image->height;
 }
 
-void func_00134690(void) {
+void func_00134690(void)
+{
     bcopy(D_800C4BB8, D_801F3620, 0x25800);
 }
 
-void func_001346C0(void) {
-    if (D_801F3620 != ((void *)0)) {
+void func_001346C0(void)
+{
+    if (D_801F3620 != 0) {
         func_000016C4(D_801F3620);
-        D_801F3620 = ((void *)0);
+        D_801F3620 = 0;
     }
 }
 

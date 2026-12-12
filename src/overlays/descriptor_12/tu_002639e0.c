@@ -1,25 +1,19 @@
+#include "game/dispatch_view.h"
 #include "game/effect_geometry_e05_internal.h"
 #include "game/resource_dispatcher_types.h"
 
 extern CombatDrawCommand D_80220250[];
 extern CombatDrawCommand D_802202D0[];
-extern DispatchMatrix *D_801969B0;
 
-void func_002639E0(E05DrawObject *object)
+static inline void emit_draw_mode(E05DrawObject *object)
 {
     switch (object->mode_10) {
     case 0: {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xDE000000;
-        command->second = (u32)D_80220250;
+        COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80220250);
         break;
     }
     case 1: {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xDE000000;
-        command->second = (u32)D_802202D0;
+        COMBAT_DRAW_PAIR(0xDE000000, (u32)D_802202D0);
         break;
     }
     default:
@@ -27,23 +21,17 @@ void func_002639E0(E05DrawObject *object)
         for (;;) {}
     }
     if (object->flags_00 & 2) {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xE200001C;
-        command->second = 0x004041C8;
+        COMBAT_DRAW_PAIR(0xE200001C, 0x004041C8);
     }
     if (object->flags_00 & 1) {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xD9FFFFFF;
-        command->second = 0x400;
+        COMBAT_DRAW_PAIR(0xD9FFFFFF, 0x400);
     }
-    {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xE7000000;
-        command->second = 0;
-    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+}
+
+void func_002639E0(E05DrawObject *object)
+{
+    emit_draw_mode(object);
 }
 
 #define E05_EMIT(a, b) COMBAT_DRAW_PAIR((a), (u32)(b))
@@ -72,87 +60,15 @@ void func_00263AF0(E05Object263AF0 *object)
 s32 func_00263CE4(u8 *input)
 {
     E05DrawObject *object = (E05DrawObject *)(input + 0x18);
-    switch (object->mode_10) {
-    case 0: {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xDE000000;
-        command->second = (u32)D_80220250;
-        break;
-    }
-    case 1: {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xDE000000;
-        command->second = (u32)D_802202D0;
-        break;
-    }
-    default:
-        /* The original dispatch sends unsupported values to a self-loop. */
-        for (;;) {}
-    }
-    if (object->flags_00 & 2) {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xE200001C;
-        command->second = 0x004041C8;
-    }
-    if (object->flags_00 & 1) {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xD9FFFFFF;
-        command->second = 0x400;
-    }
-    {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xE7000000;
-        command->second = 0;
-    }
-    func_00263AF0((struct E05Object263AF0 *)(object));
+    emit_draw_mode(object);
+    func_00263AF0((E05Object263AF0 *)object);
     return 0;
 }
 
 s32 func_00263E10(u8 *input)
 {
     E05DrawObject *object = (E05DrawObject *)(input + 0x14);
-    switch (object->mode_10) {
-    case 0: {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xDE000000;
-        command->second = (u32)D_80220250;
-        break;
-    }
-    case 1: {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xDE000000;
-        command->second = (u32)D_802202D0;
-        break;
-    }
-    default:
-        /* The original dispatch sends unsupported values to a self-loop. */
-        for (;;) {}
-    }
-    if (object->flags_00 & 2) {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xE200001C;
-        command->second = 0x004041C8;
-    }
-    if (object->flags_00 & 1) {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xD9FFFFFF;
-        command->second = 0x400;
-    }
-    {
-        CombatDrawCommand *command = g_display_list_cursor;
-        g_display_list_cursor = command + 1;
-        command->first = 0xE7000000;
-        command->second = 0;
-    }
-    func_00263AF0((struct E05Object263AF0 *)(object));
+    emit_draw_mode(object);
+    func_00263AF0((E05Object263AF0 *)object);
     return 0;
 }

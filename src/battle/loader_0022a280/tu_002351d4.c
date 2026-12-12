@@ -1,5 +1,5 @@
 #include "common/types.h"
-#include "game/battle_roster_types.h"
+#include "game/battle_roster_record.h"
 #include "game/class_field_lookups.h"
 #include "game/equipment_data.h"
 
@@ -157,7 +157,7 @@ static float battle_compute_magic_attack_modifier(BattleRosterRecord *actor, Bat
     adjustment += battle_equipment_adjustment(actor, target);
     adjustment += battle_compute_leader_class_bonus(actor);
 
-    if (actor == (void *)0 || actor->fatigue < 70) {
+    if (actor == 0 || actor->fatigue < 70) {
         fatigue_penalty = 0;
     } else if (actor->fatigue < 80) {
         fatigue_penalty = 5;
@@ -169,75 +169,78 @@ static float battle_compute_magic_attack_modifier(BattleRosterRecord *actor, Bat
     return adjustment - fatigue_penalty;
 }
 
-f32 func_0023559C(BattleRosterRecord *actor) {
+f32 func_0023559C(BattleRosterRecord *actor)
+{
     f32 base = battle_compute_leader_class_bonus(actor);
-    s32 b = 0;
-    if (actor != ((void *)0)) {
+    s32 penalty = 0;
+    if (actor != 0) {
         if (actor->fatigue >= 70) {
             if (actor->fatigue < 80) {
-                b = 5;
+                penalty = 5;
             } else if (actor->fatigue < 90) {
-                b = 18;
+                penalty = 18;
             } else {
-                b = 40;
+                penalty = 40;
             }
         }
     }
-    return base - b;
+    return base - penalty;
 }
 
-static f32 battle_compute_evasion_modifier(BattleRosterRecord *u) {
-    u32 k = (unsigned char)D_8016DBD8((unsigned char)(u->primary_class_id.word),(unsigned char)(u->secondary_class_id.word));
-    u32 m;
-    f32 p;
-    s32 b;
-    k = (k - 1) % 7;
-    m = 15;
-    if (!(D_801976D9 & 0x80)) {
-        m = D_801976D9;
-    }
-    m %= 27;
-    p = g_battle_terrain_movement_modifiers[k][m];
-    p += battle_compute_leader_class_bonus(u);
-    if (u == ((void *)0) || u->fatigue < 70) {
-        b = 0;
-    } else if (u->fatigue < 80) {
-        b = 5;
-    } else if (u->fatigue < 90) {
-        b = 18;
-    } else {
-        b = 40;
-    }
-    return p - b;
-}
-
-static inline s8 dexterity_item_bonus(u16 item_id)
+static f32 battle_compute_evasion_modifier(BattleRosterRecord *actor)
 {
-    return item_id != 0 ? equipment_get_dexterity_bonus(item_id) : 0;
+    u32 movement = D_8016DBD8((u8)actor->primary_class_id.word,
+                               (u8)actor->secondary_class_id.word);
+    u32 terrain;
+    f32 modifier;
+    s32 penalty;
+    movement = (movement - 1) % 7;
+    terrain = 15;
+    if (!(D_801976D9 & 0x80)) {
+        terrain = D_801976D9;
+    }
+    terrain %= 27;
+    modifier = g_battle_terrain_movement_modifiers[movement][terrain];
+    modifier += battle_compute_leader_class_bonus(actor);
+    if (actor == 0 || actor->fatigue < 70) {
+        penalty = 0;
+    } else if (actor->fatigue < 80) {
+        penalty = 5;
+    } else if (actor->fatigue < 90) {
+        penalty = 18;
+    } else {
+        penalty = 40;
+    }
+    return modifier - penalty;
 }
 
-static inline s16 sum_equipment_dexterity_bonus(BattleRosterRecord *actor)
+static inline s8 item_bonus(u16 item_id, s8 (*get_bonus)(u16))
+{
+    return item_id != 0 ? get_bonus(item_id) : 0;
+}
+
+static inline s16 sum_equipment_bonus(BattleRosterRecord *actor, s8 (*get_bonus)(u16))
 {
     s16 sum;
 
-    if (actor == (void *)0) {
+    if (actor == 0) {
         return 0;
     }
-    sum = dexterity_item_bonus(actor->equipment_slot_0);
+    sum = item_bonus(actor->equipment_slot_0, get_bonus);
     if (actor->equipment_slot_1 != 0) {
-        sum += equipment_get_dexterity_bonus(actor->equipment_slot_1);
+        sum += get_bonus(actor->equipment_slot_1);
     }
     if (actor->equipment_slot_2 != 0) {
-        sum += equipment_get_dexterity_bonus(actor->equipment_slot_2);
+        sum += get_bonus(actor->equipment_slot_2);
     }
-    return actor->equipment_slot_3 != 0 ? sum + equipment_get_dexterity_bonus(actor->equipment_slot_3) : sum;
+    return actor->equipment_slot_3 != 0 ? sum + get_bonus(actor->equipment_slot_3) : sum;
 }
 
 static inline s16 weapon_strength_bonus(BattleRosterRecord *actor)
 {
     u16 item_id;
 
-    if (actor == (void *)0) {
+    if (actor == 0) {
         return 0;
     }
     item_id = D_801C8FB8(actor);
@@ -271,31 +274,9 @@ int battle_compute_physical_attack_power(BattleRosterRecord *actor, BattleRoster
 
     power = (float)(base + weapon_strength_bonus(actor)) / 6.0f;
     power *= (float)(actor->strength + sum_non_weapon_strength_bonus(actor) + 50) / 50.0f;
-    power *= (float)(actor->dexterity + sum_equipment_dexterity_bonus(actor) + 100) / 100.0f;
+    power *= (float)(actor->dexterity + sum_equipment_bonus(actor, equipment_get_dexterity_bonus) + 100) / 100.0f;
     power *= (battle_compute_physical_attack_modifier(actor, target) + 100.0f) / 100.0f;
     return power;
-}
-
-static inline s8 item_bonus(u16 item_id, s8 (*get_bonus)(u16))
-{
-    return item_id != 0 ? get_bonus(item_id) : 0;
-}
-
-static inline s16 sum_equipment_bonus(BattleRosterRecord *actor, s8 (*get_bonus)(u16))
-{
-    s16 sum;
-
-    if (actor == (void *)0) {
-        return 0;
-    }
-    sum = item_bonus(actor->equipment_slot_0, get_bonus);
-    if (actor->equipment_slot_1 != 0) {
-        sum += get_bonus(actor->equipment_slot_1);
-    }
-    if (actor->equipment_slot_2 != 0) {
-        sum += get_bonus(actor->equipment_slot_2);
-    }
-    return actor->equipment_slot_3 != 0 ? sum + get_bonus(actor->equipment_slot_3) : sum;
 }
 
 int battle_compute_physical_defense_power(BattleRosterRecord *actor, BattleRosterRecord *target)
@@ -342,6 +323,7 @@ int battle_compute_magic_defense_power(BattleRosterRecord *actor, BattleRosterRe
     return defense;
 }
 
+/* The separate first-pair sum keeps KMC register allocation stable in func_002361EC. */
 static inline short equipment_bonus(BattleRosterRecord *actor, signed char (*lookup)(unsigned short))
 {
     short first_pair, sum;
@@ -377,88 +359,101 @@ int func_002361EC(BattleRosterRecord *actor)
     return power;
 }
 
-static inline s8 ItemBonus79C(u16 id) { return id != 0 ? D_8016F79C(id) : 0; }
-
-static inline s16 BattleUnitItemSum79C(BattleRosterRecord *u) { s16 s; if (u == ((void *)0)) { return 0; } s = ItemBonus79C(u->equipment_slot_0); if (u->equipment_slot_1 != 0) { s += D_8016F79C(u->equipment_slot_1); } if (u->equipment_slot_2 != 0) { s += D_8016F79C(u->equipment_slot_2); } return u->equipment_slot_3 != 0 ? s + D_8016F79C(u->equipment_slot_3) : s; }
-
-static inline s8 ItemBonus7EC(u16 id) { return id != 0 ? D_8016F7EC(id) : 0; }
-
-static inline s16 BattleUnitItemSum7EC(BattleRosterRecord *u) { s16 s; if (u == ((void *)0)) { return 0; } s = ItemBonus7EC(u->equipment_slot_0); if (u->equipment_slot_1 != 0) { s += D_8016F7EC(u->equipment_slot_1); } if (u->equipment_slot_2 != 0) { s += D_8016F7EC(u->equipment_slot_2); } return u->equipment_slot_3 != 0 ? s + D_8016F7EC(u->equipment_slot_3) : s; }
-
-s32 battle_compute_evasion_power(BattleRosterRecord *u) {
-    f32 p = u->agility + BattleUnitItemSum79C(u) + 50;
-    p *= (f32)(u->dexterity + BattleUnitItemSum7EC(u) + 100) / 50.0f;
-    p *= (battle_compute_evasion_modifier(u) + 100.0f) / 100.0f;
-    return p;
+s32 battle_compute_evasion_power(BattleRosterRecord *actor)
+{
+    f32 power = actor->agility + sum_equipment_bonus(actor, D_8016F79C) + 50;
+    power *= (f32)(actor->dexterity + sum_equipment_bonus(actor, D_8016F7EC) + 100) / 50.0f;
+    power *= (battle_compute_evasion_modifier(actor) + 100.0f) / 100.0f;
+    return power;
 }
 
-static inline s8 ItemBonus644(u16 id) { return id != 0 ? (signed char)D_8016F644((unsigned short)(id)) : 0; }
+static inline s8 luck_item_bonus(u16 item_id)
+{
+    return item_id ? D_8016F644(item_id) : 0;
+}
 
-static inline s16 BattleUnitItemSum644(BattleRosterRecord *u) { s16 s; if (u == ((void *)0)) { return 0; } s = ItemBonus644(u->equipment_slot_0); if (u->equipment_slot_1 != 0) { s += (signed char)D_8016F644((unsigned short)(u->equipment_slot_1)); } if (u->equipment_slot_2 != 0) { s += (signed char)D_8016F644((unsigned short)(u->equipment_slot_2)); } return u->equipment_slot_3 != 0 ? s + (signed char)D_8016F644((unsigned short)(u->equipment_slot_3)) : s; }
+static inline s16 sum_luck_bonus(BattleRosterRecord *actor)
+{
+    s16 sum;
 
-s32 battle_compute_hit_chance(BattleRosterRecord *a, BattleRosterRecord *b, s32 num, s32 den) {
-    s32 p;
-    s32 da;
-    if (D_801C8E9C(b) != 0 || D_801C8E80(b) != 0 || D_801C8E64(b) != 0) {
+    if (!actor) {
+        return 0;
+    }
+    sum = luck_item_bonus(actor->equipment_slot_0);
+    if (actor->equipment_slot_1) {
+        sum += D_8016F644(actor->equipment_slot_1);
+    }
+    if (actor->equipment_slot_2) {
+        sum += D_8016F644(actor->equipment_slot_2);
+    }
+    return actor->equipment_slot_3 ? sum + D_8016F644(actor->equipment_slot_3) : sum;
+}
+
+s32 battle_compute_hit_chance(BattleRosterRecord *actor, BattleRosterRecord *target, s32 numerator, s32 denominator)
+{
+    s32 chance;
+    s32 actor_luck;
+    if (D_801C8E9C(target) != 0 || D_801C8E80(target) != 0 || D_801C8E64(target) != 0) {
         return 100;
     }
-    if (D_801C8C74(b) != 0) {
+    if (D_801C8C74(target) != 0) {
         return 100;
     }
-    da = a->luck + BattleUnitItemSum644(a);
-    p = (f32)num / (f32)den * (f32)(da - (b->luck + BattleUnitItemSum644(b)) + 100);
-    if (D_801C8B84(a) != 0) {
-        p += 10;
+    actor_luck = actor->luck + sum_luck_bonus(actor);
+    chance = (f32)numerator / (f32)denominator * (f32)(actor_luck - (target->luck + sum_luck_bonus(target)) + 100);
+    if (D_801C8B84(actor) != 0) {
+        chance += 10;
     }
-    if (p < 0) {
-        p = 0;
+    if (chance < 0) {
+        chance = 0;
     }
-    if (p > 100) {
-        p = 100;
+    if (chance > 100) {
+        chance = 100;
     }
-    if (D_8016FEF4(0xB2) != 0 && D_801C8B84(a) != 0) {
+    if (D_8016FEF4(0xB2) != 0 && D_801C8B84(actor) != 0) {
         return 100;
     }
     if (D_8016FEF4(0xB2) != 0) {
-        if (D_801C8B68(a) != 0) {
+        if (D_801C8B68(actor) != 0) {
             return 0;
         }
     }
-    return p;
+    return chance;
 }
 
-s32 func_0023683C(u8 a, u8 b) {
-    s32 d;
-    if (a == 0 || b == 0) {
+s32 func_0023683C(u8 first, u8 second)
+{
+    s32 difference;
+    if (first == 0 || second == 0) {
         return 0;
     }
-    if (a == 7 || b == 7) {
+    if (first == 7 || second == 7) {
         return 0;
     }
-    if (a == 8 || b == 8) {
+    if (first == 8 || second == 8) {
         return 0;
     }
-    if (a == 15 || b == 15) {
+    if (first == 15 || second == 15) {
         return 0;
     }
-    if ((u8)(a - 5) < 2) {
-        if ((u8)(b - 5) < 2) {
-            return (a != b) ? -1 : 1;
+    if ((u8)(first - 5) < 2) {
+        if ((u8)(second - 5) < 2) {
+            return (first != second) ? -1 : 1;
         }
         return 0;
     }
-    if ((u8)(b - 5) < 2) {
+    if ((u8)(second - 5) < 2) {
         return 0;
     }
-    if (a >= 9) {
-        a = (a - 9) % 4 + 1;
+    if (first >= 9) {
+        first = (first - 9) % 4 + 1;
     }
-    if (b >= 9) {
-        b = (b - 9) % 4 + 1;
+    if (second >= 9) {
+        second = (second - 9) % 4 + 1;
     }
-    d = a - b;
-    if (d <= 0) {
-        d = b - a;
+    difference = first - second;
+    if (difference <= 0) {
+        difference = second - first;
     }
-    return 1 - d;
+    return 1 - difference;
 }

@@ -35,28 +35,26 @@ void func_001C9074(void)
     func_001BA3EC(D_8022A9F0[D_801969B4][1]);
 }
 
-static s32 func_001C9100(TableScript *script)
+static inline s32 wait_for_operand(TableScript *script, int equal)
 {
     u8 *command = script->cursor.fetched;
     s32 waiting = 1;
 
-    if (D_80196AF8[0x90 + command[1]] == *(s16 *)(command + 2)) {
+    if ((D_80196AF8[0x90 + command[1]] == *(s16 *)(command + 2)) == equal) {
         waiting = 0;
         script->cursor.fetched = command + 4;
     }
     return waiting;
 }
 
+static s32 func_001C9100(TableScript *script)
+{
+    return wait_for_operand(script, 1);
+}
+
 static s32 func_001C913C(TableScript *script)
 {
-    u8 *command = script->cursor.fetched;
-    s32 waiting = 1;
-
-    if (D_80196AF8[0x90 + command[1]] != *(s16 *)(command + 2)) {
-        waiting = 0;
-        script->cursor.fetched = command + 4;
-    }
-    return waiting;
+    return wait_for_operand(script, 0);
 }
 
 static s32 func_001C9178(TableScript *script)

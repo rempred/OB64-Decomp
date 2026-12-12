@@ -1,7 +1,7 @@
-#include "game/scenario_loader_165fc0.h"
 #include "common/types.h"
-#include "game/stage_map_camera.h"
 #include "game/map_unit.h"
+#include "game/scenario_loader_165fc0.h"
+#include "game/stage_map_camera.h"
 
 extern u16 *D_800C4BDC;
 extern u16 *D_801F0CA0;
@@ -29,17 +29,16 @@ u8 D_801DADF0(void *u);
 
 void func_0016F990(void)
 {
-    u8 *unit;
+    MapUnit *unit;
     /* Retail reserves unused space below the saved return address. */
     u32 frame_words[4];
     if ((*D_800C4BDC & D_801F0CA0[0]) || (*D_800C4BDC & D_801F0CA0[1])) {
-        unit = D_801F0CB0[D_801F3658];
-        if (*(u32 *)unit & 0x40) {
-            unit = D_801F0CB0[D_801F1074];
+        unit = (MapUnit *)D_801F0CB0[D_801F3658];
+        if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
+            unit = (MapUnit *)D_801F0CB0[D_801F1074];
             D_801F3658 = D_801F1074;
         }
-        func_0010D484(*(float *)(unit + 8), *(float *)(unit + 12),
-                      *(float *)(unit + 16), D_8018F58C, 0x2F);
+        func_0010D484(unit->pos[0], unit->pos[1], unit->pos[2], D_8018F58C, 0x2F);
         D_801F0DE8 = 0;
         func_00167C30();
         D_80210219 = 0x11;
@@ -50,24 +49,26 @@ void func_0016F990(void)
     }
 }
 
-void func_0016FA90(void) {
-    s32 cur = D_801F3658;
-    MapUnit *u = g_map_unit_ptrs[cur];
-    s32 sel;
+void func_0016FA90(void)
+{
+    s32 current_index = D_801F3658;
+    MapUnit *unit = g_map_unit_ptrs[current_index];
+    s32 selected_index;
     if ((u8)(D_80214A60 - 1) < 2) {
         if (D_80214A60 == 1) {
-            sel = D_801F1074;
-            D_801B2D2C(u);
+            u32 *flags = &unit->flags;
+            selected_index = D_801F1074;
+            D_801B2D2C(unit);
             D_801C8EAC(1);
-            *(u32 *)u &= ~2;
-            D_801F3658 = cur;
-            D_801F1074 = sel;
+            *flags &= ~2u;
+            D_801F3658 = current_index;
+            D_801F1074 = selected_index;
             D_801F365D |= 1;
-            u->bytes_90[1] = D_80214A62;
-            u->bytes_90[2] = D_80214A63;
+            unit->bytes_90[1] = D_80214A62;
+            unit->bytes_90[2] = D_80214A63;
         }
         D_801F0DE0 = 4;
-        D_801F0FE1 = D_801DADF0(u);
+        D_801F0FE1 = D_801DADF0(unit);
         D_801F0FDF = 1;
         D_801F0FE0 = 2;
     }

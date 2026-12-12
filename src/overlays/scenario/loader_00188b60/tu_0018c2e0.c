@@ -1,28 +1,28 @@
-#include "game/scenario_188b60.h"
-#include "game/unit_record_lookup.h"
+#include "game/army_records.h"
 #include "game/boot_command_stream.h"
+#include "game/character_display_records.h"
+#include "game/character_record.h"
+#include "game/cold_boot_loader_panels.h"
+#include "game/combat_draw_commands.h"
+#include "game/cutscene_panels.h"
+#include "game/dialog134.h"
+#include "game/icon_coordinate.h"
+#include "game/panel_constructor.h"
+#include "game/rdp_setup_displaylist.h"
+#include "game/rect_0015f964.h"
+#include "game/runtime_unit_source.h"
+#include "game/scenario_188b60.h"
+#include "game/scenario_loader_draw.h"
+#include "game/stage_map_command_data.h"
+#include "game/unit_cleanup.h"
+#include "game/unit_record_lookup.h"
+
 /* Keep the alternate header declarations separate. The code uses the shared character records. */
 #define g_player_character_records ovl14_character_names
 #include "game/ovl14_names.h"
 #undef g_player_character_records
-#include "game/character_display_records.h"
-#include "game/army_records.h"
-#include "game/dialog134.h"
-#include "game/stage_map_command_data.h"
-#include "game/unit_cleanup.h"
-#include "game/panel_constructor.h"
-#include "game/cutscene_panels.h"
-#include "game/character_record.h"
-#include "game/combat_draw_commands.h"
-#include "game/icon_coordinate.h"
-#include "game/rect_0015f964.h"
 
 struct ShopCategoryRow;
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
 
 typedef struct {
     u8 *first;
@@ -70,12 +70,7 @@ extern u8 D_8021B4E0;
 extern u8 D_8021B4E1;
 extern SlotTextures *D_801ED5C0;
 extern Gfx *gTitleCardDisplayListCursor;
-extern s8 D_8018F480;
-extern u8 *D_801F0B90;
-extern u8 *D_801F0BCC;
-extern u8 *D_801F36C0;
 extern Gfx D_801EB1D0[];
-extern u8 D_80210217[][5];
 extern u8 D_80193BC0_copy[][0x38];
 extern u8 D_8018ECE4[][6];
 extern u8 D_80187C59[][0x48];
@@ -121,19 +116,12 @@ void D_802012D8(void *pal);
 void D_80201384(s32 a, s32 b, s32 c, s32 d);
 s32 func_00043e18(s32 primary, s32 secondary);
 void func_0015239C(u32 palette);
-void func_00152448(u32 palette);
-void func_001520E0(void *palette, void *image, u16 width, u16 height, u16 mode);
-void func_000523b4(s32 fade);
-void func_0004ef34(void *text, s32 x, s32 y);
-void func_001524F4(s32 x0, s32 y0, s32 x1, s32 y1);
+
 void func_001551C0(s32 fade);
 void func_00050604(void);
 void func_00050614(void);
 void func_000577a0(s32 x, s32 y);
-s32 func_0012F530(void *unit);
 void func_0015EF40(struct ShopCategoryRow *row);
-void func_00054e24(s32 a, u16 kind, s16 x, s16 y, s16 w, s16 h,
-                          s16 x2, s16 y2, s16 w2, s16 h2);
 
 static void func_0018D06C(void);
 static void func_0018D0E0(void);
@@ -158,7 +146,7 @@ void func_0018C2E0(s32 *list)
     D_8021B5EC = -1;
     D_8021B5E8 = 0;
     D_8021B5E6 = 0;
-    D_8021B5B4 = func_0012E968(*(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * 4));
+    D_8021B5B4 = func_0012E968(*(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * sizeof(MapUnit *)));
     memset_00023780(D_8021B598, 5);
     for (index = 0; index < 5; index++) {
         D_8021B598[index] = D_801969BA[D_8021B5B4][index];
@@ -236,7 +224,7 @@ void func_0018C4CC(void)
         }
         return;
     }
-    unit = g_map_unit_ptrs[D_801F3658];
+    unit = *(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * sizeof(MapUnit *));
     D_8021B5B4 = func_0012E968(unit);
     if (D_8021B5A8 == -1) D_8021B5AC = D_8021B598[D_8021B59E];
     func_0018D06C();
@@ -436,110 +424,133 @@ static void func_0018D0E0(void) {
     }
 }
 
-#define WINDOW_FADE(w, i) (((s16 *)((u8 *)(w) + 0x18))[i])
-#define WINDOW_RECT(w, i) (((s32 *)((u8 *)(w) + 0x7C))[i])
+#define PANEL_STEP(pixel) (((s16)((pixel) << 2) * 0x300) >> 7)
+#define PANEL_ORIGIN(pixel, test) (0 - ((test) < 0 ? (PANEL_STEP(pixel) < 0 ? PANEL_STEP(pixel) : 0) : 0))
+#define TITLE_PAIR(a, b) { \
+    Gfx *command = gTitleCardDisplayListCursor++; \
+    command->w0 = (a); \
+    command->w1 = (b); \
+}
 
-void func_0018D164(Panel *w, s32 page) {
+void func_0018D164(Panel *panel, s32 page) {
     s32 x;
     s32 y;
-    s32 sq;
+    s32 squad;
     s32 i;
     u8 slots[5];
-    s32 p;
-    s32 col;
+    s32 packed_position;
+    s32 column;
     s32 row;
-    if (WINDOW_FADE(w, page) == 0) {
+    if (PANEL_ALPHA(panel, page) == 0) {
         return;
     }
-    x = w->field2C;
-    y = w->field30;
-    { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
-    D_8017C4B4(WINDOW_FADE(w, page));
-    if (w == D_8021B588[0]) {
-        sq = D_8021B5AC;
+    x = panel->field2C;
+    y = panel->field30;
+    TITLE_PAIR(0xE7000000U, 0U);
+    D_8017C4B4(PANEL_ALPHA(panel, page));
+    if (panel == D_8021B588[0]) {
+        squad = D_8021B5AC;
     } else {
-        sq = D_8021B5B0;
+        squad = D_8021B5B0;
     }
     D_802027DC();
-    if (sq != 0xFF) {
+    if (squad != 0xFF) {
         D_80200DD0(x + 4, y + 4, 4);
         D_80200DD0(x + 0x17, y + 4, 0);
-        D_802001A8(x + 0x28, y + 4, g_squad_records[sq].number, 2);
+        D_802001A8(x + 0x28, y + 4, g_squad_records[squad].number, 2);
         D_80200A38(x + 6, y + 0x20);
-        if (D_8021B59E == 0 && w == D_8021B588[0]) {
+        if (D_8021B59E == 0 && panel == D_8021B588[0]) {
             D_8018F480 = 1;
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xE3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(32 - (14) - (2)) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) - 1) & ((0x01 << (8)) - 1)) << (0)))); _g->w1 = (unsigned int)((0 << 14)); };
-            { { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xFD) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((1) - 1) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = (unsigned int)(D_801F0BCC); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE6) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xF3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0)))); _g->w1 = (((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(((((((24) * (9) + 0) >> 0) - 1) < (2047) ? ((((24) * (9) + 0) >> 0) - 1) : (2047)))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((1 << 11) + ((1) > (((24) * (2) / 8)) ? (1) : (((24) * (2) / 8))) - 1) / ((1) > (((24) * (2) / 8)) ? (1) : (((24) * (2) / 8))))) & ((0x01 << (12)) - 1)) << (0)))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((((24) * 2) + 7) >> 3) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF2) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(((24) - 1) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(((9) - 1) << 2) & ((0x01 << (12)) - 1)) << (0))); } };
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((x + 19) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((y + 28) << 2) & ((0x01 << (12)) - 1)) << (0)))); _g->w1 = (((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((x + 9) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((y + 19) << 2) & ((0x01 << (12)) - 1)) << (0)))); { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)(8 << 5) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (16)) - 1)) << (0))))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)(1 << 10) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(1 << 10) & ((0x01 << (16)) - 1)) << (0))))); }; };
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
+            TITLE_PAIR(0xE3001001U, 0U);
+            {
+                TITLE_PAIR(0xFD100000, (u32)D_801F0BCC);
+                TITLE_PAIR(0xF5100000U, 0x07080200U);
+                TITLE_PAIR(0xE6000000U, 0U);
+                TITLE_PAIR(0xF3000000U, 0x070D7156U);
+                TITLE_PAIR(0xE7000000U, 0U);
+                TITLE_PAIR(0xF5100C00U, 0x00080200U);
+                TITLE_PAIR(0xF2000000U, 0x5C020U);
+            }
+            TITLE_PAIR(0xE7000000U, 0U);
+            TITLE_PAIR((0xE4000000 | COMBAT_DRAW_FIELD((x + 19) << 2, 12, 12)) |
+                       COMBAT_DRAW_FIELD((y + 28) << 2, 0, 12),
+                       XY_WORD((x + 9) << 2, (y + 19) << 2));
+            TITLE_PAIR(0xE1000000U, 0x01000000U);
+            TITLE_PAIR(0xF1000000U, 0x04000400U);
+            TITLE_PAIR(0xE7000000U, 0U);
+            TITLE_PAIR(0xE7000000U, 0U);
             D_8018F480 = 2;
-            { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xE3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(32 - (14) - (2)) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) - 1) & ((0x01 << (8)) - 1)) << (0)))); _g->w1 = (unsigned int)((2 << 14)); };
+            TITLE_PAIR(0xE3001001U, 0x8000U);
         }
-        if (w == D_8021B588[0]) {
+        if (panel == D_8021B588[0]) {
             D_8020078C(g_legion_records[D_8021B5B4].move_type - 1, x + 0x58, y + 4);
             D_80200F70(D_801F36C0 + 0x360, D_801F0B90 + ((g_legion_records[D_8021B5B4].formation << 7) + 0x11C8), 16, 16, 2);
             D_80200DD0(x + 0x44, y + 2, 0x21);
             D_80200F70(D_801F36C0 + 0x1A0, D_801F0B90 + 0x1648, 16, 4, 2);
             D_801D66D0(slots, (u8 *)&g_legion_records[D_8021B5B4], g_legion_records[D_8021B5B4].formation);
             for (i = 0; i < 5; i++) {
-                if (slots[i] == sq) {
+                if (slots[i] == squad) {
                     break;
                 }
             }
-            p = D_80210217[g_legion_records[D_8021B5B4].formation][i];
-            col = (p >> 4) * 3 + 0x44;
-            row = (p & 0xF) + 2;
-            D_80200DD0(x + col, y + row, 0x36);
+            packed_position = D_80210217[g_legion_records[D_8021B5B4].formation][i];
+            column = (packed_position >> 4) * 3 + 0x44;
+            row = (packed_position & 0xF) + 2;
+            D_80200DD0(x + column, y + row, 0x36);
         } else {
-            D_8020078C(g_squad_records[sq].field_18 - 1, x + 0x58, y + 4);
+            D_8020078C(g_squad_records[squad].field_18 - 1, x + 0x58, y + 4);
         }
-        D_80179034(D_8016B070(g_squad_records[sq].field_17), x + 0x1C, y + 0x20);
-        D_80179034(D_80193BC0_copy[g_squad_records[sq].members[0]], x + 0x1C, y + 0x10);
+        D_80179034(D_8016B070(g_squad_records[squad].field_17), x + 0x1C, y + 0x20);
+        D_80179034(D_80193BC0_copy[g_squad_records[squad].members[0]], x + 0x1C, y + 0x10);
     } else {
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xE3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(32 - (14) - (2)) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) - 1) & ((0x01 << (8)) - 1)) << (0)))); _g->w1 = (unsigned int)((2 << 14)); };
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xE3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(32 - (12) - (2)) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((2) - 1) & ((0x01 << (8)) - 1)) << (0)))); _g->w1 = (unsigned int)(0x2000); };
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xD7) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (11))) | ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (8))) | ((unsigned int)(((unsigned int)((1)) & ((0x01 << (7)) - 1)) << (1)))); _g->w1 = (((unsigned int)(((unsigned int)((0x8000)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((0x8000)) & ((0x01 << (16)) - 1)) << (0)))); };
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xFA) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (8)) - 1)) << (0)))); _g->w1 = (((unsigned int)(((unsigned int)(0xFF) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0xFF) & ((0x01 << (8)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(0xFF) & ((0x01 << (8)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(WINDOW_FADE(w, page) > 0x50 ? 0x50 : WINDOW_FADE(w, page)) & ((0x01 << (8)) - 1)) << (0)))); };
-        {
-            Gfx *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0xE200001C;
-            _g->w1 = 0x00504240;
-        }
-        {
-            Gfx *_g = gTitleCardDisplayListCursor++;
-            _g->w0 = 0xFC119623;
-            _g->w1 = 0xFF2FFFFF;
-        }
+        TITLE_PAIR(0xE3001001U, 0x8000U);
+        TITLE_PAIR(0xE3001201U, 0x2000U);
+        TITLE_PAIR(0xD7000002U, 0x80008000U);
+        TITLE_PAIR(0xFA000000, 0xFFFFFF00 | ((PANEL_ALPHA(panel, page) > 80 ? 80 : PANEL_ALPHA(panel, page)) & 255));
+        TITLE_PAIR(0xE200001CU, 0x00504240U);
+        TITLE_PAIR(0xFC119623U, 0xFF2FFFFFU);
         D_802012D8(D_801F36C0 + 0x2C0);
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
-        { { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xFD) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)((1) - 1) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = (unsigned int)(D_801F0B90 + 0x20E8); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(1) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(1) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE6) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = (((unsigned int)(((unsigned int)(0xF3) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0)))); _g->w1 = (((unsigned int)(((unsigned int)(7) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(((((((96) * (36) + 3) >> 2) - 1) < (2047) ? ((((96) * (36) + 3) >> 2) - 1) : (2047)))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((1 << 11) + ((1) > (((96) / 16)) ? (1) : (((96) / 16))) - 1) / ((1) > (((96) / 16)) ? (1) : (((96) / 16))))) & ((0x01 << (12)) - 1)) << (0)))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF5) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(2) & ((0x01 << (3)) - 1)) << (21))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (2)) - 1)) << (19))) | ((unsigned int)(((unsigned int)(((((96) >> 1) + 7) >> 3)) & ((0x01 << (9)) - 1)) << (9))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (9)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (20))) | ((unsigned int)(((unsigned int)(1) & ((0x01 << (2)) - 1)) << (18))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (14))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (10))) | ((unsigned int)(((unsigned int)(1) & ((0x01 << (2)) - 1)) << (8))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (4))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (4)) - 1)) << (0))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xF2) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(0) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)(0) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)(((96) - 1) << 2) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)(((36) - 1) << 2) & ((0x01 << (12)) - 1)) << (0))); } };
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)((x + 0x90) << 2)) > (0) ? ((s16)((x + 0x90) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)((y + 0x36) << 2)) > (0) ? ((s16)((y + 0x36) << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->w1 = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x << 2)) > (0) ? ((s16)(x << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y << 2)) > (0) ? ((s16)(y << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)(((0) - (((s16)(x << 2) < 0) ? (((s16)(0x300) < 0) ? ((((((s16)(x << 2) * (s16)(0x300)) >> 7)) > (0) ? ((((s16)(x << 2) * (s16)(0x300)) >> 7)) : (0))) : ((((((s16)(x << 2) * (s16)(0x300)) >> 7)) < (0) ? ((((s16)(x << 2) * (s16)(0x300)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(((0) - (((y << 2) < 0) ? (((s16)(0x300) < 0) ? ((((((s16)(y << 2) * (s16)(0x300)) >> 7)) > (0) ? ((((s16)(y << 2) * (s16)(0x300)) >> 7)) : (0))) : ((((((s16)(y << 2) * (s16)(0x300)) >> 7)) < (0) ? ((((s16)(y << 2) * (s16)(0x300)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = (unsigned int)((((unsigned int)(((unsigned int)((0x300)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((0x300)) & ((0x01 << (16)) - 1)) << (0))))); }; };
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
-        { Gfx *_g = (Gfx *)(gTitleCardDisplayListCursor++); _g->w0 = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->w1 = 0; };
+        TITLE_PAIR(0xE7000000U, 0U);
+        {
+            TITLE_PAIR(0xFD500000, (u32)(D_801F0B90 + 0x20E8));
+            TITLE_PAIR(0xF5500000U, 0x07040100U);
+            TITLE_PAIR(0xE6000000U, 0U);
+            TITLE_PAIR(0xF3000000U, 0x0735F156U);
+            TITLE_PAIR(0xE7000000U, 0U);
+            TITLE_PAIR(0xF5400C00U, 0x00040100U);
+            TITLE_PAIR(0xF2000000U, 0x0017C08CU);
+        }
+        TITLE_PAIR(0xE7000000U, 0U);
+        TITLE_PAIR((0xE4000000 | COMBAT_DRAW_FIELD(CLIP_PIXEL(x + 144), 12, 12)) |
+                   COMBAT_DRAW_FIELD(CLIP_PIXEL(y + 54), 0, 12),
+                   XY_WORD(CLIP_PIXEL(x), CLIP_PIXEL(y)));
+        TITLE_PAIR(0xE1000000, COMBAT_DRAW_FIELD(PANEL_ORIGIN(x, (s16)(x << 2)), 16, 16) |
+                   COMBAT_DRAW_FIELD(PANEL_ORIGIN(y, y << 2), 0, 16));
+        TITLE_PAIR(0xF1000000U, 0x03000300U);
+        TITLE_PAIR(0xE7000000U, 0U);
+        TITLE_PAIR(0xE7000000U, 0U);
     }
     gTitleCardDisplayListCursor->w0 = 0xDE000000;
     gTitleCardDisplayListCursor->w1 = (u32)D_801EB1D0;
     gTitleCardDisplayListCursor++;
-    if (w == D_8021B588[1] && D_8021B5A8 != -1 && D_8021B59E != 0) {
+    if (panel == D_8021B588[1] && D_8021B5A8 != -1 && D_8021B59E != 0) {
         if (D_8021B5E6 == D_8021B5EC) {
-            D_80201384(WINDOW_RECT(w, 0) - 0x20, WINDOW_RECT(w, 1), WINDOW_RECT(w, 2), WINDOW_RECT(w, 3));
+            D_80201384(PANEL_RECT(panel, 0) - 0x20, PANEL_RECT(panel, 1), PANEL_RECT(panel, 2), PANEL_RECT(panel, 3));
             D_80200DD0(x - 0x15, y + 0x10, 0x25);
         } else if (D_8021B5AC == 0xFF) {
-            D_80201384(WINDOW_RECT(w, 0) - 0x20, WINDOW_RECT(w, 1), WINDOW_RECT(w, 2), WINDOW_RECT(w, 3));
+            D_80201384(PANEL_RECT(panel, 0) - 0x20, PANEL_RECT(panel, 1), PANEL_RECT(panel, 2), PANEL_RECT(panel, 3));
             D_80200DD0(x - 0x15, y + 0x10, 0x24);
         } else {
-            D_80201384(WINDOW_RECT(w, 0) - 0x20, WINDOW_RECT(w, 1), WINDOW_RECT(w, 2), WINDOW_RECT(w, 3));
+            D_80201384(PANEL_RECT(panel, 0) - 0x20, PANEL_RECT(panel, 1), PANEL_RECT(panel, 2), PANEL_RECT(panel, 3));
             D_80200DD0(x - 0x15, y + 0x19, 0x24);
             D_80200DD0(x - 0x15, y + 7, 0x25);
         }
     }
 }
 
-#undef WINDOW_FADE
-#undef WINDOW_RECT
+#undef TITLE_PAIR
+#undef PANEL_STEP
+#undef PANEL_ORIGIN
 
 static void func_0018DB64(void) {
     s32 n = 0;
@@ -696,7 +707,7 @@ void func_0018E61C(Panel *panel, s32 slot)
     s32 x, y, row, selected, step;
     u8 count;
     s32 row_y, cursor_y;
-    if (((Panel *)((u32)(slot * 2) + (u32)panel))->field18 == 0) return;
+    if (PANEL_ALPHA(panel, slot) == 0) return;
     x = panel->field2C;
     y = panel->field30;
     pulse = D_8021B4E2;
@@ -709,7 +720,7 @@ void func_0018E61C(Panel *panel, s32 slot)
     D_80214F4C++;
     D_80214F4C %= 8;
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    func_000523b4(((Panel *)((u32)(slot * 2) + (u32)panel))->field18);
+    func_000523b4(PANEL_ALPHA(panel, slot));
     count = D_8021B5EC + 1 >= 5 ? 4 : D_8021B5EC + 1;
     {
         Panel *active_panel;
@@ -723,7 +734,7 @@ void func_0018E61C(Panel *panel, s32 slot)
         }
         row = 0;
         if (row < count) {
-            active_panel = ((Panel *)((u32)(slot * 2) + (u32)panel));
+            active_panel = (Panel *)((u32)(slot * 2) + (u32)panel);
             /* KMC barrier: preserves callee-saved allocation for scroll and count. */
             do { scroll = &D_8021B5E8; } while (0);
             cursor_y = 37;
@@ -767,8 +778,8 @@ void func_0018E61C(Panel *panel, s32 slot)
                 if (D_8021B5E6 == selected) {
                     s32 phase = D_80214F4C;
                     step = phase >= 4 ? 7 - phase : phase;
-                    func_001524F4(panel->field2C - 16, *(s32 *)((u8 *)panel + 0x80),
-                                  panel->field34, *(s32 *)((u8 *)panel + 0x88));
+                    func_001524F4(panel->field2C - 16, PANEL_RECT(panel, 1),
+                                  panel->field34, PANEL_RECT(panel, 3));
                     func_000577a0(x + step - 12, y + cursor_y + 4);
                 }
                 cursor_y += 15;
@@ -796,10 +807,10 @@ void func_0018EBB8(void)
     s32 slot, previous;
     if (D_8021B5A0 == -100) {
         D_801F0DE0 = 4;
-        D_801F0FE1 = func_0012F530(*(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * 4));
+        D_801F0FE1 = func_0012F530(*(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * sizeof(MapUnit *)));
         D_801F0FDF = 5;
         D_801F0FE0 = 4;
-        unit = *(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * 4);
+        unit = *(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * sizeof(MapUnit *));
         location = unit_location(unit);
         if ((D_801951B0[location].flags & 0x100) || (D_801951B0[location].flags & 0x200)) {
             u8 *count = &D_801F0FE0;

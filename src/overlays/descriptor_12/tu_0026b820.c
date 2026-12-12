@@ -54,13 +54,13 @@ u32 func_0026B820(u16 command, Func0026B820State *state)
     switch (command) {
     case 1:
         for (item = 0; item < fields->count_04; item++) {
-            func_00268798((struct E06State *)(&fields->records_0C[item]));
+            func_00268798((struct E06State *)&fields->records_0C[item]);
         }
         break;
 
     case 2:
         for (item = 0; item < fields->count_04; item++) {
-            func_00268800((struct E06State *)(&fields->records_0C[item]));
+            func_00268800((struct E06State *)&fields->records_0C[item]);
         }
         func_000016C4(fields->values_00);
         func_000016C4(fields->flags_08);
@@ -81,9 +81,8 @@ u32 func_0026B820(u16 command, Func0026B820State *state)
         for (init_item = 0; init_item < fields->count_04; init_item++) {
             Func0026B820Values *values;
 
-            func_00268678((struct E06State *)(&fields->records_0C[init_item]), (s32)((void *)g_func_0026B820_value_38));
+            func_00268678((struct E06State *)&fields->records_0C[init_item], (s32)g_func_0026B820_value_38);
             fields->flags_08[init_item] = 1;
-            /* The six writes use the same selected values record. */
             values = &fields->values_00[init_item];
             values->value_00 = values->value_04 = values->value_08 = 0.0f;
             values->value_0C = values->value_10 = values->value_14 = 1.0f;
@@ -96,8 +95,8 @@ u32 func_0026B820(u16 command, Func0026B820State *state)
             u16 flags = fields->flags_08[item];
 
             if ((flags & 1) && !(flags & 0x8000)) {
-                func_00268358((s32)(fields->records_0C[item].entry_04[1]),
-                              (void **)(fields->records_0C[item].slots_0C));
+                func_00268358((s32)fields->records_0C[item].entry_04[1],
+                              fields->records_0C[item].slots_0C);
                 fields->flags_08[item] |= 0x8000;
             }
         }
@@ -107,8 +106,8 @@ u32 func_0026B820(u16 command, Func0026B820State *state)
     case 3:
         for (item = 0; item < fields->count_04; item++) {
             if (fields->flags_08[item] & 1) {
-                func_00267FD0((s32)(state->value_10), (struct E06TransformInput *)(fields->records_0C[item].entry_04),
-                              (struct E06TransformOutput *)(fields->records_0C[item].records_08));
+                func_00267FD0((s32)state->value_10, (struct E06TransformInput *)fields->records_0C[item].entry_04,
+                              fields->records_0C[item].records_08);
             }
         }
         for (item = 0; item < fields->count_04; item++) {
@@ -116,8 +115,8 @@ u32 func_0026B820(u16 command, Func0026B820State *state)
                 func_00028F60(matrix, fields->values_00[item].value_0C,
                               fields->values_00[item].value_10,
                               fields->values_00[item].value_14);
-                func_002682A4((float (*)[4])(matrix), (struct E06HierarchyInput *)(fields->records_0C[item].entry_04),
-                              (struct E06TransformOutput *)(fields->records_0C[item].records_08));
+                func_002682A4(matrix, (struct E06HierarchyInput *)fields->records_0C[item].entry_04,
+                              fields->records_0C[item].records_08);
             }
         }
         for (item = 0; item < fields->count_04; item++) {
@@ -126,8 +125,8 @@ u32 func_0026B820(u16 command, Func0026B820State *state)
                               fields->values_00[item].value_04,
                               fields->values_00[item].value_08,
                               fields->records_0C[item].entry_04[1],
-                              (struct Func0026A510Record *)fields->records_0C[item].records_08,
-                              (struct Func0026A510Output **)fields->records_0C[item].slots_0C);
+                              fields->records_0C[item].records_08,
+                              fields->records_0C[item].slots_0C);
             }
         }
         for (item = 0; item < fields->count_04; item++) {
@@ -136,8 +135,8 @@ u32 func_0026B820(u16 command, Func0026B820State *state)
                               fields->values_00[item].value_04,
                               fields->values_00[item].value_08,
                               fields->records_0C[item].entry_04[1],
-                              (struct Func0026A630Record *)fields->records_0C[item].records_08,
-                              (void **)fields->records_0C[item].slots_0C);
+                              fields->records_0C[item].records_08,
+                              fields->records_0C[item].slots_0C);
             }
         }
         break;
@@ -145,8 +144,8 @@ u32 func_0026B820(u16 command, Func0026B820State *state)
     case 4:
         for (item = 0; item < fields->count_04; item++) {
             if ((fields->flags_08[item] & 1) && fields->records_0C[item].value_10) {
-                func_00268F64((s32)(state->value_10), (struct E06Model *)(fields->records_0C[item].entry_04),
-                              (struct E06Node **)(fields->records_0C[item].slots_0C));
+                func_00268F64((s32)state->value_10, (struct E06Model *)fields->records_0C[item].entry_04,
+                              fields->records_0C[item].slots_0C);
             }
         }
         break;
@@ -159,7 +158,7 @@ void func_0026BCCC(Func0026B820Fields *fields, s32 item)
     if (!(fields->flags_08[item] & 1)) {
         Func0026B820Record *record = &fields->records_0C[item];
 
-        func_00268358((s32)(record->entry_04[1]), (void **)(record->slots_0C));
+        func_00268358((s32)record->entry_04[1], record->slots_0C);
         fields->flags_08[item] |= 1;
     }
 }

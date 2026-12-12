@@ -1,3 +1,4 @@
+#include "game/dispatch_view.h"
 #include "game/effect_geometry_e05_internal.h"
 #include "game/effect_math_e04.h"
 
@@ -7,7 +8,6 @@ extern CombatDrawVertex *D_80197178;
 extern double D_80220B70;
 extern double D_80220B78;
 extern u16 D_802203F8[];
-extern u8 *D_801969B0;
 extern u8 D_80220350[];
 extern u16 D_80220E70[15];
 extern double D_80220B80;
@@ -20,18 +20,32 @@ extern float D_801D06FC;
 
 void func_00264fc0(E05Header *input, E05Descriptor *output)
 {
-    if (input->value_00 != 0x36) goto invalid;
-    if (input->value_01 != 0x34) goto invalid;
-        output->data_00 = input + 1;
-        output->value_04 = input->value_04;
-        output->value_06 = input->value_06;
-        output->value_08 = input->value_02;
-        output->value_0A = input->value_03;
-    goto done;
-invalid:
-    for (;;) {}
-done:
-    return;
+    if (input->value_00 == 0x36) {
+        if (input->value_01 == 0x34) {
+            output->data_00 = input + 1;
+            output->value_04 = input->value_04;
+            output->value_06 = input->value_06;
+            output->value_08 = input->value_02;
+            output->value_0A = input->value_03;
+            return;
+        }
+    }
+    for (;;) {
+    }
+}
+
+static inline void order_coordinates(u16 *workspace)
+{
+    s32 pair_index;
+    for (pair_index = 0; pair_index < 10;) {
+        s32 first_index = D_80220324[pair_index++];
+        s32 second_index = D_80220324[pair_index++];
+        if (workspace[second_index] < workspace[first_index]) {
+            u16 value = workspace[second_index];
+            workspace[second_index] = workspace[first_index];
+            workspace[first_index] = value;
+        }
+    }
 }
 
 #define F COMBAT_DRAW_FIELD
@@ -50,41 +64,25 @@ void func_00265014(E05Descriptor *descriptor, E05TextureVertex16 *vertices, s32 
     u16 x0, x1, y0, y1;
     s32 i;
 
-    for (i = 0; i < 4; i++) values[i] = vertices[i].value_08;
-    {
-        u16 *workspace = values;
-        s32 pairIndex;
-        for (pairIndex = 0; pairIndex < 10;) {
-            s32 aIndex = D_80220324[pairIndex++];
-            s32 bIndex = D_80220324[pairIndex++];
-            if (workspace[bIndex] < workspace[aIndex]) {
-                u16 value = workspace[bIndex];
-                workspace[bIndex] = workspace[aIndex];
-                workspace[aIndex] = value;
-            }
-        }
+    for (i = 0; i < 4; i++) {
+        values[i] = vertices[i].value_08;
     }
+    order_coordinates(values);
     x0 = values[0];
     x1 = values[3];
-    for (i = 0; i < 4; i++) vertices[i].value_08 = ((u32)vertices[i].value_08 - x0) << 6;
-
-    for (i = 0; i < 4; i++) values[i] = vertices[i].value_0A;
-    {
-        u16 *workspace = values;
-        s32 pairIndex;
-        for (pairIndex = 0; pairIndex < 10;) {
-            s32 aIndex = D_80220324[pairIndex++];
-            s32 bIndex = D_80220324[pairIndex++];
-            if (workspace[bIndex] < workspace[aIndex]) {
-                u16 value = workspace[bIndex];
-                workspace[bIndex] = workspace[aIndex];
-                workspace[aIndex] = value;
-            }
-        }
+    for (i = 0; i < 4; i++) {
+        vertices[i].value_08 = ((u32)vertices[i].value_08 - x0) << 6;
     }
+
+    for (i = 0; i < 4; i++) {
+        values[i] = vertices[i].value_0A;
+    }
+    order_coordinates(values);
     y0 = values[0];
     y1 = values[3];
-    for (i = 0; i < 4; i++) vertices[i].value_0A = ((u32)vertices[i].value_0A - y0) << 6;
+    for (i = 0; i < 4; i++) {
+        vertices[i].value_0A = ((u32)vertices[i].value_0A - y0) << 6;
+    }
 
     PAIR(TYPE(0xFD000000, descriptor->value_08, descriptor->value_0A) | ((descriptor->value_04 - 1) & 0xFFF), (u32)descriptor->data_00);
     PAIR(TYPE(0xF5000000, descriptor->value_08, descriptor->value_0A) | LINE(x0, x1, descriptor->value_0A), 0x07080200);
@@ -104,7 +102,7 @@ void func_00265014(E05Descriptor *descriptor, E05TextureVertex16 *vertices, s32 
 #undef PAIR
 #undef F
 
-void func_002653d8(struct E05Descriptor *descriptor, E05Point8U16 *first,
+void func_002653d8(E05Descriptor *descriptor, E05Point8U16 *first,
                   E05Point8U16 *second, s32 count)
 {
     struct {
@@ -153,14 +151,14 @@ void func_002653d8(struct E05Descriptor *descriptor, E05Point8U16 *first,
                          COMBAT_DRAW_FIELD(i, 1, 7), (u32)start);
         /* Snapshot the batch address before giving the call loop its cursor. */
         for (j = 0, chunk = start; j < i; j += 4, chunk += 4) {
-            func_00265014(descriptor, (struct E05TextureVertex16 *)(chunk), j);
+            func_00265014(descriptor, (E05TextureVertex16 *)chunk, j);
         }
         work.cursor = chunk;
     }
 }
 
-void func_002655a0(struct E05Descriptor *descriptor, E05Point16U16 *first,
-                  E05Point16U16 *second, s32 count, s32 emitField)
+void func_002655a0(E05Descriptor *descriptor, E05Point16U16 *first,
+                  E05Point16U16 *second, s32 count, s32 emit_field)
 {
     E05Point16U16 *points[4];
     CombatDrawVertex *cursor = D_80197178;
@@ -196,10 +194,10 @@ void func_002655a0(struct E05Descriptor *descriptor, E05Point16U16 *first,
         COMBAT_DRAW_PAIR(0x01000000 | COMBAT_DRAW_FIELD(i, 12, 8) |
                          COMBAT_DRAW_FIELD(i, 1, 7), (u32)cursor);
         for (j = 0; j < i; j += 4) {
-            if (emitField) {
+            if (emit_field) {
                 COMBAT_DRAW_PAIR(0xEE000000, first[ordinal++].value_0A << 16);
             }
-            func_00265014(descriptor, (struct E05TextureVertex16 *)(cursor), j);
+            func_00265014(descriptor, (E05TextureVertex16 *)cursor, j);
             cursor += 4;
         }
         ordinal++;
@@ -220,12 +218,12 @@ void func_002657d0(E05Geometry2657D0 *geometry, float angle, s32 step, E05Point8
             distance = geometry->value_44;
         }
         value = distance;
-        (*cursor).x = (s32)(value * func_800907F0(radians));
-        (*cursor).y = (s32)(value * func_80092DB0(radians));
-        (*cursor).value_04 = (*cursor).x + geometry->value_4A;
+        cursor->x = (s32)(value * func_800907F0(radians));
+        cursor->y = (s32)(value * func_80092DB0(radians));
+        cursor->value_04 = cursor->x + geometry->value_4A;
         {
-            s16 y = (*cursor).y;
-            (*cursor).value_06 = geometry->value_4C - y;
+            s16 y = cursor->y;
+            cursor->value_06 = geometry->value_4C - y;
         }
         cursor++;
         i++;
@@ -239,8 +237,8 @@ void func_002657d0(E05Geometry2657D0 *geometry, float angle, s32 step, E05Point8
 
         cursor = points;
         for (done = 0; done < count; done++, cursor++) {
-            (*cursor).x = (s32)(((*cursor).x - x) * scale + (float)x);
-            (*cursor).y = (s32)(((*cursor).y - y) * scale + (float)y);
+            cursor->x = (s32)((cursor->x - x) * scale + (float)x);
+            cursor->y = (s32)((cursor->y - y) * scale + (float)y);
         }
     }
 }
@@ -260,7 +258,7 @@ void func_00265a28(E05Geometry265A28 *geometry)
 
     func_800988A0(geometry, D_801969B0);
     COMBAT_DRAW_PAIR(0xDA380000, (u32)D_801969B0);
-    D_801969B0 += 64;
+    D_801969B0++;
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80220350);
     COMBAT_DRAW_PAIR(0xFA000000, COMBAT_DRAW_FIELD(D_80220E70[0], 24, 8) |
                      COMBAT_DRAW_FIELD(D_80220E70[1], 16, 8) |
@@ -270,27 +268,27 @@ void func_00265a28(E05Geometry265A28 *geometry)
         float angle;
         s32 step;
         s32 current;
-        float angleStep;
+        float angle_step;
 
         buffers[0] = points[0];
         buffers[1] = points[1];
         angle = 0.0f;
         step = D_802203F8[geometry->descriptor.value_0A];
-        func_002657d0((struct E05Geometry2657D0 *)(geometry), angle, step, buffers[0]);
+        func_002657d0((E05Geometry2657D0 *)geometry, angle, step, buffers[0]);
         done = 0;
         current = 0;
-        angleStep = 360.0f / geometry->value_46;
+        angle_step = 360.0f / geometry->value_46;
         do {
             s32 next;
 
-            angle += angleStep;
+            angle += angle_step;
             if (angle >= 360.0f) {
                 angle = 0.0f;
                 done = 1;
             }
             next = current ^ 1;
-            func_002657d0((struct E05Geometry2657D0 *)(geometry), angle, step, buffers[next]);
-            func_002653d8(&geometry->descriptor, (struct E05Point8U16 *)(buffers[current]), (struct E05Point8U16 *)(buffers[next]), count);
+            func_002657d0((E05Geometry2657D0 *)geometry, angle, step, buffers[next]);
+            func_002653d8(&geometry->descriptor, (E05Point8U16 *)buffers[current], (E05Point8U16 *)buffers[next], count);
             current = next;
         } while (!done);
     }
@@ -310,14 +308,14 @@ s32 func_00265cf0(void *argument)
 }
 
 void func_00265d10(E05Geometry265D10 *geometry, float angle, s32 step,
-                  E05FloatPoint16 *points, float originX, float originY, void *matrix)
+                  E05FloatPoint16 *points, float origin_x, float origin_y, void *matrix)
 {
     E05PackedPoint16 packed;
     float projected[4];
     E05FloatPoint16 *cursor;
     s16 i, done;
 
-    func_80093380(&packed, 16);
+    func_80093380(&packed, sizeof(packed));
     angle = (double)angle * D_80220B80 / D_80220B88;
     cursor = points;
     i = 0;
@@ -374,9 +372,9 @@ void func_00265d10(E05Geometry265D10 *geometry, float angle, s32 step,
             }
             func_002638D0(projected[0], projected[1], projected[2],
                           &projected[0], &projected[1]);
-            packed.x = projected[0] - originX;
-            packed.y = projected[1] - originY;
-            func_80093060(&packed, cursor, 16);
+            packed.x = projected[0] - origin_x;
+            packed.y = projected[1] - origin_y;
+            func_80093060(&packed, cursor, sizeof(packed));
         }
     }
 }
@@ -413,31 +411,31 @@ void func_002660d0(E05Geometry2660D0 *geometry)
     func_002638D0(matrix[3][0], matrix[3][1], matrix[3][2], &origin[0], &origin[1]);
     func_80098C20(D_801969B0, origin[0], origin[1], 0.0f);
     COMBAT_DRAW_PAIR(0xDA380000, (u32)D_801969B0);
-    D_801969B0 += 64;
+    D_801969B0++;
     if (geometry->value_42 > 0) {
         s32 step;
         s32 done, current;
-        float angleStep;
+        float angle_step;
 
         buffers[0] = points[0];
         buffers[1] = points[1];
         step = D_80220400[geometry->descriptor.value_0A];
         angle = 0.0f;
-        func_00265d10((struct E05Geometry265D10 *)(geometry), angle, step, points[0], origin[0], origin[1], matrix);
+        func_00265d10((E05Geometry265D10 *)geometry, angle, step, points[0], origin[0], origin[1], matrix);
         done = 0;
         current = 0;
-        angleStep = 360.0f / geometry->value_46;
+        angle_step = 360.0f / geometry->value_46;
         do {
             s32 next;
 
-            angle += angleStep;
+            angle += angle_step;
             if (angle >= 360.0f) {
                 angle = 0.0f;
                 done = 1;
             }
             next = current ^ 1;
-            func_00265d10((struct E05Geometry265D10 *)(geometry), angle, step, buffers[next], origin[0], origin[1], matrix);
-            func_002655a0(&geometry->descriptor, (struct E05Point16U16 *)(buffers[current]), (struct E05Point16U16 *)(buffers[next]), count,
+            func_00265d10((E05Geometry265D10 *)geometry, angle, step, buffers[next], origin[0], origin[1], matrix);
+            func_002655a0(&geometry->descriptor, (E05Point16U16 *)buffers[current], (E05Point16U16 *)buffers[next], count,
                           geometry->value_4E);
             current = next;
         } while (!done);

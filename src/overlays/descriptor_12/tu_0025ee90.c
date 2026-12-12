@@ -1,48 +1,42 @@
 #include "game/effect_math_e04.h"
+#include "game/scene_projection.h"
 
-typedef struct {
-    float x;
-    float y;
-    float z;
-} E04Vec3;
-
-extern float sqrtf(float);
 extern void func_00028C40(float matrix[4][4]);
 extern float __builtin_sqrtf(float value);
 
 void func_0025EE90(void *sourceView, float scale, void *resultView)
 {
-    float *source = (float *)sourceView;
-    float *result = (float *)resultView;
-    float temporary[3];
+    float *source = sourceView;
+    float *result = resultView;
+    float scaled[3];
     int i;
 
     for (i = 0; i < 3; i++) {
-        temporary[i] = source[i] * scale;
+        scaled[i] = source[i] * scale;
     }
     for (i--; i >= 0; i--) {
-        result[i] = temporary[i];
+        result[i] = scaled[i];
     }
 }
 
 void func_0025EEF8(void *leftView, void *rightView, void *resultView)
 {
-    float *left = (float *)leftView;
-    float *right = (float *)rightView;
-    float *result = (float *)resultView;
-    float temporary[3];
+    float *left = leftView;
+    float *right = rightView;
+    float *result = resultView;
+    float cross[3];
 
-    temporary[0] = left[1] * right[2] - left[2] * right[1];
-    temporary[1] = left[2] * right[0] - left[0] * right[2];
-    temporary[2] = left[0] * right[1] - left[1] * right[0];
-    result[0] = temporary[0];
-    result[1] = temporary[1];
-    result[2] = temporary[2];
+    cross[0] = left[1] * right[2] - left[2] * right[1];
+    cross[1] = left[2] * right[0] - left[0] * right[2];
+    cross[2] = left[0] * right[1] - left[1] * right[0];
+    result[0] = cross[0];
+    result[1] = cross[1];
+    result[2] = cross[2];
 }
 
 float func_0025EF78(void *vectorView)
 {
-    float *vector = (float *)vectorView;
+    float *vector = vectorView;
     return __builtin_sqrtf(vector[0] * vector[0]
                          + vector[1] * vector[1]
                          + vector[2] * vector[2]);
@@ -54,18 +48,18 @@ void func_0025EFC8(void *vector)
 
     /* A local copy of the parameter changes KMC's save
      * scheduling around the possible sqrtf call. */
-    inverse = 1.0f / __builtin_sqrtf(((E04Vec3 *)vector)->x * ((E04Vec3 *)vector)->x
-                                  + ((E04Vec3 *)vector)->y * ((E04Vec3 *)vector)->y
-                                  + ((E04Vec3 *)vector)->z * ((E04Vec3 *)vector)->z);
-    ((E04Vec3 *)vector)->x *= inverse;
-    ((E04Vec3 *)vector)->y *= inverse;
-    ((E04Vec3 *)vector)->z *= inverse;
+    inverse = 1.0f / __builtin_sqrtf(((SceneVec3f *)vector)->x * ((SceneVec3f *)vector)->x
+                                  + ((SceneVec3f *)vector)->y * ((SceneVec3f *)vector)->y
+                                  + ((SceneVec3f *)vector)->z * ((SceneVec3f *)vector)->z);
+    ((SceneVec3f *)vector)->x *= inverse;
+    ((SceneVec3f *)vector)->y *= inverse;
+    ((SceneVec3f *)vector)->z *= inverse;
 }
 
 void func_0025F058(void *sourceView, void *resultView)
 {
-    float *source = (float *)sourceView;
-    float *result = (float *)resultView;
+    float *source = sourceView;
+    float *result = resultView;
     int i;
 
     for (i = 0; i < 16; i++) {
@@ -75,10 +69,10 @@ void func_0025F058(void *sourceView, void *resultView)
 
 void func_0025F080(void *scaleView, void *matrixView, void *resultView)
 {
-    float *scale = (float *)scaleView;
-    float (*matrix)[4] = (float (*)[4])matrixView;
-    float *result = (float *)resultView;
-    float temporary[4][4];
+    float *scale = scaleView;
+    float (*matrix)[4] = matrixView;
+    float *result = resultView;
+    float scaled[4][4];
     int row;
     int column;
     int i;
@@ -86,24 +80,24 @@ void func_0025F080(void *scaleView, void *matrixView, void *resultView)
     for (row = 0; row < 3; row++) {
         for (column = 0; column < 4; column++) {
             if (column != 3) {
-                temporary[row][column] = matrix[row][column] * scale[row];
+                scaled[row][column] = matrix[row][column] * scale[row];
             } else {
-                temporary[row][column] = matrix[row][column];
+                scaled[row][column] = matrix[row][column];
             }
         }
     }
     for (column = 0; column < 4; column++) {
-        temporary[3][column] = matrix[3][column];
+        scaled[3][column] = matrix[3][column];
     }
     for (i = 0; i < 16; i++) {
-        result[i] = ((float *)temporary)[i];
+        result[i] = ((float *)scaled)[i];
     }
 }
 
 void func_0025F150(void *matrixView, void *valuesView)
 {
-    float (*matrix)[4] = (float (*)[4])matrixView;
-    float *values = (float *)valuesView;
+    float (*matrix)[4] = matrixView;
+    float *values = valuesView;
     int i;
 
     for (i = 0; i < 3; i++) {
@@ -113,10 +107,10 @@ void func_0025F150(void *matrixView, void *valuesView)
 
 void func_0025F178(void *thirdView, void *firstView, void *secondView, void *matrixView)
 {
-    E04Vec3 *third = (E04Vec3 *)thirdView;
-    E04Vec3 *first = (E04Vec3 *)firstView;
-    E04Vec3 *second = (E04Vec3 *)secondView;
-    float (*matrix)[4] = (float (*)[4])matrixView;
+    SceneVec3f *third = thirdView;
+    SceneVec3f *first = firstView;
+    SceneVec3f *second = secondView;
+    float (*matrix)[4] = matrixView;
     float first_inverse;
     float second_inverse;
     float third_inverse;
@@ -156,105 +150,105 @@ void func_0025F178(void *thirdView, void *firstView, void *secondView, void *mat
 
 void func_0025F350(void *firstView, void *secondView, void *matrixView)
 {
-    E04Vec3 *first = (E04Vec3 *)firstView;
-    E04Vec3 *second = (E04Vec3 *)secondView;
-    float (*matrix)[4] = (float (*)[4])matrixView;
-    E04Vec3 third;
-    E04Vec3 temporary;
+    SceneVec3f *first = firstView;
+    SceneVec3f *second = secondView;
+    float (*matrix)[4] = matrixView;
+    SceneVec3f third;
+    SceneVec3f cross;
     float old_x;
 
-    temporary.x = first->y * second->z - first->z * second->y;
-    temporary.y = first->z * second->x - first->x * second->z;
-    temporary.z = first->x * second->y - first->y * second->x;
-    third.y = temporary.y;
-    third.z = temporary.z;
-    old_x = temporary.x;
+    cross.x = first->y * second->z - first->z * second->y;
+    cross.y = first->z * second->x - first->x * second->z;
+    cross.z = first->x * second->y - first->y * second->x;
+    third.y = cross.y;
+    third.z = cross.z;
+    old_x = cross.x;
 
-    temporary.x = third.y * first->z - third.z * first->y;
+    cross.x = third.y * first->z - third.z * first->y;
     third.x = old_x;
-    temporary.y = third.z * first->x - third.x * first->z;
-    temporary.z = third.x * first->y - third.y * first->x;
-    second->x = temporary.x;
-    second->y = temporary.y;
-    second->z = temporary.z;
+    cross.y = third.z * first->x - third.x * first->z;
+    cross.z = third.x * first->y - third.y * first->x;
+    second->x = cross.x;
+    second->y = cross.y;
+    second->z = cross.z;
 
     func_0025F178(first, second, &third, matrix);
 }
 
 void func_0025F438(void *firstView, void *secondView, void *matrixView)
 {
-    E04Vec3 *first = (E04Vec3 *)firstView;
-    E04Vec3 *second = (E04Vec3 *)secondView;
-    float (*matrix)[4] = (float (*)[4])matrixView;
-    E04Vec3 third;
-    E04Vec3 temporary;
+    SceneVec3f *first = firstView;
+    SceneVec3f *second = secondView;
+    float (*matrix)[4] = matrixView;
+    SceneVec3f third;
+    SceneVec3f cross;
     float old_x;
     float y_product;
 
-    temporary.x = first->y * second->z - first->z * second->y;
-    temporary.y = first->z * second->x - first->x * second->z;
-    temporary.z = first->x * second->y - first->y * second->x;
-    third.y = temporary.y;
-    third.z = temporary.z;
-    old_x = temporary.x;
+    cross.x = first->y * second->z - first->z * second->y;
+    cross.y = first->z * second->x - first->x * second->z;
+    cross.z = first->x * second->y - first->y * second->x;
+    third.y = cross.y;
+    third.z = cross.z;
+    old_x = cross.x;
 
-    temporary.x = second->y * third.z - second->z * third.y;
+    cross.x = second->y * third.z - second->z * third.y;
     y_product = second->z * old_x;
     third.x = old_x;
-    temporary.y = y_product - second->x * third.z;
-    temporary.z = second->x * third.y - second->y * third.x;
-    first->x = temporary.x;
-    first->y = temporary.y;
-    first->z = temporary.z;
+    cross.y = y_product - second->x * third.z;
+    cross.z = second->x * third.y - second->y * third.x;
+    first->x = cross.x;
+    first->y = cross.y;
+    first->z = cross.z;
 
     func_0025F178(&third, first, second, matrix);
 }
 
 void func_0025F530(void *firstView, void *secondView, void *matrixView)
 {
-    E04Vec3 *first = (E04Vec3 *)firstView;
-    E04Vec3 *second = (E04Vec3 *)secondView;
-    float (*matrix)[4] = (float (*)[4])matrixView;
-    E04Vec3 third;
-    E04Vec3 temporary;
+    SceneVec3f *first = firstView;
+    SceneVec3f *second = secondView;
+    float (*matrix)[4] = matrixView;
+    SceneVec3f third;
+    SceneVec3f cross;
     float old_x;
     float y_product;
 
-    temporary.x = second->y * first->z - second->z * first->y;
-    temporary.y = second->z * first->x - second->x * first->z;
-    temporary.z = second->x * first->y - second->y * first->x;
-    third.y = temporary.y;
-    third.z = temporary.z;
-    old_x = temporary.x;
+    cross.x = second->y * first->z - second->z * first->y;
+    cross.y = second->z * first->x - second->x * first->z;
+    cross.z = second->x * first->y - second->y * first->x;
+    third.y = cross.y;
+    third.z = cross.z;
+    old_x = cross.x;
 
-    temporary.x = first->y * third.z - first->z * third.y;
+    cross.x = first->y * third.z - first->z * third.y;
     y_product = first->z * old_x;
     third.x = old_x;
-    temporary.y = y_product - first->x * third.z;
-    temporary.z = first->x * third.y - first->y * third.x;
-    second->x = temporary.x;
-    second->y = temporary.y;
-    second->z = temporary.z;
+    cross.y = y_product - first->x * third.z;
+    cross.z = first->x * third.y - first->y * third.x;
+    second->x = cross.x;
+    second->y = cross.y;
+    second->z = cross.z;
 
     func_0025F178(first, &third, second, matrix);
 }
 
 void func_0025F620(void *matrixView, void *vectorView, void *resultView)
 {
-    float (*matrix)[4] = (float (*)[4])matrixView;
-    float *vector = (float *)vectorView;
-    float *result = (float *)resultView;
-    float temporary[4];
+    float (*matrix)[4] = matrixView;
+    float *vector = vectorView;
+    float *result = resultView;
+    float product[4];
     int column;
     int row;
 
     for (column = 0; column < 4; column++) {
-        temporary[column] = 0.0f;
+        product[column] = 0.0f;
         for (row = 0; row < 4; row++) {
-            temporary[column] += matrix[row][column] * vector[row];
+            product[column] += matrix[row][column] * vector[row];
         }
     }
     for (row = 0; row < 4; row++) {
-        result[row] = temporary[row];
+        result[row] = product[row];
     }
 }

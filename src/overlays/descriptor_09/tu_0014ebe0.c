@@ -87,7 +87,10 @@ static void func_00151C30(u16 squad_index, s32 item_count, s32 x, s32 y);
 /* RDP coordinates are 10.2 fixed point. Negative wrapped coordinates clip to zero. */
 #define RECT_COORD(coordinate) \
     (((u32)(coordinate) << 2) & ((u32)((s32)~(s16)((u32)(coordinate) << 2) >> 31)) & 0xFFC)
-#define FIELD(base, type, offset) (*(type)((u8 *)(base) + (offset)))
+#define PLAYER_ROWS ((CharacterRecord56 *)0x80193BC0U)
+#define SCENARIO_ROWS ((CharacterRecord *)0x80195560U)
+#define SQUAD_ROWS ((SquadRecord *)0x801971F0U)
+#define DISPLAY_GROUPS ((DisplayGroupRecord *)0x801971F2U)
 #define COORD(v) ((short)((v) * 4))
 #define CLAMPED(v) (COORD(v) > 0 ? COORD(v) : 0)
 #define CORNER(x, y) (COMBAT_DRAW_FIELD(CLAMPED(x), 12, 12) | COMBAT_DRAW_FIELD(CLAMPED(y), 0, 12))
@@ -140,7 +143,7 @@ u8 func_0014EBE0(s32 show, s32 unit)
         map_unit = g_map_unit_ptrs[D_80214E90];
         D_80214E51 = D_80214E52 = D_80210219;
 
-        if (D_80214E90 < 30) {
+        if (D_80214E90 < SQUAD_RECORD_COUNT) {
             if (D_80210219 & 1) {
                 D_80214EA0 = 188;
             } else {
@@ -187,7 +190,7 @@ u8 func_0014EBE0(s32 show, s32 unit)
     }
     if (D_80210219 != D_80214E51 && D_80210218) {
         if (D_80210219 & 1) {
-            if (D_80214E90 < 30) {
+            if (D_80214E90 < SQUAD_RECORD_COUNT) {
                 D_80214EA0 -= D_80214C90;
                 if (D_80214EA0 < 188) {
                     D_80214EA0 = 188;
@@ -203,7 +206,7 @@ u8 func_0014EBE0(s32 show, s32 unit)
                 func_0005219c(D_80214EB0.panel, 24, D_80214EA0, 296, D_80214EA0 + 24);
             }
         } else if (D_80210219 & 2) {
-            if (D_80214E90 < 30) {
+            if (D_80214E90 < SQUAD_RECORD_COUNT) {
                 D_80214EA0 += D_80214CA0;
                 if (D_80214EA0 > 285) {
                     D_80214EA0 = 285;
@@ -252,24 +255,24 @@ u32 func_0014F300(s32 source_word)
 {
     u8 squad_source_index = (u8)source_word;
     u16 total = 0;
-    s32 uses_army_roster = squad_source_index < 30;
+    s32 uses_army_roster = squad_source_index < SQUAD_RECORD_COUNT;
     u8 *member_slots = D_801971F2[squad_source_index].members;
     s32 member_slot;
 
-    for (member_slot = 0; member_slot < 5; ++member_slot) {
+    for (member_slot = 0; member_slot < SQUAD_MEMBER_SLOT_COUNT; ++member_slot) {
         u32 member_index = member_slots[member_slot];
         s32 present = member_index != 0;
-        u8 below_limit = member_index < 100;
+        u8 below_limit = member_index < PLAYER_CHARACTER_TABLE_COUNT;
         if (present & below_limit) {
             /* Consume the byte result in its class-table branch. GCC 2.7
              * allocates the real sum before the cursor with this form, then
              * merges both source call sites into one emitted call. */
             if (uses_army_roster) {
-                u8 *row = (u8 *)0x80190000 + member_index * 56;
-                total += class_get_item_capacity(row[0x3BD1], row[0x3BD2]);
+                CharacterRecord *row = &PLAYER_ROWS[member_index].record;
+                total += class_get_item_capacity(row->primary_class_id, row->secondary_class_id);
             } else {
-                u8 *row = (u8 *)0x80190000 + member_index * 52;
-                total += class_get_item_capacity(row[0x5571], row[0x5572]);
+                CharacterRecord *row = &SCENARIO_ROWS[member_index];
+                total += class_get_item_capacity(row->primary_class_id, row->secondary_class_id);
             }
         } else {
             if (!below_limit)
@@ -279,20 +282,20 @@ u32 func_0014F300(s32 source_word)
     return (u16)total;
 }
 
-static inline s32 panel_coord(s32 base, s32 offset) {
+static inline s32 panel_coord(s32 base, s32 offset)
+{
     return base + offset;
 }
 
-void func_0014F3FC(Panel *panel, s32 panel_slot) {
+void func_0014F3FC(Panel *panel, s32 panel_slot)
+{
     u8 formation_slots[5];
-    u8 *panel_bytes;
     s32 group_index;
     s32 slot_count;
     MapUnit *unit_record;
 
     s32 banner_right_x_shifted;
     s32 banner_left_x_shifted;
-    s32 group_offset;
     s32 banner_mid_y_fixed;
     s32 banner_left_x;
     s32 left_icon_x;
@@ -304,7 +307,6 @@ void func_0014F3FC(Panel *panel, s32 panel_slot) {
     s32 panel_y;
     s32 selected_group;
     s32 unit_flags;
-    s32 member_offset;
     s32 formation_slot_index;
     u32 formation_word;
     u32 status_value;
@@ -314,38 +316,33 @@ void func_0014F3FC(Panel *panel, s32 panel_slot) {
     u8 max_fatigue;
     s32 most_fatigued_member;
     void *members_end;
-    s16 *fade_base;
-    u32 fade_byte_offset = (u32)panel_slot * sizeof(s16);
 
-    panel_bytes = (u8 *)panel;
-    fade_base = (s16 *)(fade_byte_offset + (u32)panel);
-    if (fade_base[12] != 0) {
+    if (PANEL_ALPHA(panel, panel_slot) != 0) {
         selected_group = D_80214E90;
         group_index = selected_group;
-        panel_x = FIELD(panel_bytes, s32 *, 0x2C);
-        panel_y = FIELD(panel_bytes, s32 *, 0x30);
+        panel_x = panel->field2C;
+        panel_y = panel->field30;
         formation_word = func_0014F300((s32)((u8)group_index));
-        unit_record = *(MapUnit **)((u32)g_map_unit_ptrs + (u32)selected_group * 4);
+        unit_record = g_map_unit_ptrs[selected_group];
         {
             CombatDrawCommand *sync = g_display_list_cursor;
             s32 fade_value;
 
             sync->first = 0xE7000000;
             sync->second = 0;
-            fade_value = fade_base[12];
+            fade_value = PANEL_ALPHA(panel, panel_slot);
             g_display_list_cursor = sync + 1;
             slot_count = formation_word & 0xFFFF;
             func_000523b4(fade_value);
         }
-        group_offset = selected_group * 0x19;
-        func_0004ef34(D_8016B070(FIELD((group_offset + 0x80190000), u8 *, 0x7207)), panel_x + 0x62,
+        func_0004ef34(D_8016B070(SQUAD_ROWS[selected_group].field_17), panel_x + 0x62,
                       panel_y + 2);
-        func_0004ef34((FIELD((group_offset + 0x80190000), u8 *, 0x71F2) * 0x38) + D_80193BC0, panel_x + 0x2A,
+        func_0004ef34((DISPLAY_GROUPS[selected_group].members[0] * 0x38) + D_80193BC0, panel_x + 0x2A,
                       panel_y + 0x12);
         unit_flags = unit_record->flags;
         if (((unit_flags & 0x2000) || ((unit_flags & 2) && (unit_record->field_20 != 0) &&
                                        (unit_record->bytes_90[1] != 0))) &&
-            (FIELD(panel_bytes, u16 *, 0x28) != 2)) {
+            ((u16)panel->field28 != 2)) {
             func_001524F4(0, 0, 0x140, 0xF0);
             D_8018F480 = 0;
             COMBAT_DRAW_PAIR(0xE200001C, 0x00504240);
@@ -465,8 +462,8 @@ void func_0014F3FC(Panel *panel, s32 panel_slot) {
                 COMBAT_DRAW_PAIR(0xE7000000, 0);
             }
 
-            func_001524F4(FIELD(panel_bytes, s32 *, 0x7C), FIELD(panel_bytes, s32 *, 0x80) - 0xC,
-                          FIELD(panel_bytes, s32 *, 0x84), FIELD(panel_bytes, s32 *, 0x88));
+            func_001524F4(PANEL_RECT(panel, 0), PANEL_RECT(panel, 1) - 0xC,
+                          PANEL_RECT(panel, 2), PANEL_RECT(panel, 3));
         }
         left_icon_x = panel_x + 4;
         func_0015394C();
@@ -474,24 +471,23 @@ void func_0014F3FC(Panel *panel, s32 panel_slot) {
         func_00151F40(left_icon_x, top_label_y, 4);
         func_00151F40(panel_x + 0x17, top_label_y, 0);
         func_00151F40(left_icon_x, panel_y + 0x16, 5);
-        stats_group_offset = group_index * 0x19;
-        status_value = FIELD((stats_group_offset + 0x80190000), u8 *, 0x71F0);
+        stats_group_offset = group_index * sizeof(DisplayGroupRecord);
+        status_value = SQUAD_ROWS[group_index].number;
         func_00151318(panel_x + 0x28, top_label_y, (s32)status_value, 2);
-        func_001518FC((FIELD((stats_group_offset + 0x80190000), u8 *, 0x7208) - 1) & 0xFF, panel_x + 0xEF,
+        func_001518FC((DISPLAY_GROUPS[group_index].movement_type - 1) & 0xFF, panel_x + 0xEF,
                       panel_y + 0x14);
         func_00151BA8(panel_x + 0x52, panel_y + 2);
-        func_00151C30(((u16)group_index), slot_count, panel_x + 0xA4, panel_y + 1);
+        func_00151C30((u16)group_index, slot_count, panel_x + 0xA4, panel_y + 1);
         most_fatigued_member = 0xFF;
         max_fatigue = 0;
         member_cursor = stats_group_offset + (u8 *)D_801971F2;
         members_end = member_cursor + 5;
         do {
             s32 member_id = *member_cursor;
-            if (((member_id == 0) | ((u32)member_id >= 0x64U)) == 0) {
-                member_offset = member_id * 0x38;
-                if (FIELD((member_offset + 0x80190000), u16 *, 0x3BD8) != 0) {
-                    if (!(FIELD((member_offset + 0x80190000), u8 *, 0x3BF3) & 4)) {
-                        member_fatigue = FIELD((member_offset + 0x80190000), u8 *, 0x3BF2);
+            if (((member_id == 0) | ((u32)member_id >= (u32)PLAYER_CHARACTER_TABLE_COUNT)) == 0) {
+                if (PLAYER_ROWS[member_id].record.hp != 0) {
+                    if (!(PLAYER_ROWS[member_id].record.status_flags & CHARACTER_STATUS_PETRIFIED)) {
+                        member_fatigue = PLAYER_ROWS[member_id].record.fatigue;
                         if (max_fatigue < member_fatigue) {
                             max_fatigue = member_fatigue;
                             most_fatigued_member = member_id;
@@ -563,7 +559,7 @@ void func_0014F3FC(Panel *panel, s32 panel_slot) {
             fatigue_setup[14].first = 0xF2000000;
             fatigue_setup[14].second = 0x7C07C;
             if (most_fatigued_member < 100) {
-                s32 selected_fatigue = D_80193BC0[most_fatigued_member * 56 + 0x32];
+                s32 selected_fatigue = ((CharacterRecord56 *)D_80193BC0)[most_fatigued_member].record.fatigue;
 
                 fatigue_texture_row = 0;
                 if ((float)selected_fatigue / 100.0f >= 0.7f) {
@@ -715,7 +711,7 @@ void func_0014F3FC(Panel *panel, s32 panel_slot) {
             sync->second = 0;
             g_display_list_cursor = sync + 1;
         }
-        if (unit_record->flags & 0x40) {
+        if (unit_record->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
             legion_index = func_0012E968(unit_record);
             COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
             func_001520E0(D_801F36C0 + 0x360,
@@ -727,13 +723,9 @@ void func_0014F3FC(Panel *panel, s32 panel_slot) {
                           g_legion_records[(u8)legion_index].formation);
             formation_slot_index = 0;
             slot_cursor = formation_slots;
-        find_slot:
-            if (*slot_cursor != group_index) {
-                formation_slot_index += 1;
-                slot_cursor += 1;
-                if (formation_slot_index < 5) {
-                    goto find_slot;
-                }
+            while (formation_slot_index < 5 && *slot_cursor != group_index) {
+                formation_slot_index++;
+                slot_cursor++;
             }
             {
                 s32 packed = D_80210217[g_legion_records[(u8)legion_index].formation][formation_slot_index];
@@ -745,7 +737,8 @@ void func_0014F3FC(Panel *panel, s32 panel_slot) {
 }
 
 /* Draw the selected squad summary, including its fatigue and status markers. */
-void func_00150550(Panel *panel, s32 panel_slot) {
+void func_00150550(Panel *panel, s32 panel_slot)
+{
     void *label;
     s16 split_wrapped_left_x;
     s16 marker_wrapped_left_x;
@@ -789,7 +782,6 @@ void func_00150550(Panel *panel, s32 panel_slot) {
     CombatDrawCommand *fatigue_split_origin;
     CombatDrawCommand *marker_origin;
     CombatDrawCommand *special_tile_setup;
-    s16 *fade_base;
     CombatDrawCommand *fatigue_setup;
     CombatDrawCommand *marker_setup;
     u32 texture_control;
@@ -799,10 +791,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
     CombatDrawCommand *fatigue_sync;
     CombatDrawCommand *marker_sync;
 
-    u32 fade_byte_offset = (u32)panel_slot * sizeof(s16);
-
-    fade_base = (s16 *)(fade_byte_offset + (u32)panel);
-    if (fade_base[12] != 0) {
+    if (PANEL_ALPHA(panel, panel_slot) != 0) {
         squad_index = D_80214E90;
         x = panel->field2C;
         y = panel->field30;
@@ -821,7 +810,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
 
             initial_sync->first = 0xE7000000;
             initial_sync->second = 0;
-            fade_value = fade_base[12];
+            fade_value = PANEL_ALPHA(panel, panel_slot);
             /* KMC barrier: preserves cursor store scheduling before fade call. */
             do {
                 D_800E9BA0 = initial_sync + 1;
@@ -830,7 +819,7 @@ void func_00150550(Panel *panel, s32 panel_slot) {
             func_000523b4(fade_value);
         }
         if ((D_8018F481 == 0x26) & (squad_index == 30)
-            && !((*unit_slot)->flags & 0x01000000)) {
+            && !((*unit_slot)->flags & MAP_UNIT_FLAG_CLASH_MARK_LO)) {
             label = D_801E8564;
         } else {
             label = g_scenario_character_records[D_801971F2[squad_index].members[0]].name;
@@ -847,14 +836,15 @@ void func_00150550(Panel *panel, s32 panel_slot) {
         members_end = member_index_cursor + 5;
         do {
             member_index = *member_index_cursor;
-            if ((member_index == 0) | (member_index >= 100)) {
+            if ((member_index == 0) | (member_index >= PLAYER_CHARACTER_TABLE_COUNT)) {
                 continue;
             }
             member_offset = member_index * sizeof(CharacterRecord);
+            /* Halfword indexing makes KMC hoist the symbol address out of the loop. */
             if (*(u16 *)((u8 *)D_80195578 + member_offset) == 0) {
                 continue;
             }
-            if (D_80195593[member_offset] & 4) {
+            if (D_80195593[member_offset] & CHARACTER_STATUS_PETRIFIED) {
                 continue;
             }
             member_fatigue = D_80195592[member_offset];
@@ -1206,7 +1196,7 @@ void func_0015105C(Panel *panel, s32 slot)
         func_0015394C();
         func_00151F40(x + 4, y + 4, 8);
         func_00151F40(x + 6, y + 18, 5);
-        if (D_80214E90 < 30) {
+        if (D_80214E90 < SQUAD_RECORD_COUNT) {
             func_00151F40(x + 34, y + 4, 0);
             func_00151318(x + 52, y + 4, g_legion_records[group].number & 127, 1);
         }
@@ -1227,11 +1217,11 @@ void func_0015105C(Panel *panel, s32 slot)
 void func_00151318(s32 x, s32 y, s32 value, s32 digits)
 {
     s32 number = value;
-    s32 skipLeading;
+    s32 skip_leading;
     s32 magnitude;
-    s32 digitX;
+    s32 digit_x;
     s32 column;
-    skipLeading = 0;
+    skip_leading = 0;
     magnitude = __builtin_abs(number);
     if (digits == 0) {
         if (magnitude < 10) digits = 1;
@@ -1240,30 +1230,30 @@ void func_00151318(s32 x, s32 y, s32 value, s32 digits)
         number = magnitude;
     } else if (digits < 0) {
         digits = -digits;
-        skipLeading = 1;
+        skip_leading = 1;
         number = magnitude;
     } else {
         number = magnitude;
     }
-    digitX = x + (digits - 1) * 7;
+    digit_x = x + (digits - 1) * 7;
     for (column = 0; column < digits; column++) {
         s32 digit = number % 10;
-        if (((skipLeading != 0) & (number == 0)) && column != 0) {
-            goto advance_column;
+        if (((skip_leading != 0) & (number == 0)) && column != 0) {
+            /* Only the digit drawing is skipped. The sign check still runs. */
+        } else {
+            OVL16_GFX(0xE7000000, 0);
+            OVL16_RECT(digit_x, y, digit_x + 6, y + 7, digit * 6 * 32, 0, 1024, 1024);
+            OVL16_GFX(0xE7000000, 0);
         }
-        OVL16_GFX(0xE7000000, 0);
-        OVL16_RECT(digitX, y, digitX + 6, y + 7, digit * 6 * 32, 0, 1024, 1024);
-        OVL16_GFX(0xE7000000, 0);
-advance_column:
         number /= 10;
-        digitX -= 7;
-        if (((number == 0) & (value < 0)) && skipLeading) {
-            func_00151F40(digitX, y, 0x6A);
+        digit_x -= 7;
+        if (((number == 0) & (value < 0)) && skip_leading) {
+            func_00151F40(digit_x, y, 0x6A);
             break;
         }
     }
-    if ((value < 0) & (skipLeading == 0))
-        func_00151F40(digitX, y, 0x6A);
+    if ((value < 0) & (skip_leading == 0))
+        func_00151F40(digit_x, y, 0x6A);
     OVL16_GFX(0xE7000000, 0);
 }
 
@@ -1288,8 +1278,9 @@ void func_00151634(int left, int y, unsigned int value, int digits)
         digit = number % 10;
         column = digit;
         if (digit != 0) --column;
-        if ((suppress && number == 0) && index != 0) goto advance;
-        {
+        if (suppress && number == 0 && index != 0) {
+            /* Advance the column without drawing leading zeroes. */
+        } else {
             COMBAT_DRAW_PAIR(0xE7000000, 0);
             COMBAT_DRAW_PAIR((0xE4000000 | COMBAT_DRAW_FIELD(CLAMPED(x + 7), 12, 12)) | COMBAT_DRAW_FIELD(CLAMPED(y + 9), 0, 12), CORNER(x, y));
             COMBAT_DRAW_PAIR(0xE1000000,
@@ -1300,7 +1291,6 @@ void func_00151634(int left, int y, unsigned int value, int digits)
             COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
             COMBAT_DRAW_PAIR(0xE7000000, 0);
         }
-advance:
         number /= 10;
         x -= 7;
     }

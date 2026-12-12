@@ -54,7 +54,7 @@ extern u16 *D_801F0CA0;
 void memset_00023780(void *buffer, s32 bytes);
 void *resource_load_decompressed(u32 key);
 void *func_000016C4(void *pointer);
-void D_801B2D2C(void *u);
+void D_801B2D2C(void *unit);
 s32 func_00147F1C(s32 id);
 void func_0015DF10(u32 value);
 void func_00052284(Panel *panel);
@@ -67,27 +67,27 @@ void func_001540C4(s32 x, s32 y, u8 alignment);
 void func_00153CE0(s32 x, s32 y, u8 value);
 void func_00153A14(s32 x, s32 y, u16 hp, u16 max_hp);
 void func_00155114(s32 x, s32 y);
-s32 D_801DADF0(void *u);
-struct Panel *D_8017F36C(unsigned short id);
+s32 D_801DADF0(void *unit);
+Panel *D_8017F36C(unsigned short id);
 void D_8020CDA0(s32 se);
 
 static void func_001A8318(void);
-static s32 func_001A8C70(u8 a, u8 b);
+static s32 func_001A8C70(u8 primary, u8 secondary);
 
 void func_001A7AC0(void)
 {
     s32 slot;
     D_8021962B = 0;
     D_8021962C = 0;
-    memset_00023780(D_80219621, 9);
-    for (slot = 0; slot < 5; slot++) {
+    memset_00023780(D_80219621, sizeof(D_80219621));
+    for (slot = 0; slot < SQUAD_MEMBER_SLOT_COUNT; slot++) {
         s32 member = D_801971F2[D_801F3658].members[slot];
         if (member) {
             D_80219621[D_801971F2[D_801F3658].positions[slot]] = member;
             if (slot == 0) {
                 if (!g_player_character_records[member].record.hp)
                     D_8021962B = 1;
-                else if (g_player_character_records[member].record.status_flags & 4)
+                else if (g_player_character_records[member].record.status_flags & CHARACTER_STATUS_PETRIFIED)
                     D_8021962C = 1;
             }
         }
@@ -102,25 +102,26 @@ void func_001A7AC0(void)
     D_80210219 = (D_80210219 & 15) | 0x20;
 }
 
-static void func_001A7C2C(void) {
+static void func_001A7C2C(void)
+{
     func_000016C4(D_80214E80);
     if (D_8021962B != 0 || D_8021962C != 0) {
-        u8 m = D_801971F2[D_801F3658].members[0];
-        if ((D_8021962B != 0 && *(u16 *)(D_80193BD8 + m * 56) != 0) ||
-            (D_8021962C != 0 && !(D_80193BF3[m * 56] & 4))) {
-            MapUnit *u = g_map_unit_ptrs[D_801F3658];
-            D_801B2D2C(u);
-            u->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
-            u->bytes_90[2] = 0;
-            u->bytes_90[1] = 0;
-            u->bytes_b8[0] = 0;
-            u->words_7c[2] = -1;
-            u->words_7c[1] = -1;
-            u->dest_pos[0] = u->pos[0];
-            u->dest_pos[1] = u->pos[1];
-            u->dest_pos[2] = u->pos[2];
-            u->home_tile = u->map_cell;
-            u->flags &= ~0x2000000;
+        u8 leader = D_801971F2[D_801F3658].members[0];
+        if ((D_8021962B != 0 && *(u16 *)(D_80193BD8 + leader * sizeof(CharacterRecord56)) != 0) ||
+            (D_8021962C != 0 && !(D_80193BF3[leader * sizeof(CharacterRecord56)] & CHARACTER_STATUS_PETRIFIED))) {
+            MapUnit *unit = g_map_unit_ptrs[D_801F3658];
+            D_801B2D2C(unit);
+            unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
+            unit->bytes_90[2] = 0;
+            unit->bytes_90[1] = 0;
+            unit->bytes_b8[0] = 0;
+            unit->words_7c[2] = -1;
+            unit->words_7c[1] = -1;
+            unit->dest_pos[0] = unit->pos[0];
+            unit->dest_pos[1] = unit->pos[1];
+            unit->dest_pos[2] = unit->pos[2];
+            unit->home_tile = unit->map_cell;
+            unit->flags &= ~0x02000000;
         }
     }
     D_80219658 = 0;
@@ -152,7 +153,7 @@ void func_001A7D74(void)
                 func_0015DF10(9);
                 return;
             }
-            if (member >= 100) {
+            if (member >= PLAYER_CHARACTER_TABLE_COUNT) {
                 primary = secondary = 1;
             } else {
                 primary = g_player_character_records[member].record.primary_class_id;
@@ -165,28 +166,30 @@ void func_001A7D74(void)
                 func_0015DF10(9);
             } else if (unit->flags & MAP_UNIT_FLAG_LEGION_ANCHOR) {
                 if ((u8)func_001A8C70(primary, secondary) && g_player_character_records[member].record.hp &&
-                    !(g_player_character_records[member].record.status_flags & 4)) {
+                    !(g_player_character_records[member].record.status_flags & CHARACTER_STATUS_PETRIFIED)) {
                     func_001A80EC();
                     func_0015DF10(0);
                     D_80219658 = 0;
                     return;
                 }
-                D_80219620 =
-                    member >= 100 || (g_player_character_records[member].record.hp && !(g_player_character_records[member].record.status_flags & 4)) ? 0x49
-                                                                                                       : 0x77;
+                D_80219620 = member >= PLAYER_CHARACTER_TABLE_COUNT ||
+                            (g_player_character_records[member].record.hp &&
+                             !(g_player_character_records[member].record.status_flags & CHARACTER_STATUS_PETRIFIED))
+                                ? 0x49 : 0x77;
                 D_80219649 = 1;
                 func_0015DF10(9);
             } else {
                 if (class_get_leadership(primary, secondary) && g_player_character_records[member].record.hp &&
-                    !(g_player_character_records[member].record.status_flags & 4)) {
+                    !(g_player_character_records[member].record.status_flags & CHARACTER_STATUS_PETRIFIED)) {
                     func_001A80EC();
                     func_0015DF10(0);
                     D_80219658 = 0;
                     return;
                 }
-                D_80219620 =
-                    member >= 100 || (g_player_character_records[member].record.hp && !(g_player_character_records[member].record.status_flags & 4)) ? 0x48
-                                                                                                       : 0x77;
+                D_80219620 = member >= PLAYER_CHARACTER_TABLE_COUNT ||
+                            (g_player_character_records[member].record.hp &&
+                             !(g_player_character_records[member].record.status_flags & CHARACTER_STATUS_PETRIFIED))
+                                ? 0x48 : 0x77;
                 D_80219649 = 1;
                 func_0015DF10(9);
             }
@@ -208,9 +211,9 @@ void func_001A80EC(void)
 {
     s32 slot;
     u8 saved;
-    g_player_character_records[D_801971F2[D_801F3658].members[0]].record.status_flags &= ~2;
-    g_player_character_records[D_80219621[D_801ED5B0]].record.status_flags |= 2;
-    for (slot = 1; slot < 5; slot++) {
+    g_player_character_records[D_801971F2[D_801F3658].members[0]].record.status_flags &= ~CHARACTER_STATUS_SQUAD_LEADER;
+    g_player_character_records[D_80219621[D_801ED5B0]].record.status_flags |= CHARACTER_STATUS_SQUAD_LEADER;
+    for (slot = 1; slot < SQUAD_MEMBER_SLOT_COUNT; slot++) {
         if (D_801971F2[D_801F3658].members[slot] == D_80219621[D_801ED5B0]) {
             saved = D_801971F2[D_801F3658].members[0];
             D_801971F2[D_801F3658].members[0] = D_801971F2[D_801F3658].members[slot];
@@ -221,8 +224,8 @@ void func_001A80EC(void)
             break;
         }
     }
-    memset_00023780(D_80219621, 9);
-    for (slot = 0; slot < 5; slot++) {
+    memset_00023780(D_80219621, sizeof(D_80219621));
+    for (slot = 0; slot < SQUAD_MEMBER_SLOT_COUNT; slot++) {
         u8 member = D_801971F2[D_801F3658].members[slot];
         if (member)
             D_80219621[D_801971F2[D_801F3658].positions[slot]] = member;
@@ -230,10 +233,11 @@ void func_001A80EC(void)
     func_00147E94((s32)g_map_unit_ptrs[D_801F3658]);
 }
 
-static void func_001A8318(void) {
-    Panel **p = &D_80219650;
-    if (*p == ((void *)0)) {
-        *p = D_8017BFB0(0, 0, func_001A838C, 0x18, 0x18, 0x20, 0x20, 0x18, 0x18, 0x128, 0x3C);
+static void func_001A8318(void)
+{
+    Panel **panel_slot = &D_80219650;
+    if (*panel_slot == 0) {
+        *panel_slot = D_8017BFB0(0, 0, func_001A838C, 0x18, 0x18, 0x20, 0x20, 0x18, 0x18, 0x128, 0x3C);
     }
 }
 
@@ -251,7 +255,7 @@ void func_001A838C(Panel *panel, s32 page)
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     func_000523b4(PANEL_ALPHA(panel, page));
     member = D_80219621[D_801ED5B0];
-    if (member >= 100) {
+    if (member >= PLAYER_CHARACTER_TABLE_COUNT) {
         secondary = 1;
         primary = 1;
         character = &g_player_character_records[0];
@@ -282,7 +286,7 @@ void func_001A838C(Panel *panel, s32 page)
     unit = g_map_unit_ptrs[D_801F3658];
     func_00151F40(x + 63, y + 1, 0x17);
     func_0015394C();
-    if (member < 100) {
+    if (member < PLAYER_CHARACTER_TABLE_COUNT) {
         func_001540C4(x + 32, y + 18, character->record.alignment);
         func_00151F40(x + 2, y + 5, 0);
         func_00151F40(x + 88, y + 5, 1);
@@ -301,25 +305,25 @@ void func_001A838C(Panel *panel, s32 page)
     }
     func_001518FC(class_get_movement_type(primary, secondary) - 1, x + 237, y + 20);
     func_00155114(x + 168, y + 4);
-    if (unit->flags & 0x40) {
-        s32 pos;
+    if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
+        s32 position;
         formation = func_0012E968(unit);
         COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
         func_001520E0(D_801F36C0 + 0x360, D_801F0B90 + ((g_legion_records[formation].formation << 7) + 0x11C8), 16, 16, 2);
         func_00151F40(x + 42, y + 1, 0x21);
         func_001520E0(D_801F36C0 + 0x1A0, D_801F0B90 + 0x1648, 16, 4, 2);
         func_0012AE10(slots, (u8 *)&g_legion_records[formation], g_legion_records[formation].formation);
-        for (slot = 0; slot < 5; slot++)
+        for (slot = 0; slot < SQUAD_MEMBER_SLOT_COUNT; slot++)
             if (slots[slot] == D_801F3658)
                 break;
-        pos = D_80210217[g_legion_records[formation].formation][slot];
+        position = D_80210217[g_legion_records[formation].formation][slot];
         {
-            s32 col = (pos >> 4) * 3 + 42;
-            s32 row = (pos & 15) + 1;
-            func_00151F40(x + col, y + row, 0x36);
+            s32 column = (position >> 4) * 3 + 42;
+            s32 row = (position & 15) + 1;
+            func_00151F40(x + column, y + row, 0x36);
         }
     }
-    if (member >= 100) {
+    if (member >= PLAYER_CHARACTER_TABLE_COUNT) {
         func_0004ef34((void *)D_802195E0, x + 54, y + 18);
         func_0004ef34((void *)class_get_name(primary, secondary), x + 148, y + 18);
     } else {
@@ -328,16 +332,18 @@ void func_001A838C(Panel *panel, s32 page)
     }
 }
 
-static s32 func_001A8C70(u8 a, u8 b) {
-    if (D_80187C59[a * 72] != b) {
-        return D_80187C1A[b * 72] == 2;
+static s32 func_001A8C70(u8 primary, u8 secondary)
+{
+    if (D_80187C59[primary * sizeof(CharacterClassRecord)] != secondary) {
+        return D_80187C1A[secondary * sizeof(CharacterClassRecord)] == 2;
     }
-    return D_80187C1A[a * 72] == 2;
+    return D_80187C1A[primary * sizeof(CharacterClassRecord)] == 2;
 }
 
-void func_001A8CCC(void) {
-    s32 cur;
-    s32 old;
+void func_001A8CCC(void)
+{
+    s32 selection;
+    s32 previous;
     if (D_80219658 == -100) {
         if (++D_80219590 >= 11) {
             func_001A7C2C();
@@ -347,48 +353,48 @@ void func_001A8CCC(void) {
         }
         return;
     }
-    if ((*D_800C4BDC & D_801F0CA0[3]) && D_8017F36C(0x300) == ((void *)0)) {
+    if ((*D_800C4BDC & D_801F0CA0[3]) && D_8017F36C(0x300) == 0) {
         D_8017EF24(0x31051, 0x200, 0x98, 0x70, 0xA8, 0x80, 0x18, 0x64, 0x128, 0x8C);
         D_8020CDA0(0x10);
         return;
     }
-    if (D_8017F36C(0x300) != ((void *)0)) {
+    if (D_8017F36C(0x300) != 0) {
         return;
     }
-    cur = D_801ED5B0;
-    old = cur;
+    selection = D_801ED5B0;
+    previous = selection;
     if (D_80219649 == 0) {
         if (*D_800C4C4C & 0x800) {
-            if (cur >= 3) {
-                cur -= 3;
+            if (selection >= 3) {
+                selection -= 3;
             }
         } else if (*D_800C4C4C & 0x400) {
-            if (cur < 6) {
-                cur += 3;
+            if (selection < 6) {
+                selection += 3;
             }
         }
         if (*D_800C4C4C & 0x200) {
-            if (cur < 3) {
-                cur += cur < 2;
-            } else if (cur < 6) {
-                cur += cur < 5;
+            if (selection < 3) {
+                selection += selection < 2;
+            } else if (selection < 6) {
+                selection += selection < 5;
             } else {
-                cur += cur < 8;
+                selection += selection < 8;
             }
         } else if (*D_800C4C4C & 0x100) {
-            if (cur < 3) {
-                cur -= cur > 0;
-            } else if (cur < 6) {
-                cur -= cur >= 4;
+            if (selection < 3) {
+                selection -= selection > 0;
+            } else if (selection < 6) {
+                selection -= selection >= 4;
             } else {
-                cur -= cur >= 7;
+                selection -= selection >= 7;
             }
         }
-        if (cur != old) {
+        if (selection != previous) {
             D_8020CDA0(2);
         }
     }
-    D_801ED5B0 = cur;
+    D_801ED5B0 = selection;
     if (*D_800C4BDC & D_801F0CA0[0]) {
         D_80219658 = 1;
     } else if (*D_800C4BDC & D_801F0CA0[1]) {

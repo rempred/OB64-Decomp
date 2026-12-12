@@ -1,20 +1,10 @@
 #include "common/types.h"
-#include "game/sound_channel.h"
+#include "game/boot_command_stream.h"
+#include "game/boot_display_frame_buffers.h"
 #include "game/ovl04_window_records.h"
 #include "game/scenario_fade.h"
-#include "game/boot_command_stream.h"
+#include "game/sound_channel.h"
 #include "game/sound_channel_table.h"
-
-typedef struct {
-    u32 w0;
-    u32 w1;
-} Gfx;
-
-typedef struct {
-    void *p0;
-    void *p1;
-    u8 (*mtx)[0x40];
-} FbSet;
 
 extern u16 *D_801AB850;
 
@@ -47,8 +37,8 @@ extern const double D_80216F48;
 extern s32 D_80216F00;
 extern const double D_80216F50;
 extern const double D_80216F58;
-extern FbSet *g_active_frame_buffers;
-extern Gfx *gTitleCardDisplayListCursor;
+extern CombatDrawCommand *gTitleCardDisplayListCursor;
+
 extern u16 gCardMatrixCount;
 extern u16 D_800C4C24;
 extern u16 D_800E7A0E;
@@ -83,6 +73,12 @@ s16 D_801AB0FC(u16 a, s32 b);
 void D_800EA7E4(SoundChannel *ch, s32 v);
 void D_8017BED4(void);
 void D_801C9AA4(void);
+
+#define EMIT_PAIR(a, b) { \
+    CombatDrawCommand *command = gTitleCardDisplayListCursor++; \
+    command->first = (a); \
+    command->second = (b); \
+}
 
 void func_001A2C20(void)
 {
@@ -327,7 +323,8 @@ void func_001A3768(void)
     *cameras->cam = *cameras->saved;
 }
 
-static void func_001A37BC(void) {
+static void func_001A37BC(void)
+{
     FadeCtx *ctx = D_80216BE0;
     ctx->cs.cam->eye[0] = 160.0f;
     ctx->cs.cam->eye[1] = 120.0f;
@@ -339,29 +336,18 @@ static void func_001A37BC(void) {
     ctx->cs.cam->up[1] = 1.0f;
     ctx->cs.cam->up[2] = 0.0f;
     D_800E7A0E = gCardMatrixCount;
-    func_000225d0(g_active_frame_buffers->mtx[gCardMatrixCount], -160.0f, 160.0f, -120.0f, 120.0f, 1.0f, 2000.0f, 1.0f);
-    {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xDA380007;
-        _g->w1 = (u32)g_active_frame_buffers->mtx[gCardMatrixCount] - 0x80000000;
-    }
+    func_000225d0(g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix, -160.0f, 160.0f, -120.0f, 120.0f, 1.0f, 2000.0f, 1.0f);
+    EMIT_PAIR(0xDA380007, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix - 0x80000000);
     D_800C4C24 = ++gCardMatrixCount;
-    func_000210c0(g_active_frame_buffers->mtx[D_800C4C24], ctx->cs.cam->eye[0], ctx->cs.cam->eye[1], ctx->cs.cam->eye[2],
+    func_000210c0(g_active_frame_buffers->matrix_slots[D_800C4C24].matrix, ctx->cs.cam->eye[0], ctx->cs.cam->eye[1], ctx->cs.cam->eye[2],
              ctx->cs.cam->at[0], ctx->cs.cam->at[1], ctx->cs.cam->at[2], ctx->cs.cam->up[0], ctx->cs.cam->up[1],
              ctx->cs.cam->up[2]);
-    {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xDA380005;
-        _g->w1 = (u32)g_active_frame_buffers->mtx[gCardMatrixCount++] - 0x80000000;
-    }
-    {
-        Gfx *_g = gTitleCardDisplayListCursor++;
-        _g->w0 = 0xDE000000;
-        _g->w1 = (u32)D_80216F18;
-    }
+    EMIT_PAIR(0xDA380005, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount++].matrix - 0x80000000);
+    EMIT_PAIR(0xDE000000, (u32)D_80216F18);
 }
 
-static void func_001A39D0(void) {
+static void func_001A39D0(void)
+{
     FadeCtx *ctx = D_80216BE0;
     TexRef *tex = &ctx->tex;
     f32 mf[4][4];
@@ -370,58 +356,59 @@ static void func_001A39D0(void) {
     if (!(D_80216F70 & 1)) {
         return;
     }
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDE000000); _g->w1 = ((u32)D_80216BF0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xFA000000); _g->w1 = (-1); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xFD100000); _g->w1 = ((u32)ctx->tex.image); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE8000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF5000100); _g->w1 = (0x07000000); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE6000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF0000000); _g->w1 = (0x073FC000); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
+    EMIT_PAIR(0xDE000000, (u32)D_80216BF0);
+    EMIT_PAIR(0xFA000000, -1);
+    EMIT_PAIR(0xFD100000, (u32)ctx->tex.image);
+    EMIT_PAIR(0xE8000000, 0);
+    EMIT_PAIR(0xF5000100, 0x07000000);
+    EMIT_PAIR(0xE6000000, 0);
+    EMIT_PAIR(0xF0000000, 0x073FC000);
+    EMIT_PAIR(0xE7000000, 0);
     func_00028F60(scale, ctx->scaleX, ctx->scaleY, 0.0f);
     guTranslateF(mf, 160.0f, 120.0f, 0.0f);
     guMtxCatF(scale, mf, mf);
-    guMtxF2L(mf, g_active_frame_buffers->mtx[gCardMatrixCount]);
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDA380003); _g->w1 = ((u32)g_active_frame_buffers->mtx[gCardMatrixCount++] - 0x80000000); };
+    guMtxF2L(mf, g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix);
+    EMIT_PAIR(0xDA380003, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount++].matrix - 0x80000000);
     for (i = 0; i < 4; i++) {
-        { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xFD480087); _g->w1 = ((u32)tex->image + 0x200); };
-        { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF5480A00); _g->w1 = (0x07000000); };
-        { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE6000000); _g->w1 = (0); };
-        { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF4000000 | ((((i * 34) << 2) & 0xFFF) << 12)); _g->w1 = (0x0700007C | ((((i * 34 + 33) << 2) & 0xFFF) << 12)); };
-        { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-        { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF5480A00); _g->w1 = (0); };
-        { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF2000000 | ((((i * 34) << 2) & 0xFFF) << 12)); _g->w1 = (((((i * 34 + 33) << 2) & 0xFFF) << 12) | 0x7C); };
-        { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF2000000); _g->w1 = (0x0008407C); };
-        { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDE000000); _g->w1 = ((u32)D_80216EE8[i]); };
+        EMIT_PAIR(0xFD480087, (u32)tex->image + 0x200);
+        EMIT_PAIR(0xF5480A00, 0x07000000);
+        EMIT_PAIR(0xE6000000, 0);
+        EMIT_PAIR(0xF4000000 | ((((i * 34) << 2) & 0xFFF) << 12), 0x0700007C | ((((i * 34 + 33) << 2) & 0xFFF) << 12));
+        EMIT_PAIR(0xE7000000, 0);
+        EMIT_PAIR(0xF5480A00, 0);
+        EMIT_PAIR(0xF2000000 | ((((i * 34) << 2) & 0xFFF) << 12), ((((i * 34 + 33) << 2) & 0xFFF) << 12) | 0x7C);
+        EMIT_PAIR(0xF2000000, 0x0008407C);
+        EMIT_PAIR(0xDE000000, (u32)D_80216EE8[i]);
     }
 }
 
-static void func_001A3D2C(void) {
+static void func_001A3D2C(void)
+{
     FadeCtx *ctx = D_80216BE0;
     f32 mf[4][4];
     f32 scale[4][4];
     if (!(D_80216F70 & 2)) {
         return;
     }
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDE000000); _g->w1 = ((u32)D_80216C70); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xFB000000); _g->w1 = (0xFF); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xFD700000); _g->w1 = ((u32)ctx->unk30); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF5700000); _g->w1 = (0x07014050); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE6000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF3000000); _g->w1 = (0x071FF200); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF5680800); _g->w1 = (0x00014050); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xF2000000); _g->w1 = (0x0007C07C); };
-    guMtxIdent(g_active_frame_buffers->mtx[gCardMatrixCount]);
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDA380003); _g->w1 = ((u32)g_active_frame_buffers->mtx[gCardMatrixCount++] - 0x80000000); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0x01004008); _g->w1 = ((u32)D_80216CF0); };
+    EMIT_PAIR(0xDE000000, (u32)D_80216C70);
+    EMIT_PAIR(0xFB000000, 0xFF);
+    EMIT_PAIR(0xFD700000, (u32)ctx->unk30);
+    EMIT_PAIR(0xF5700000, 0x07014050);
+    EMIT_PAIR(0xE6000000, 0);
+    EMIT_PAIR(0xF3000000, 0x071FF200);
+    EMIT_PAIR(0xE7000000, 0);
+    EMIT_PAIR(0xF5680800, 0x00014050);
+    EMIT_PAIR(0xF2000000, 0x0007C07C);
+    guMtxIdent(g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix);
+    EMIT_PAIR(0xDA380003, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount++].matrix - 0x80000000);
+    EMIT_PAIR(0x01004008, (u32)D_80216CF0);
     func_00028F60(scale, ctx->unk3C, ctx->unk40, 0.0f);
     guTranslateF(mf, 159.0f, 119.0f, 0.0f);
     guMtxCatF(scale, mf, mf);
-    guMtxF2L(mf, g_active_frame_buffers->mtx[gCardMatrixCount]);
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDA380003); _g->w1 = ((u32)g_active_frame_buffers->mtx[gCardMatrixCount++] - 0x80000000); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0x01004010); _g->w1 = ((u32)(D_80216CF0 + 0x40)); };
-    { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xDE000000); _g->w1 = ((u32)D_80216D70); };
+    guMtxF2L(mf, g_active_frame_buffers->matrix_slots[gCardMatrixCount].matrix);
+    EMIT_PAIR(0xDA380003, (u32)g_active_frame_buffers->matrix_slots[gCardMatrixCount++].matrix - 0x80000000);
+    EMIT_PAIR(0x01004010, (u32)(D_80216CF0 + 0x40));
+    EMIT_PAIR(0xDE000000, (u32)D_80216D70);
 }
 
 void func_001A4020(void)
@@ -436,14 +423,16 @@ unsigned char func_001A404C(void)
     return *(unsigned char *)0x80216BE4;
 }
 
-static inline void func_80214F80_ovl_1A2C20(void) {
+static inline void func_80214F80_ovl_1A2C20(void)
+{
     D_80216F8C = D_801AB0FC(*D_801AB850, 0x3C);
     g_state_slot_records[D_80216F8C].unk89 = 9;
     D_80216F70 |= 0x20;
     D_800EA7E4(&g_bgm_sound_channel, 300);
 }
 
-static inline void func_8021562C_ovl_1A2C20(void) {
+static inline void func_8021562C_ovl_1A2C20(void)
+{
     CamSave *cs = &D_80216BE0->cs;
     *cs->cam = *cs->saved;
     func_000016C4((u8 *)cs->saved);
@@ -452,7 +441,8 @@ static inline void func_8021562C_ovl_1A2C20(void) {
     D_80216BE4 = 0;
 }
 
-s32 func_001A4058(void) {
+s32 func_001A4058(void)
+{
     s32 state;
     s32 ret = 0;
     D_801F365D |= 1;

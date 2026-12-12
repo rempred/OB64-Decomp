@@ -3,6 +3,11 @@
 #include "game/cold_boot_071280.h"
 #include "game/cold_boot_loader_79730.h"
 
+typedef union {
+    u8 *buffer;
+    s32 value;
+} LoaderArgument;
+
 extern u8 D_8018FD50[];
 extern u8 D_801936E0;
 extern u8 D_8018FD64[];
@@ -61,11 +66,13 @@ void D_8019B040(s32 a);
 s32 func_0007413c(void);
 void D_8019C488(s32 a);
 
-void *func_000514b0(void) {
+void *func_000514b0(void)
+{
     return D_8018FD50;
 }
 
-void *func_000514bc(void) {
+void *func_000514bc(void)
+{
     u8 *p = D_8018FD64;
     if (D_801936E0) {
         p = D_8018FD78;
@@ -73,7 +80,8 @@ void *func_000514bc(void) {
     return p;
 }
 
-void *func_000514e0(void) {
+void *func_000514e0(void)
+{
     return D_8018FD8C;
 }
 
@@ -176,20 +184,23 @@ void func_00051738(void)
     }
 }
 
-void func_000518a8(u8 *p) {
+void func_000518a8(u8 *data)
+{
+    LoaderArgument *argument = (LoaderArgument *)(data + 0x10);
+
     func_00042714();
     switch (D_801977C8) {
-        case 0:
-            break;
-        case 1:
-            D_801A101C();
-            break;
-        case 2:
-            D_801B7FA0((*(u8 * *)((u8 *)(p) + (0x10))) + 0x200);
-            break;
-        case 3:
-            D_8019B040((*(s32 *)((u8 *)(p) + (0x10))));
-            break;
+    case 0:
+        break;
+    case 1:
+        D_801A101C();
+        break;
+    case 2:
+        D_801B7FA0(argument->buffer + 0x200);
+        break;
+    case 3:
+        D_8019B040(argument->value);
+        break;
     }
 }
 
@@ -197,7 +208,8 @@ void func_0005192c(void)
 {
 }
 
-void *func_00051934(void) {
+void *func_00051934(void)
+{
     return D_8018FDA0;
 }
 
@@ -219,12 +231,15 @@ void func_00051940(void)
     }
 }
 
-void func_00051a08(void) {
+void func_00051a08(void)
+{
     if (D_8019C67C()) {
         g_state_slot_status = 9;
     }
 }
 
-void func_00051a34(u8 *p) {
-    D_8019C488((*(s32 *)((u8 *)(p) + (0x10))));
+void func_00051a34(u8 *data)
+{
+    LoaderArgument *argument = (LoaderArgument *)(data + 0x10);
+    D_8019C488(argument->value);
 }

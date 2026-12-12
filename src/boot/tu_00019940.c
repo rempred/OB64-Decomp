@@ -1,48 +1,5 @@
-#include "common/os_message_queue.h"
-
-typedef unsigned char u8;
-typedef signed short s16;
-typedef signed int s32;
-typedef unsigned int u32;
-typedef unsigned long long u64;
-typedef unsigned short u16;
-
-typedef void *OSMesg;
-
-typedef MessageQueue OSMesgQueue;
-
-typedef struct {
-    u32 type;
-    u32 flags;
-    u64 *ucode_boot;
-    u32 ucode_boot_size;
-    u64 *ucode;
-    u32 ucode_size;
-    u64 *ucode_data;
-    u32 ucode_data_size;
-    u64 *dram_stack;
-    u32 dram_stack_size;
-    u64 *output_buff;
-    u64 *output_buff_size;
-    u64 *data_ptr;
-    u32 data_size;
-    u64 *yield_data_ptr;
-    u32 yield_data_size;
-} OSTask;
-
-typedef struct NUScTask_s {
-    struct NUScTask_s *next;
-    u32 state;
-    u32 flags;
-    void *framebuffer;
-    OSTask list;
-    OSMesgQueue *msgQ;
-    OSMesg msg;
-} NUScTask;
-
-typedef Thread OSThread;
-
-typedef s16 NUScMsg;
+#include "common/task_framebuffer.h"
+#include "game/nu_si_message.h"
 
 typedef struct {
     u64 *ucode;
@@ -54,16 +11,16 @@ extern volatile u32 D_800E79A4;
 OSMesg D_800BBE40[8];
 
 extern OSMesgQueue D_800E9BA8;
-extern void (*D_800A9E84)(NUScTask *);
-extern void (*D_800A9E88)(NUScTask *);
-extern void (*D_800A9E8C)(NUScTask *);
+extern NUScTaskCallback D_800A9E84;
+extern NUScTaskCallback D_800A9E88;
+extern NUScTaskCallback D_800A9E8C;
 extern u32 D_800C4BD8;
 extern NUScTask D_800E7D90[10];
 
 static NUScTask *D_800B9C80;
 static NUScMsg D_800B9C84;
 static NUScMsg D_800B9C86;
-static OSThread D_800B9C88;
+static Thread D_800B9C88;
 
 extern u64 D_8009ECB0[];
 extern u64 D_8009ED80[];
@@ -86,79 +43,81 @@ void func_00019fc0(void);
 void osWritebackDCacheAll(void);
 void func_00019e10(void);
 
-void func_00019940(void *arg) {
+void func_00019940(void *unused)
+{
     OSMesg taskMessage;
     NUScTask *gfxTask;
-    s16 *msgtype;
+    s16 *message_type;
     u32 mask;
     osCreateMesgQueue(&D_800E9BA8, D_800BBE40, 8);
-loop:
-    {
-        func_00023AE0(&D_800E9BA8, &taskMessage, 1);
-        gfxTask = taskMessage;
-        msgtype = (s16 *)gfxTask->msg;
-        switch (*msgtype) {
-            case 4:
-                if (D_800A9E84 != ((void *)0)) {
-                    D_800A9E84(gfxTask);
-                }
-                if (D_800C4BD8 & 0x80) {
-                    func_00019fe4(0);
-                    D_800C4BD8 = 1;
-                }
-                break;
-            case 8:
-                if (D_800A9E88 != ((void *)0)) {
-                    D_800A9E88(gfxTask);
-                }
-                break;
-            case 0x10:
-                if (D_800A9E8C != ((void *)0)) {
-                    D_800A9E8C(gfxTask);
-                }
-                break;
-            default:
-                goto loop;
-        }
-        mask = osSetIntMask(1);
-        D_800E79A4--;
-        osSetIntMask(mask);
+    /* A structured loop makes KMC hoist the message constants into saved registers. */
+receive_task:
+    func_00023AE0(&D_800E9BA8, &taskMessage, 1);
+    gfxTask = taskMessage;
+    message_type = (s16 *)gfxTask->msg;
+    switch (*message_type) {
+        case 4:
+            if (D_800A9E84 != 0) {
+                D_800A9E84(gfxTask);
+            }
+            if (D_800C4BD8 & 0x80) {
+                func_00019fe4(0);
+                D_800C4BD8 = 1;
+            }
+            break;
+        case 8:
+            if (D_800A9E88 != 0) {
+                D_800A9E88(gfxTask);
+            }
+            break;
+        case 0x10:
+            if (D_800A9E8C != 0) {
+                D_800A9E8C(gfxTask);
+            }
+            break;
+        default:
+            goto receive_task;
     }
-    goto loop;
+    mask = osSetIntMask(1);
+    D_800E79A4--;
+    osSetIntMask(mask);
+    goto receive_task;
 }
 
-void func_00019a60(void) {
-    u32 cnt;
+void func_00019a60(void)
+{
+    u32 index;
     D_800B9C84 = 8;
     D_800B9C86 = 4;
     D_800E79A4 = 0;
     func_00019fc0();
-    osCreateThread(&D_800B9C88, 5, func_00019940, ((void *)0), D_800BBE40, 60);
+    osCreateThread(&D_800B9C88, 5, func_00019940, 0, D_800BBE40, 60);
     osStartThread(&D_800B9C88);
-    for (cnt = 0; cnt < 10; cnt++) {
-        D_800E7D90[cnt].next = &D_800E7D90[cnt + 1];
-        D_800E7D90[cnt].msgQ = &D_800E9BA8;
-        D_800E7D90[cnt].list.type = 1;
-        D_800E7D90[cnt].list.flags = 0;
-        D_800E7D90[cnt].list.ucode_boot = D_8009ECB0;
-        D_800E7D90[cnt].list.ucode_boot_size = (s32)D_8009ED80 - (s32)D_8009ECB0;
-        D_800E7D90[cnt].list.ucode_size = 0x1000;
-        D_800E7D90[cnt].list.ucode_data_size = 0x800;
-        D_800E7D90[cnt].list.dram_stack = D_800E8710;
-        D_800E7D90[cnt].list.dram_stack_size = 0x400;
-        D_800E7D90[cnt].list.output_buff = D_800C7970;
-        D_800E7D90[cnt].list.yield_data_ptr = D_800C6D70;
-        D_800E7D90[cnt].list.yield_data_size = 0xC00;
-        D_800E7D90[cnt].msgQ = &D_800E9BA8;
+    for (index = 0; index < 10; index++) {
+        D_800E7D90[index].next = &D_800E7D90[index + 1];
+        D_800E7D90[index].msgQ = &D_800E9BA8;
+        D_800E7D90[index].list.type = 1;
+        D_800E7D90[index].list.flags = 0;
+        D_800E7D90[index].list.ucode_boot = D_8009ECB0;
+        D_800E7D90[index].list.ucode_boot_size = (s32)D_8009ED80 - (s32)D_8009ECB0;
+        D_800E7D90[index].list.ucode_size = 0x1000;
+        D_800E7D90[index].list.ucode_data_size = 0x800;
+        D_800E7D90[index].list.dram_stack = D_800E8710;
+        D_800E7D90[index].list.dram_stack_size = 0x400;
+        D_800E7D90[index].list.output_buff = D_800C7970;
+        D_800E7D90[index].list.yield_data_ptr = D_800C6D70;
+        D_800E7D90[index].list.yield_data_size = 0xC00;
+        D_800E7D90[index].msgQ = &D_800E9BA8;
     }
-    D_800E7D90[10 - 1].next = &D_800E7D90[0];
+    D_800E7D90[9].next = &D_800E7D90[0];
     D_800B9C80 = &D_800E7D90[0];
 }
 
-void func_00019c04(void *gfxList_ptr, u32 gfxListSize, u32 ucode, u32 flag) {
+void func_00019c04(void *gfx_list, u32 gfx_list_size, u32 ucode, u32 flag)
+{
     u32 mask;
-    D_800B9C80->list.data_ptr = gfxList_ptr;
-    D_800B9C80->list.data_size = gfxListSize;
+    D_800B9C80->list.data_ptr = gfx_list;
+    D_800B9C80->list.data_size = gfx_list_size;
     D_800B9C80->list.flags = flag >> 16;
     D_800B9C80->list.ucode = D_800C4CE0[ucode].ucode;
     D_800B9C80->list.ucode_data = D_800C4CE0[ucode].ucode_data;
@@ -185,7 +144,8 @@ void func_00019c04(void *gfxList_ptr, u32 gfxListSize, u32 ucode, u32 flag) {
     D_800B9C80 = D_800B9C80->next;
 }
 
-void func_00019d90(void *func) {
+void func_00019d90(void *func)
+{
     u32 mask;
     func_00019e10();
     mask = osSetIntMask(1);

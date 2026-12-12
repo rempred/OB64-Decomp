@@ -1,6 +1,6 @@
 #include "common/mus_effect.h"
-#include "common/mus_voice.h"
 #include "common/mus_synth.h"
+#include "common/mus_voice.h"
 
 typedef struct {
     s16 priority;
@@ -15,17 +15,19 @@ s32 func_00016c38(void *filter, s32 paramID, void *param);
 
 static s32 func_00018568(N_PVoice **out, s16 priority);
 
-s32 func_00018450(N_ALVoice *voice, ALVoiceConfig *vc) {
+s32 func_00018450(N_ALVoice *voice, ALVoiceConfig *config)
+{
     N_PVoice *pvoice = 0;
     ALParam *update;
     s32 stolen;
-    voice->priority = vc->priority;
-    voice->unityPitch = vc->unityPitch;
+
+    voice->priority = config->priority;
+    voice->unityPitch = config->unityPitch;
     voice->table = 0;
-    voice->fxBus = vc->fxBus;
+    voice->fxBus = config->fxBus;
     voice->state = 0;
     voice->pvoice = 0;
-    stolen = func_00018568(&pvoice, vc->priority);
+    stolen = func_00018568(&pvoice, config->priority);
     if (pvoice) {
         if (stolen) {
             pvoice->offset = 552;
@@ -51,7 +53,7 @@ s32 func_00018450(N_ALVoice *voice, ALVoiceConfig *vc) {
             voice->pvoice = pvoice;
         }
     }
-    return (pvoice != 0);
+    return pvoice != 0;
 }
 
 static s32 func_00018568(N_PVoice **out, s16 priority)

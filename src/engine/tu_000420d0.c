@@ -39,22 +39,22 @@ extern u8 g_stage_clock_minute, D_80196A2F;
 void bzero(void *p, s32 n);
 void *func_0002CD70(void *destination, int value, unsigned int count);
 void event_flag_set(int flag, int value);
-void func_00025120(u64 t);
+void func_00025120(u64 ticks);
 u64 osGetTime(void);
 
 static void calendar_reset_play_time(void *p);
 
 inline s32 calendar_is_leap_year(u16 year, u8 era)
 {
-    s32 r;
+    s32 leap;
     if (era) {
         year += 1748;
     }
-    r = 0;
+    leap = 0;
     if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) {
-        r = 1;
+        leap = 1;
     }
-    return r;
+    return leap;
 }
 
 void calendar_gregorian_to_game_date(Date420 *date)
@@ -67,13 +67,13 @@ void calendar_gregorian_to_game_date(Date420 *date)
     date->year -= 1748;
     for (month = 0; month < date->month - 1; ++month) {
         days += D_80187010[month];
-        if ((month == 1) && extra_day == 1) ++days;
+        if (month == 1 && extra_day == 1) ++days;
     }
     for (month = 0; ; ++month) {
         days -= D_80187000[month];
-        if ((month == 2) && extra_day == 1) --days;
+        if (month == 2 && extra_day == 1) --days;
         if (days < 0) {
-            if ((month == 2) && extra_day == 1) ++days;
+            if (month == 2 && extra_day == 1) ++days;
             days += D_80187000[month];
             break;
         }
@@ -92,13 +92,13 @@ void calendar_game_to_gregorian_date(Date420 *date)
     date->year += 1748;
     for (month = 0; month < date->month - 1; ++month) {
         days += D_80187000[month];
-        if ((month == 2) && extra_day == 1) ++days;
+        if (month == 2 && extra_day == 1) ++days;
     }
     for (month = 0; ; ++month) {
         days -= D_80187010[month];
-        if ((month == 1) && extra_day == 1) --days;
+        if (month == 1 && extra_day == 1) --days;
         if (days < 0) {
-            if ((month == 1) && extra_day == 1) ++days;
+            if (month == 1 && extra_day == 1) ++days;
             days += D_80187010[month];
             break;
         }
@@ -107,70 +107,64 @@ void calendar_game_to_gregorian_date(Date420 *date)
     date->day = days + 1;
 }
 
-inline u8 calendar_increment_clock_second(Clock420 *c, u8 mode)
+inline u8 calendar_increment_clock_second(Clock420 *clock, u8 mode)
 {
-    if (++c->seconds == 60) {
-        c->minutes++;
-        c->seconds = 0;
-        if (c->minutes == 60) {
-            c->hours++;
-            c->minutes = 0;
+    if (++clock->seconds == 60) {
+        clock->minutes++;
+        clock->seconds = 0;
+        if (clock->minutes == 60) {
+            clock->hours++;
+            clock->minutes = 0;
             if (mode == 1) {
-                if (c->hours == 24) {
-                    c->hours = 0;
+                if (clock->hours == 24) {
+                    clock->hours = 0;
                     return 1;
                 }
-            } else if (c->hours == 0xFFFE) {
-                c->hours--;
+            } else if (clock->hours == 0xFFFE) {
+                clock->hours--;
             }
         }
     }
     return 0;
 }
 
-s32 calendar_increment_day(Date420 *d)
+s32 calendar_increment_day(Date420 *date)
 {
     s32 leap = 0;
-    u16 y;
-    if (d->day == 25) {
-        if (d->month == 15) {
-            if (d->year == 999) {
-                return 0;
-            }
+    u16 previous_year;
+    if (date->day == 25) {
+        if (date->month == 15 && date->year == 999) {
+            return 0;
         }
     }
-    if (d->month == 3) {
-        if (calendar_is_leap_year(d->year, 1) == 1) {
-            leap = 1;
-        }
+    if (date->month == 3 && calendar_is_leap_year(date->year, 1) == 1) {
+        leap = 1;
     }
-    if (++d->day > leap + D_80186FFF[d->month]) {
-        d->day = 1;
-        if (++d->month >= 16) {
-            d->month = 1;
-            y = d->year;
-            if ((d->year = y + 1) == 999) {
-                d->year = y;
+    if (++date->day > leap + D_80186FFF[date->month]) {
+        date->day = 1;
+        if (++date->month >= 16) {
+            date->month = 1;
+            previous_year = date->year;
+            if ((date->year = previous_year + 1) == 999) {
+                date->year = previous_year;
             }
         }
     }
     return 0;
 }
 
-s32 calendar_decrement_day(Date420 *d)
+s32 calendar_decrement_day(Date420 *date)
 {
     s32 leap = 0;
-    if (d->month == 4) {
-        if (calendar_is_leap_year(d->year, 1) == 1) {
-            leap = 1;
-        }
+    if (date->month == 4 && calendar_is_leap_year(date->year, 1) == 1) {
+        leap = 1;
     }
-    if (--d->day == 0) {
-        if (--d->month == 0) {
-            d->month = 15;
-            d->year--;
+    if (--date->day == 0) {
+        if (--date->month == 0) {
+            date->month = 15;
+            date->year--;
         }
-        d->day = D_80186FFF[d->month] + leap;
+        date->day = D_80186FFF[date->month] + leap;
     }
     return 0;
 }
@@ -181,9 +175,9 @@ void func_00042714(void)
 
 void calendar_step_stage_clock(void)
 {
-    u8 *t = &D_80196A35;
-    if (++*t >= D_80196A34) {
-        *t = 0;
+    u8 *ticks = &D_80196A35;
+    if (++*ticks >= D_80196A34) {
+        *ticks = 0;
         if (calendar_increment_clock_second(&g_stage_clock_hour, 1) == 1) {
             calendar_increment_day(&g_calendar_date);
         }
@@ -227,7 +221,7 @@ void func_000428fc(void)
     D_80196A2F = 0;
     bzero(&D_80193678, 0x3A);
     D_801936AA = 7;
-    g_chaos_frame = 0x32;
+    g_chaos_frame = 50;
     D_80193678 = 0xF9;
     D_801936A7 = 0;
     D_8019367A = 1;
@@ -246,18 +240,18 @@ static void calendar_reset_play_time(void *p)
     bzero(p, 4);
 }
 
-void calendar_read_play_time(Clock420 *c)
+void calendar_read_play_time(Clock420 *clock)
 {
-    u64 s = osGetTime() / 46875000;
-    c->seconds = s % 60;
-    c->minutes = s / 60 % 60;
-    s /= 3600;
-    if (s < 100) {
-        c->hours = s;
+    u64 elapsed = osGetTime() / 46875000;
+    clock->seconds = elapsed % 60;
+    clock->minutes = elapsed / 60 % 60;
+    elapsed /= 3600;
+    if (elapsed < 100) {
+        clock->hours = elapsed;
     } else {
-        c->hours = 99;
-        c->seconds = 59;
-        c->minutes = 59;
+        clock->hours = 99;
+        clock->seconds = 59;
+        clock->minutes = 59;
     }
 }
 

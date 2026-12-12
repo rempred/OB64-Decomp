@@ -32,6 +32,7 @@ static inline void copy_tail(u32 bytes, u8 *output, const u8 *first)
     read = first;
     last = first + bytes;
     write = output;
+
     while (read != last) {
         *write++ = *read++;
     }
@@ -44,22 +45,22 @@ void memcpy_aligned(void *destination, const void *source, u32 count)
     u8 *out = destination;
     CopyPair *to;
     const CopyPair *from;
-    u32 word = (u32)destination;
+    u32 alignment_or_count = (u32)destination;
 
-    if (word & 7) {
+    if (alignment_or_count & (sizeof(CopyPair) - 1)) {
         copy_bytes(out, in, count);
         return;
     }
-    word = (u32)source;
-    if (word & 7) {
+    alignment_or_count = (u32)source;
+    if (alignment_or_count & (sizeof(CopyPair) - 1)) {
         copy_bytes(out, in, count);
         return;
     }
 
     from = (const CopyPair *)in;
     to = (CopyPair *)out;
-    word = count >> 3;
-    end = from + word;
+    alignment_or_count = count / sizeof(CopyPair);
+    end = from + alignment_or_count;
     while (from != end) {
         u32 first = from->first;
         u32 second = from->second;
@@ -69,8 +70,8 @@ void memcpy_aligned(void *destination, const void *source, u32 count)
         to++;
     }
 
-    word = count & 7;
-    if (word) {
-        copy_tail(word, (u8 *)to, (const u8 *)from);
+    alignment_or_count = count % sizeof(CopyPair);
+    if (alignment_or_count) {
+        copy_tail(alignment_or_count, (u8 *)to, (const u8 *)from);
     }
 }

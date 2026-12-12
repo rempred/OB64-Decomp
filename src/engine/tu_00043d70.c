@@ -2,15 +2,15 @@
 #include "game/class_field_lookups.h"
 #include "game/equipment_data.h"
 
+#define CLASS_TABLE ((CharacterClassRecord *)0x80187C14U)
+#define CLASS_BYTES ((u8 (*)[6])0x8018ECE4U)
+
 u8 class_get_body_code(int primary_class_id, int secondary_class_id)
 {
-    CharacterClassRecord *classes;
-    int primary_class;
-    int alternate_class;
+    CharacterClassRecord *classes = CLASS_TABLE;
+    int primary_class = primary_class_id & 0xFF;
+    int alternate_class = secondary_class_id & 0xFF;
 
-    classes = (CharacterClassRecord *)0x80187C14;
-    primary_class = primary_class_id & 0xFF;
-    alternate_class = secondary_class_id & 0xFF;
     if (classes[primary_class].related_class_id == alternate_class) {
         return classes[primary_class].body_code;
     }
@@ -20,13 +20,10 @@ u8 class_get_body_code(int primary_class_id, int secondary_class_id)
 
 u8 class_get_leadership(int primary_class_id, int secondary_class_id)
 {
-    CharacterClassRecord *classes;
-    int primary_class;
-    int alternate_class;
+    CharacterClassRecord *classes = CLASS_TABLE;
+    int primary_class = primary_class_id & 0xFF;
+    int alternate_class = secondary_class_id & 0xFF;
 
-    classes = (CharacterClassRecord *)0x80187C14;
-    primary_class = primary_class_id & 0xFF;
-    alternate_class = secondary_class_id & 0xFF;
     if (classes[primary_class].related_class_id == alternate_class) {
         return classes[primary_class].leadership;
     }
@@ -39,24 +36,21 @@ int func_00043e18(int primary_class_id, int secondary_class_id)
     int primary_class;
 
     primary_class = primary_class_id & 0xFF;
-    if ((*(u8 *)(primary_class * 6 + 0x8018ECE4) & 0x80) != 0) {
-        if (*(u8 *)(primary_class * 0x48 + 0x80187C59) == (secondary_class_id & 0xFF)) {
+    if ((CLASS_BYTES[primary_class][0] & 0x80) != 0) {
+        if (CLASS_TABLE[primary_class].related_class_id == (secondary_class_id & 0xFF)) {
             secondary_class_id = primary_class_id;
         }
     }
 
-    return *(u8 *)((secondary_class_id & 0xFF) * 6 + 0x8018ECE4) & 0x3F;
+    return CLASS_BYTES[secondary_class_id & 0xFF][0] & 0x3F;
 }
 
 u32 class_get_default_equipment_slot_0(s32 primary_class_id, s32 secondary_class_id)
 {
-    CharacterClassRecord *classes;
-    int primary_class;
-    int alternate_class;
+    CharacterClassRecord *classes = CLASS_TABLE;
+    int primary_class = primary_class_id & 0xFF;
+    int alternate_class = secondary_class_id & 0xFF;
 
-    classes = (CharacterClassRecord *)0x80187C14;
-    primary_class = primary_class_id & 0xFF;
-    alternate_class = secondary_class_id & 0xFF;
     if (classes[primary_class].related_class_id == alternate_class) {
         return classes[primary_class].default_equipment_slot_0;
     }
@@ -66,13 +60,10 @@ u32 class_get_default_equipment_slot_0(s32 primary_class_id, s32 secondary_class
 
 u32 class_get_default_equipment_slot_1(s32 primary_class_id, s32 secondary_class_id)
 {
-    CharacterClassRecord *classes;
-    int primary_class;
-    int alternate_class;
+    CharacterClassRecord *classes = CLASS_TABLE;
+    int primary_class = primary_class_id & 0xFF;
+    int alternate_class = secondary_class_id & 0xFF;
 
-    classes = (CharacterClassRecord *)0x80187C14;
-    primary_class = primary_class_id & 0xFF;
-    alternate_class = secondary_class_id & 0xFF;
     if (classes[primary_class].related_class_id == alternate_class) {
         return classes[primary_class].default_equipment_slot_1;
     }
@@ -82,13 +73,10 @@ u32 class_get_default_equipment_slot_1(s32 primary_class_id, s32 secondary_class
 
 u32 class_get_default_equipment_slot_2(s32 primary_class_id, s32 secondary_class_id)
 {
-    CharacterClassRecord *classes;
-    int primary_class;
-    int alternate_class;
+    CharacterClassRecord *classes = CLASS_TABLE;
+    int primary_class = primary_class_id & 0xFF;
+    int alternate_class = secondary_class_id & 0xFF;
 
-    classes = (CharacterClassRecord *)0x80187C14;
-    primary_class = primary_class_id & 0xFF;
-    alternate_class = secondary_class_id & 0xFF;
     if (classes[primary_class].related_class_id == alternate_class) {
         return classes[primary_class].default_equipment_slot_2;
     }
@@ -98,13 +86,10 @@ u32 class_get_default_equipment_slot_2(s32 primary_class_id, s32 secondary_class
 
 u32 class_get_default_equipment_slot_3(s32 primary_class_id, s32 secondary_class_id)
 {
-    CharacterClassRecord *classes;
-    int primary_class;
-    int alternate_class;
+    CharacterClassRecord *classes = CLASS_TABLE;
+    int primary_class = primary_class_id & 0xFF;
+    int alternate_class = secondary_class_id & 0xFF;
 
-    classes = (CharacterClassRecord *)0x80187C14;
-    primary_class = primary_class_id & 0xFF;
-    alternate_class = secondary_class_id & 0xFF;
     if (classes[primary_class].related_class_id == alternate_class) {
         return classes[primary_class].default_equipment_slot_3;
     }
@@ -119,7 +104,7 @@ char *class_get_front_row_attack_name(int primary_class_id, int secondary_class_
     int alternate_class;
     u8 attack_id;
 
-    classes = (CharacterClassRecord *)0x80187C14;
+    classes = CLASS_TABLE;
     primary_class = primary_class_id & 0xFF;
     alternate_class = secondary_class_id & 0xFF;
     if (classes[primary_class].related_class_id == alternate_class) {
@@ -133,7 +118,7 @@ char *class_get_front_row_attack_name(int primary_class_id, int secondary_class_
 
 char *class_get_middle_row_attack_name(int primary_class_id, int secondary_class_id)
 {
-    CharacterClassRecord *classes = (CharacterClassRecord *)0x80187C14;
+    CharacterClassRecord *classes = CLASS_TABLE;
     u8 attack_id;
 
     /* KMC barrier: preserves prologue sw $ra scheduling before index masking. */
@@ -150,7 +135,7 @@ char *class_get_rear_row_attack_name(int primary_class_id, int secondary_class_i
     int alternate_class;
     u8 attack_id;
 
-    classes = (CharacterClassRecord *)0x80187C14;
+    classes = CLASS_TABLE;
     primary_class = primary_class_id & 0xFF;
     alternate_class = secondary_class_id & 0xFF;
     if (classes[primary_class].related_class_id == alternate_class) {
@@ -180,7 +165,7 @@ const u8 *class_get_name(s32 primary_class_id, s32 secondary_class_id)
 
 int class_get_row_attack_id(int primary_class_id, int secondary_class_id, int row_index)
 {
-    CharacterClassRecord *classes = (CharacterClassRecord *)0x80187C14;
+    CharacterClassRecord *classes = CLASS_TABLE;
     int selected_class = primary_class_id;
     int alternate_class = secondary_class_id & 0xFF;
     int attack_id;
@@ -221,7 +206,7 @@ static inline int lookup_row_attack_count(
 
 s32 class_get_row_attack_count(s32 primary_class_id, s32 secondary_class_id, s32 row_index)
 {
-    CharacterClassRecord *classes = (CharacterClassRecord *)0x80187C14;
+    CharacterClassRecord *classes = CLASS_TABLE;
     int selected_class = primary_class_id;
     int alternate_class = secondary_class_id & 0xFF;
 

@@ -1,17 +1,14 @@
-#include "common/os_message_queue.h"
-#include "game/nu_sc_client.h"
 #include "common/event_message.h"
+#include "common/os_message_queue.h"
 #include "common/types.h"
 #include "game/framebuffer_list.h"
+#include "game/nu_sc_client.h"
 
 typedef unsigned long long u64;
 
 typedef void *OSMesg;
-
 typedef MessageQueue OSMesgQueue;
-
 typedef Thread OSThread;
-
 typedef s16 NUScMsg;
 
 typedef struct SpTaskView {
@@ -101,18 +98,18 @@ void osSpTaskStartGo(SpTaskView *task);
 void *osViGetCurrentFramebuffer(void);
 void *osViGetNextFramebuffer(void);
 
-void func_00019308(void *arg);
+void func_00019308(void *unused);
 static void func_000195a0(NUScMsg *msg);
-void func_00019600(void *arg);
-void func_00019758(void *arg);
-void func_000197c0(void *arg);
+void func_00019600(void *unused);
+void func_00019758(void *unused);
+void func_000197c0(void *unused);
 static void func_0001989c(NUScTask *task);
 
 void func_00019050(u8 videoMode, u8 numFields) {
-    D_800E8B10.curGraphicsTask = ((void *)0);
-    D_800E8B10.curAudioTask = ((void *)0);
-    D_800E8B10.graphicsTaskSuspended = ((void *)0);
-    D_800E8B10.clientList = ((void *)0);
+    D_800E8B10.curGraphicsTask = 0;
+    D_800E8B10.curAudioTask = 0;
+    D_800E8B10.graphicsTaskSuspended = 0;
+    D_800E8B10.clientList = 0;
     D_800E8B10.retraceMsg = 1;
     D_800E8B10.prenmiMsg = 2;
     D_800E8B10.retraceCount = numFields;
@@ -136,14 +133,14 @@ void func_00019050(u8 videoMode, u8 numFields) {
     osSetEventMesg(4, &D_800E8B10.rspMQ, (OSMesg)667);
     osSetEventMesg(9, &D_800E8B10.rdpMQ, (OSMesg)668);
     osSetEventMesg(14, &D_800E8B10.retraceMQ, (OSMesg)669);
-    osCreateThread(&D_800E8B10.schedulerThread, 19, func_00019308, &D_800E8B10, D_800B1A90 + 0x2000 / 8, 120);
+    osCreateThread(&D_800E8B10.schedulerThread, 19, func_00019308, &D_800E8B10, D_800B1A90 + 0x2000 / sizeof(u64), 120);
     osStartThread(&D_800E8B10.schedulerThread);
-    osCreateThread(&D_800E8B10.audioThread, 18, func_00019600, &D_800E8B10, D_800B3A90 + 0x2000 / 8, 110);
+    osCreateThread(&D_800E8B10.audioThread, 18, func_00019600, &D_800E8B10, D_800B3A90 + 0x2000 / sizeof(u64), 110);
     osStartThread(&D_800E8B10.audioThread);
-    osCreateThread(&D_800E8B10.graphicsThread, 17, func_000197c0, &D_800E8B10, D_800B5A90 + 0x2000 / 8, 100);
+    osCreateThread(&D_800E8B10.graphicsThread, 17, func_000197c0, &D_800E8B10, D_800B5A90 + 0x2000 / sizeof(u64), 100);
     osStartThread(&D_800E8B10.graphicsThread);
     osCreateMesgQueue(&D_800B9C40, D_800B9C58, 8);
-    osCreateThread(&D_800B7A90, 16, func_00019758, ((void *)0), (u8 *)D_800B9C58 + 0x1000, 111);
+    osCreateThread(&D_800B7A90, 16, func_00019758, 0, (u8 *)D_800B9C58 + 0x1000, 111);
     osStartThread(&D_800B7A90);
 }
 
@@ -155,7 +152,7 @@ OSMesgQueue *func_000192fc(void) {
     return &D_800E8B10.graphicsRequestMQ;
 }
 
-void func_00019308(void *arg) {
+void func_00019308(void *unused) {
     OSMesg msg;
     s32 beforeResetFrame;
     D_800C4BCC = 0;
@@ -179,7 +176,7 @@ void func_00019308(void *arg) {
             case 669:
                 D_800C4800 = 1;
                 func_000195a0(&D_800E8B10.prenmiMsg);
-                if (D_800A9E60 != ((void *)0)) {
+                if (D_800A9E60 != 0) {
                     D_800A9E60();
                 }
                 beforeResetFrame = D_800E8B10.frameRate / 2 / D_800E8B10.retraceCount - 3;
@@ -188,43 +185,41 @@ void func_00019308(void *arg) {
     }
 }
 
-void func_00019454(NUScClient *c, OSMesgQueue *mq, NUScMsg msgType) {
-    u32 mask;
-    mask = osSetIntMask(1);
-    c->msgQ = mq;
-    c->next = D_800E8B10.clientList;
-    c->msgType = msgType;
-    D_800E8B10.clientList = c;
+void func_00019454(NUScClient *client, OSMesgQueue *mq, NUScMsg msgType) {
+    u32 mask = osSetIntMask(1);
+    client->msgQ = mq;
+    client->next = D_800E8B10.clientList;
+    client->msgType = msgType;
+    D_800E8B10.clientList = client;
     if ((msgType & 2) && D_800C4800) {
         func_00023C10(mq, &D_800E8B10.prenmiMsg, 0);
     }
     osSetIntMask(mask);
 }
 
-void func_000194e4(NUScClient *c, s16 msgType) {
-    u32 mask;
-    mask = osSetIntMask(1);
-    c->msgType = msgType;
+void func_000194e4(NUScClient *client, s16 msgType) {
+    u32 mask = osSetIntMask(1);
+    client->msgType = msgType;
     osSetIntMask(mask);
 }
 
-void func_00019524(NUScClient *c) {
+void func_00019524(NUScClient *target) {
     u32 mask;
     NUScClient *client;
-    NUScClient *prev;
+    NUScClient *previous;
     mask = osSetIntMask(1);
     client = D_800E8B10.clientList;
-    prev = 0;
+    previous = 0;
     while (client != 0) {
-        if (client == c) {
-            if (prev) {
-                prev->next = c->next;
+        if (client == target) {
+            if (previous) {
+                previous->next = target->next;
             } else {
-                D_800E8B10.clientList = c->next;
+                D_800E8B10.clientList = target->next;
             }
             break;
         }
-        prev = client;
+        previous = client;
         client = client->next;
     }
     osSetIntMask(mask);
@@ -239,7 +234,7 @@ static void func_000195a0(NUScMsg *msg) {
     }
 }
 
-void func_00019600(void *arg) {
+void func_00019600(void *unused) {
     NUScTask *gfxTask;
     OSMesg audioTask;
     OSMesg msg;
@@ -262,7 +257,7 @@ void func_00019600(void *arg) {
             osSpTaskLoad(&((NUScTask *)audioTask)->list);
             osSpTaskStartGo(&((NUScTask *)audioTask)->list);
             func_00023AE0(&D_800E8B10.rspMQ, &msg, 1);
-            D_800E8B10.curAudioTask = ((void *)0);
+            D_800E8B10.curAudioTask = 0;
             if (yieldFlag == 1) {
                 osSpTaskLoad(&gfxTask->list);
                 osSpTaskStartGo(&gfxTask->list);
@@ -274,21 +269,21 @@ void func_00019600(void *arg) {
     }
 }
 
-void func_00019758(void *arg) {
+void func_00019758(void *unused) {
     OSMesg task;
     while (1) {
         func_00023AE0(&D_800B9C40, &task, 1);
         while (!(__osSpGetStatus() & 1)) {
         }
         D_800E8B10.curGraphicsTask = task;
-        if (task != ((void *)0)) {
+        if (task != 0) {
             osSpTaskLoad(&((NUScTask *)task)->list);
             osSpTaskStartGo(&((NUScTask *)task)->list);
         }
     }
 }
 
-void func_000197c0(void *arg) {
+void func_000197c0(void *unused) {
     OSMesg msg;
     OSMesg gfxTask;
     while (1) {
@@ -298,7 +293,7 @@ void func_000197c0(void *arg) {
             osWritebackDCacheAll();
             func_00023C10(&D_800B9C40, gfxTask, 1);
             func_00023AE0(&D_800E8B10.rspMQ, &msg, 1);
-            func_00023C10(&D_800B9C40, ((void *)0), 1);
+            func_00023C10(&D_800B9C40, 0, 1);
             if (!(((NUScTask *)gfxTask)->flags & 2)) {
                 func_00023AE0(&D_800E8B10.rdpMQ, &msg, 1);
             }
@@ -309,13 +304,13 @@ void func_000197c0(void *arg) {
 
 static void func_0001989c(NUScTask *task) {
     NUScClient client;
-    void *fb = task->framebuffer;
+    void *framebuffer_address = task->framebuffer;
     if (D_800E8B10.frameBufferNum == 1) {
         return;
     }
-    while (osViGetCurrentFramebuffer() == fb || osViGetNextFramebuffer() == fb) {
+    while (osViGetCurrentFramebuffer() == framebuffer_address || osViGetNextFramebuffer() == framebuffer_address) {
         func_00019454(&client, &D_800E8B10.waitMQ, 1);
-        func_00023AE0(&D_800E8B10.waitMQ, ((void *)0), 1);
+        func_00023AE0(&D_800E8B10.waitMQ, 0, 1);
         func_00019524(&client);
     }
 }

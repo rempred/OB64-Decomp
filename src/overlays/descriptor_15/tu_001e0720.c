@@ -6,6 +6,12 @@ typedef struct {
     u16 key;
 } Descriptor15KeyList;
 
+enum {
+    TASK_COUNT = 3,
+    TASK_LIST_END = 0xFFFF,
+    SLOT_ARCHIVE = 0x3745DE
+};
+
 extern ResourceArchiveTemplate D_801BA434;
 
 u32 resource_read_header_size(u32 key);
@@ -16,8 +22,8 @@ void func_001E0720(void)
     Descriptor15Task *task;
     s32 index;
 
-    D_801BA5DA = 3;
-    D_801B94BC = resource_alloc(3 * sizeof(Descriptor15Task));
+    D_801BA5DA = TASK_COUNT;
+    D_801B94BC = resource_alloc(TASK_COUNT * sizeof(Descriptor15Task));
     D_801BA6E4 = D_801B94BC;
     for (index = 0; index < D_801BA5DA; index++) {
         D_801BA6E4[index].callback = 0;
@@ -27,7 +33,7 @@ void func_001E0720(void)
         task->next = index;
         task++;
     }
-    task->next = 0xFFFF;
+    task->next = TASK_LIST_END;
 }
 
 void func_001E07C0(void)
@@ -141,9 +147,9 @@ static inline void load_slot(s32 index)
     u8 *source;
 
     request.record_index = index;
-    size = resource_read_header_size(0x3745DE);
+    size = resource_read_header_size(SLOT_ARCHIVE);
     source = resource_alloc(size);
-    resource_dma_read(source, 0x3745DE);
+    resource_dma_read(source, SLOT_ARCHIVE);
     input.size = size;
     input.buffer = source;
     boot_resource_archive_load_many(&input, &request, 1);
@@ -170,8 +176,11 @@ static void func_001E0E58(u8 *pixels, s16 *width, s16 *offset)
         for (x = 0; x < 16; x++) {
             for (y = 0; y < 14; y++) {
                 u8 value;
-                if ((x & 1) == 0) value = pixels[(y << 3) + (x >> 1)] & 0xF0;
-                else value = pixels[(y << 3) + (x >> 1)] & 0xF;
+                if ((x & 1) == 0) {
+                    value = pixels[(y << 3) + (x >> 1)] & 0xF0;
+                } else {
+                    value = pixels[(y << 3) + (x >> 1)] & 0x0F;
+                }
                 if (value != 0) {
                     left = x;
                     y = 14;
@@ -182,8 +191,11 @@ static void func_001E0E58(u8 *pixels, s16 *width, s16 *offset)
         for (x = 0; x < 16; x++) {
             for (y = 0; y < 14; y++) {
                 u8 value;
-                if ((x & 1) == 0) value = pixels[(y << 3) + (7 - (x >> 1))] & 0xF0;
-                else value = pixels[(y << 3) + (7 - (x >> 1))] & 0xF;
+                if ((x & 1) == 0) {
+                    value = pixels[(y << 3) + (7 - (x >> 1))] & 0xF0;
+                } else {
+                    value = pixels[(y << 3) + (7 - (x >> 1))] & 0x0F;
+                }
                 if (value != 0) {
                     right = x;
                     y = 14;

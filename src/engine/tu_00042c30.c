@@ -1,23 +1,25 @@
 #include "common/types.h"
 
+#define MODE_BYTE_80187020 (*(u8 *)0x80187020)
+
 extern u8 D_80187021;
 extern u8 g_high_res_mode;
 
 unsigned char func_00042c30(void)
 {
-    return *(unsigned char *)0x80187020;
+    return MODE_BYTE_80187020;
 }
 
 u8 func_00042c3c(void)
 {
-    u8 v = D_80187021;
+    u8 pending_mode = D_80187021;
     D_80187021 = 0;
-    return v;
+    return pending_mode;
 }
 
 void func_00042c50(signed char value)
 {
-    *(signed char *)0x80187020 = value;
+    MODE_BYTE_80187020 = (u8)value;
 }
 
 void func_00042c5c(int value)

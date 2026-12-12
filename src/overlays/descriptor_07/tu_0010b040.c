@@ -1,3 +1,4 @@
+#include "common/syncprintf.h"
 #include "common/types.h"
 #include "game/army_records.h"
 #include "game/battle_clash.h"
@@ -157,7 +158,6 @@ extern void func_0015DF10(u32);
 extern void func_00118644(u8 a, s32 loc);
 extern s32 D_8017223C(s32 k);
 extern void D_80186190(s32 a, s32 b);
-extern void func_00023940(const char *, ...);
 extern s32 D_801AB0FC(s32, u8);
 extern s32 func_801DA228(void *);
 extern void *func_80070F30(u32);
@@ -229,7 +229,7 @@ void func_0010B040(void)
 void func_0010B18C(void)
 {
     MapUnit *unit = g_map_unit_ptrs[D_801F3658];
-    if (unit->flags & 0x40) {
+    if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
         s32 member;
         D_801F1074 = D_801F3658;
         member = func_0012E950(D_801969BA[func_0012E968(unit)][0]);
@@ -237,7 +237,7 @@ void func_0010B18C(void)
         D_801F3658 = member;
     }
     if (!unit->field_20) {
-        if (unit->flags & 0x40)
+        if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)
             D_801F3658 = D_801F1074;
         D_801F0DE0 = 9;
         D_801F3680 = 15;
@@ -259,20 +259,27 @@ void func_0010B18C(void)
     D_801F365D &= ~1;
 }
 
-void func_0010B330(void) {
-    MapUnit *v;
-    MapUnit *u = g_map_unit_ptrs[D_801F3658];
-    if (!(*(u32 *)u & 0x40)) {
-        v = u;
+void func_0010B330(void)
+{
+    MapUnit *location_unit;
+    MapUnit *unit = g_map_unit_ptrs[D_801F3658];
+    if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
+        location_unit = unit;
     } else {
-        v = g_map_unit_ptrs[D_801969BA[func_0012E968(u)][0]];
+        location_unit = g_map_unit_ptrs[D_801969BA[func_0012E968(unit)][0]];
     }
-    func_00118644(u->squad_index, ((u32 *)v)[0x74 / 4]);
+    func_00118644(unit->squad_index, location_unit->location);
     if (D_8017223C(4) != 0) {
+        /* Load through scalar pointers so KMC publishes the location before reading the coordinates. */
+        s32 *location = &location_unit->location;
+        float *x = &unit->pos[0];
+        float *y = &unit->pos[1];
+        float *z = &unit->pos[2];
+
         D_801F0DFC = 1;
         D_801F0E00 = D_801F3658;
-        D_801F0E04 = *(s32 *)((u8 *)v + 0x74);
-        func_0010D484(*(float *)((u8 *)u + 8), *(float *)((u8 *)u + 0xC), *(float *)((u8 *)u + 0x10), D_8018F58C, 0x23);
+        D_801F0E04 = *location;
+        func_0010D484(*x, *y, *z, D_8018F58C, 0x23);
         D_80186190(0x1D, 1);
     } else if (D_801E900C == 0) {
         D_801E900C = 1;
@@ -298,7 +305,8 @@ void func_0010B46C(void)
     D_801F365D |= 1;
 }
 
-void func_0010B528(void) {
+void func_0010B528(void)
+{
     u16 a = D_801AB850->map_id;
     u16 v;
     D_801E7D62 = 0x500;
@@ -323,7 +331,7 @@ void func_0010B598(void)
     }
     record = g_map_unit_ptrs[D_801F3658];
     D_801F0DE0 = 0x28;
-    if (!(*(u32 *)record & 0x40)) {
+    if (!(*(u32 *)record & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         value = record->location;
     } else {
         value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->location;
@@ -348,8 +356,11 @@ void func_0010B6A4(void)
     }
     selected = D_801F3658;
     D_801F0DE0 = 0x27;
-    record = *(MapUnit **)((u8 *)g_map_unit_ptrs + selected * sizeof(*g_map_unit_ptrs));
-    if (!(*(u32 *)record & 0x40)) {
+    {
+        MapUnit **slot = &g_map_unit_ptrs[selected];
+        record = *slot;
+    }
+    if (!(record->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         value = record->location;
     } else {
         value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->location;
@@ -357,7 +368,7 @@ void func_0010B6A4(void)
     for (i = 0, count = 0; i < 30; i++) {
         other = g_map_unit_ptrs[i];
         if (record->squad_index != i) {
-            flags = *(u32 *)other;
+            flags = other->flags;
             if (flags & 1) {
                 if ((flags & 0x50) == 0x10) {
                     if (!(flags & 2)) {
@@ -371,7 +382,7 @@ void func_0010B6A4(void)
     for (i = 0, count = 0; i < 30; i++) {
         other = g_map_unit_ptrs[i];
         if (record->squad_index != i) {
-            flags = *(u32 *)other;
+            flags = other->flags;
             if (flags & 1) {
                 if ((flags & 0x50) == 0x10) {
                     if (!(flags & 2)) {
@@ -405,7 +416,7 @@ void func_0010B8E0(void)
         D_801F0DE0 = 0x26;
     } while (0);
     unit = g_map_unit_ptrs[selected];
-    if (!(unit->flags & 0x40))
+    if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER))
         site = unit->location;
     else
         site = g_map_unit_ptrs[D_801969BA[func_0012E968(unit)][0]]->location;
@@ -429,8 +440,11 @@ void func_0010BA0C(void)
     }
     selected = D_801F3658;
     D_801F0DE0 = 0x25;
-    record = *(MapUnit **)((u8 *)g_map_unit_ptrs + selected * sizeof(*g_map_unit_ptrs));
-    if (!(*(u32 *)record & 0x40)) {
+    {
+        MapUnit **slot = &g_map_unit_ptrs[selected];
+        record = *slot;
+    }
+    if (!(record->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         value = record->location;
     } else {
         value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->location;
@@ -453,8 +467,11 @@ void func_0010BB2C(void)
     }
     selected = D_801F3658;
     D_801F0DE0 = 0x24;
-    record = *(MapUnit **)((u8 *)g_map_unit_ptrs + selected * sizeof(*g_map_unit_ptrs));
-    if (!(*(u32 *)record & 0x40)) {
+    {
+        MapUnit **slot = &g_map_unit_ptrs[selected];
+        record = *slot;
+    }
+    if (!(record->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         value = record->location;
     } else {
         value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->location;
@@ -479,16 +496,17 @@ void func_0010BC4C(void)
     func_80217E30();
 }
 
-void func_0010BD08(void) {
-    u32 fl;
-    MapUnit **u;
+void func_0010BD08(void)
+{
+    u32 flags;
+    MapUnit **selected_unit;
     D_801F0DE0 = 9;
-    u = &g_map_unit_ptrs[D_801F3658];
-    fl = (*u)->flags;
+    selected_unit = &g_map_unit_ptrs[D_801F3658];
+    flags = (*selected_unit)->flags;
     D_801F3680 = 7;
-    if (!(fl & 0x40)) {
+    if (!(flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         D_801F36D0 = 0x1E;
-    } else if (fl & 0x80) {
+    } else if (flags & MAP_UNIT_FLAG_LEGION_ANCHOR) {
         D_801F36D0 = 0x7D;
     } else {
         D_801F36D0 = 0x80;
@@ -552,20 +570,21 @@ void func_0010BF20(void)
     func_0018F27C();
 }
 
-void func_0010BFDC(void) {
-    MapUnit *u = g_map_unit_ptrs[D_801F3658];
-    s32 k = func_0012E968(u);
-    s32 cur;
-    if (!(u->flags & MAP_UNIT_FLAG_LEGION_ANCHOR)) {
-        cur = func_0012E950(D_801969BA[k][0]);
-        u = g_map_unit_ptrs[cur];
+void func_0010BFDC(void)
+{
+    MapUnit *unit = g_map_unit_ptrs[D_801F3658];
+    s32 legion_index = func_0012E968(unit);
+    s32 unit_index;
+    if (!(unit->flags & MAP_UNIT_FLAG_LEGION_ANCHOR)) {
+        unit_index = func_0012E950(D_801969BA[legion_index][0]);
+        unit = g_map_unit_ptrs[unit_index];
     } else {
-        cur = D_801F3658;
+        unit_index = D_801F3658;
     }
-    if (!(u->flags & MAP_UNIT_FLAG_FORCE_PATTERN_0)) {
+    if (!(unit->flags & MAP_UNIT_FLAG_FORCE_PATTERN_0)) {
         D_801F0DE0 = 0x10;
-        D_801F0E00 = cur;
-        D_801F0E04 = k;
+        D_801F0E00 = unit_index;
+        D_801F0E04 = legion_index;
     } else {
         D_801F0DE0 = 9;
         D_801F3680 = 0xC;
@@ -591,7 +610,8 @@ void func_0010C0E0(void)
     D_801F365D |= 1;
 }
 
-void func_0010C184(void) {
+void func_0010C184(void)
+{
     D_801F0E00 = -1;
     func_0010D2B0();
 }
@@ -639,12 +659,12 @@ void stage_map_cmd_enter_camp(void)
 {
     MapUnit *unit = g_map_unit_ptrs[D_801F3658];
     u8 *selector, *map;
-    LegionRecord *members;
+    LegionRecord *legion;
     s32 tile;
     s32 i;
 
     if (stage_unit_is_at_liberated_site((u8 *)unit)) {
-        if (!(unit->flags & 0x40))
+        if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER))
             show_message(19);
         else
             show_message(20);
@@ -659,20 +679,20 @@ void stage_map_cmd_enter_camp(void)
     }
     if (!stage_unit_has_fatigue_at_least_10((u8 *)unit))
         goto unavailable;
-    if (unit->flags & 0x40) {
-        members = &g_legion_records[func_0012E968(unit)];
+    if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
+        legion = &g_legion_records[func_0012E968(unit)];
         for (i = 0; i < 5; ++i) {
-            s32 member = ((u8 *)((u32)members + (u32)i))[2];
+            s32 member = legion->squads[i];
             if (member != 255) {
                 s32 index = func_0012E950(member);
                 if (i == 0)
                     func_001072B8(g_map_unit_ptrs[index]);
-                g_map_unit_ptrs[index]->flags |= 0x20000;
+                g_map_unit_ptrs[index]->flags |= MAP_UNIT_FLAG_CLASH_ALT;
             }
         }
     } else {
         func_001072B8(unit);
-        unit->flags |= 0x20000;
+        unit->flags |= MAP_UNIT_FLAG_CLASH_ALT;
     }
     D_801F0DE0 = 4;
     D_801F0FE1 = func_0012F530(unit);
@@ -691,23 +711,24 @@ unavailable:
     show_message(15);
 }
 
-void stage_map_cmd_exit_camp(void) {
-    MapUnit *u = g_map_unit_ptrs[D_801F3658];
-    if (stage_unit_fatigue_below_90((u8 *)u) != 0) {
-        if (u->flags & 0x40) {
-            LegionRecord *lg = &g_legion_records[func_0012E968(u)];
+void stage_map_cmd_exit_camp(void)
+{
+    MapUnit *unit = g_map_unit_ptrs[D_801F3658];
+    if (stage_unit_fatigue_below_90((u8 *)unit) != 0) {
+        if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
+            LegionRecord *legion = &g_legion_records[func_0012E968(unit)];
             s32 i;
             for (i = 0; i < 5; i++) {
-                u8 m = ((u8 *)lg + i)[2];
-                if (m != 0xFF) {
-                    g_map_unit_ptrs[func_0012E950(m)]->flags &= ~0x20000;
+                u8 member = legion->squads[i];
+                if (member != 0xFF) {
+                    g_map_unit_ptrs[func_0012E950(member)]->flags &= ~MAP_UNIT_FLAG_CLASH_ALT;
                 }
             }
         } else {
-            u->flags &= ~0x20000;
+            unit->flags &= ~MAP_UNIT_FLAG_CLASH_ALT;
         }
         D_801F0DE0 = 4;
-        D_801F0FE1 = func_0012F530(u);
+        D_801F0FE1 = func_0012F530(unit);
         D_801F0FE0 = 0;
         D_801F0FDF = 0;
     } else {
@@ -719,7 +740,8 @@ void stage_map_cmd_exit_camp(void) {
     }
 }
 
-void func_0010C73C(void) {
+void func_0010C73C(void)
+{
     u16 a = D_801AB850->map_id;
     u16 v;
     D_801E7D62 = 0x100;
@@ -735,7 +757,7 @@ void func_0010C790(void)
     s32 i;
 
     unit->flags &= ~0x400000;
-    if (unit->flags & 0x40) {
+    if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
         if (D_801969C1[func_0012E968(unit)][0] == 7) {
             D_801F1074 = D_801F3658;
             D_801F3658 = func_0012E950(D_801969BA[func_0012E968(unit)][0]);
@@ -797,7 +819,7 @@ void func_0010CAB4(void)
     MapUnit *unit = g_map_unit_ptrs[D_801F3658];
     s32 i;
     unit->flags &= ~0x400000;
-    if (unit->flags & 0x40) {
+    if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
         D_801F1074 = D_801F3658;
         D_801F3658 = func_0012E950(D_801969BA[func_0012E968(unit)][0]);
         unit = g_map_unit_ptrs[D_801F3658];
@@ -869,7 +891,8 @@ void func_0010CDA4(void)
     D_801F365D |= 1;
 }
 
-void func_0010CE60(void) {
+void func_0010CE60(void)
+{
     D_801F0DE0 = 9;
     D_801F3680 = 13;
     if (func_00130794() != 0) {
@@ -905,7 +928,7 @@ static s32 *func_0010CEC0(void)
         unit = g_map_unit_ptrs[index];
         flags = unit->flags;
         if ((flags & 0x19) == 0x18) {
-            if ((flags & 0x40) && (!(D_801971F1[unit->squad_index][0] & 2) ||
+            if ((flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) && (!(D_801971F1[unit->squad_index][0] & 2) ||
                     !members_available(count_rows + func_0012E968(unit) * 11)))
                 continue;
             if (func_0012F010(index)) continue;
@@ -923,7 +946,7 @@ static s32 *func_0010CEC0(void)
             unit = g_map_unit_ptrs[index];
             flags = unit->flags;
             if ((flags & 0x19) == 0x18) {
-                if ((flags & 0x40) && (!(D_801971F1[unit->squad_index][0] & 2) ||
+                if ((flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) && (!(D_801971F1[unit->squad_index][0] & 2) ||
                     !members_available(fill_rows + func_0012E968(unit) * 11)))
                     continue;
                 if (func_0012F010(index)) continue;
@@ -959,7 +982,7 @@ s32 func_0010D1E8(void)
 
     for (index = 0; index < g_map_unit_active_count; index++) {
         MapUnit *unit = g_map_unit_ptrs[index];
-        if ((unit->flags & 1) && unit->squad_index < 30) {
+        if ((unit->flags & MAP_UNIT_FLAG_ACTIVE) && unit->squad_index < SQUAD_RECORD_COUNT) {
             if ((unit->flags & 0x30) == 0x30) {
                 count++;
             }
@@ -983,7 +1006,7 @@ void func_0010D2B0(void)
         count = 0;
         for (i = 0; i < g_map_unit_active_count; ++i) {
             MapUnit *unit = g_map_unit_ptrs[i];
-            if ((unit->flags & 1) && unit->squad_index < 30)
+            if ((unit->flags & MAP_UNIT_FLAG_ACTIVE) && unit->squad_index < SQUAD_RECORD_COUNT)
                 count += (unit->flags & 0x30) == 0x30;
             if (!(unit->flags & 0x11))
                 func_00147BDC(unit);

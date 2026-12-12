@@ -2,14 +2,14 @@
 #include "game/boot_command_stream.h"
 #include "game/boot_euler_matrix.h"
 #include "game/camera_f63_view.h"
+#include "game/combat_draw_commands.h"
+#include "game/dialog134.h"
 #include "game/map_unit.h"
 #include "game/scenario_loader_171ea0.h"
+#include "game/stage_map_camera.h"
 #include "game/stage_map_lighting.h"
 #include "game/stage_map_site.h"
-#include "game/dialog134.h"
-#include "game/stage_map_camera.h"
 #include "game/stage_site.h"
-#include "game/combat_draw_commands.h"
 
 typedef struct {
     u8 pad00[4], level, pad05[0xB];
@@ -204,18 +204,6 @@ void func_00173D50(void)
             unit->flags &= ~MAP_UNIT_FLAG_MOVING;
         }
     }
-}
-
-#undef COLOR_STEP
-
-#define COLOR_STEP(step, target, current, frames) { \
-    s8 to = *(s8 *)&(target); \
-    s8 from = *(s8 *)&(current); \
-    (step) = (to - from) / (frames); \
-    if ((u8)to != (u8)from && !(step)) { \
-        if ((u8)from < (u8)to) (step) = 1; \
-        else (step) = -1; \
-    } \
 }
 
 void func_001742D0(int mode)
@@ -439,7 +427,8 @@ void func_0017456C(void)
 #undef SHOW
 #undef ADVANCE
 
-void func_00175060(void) {
+void func_00175060(void)
+{
     D_8021AC1C += 2;
     if ((u32)(D_80214F64 - 8) >= 12) {
         if (D_8021AC1C >= 0x74) {
@@ -463,11 +452,33 @@ void func_00175060(void) {
     }
 }
 
-void func_00175134(s32 x0, s32 y0, s32 x1, s32 y1, s32 s) {
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE4) & ((0x01 << (8)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x1 << 2)) > (0) ? ((s16)(x1 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y1 << 2)) > (0) ? ((s16)(y1 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); _g->second = ((unsigned int)(((unsigned int)((0)) & ((0x01 << (3)) - 1)) << (24))) | ((unsigned int)(((unsigned int)((((s16)(x0 << 2)) > (0) ? ((s16)(x0 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (12))) | ((unsigned int)(((unsigned int)((((s16)(y0 << 2)) > (0) ? ((s16)(y0 << 2)) : (0))) & ((0x01 << (12)) - 1)) << (0))); { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xE1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)(((s << 5) - (((s16)(x0 << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(x0 << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)(((0) - (((y0 << 2) < 0) ? (((s16)(1 << 10) < 0) ? ((((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) > (0) ? ((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) : (0))) : ((((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) < (0) ? ((((s16)(y0 << 2) * (s16)(1 << 10)) >> 7)) : (0)))) : 0))) & ((0x01 << (16)) - 1)) << (0))))); }; { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)((0xF1)) & ((0x01 << (8)) - 1)) << (24))); _g->second = (unsigned int)((((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (16))) | ((unsigned int)(((unsigned int)((1 << 10)) & ((0x01 << (16)) - 1)) << (0))))); }; };
-    { CombatDrawCommand *_g = g_display_list_cursor++; _g->first = ((unsigned int)(((unsigned int)(0xE7) & ((0x01 << (8)) - 1)) << (24))); _g->second = 0; };
+#define QUARTER_PIXEL(x) ((s16)((u32)(x) << 2))
+#define CLIPPED(x) (QUARTER_PIXEL(x) > 0 ? QUARTER_PIXEL(x) : 0)
+#define RECT_COORD(x, y) (COMBAT_DRAW_FIELD(CLIPPED(x), 12, 12) | COMBAT_DRAW_FIELD(CLIPPED(y), 0, 12))
+#define STEP(x) (QUARTER_PIXEL(x) * 8)
+#define NEGATIVE_STEP(x) (STEP(x) < 0 ? STEP(x) : 0)
+
+void func_00175134(s32 x0, s32 y0, s32 x1, s32 y1, s32 texture_s)
+{
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    {
+        CombatDrawCommand *rect = g_display_list_cursor++;
+        rect->first = 0xE4000000 | COMBAT_DRAW_FIELD(CLIPPED(x1), 12, 12) |
+                      COMBAT_DRAW_FIELD(CLIPPED(y1), 0, 12);
+        rect->second = RECT_COORD(x0, y0);
+        COMBAT_DRAW_PAIR(0xE1000000,
+            COMBAT_DRAW_FIELD(((u32)texture_s << 5) - (QUARTER_PIXEL(x0) < 0 ? NEGATIVE_STEP(x0) : 0), 16, 16) |
+            COMBAT_DRAW_FIELD(0 - ((s32)((u32)y0 << 2) < 0 ? NEGATIVE_STEP(y0) : 0), 0, 16));
+        COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
+    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
+
+#undef NEGATIVE_STEP
+#undef STEP
+#undef RECT_COORD
+#undef CLIPPED
+#undef QUARTER_PIXEL
 
 #define EMIT COMBAT_DRAW_PAIR
 #define SYNC() EMIT(0xE7000000, 0)
@@ -540,12 +551,14 @@ void func_001752A8(void)
 #undef STRIP
 #undef DRAW_ROW
 
-void func_00175B48(void) {
+void func_00175B48(void)
+{
     *(int *)0x8021AFC0 = 0;
     *(int *)0x8021AFC4 = 0;
 }
 
-s32 func_00175B5C(void) {
+s32 func_00175B5C(void)
+{
     if (++D_8021AFC4 >= 30) {
         D_8021AFC0++;
     }
@@ -554,7 +567,8 @@ s32 func_00175B5C(void) {
 
 #define COPY_COORDINATE(index) do { position[index] = current[2 + (index)]; } while (0)
 
-void func_00175B9C(float *position) {
+void func_00175B9C(float *position)
+{
     const float *current;
     switch (D_8018F481) {
     case 2:
@@ -584,7 +598,8 @@ void func_00175B9C(float *position) {
 
 #undef COPY_COORDINATE
 
-void func_00175C44(void) {
+void func_00175C44(void)
+{
     void *args[3];
     switch (D_8018F481) {
     case 2:
@@ -609,7 +624,9 @@ void func_00175C44(void) {
     case 0x3c:
     case 0x3d:
         func_0013109C((u16)func_00130C2C());
-        if (((D_8018F481 == 0x27) | (D_8018F481 == 0x30)) || ((D_8018F481 == 0x3d) | (D_8018F481 == 0x33)) || func_0005c110(0)) goto primary;
+        if (((D_8018F481 == 0x27) | (D_8018F481 == 0x30)) ||
+            ((D_8018F481 == 0x3D) | (D_8018F481 == 0x33)) || func_0005c110(0))
+            goto primary;
         args[0] = g_scenario_character_records[D_801974F9];
         goto selected;
     primary:
@@ -638,7 +655,8 @@ void func_00175C44(void) {
     }
 }
 
-void func_00175EE8(void) {
+void func_00175EE8(void)
+{
     if (D_8017F36C(0x100) == 0) {
         D_801F0DE0 = 0;
         D_801F365D &= 0xFE;

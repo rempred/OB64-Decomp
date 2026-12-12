@@ -10,7 +10,7 @@ extern s32 D_801971E8;
 extern u8 D_801969B4;
 extern s32 D_80193674;
 
-void bzero(void *, s32);
+void bzero(void *destination, s32 size);
 
 void func_00049510(void) {
     D_80196AEC = 0;
@@ -27,11 +27,11 @@ void func_00049510(void) {
 void func_00049574(u8 mode) {
     D_801936E0 = mode;
     if (mode == 1) {
-        if (!(D_80196AEC & 2)) {
+        if ((D_80196AEC & 2) == 0) {
             D_801971E8 = 0;
         }
     } else if (mode == 2) {
-        if (!(D_80196AEC & 4)) {
+        if ((D_80196AEC & 4) == 0) {
             D_80193674 = 0;
         }
     }

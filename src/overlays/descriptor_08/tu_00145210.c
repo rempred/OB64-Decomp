@@ -1,32 +1,32 @@
-typedef unsigned char u8;
-typedef signed int s32;
-typedef unsigned int u32;
+#include "game/ovl08_marker.h"
 
 typedef struct {
-    s32 key;
-    s32 val;
-} Pair145;
+    s32 class_id;
+    s32 image;
+} ClassImage;
 
-extern Pair145 D_801FCF40[];
+extern ClassImage D_801FCF40[];
 extern u8 D_801FCE94[];
 extern s32 D_801FCD50[];
 
-s32 func_00145210(s32 a, s32 alt) {
-    s32 r = -1;
+s32 func_00145210(s32 class_id, s32 mode)
+{
+    s32 image = -1;
     u32 i;
-    if (alt) {
+    if (mode) {
         for (i = 0; i < 5; i++) {
-            if (D_801FCF40[i].key == a) {
-                r = D_801FCF40[i].val;
+            if (D_801FCF40[i].class_id == class_id) {
+                image = D_801FCF40[i].image;
                 break;
             }
         }
     } else {
-        r = D_801FCD50[D_801FCE94[a]];
+        image = D_801FCD50[D_801FCE94[class_id]];
     }
-    return r;
+    return image;
 }
 
-s32 func_00145280(s32 a) {
-    return a == 0x87;
+s32 func_00145280(s32 class_id)
+{
+    return class_id == 0x87;
 }

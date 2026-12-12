@@ -1,10 +1,12 @@
 #include "common/types.h"
+#include "game/battle_record_flag.h"
 #include "game/effect_adapters_e08.h"
 #include "game/effect_callbacks_p02.h"
 #include "game/effect_commands_e09.h"
 #include "game/effect_math_e04.h"
 #include "game/effect_presentation_p04.h"
 #include "game/effect_presentation_p05.h"
+#include "game/effect_runtime_e03.h"
 
 typedef struct E09TaskC6A4 E09TaskC6A4;
 
@@ -47,11 +49,8 @@ extern volatile u8 g_func_0025CAF0_value_71;
 extern volatile u32 g_func_0025CB60_pointer;
 extern volatile u8 g_func_0025CB60_byte_71;
 
-extern void func_00262B68(void);
-extern void func_00262C80(void);
 extern void *battle_roster_lookup_actor(u32);
 /* Accessed numeric prefixes. These views do not define allocation extents. */
-extern s32 battle_actor_secondary_class_is_one(void *);
 extern s32 func_0020C120(void *);
 
 s32 func_0025C590(s32 value)
@@ -101,8 +100,11 @@ s32 func_0025C6A4(u16 command, E09StateC6A4 *state)
                 send_arg = 20;
                 goto send;
             }
-            if (value > 0) *field = value + 3;
-            else *field = 4;
+            if (value > 0) {
+                *field = value + 3;
+            } else {
+                *field = 4;
+            }
             task = func_0024DA10(state->value_00[index], field);
             if (*field == 10) break;
         }

@@ -20,13 +20,18 @@ void func_00268478(s32 count, E06TransformOutput *output, float value)
     for (i = 0; i < count; i++, output++) output->unk40 = value;
 }
 
-void func_002684AC(E06Model *input, void **output)
+static inline void e06_create_nodes(E06Model *input, void **output)
 {
     u32 i;
     for (i = 0; i < input->count; i++) {
         if (input->records[i].unk06 != 0) output[i] = func_00261D24();
         else output[i] = 0;
     }
+}
+
+void func_002684AC(E06Model *input, void **output)
+{
+    e06_create_nodes(input, output);
 }
 
 void func_00268530(E06Model *input, E06TransformOutput *matrices, E06Node **nodes)
@@ -60,15 +65,6 @@ void func_00268530(E06Model *input, E06TransformOutput *matrices, E06Node **node
     }
 }
 
-static inline void e06_create_nodes(E06Model *input, void **output)
-{
-    u32 i;
-    for (i = 0; i < input->count; i++) {
-        if (input->records[i].unk06 != 0) output[i] = func_00261D24();
-        else output[i] = 0;
-    }
-}
-
 void func_00268678(E06State *state, s32 key)
 {
     E06Model *model;
@@ -82,23 +78,10 @@ void func_00268678(E06State *state, s32 key)
     state->allocation = func_80070F30(bytes);
     func_80093380(state->allocation, bytes);
     state->matrices = state->allocation;
-    state->nodes = (void **)((u8 *)state->allocation + model->count * sizeof(E06TransformOutput));
+    state->nodes = (void **)((E06TransformOutput *)state->allocation + model->count);
     e06_create_nodes(model, state->nodes);
     state->unk10 = func_002617B0((struct ResourceBlock *)model);
-    func_00268530((struct E06Model *)(model), (struct E06TransformOutput *)(state->matrices), (struct E06Node **)(state->nodes));
-}
-
-void func_00268798(E06State *state)
-{
-    s32 count = state->model->count;
-    void **nodes = state->nodes;
-    s32 i;
-    for (i = 0; i < count; i++) {
-        if (nodes[i] != 0) {
-            func_00261E30(nodes[i]);
-            nodes[i] = 0;
-        }
-    }
+    func_00268530(model, state->matrices, (E06Node **)state->nodes);
 }
 
 static inline void e06_clear_nodes(E06State *state)
@@ -112,6 +95,11 @@ static inline void e06_clear_nodes(E06State *state)
             nodes[i] = 0;
         }
     }
+}
+
+void func_00268798(E06State *state)
+{
+    e06_clear_nodes(state);
 }
 
 void func_00268800(E06State *state)
@@ -166,7 +154,7 @@ void func_00268890(E06State *state, s32 key, u16 code, s32 offset, u16 unk10, s3
     state->allocation = func_80070F30(bytes);
     func_80093380(state->allocation, bytes);
     state->matrices = state->allocation;
-    state->nodes = (void **)((u8 *)state->allocation + model->count * sizeof(E06TransformOutput));
+    state->nodes = (void **)((E06TransformOutput *)state->allocation + model->count);
     e06_create_nodes(model, state->nodes);
     state->unk10 = func_00261A44((struct ResourceBlock *)model, code, offset, unk10, unk14);
     e06_initialize_nodes(model, state->matrices, (E06Node **)state->nodes, code, offset);
@@ -180,13 +168,18 @@ void func_00268AD8(E06State *state, u16 code, s32 offset, u16 unk0C, s32 unk10)
     func_00260C24(state->model);
 }
 
-void func_00268B78(E06Model *input, void **output)
+static inline void e06_create_render_nodes(E06Model *input, void **output)
 {
     u32 i;
     for (i = 0; i < input->count; i++) {
         if (input->records[i].unk06 != 0) output[i] = func_00263074();
         else output[i] = 0;
     }
+}
+
+void func_00268B78(E06Model *input, void **output)
+{
+    e06_create_render_nodes(input, output);
 }
 
 void func_00268BFC(E06Model *input, E06TransformOutput *matrices, E06RenderNode **nodes)
@@ -221,15 +214,6 @@ void func_00268BFC(E06Model *input, E06TransformOutput *matrices, E06RenderNode 
     }
 }
 
-static inline void e06_create_render_nodes(E06Model *input, void **output)
-{
-    u32 i;
-    for (i = 0; i < input->count; i++) {
-        if (input->records[i].unk06 != 0) output[i] = func_00263074();
-        else output[i] = 0;
-    }
-}
-
 void func_00268D4C(E06State *state, s32 key)
 {
     E06Model *model;
@@ -243,23 +227,10 @@ void func_00268D4C(E06State *state, s32 key)
     state->allocation = func_80070F30(bytes);
     func_80093380(state->allocation, bytes);
     state->matrices = state->allocation;
-    state->nodes = (void **)((u8 *)state->allocation + model->count * sizeof(E06TransformOutput));
+    state->nodes = (void **)((E06TransformOutput *)state->allocation + model->count);
     e06_create_render_nodes(model, state->nodes);
     state->unk10 = func_002617B0((struct ResourceBlock *)model);
-    func_00268BFC((struct E06Model *)(model), (struct E06TransformOutput *)(state->matrices), (struct E06RenderNode **)(state->nodes));
-}
-
-void func_00268E6C(E06State *state)
-{
-    s32 count = state->model->count;
-    void **nodes = state->nodes;
-    s32 i;
-    for (i = 0; i < count; i++) {
-        if (nodes[i] != 0) {
-            func_002630CC(nodes[i]);
-            nodes[i] = 0;
-        }
-    }
+    func_00268BFC(model, state->matrices, (E06RenderNode **)state->nodes);
 }
 
 static inline void e06_clear_render_nodes(E06State *state)
@@ -273,6 +244,11 @@ static inline void e06_clear_render_nodes(E06State *state)
             nodes[i] = 0;
         }
     }
+}
+
+void func_00268E6C(E06State *state)
+{
+    e06_clear_render_nodes(state);
 }
 
 void func_00268ED4(E06State *state)

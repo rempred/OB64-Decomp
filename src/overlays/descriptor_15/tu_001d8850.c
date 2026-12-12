@@ -2,24 +2,18 @@
 #include "common/reflect_light.h"
 #include "common/types.h"
 #include "game/boot_archive_record.h"
+#include "game/boot_display_frame_buffers.h"
+#include "game/boot_euler_matrix.h"
 #include "game/boot_mode_message_fields.h"
 #include "game/combat_draw_commands.h"
 #include "game/descriptor_15_animation.h"
 #include "game/descriptor_15_animation_calls.h"
 #include "game/descriptor_15_frame.h"
+#include "game/descriptor_15_image_scene.h"
 #include "game/descriptor_15_image_state.h"
+#include "game/descriptor_15_load_palette.h"
 #include "game/dispatch_view.h"
 #include "game/sound_channel_services.h"
-
-typedef struct { ResourceArchiveTemplate input, output; } ArchivePair;
-
-typedef struct {
-    ReflectLight (*lights)[2];
-    Hilite *hilites;
-    DispatchMatrix *matrices;
-    u8 pad0C[4];
-    Loader244Vertex *vertices;
-} Descriptor15DrawBuffers;
 
 extern ResourceArchiveTemplate D_801B9B30;
 extern CombatDrawCommand D_801B8500[];
@@ -35,7 +29,6 @@ extern s32 D_801BA6EC;
 extern u8 D_801BA6E1;
 extern u16 D_800E8100;
 extern SoundChannel g_bgm_sound_channel;
-extern Descriptor15DrawBuffers *g_active_frame_buffers;
 extern u16 D_800C4C48;
 extern CombatDrawCommand D_801B8498[];
 extern CombatDrawCommand D_801B84E0[];
@@ -43,17 +36,13 @@ extern CombatDrawCommand D_801B8598[];
 extern CombatDrawCommand D_80186610[];
 
 u32 resource_read_header_size(u32 key);
-void *resource_alloc(u32 bytes);
-void *resource_free(void *allocation);
 void *resource_dma_read(void *destination, u32 key);
 void *resource_load_decompressed(u32 key);
-u32 func_001CE114(s32 size, u32 width, s32 height);
 void func_00022428(void *matrix, ReflectLight light[2], float x, float y, float z,
                    float at_x, float at_y, float at_z, float up_x, float up_y, float up_z);
 void func_000225d0(void *matrix, float left, float right, float bottom, float top,
                    float near_plane, float far_plane, float scale);
 void guTranslate(void *matrix, float x, float y, float z);
-void *func_001CED40(s32 archive, s32 index);
 void guMtxF2L(float matrix[4][4], void *fixed);
 void *func_001CEBE0(s32 archive, s32 index, s32 *size);
 void bzero(void *destination, s32 bytes);
@@ -61,7 +50,6 @@ void func_001D01F0(void *set);
 void func_001CF960(void);
 void func_001CF4B4(void);
 void *func_001CEAD0(s32 archive);
-void guMtxIdentF(float matrix[4][4]);
 void func_001CF9C0(void);
 void func_0003fd74(SoundChannel *ch, s32 duration);
 s32 func_00046694(s32 flags);
@@ -71,54 +59,36 @@ void guMtxCatF(float a[4][4], float b[4][4], float out[4][4]);
 void func_001CF8F0(void);
 void func_001CFA18(void);
 
+#define LOAD_ARCHIVE_IMAGE(index, destination, input_copy, output_copy) { \
+    u32 *directory = resource_alloc(resource_read_header_size(0x32BB3E)); \
+    u32 key, size; \
+    u8 *source; \
+    resource_dma_read(directory, 0x32BB3E); \
+    key = directory[index]; \
+    resource_free(directory); \
+    size = resource_read_header_size(key); \
+    source = resource_alloc(size); \
+    resource_dma_read(source, key); \
+    if (source[2] == '-' && source[3] == 'l' && source[4] == 'h') { \
+        input_copy = D_801B9B30; \
+        output_copy = D_801B9B30; \
+        input_copy.input.buffer = source; \
+        input_copy.input.size = size; \
+        boot_resource_archive_load_many(&input_copy.input, &output_copy.request, 1); \
+        memcpy(output_copy.request.buffer, (destination), output_copy.request.size); \
+        resource_free(output_copy.request.buffer); \
+        resource_free(input_copy.input.buffer); \
+    } \
+}
+
 static void func_001D8850(void)
 {
-    ArchivePair first, second;
+    ResourceArchiveTemplate first_input, first_output;
+    ResourceArchiveTemplate second_input, second_output;
     u8 *base = D_801B848C->prefix;
-    {
-        u32 *directory = resource_alloc(resource_read_header_size(0x32BB3E));
-        u32 key, size;
-        u8 *source;
 
-        resource_dma_read(directory, 0x32BB3E);
-        key = directory[5];
-        resource_free(directory);
-        size = resource_read_header_size(key);
-        source = resource_alloc(size);
-        resource_dma_read(source, key);
-        if (source[2] == '-' && source[3] == 'l' && source[4] == 'h') {
-            first.input = D_801B9B30;
-            first.output = D_801B9B30;
-            first.input.input.buffer = source;
-            first.input.input.size = size;
-            boot_resource_archive_load_many(&first.input.input, &first.output.request, 1);
-            memcpy(first.output.request.buffer, base, first.output.request.size);
-            resource_free(first.output.request.buffer);
-            resource_free(first.input.input.buffer);
-        }
-    }
-    {
-        u32 *directory = resource_alloc(resource_read_header_size(0x32BB3E));
-        u32 key, size;
-        u8 *source;
-
-        resource_dma_read(directory, 0x32BB3E);
-        key = directory[6];
-        resource_free(directory);
-        size = resource_read_header_size(key);
-        source = resource_alloc(size);
-        resource_dma_read(source, key);
-        if (source[2] == '-' && source[3] == 'l' && source[4] == 'h') {
-            second.input = D_801B9B30;
-            second.output = D_801B9B30;
-            second.input.input.buffer = source;
-            second.input.input.size = size;
-            boot_resource_archive_load_many(&second.input.input, &second.output.request, 1);
-            memcpy(second.output.request.buffer, base + 0x1000, second.output.request.size);
-            resource_free(second.output.request.buffer);
-            resource_free(second.input.input.buffer);
-        }
-    }
+    LOAD_ARCHIVE_IMAGE(5, base, first_input, first_output);
+    LOAD_ARCHIVE_IMAGE(6, base + 0x1000, second_input, second_output);
     D_801B848C->images[0] = resource_load_decompressed(0x1A90644);
     D_801B848C->images[1] = resource_load_decompressed(0x1A933C4);
 }
@@ -130,12 +100,7 @@ static void func_001D8ACC(void)
 
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801B8500);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
-    COMBAT_DRAW_PAIR(0xFD100000, (u32)((u8 *)image + (func_001CE114(1, image->w, image->h) + 8)));
-    COMBAT_DRAW_PAIR(0xE8000000, 0);
-    COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
-    COMBAT_DRAW_PAIR(0xE6000000, 0);
-    COMBAT_DRAW_PAIR(0xF0000000, 0x073FC000);
-    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    DESCRIPTOR15_LOAD_PALETTE((u8 *)image + (func_001CE114(1, image->w, image->h) + 8));
     func_001CF3AC(image, 160 - (image->w >> 1), 160);
     image = (SizeCE *)(state->prefix + 0x1000);
     COMBAT_DRAW_PAIR(0xFD100000, (u32)((u8 *)image + (func_001CE114(0, image->w, image->h) + 8)));
@@ -154,12 +119,7 @@ static void func_001D8D30(void)
 
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801B8538);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
-    COMBAT_DRAW_PAIR(0xFD100000, (u32)((u8 *)image + (func_001CE114(image->unk0[3], image->w, image->h) + 8)));
-    COMBAT_DRAW_PAIR(0xE8000000, 0);
-    COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
-    COMBAT_DRAW_PAIR(0xE6000000, 0);
-    COMBAT_DRAW_PAIR(0xF0000000, 0x073FC000);
-    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    DESCRIPTOR15_LOAD_PALETTE((u8 *)image + (func_001CE114(image->unk0[3], image->w, image->h) + 8));
     func_001CF3AC(image, 0, 0);
     COMBAT_DRAW_PAIR(0xD7000000, 0);
 }
@@ -170,12 +130,7 @@ void func_001D8E98(void)
 
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801B8568);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
-    COMBAT_DRAW_PAIR(0xFD100000, (u32)((u8 *)image + (func_001CE114(image->unk0[3], image->w, image->h) + 8)));
-    COMBAT_DRAW_PAIR(0xE8000000, 0);
-    COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
-    COMBAT_DRAW_PAIR(0xE6000000, 0);
-    COMBAT_DRAW_PAIR(0xF0000000, 0x073FC000);
-    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    DESCRIPTOR15_LOAD_PALETTE((u8 *)image + (func_001CE114(image->unk0[3], image->w, image->h) + 8));
     func_001CF3AC(image, 0, 0);
     COMBAT_DRAW_PAIR(0xD7000000, 0);
 }
@@ -261,7 +216,7 @@ static void func_001D9338(void)
 static inline SizeCE *expand_image(s32 index)
 {
     SizeCE *source = func_001CED40(0x32BB3E, index);
-    SizeCE *expanded = resource_alloc(func_001CE114(3, 32, 32) + 8);
+    SizeCE *expanded = resource_alloc(func_001CE114(3, 32, 32) + sizeof(*expanded));
     u16 *src = (u16 *)(source + 1);
     u32 *dst = (u32 *)(expanded + 1);
     s32 pixel;
@@ -368,7 +323,7 @@ void func_001D9D8C(SkelCE *set, Descriptor15Transform *transforms,
     for (index = 0; index < set->n; index++) {
         RecCE *record;
         if (slots[index] != 0) {
-            bzero(slots[index], sizeof(Descriptor15Slot));
+            bzero(slots[index], sizeof(*slots[index]));
             slots[index]->draw = func_001D99DC;
             record = &set->recs[index];
             if (record->h6 != 0) {
@@ -591,11 +546,9 @@ s32 func_001DA180(void)
         if (++D_801BA6F0 == 4) return 1;
         break;
     }
-    if (func_00046694(2)) {
-        if ((u32)(D_801BA6EC - 11) < 3 && D_800E8100) {
-            func_0003fd74(&g_bgm_sound_channel, 10);
-            D_801BA6EC = 14;
-        }
+    if (func_00046694(2) && (u32)(D_801BA6EC - 11) < 3 && D_800E8100) {
+        func_0003fd74(&g_bgm_sound_channel, 10);
+        D_801BA6EC = 14;
     }
     return 0;
 }
@@ -623,21 +576,17 @@ static inline void draw_slots(Descriptor15Animation *animation)
 
 static inline void begin_frame(u32 vertex_index)
 {
-    Descriptor15DrawBuffers *frame = g_active_frame_buffers;
-    Loader244Vertex *vertices;
-    ReflectLight *lights;
-    u32 light_offset;
-    vertices = frame->vertices;
-    D_801969B0 = frame->matrices + gCardMatrixCount;
-    light_offset = D_800C4C48 * sizeof(*frame->lights);
-    lights = frame->lights[0];
+    BootFrameBuffers *frame = g_active_frame_buffers;
+    Loader244Vertex *vertices = frame->slot4;
+
+    D_801969B0 = (DispatchMatrix *)frame->matrix_slots + gCardMatrixCount;
     D_80197178 = vertices + vertex_index;
-    D_801BA6F4 = (ReflectLight *)((u8 *)lights + light_offset);
+    D_801BA6F4 = frame->lookat[D_800C4C48];
 }
 
 void func_001DA5CC(void)
 {
-    Descriptor15DrawBuffers *frame;
+    BootFrameBuffers *frame;
 
     begin_frame(D_800E79E0);
     func_001CF8F0();
@@ -671,7 +620,7 @@ void func_001DA5CC(void)
         if ((D_801BA6EC == 1) | (D_801BA6EC == 4)) emit_fade(D_801B848C->field1114, 255);
     }
     frame = g_active_frame_buffers;
-    gCardMatrixCount += D_801969B0 - (frame->matrices + gCardMatrixCount);
-    D_800E79E0 += D_80197178 - (frame->vertices + D_800E79E0);
-    D_800C4C48 += ((u8 *)D_801BA6F4 - ((u8 *)frame->lights[0] + D_800C4C48 * sizeof(*frame->lights))) >> 5;
+    gCardMatrixCount += D_801969B0 - ((DispatchMatrix *)frame->matrix_slots + gCardMatrixCount);
+    D_800E79E0 += D_80197178 - ((Loader244Vertex *)frame->slot4 + D_800E79E0);
+    D_800C4C48 += (ReflectLight (*)[2])D_801BA6F4 - &frame->lookat[D_800C4C48];
 }

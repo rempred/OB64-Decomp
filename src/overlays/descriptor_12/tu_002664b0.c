@@ -1,7 +1,7 @@
+#include "game/dispatch_view.h"
 #include "game/effect_geometry_e05_internal.h"
 
 extern CombatDrawVertex *D_80197178;
-extern u8 *D_801969B0;
 extern u8 D_80220410[];
 extern E05Point6S16 D_80220460;
 extern float D_80220E20[4][4];
@@ -11,7 +11,6 @@ extern u8 D_80220470[];
 extern u8 D_802204C0[];
 extern u8 D_80220520[];
 
-/* One logical body spans both original physical owners, including 266550. */
 void func_002664b0(E05Point6U16 *first, E05Point6U16 *points, s32 count, s32 plane)
 {
     CombatDrawVertex *cursor;
@@ -136,21 +135,21 @@ void func_002667c0(E05Object2667C0 *object)
             cursor++;
             angle += step;
         } while (angle < 360.0f);
-        func_002664b0((struct E05Point6U16 *)(&D_80220460), (struct E05Point6U16 *)(points), i, object->plane_46);
+        func_002664b0((E05Point6U16 *)&D_80220460, (E05Point6U16 *)points, i, object->plane_46);
     }
     COMBAT_DRAW_PAIR(0xD8380002, 64);
-    D_801969B0 += 64;
+    D_801969B0++;
 }
 
 s32 func_002669F0(u8 *object)
 {
-    func_002667c0((struct E05Object2667C0 *)(object + 0x18));
+    func_002667c0((E05Object2667C0 *)(object + 0x18));
     return 0;
 }
 
 s32 func_00266A10(u8 *object)
 {
-    func_002667c0((struct E05Object2667C0 *)(object + 0x14));
+    func_002667c0((E05Object2667C0 *)(object + 0x14));
     return 0;
 }
 
@@ -215,15 +214,15 @@ void func_00266A30(E05Object2667C0 *object)
                 point->y = (s16)y;
             }
         }
-        func_002664b0((struct E05Point6U16 *)(&D_80220468), (struct E05Point6U16 *)(points), count, object->plane_46);
+        func_002664b0((E05Point6U16 *)&D_80220468, (E05Point6U16 *)points, count, object->plane_46);
         COMBAT_DRAW_PAIR(0xD8380002, 64);
-        D_801969B0 += 64;
+        D_801969B0++;
     }
 }
 
 s32 func_00266DB0(u8 *object)
 {
-    func_00266A30((struct E05Object2667C0 *)(object + 0x14));
+    func_00266A30((E05Object2667C0 *)(object + 0x14));
     return 0;
 }
 
@@ -267,25 +266,25 @@ void func_00266DD0(E05Object266DD0 *object)
             points[j].value_04 = object->color[3];
         }
     }
-    func_002664b0((struct E05Point6U16 *)(&center), (struct E05Point6U16 *)(points), count, object->plane_46);
+    func_002664b0((E05Point6U16 *)&center, (E05Point6U16 *)points, count, object->plane_46);
     COMBAT_DRAW_PAIR(0xD8380002, 64);
-    D_801969B0 += 64;
+    D_801969B0++;
 }
 
 s32 func_00267018(u8 *object)
 {
-    func_00266DD0((struct E05Object266DD0 *)(object + 0x18));
+    func_00266DD0((E05Object266DD0 *)(object + 0x18));
     return 0;
 }
 
 s32 func_00267038(E05Object267038 *object)
 {
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_802204C0);
-    func_800988A0((u8 *)object + 0x14, D_801969B0);
+    func_800988A0(&object->unknown_00[0x14], D_801969B0);
     COMBAT_DRAW_PAIR(0xDA380000, (u32)D_801969B0);
     COMBAT_DRAW_PAIR(0xDE000000, (u32)object->value_54);
     COMBAT_DRAW_PAIR(0xD8380002, 64);
-    D_801969B0 += 64;
+    D_801969B0++;
     return 0;
 }
 
@@ -342,11 +341,11 @@ void func_00267108(E05Object267108 *object)
     COMBAT_DRAW_PAIR(0x01003006, (u32)start);
     COMBAT_DRAW_PAIR(0x05000204, 0);
     COMBAT_DRAW_PAIR(0xD8380002, 64);
-    D_801969B0 += 64;
+    D_801969B0++;
 }
 
 s32 func_002673C4(u8 *object)
 {
-    func_00267108((struct E05Object267108 *)(object + 0x18));
+    func_00267108((E05Object267108 *)(object + 0x18));
     return 0;
 }

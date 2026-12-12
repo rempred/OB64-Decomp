@@ -1,26 +1,26 @@
 #include "common/types.h"
 #include "game/boot_memory_copy.h"
-#include "game/dispatch_transform.h"
-#include "game/loader_2447a0_texture.h"
-#include "game/resource_dispatcher_types.h"
-#include "game/combat_draw_commands.h"
 #include "game/camera_f63_view.h"
+#include "game/combat_draw_commands.h"
+#include "game/dispatch_transform.h"
+#include "game/dispatch_view.h"
+#include "game/loader_2447a0_texture.h"
+#include "game/ovl00_image_layout.h"
+#include "game/resource_dispatcher_types.h"
 
 typedef struct {
     DispatchMatrix matrix;
     DispatchMatrix *history[3];
     u8 *image;
-    u8 fields50[0x820 - 0x50], opacity[3], field823;
+    TextureHeader *source;
+    u8 fields54[0x820 - 0x54], opacity[3], field823;
     s32 next, elapsed, duration;
     u8 fields830[11], reversed, mode, alpha;
 } DispatchImages;
 
-typedef struct { u8 fields[3], size; u16 width, height; } ImageHeader;
-
 extern const double D_80243C90;
 extern u8 *D_8022A970;
 extern DispatchImages *g_cutscene_dispatch_state;
-extern DispatchMatrix *D_801969B0;
 extern void *D_80197178;
 extern u8 D_8022A9F0[];
 extern const double D_80243C98;
@@ -91,12 +91,12 @@ void *func_002B22A4(s32 unused, s32 alpha)
     float radius_y;
 
     D_8022A970[0x83D] = alpha;
-    source = *(TextureHeader **)(D_8022A970 + 0x4C);
-    *(TextureHeader **)(D_8022A970 + 0x50) = source;
+    source = (TextureHeader *)((DispatchImages *)D_8022A970)->image;
+    ((DispatchImages *)D_8022A970)->source = source;
     width = source->width >> 1;
     height = source->height >> 1;
     image = resource_alloc(height * func_00201E38(3, width) + 8);
-    *(TextureHeader **)(D_8022A970 + 0x4C) = image;
+    ((DispatchImages *)D_8022A970)->image = (u8 *)image;
     func_002B5044(image, 0, 3, width, height);
     pixels = (u32 *)(image + 1);
     image->first[0] = '7';
@@ -213,9 +213,9 @@ static void func_002B25DC(u32 *pixel, s32 width, s32 height, s32 radius_x, s32 r
 
 static __inline__ void draw_image(u8 *data)
 {
-    ImageHeader *image = (ImageHeader *)data;
+    SingleImageHeader *image = (SingleImageHeader *)data;
     func_001FA714(data, -(s32)image->width / 2, -(s32)image->height / 2,
-                  image->size, &g_display_list_cursor, &D_801969B0, &D_80197178);
+                  image->size_code, &g_display_list_cursor, &D_801969B0, &D_80197178);
 }
 
 s32 func_002B2868(u8 *image)
@@ -233,7 +233,7 @@ s32 func_002B2868(u8 *image)
                 PIPE_SYNC();
                 WHITE(g_cutscene_dispatch_state->opacity[index % 3]);
                 PIPE_SYNC();
-                memcpy_aligned(D_801969B0, g_cutscene_dispatch_state->history[index % 3], 64);
+                memcpy_aligned(D_801969B0, g_cutscene_dispatch_state->history[index % 3], sizeof(DispatchMatrix));
                 PIPE_SYNC();
                 LOAD_MATRIX();
                 PIPE_SYNC();
@@ -250,8 +250,12 @@ s32 func_002B2868(u8 *image)
 
     if (g_cutscene_dispatch_state->duration > 0) {
         s32 opacity;
-        if (g_cutscene_dispatch_state->reversed) opacity = (255 - g_cutscene_dispatch_state->alpha) * (g_cutscene_dispatch_state->duration - g_cutscene_dispatch_state->elapsed) / g_cutscene_dispatch_state->duration + g_cutscene_dispatch_state->alpha;
-        else opacity = (255 - g_cutscene_dispatch_state->alpha) * g_cutscene_dispatch_state->elapsed / g_cutscene_dispatch_state->duration + g_cutscene_dispatch_state->alpha;
+        DispatchImages *state = g_cutscene_dispatch_state;
+        if (state->reversed) {
+            opacity = (255 - state->alpha) * (state->duration - state->elapsed) / state->duration + state->alpha;
+        } else {
+            opacity = (255 - state->alpha) * state->elapsed / state->duration + state->alpha;
+        }
         PIPE_SYNC();
         WHITE(opacity);
         PIPE_SYNC();
@@ -298,7 +302,7 @@ s32 func_002B2868(u8 *image)
                 POP_MATRIX();
                 PIPE_SYNC();
                 WHITE(g_cutscene_dispatch_state->opacity[index % 3]);
-                memcpy_aligned(D_801969B0, g_cutscene_dispatch_state->history[index % 3], 64);
+                memcpy_aligned(D_801969B0, g_cutscene_dispatch_state->history[index % 3], sizeof(DispatchMatrix));
                 PIPE_SYNC();
                 LOAD_MATRIX();
                 PIPE_SYNC();

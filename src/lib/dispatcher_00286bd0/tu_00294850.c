@@ -1,17 +1,13 @@
+#include "common/bcopy.h"
+#include "common/ob64_runtime_strings.h"
 #include "common/types.h"
 #include "game/boot_memory_copy.h"
-#include "game/cutscene_panels.h"
-#include "game/resource_arena.h"
 #include "game/clock420.h"
-#include "common/ob64_runtime_strings.h"
 #include "game/cutscene_panel_timestamp.h"
-#include "game/ovl14_names.h"
+#include "game/cutscene_panels.h"
 #include "game/ovl02_dialogue.h"
-#include "common/bcopy.h"
-
-typedef PanelSlot PtrTbl28;
-
-typedef Panel Win28;
+#include "game/ovl14_names.h"
+#include "game/resource_arena.h"
 
 extern Clock420 D_80196A28;
 extern u8 D_80196A2A;
@@ -67,9 +63,10 @@ extern u8 *func_00296CE0(s16);
 extern unsigned char *func_8009C550(unsigned char *destination, const unsigned char *source);
 extern u8 *func_8009C620(u8 *, const u8 *);
 
-static s32 func_002962D8(s32 n, signed char *str, signed char *p);
+static s32 func_002962D8(s32 columns, signed char *text, signed char *end);
 
-void func_00294850(u8 *dst, u16 paragraph, u8 mode) {
+void func_00294850(u8 *dst, u16 paragraph, u8 mode)
+{
     s16 wanted;
     u8 *message;
     s32 start;
@@ -96,7 +93,8 @@ void func_00294850(u8 *dst, u16 paragraph, u8 mode) {
     resource_free(message);
 }
 
-void *func_00294940(s32 entry, u16 *count, PanelSlot *slot) {
+void *func_00294940(s32 entry, u16 *count, PanelSlot *slot)
+{
     u8 row_indices[256];
     u32 *archive = resource_alloc_tree_scan(resource_read_header_size(0x018855FE));
     s32 offset;
@@ -120,14 +118,14 @@ void *func_00294940(s32 entry, u16 *count, PanelSlot *slot) {
     ((u8 **)slot->field04)[0] = text;
     row_indices[0] = 0;
     for (offset = 0; offset < length; offset++) {
-        u8 *p = text + offset;
-        if (p[0] == 13 && p[1] == 10 && p[2] == 13 && p[3] == 10) {
-            p[0] = 0;
+        u8 *cursor = text + offset;
+        if (cursor[0] == 13 && cursor[1] == 10 && cursor[2] == 13 && cursor[3] == 10) {
+            cursor[0] = 0;
             row_indices[rows] = line;
             break;
         }
-        if (p[0] == 13 && p[1] == 10) {
-            p[0] = 0;
+        if (cursor[0] == 13 && cursor[1] == 10) {
+            cursor[0] = 0;
             if ((u8)func_0028a814(line - 1) == 0 && entry != 1) {
                 ((u8 **)slot->field04)[rows] = 0;
             } else {
@@ -144,18 +142,20 @@ void *func_00294940(s32 entry, u16 *count, PanelSlot *slot) {
     return text;
 }
 
-void func_00294B8C(PanelContent *o, u16 idx, PtrTbl28 *t) {
-    u8 *src = ((u8 **)t->field04)[idx];
-    s16 n = o->field5F4;
-    s32 i;
-    bzero(o, 0x500);
-    memcpy_aligned(o, src, 0x500);
-    for (i = 0; i < n; i++) {
-        o->rows[i] = o->text + (((u8 **)t->field04)[idx + i] - ((u8 **)t->field04)[idx]);
+void func_00294B8C(PanelContent *content, u16 first, PanelSlot *slot)
+{
+    u8 *source = ((u8 **)slot->field04)[first];
+    s16 visible = content->field5F4;
+    s32 row;
+    bzero(content->text, sizeof(content->text));
+    memcpy_aligned(content->text, source, sizeof(content->text));
+    for (row = 0; row < visible; row++) {
+        content->rows[row] = content->text + (((u8 **)slot->field04)[first + row] - ((u8 **)slot->field04)[first]);
     }
 }
 
-void *func_00294C54(s32 entry, s32 paragraph, u16 *count, PanelSlot *slot) {
+void *func_00294C54(s32 entry, s32 paragraph, u16 *count, PanelSlot *slot)
+{
     s16 line_count;
     s32 start;
     s32 section;
@@ -196,64 +196,68 @@ void *func_00294C54(s32 entry, s32 paragraph, u16 *count, PanelSlot *slot) {
     return text;
 }
 
-void func_00294E04(void *p) {
-    s32 h;
-    s32 m;
-    s32 s;
+void func_00294E04(void *text)
+{
+    s32 hours;
+    s32 minutes;
+    s32 seconds;
     if (D_80196A28.hours >= 100) {
-        h = 99;
-        m = 59;
-        s = 59;
+        hours = 99;
+        minutes = 59;
+        seconds = 59;
     } else {
-        h = D_80196A28.hours;
-        m = D_80196A2A;
-        s = D_80196A2B;
+        hours = D_80196A28.hours;
+        minutes = D_80196A2A;
+        seconds = D_80196A2B;
     }
-    *(u8 *)p = 0;
-    func_0002C950(p, (const unsigned char *)D_8023E0B0[h / 10]);
-    strcat_0002ca20(p, (const unsigned char *)D_8023E0B0[h % 10]);
-    strcat_0002ca20(p, (const unsigned char *)D_8023E0D8);
-    strcat_0002ca20(p, (const unsigned char *)D_8023E0B0[m / 10]);
-    strcat_0002ca20(p, (const unsigned char *)D_8023E0B0[m % 10]);
-    strcat_0002ca20(p, (const unsigned char *)D_8023E0D8);
-    strcat_0002ca20(p, (const unsigned char *)D_8023E0B0[s / 10]);
-    strcat_0002ca20(p, (const unsigned char *)D_8023E0B0[s % 10]);
+    *(u8 *)text = 0;
+    func_0002C950(text, (const unsigned char *)D_8023E0B0[hours / 10]);
+    strcat_0002ca20(text, (const unsigned char *)D_8023E0B0[hours % 10]);
+    strcat_0002ca20(text, (const unsigned char *)D_8023E0D8);
+    strcat_0002ca20(text, (const unsigned char *)D_8023E0B0[minutes / 10]);
+    strcat_0002ca20(text, (const unsigned char *)D_8023E0B0[minutes % 10]);
+    strcat_0002ca20(text, (const unsigned char *)D_8023E0D8);
+    strcat_0002ca20(text, (const unsigned char *)D_8023E0B0[seconds / 10]);
+    strcat_0002ca20(text, (const unsigned char *)D_8023E0B0[seconds % 10]);
 }
 
-void *func_00294FAC(void) {
-    void *p = func_00001330(0x500);
-    bzero(p, 0x500);
-    func_00294E04(p);
-    return p;
+void *func_00294FAC(void)
+{
+    void *text = func_00001330(0x500);
+    bzero(text, 0x500);
+    func_00294E04(text);
+    return text;
 }
 
-s16 func_00294FEC(s32 n) {
-    s32 g = 0;
+s16 func_00294FEC(s32 section)
+{
+    s32 group = 0;
     u8 mid = 0;
     u16 hi = 0;
-    s32 i;
-    TimeStamp *t;
-    for (i = 0; i < 121; i++) {
-        t = func_0028ab74(i);
-        if (t == ((void *)0)) {
+    s32 index;
+    TimeStamp *stamp;
+    for (index = 0; index < 121; index++) {
+        stamp = func_0028ab74(index);
+        if (stamp == 0) {
             break;
         }
-        if (hi != t->hi) {
-            hi = t->hi;
-            mid = t->mid;
-            g++;
-        } else if (mid != t->mid) {
-            g++;
-            mid = t->mid;
+        if (hi != stamp->hi) {
+            hi = stamp->hi;
+            mid = stamp->mid;
+            group++;
+        } else if (mid != stamp->mid) {
+            group++;
+            mid = stamp->mid;
         }
-        if (n == g - 1) {
-            return i;
+        if (section == group - 1) {
+            return index;
         }
     }
-    return g;
+    return group;
 }
 
-static inline s16 group_start(s32 section) {
+static inline s16 group_start(s32 section)
+{
     s32 group = 0;
     u8 mid = 0;
     u16 hi = 0;
@@ -280,7 +284,8 @@ static inline s16 group_start(s32 section) {
     return group;
 }
 
-s16 func_002950A0(PanelContent *content, s32 section, PanelSlot *slot) {
+s16 func_002950A0(PanelContent *content, s32 section, PanelSlot *slot)
+{
     s8 buffer[100];
     s32 last_hi = 0;
     s32 last_mid = 1;
@@ -334,158 +339,164 @@ next_stamp:
     return rows;
 }
 
-PanelContent *func_002952D4(PanelContent *w, s32 n) {
-    signed char buf[0x64];
-    TimeStamp *e;
-    bzero(w, 0x500);
-    e = func_0028ab74(group_start(n));
-    bzero(buf, 0x64);
-    func_000238B0((char *)buf, D_8023E338, D_8023E0A0, e->hi);
-    (*(u8 * *)((u8 *)(w) + (0x530))) = (u8 *)w;
-    func_0002C950((unsigned char *)w, (const unsigned char *)buf);
-    return w;
+PanelContent *func_002952D4(PanelContent *content, s32 section)
+{
+    signed char buffer[0x64];
+    TimeStamp *stamp;
+    bzero(content->text, sizeof(content->text));
+    stamp = func_0028ab74(group_start(section));
+    bzero(buffer, sizeof(buffer));
+    func_000238B0((char *)buffer, D_8023E338, D_8023E0A0, stamp->hi);
+    content->rows[0] = content->text;
+    func_0002C950(content->text, (const unsigned char *)buffer);
+    return content;
 }
 
-s16 func_002953E0(s32 line) {
-    s32 k = 0;
-    u8 lastB = 0;
-    u16 lastH = 0;
-    s32 i;
-    u8 *e;
-    for (i = 0; i < 121; i++) {
-        e = (u8 *)func_0028ab74(i);
-        if (e == ((void *)0)) {
+s16 func_002953E0(s32 line)
+{
+    s32 row = 0;
+    u8 last_mid = 0;
+    u16 last_hi = 0;
+    s32 index;
+    TimeStamp *stamp;
+    for (index = 0; index < 121; index++) {
+        stamp = func_0028ab74(index);
+        if (stamp == 0) {
             break;
         }
-        if (lastH != *(u16 *)(e + 2)) {
-            lastB = e[4];
-            if (line == k) {
-                return i;
+        if (last_hi != stamp->hi) {
+            last_mid = stamp->mid;
+            if (line == row) {
+                return index;
             }
-            lastH = *(u16 *)(e + 2);
-            k++;
-        } else if (lastB != e[4]) {
-            if (line == k) {
-                return i;
+            last_hi = stamp->hi;
+            row++;
+        } else if (last_mid != stamp->mid) {
+            if (line == row) {
+                return index;
             }
-            k++;
-            lastB = e[4];
+            row++;
+            last_mid = stamp->mid;
         }
-        if (line == k) {
-            return i;
+        if (line == row) {
+            return index;
         }
-        k++;
+        row++;
     }
-    return k;
+    return row;
 }
 
-s32 func_002954B0(s32 n) {
-    s32 g = 0;
+s32 func_002954B0(s32 section)
+{
+    s32 group = 0;
     u8 mid = 0;
     u16 hi = 0;
-    s32 r = 0;
-    s32 i;
-    TimeStamp *t;
-    for (i = 0; i < 121; i++) {
-        t = func_0028ab74(i);
-        if (t == ((void *)0)) {
+    s32 rows = 0;
+    s32 index;
+    TimeStamp *stamp;
+    for (index = 0; index < 121; index++) {
+        stamp = func_0028ab74(index);
+        if (stamp == 0) {
             break;
         }
-        if (hi != t->hi) {
-            hi = t->hi;
-            mid = t->mid;
-            g++;
-            r++;
-        } else if (mid != t->mid) {
-            g++;
-            r++;
-            mid = t->mid;
+        if (hi != stamp->hi) {
+            hi = stamp->hi;
+            mid = stamp->mid;
+            group++;
+            rows++;
+        } else if (mid != stamp->mid) {
+            group++;
+            rows++;
+            mid = stamp->mid;
         }
-        if (n + 1 == g) {
+        if (section + 1 == group) {
             break;
         }
-        r++;
+        rows++;
     }
     /* The caller consumes the complete sign-extended result. */
-    return (s16)r;
+    return (s16)rows;
 }
 
-s32 func_00295574(s32 n) {
-    s32 k = 0;
+s32 func_00295574(s32 line)
+{
+    s32 row = 0;
     u8 mid = 0;
     u16 hi = 0;
-    s32 i;
-    TimeStamp *t;
-    for (i = 0; i < 121; i++) {
-        t = func_0028ab74(i);
-        if (t == ((void *)0)) {
+    s32 index;
+    TimeStamp *stamp;
+    for (index = 0; index < 121; index++) {
+        stamp = func_0028ab74(index);
+        if (stamp == 0) {
             return 0;
         }
-        if (hi != t->hi) {
-            mid = t->mid;
-            hi = t->hi;
-            if (n == k) {
+        if (hi != stamp->hi) {
+            mid = stamp->mid;
+            hi = stamp->hi;
+            if (line == row) {
                 return 1;
             }
-            k++;
-        } else if (mid != t->mid) {
-            if (n == k) {
+            row++;
+        } else if (mid != stamp->mid) {
+            if (line == row) {
                 return 1;
             }
-            k++;
-            mid = t->mid;
+            row++;
+            mid = stamp->mid;
         }
-        if (n == k) {
+        if (line == row) {
             return 0;
         }
-        k++;
+        row++;
     }
     return 0;
 }
 
-s32 func_00295630(s32 n) {
-    s32 k = 0;
+s32 func_00295630(s32 line)
+{
+    s32 row = 0;
     u8 mid = 0;
     u16 hi = 0;
-    s32 i;
-    TimeStamp *t;
-    for (i = 0; i < 121; i++) {
-        t = func_0028ab74(i);
-        if (t == ((void *)0)) {
+    s32 index;
+    TimeStamp *stamp;
+    for (index = 0; index < 121; index++) {
+        stamp = func_0028ab74(index);
+        if (stamp == 0) {
             return 0;
         }
-        if (hi != t->hi) {
-            mid = t->mid;
-            hi = t->hi;
-            if (n == k) {
+        if (hi != stamp->hi) {
+            mid = stamp->mid;
+            hi = stamp->hi;
+            if (line == row) {
                 return 0;
             }
-            k++;
-            if (n == k) {
+            row++;
+            if (line == row) {
             last:
                 return 1;
             }
         } else {
-            if (mid != t->mid) {
-                if (n == k) {
+            if (mid != stamp->mid) {
+                if (line == row) {
                     return 0;
                 }
-                k++;
-                mid = t->mid;
-                if (n == k) {
+                row++;
+                mid = stamp->mid;
+                if (line == row) {
                     goto last;
                 }
             }
-            if (n == k) {
+            if (line == row) {
                 return 0;
             }
         }
-        k++;
+        row++;
     }
     return 0;
 }
 
-static inline s16 first_stamp_for_line(s32 line) {
+static inline s16 first_stamp_for_line(s32 line)
+{
     s32 row = 0;
     u8 last_mid = 0;
     u16 last_hi = 0;
@@ -519,7 +530,8 @@ static inline s16 first_stamp_for_line(s32 line) {
     return row;
 }
 
-static inline s32 line_is_heading(s32 line) {
+static inline s32 line_is_heading(s32 line)
+{
     s32 row = 0;
     u8 mid = 0;
     u16 hi = 0;
@@ -560,7 +572,8 @@ static inline s32 line_is_heading(s32 line) {
     return 0;
 }
 
-s16 func_002956F8(PanelContent *content, s32 line, PanelSlot *slot) {
+s16 func_002956F8(PanelContent *content, s32 line, PanelSlot *slot)
+{
     s8 buffer[100];
     s32 last_hi = 0;
     s32 last_mid = 1;
@@ -572,7 +585,6 @@ s16 func_002956F8(PanelContent *content, s32 line, PanelSlot *slot) {
     s32 rows;
     TimeStamp *stamp;
     s8 *title;
-    u8 *row_base;
 
     bzero(content->text, 0x500);
     first = first_stamp_for_line(line);
@@ -585,7 +597,6 @@ s16 func_002956F8(PanelContent *content, s32 line, PanelSlot *slot) {
     index = 0;
     rows = 0;
     started = 0;
-    row_base = (u8 *)content;
     do {
         bzero(buffer, sizeof(buffer));
         stamp = func_0028ab74(first + index);
@@ -618,11 +629,10 @@ s16 func_002956F8(PanelContent *content, s32 line, PanelSlot *slot) {
             started = 1;
         } else {
 copy_record:
-            *(u8 **)(row_base + (u32)&((PanelContent *)0)->rows[0]) = content->text + offset;
+            content->rows[rows] = content->text + offset;
             strcpy_0002c950((unsigned char *)content->text + offset, (const unsigned char *)buffer);
             offset += strlen(buffer);
             offset += 2;
-            row_base += sizeof(content->rows[0]);
             rows++;
         }
         index++;
@@ -630,19 +640,21 @@ copy_record:
     return rows;
 }
 
-PanelContent *func_00295A54(PanelContent *w, s32 line) {
-    signed char buf[0x64];
-    TimeStamp *e;
-    bzero(w, 0x500);
-    e = func_0028ab74(first_stamp_for_line(line));
-    bzero(buf, 0x64);
-    func_000238B0((char *)buf, D_8023E378, D_8023E0A0, e->hi, D_8023E060[e->mid], e->lo);
-    (*(u8 * *)((u8 *)(w) + (0x530))) = (u8 *)w;
-    func_0002C950((unsigned char *)w, (const unsigned char *)buf);
-    return w;
+PanelContent *func_00295A54(PanelContent *content, s32 line)
+{
+    signed char buffer[0x64];
+    TimeStamp *stamp;
+    bzero(content->text, sizeof(content->text));
+    stamp = func_0028ab74(first_stamp_for_line(line));
+    bzero(buffer, sizeof(buffer));
+    func_000238B0((char *)buffer, D_8023E378, D_8023E0A0, stamp->hi, D_8023E060[stamp->mid], stamp->lo);
+    content->rows[0] = content->text;
+    func_0002C950(content->text, (const unsigned char *)buffer);
+    return content;
 }
 
-PanelContent *func_00295B9C(PanelContent *content, s32 line) {
+PanelContent *func_00295B9C(PanelContent *content, s32 line)
+{
     s8 buffer[100];
     TimeStamp *stamp;
     s32 width;
@@ -709,22 +721,23 @@ append_title:
     return content;
 }
 
-void func_00295D70(s32 n, signed char *out) {
-    signed char buf[20];
-    u8 *d = D_8023E0DC;
-    s32 i;
-    s32 q;
-    for (i = 0; i < 20; i++) {
-        if (n == 0) {
-            out[i] = 0;
+void func_00295D70(s32 value, signed char *out)
+{
+    signed char reversed[20];
+    u8 *digits = D_8023E0DC;
+    s32 count;
+    s32 digit;
+    for (count = 0; count < 20; count++) {
+        if (value == 0) {
+            out[count] = 0;
             break;
         }
-        q = n % 10;
-        n /= 10;
-        buf[i] = d[q];
+        digit = value % 10;
+        value /= 10;
+        reversed[count] = digits[digit];
     }
-    for (n = 0; n < i; n++) {
-        *out++ = buf[i - n - 1];
+    for (value = 0; value < count; value++) {
+        *out++ = reversed[count - value - 1];
     }
 }
 
@@ -748,7 +761,8 @@ void func_00295D70(s32 n, signed char *out) {
     strcat_0002ca20(cursor, (const unsigned char *)remaining); \
 }
 
-static inline void write_decimal(s32 value, s8 *buffer) {
+static inline void write_decimal(s32 value, s8 *buffer)
+{
     s8 *out;
     u8 *digits;
     s32 number;
@@ -773,7 +787,8 @@ static inline void write_decimal(s32 value, s8 *buffer) {
     }
 }
 
-u8 func_00295E20(u8 mode, u8 *data, s16 id) {
+u8 func_00295E20(u8 mode, u8 *data, s16 id)
+{
     PanelContent *content = (PanelContent *)data;
     s8 remaining[TEXT_LIMIT];
     s8 digits[16];
@@ -905,72 +920,74 @@ u8 func_00295E20(u8 mode, u8 *data, s16 id) {
 #undef END_TEXT_LINE
 #undef INSERT_TEXT
 
-static s32 func_002962D8(s32 n, signed char *str, signed char *p) {
-    u8 saved = *p;
-    s32 w;
-    s32 len;
-    *p = 0;
-    len = strlen(str);
-    w = 0;
-    if (len != 0) {
-        w = D_801794C8(str);
+static s32 func_002962D8(s32 columns, signed char *text, signed char *end)
+{
+    u8 saved = *end;
+    s32 width;
+    s32 length;
+    *end = 0;
+    length = strlen(text);
+    width = 0;
+    if (length != 0) {
+        width = D_801794C8(text);
     }
-    *p = saved;
-    if (len != 0) {
-        return n * 11 < w;
+    *end = saved;
+    if (length != 0) {
+        return columns * 11 < width;
     }
     return 0;
 }
 
-PanelContent *func_0029636C(Panel *o, s32 mode) {
-    u8 buf[0x500];
-    u8 *bp;
-    u8 *t;
-    u8 *e;
-    u16 n;
-    u8 *msg;
+PanelContent *func_0029636C(Panel *panel, s32 mode)
+{
+    u8 scratch[0x500];
+    u8 *destination;
+    PanelContent *content;
+    PanelSubject *subject;
+    u16 wanted;
+    u8 *archive;
     s32 start;
-    s32 k;
-    s32 i;
+    s32 section;
+    s32 offset;
     {
-        u8 *w = func_00001330(0x604);
-        (*(u8 * *)((u8 *)(o) + (0xD0))) = w;
-        bzero(w, 0x604);
+        PanelContent *storage = func_00001330(sizeof(*storage));
+        panel->content = storage;
+        bzero(storage, sizeof(*storage));
     }
-    bzero(buf, 0x500);
-    t = (*(u8 * *)((u8 *)(o) + (0xD0)));
-    t[0x5F3] = 0x3F;
-    t[0x5F6] = 0x11;
-    t[0x5F0] = 0;
-    t[0x5FE] = 2;
+    bzero(scratch, 0x500);
+    content = panel->content;
+    content->field5F3 = 0x3F;
+    content->field5F6 = 0x11;
+    content->field5F0 = 0;
+    content->field5FE = 2;
     {
-        u8 *d = (u8 *)g_cutscene_panel_position_state;
-        (*(s32 *)((u8 *)(t) + (0x600))) = mode;
-        e = ((u8 **)d)[d[0x23D]];
+        PanelPositionState *state = g_cutscene_panel_position_state;
+        content->key = mode;
+        subject = state->subjects[state->field23D];
     }
-    bp = buf;
+    destination = scratch;
     start = 0;
-    n = func_0028abfc(e[0x2D]) & 0xFF;
-    msg = D_80227A18(0x018855FE, 2);
-    k = 0;
-    for (i = 0; i < 0x0FFFFFFF; i++) {
-        if (msg[i] == '\r' && msg[i + 1] == '\n' && msg[i + 2] == '\r' && msg[i + 3] == '\n') {
-            k++;
-            if (n == k) {
-                s32 len = i - start;
-                bzero(bp, len + 2);
-                memcpy_aligned(bp, msg + start, len);
+    wanted = func_0028abfc((u8)subject->field2C) & 0xFF;
+    archive = D_80227A18(0x018855FE, 2);
+    section = 0;
+    for (offset = 0; offset < 0x0FFFFFFF; offset++) {
+        if (archive[offset] == '\r' && archive[offset + 1] == '\n' && archive[offset + 2] == '\r' && archive[offset + 3] == '\n') {
+            section++;
+            if (wanted == section) {
+                s32 length = offset - start;
+                bzero(destination, length + 2);
+                memcpy_aligned(destination, archive + start, length);
                 break;
             }
-            start = i + 4;
+            start = offset + 4;
         }
     }
-    func_000016C4(msg);
-    bcopy((s32 *)buf, t, 0x500);
-    o->field25 = 1;
-    t[0x5F4] = 1;
-    t[0x5F5] = func_00295E20(1, t, (*(s16 *)((u8 *)(e) + (0x2C))));
-    return (PanelContent *)t;
+    func_000016C4(archive);
+    bcopy(scratch, content->text, sizeof(scratch));
+    panel->field25 = 1;
+    content->field5F4 = 1;
+    content->field5F5 = func_00295E20(1, (u8 *)content, subject->field2C);
+    return content;
 }
 
 PanelContent *cutscene_panel_load_content(Panel *panel, s32 key)
@@ -987,10 +1004,9 @@ PanelContent *cutscene_panel_load_content(Panel *panel, s32 key)
     u32 kind = (u32)key >> 16;
     s32 rows;
     s32 index;
-    u8 *rowCursor;
-    s32 stopMarker;
-    s32 newlineMarker;
-    s32 initialFlag;
+    s32 stop_marker;
+    s32 newline_marker;
+    s32 initial_flag;
 
     panel->content = resource_alloc(sizeof(PanelContent));
     bzero(panel->content, sizeof(PanelContent));
@@ -1048,27 +1064,25 @@ fill:
     scan = (u8 *)content;
     rows = 1;
     index = 0;
-    stopMarker = 0x818F;
-    newlineMarker = 0x8197;
-    initialFlag = 1;
-    rowCursor = (u8 *)content + 4;
+    stop_marker = 0x818F;
+    newline_marker = 0x8197;
+    initial_flag = 1;
     content->rows[0] = scan;
     panel->field25 = 1;
     content->field5F4 = 1;
     do {
         s32 marker = scan[1] | (scan[0] << 8);
 
-        if (marker == stopMarker) {
-            goto control;
-        }
-        if (marker != newlineMarker) {
-            goto normal;
-        }
-        {
+        if (marker == stop_marker) {
             scan[0] = 0;
             scan += 2;
-            *(u8 **)(rowCursor + 0x530) = scan;
-            rowCursor += 4;
+            index += 2;
+            content->field5F7 = initial_flag;
+            panel->field22 = 0;
+        } else if (marker == newline_marker) {
+            scan[0] = 0;
+            scan += 2;
+            content->rows[rows] = scan;
             panel->field25++;
             rows++;
             content->field5F4++;
@@ -1076,20 +1090,10 @@ fill:
             if (rows >= 48) {
                 index = 0x500;
             }
-            goto scan_next;
+            continue;
         }
-
-control:
-        scan[0] = 0;
-        scan += 2;
-        index += 2;
-        content->field5F7 = initialFlag;
-        panel->field22 = 0;
-normal:
         scan++;
         index++;
-scan_next:
-        ;
     } while (index < 0x500);
     content->field5F5 = rows;
     content->field5F6 = 17;
@@ -1107,11 +1111,10 @@ PanelContent *cutscene_panel_load_section(Panel *panel, s32 section)
     s32 seen;
     s32 start;
     s32 rows;
-    s32 subjectMarker;
-    s32 bufferSize;
+    s32 subject_marker;
+    s32 buffer_size;
     u16 wanted;
     s32 index;
-    u8 *rowCursor;
     const u8 *name;
 
     bzero(scratch, sizeof(scratch));
@@ -1148,66 +1151,57 @@ PanelContent *cutscene_panel_load_section(Panel *panel, s32 section)
     content->rows[0] = scan;
     rows = 1;
     index = 0;
-    subjectMarker = 0x878D;
-    bufferSize = 0x500;
-    rowCursor = (u8 *)content + 4;
+    subject_marker = 0x878D;
+    buffer_size = 0x500;
 
     do {
         s32 marker = scan[1] | (scan[0] << 8);
 
-        if (marker == subjectMarker) {
-            goto subject;
+        if (marker != subject_marker) {
+            if (marker <= subject_marker) {
+                if (marker == 0x8197) {
+                    goto newline;
+                }
+                scan++;
+                index++;
+                continue;
+            }
+            if (marker > 0x878F) {
+                goto ordinary;
+            }
+            goto selected;
         }
-        if (marker > subjectMarker) {
-            goto high_marker;
-        }
-        if (marker == 0x8197) {
-            goto newline;
-        }
-        scan++;
-        goto advance;
 
-high_marker:
-        if (marker > 0x878F) {
-            goto ordinary;
-        }
-        goto selected;
-
-subject:
         {
             PanelPositionState *state = g_cutscene_panel_position_state;
             s16 id = state->subjects[state->field23D]->field2C;
 
             name = func_00296CE0(id);
         }
-        func_80080998(scratch, scan + 2, bufferSize - index);
+        func_80080998(scratch, scan + 2, buffer_size - index);
         func_8009C550(scan, name);
         goto append;
 
 selected:
-        func_80080998(scratch, scan + 2, bufferSize - index);
+        func_80080998(scratch, scan + 2, buffer_size - index);
         func_8009C550(scan, g_cutscene_panel_params->field24);
 append:
         func_8009C620(scan, scratch);
-        goto next;
+        continue;
 
 newline:
         scan[0] = 0;
         scan += 2;
-        *(u8 **)(rowCursor + 0x530) = scan;
-        rowCursor += 4;
+        content->rows[rows] = scan;
         rows++;
         index += 2;
         if (rows >= 48) {
             index = 0x500;
         }
-        goto next;
+        continue;
 ordinary:
         scan++;
-advance:
         index++;
-next:
-        ;
     } while (index < 0x500);
 
     panel->field25 = rows;
@@ -1216,36 +1210,37 @@ next:
     return content;
 }
 
-struct PanelContent *func_002969B0(struct Panel *panel, s32 kind, void *src, unsigned short selection) {
-    u8 *o = (u8 *)panel;
-    u8 *p;
+PanelContent *func_002969B0(Panel *panel, s32 kind, void *src, unsigned short selection)
+{
+    PanelContent *content;
     (void)selection;
-    *(u8 **)(o + 0xD0) = func_00001330(0x604);
-    bzero(*(u8 **)(o + 0xD0), 0x604);
-    p = *(u8 **)(o + 0xD0);
-    p[0x5F3] = 0x3F;
-    p[0x5F6] = 0xF;
-    *(s32 *)(p + 0x600) = kind;
-    p[0x5F0] = 0;
-    p[0x5FE] = 2;
-    bzero(p, 0x500);
-    memcpy_aligned(p, src, 0x500);
-    o[0x25] = 0;
+    panel->content = func_00001330(sizeof(PanelContent));
+    bzero(panel->content, sizeof(PanelContent));
+    content = panel->content;
+    content->field5F3 = 0x3F;
+    content->field5F6 = 0xF;
+    content->key = kind;
+    content->field5F0 = 0;
+    content->field5FE = 2;
+    bzero(content->text, sizeof(content->text));
+    memcpy_aligned(content->text, src, sizeof(content->text));
+    panel->field25 = 0;
     switch ((u32)(kind & 0xFF)) {
         case 13:
-            p[0x5F4] = 1;
+            content->field5F4 = 1;
             break;
         case 12:
         case 18:
-            p[0x5F4] = 7;
+            content->field5F4 = 7;
             break;
     }
     g_cutscene_panel_params->field64 = 0;
-    p[0x5F5] = func_00295E20(0, p, 0);
-    return (struct PanelContent *)p;
+    content->field5F5 = func_00295E20(0, (u8 *)content, 0);
+    return content;
 }
 
-PanelContent *func_00296AB4(Panel *panel, s32 key, PanelSlot *slot) {
+PanelContent *func_00296AB4(Panel *panel, s32 key, PanelSlot *slot)
+{
     PanelContent *content;
     s32 row;
     u32 kind;
@@ -1296,18 +1291,19 @@ PanelContent *func_00296AB4(Panel *panel, s32 key, PanelSlot *slot) {
     return content;
 }
 
-PanelContent *cutscene_panel_alloc_content(Win28 *w, s32 a, u8 b) {
-    PanelContent *t;
-    w->content = t = func_00001330(0x604);
-    bzero(t, 0x604);
-    t = w->content;
-    t->key = a;
-    t->field5F3 = 0x3F;
-    t->field5F6 = 0xF;
-    t->field5F0 = 0;
-    t->field5FE = 2;
-    bzero(t, 0x500);
-    t->field5F4 = b;
-    t->field5F5 = b;
-    return t;
+PanelContent *cutscene_panel_alloc_content(Panel *panel, s32 key, u8 rows)
+{
+    PanelContent *content;
+    panel->content = content = func_00001330(sizeof(PanelContent));
+    bzero(content, sizeof(PanelContent));
+    content = panel->content;
+    content->key = key;
+    content->field5F3 = 0x3F;
+    content->field5F6 = 0xF;
+    content->field5F0 = 0;
+    content->field5FE = 2;
+    bzero(content->text, sizeof(content->text));
+    content->field5F4 = rows;
+    content->field5F5 = rows;
+    return content;
 }

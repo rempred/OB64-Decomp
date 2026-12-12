@@ -1,4 +1,5 @@
 #include "common/types.h"
+#include "game/camera_f63_view.h"
 #include "game/map_unit.h"
 #include "game/ovl03_terrain_height.h"
 
@@ -57,61 +58,57 @@ s32 func_00108500(float *screen_x, float *screen_y, s32 wide)
     /* The selected descriptor points to coordinate pairs beginning at offset 0x1C. */
     first = *(float **)((u32)selector - *selector * -4 - 0x35) + 7;
 
-    i = 0;
-    if (i < D_801F1070) {
-        do {
-            float distance, x, z;
-            float *map_point = D_801F0DC8;
-            camera_selector = (u8 *)((u32)selector - 5);
-            cameras = (void **)((u32)selector - 0x5D);
-            if (i == 0 && func_801DD244()) {
-                point[0] = x = D_801F0D28[2];
-                z = D_801F0D28[4];
-                point[1] = func_000F315C(D_800E7AB9, x, point[2] = z);
-            } else {
-                point[0] = x = first[2 * i];
-                z = first[2 * i + 1];
-                point[1] = func_000F315C(D_800E7AB9, x, point[2] = z);
-            }
-            if (D_801F3658 != -1 && stage_map_check_cell_passable(map_point[0], map_point[2], D_801F3658) < 0)
-                goto advance;
-            func_000f6b10(cameras[*camera_selector], point, &projected_x, &projected_y);
-            distance = hypotf(projected_x - *screen_x, projected_y - *screen_y);
-            if (distance <= 25.0f) {
-                if (wide) {
-                    selected = i;
-                    break;
-                }
-                if (!(distance <= 12.0f))
-                    goto advance;
+    for (i = 0; i < D_801F1070; ++i) {
+        float distance, x, z;
+        float *map_point = D_801F0DC8;
+        camera_selector = (u8 *)((u32)selector - 5);
+        cameras = (void **)((u32)selector - 0x5D);
+        if (i == 0 && func_801DD244()) {
+            point[0] = x = D_801F0D28[2];
+            z = D_801F0D28[4];
+            point[1] = func_000F315C(D_800E7AB9, x, point[2] = z);
+        } else {
+            point[0] = x = first[2 * i];
+            z = first[2 * i + 1];
+            point[1] = func_000F315C(D_800E7AB9, x, point[2] = z);
+        }
+        if (D_801F3658 != -1 && stage_map_check_cell_passable(map_point[0], map_point[2], D_801F3658) < 0)
+            continue;
+        func_000f6b10(cameras[*camera_selector], point, &projected_x, &projected_y);
+        distance = hypotf(projected_x - *screen_x, projected_y - *screen_y);
+        if (distance <= 25.0f) {
+            if (wide) {
                 selected = i;
                 break;
             }
-        advance:
-            ++i;
-        } while (i < D_801F1070);
+            if (!(distance <= 12.0f))
+                continue;
+            selected = i;
+            break;
+        }
     }
     return selected;
 }
 
-s32 func_001086D8(f32 *px, f32 *py, s32 k, s32 near) {
-    MapUnit *u = g_map_unit_ptrs[k];
-    f32 sx;
-    f32 sy;
-    f32 d;
-    s32 r = -1;
-    func_0002CB80(*(f32 *)(D_8018F58C + 0x14) - D_801F0DC8[0], *(f32 *)(D_8018F58C + 0x1C) - D_801F0DD0);
-    func_0002CB80(*(f32 *)(D_8018F58C + 0x14) - u->pos[0], *(f32 *)(D_8018F58C + 0x1C) - u->pos[2]);
-    D_801A9DB0(((void **)&g_scenario_resource_containers)[g_scenario_resource_containers.b30 - 10], u->pos, &sx, &sy);
-    d = func_0002CB80(sx - *px, sy - *py);
-    if (d <= 25.0f) {
-        if (near != 0) {
-            r = k;
-        } else if (d <= 12.0f) {
-            r = k;
+s32 func_001086D8(f32 *screen_x, f32 *screen_y, s32 index, s32 wide)
+{
+    MapUnit *unit = g_map_unit_ptrs[index];
+    f32 projected_x;
+    f32 projected_y;
+    f32 distance;
+    s32 selected = -1;
+    func_0002CB80(((CamF63 *)D_8018F58C)->eye[0] - D_801F0DC8[0], ((CamF63 *)D_8018F58C)->eye[2] - D_801F0DD0);
+    func_0002CB80(((CamF63 *)D_8018F58C)->eye[0] - unit->pos[0], ((CamF63 *)D_8018F58C)->eye[2] - unit->pos[2]);
+    D_801A9DB0(((void **)&g_scenario_resource_containers)[g_scenario_resource_containers.b30 - 10], unit->pos, &projected_x, &projected_y);
+    distance = func_0002CB80(projected_x - *screen_x, projected_y - *screen_y);
+    if (distance <= 25.0f) {
+        if (wide != 0) {
+            selected = index;
+        } else if (distance <= 12.0f) {
+            selected = index;
         }
     }
-    return r;
+    return selected;
 }
 
 static __inline__ s32 checked_cell(s32 kind, s32 tile, s32 cell)
@@ -129,7 +126,7 @@ s32 stage_map_check_cell_passable(float x, float z, s32 index)
     MapUnit *unit;
     u8 *selector, *map;
     if (x <= D_801F0D98)
-        goto early_out;
+        return -1;
     if (D_801F0DA0 <= x || z <= D_801F0D9C || D_801F0DA4 <= z)
         return -1;
     unit = g_map_unit_ptrs[index];
@@ -165,9 +162,6 @@ s32 stage_map_check_cell_passable(float x, float z, s32 index)
         if (!result[1])
             return -1;
     }
-    goto check_tile;
-early_out:
-    return -1;
 check_tile:
     return checked_cell(kind, tile, cell);
 }

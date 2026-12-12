@@ -1,7 +1,9 @@
 #include "common/types.h"
 #include "game/boot_archive_record.h"
+#include "game/boot_command_stream.h"
 #include "game/boot_mode_message_fields.h"
 #include "game/combat_draw_commands.h"
+#include "game/descriptor_15_frame.h"
 #include "game/ovl_17_records.h"
 #include "game/resource_arena.h"
 #include "game/sound_channel.h"
@@ -14,7 +16,6 @@ typedef struct {
 extern CombatDrawCommand D_8019C420[];
 extern u8 D_8019C4C0[];
 extern u8 D_8019C8E8;
-extern u16 gCardMatrixCount;
 extern void *D_8019C8D0[4];
 extern ResourceArchiveTemplate D_8019C86C;
 extern u16 D_8019C91A;
@@ -44,7 +45,6 @@ extern u16 D_800C4C26;
 void func_000225d0(void *matrix, float left, float right, float bottom, float top, float near_plane, float far_plane, float scale);
 void guTranslate(void *matrix, float x, float y, float z);
 void *func_000016C4(void *ptr);
-void D_80079618(unsigned int, ...);
 void D_80229B18(void);
 void D_80229930(void);
 void D_80228378(void);
@@ -67,7 +67,6 @@ void D_80229B44(void);
 void D_80220F64(u16 id, u8 v);
 void *D_80074AD4(s32 a);
 void D_800749C0(s32 a);
-void *func_0000978C(u32 handle, ...);
 void func_000428fc(void);
 void func_00048268(void);
 void func_00048294(void);
@@ -106,10 +105,13 @@ Rec699 *func_0006cae0(Rec699 *matrix)
     return matrix;
 }
 
-void func_0006cd98(u8 *o) {
+void func_0006cd98(u8 *frame)
+{
     if (D_8019C8E8 == 0) {
-        Rec699 *r = func_0006cae0(&(*(Rec699 * *)((u8 *)(o) + (8)))[gCardMatrixCount]);
-        gCardMatrixCount += r - &(*(Rec699 * *)((u8 *)(o) + (8)))[gCardMatrixCount];
+        Descriptor15Frame *buffers = (Descriptor15Frame *)frame;
+        Rec699 *next = func_0006cae0((Rec699 *)&buffers->matrices[gCardMatrixCount]);
+
+        gCardMatrixCount += next - (Rec699 *)&buffers->matrices[gCardMatrixCount];
     }
 }
 
@@ -122,7 +124,7 @@ void func_0006ce04(void) {
     D_80224E1C();
     for (i = 0; i < 4; i++) {
         func_000016C4(D_8019C8D0[i]);
-        D_8019C8D0[i] = ((void *)0);
+        D_8019C8D0[i] = 0;
     }
 }
 
@@ -195,9 +197,9 @@ void func_0006d030(void) {
     D_80220F64(0x5501, 0x80);
     D_8019C8E4 = 0;
     for (i = 0; i < 3; i++) {
-        void *p = D_80074AD4(D_8019C500[i]);
-        if (p != ((void *)0)) {
-            func_000016C4(p);
+        void *resource = D_80074AD4(D_8019C500[i]);
+        if (resource != 0) {
+            func_000016C4(resource);
             D_800749C0(D_8019C500[i]);
             if (D_80196AE9 != 0) {
                 D_8019C8E4 = 1;

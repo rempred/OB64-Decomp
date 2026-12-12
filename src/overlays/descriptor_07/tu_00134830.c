@@ -1,9 +1,8 @@
-#include "game/dialog134.h"
-#include "game/panel_constructor.h"
 #include "common/bcopy.h"
 #include "game/combat_draw_commands.h"
-
-typedef struct { u8 pad[0x18]; s16 page; } Page134;
+#include "game/dialog134.h"
+#include "game/panel_constructor.h"
+#include "game/scenario_loader_draw.h"
 
 s32 D_801F0B40;
 struct { s32 y; } D_801F0B48;
@@ -70,7 +69,7 @@ s32 func_00134830(s32 id, void *a, void *b, void *c, s32 d, s32 x2) {
                                                   D_801ED540.h2);
         return 2;
     }
-    if ((*(u16 *)((u8 *)(D_801ED540.win) + (0x26))) == 0) {
+    if (D_801ED540.win->field26 == 0) {
         if ((*D_800C4BDC & D_801F0CA0[0]) || (*D_800C4BDC & D_801F0CA0[1])) {
             D_8020CDA0(6);
             D_8017C384(D_801ED540.win);
@@ -107,7 +106,7 @@ s32 func_001349BC(s32 id, void *a, void *b, void *c, s32 sel, s32 d, s32 x2) {
                                                    r[5], r[6], r[7]);
         return 2;
     }
-    if ((*(u16 *)((u8 *)(D_801ED540.win) + (0x26))) == 0 && (*(u16 *)((u8 *)(D_801ED540.win2) + (0x26))) == 0) {
+    if (D_801ED540.win->field26 == 0 && D_801ED540.win2->field26 == 0) {
         if ((*D_800C4BDC & D_801F0CA0[0]) || (*D_800C4BDC & D_801F0CA0[1])) {
             D_8017C384(D_801ED540.win);
             D_8017C384(D_801ED540.win2);
@@ -144,113 +143,113 @@ s32 func_001349BC(s32 id, void *a, void *b, void *c, s32 sel, s32 d, s32 x2) {
     return 2;
 }
 
-void func_00134CD4(Panel *o, s32 i) {
-    Dialog134 *s = &D_801ED540;
-    Page134 *p = (Page134 *)(i * 2 + (s32)o);
-    if (p->page != 0) {
-        s32 x = (*(s32 *)((u8 *)(o) + (0x2C)));
-        s32 y = (*(s32 *)((u8 *)(o) + (0x30)));
+void func_00134CD4(Panel *panel, s32 index) {
+    Dialog134 *dialog = &D_801ED540;
+
+    if (PANEL_ALPHA(panel, index) != 0) {
+        s32 x = panel->field2C;
+        s32 y = panel->field30;
         s32 line;
-        s32 n;
-        s32 ty;
-        u8 *t;
+        s32 length;
+        s32 text_y;
+        u8 *cursor;
         u8 *start;
         signed char *dst;
-        signed char buf[0x100];
+        signed char buffer[0x100];
         g_display_list_cursor->first = 0xE7000000;
         g_display_list_cursor->second = 0;
         g_display_list_cursor++;
         line = 0;
-        D_8017C4B4((s16)p->page);
-        t = s->text;
-        ty = y + 4;
-        for (start = t; line < s->lines; line++) {
-            bzero(buf, 0x100);
-            dst = buf;
-            n = 0;
+        D_8017C4B4(PANEL_ALPHA(panel, index));
+        cursor = dialog->text;
+        text_y = y + 4;
+        for (start = cursor; line < dialog->lines; line++) {
+            bzero(buffer, 0x100);
+            dst = buffer;
+            length = 0;
             while (1) {
-                if (D_8017B550(*t)) {
-                    s32 c = t[1] | (t[0] << 8);
+                if (D_8017B550(*cursor)) {
+                    s32 c = cursor[1] | (cursor[0] << 8);
                     if (c == 0x8197) {
-                        bcopy(start, dst, n);
-                        t += 2;
+                        bcopy(start, dst, length);
+                        cursor += 2;
                         break;
                     }
                     if (c == 0x8194) {
-                        bcopy(start, dst, n);
-                        start += n + 2;
-                        dst += n;
-                        bcopy((void *)s->a, dst, s->lenA);
-                        dst += s->lenA;
-                        n = 0;
-                        t++;
+                        bcopy(start, dst, length);
+                        start += length + 2;
+                        dst += length;
+                        bcopy(dialog->a, dst, dialog->lenA);
+                        dst += dialog->lenA;
+                        length = 0;
+                        cursor++;
                     } else if (c == 0x8190) {
-                        bcopy(start, dst, n);
-                        start += n + 2;
-                        dst += n;
-                        bcopy((void *)s->b, dst, s->lenB);
-                        dst += s->lenB;
-                        n = 0;
-                        t++;
+                        bcopy(start, dst, length);
+                        start += length + 2;
+                        dst += length;
+                        bcopy(dialog->b, dst, dialog->lenB);
+                        dst += dialog->lenB;
+                        length = 0;
+                        cursor++;
                     } else if (c == 0x8193) {
-                        bcopy(start, dst, n);
-                        start += n + 2;
-                        dst += n;
-                        bcopy((void *)s->c, dst, s->lenC);
-                        dst += s->lenC;
-                        n = 0;
-                        t++;
+                        bcopy(start, dst, length);
+                        start += length + 2;
+                        dst += length;
+                        bcopy(dialog->c, dst, dialog->lenC);
+                        dst += dialog->lenC;
+                        length = 0;
+                        cursor++;
                     } else {
-                        n += 2;
-                        t++;
+                        length += 2;
+                        cursor++;
                     }
-                } else if (*t == 0) {
-                    bcopy(start, dst, n);
+                } else if (*cursor == 0) {
+                    bcopy(start, dst, length);
                     break;
                 } else {
-                    n++;
+                    length++;
                 }
-                t++;
+                cursor++;
             }
-            D_80179034(buf, s->x2 + 4, ty);
-            ty += 15;
-            start = t;
+            D_80179034(buffer, dialog->x2 + 4, text_y);
+            text_y += 15;
+            start = cursor;
         }
-        if (s->d != 0) {
-            D_80201384((*(s32 *)((u8 *)(o) + (0x7C))), (*(s32 *)((u8 *)(o) + (0x80))) - 12, (*(s32 *)((u8 *)(o) + (0x84))), (*(s32 *)((u8 *)(o) + (0x88))));
+        if (dialog->d != 0) {
+            D_80201384(PANEL_RECT(panel, 0), PANEL_RECT(panel, 1) - 12,
+                       PANEL_RECT(panel, 2), PANEL_RECT(panel, 3));
             g_display_list_cursor->first = 0xE3001001;
             g_display_list_cursor->second = 0x8000;
             g_display_list_cursor++;
-            if (s->d == 1) {
+            if (dialog->d == 1) {
                 D_8020D780(x + 6, y - 10);
-            } else if (s->d == 2) {
+            } else if (dialog->d == 2) {
                 D_8020DAA8(x + 6, y - 10);
             }
         }
     }
 }
 
-void func_00134FA8(Panel *o, s32 i) {
-    Page134 *p = (Page134 *)(i * 2 + (s32)o);
-    if (p->page != 0) {
-        s32 x = (*(s32 *)((u8 *)(o) + (0x2C)));
-        s32 y = (*(s32 *)((u8 *)(o) + (0x30)));
-        s32 tx, ty;
-        signed char buf[0x100];
+void func_00134FA8(Panel *panel, s32 index) {
+    if (PANEL_ALPHA(panel, index) != 0) {
+        s32 x = panel->field2C;
+        s32 y = panel->field30;
+        s32 text_x, text_y;
+        signed char buffer[0x100];
         g_display_list_cursor->first = 0xE7000000;
         g_display_list_cursor->second = 0;
         g_display_list_cursor++;
-        ty = y + 1;
-        D_8017C4B4((s16)p->page);
-        bzero(buf, 0x100);
-        bcopy(D_801ED584, buf, D_801ED598);
-        tx = x + 0x17;
-        D_80179034(buf, tx, ty);
-        bzero(buf, 0x100);
-        ty = y + 0x10;
-        bcopy(D_801ED588, buf, D_801ED59C);
-        D_80179034(buf, tx, ty);
-        D_801818A0(x + (D_801ED5A4 & 0xF) - 1, ty + (D_801ED5A0 - 1) * 15 + 2);
+        text_y = y + 1;
+        D_8017C4B4(PANEL_ALPHA(panel, index));
+        bzero(buffer, 0x100);
+        bcopy(D_801ED584, buffer, D_801ED598);
+        text_x = x + 0x17;
+        D_80179034(buffer, text_x, text_y);
+        bzero(buffer, 0x100);
+        text_y = y + 0x10;
+        bcopy(D_801ED588, buffer, D_801ED59C);
+        D_80179034(buffer, text_x, text_y);
+        D_801818A0(x + (D_801ED5A4 & 0xF) - 1, text_y + (D_801ED5A0 - 1) * 15 + 2);
         if (D_801ED5A4 & 0xF0) {
             D_801ED5A4++;
             if ((D_801ED5A4 & 0xF) >= 5) {
