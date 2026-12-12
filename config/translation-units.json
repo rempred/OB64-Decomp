@@ -1,5 +1,3162 @@
 {
   "schemaVersion": 1,
   "profile": "us-rev0",
-  "units": []
+  "units": [
+    {
+      "id": "tu_00066e10",
+      "source": "src/overlays/descriptor_00/tu_00066e10.c",
+      "members": [
+        "func_00066e10",
+        "func_000670dc",
+        "func_00067320"
+      ]
+    },
+    {
+      "id": "tu_00067570",
+      "source": "src/overlays/descriptor_00/tu_00067570.c",
+      "members": [
+        "func_00067570",
+        "func_00067600",
+        "func_00067844",
+        "func_00067b48",
+        "func_00067da4",
+        "func_00067f1c",
+        "func_00067fa8"
+      ]
+    },
+    {
+      "id": "tu_000680f0",
+      "source": "src/overlays/descriptor_00/tu_000680f0.c",
+      "members": [
+        "func_000680f0",
+        "func_00068268",
+        {
+          "symbol": "func_000683b0",
+          "local": true
+        },
+        "func_000687bc",
+        {
+          "symbol": "func_00068808",
+          "local": true
+        },
+        {
+          "symbol": "func_000689ec",
+          "local": true
+        },
+        "func_00068bec",
+        {
+          "symbol": "func_00068c88",
+          "local": true
+        },
+        "func_00068fb0",
+        "func_00069328",
+        "func_0006947c"
+      ]
+    },
+    {
+      "id": "tu_0006cae0",
+      "source": "src/overlays/descriptor_17/tu_0006cae0.c",
+      "members": [
+        "func_0006cae0",
+        "func_0006cd98",
+        "func_0006ce04",
+        "func_0006ce7c",
+        "func_0006d030",
+        "func_0006d2b0",
+        "func_0006d2f8"
+      ]
+    },
+    {
+      "id": "tu_0006d3d0",
+      "source": "src/overlays/descriptor_17/tu_0006d3d0.c",
+      "members": [
+        "func_0006d3d0",
+        "func_0006d634",
+        "func_0006d7d8",
+        "func_0006d96c",
+        "func_0006dcc4",
+        "func_0006df34"
+      ]
+    },
+    {
+      "id": "tu_0006e810",
+      "source": "src/overlays/descriptor_01/tu_0006e810.c",
+      "members": [
+        "func_0006e810",
+        "func_0006e8a8",
+        "func_0006e8d4",
+        "func_0006e9f8",
+        "func_0006eaa4",
+        "func_0006eb9c",
+        {
+          "symbol": "func_0006f47c",
+          "local": true
+        },
+        "func_0006f53c",
+        "func_0006fa94",
+        "func_0006fe44",
+        "func_00070114",
+        "func_000702c0",
+        "func_00070864",
+        "func_00070890",
+        "func_000708c0",
+        "func_000708f0",
+        "func_00070988"
+      ]
+    },
+    {
+      "id": "tu_00071280",
+      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "members": [
+        "func_00071280",
+        "func_000712dc",
+        "func_00071344",
+        "func_00071744",
+        "func_00071b20",
+        "func_00071d14",
+        "func_00071e00",
+        {
+          "symbol": "func_00072f10",
+          "local": true
+        },
+        {
+          "symbol": "func_00072f3c",
+          "local": true
+        },
+        "func_00072f68",
+        "func_0007315c",
+        {
+          "symbol": "func_000740e4",
+          "local": true
+        },
+        {
+          "symbol": "func_00074110",
+          "local": true
+        },
+        "func_0007413c",
+        {
+          "symbol": "func_00074374",
+          "local": true
+        },
+        {
+          "symbol": "func_000744c0",
+          "local": true
+        },
+        "func_000745c0",
+        {
+          "symbol": "func_00074634",
+          "local": true
+        },
+        {
+          "symbol": "func_00074664",
+          "local": true
+        },
+        {
+          "symbol": "func_00074728",
+          "local": true
+        },
+        {
+          "symbol": "func_00074738",
+          "local": true
+        },
+        {
+          "symbol": "func_00074748",
+          "local": true
+        },
+        "func_00074974",
+        "func_00074a9c",
+        {
+          "symbol": "func_00074f90",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00075300",
+      "source": "src/lib/loader_00071280/tu_00075300.c",
+      "members": [
+        {
+          "symbol": "func_00075300",
+          "local": true
+        },
+        "func_000754a0",
+        "func_00075998",
+        "func_00075b50",
+        "func_00075b9c",
+        "func_00075f78",
+        "func_000762d8",
+        "func_00076b64",
+        "func_00076c2c",
+        "func_00076cdc",
+        "func_000775b8",
+        "func_00077770",
+        "func_00077974",
+        "func_00077b70",
+        "func_00077d78",
+        "func_00077ef0",
+        "func_00078038",
+        {
+          "symbol": "func_0007819c",
+          "local": true
+        },
+        {
+          "symbol": "func_0007828c",
+          "local": true
+        },
+        {
+          "symbol": "func_00078344",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00079730",
+      "source": "src/lib/loader_00079730/tu_00079730.c",
+      "members": [
+        "func_00079730",
+        {
+          "symbol": "func_00079d18",
+          "local": true
+        },
+        "func_00079e7c",
+        {
+          "symbol": "func_0007ca04",
+          "local": true
+        },
+        {
+          "symbol": "func_0007cb38",
+          "local": true
+        },
+        {
+          "symbol": "func_0007cc68",
+          "local": true
+        },
+        {
+          "symbol": "func_0007cdd4",
+          "local": true
+        },
+        {
+          "symbol": "func_0007d064",
+          "local": true
+        },
+        "func_0007d0a0"
+      ]
+    },
+    {
+      "id": "tu_0007d1d0",
+      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
+      "members": [
+        "func_0007d1d0",
+        "func_0007d224",
+        "func_0007d2a4",
+        "func_0007d2f8",
+        "func_0007d3a4",
+        "func_0007d450",
+        "func_0007d834",
+        "func_0007d90c",
+        {
+          "symbol": "func_0007d960",
+          "local": true
+        },
+        "func_0007d994",
+        "func_0007d9cc",
+        "func_0007dc00",
+        "func_0007dc08",
+        "func_0007dca0",
+        "func_0007dce8",
+        "func_0007dea8",
+        "func_0007e148",
+        "func_0007e2e4"
+      ]
+    },
+    {
+      "id": "tu_0007e4f0",
+      "source": "src/lib/loader_00079730/tu_0007e4f0.c",
+      "members": [
+        "func_0007e4f0",
+        "func_0007e7ac",
+        "func_0007e94c",
+        "func_0007ecec",
+        "func_0007f53c",
+        "func_0007f7fc",
+        "func_0007f8bc",
+        "func_0007fb98"
+      ]
+    },
+    {
+      "id": "tu_000810dc",
+      "source": "src/lib/loader_00079730/tu_000810dc.c",
+      "members": [
+        "func_000810dc",
+        "func_00081380",
+        "func_00081474",
+        "func_00081630",
+        "func_000819ec",
+        "func_00081cf4",
+        "func_0008240c",
+        "func_0008265c",
+        "func_00082924"
+      ]
+    },
+    {
+      "id": "tu_00083080",
+      "source": "src/lib/loader_00079730/tu_00083080.c",
+      "members": [
+        {
+          "symbol": "func_00083080",
+          "local": true
+        },
+        "func_000834f8"
+      ]
+    },
+    {
+      "id": "tu_00083610",
+      "source": "src/lib/loader_00079730/tu_00083610.c",
+      "members": [
+        {
+          "symbol": "func_00083610",
+          "local": true
+        },
+        "func_000837f0",
+        "func_000838d0",
+        "func_00083970",
+        "func_00083c5c",
+        "func_000851d0",
+        "func_00085450",
+        "func_00085684"
+      ]
+    },
+    {
+      "id": "tu_000e48f0",
+      "source": "src/overlays/descriptor_02/tu_000e48f0.c",
+      "members": [
+        "func_000e48f0",
+        "func_000e4930",
+        "func_000e495c"
+      ]
+    },
+    {
+      "id": "tu_000e4be0",
+      "source": "src/overlays/descriptor_02/tu_000e4be0.c",
+      "members": [
+        "func_000E4BE0",
+        "func_000E4C54",
+        "func_000E4D24",
+        "func_000E4DC8",
+        "func_000E4E9C",
+        "func_000E4F40",
+        "func_000E4FE4",
+        "func_000E50BC",
+        "func_000E5170",
+        "func_000E5780",
+        {
+          "symbol": "func_000E5938",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_000e5960",
+      "source": "src/overlays/descriptor_02/tu_000e5960.c",
+      "members": [
+        "func_000E5960",
+        "func_000E5968",
+        "func_000E659C",
+        "func_000E65DC",
+        "func_000E6620",
+        "func_000E6650",
+        {
+          "symbol": "func_000E6B14",
+          "local": true
+        },
+        "func_000E6D90",
+        "func_000E87F8",
+        {
+          "symbol": "func_000E93A4",
+          "local": true
+        },
+        "func_000e9440",
+        "func_000e94c4",
+        "func_000e9528",
+        "func_000e98bc",
+        "func_000e9eb0",
+        {
+          "symbol": "func_000ea184",
+          "local": true
+        },
+        "func_000ea28c"
+      ]
+    },
+    {
+      "id": "tu_000ea350",
+      "source": "src/overlays/descriptor_02/tu_000ea350.c",
+      "members": [
+        "func_000ea350",
+        "func_000ea628",
+        "func_000ea684",
+        "func_000ea7d8",
+        "func_000ea8ec",
+        "func_000ea930",
+        "func_000eacc0",
+        "func_000eacfc",
+        "func_000ead04"
+      ]
+    },
+    {
+      "id": "tu_000ebbb0",
+      "source": "src/overlays/descriptor_03/tu_000ebbb0.c",
+      "members": [
+        "func_000ebbb0",
+        "func_000ec33c",
+        "func_000ec598",
+        "func_000ec6d4",
+        "func_000ec7b8",
+        "func_000ec838",
+        "func_000ec9ec",
+        "func_000eca88",
+        "func_000ecabc",
+        "func_000ecb58",
+        {
+          "symbol": "func_000ecbe0",
+          "local": true
+        },
+        {
+          "symbol": "func_000ecc4c",
+          "local": true
+        },
+        {
+          "symbol": "func_000eccb8",
+          "local": true
+        },
+        {
+          "symbol": "func_000ecd24",
+          "local": true
+        },
+        {
+          "symbol": "func_000ecdf8",
+          "local": true
+        },
+        {
+          "symbol": "func_000ecf94",
+          "local": true
+        },
+        {
+          "symbol": "func_000ed0a0",
+          "local": true
+        },
+        {
+          "symbol": "func_000ed414",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_000ee094",
+      "source": "src/overlays/descriptor_03/tu_000ee094.c",
+      "members": [
+        "func_000ee094",
+        "func_000ee8d8",
+        "func_000f039c",
+        "func_000f03e8",
+        {
+          "symbol": "func_000f058c",
+          "local": true
+        },
+        "func_000f0614",
+        {
+          "symbol": "func_000F07BC",
+          "local": true
+        },
+        {
+          "symbol": "func_000F07FC",
+          "local": true
+        },
+        {
+          "symbol": "func_000F08AC",
+          "local": true
+        },
+        "func_000F094C"
+      ]
+    },
+    {
+      "id": "tu_000f5450",
+      "source": "src/overlays/descriptor_03/tu_000f5450.c",
+      "members": [
+        "func_000f5450",
+        "func_000F55CC",
+        "func_000F57C4",
+        "func_000F59BC",
+        "func_000f5bc4",
+        "func_000f5dcc",
+        "func_000f6064",
+        "func_000f6104",
+        "func_000f6198",
+        "func_000f61f0",
+        "func_000F6258"
+      ]
+    },
+    {
+      "id": "tu_000f6340",
+      "source": "src/overlays/descriptor_03/tu_000f6340.c",
+      "members": [
+        "func_000f6340",
+        "func_000f6474",
+        "func_000f65a8",
+        "func_000f66dc"
+      ]
+    },
+    {
+      "id": "tu_000f6810",
+      "source": "src/overlays/descriptor_03/tu_000f6810.c",
+      "members": [
+        "func_000f6810",
+        "func_000f6b10",
+        "func_000f6dc4",
+        "func_000f6ebc",
+        {
+          "symbol": "func_000f6fa8",
+          "local": true
+        },
+        "func_000f728c",
+        "func_000f738c",
+        "func_000f7480",
+        "func_000f7604",
+        "func_000f7b70"
+      ]
+    },
+    {
+      "id": "tu_000f7d80",
+      "source": "src/overlays/descriptor_03/tu_000f7d80.c",
+      "members": [
+        "func_000f7d80",
+        "func_000f7e5c",
+        "func_000f7f38",
+        "func_000f8004",
+        "func_000f809c",
+        "func_000f82bc",
+        {
+          "symbol": "func_000F8310",
+          "local": true
+        },
+        "func_000F8480",
+        "func_000f84ac"
+      ]
+    },
+    {
+      "id": "tu_000f9ff8",
+      "source": "src/overlays/descriptor_04/tu_000f9ff8.c",
+      "members": [
+        "func_000f9ff8",
+        "func_000fa120",
+        "func_000fa280",
+        "func_000fa314",
+        "func_000fa3b0",
+        "func_000fa460",
+        "func_000fa4f4",
+        "func_000fa56c"
+      ]
+    },
+    {
+      "id": "tu_000fbc80",
+      "source": "src/overlays/descriptor_06/tu_000fbc80.c",
+      "members": [
+        "func_000fbc80",
+        "func_000fbd88",
+        "func_000fbdac",
+        "func_000fbe2c",
+        {
+          "symbol": "func_000fbed4",
+          "local": true
+        },
+        "func_000fbf00",
+        "func_000fcbd4",
+        "func_000fcd70",
+        "func_000fd23c",
+        {
+          "symbol": "func_000fd258",
+          "local": true
+        },
+        {
+          "symbol": "func_000fd26c",
+          "local": true
+        },
+        "func_000fd300",
+        "func_000fd484",
+        {
+          "symbol": "func_000fd4f8",
+          "local": true
+        },
+        {
+          "symbol": "func_000fd524",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_000fd610",
+      "source": "src/overlays/descriptor_06/tu_000fd610.c",
+      "members": [
+        "func_000fd610",
+        "func_000fd64c",
+        {
+          "symbol": "func_000FD77C",
+          "local": true
+        },
+        "func_000FD9F8",
+        "func_000FDC4C",
+        "func_000FDC7C"
+      ]
+    },
+    {
+      "id": "tu_000fdd24",
+      "source": "src/overlays/descriptor_06/tu_000fdd24.c",
+      "members": [
+        "func_000FDD24",
+        "func_000FDE88",
+        "func_000FDEF8"
+      ]
+    },
+    {
+      "id": "tu_000fdfa0",
+      "source": "src/overlays/descriptor_06/tu_000fdfa0.c",
+      "members": [
+        "func_000FDFA0",
+        "func_000FE290",
+        "func_000FE2C8"
+      ]
+    },
+    {
+      "id": "tu_000fe370",
+      "source": "src/overlays/descriptor_06/tu_000fe370.c",
+      "members": [
+        {
+          "symbol": "func_000FE370",
+          "local": true
+        },
+        "func_000FE5FC",
+        {
+          "symbol": "func_000FE8EC",
+          "local": true
+        },
+        {
+          "symbol": "func_000feb30",
+          "local": true
+        },
+        {
+          "symbol": "func_000fed00",
+          "local": true
+        },
+        "func_000ff018",
+        "func_000ff6a4",
+        "func_000ff894",
+        "func_000ffd00",
+        "func_000ffd3c",
+        "func_000ffdfc",
+        "func_00100038",
+        "func_00100078",
+        "func_00100080",
+        "func_00100298",
+        "func_001002c8",
+        "func_001002f8",
+        "func_00100328",
+        "func_0010037c",
+        "func_00100390",
+        "func_001003a4",
+        "func_001003b8"
+      ]
+    },
+    {
+      "id": "tu_00145290",
+      "source": "src/overlays/descriptor_08/tu_00145290.c",
+      "members": [
+        "func_00145290",
+        "func_001453E8",
+        "func_00145538",
+        "func_00145758",
+        "func_001457B0",
+        "func_00145818",
+        "func_00145914",
+        "func_0014595C",
+        "func_001459A4",
+        "func_001459EC",
+        "func_00145B40",
+        "func_00145C14",
+        "func_00145C4C",
+        "func_00145CB0",
+        "func_00145CF4",
+        "func_00145D18",
+        "func_00145D3C",
+        "func_00145D9C",
+        "func_00145DC8",
+        "func_00145DD0",
+        "func_00145DD8",
+        "func_00145DE4",
+        "func_00145DF8",
+        "func_00145E04",
+        "func_00145E18"
+      ]
+    },
+    {
+      "id": "tu_00145eb0",
+      "source": "src/overlays/descriptor_08/tu_00145eb0.c",
+      "members": [
+        "func_00145EB0",
+        "func_00146094",
+        "func_001460B8",
+        "func_001461D4",
+        "func_0014621C",
+        "func_001462D0",
+        "func_001466E4",
+        "func_00146730",
+        "func_001469B0",
+        "func_00146CB0",
+        "func_00146E54",
+        "func_00146F08",
+        "func_00147074",
+        "func_0014750C",
+        "func_00147720",
+        "func_001479D0"
+      ]
+    },
+    {
+      "id": "tu_00147b80",
+      "source": "src/overlays/descriptor_08/tu_00147b80.c",
+      "members": [
+        "func_00147B80",
+        "func_00147BDC",
+        "func_00147D44",
+        "func_00147DA0",
+        "func_00147E28",
+        "func_00147E94",
+        "func_00147F1C",
+        "func_00147FA8",
+        "func_00147FB8",
+        "func_00147FF4",
+        "func_00148864",
+        "func_00148E20",
+        "func_001495D4",
+        "func_001496F0"
+      ]
+    },
+    {
+      "id": "tu_00149a80",
+      "source": "src/overlays/descriptor_08/tu_00149a80.c",
+      "members": [
+        "func_00149A80",
+        "func_00149DB0",
+        "func_0014A0E4",
+        "func_0014A368",
+        "func_0014A5EC",
+        "func_0014A7D8",
+        "func_0014A880",
+        "func_0014A8E0",
+        "func_0014A950",
+        "func_0014AA40",
+        "func_0014AA6C"
+      ]
+    },
+    {
+      "id": "tu_0014ab50",
+      "source": "src/overlays/descriptor_08/tu_0014ab50.c",
+      "members": [
+        "func_0014AB50",
+        "func_0014B0A8",
+        "func_0014B8D0",
+        "func_0014BCE4",
+        "func_0014C004",
+        "func_0014C354",
+        "func_0014C59C",
+        "func_0014CC8C",
+        "func_0014D050",
+        "func_0014D410",
+        "func_0014D7F0",
+        "func_0014DB78"
+      ]
+    },
+    {
+      "id": "tu_0014ebe0",
+      "source": "src/overlays/descriptor_09/tu_0014ebe0.c",
+      "members": [
+        "func_0014EBE0",
+        "func_0014F300",
+        "func_0014F3FC",
+        "func_00150550",
+        "func_0015105C",
+        "func_00151318",
+        "func_00151634",
+        "func_001518FC",
+        "func_00151BA8",
+        {
+          "symbol": "func_00151C30",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00151f40",
+      "source": "src/overlays/descriptor_09/tu_00151f40.c",
+      "members": [
+        "func_00151F40",
+        "func_001520E0",
+        "func_0015239C",
+        "func_00152448",
+        "func_001524F4",
+        "func_00152638",
+        "func_001526AC",
+        "func_00152930",
+        "func_00152BB4",
+        "func_00152C6C",
+        "func_00152CD8",
+        "func_00152DEC",
+        {
+          "symbol": "func_00152E8C",
+          "local": true
+        },
+        "func_00152F0C",
+        "func_00152FBC",
+        "func_001532B0",
+        "func_001535A4",
+        "func_00153898",
+        "func_0015394C"
+      ]
+    },
+    {
+      "id": "tu_001539b0",
+      "source": "src/overlays/descriptor_09/tu_001539b0.c",
+      "members": [
+        "func_001539B0",
+        "func_00153A14",
+        "func_00153A98",
+        "func_00153ADC",
+        "func_00153CE0",
+        "func_00153F80",
+        "func_001540C4",
+        "func_001541C0",
+        "func_00154694",
+        "func_001546C8",
+        "func_00154F0C",
+        "func_00155114",
+        "func_001551C0"
+      ]
+    },
+    {
+      "id": "tu_00155290",
+      "source": "src/overlays/descriptor_09/tu_00155290.c",
+      "members": [
+        "func_00155290",
+        "func_00155380",
+        "func_0015550C",
+        "func_00155CA4",
+        {
+          "symbol": "func_00155CC8",
+          "local": true
+        },
+        {
+          "symbol": "func_00155CF0",
+          "local": true
+        },
+        "func_00155D14",
+        "func_00155D58",
+        "func_00155DAC",
+        {
+          "symbol": "func_0015638C",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00156e90",
+      "source": "src/overlays/descriptor_09/tu_00156e90.c",
+      "members": [
+        "func_00156E90",
+        "func_00156F38",
+        "func_0015709C",
+        "func_001574B0",
+        "func_00157DE0",
+        {
+          "symbol": "func_00157EE8",
+          "local": true
+        },
+        "func_00157F2C",
+        {
+          "symbol": "func_00157F54",
+          "local": true
+        },
+        {
+          "symbol": "func_00158024",
+          "local": true
+        },
+        {
+          "symbol": "func_001581D8",
+          "local": true
+        },
+        "func_00158380",
+        "func_001584F0",
+        "func_001585DC",
+        "func_001586AC",
+        "func_001587DC",
+        "func_00158E04",
+        "func_001591FC",
+        "func_00159474",
+        {
+          "symbol": "func_00159A90",
+          "local": true
+        },
+        {
+          "symbol": "func_00159BAC",
+          "local": true
+        },
+        {
+          "symbol": "func_00159C4C",
+          "local": true
+        },
+        {
+          "symbol": "func_00159D54",
+          "local": true
+        },
+        "func_00159FD4",
+        "func_0015D3F4",
+        "func_0015D964"
+      ]
+    },
+    {
+      "id": "tu_0015df70",
+      "source": "src/overlays/descriptor_09/tu_0015df70.c",
+      "members": [
+        "func_0015DF70",
+        "func_0015DF7C",
+        "func_0015DFFC",
+        "func_0015E02C",
+        "func_0015E380",
+        {
+          "symbol": "func_0015E498",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_0015e670",
+      "source": "src/overlays/descriptor_09/tu_0015e670.c",
+      "members": [
+        "func_0015E670",
+        "func_0015E754",
+        "func_0015E8F0",
+        "func_0015EC18",
+        "func_0015EF40",
+        "func_0015F260",
+        "func_0015F504",
+        "func_0015F694",
+        "func_0015F838",
+        "func_0015F964",
+        "func_0015FB14",
+        "func_0015FB50",
+        "func_0015FB88"
+      ]
+    },
+    {
+      "id": "tu_0016b2b0",
+      "source": "src/overlays/scenario/loader_00165fc0/tu_0016b2b0.c",
+      "members": [
+        "func_0016B2B0",
+        "func_0016B344",
+        "func_0016B3BC",
+        "func_0016B430",
+        "func_0016B720",
+        "func_0016BA08",
+        "func_0016BB6C",
+        "func_0016BC80",
+        "func_0016C3F0",
+        {
+          "symbol": "func_0016C838",
+          "local": true
+        },
+        "func_0016C8B8",
+        {
+          "symbol": "func_0016C8DC",
+          "local": true
+        },
+        "func_0016C98C",
+        "func_0016D22C",
+        {
+          "symbol": "func_0016D5A0",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_0016d600",
+      "source": "src/overlays/scenario/loader_00165fc0/tu_0016d600.c",
+      "members": [
+        "func_0016D600",
+        "func_0016D698",
+        "func_0016D6A4",
+        "func_0016D7E8",
+        "func_0016DACC",
+        "func_0016DB68",
+        "func_0016DCE4",
+        "func_0016E548",
+        "func_0016E790",
+        "func_0016E868"
+      ]
+    },
+    {
+      "id": "tu_0016f990",
+      "source": "src/overlays/scenario/loader_00165fc0/tu_0016f990.c",
+      "members": [
+        "func_0016F990",
+        "func_0016FA90"
+      ]
+    },
+    {
+      "id": "tu_00171ea0",
+      "source": "src/overlays/scenario/loader_00171ea0/tu_00171ea0.c",
+      "members": [
+        "func_00171EA0",
+        "func_00171F10",
+        "func_00171F1C",
+        "func_00171FE8",
+        {
+          "symbol": "func_00172298",
+          "local": true
+        },
+        {
+          "symbol": "func_00172364",
+          "local": true
+        },
+        "func_001723B4",
+        "func_001726A0",
+        "func_00173BF8",
+        "func_00173C1C",
+        "func_00173C58"
+      ]
+    },
+    {
+      "id": "tu_00173d50",
+      "source": "src/overlays/scenario/loader_00171ea0/tu_00173d50.c",
+      "members": [
+        "func_00173D50",
+        "func_001742D0",
+        "func_0017456C",
+        "func_00175060",
+        "func_00175134",
+        "func_001752A8",
+        "func_00175B48",
+        "func_00175B5C",
+        "func_00175B9C",
+        "func_00175C44",
+        "func_00175EE8"
+      ]
+    },
+    {
+      "id": "tu_00177ed0",
+      "source": "src/overlays/scenario/loader_00177ed0/tu_00177ed0.c",
+      "members": [
+        "func_00177ED0",
+        "func_00177F00",
+        "func_001781E0",
+        "func_0017828C"
+      ]
+    },
+    {
+      "id": "tu_001782c0",
+      "source": "src/overlays/scenario/loader_00177ed0/tu_001782c0.c",
+      "members": [
+        "func_001782C0",
+        "func_0017841C"
+      ]
+    },
+    {
+      "id": "tu_0017f9c0",
+      "source": "src/overlays/scenario/loader_0017f9c0/tu_0017f9c0.c",
+      "members": [
+        "func_0017F9C0",
+        "func_0017FA04",
+        "func_0017FAD4",
+        "func_0017FF4C",
+        "func_00181118",
+        "func_00181454"
+      ]
+    },
+    {
+      "id": "tu_00181520",
+      "source": "src/overlays/scenario/loader_0017f9c0/tu_00181520.c",
+      "members": [
+        "func_00181520",
+        "func_00181648",
+        "func_0018197C",
+        "func_00181B54",
+        "func_00181EB4",
+        "func_00181F5C",
+        "func_00181FF0",
+        "func_00182080",
+        "func_001820A4",
+        "func_001820B0"
+      ]
+    },
+    {
+      "id": "tu_00188b60",
+      "source": "src/overlays/scenario/loader_00188b60/tu_00188b60.c",
+      "members": [
+        "func_00188B60",
+        {
+          "symbol": "func_00188CDC",
+          "local": true
+        },
+        "func_00189688",
+        "func_001896F4",
+        "func_00189778",
+        {
+          "symbol": "func_0018B9CC",
+          "local": true
+        },
+        {
+          "symbol": "func_0018BA40",
+          "local": true
+        },
+        "func_0018BA8C",
+        "func_0018BAB4"
+      ]
+    },
+    {
+      "id": "tu_0018c2e0",
+      "source": "src/overlays/scenario/loader_00188b60/tu_0018c2e0.c",
+      "members": [
+        "func_0018C2E0",
+        "func_0018C4CC",
+        "func_0018CB54",
+        {
+          "symbol": "func_0018D06C",
+          "local": true
+        },
+        {
+          "symbol": "func_0018D0E0",
+          "local": true
+        },
+        "func_0018D164",
+        {
+          "symbol": "func_0018DB64",
+          "local": true
+        },
+        "func_0018DC84",
+        "func_0018E61C",
+        "func_0018EBB8"
+      ]
+    },
+    {
+      "id": "tu_0018f100",
+      "source": "src/overlays/scenario/loader_0018f100/tu_0018f100.c",
+      "members": [
+        "func_0018F100",
+        "func_0018F27C",
+        "func_0018F418",
+        {
+          "symbol": "func_0018F474",
+          "local": true
+        },
+        {
+          "symbol": "func_0018F5B8",
+          "local": true
+        },
+        {
+          "symbol": "func_0018FA38",
+          "local": true
+        },
+        "func_0018FAAC",
+        "func_0018FB30",
+        {
+          "symbol": "func_00191174",
+          "local": true
+        },
+        "func_001911E8"
+      ]
+    },
+    {
+      "id": "tu_001914d0",
+      "source": "src/overlays/scenario/loader_0018f100/tu_001914d0.c",
+      "members": [
+        "func_001914D0",
+        "func_0019173C",
+        "func_00191BCC",
+        "func_00191DAC",
+        "func_00191DE8"
+      ]
+    },
+    {
+      "id": "tu_00191e50",
+      "source": "src/overlays/scenario/loader_0018f100/tu_00191e50.c",
+      "members": [
+        "func_00191E50",
+        "func_00192B50",
+        "func_001936F4",
+        "func_001942F0",
+        "func_00194624",
+        {
+          "symbol": "func_00194858",
+          "local": true
+        },
+        {
+          "symbol": "func_0019498C",
+          "local": true
+        },
+        "func_00194AC0",
+        "func_00194BA8",
+        "func_00194C50",
+        {
+          "symbol": "func_00194F1C",
+          "local": true
+        },
+        {
+          "symbol": "func_00194F6C",
+          "local": true
+        },
+        "func_00194FA8",
+        "func_0019510C"
+      ]
+    },
+    {
+      "id": "tu_00195410",
+      "source": "src/overlays/scenario/loader_00195410/tu_00195410.c",
+      "members": [
+        "func_00195410",
+        "func_0019554C",
+        "func_001957D0",
+        "func_00195D9C",
+        "func_001960A8"
+      ]
+    },
+    {
+      "id": "tu_0019c760",
+      "source": "src/overlays/scenario/loader_0019c760/tu_0019c760.c",
+      "members": [
+        "func_0019C760",
+        "func_0019D64C",
+        {
+          "symbol": "func_0019DFE8",
+          "local": true
+        },
+        {
+          "symbol": "func_0019E164",
+          "local": true
+        },
+        "func_0019E2E0",
+        "func_0019F830",
+        {
+          "symbol": "func_0019FD64",
+          "local": true
+        },
+        "func_0019FF9C",
+        "func_001A0264",
+        "func_001A11F8",
+        "func_001A131C",
+        {
+          "symbol": "func_001A1424",
+          "local": true
+        },
+        "func_001A1440",
+        "func_001A1B38",
+        {
+          "symbol": "func_001A1F84",
+          "local": true
+        },
+        "func_001A215C",
+        {
+          "symbol": "func_001A2500",
+          "local": true
+        },
+        "func_001A2580",
+        {
+          "symbol": "func_001A26AC",
+          "local": true
+        },
+        "func_001A276C",
+        {
+          "symbol": "func_001A2830",
+          "local": true
+        },
+        "func_001A286C",
+        "func_001A2990"
+      ]
+    },
+    {
+      "id": "tu_001a2c20",
+      "source": "src/overlays/scenario/loader_001a2c20/tu_001a2c20.c",
+      "members": [
+        "func_001A2C20",
+        "func_001A2CA0",
+        "func_001A2F38",
+        "func_001A3180",
+        "func_001A32CC",
+        "func_001A3358",
+        "func_001A3404",
+        "func_001A3490",
+        "func_001A3768",
+        {
+          "symbol": "func_001A37BC",
+          "local": true
+        },
+        {
+          "symbol": "func_001A39D0",
+          "local": true
+        },
+        {
+          "symbol": "func_001A3D2C",
+          "local": true
+        },
+        "func_001A4020",
+        "func_001A404C",
+        "func_001A4058"
+      ]
+    },
+    {
+      "id": "tu_001a4c10",
+      "source": "src/overlays/scenario/loader_001a4c10/tu_001a4c10.c",
+      "members": [
+        "func_001A4C10",
+        "func_001A5388",
+        {
+          "symbol": "func_001A5658",
+          "local": true
+        },
+        {
+          "symbol": "func_001A578C",
+          "local": true
+        },
+        {
+          "symbol": "func_001A58BC",
+          "local": true
+        },
+        "func_001A5968",
+        "func_001A59D8"
+      ]
+    },
+    {
+      "id": "tu_001a59f0",
+      "source": "src/overlays/scenario/loader_001a4c10/tu_001a59f0.c",
+      "members": [
+        "func_001A59F0",
+        "func_001A5B70",
+        "func_001A5BCC",
+        "func_001A612C",
+        {
+          "symbol": "func_001A61FC",
+          "local": true
+        },
+        {
+          "symbol": "func_001A6270",
+          "local": true
+        },
+        "func_001A62F4",
+        "func_001A6D5C",
+        {
+          "symbol": "func_001A7700",
+          "local": true
+        },
+        "func_001A7854"
+      ]
+    },
+    {
+      "id": "tu_001a7ac0",
+      "source": "src/overlays/scenario/loader_001a4c10/tu_001a7ac0.c",
+      "members": [
+        "func_001A7AC0",
+        {
+          "symbol": "func_001A7C2C",
+          "local": true
+        },
+        "func_001A7D74",
+        "func_001A80EC",
+        {
+          "symbol": "func_001A8318",
+          "local": true
+        },
+        "func_001A838C",
+        {
+          "symbol": "func_001A8C70",
+          "local": true
+        },
+        "func_001A8CCC"
+      ]
+    },
+    {
+      "id": "tu_001a9290",
+      "source": "src/overlays/scenario/loader_001a9290/tu_001a9290.c",
+      "members": [
+        "func_001A9290",
+        {
+          "symbol": "func_001AB72C",
+          "local": true
+        },
+        {
+          "symbol": "func_001AB768",
+          "local": true
+        },
+        {
+          "symbol": "func_001AB798",
+          "local": true
+        },
+        "func_001AB7DC",
+        "func_001AB958",
+        "func_001AC710",
+        "func_001ACAB0",
+        "func_001ACB98",
+        {
+          "symbol": "func_001AD0E4",
+          "local": true
+        },
+        "func_001AD8CC",
+        {
+          "symbol": "func_001ADB8C",
+          "local": true
+        },
+        {
+          "symbol": "func_001ADC8C",
+          "local": true
+        },
+        {
+          "symbol": "func_001ADD4C",
+          "local": true
+        },
+        "func_001AE0C8",
+        "func_001AE13C",
+        "func_001AE25C",
+        "func_001AF188",
+        "func_001AF754",
+        "func_001AF828",
+        "func_001AF8F0",
+        "func_001AFB74",
+        "func_001B044C",
+        "func_001B0B0C",
+        "func_001B0F78",
+        "func_001B1070"
+      ]
+    },
+    {
+      "id": "tu_001b1510",
+      "source": "src/overlays/scenario/loader_001a9290/tu_001b1510.c",
+      "members": [
+        "func_001B1518",
+        "func_001B1C8C",
+        "func_001B1F18"
+      ]
+    },
+    {
+      "id": "tu_001b2670",
+      "source": "src/overlays/scenario/loader_001b2670/tu_001b2670.c",
+      "members": [
+        "func_001B2670",
+        "func_001B29CC",
+        "scenario_end_update_sequence",
+        "func_001B3ED8",
+        {
+          "symbol": "func_001B45CC",
+          "local": true
+        },
+        "func_001B46B8",
+        "func_001B4B84",
+        "func_001B4F74",
+        {
+          "symbol": "func_001B5D48",
+          "local": true
+        },
+        {
+          "symbol": "func_001B5EC4",
+          "local": true
+        },
+        "scenario_end_has_spare_angel_knight_equipment",
+        "scenario_end_draw_transformation_panel",
+        "scenario_end_update_fallen_transformations",
+        "scenario_end_prepare_fallen_transformations",
+        "scenario_end_revive_undead_units"
+      ]
+    },
+    {
+      "id": "tu_001b7630",
+      "source": "src/overlays/scenario/loader_001b2670/tu_001b7630.c",
+      "members": [
+        "func_001B7630",
+        "func_001B7754",
+        {
+          "symbol": "func_001B7800",
+          "local": true
+        },
+        "func_001B78F8",
+        "func_001B81D8",
+        "func_001B8730",
+        "func_001B8A0C",
+        {
+          "symbol": "func_001B8CDC",
+          "local": true
+        },
+        "func_001B902C",
+        "func_001B9120",
+        "func_001B924C"
+      ]
+    },
+    {
+      "id": "tu_001ba050",
+      "source": "src/overlays/descriptor_18/tu_001ba050.c",
+      "members": [
+        "func_001BA050",
+        "func_001BA074",
+        "func_001BA0E0",
+        "func_001BA140",
+        "func_001BA37C",
+        "func_001BA3BC",
+        "func_001BA3EC",
+        "func_001BA464",
+        "func_001BA4B0",
+        "func_001BA4FC",
+        "func_001BA548",
+        "func_001BA594",
+        "func_001BA5E8",
+        "func_001BA860",
+        "func_001BA87C",
+        "func_001BA9F4",
+        "func_001BAAF0",
+        "func_001BAB84",
+        "func_001BAC6C",
+        "func_001BADD0",
+        "func_001BAE48",
+        "func_001BB11C",
+        "func_001BB130",
+        "func_001BB154",
+        "func_001BB1C4",
+        "func_001BB23C",
+        "func_001BB2E0",
+        "func_001BB330",
+        "func_001BB36C",
+        "func_001BB388",
+        "func_001BB3BC",
+        "func_001BB3F0",
+        "func_001BB438",
+        "func_001BB4AC",
+        "func_001BB528",
+        "func_001BB578",
+        "func_001BB5CC",
+        "func_001BB674",
+        "func_001BB698",
+        "func_001BB6D4",
+        "func_001BB720",
+        "func_001BB774",
+        "func_001BB79C",
+        "func_001BB7C4",
+        "func_001BB808",
+        "func_001BB838",
+        "func_001BB86C",
+        "func_001BB8B0",
+        "func_001BB91C",
+        "func_001BB95C",
+        "func_001BB9EC",
+        "func_001BBA7C",
+        "func_001BBAE4",
+        "func_001BBB48",
+        "func_001BBBB0",
+        "func_001BBC44",
+        "func_001BBCEC",
+        "func_001BBDB0",
+        "func_001BBDF4",
+        "func_001BBECC",
+        "func_001BBF18",
+        "func_001BBF58",
+        "func_001BBF94"
+      ]
+    },
+    {
+      "id": "tu_001bbfb0",
+      "source": "src/overlays/descriptor_18/tu_001bbfb0.c",
+      "members": [
+        "func_001BBFB0",
+        "func_001BBFFC",
+        "func_001BC020",
+        "func_001BD13C",
+        "func_001BD378",
+        "func_001BD430",
+        {
+          "symbol": "func_001BD4B0",
+          "local": true
+        },
+        "func_001BD6FC",
+        "func_001BD89C",
+        "func_001BDB98",
+        "func_001BDBBC",
+        "func_001BDC6C",
+        "func_001BDCF8",
+        "func_001BDD70"
+      ]
+    },
+    {
+      "id": "tu_001bde70",
+      "source": "src/overlays/descriptor_18/tu_001bde70.c",
+      "members": [
+        "func_001BDE70",
+        "func_001BDF2C",
+        "func_001BDF84",
+        "func_001BE168",
+        {
+          "symbol": "func_001BEF0C",
+          "local": true
+        },
+        "func_001BF274",
+        "func_001BF2A8",
+        "func_001BF2E0",
+        "func_001BF41C",
+        "func_001BF4DC",
+        "func_001BF530",
+        "func_001BF540",
+        "func_001BF59C",
+        "func_001BF674",
+        "func_001BFB2C",
+        "func_001BFF9C",
+        "func_001C0344",
+        "func_001C061C",
+        "func_001C0F10",
+        "func_001C0FC8",
+        "func_001C1024",
+        "func_001C1078",
+        "func_001C1158",
+        "func_001C13E0",
+        "func_001C1488",
+        "func_001C156C",
+        "func_001C15C4",
+        "func_001C1D00",
+        "func_001C1DF4",
+        "func_001C1F98",
+        "func_001C1FF4",
+        "func_001C2064",
+        "func_001C216C",
+        "func_001C22F0",
+        "func_001C23EC",
+        "func_001C2714",
+        "func_001C27C0",
+        "func_001C2938",
+        "func_001C2A40",
+        "func_001C2A6C",
+        "func_001C2C28",
+        "func_001C2C54",
+        "func_001C2CA8"
+      ]
+    },
+    {
+      "id": "tu_001c3300",
+      "source": "src/overlays/descriptor_18/table_001c3300/tu_001c3300.c",
+      "members": [
+        "func_001C3300",
+        "func_001C332C",
+        "func_001C3534",
+        "func_001C3584",
+        "func_001C35E0",
+        "func_001C3620",
+        "func_001C3864",
+        "func_001C3A5C",
+        "func_001C3D14",
+        "func_001C3E0C",
+        "func_001C3EBC",
+        "func_001C4298",
+        "func_001C44B4",
+        "func_001C48B0",
+        "func_001C4A08",
+        "func_001C4FF4",
+        "func_001C5034",
+        "func_001C5068",
+        "func_001C5208",
+        "func_001C5280",
+        "func_001C530C",
+        "func_001C53EC",
+        "func_001C55E8"
+      ]
+    },
+    {
+      "id": "tu_001c9050",
+      "source": "src/overlays/descriptor_18/table_001c9050/tu_001c9050.c",
+      "members": [
+        "func_001C9050",
+        "func_001C9074",
+        "func_001C91A8"
+      ]
+    },
+    {
+      "id": "tu_00213b10",
+      "source": "src/battle/loader_00213b10/tu_00213b10.c",
+      "members": [
+        "func_00213B10",
+        "func_00213B24"
+      ]
+    },
+    {
+      "id": "tu_00213b50",
+      "source": "src/battle/loader_00213b10/tu_00213b50.c",
+      "members": [
+        "battle_is_special_encounter",
+        {
+          "symbol": "battle_play_bgm",
+          "local": true
+        },
+        {
+          "symbol": "battle_promote_soldier_to_character",
+          "local": true
+        },
+        "battle_recruit_side_one_member",
+        {
+          "symbol": "battle_can_promote_soldier_to_character",
+          "local": true
+        },
+        {
+          "symbol": "func_00214750",
+          "local": true
+        },
+        "func_0021488C",
+        "battle_roll_persuasion_outcome",
+        "battle_actor_can_trigger_persuasion",
+        "battle_roster_stage_regenerating_members",
+        "func_00215134",
+        "battle_set_result_phase",
+        "func_002158E4",
+        {
+          "symbol": "func_002159D0",
+          "local": true
+        },
+        "func_00215CF0",
+        {
+          "symbol": "func_00216A38",
+          "local": true
+        },
+        "func_0021765C",
+        "func_00217BA8"
+      ]
+    },
+    {
+      "id": "tu_0021c970",
+      "source": "src/battle/loader_00213b10/tu_0021c970.c",
+      "members": [
+        "battle_command_next_offset",
+        "func_0021CA18",
+        "func_0021CA88",
+        "func_0021CB30",
+        {
+          "symbol": "func_0021CBC4",
+          "local": true
+        },
+        "func_0021D1CC",
+        "func_0021D200",
+        "func_0021D230",
+        "func_0021D25C",
+        "func_0021D28C",
+        "func_0021D2C0",
+        "func_0021D2F8",
+        "func_0021D334",
+        "func_0021D374",
+        {
+          "symbol": "battle_actor_apply_stat_modifier",
+          "local": true
+        },
+        "func_0021D784",
+        "func_0021D7A8",
+        "func_0021D7CC"
+      ]
+    },
+    {
+      "id": "tu_00222190",
+      "source": "src/battle/loader_00213b10/tu_00222190.c",
+      "members": [
+        "func_00222190",
+        "func_0022222C",
+        "func_00222344",
+        "func_002223E0",
+        "func_002224F4"
+      ]
+    },
+    {
+      "id": "tu_00222530",
+      "source": "src/battle/loader_00213b10/tu_00222530.c",
+      "members": [
+        "func_00222530",
+        "func_0022257C",
+        "func_00222604",
+        "battle_consume_strike_contact",
+        "func_00222CA8",
+        {
+          "symbol": "func_00222E50",
+          "local": true
+        },
+        {
+          "symbol": "func_00223514",
+          "local": true
+        },
+        "func_00223874",
+        {
+          "symbol": "func_0022390C",
+          "local": true
+        },
+        "func_00223978",
+        {
+          "symbol": "func_002239D8",
+          "local": true
+        },
+        {
+          "symbol": "func_00223A38",
+          "local": true
+        },
+        {
+          "symbol": "func_00223B78",
+          "local": true
+        },
+        {
+          "symbol": "func_00223D9C",
+          "local": true
+        },
+        {
+          "symbol": "func_00224004",
+          "local": true
+        },
+        {
+          "symbol": "func_002242E4",
+          "local": true
+        },
+        {
+          "symbol": "func_0022431C",
+          "local": true
+        },
+        {
+          "symbol": "func_0022434C",
+          "local": true
+        },
+        {
+          "symbol": "func_002244A8",
+          "local": true
+        },
+        {
+          "symbol": "func_0022472C",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00224790",
+      "source": "src/battle/loader_00213b10/tu_00224790.c",
+      "members": [
+        "battle_get_active_side_legion_desc",
+        "battle_find_side_legion_desc",
+        "func_00224860",
+        "func_002248B0",
+        "func_00224930",
+        "func_00224AE0",
+        "func_00224D18"
+      ]
+    },
+    {
+      "id": "tu_00224f30",
+      "source": "src/battle/loader_00213b10/tu_00224f30.c",
+      "members": [
+        "func_00224F30",
+        "func_00225214",
+        "func_002254F8",
+        "func_002256CC",
+        "func_002258CC",
+        "func_00225A20",
+        "func_00225B70",
+        "func_00225CC0",
+        "func_00225E90",
+        "func_00226060",
+        "func_0022653C",
+        "func_00226580",
+        "func_002265CC",
+        "func_00226654",
+        "func_00226718",
+        "battle_effect_spawn",
+        "func_00226A74",
+        "battle_effect_update_all",
+        "func_00226D18",
+        "func_002272F8",
+        "func_00227870",
+        "func_00227E64"
+      ]
+    },
+    {
+      "id": "tu_00228090",
+      "source": "src/battle/loader_00213b10/tu_00228090.c",
+      "members": [
+        "battle_effect_draw_all",
+        "func_002282A4",
+        "func_002283A8",
+        "func_002284B0",
+        "func_002285B8",
+        "func_002286EC",
+        "func_002287D8",
+        "func_0022891C",
+        "func_002289C0",
+        "func_00228A00",
+        "func_00228A44",
+        "func_00228A88",
+        "func_00228AC8",
+        "func_00228B3C",
+        "func_00228BC4",
+        "func_00228C40",
+        "func_00228CBC"
+      ]
+    },
+    {
+      "id": "tu_0022a280",
+      "source": "src/battle/loader_0022a280/tu_0022a280.c",
+      "members": [
+        "battle_actor_schedule_defeat",
+        {
+          "symbol": "battle_actor_shift_back_row",
+          "local": true
+        },
+        {
+          "symbol": "battle_actor_can_shift_back_row",
+          "local": true
+        },
+        {
+          "symbol": "func_0022A7B8",
+          "local": true
+        },
+        {
+          "symbol": "func_0022A964",
+          "local": true
+        },
+        {
+          "symbol": "battle_actor_schedule_damage",
+          "local": true
+        },
+        {
+          "symbol": "func_0022B06C",
+          "local": true
+        },
+        "func_0022B1F4",
+        {
+          "symbol": "func_0022BFF8",
+          "local": true
+        },
+        {
+          "symbol": "func_0022C78C",
+          "local": true
+        },
+        {
+          "symbol": "func_0022D14C",
+          "local": true
+        },
+        {
+          "symbol": "func_0022EC08",
+          "local": true
+        },
+        {
+          "symbol": "func_0022EDD4",
+          "local": true
+        },
+        "func_0022EF50",
+        {
+          "symbol": "battle_actor_resolve_turn",
+          "local": true
+        },
+        "func_0022F580",
+        "func_00230A9C",
+        {
+          "symbol": "battle_schedule_legion_support_attack",
+          "local": true
+        },
+        "battle_build_row_action_order",
+        "battle_prioritize_side_one_row",
+        {
+          "symbol": "func_00232458",
+          "local": true
+        },
+        "battle_build_command_stream",
+        "func_002331AC"
+      ]
+    },
+    {
+      "id": "tu_00233210",
+      "source": "src/battle/loader_0022a280/tu_00233210.c",
+      "members": [
+        "battle_compute_alignment_delta",
+        "battle_adjust_side_zero_alignments",
+        "func_00233568",
+        "battle_count_legion_support_soldiers",
+        "battle_choose_legion_support_first_side",
+        "func_002337E4",
+        "battle_select_highest_threat_candidate",
+        "func_00233D0C",
+        "func_00233ED4",
+        "func_00233F38",
+        "func_00233F94",
+        "func_00233FF4",
+        "func_002340EC",
+        "battle_roster_change_actor_secondary_class",
+        "func_0023431C",
+        "battle_actor_scaled_distance_from_center_row",
+        "func_00234544",
+        "func_00234614",
+        "func_0023466C",
+        "func_00234714",
+        "battle_compute_leader_class_bonus",
+        "func_002349D0",
+        "func_00234A88",
+        "battle_compute_physical_attack_modifier",
+        "battle_compute_target_defense_modifier"
+      ]
+    },
+    {
+      "id": "tu_002351d4",
+      "source": "src/battle/loader_0022a280/tu_002351d4.c",
+      "members": [
+        {
+          "symbol": "battle_compute_magic_attack_modifier",
+          "local": true
+        },
+        "func_0023559C",
+        {
+          "symbol": "battle_compute_evasion_modifier",
+          "local": true
+        },
+        "battle_compute_physical_attack_power",
+        "battle_compute_physical_defense_power",
+        "battle_compute_dexterity_attack_power",
+        "battle_compute_magic_attack_power",
+        "battle_compute_magic_defense_power",
+        "func_002361EC",
+        "battle_compute_evasion_power",
+        "battle_compute_hit_chance",
+        "func_0023683C"
+      ]
+    },
+    {
+      "id": "tu_0023697c",
+      "source": "src/battle/loader_0022a280/tu_0023697c.c",
+      "members": [
+        "battle_compute_attack_amount",
+        "battle_resolve_single_attack_amount"
+      ]
+    },
+    {
+      "id": "tu_00237810",
+      "source": "src/battle/loader_0022a280/tu_00237810.c",
+      "members": [
+        "battle_actor_roll_luck_advantage",
+        "func_00237890",
+        "func_002379AC",
+        "battle_find_triggered_class_change",
+        "battle_target_to_formation_pos",
+        "func_00237E18",
+        "battle_expand_target_pattern",
+        {
+          "symbol": "battle_actor_has_clear_front_lane",
+          "local": true
+        },
+        "battle_choose_best_pattern_target",
+        "battle_build_action_target_packet",
+        "battle_evaluate_combined_attack_amounts",
+        "func_002397D4",
+        "func_00239AA4",
+        "func_00239B74",
+        "func_00239B84"
+      ]
+    },
+    {
+      "id": "tu_0023a3a0",
+      "source": "src/lib/loader_0023a3a0/tu_0023a3a0.c",
+      "members": [
+        "character_build_from_class",
+        "func_0023A5EC",
+        "func_0023B048"
+      ]
+    },
+    {
+      "id": "tu_0023b220",
+      "source": "src/lib/loader_0023b220/tu_0023b220.c",
+      "members": [
+        "func_0023B220",
+        "func_0023B234",
+        "func_0023B23C",
+        "func_0023B244",
+        "func_0023B24C",
+        "func_0023B274",
+        "func_0023B3D4"
+      ]
+    },
+    {
+      "id": "tu_0023b3e0",
+      "source": "src/lib/loader_0023b220/tu_0023b3e0.c",
+      "members": [
+        "func_0023B3E0",
+        "func_0023B498",
+        "func_0023B4BC",
+        "func_0023B588",
+        "func_0023B5FC",
+        "func_0023B650",
+        "func_0023B66C"
+      ]
+    },
+    {
+      "id": "tu_0023d090",
+      "source": "src/lib/loader_0023b220/tu_0023d090.c",
+      "members": [
+        "func_0023D090",
+        {
+          "symbol": "func_0023D200",
+          "local": true
+        },
+        {
+          "symbol": "func_0023D3A0",
+          "local": true
+        },
+        {
+          "symbol": "func_0023D544",
+          "local": true
+        },
+        "func_0023D888",
+        "func_0023DAA4",
+        {
+          "symbol": "func_0023DB24",
+          "local": true
+        },
+        "func_0023DC6C",
+        {
+          "symbol": "func_0023DCC0",
+          "local": true
+        },
+        {
+          "symbol": "func_0023E06C",
+          "local": true
+        },
+        "func_0023E3C8",
+        "func_0023E494",
+        "func_0023E674",
+        "func_0023E708",
+        {
+          "symbol": "func_0023E744",
+          "local": true
+        },
+        "func_0023E9E0"
+      ]
+    },
+    {
+      "id": "tu_0023ec00",
+      "source": "src/lib/loader_0023b220/tu_0023ec00.c",
+      "members": [
+        "func_0023EC00",
+        "func_0023EC2C",
+        "func_0023ECC8",
+        {
+          "symbol": "func_0023ED48",
+          "local": true
+        },
+        {
+          "symbol": "func_0023F068",
+          "local": true
+        },
+        "func_0023F20C",
+        "func_0023F224",
+        {
+          "symbol": "func_0023F238",
+          "local": true
+        },
+        "func_0023F604",
+        "func_0023F638",
+        "func_0023F760",
+        "func_0023F778",
+        {
+          "symbol": "func_0023F804",
+          "local": true
+        },
+        {
+          "symbol": "func_0023F938",
+          "local": true
+        },
+        "func_0023FBD8",
+        "func_0023FDCC",
+        "func_0023FF6C",
+        {
+          "symbol": "func_00240048",
+          "local": true
+        },
+        "func_002401C8",
+        {
+          "symbol": "func_0024027C",
+          "local": true
+        },
+        "func_00240720",
+        "func_00240964",
+        {
+          "symbol": "func_00240D20",
+          "local": true
+        },
+        "func_00240EB0",
+        "func_00240EC8",
+        "func_00240F50",
+        "func_00240F98",
+        "func_00240FF0",
+        "func_002410A0",
+        "func_0024128C",
+        "func_00241494"
+      ]
+    },
+    {
+      "id": "tu_00241610",
+      "source": "src/lib/loader_0023b220/tu_00241610.c",
+      "members": [
+        {
+          "symbol": "func_00241610",
+          "local": true
+        },
+        {
+          "symbol": "func_0024179C",
+          "local": true
+        },
+        "func_002418A8",
+        "func_00241BE8",
+        {
+          "symbol": "func_002424A4",
+          "local": true
+        },
+        "func_00242638",
+        "func_002426F0",
+        "func_00242850",
+        "func_00242988"
+      ]
+    },
+    {
+      "id": "tu_00242b70",
+      "source": "src/lib/loader_0023b220/tu_00242b70.c",
+      "members": [
+        {
+          "symbol": "func_00242B70",
+          "local": true
+        },
+        "func_00242CE8",
+        {
+          "symbol": "func_00242E30",
+          "local": true
+        },
+        "func_00243228",
+        {
+          "symbol": "func_00243274",
+          "local": true
+        },
+        {
+          "symbol": "func_00243458",
+          "local": true
+        },
+        "func_00243658",
+        {
+          "symbol": "func_002436F4",
+          "local": true
+        },
+        {
+          "symbol": "func_00243A1C",
+          "local": true
+        },
+        "func_00243D94",
+        "func_00243EE8"
+      ]
+    },
+    {
+      "id": "tu_002447a0",
+      "source": "src/lib/loader_002447a0/tu_002447a0.c",
+      "members": [
+        "func_002447A0",
+        "func_002449B0",
+        "func_00244BB0",
+        "func_00244CE8",
+        "func_00244E70",
+        "func_00245208",
+        "func_0024576C",
+        "func_002459B0",
+        "func_00246270",
+        "func_0024660C",
+        {
+          "symbol": "func_00246E34",
+          "local": true
+        },
+        {
+          "symbol": "func_00246FDC",
+          "local": true
+        },
+        {
+          "symbol": "func_00247154",
+          "local": true
+        },
+        "func_00247320",
+        "func_0024782C",
+        "func_002478D4",
+        "func_00247B40",
+        {
+          "symbol": "func_00247E28",
+          "local": true
+        },
+        "func_00247F4C",
+        "func_00248010",
+        "func_0024804C",
+        "func_00248088"
+      ]
+    },
+    {
+      "id": "tu_002480d0",
+      "source": "src/lib/loader_002447a0/tu_002480d0.c",
+      "members": [
+        "func_002480D0",
+        "func_00248134",
+        "func_00248410",
+        "func_00248708",
+        "func_00248754",
+        "func_0024879C"
+      ]
+    },
+    {
+      "id": "tu_00275ff0",
+      "source": "src/overlays/descriptor_13/tu_00275ff0.c",
+      "members": [
+        "func_00275FF0",
+        "func_002762F0",
+        "func_0027651C",
+        "func_002767bc",
+        "func_00276998",
+        "func_00276b0c",
+        "func_00276ce8",
+        "func_00276e48"
+      ]
+    },
+    {
+      "id": "tu_00276fe0",
+      "source": "src/overlays/descriptor_13/tu_00276fe0.c",
+      "members": [
+        "func_00276fe0",
+        "func_00277568",
+        "func_00277714",
+        "func_002778D4",
+        "func_00277A40",
+        "func_00277BAC",
+        "func_00277CCC",
+        "func_00277D60",
+        "func_00277E28",
+        "func_00277EBC"
+      ]
+    },
+    {
+      "id": "tu_00277f90",
+      "source": "src/overlays/descriptor_13/tu_00277f90.c",
+      "members": [
+        "func_00277F90",
+        "func_00278278",
+        "func_00278560",
+        "func_00278B00",
+        "func_00278D5C"
+      ]
+    },
+    {
+      "id": "tu_00279920",
+      "source": "src/overlays/descriptor_13/tu_00279920.c",
+      "members": [
+        "func_00279920",
+        "func_002799B8",
+        "func_00279A50",
+        {
+          "symbol": "func_00279A58",
+          "local": true
+        },
+        "func_00279A60",
+        "func_00279A90",
+        "func_00279D58"
+      ]
+    },
+    {
+      "id": "tu_0027a020",
+      "source": "src/overlays/descriptor_16/tu_0027a020.c",
+      "members": [
+        "func_0027a020",
+        "func_0027A06C",
+        "func_0027A0BC",
+        "func_0027A23C",
+        "func_0027A320",
+        "func_0027A488",
+        {
+          "symbol": "func_0027AC44",
+          "local": true
+        },
+        "func_0027ADD4",
+        {
+          "symbol": "func_0027AF88",
+          "local": true
+        },
+        {
+          "symbol": "func_0027B110",
+          "local": true
+        },
+        {
+          "symbol": "func_0027B1B4",
+          "local": true
+        },
+        "func_0027B2EC",
+        "func_0027B450",
+        "func_0027B538",
+        "func_0027B8C0",
+        "func_0027CB50",
+        "func_0027CD0C",
+        {
+          "symbol": "func_0027CD40",
+          "local": true
+        },
+        {
+          "symbol": "func_0027CDE0",
+          "local": true
+        },
+        {
+          "symbol": "func_0027CE10",
+          "local": true
+        },
+        "func_0027CEDC",
+        "func_0027CF50",
+        "func_0027CFAC",
+        "func_0027CFC8",
+        "func_0027CFD4"
+      ]
+    },
+    {
+      "id": "tu_0027d050",
+      "source": "src/overlays/descriptor_16/tu_0027d050.c",
+      "members": [
+        "func_0027D050",
+        "func_0027D30C",
+        {
+          "symbol": "func_0027D4AC",
+          "local": true
+        },
+        "func_0027D68C",
+        "func_0027D930",
+        "func_0027DB44",
+        "func_0027DF68",
+        {
+          "symbol": "func_0027E8B0",
+          "local": true
+        },
+        "func_0027EA38",
+        "func_0027EC18",
+        "func_0027EEE0",
+        "func_0027F0EC",
+        "func_0027F234",
+        "func_0027F3EC",
+        "func_0027F75C",
+        "func_0027F778",
+        "func_0027F968",
+        "func_0027FAFC",
+        "func_0027FC24",
+        "func_0027FCF0",
+        "func_0027FD7C",
+        "func_00280398",
+        "func_002803B8",
+        "func_002803C0",
+        "func_00280410",
+        "func_00280460"
+      ]
+    },
+    {
+      "id": "tu_002806f8",
+      "source": "src/overlays/descriptor_16/tu_002806f8.c",
+      "members": [
+        "func_002806F8",
+        "func_00280B34",
+        "func_00280B3C",
+        "func_00280B44",
+        "func_00280D28"
+      ]
+    },
+    {
+      "id": "tu_00281860",
+      "source": "src/overlays/descriptor_14/tu_00281860.c",
+      "members": [
+        "func_00281860",
+        "func_002819EC",
+        "func_00281A8C",
+        "func_00281AE0",
+        "func_00281BAC",
+        "func_00281BD8",
+        "func_00281C78",
+        "func_00281CE4",
+        "func_00281ED0",
+        "func_00281F10",
+        "func_00281FA8",
+        "func_00282004",
+        "func_00282094",
+        "func_002820C0",
+        "func_00282160",
+        "func_002821DC",
+        "func_00282294",
+        "func_002822F4",
+        "func_00282394",
+        "func_0028240C",
+        "func_00282508",
+        "func_002825BC",
+        "func_002827AC",
+        "func_002827EC",
+        "func_00282F58"
+      ]
+    },
+    {
+      "id": "tu_00282fe0",
+      "source": "src/overlays/descriptor_14/tu_00282fe0.c",
+      "members": [
+        "func_00282FE0",
+        "cutscene_sound_handle_request",
+        "func_002831E0",
+        "cutscene_audio_envelope_start",
+        "cutscene_audio_envelope_clear",
+        "cutscene_audio_envelope_update",
+        "func_002834C4",
+        "func_00283564",
+        "func_0028364C",
+        "func_00283654",
+        "func_00283664",
+        "func_00283694",
+        "func_002836A4"
+      ]
+    },
+    {
+      "id": "tu_002836b0",
+      "source": "src/overlays/descriptor_14/tu_002836b0.c",
+      "members": [
+        "func_002836B0",
+        "func_002836BC",
+        "cutscene_panel_get_status",
+        "func_00283740",
+        "cutscene_panel_free_slot",
+        "cutscene_find_character_by_class",
+        "cutscene_fade_start",
+        "cutscene_fade_stop",
+        "cutscene_fade_get_remaining",
+        "cutscene_load_archive_entry",
+        "func_00283B30",
+        "func_00283B50",
+        "cutscene_actor_format_name",
+        "cutscene_format_leader_name",
+        "func_00283D94"
+      ]
+    },
+    {
+      "id": "tu_00283df0",
+      "source": "src/overlays/descriptor_14/tu_00283df0.c",
+      "members": [
+        "func_00283DF0",
+        "func_00283E14",
+        "cutscene_script_load",
+        "cutscene_script_clear",
+        "cutscene_script_free_all",
+        "cutscene_script_reload",
+        "func_00284210",
+        "cutscene_script_pop",
+        "func_00284288",
+        {
+          "symbol": "func_002861C8",
+          "local": true
+        },
+        "func_00286444",
+        {
+          "symbol": "func_002864F8",
+          "local": true
+        },
+        "func_00286524",
+        "func_00286544",
+        "func_00286620"
+      ]
+    },
+    {
+      "id": "tu_00289780",
+      "source": "src/lib/dispatcher_00286bd0/tu_00289780.c",
+      "members": [
+        "func_00289780",
+        "func_00289D04",
+        "func_00289D24",
+        "func_00289E88",
+        "func_00289ECC",
+        "func_0028A310",
+        "func_0028A534",
+        "func_0028A678",
+        "func_0028a6e4"
+      ]
+    },
+    {
+      "id": "tu_0028a7b0",
+      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "members": [
+        "func_0028a7b0",
+        "func_0028a814",
+        "func_0028a84c",
+        "func_0028a8b8",
+        "func_0028a8c4",
+        "func_0028a9dc",
+        {
+          "symbol": "func_0028aa4c",
+          "local": true
+        },
+        "func_0028ab74",
+        "func_0028abfc",
+        "func_0028ac88",
+        "func_0028acdc",
+        "func_0028ad2c",
+        "cutscene_panel_scene_init",
+        "cutscene_panel_scene_draw",
+        "func_0028b088",
+        "cutscene_panel_scene_cleanup",
+        "panel_list_clear",
+        "func_0028B218",
+        "func_0028B264",
+        "func_0028B348",
+        {
+          "symbol": "func_0028B504",
+          "local": true
+        },
+        "func_0028B788",
+        {
+          "symbol": "func_0028B7A4",
+          "local": true
+        },
+        "func_0028B8D8",
+        "func_0028BAA0",
+        "func_0028BB94",
+        "func_0028BC14",
+        {
+          "symbol": "func_0028BCB8",
+          "local": true
+        },
+        "func_0028BFE8",
+        {
+          "symbol": "func_0028C014",
+          "local": true
+        },
+        "func_0028C2A0",
+        {
+          "symbol": "func_0028CA1C",
+          "local": true
+        },
+        {
+          "symbol": "func_0028CFD8",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_0028d0f0",
+      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
+      "members": [
+        "func_0028D0F0",
+        "func_0028DC98",
+        "func_0028DDEC",
+        {
+          "symbol": "func_0028DE44",
+          "local": true
+        },
+        {
+          "symbol": "func_0028E000",
+          "local": true
+        },
+        {
+          "symbol": "func_0028E13C",
+          "local": true
+        },
+        "func_0028ED60",
+        "func_0028F18C",
+        "func_0028F918",
+        {
+          "symbol": "func_0028FCE8",
+          "local": true
+        },
+        "func_0028FE78",
+        "func_0028FFB8",
+        "func_00290410",
+        "func_002907E8",
+        "func_002907F8",
+        "func_00290810",
+        "func_00290820",
+        "func_002908CC",
+        {
+          "symbol": "func_00290A78",
+          "local": true
+        },
+        "func_00290C50",
+        "func_00290CF8",
+        "func_00290D50",
+        "func_002910DC",
+        "func_00291104"
+      ]
+    },
+    {
+      "id": "tu_00291130",
+      "source": "src/lib/dispatcher_00286bd0/tu_00291130.c",
+      "members": [
+        "cutscene_panel_load_resource",
+        "func_00291194",
+        "func_00291854",
+        "func_002918F4",
+        "func_00293208",
+        "func_002935F8",
+        "func_00293ABC"
+      ]
+    },
+    {
+      "id": "tu_00296ce0",
+      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
+      "members": [
+        "func_00296CE0",
+        "func_00296DB0",
+        "func_00296F98",
+        "func_0029700C",
+        "func_0029709C",
+        "func_0029712C",
+        "func_002971B4",
+        "func_0029739C",
+        "func_002974E8",
+        "func_00297644",
+        "func_0029779C",
+        "func_002978F4"
+      ]
+    },
+    {
+      "id": "tu_00297a50",
+      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
+      "members": [
+        "func_00297A50",
+        "func_00297B0C",
+        "func_00297B5C",
+        "func_00297C6C",
+        "cutscene_panel_open",
+        "func_00298914",
+        {
+          "symbol": "func_00298948",
+          "local": true
+        },
+        {
+          "symbol": "func_00298B70",
+          "local": true
+        },
+        {
+          "symbol": "cutscene_panel_commit_selection",
+          "local": true
+        },
+        "func_00299324",
+        "func_002993C0",
+        {
+          "symbol": "func_002993EC",
+          "local": true
+        },
+        "cutscene_panel_update_active",
+        "cutscene_panel_draw_active",
+        "func_00299CA8"
+      ]
+    },
+    {
+      "id": "tu_0029a4c0",
+      "source": "src/lib/loader_0029a4c0/tu_0029a4c0.c",
+      "members": [
+        "func_0029A4C0",
+        "func_0029A59C",
+        "func_0029A6B4",
+        "func_0029A7C4",
+        "func_0029A930",
+        "func_0029AC44",
+        "func_0029ACD8",
+        "func_0029AD9C",
+        "func_0029AE5C",
+        "func_0029AF24",
+        {
+          "symbol": "func_0029B388",
+          "local": true
+        },
+        {
+          "symbol": "func_0029B5A4",
+          "local": true
+        },
+        "func_0029B60C",
+        "func_0029B660",
+        "func_0029B78C",
+        "func_0029B82C",
+        "func_0029B87C",
+        "func_0029B9E0",
+        "func_0029BA30",
+        "func_0029BA58",
+        "func_0029BA80",
+        "func_0029BBD8",
+        "func_0029BDC4",
+        "func_0029BDF8",
+        "func_0029BEF4",
+        "func_0029C19C",
+        "func_0029C1B8",
+        "func_0029C404",
+        "func_0029C530",
+        "func_0029C5A0",
+        "func_0029C624",
+        "func_0029C790",
+        "func_0029C92C"
+      ]
+    },
+    {
+      "id": "tu_0029c950",
+      "source": "src/lib/loader_0029a4c0/tu_0029c950.c",
+      "members": [
+        "func_0029C950",
+        "func_0029C9DC",
+        "func_0029CAD8",
+        "cutscene_camera_project_point",
+        "func_0029CD64",
+        "func_0029D158",
+        "func_0029D1B8",
+        "func_0029D2B4",
+        "func_0029D468",
+        "func_0029D4CC",
+        {
+          "symbol": "func_0029D4F0",
+          "local": true
+        },
+        "func_0029D634",
+        "func_0029D790",
+        {
+          "symbol": "func_0029D8BC",
+          "local": true
+        },
+        "func_0029DA44",
+        {
+          "symbol": "func_0029DC0C",
+          "local": true
+        },
+        "func_0029DEC8",
+        "cutscene_actor_get_pose_opcode",
+        {
+          "symbol": "func_0029DF5C",
+          "local": true
+        },
+        "func_0029E218",
+        "func_0029E70C",
+        "func_0029E7E0"
+      ]
+    },
+    {
+      "id": "tu_002a1860",
+      "source": "src/lib/loader_0029a4c0/tu_002a1860.c",
+      "members": [
+        "func_002A1860",
+        "func_002A1AA4",
+        "func_002A1B7C",
+        {
+          "symbol": "func_002A1CF4",
+          "local": true
+        },
+        "func_002A1EC4"
+      ]
+    },
+    {
+      "id": "tu_002a3150",
+      "source": "src/lib/loader_0029a4c0/tu_002a3150.c",
+      "members": [
+        "func_002A3150",
+        "func_002a3198"
+      ]
+    },
+    {
+      "id": "tu_002a46d0",
+      "source": "src/lib/loader_0029a4c0/tu_002a46d0.c",
+      "members": [
+        "func_002A46D0",
+        "func_002A47C0",
+        "func_002A4B44",
+        "func_002A4F78",
+        "func_002A5120",
+        "func_002A51F0",
+        "func_002A52B0",
+        "func_002A5370",
+        "func_002A53F8",
+        "func_002A54A8",
+        "func_002A5CA0",
+        "func_002A5CFC",
+        "func_002A6118",
+        "func_002A6150",
+        "func_002A68C0",
+        "func_002A6B44",
+        "func_002A6BE4",
+        "func_002A6E50"
+      ]
+    },
+    {
+      "id": "tu_002a7060",
+      "source": "src/lib/loader_0029a4c0/tu_002a7060.c",
+      "members": [
+        "func_002A7060",
+        "func_002A73B4",
+        "func_002A74C0",
+        "func_002A767C",
+        "func_002A7834",
+        "func_002A7A6C",
+        "func_002A7B3C",
+        "func_002A7C4C"
+      ]
+    },
+    {
+      "id": "tu_002a7d60",
+      "source": "src/lib/loader_0029a4c0/tu_002a7d60.c",
+      "members": [
+        "func_002A7D60",
+        "func_002A7F3C"
+      ]
+    },
+    {
+      "id": "tu_002a8d20",
+      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
+      "members": [
+        "func_002A8D20",
+        "func_002A8DBC",
+        "func_002A8E44",
+        "func_002A8EDC",
+        "cutscene_camera_emit_view",
+        "cutscene_camera_init_transform",
+        "func_002A91E4",
+        "cutscene_camera_update_transform",
+        "cutscene_camera_get_transform_remaining",
+        "func_002A92E8",
+        "func_002A9364",
+        "func_002A985C",
+        "func_002A98C4",
+        "func_002A99D0"
+      ]
+    },
+    {
+      "id": "tu_002a9ad0",
+      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
+      "members": [
+        "cutscene_actor_build_matrices",
+        "func_002AA1EC",
+        {
+          "symbol": "func_002AA3B0",
+          "local": true
+        },
+        "func_002AA608",
+        "func_002AA62C",
+        "func_002AAB88",
+        "func_002AABF4",
+        "func_002AAC60",
+        {
+          "symbol": "func_002AB0F8",
+          "local": true
+        },
+        "func_002AB2A8",
+        "func_002AB4DC",
+        "func_002AB4FC",
+        "func_002AB508",
+        "func_002AB53C",
+        {
+          "symbol": "func_002AB558",
+          "local": true
+        },
+        {
+          "symbol": "func_002AB574",
+          "local": true
+        },
+        "func_002AB6BC",
+        "func_002AB810",
+        "func_002ABB3C",
+        "func_002ABF64",
+        "func_002ABFD4",
+        "func_002AC11C",
+        "func_002AC14C",
+        "func_002AC700",
+        "func_002AC84C",
+        "func_002AC948",
+        {
+          "symbol": "func_002ACA3C",
+          "local": true
+        },
+        "func_002ACF08",
+        "func_002ACFD8",
+        "func_002AD224",
+        "func_002AD420",
+        "func_002AD434",
+        "func_002AD574"
+      ]
+    },
+    {
+      "id": "tu_002ad6d0",
+      "source": "src/lib/dispatcher_002a8d20/tu_002ad6d0.c",
+      "members": [
+        "func_002AD6D0",
+        "func_002AD7B0",
+        "func_002ADA20",
+        "func_002ADA48"
+      ]
+    },
+    {
+      "id": "tu_002ada80",
+      "source": "src/lib/dispatcher_002a8d20/tu_002ada80.c",
+      "members": [
+        "func_002ADA80",
+        "func_002ADAB4",
+        "func_002ADAF4",
+        "func_002ADF30",
+        "func_002ADF9C",
+        "func_002AE1A4"
+      ]
+    },
+    {
+      "id": "tu_002ae3c0",
+      "source": "src/lib/dispatcher_002ae3c0/tu_002ae3c0.c",
+      "members": [
+        "func_002AE3C0",
+        "func_002AE4DC",
+        "func_002AE510",
+        "func_002AE558",
+        {
+          "symbol": "func_002AE654",
+          "local": true
+        },
+        "func_002AEAA8",
+        {
+          "symbol": "func_002AEB48",
+          "local": true
+        },
+        "func_002AEFB8",
+        "func_002AF3EC"
+      ]
+    },
+    {
+      "id": "tu_002af470",
+      "source": "src/lib/dispatcher_002ae3c0/tu_002af470.c",
+      "members": [
+        "func_002AF470",
+        "func_002AF5C4",
+        "func_002AF5F4",
+        "func_002AF6C0",
+        "func_002AF78C",
+        "func_002AF854",
+        "func_002AF884",
+        "func_002AF93C",
+        "func_002AFA68",
+        "func_002AFC68",
+        "func_002B04FC",
+        {
+          "symbol": "func_002B0884",
+          "local": true
+        },
+        "func_002B0BDC",
+        "func_002B0D30",
+        "func_002B0E8C",
+        "func_002B1014",
+        "func_002B1028",
+        {
+          "symbol": "func_002B118C",
+          "local": true
+        },
+        "func_002B151C",
+        {
+          "symbol": "func_002B15E4",
+          "local": true
+        },
+        {
+          "symbol": "func_002B16E4",
+          "local": true
+        },
+        "func_002B17FC",
+        "func_002B19D8",
+        {
+          "symbol": "func_002B1C64",
+          "local": true
+        },
+        "func_002B1F78",
+        "func_002B20C4",
+        "func_002B2118"
+      ]
+    },
+    {
+      "id": "tu_002b2174",
+      "source": "src/lib/dispatcher_002ae3c0/tu_002b2174.c",
+      "members": [
+        "func_002B2174",
+        "func_002B21B4",
+        "func_002B22A4",
+        {
+          "symbol": "func_002B24F0",
+          "local": true
+        },
+        {
+          "symbol": "func_002B25DC",
+          "local": true
+        },
+        "func_002B2868",
+        "func_002B3300"
+      ]
+    },
+    {
+      "id": "tu_002b3704",
+      "source": "src/lib/dispatcher_002ae3c0/tu_002b3704.c",
+      "members": [
+        "func_002B3704",
+        "func_002B3754",
+        "func_002B3798",
+        "func_002B38A0"
+      ]
+    },
+    {
+      "id": "tu_002b38d0",
+      "source": "src/lib/dispatcher_002ae3c0/tu_002b38d0.c",
+      "members": [
+        "func_002B38D0",
+        "func_002B3D30",
+        "func_002B3D9C",
+        "func_002B3F08",
+        "func_002B3FE4",
+        "func_002B4104",
+        "func_002B461C",
+        "func_002B47D0",
+        "func_002B48DC",
+        "cutscene_edges_init",
+        "func_002B4B88",
+        "cutscene_edges_update",
+        "func_002B4D58",
+        "func_002B4FA0",
+        "func_002B4FB4",
+        "func_002B5044",
+        "func_002B506C"
+      ]
+    },
+    {
+      "id": "tu_002b5230",
+      "source": "src/lib/dispatcher_002ae3c0/tu_002b5230.c",
+      "members": [
+        "func_002B5230",
+        "func_002B529C",
+        "func_002B555C",
+        "func_002B56A8",
+        "func_002B578C",
+        "func_002B57C4",
+        "func_002B57E0",
+        "func_002B58E0",
+        "func_002B5AA8",
+        "func_002B5D58",
+        {
+          "symbol": "func_002B5D8C",
+          "local": true
+        },
+        "func_002B6030",
+        "func_002B616C",
+        "func_002B6410",
+        "func_002B64AC",
+        "func_002B65B8",
+        "func_002B669C",
+        "func_002B68B4",
+        {
+          "symbol": "func_002B6964",
+          "local": true
+        },
+        "func_002B6CD0",
+        "func_002B6E30",
+        "func_002B6EDC"
+      ]
+    },
+    {
+      "id": "tu_002b8610",
+      "source": "src/lib/dispatcher_002ae3c0/tu_002b8610.c",
+      "members": [
+        "func_002B8610",
+        {
+          "symbol": "func_002B867C",
+          "local": true
+        },
+        "func_002B88C8"
+      ]
+    }
+  ]
 }

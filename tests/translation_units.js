@@ -140,9 +140,10 @@ async function main() {
 
   // 1. Registry & bind negative controls
   {
-    const emptyCfg = JSON.parse(fs.readFileSync(tuLib.CONFIG_PATH, 'utf8'));
-    const emptyReg = tuLib.registry(emptyCfg, 'us-rev0', phase8.compilerProfiles);
-    assert.equal(emptyReg.length, 0);
+    const liveCfg = JSON.parse(fs.readFileSync(tuLib.CONFIG_PATH, 'utf8'));
+    const liveReg = tuLib.registry(liveCfg, 'us-rev0', phase8.compilerProfiles);
+    assert.equal(liveReg.length, liveCfg.units.length);
+    assert.equal(tuLib.registry({ schemaVersion: 1, profile: 'us-rev0', units: [] }, 'us-rev0', phase8.compilerProfiles).length, 0);
 
     const dummySrc = path.join(out, 'neg_dummy.c');
     fs.writeFileSync(dummySrc, 'int a(void){return 1;}\nint b(void){return 2;}\n');
@@ -541,6 +542,52 @@ async function main() {
     }
     const boundTus = tuLib.bind(reg, subTargets, { model: subModel, compilationGroups: [] });
     const subPhase8 = { ...phase8, model: subModel, targets: subTargets, compilationGroups: [], translationUnits: boundTus };
+
+    // Exercise resolveAuxiliarySectionContracts with TU-relative addends for non-zero-offset TU members (t1, t2)
+    // and verify an out-of-member addend pointing into t0 is rejected fail-closed.
+    {
+      const active = require('../tools/lib/active_targets');
+      const resolveRawAux = (target, aux) => active.resolveAuxiliarySectionContracts(subModel, rom, target, [{
+        kind: aux.kind,
+        compilerSection: aux.compilerSection,
+        outputSection: aux.outputSection,
+        sectionType: aux.sectionType,
+        sectionFlags: aux.sectionFlags,
+        alignment: aux.alignment,
+        romStart: aux.romStart,
+        romEndExclusive: aux.romEndExclusive,
+        romStartNumber: aux.romStartNumber,
+        romEndNumber: aux.romEndNumber,
+        vramStart: aux.vramStart,
+        vramEndExclusive: aux.vramEndExclusive,
+        vramStartNumber: aux.vramStartNumber,
+        vramEndNumber: aux.vramEndNumber,
+        bytes: aux.bytes,
+        entries: aux.entries,
+        entryBytes: aux.entryBytes,
+        trailingPaddingBytes: aux.trailingPaddingBytes,
+        expectedTrailingPaddingSha256: aux.expectedTrailingPaddingSha256,
+        expectedObjectSha256: aux.expectedObjectSha256,
+        expectedLinkedSha256: aux.expectedLinkedSha256,
+        preservedPrefix: null,
+        preservedTail: null,
+        sourceObjectPrefix: null,
+        expectedRelocations: aux.expectedRelocations,
+      }]);
+      const resolved1 = resolveRawAux(t1, aux1);
+      const resolved2 = resolveRawAux(t2, aux2);
+      assert.equal(resolved1.length, 1);
+      assert.equal(resolved2.length, 1);
+      assert(Number.parseInt(aux1.expectedRelocations[0].addend.slice(2), 16) >= t1.tuOffset);
+      assert(Number.parseInt(aux2.expectedRelocations[0].addend.slice(2), 16) >= t2.tuOffset);
+      assert.throws(() => resolveRawAux(t1, {
+        ...aux1,
+        expectedRelocations: [
+          { ...aux1.expectedRelocations[0], addend: '0x00000000' },
+          ...aux1.expectedRelocations.slice(1),
+        ],
+      }), /outside its accepted text owner/);
+    }
 
     // Verify source_policy deduplication across TU members
     const classified = policy.classifyTargetSources(subTargets);

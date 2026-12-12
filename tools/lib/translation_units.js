@@ -274,7 +274,10 @@ function bind(units, targets, context = {}) {
           || (padEdge === 'terminal' && memberIndex !== unit.members.length - 1)) {
         fail(`retainedPadding cut is forbidden inside TU boundary: ${unit.id}/${target.symbol}`);
       }
-      if ((target.auxiliarySections || []).length > 1) {
+      const memberAuxContracts = context.rawAuxiliaryContracts?.has(target)
+        ? context.rawAuxiliaryContracts.get(target)
+        : (target.auxiliarySections || []);
+      if (memberAuxContracts.length > 1) {
         fail(`TU member cannot own multiple auxiliary sections: ${unit.id}/${target.symbol}`);
       }
       return { memberSpec, memberIndex, target };
@@ -378,17 +381,6 @@ function bind(units, targets, context = {}) {
         });
       }
 
-      for (const aux of target.auxiliarySections || []) {
-        auxiliaries.push({
-          memberIndex,
-          memberSymbol: target.symbol,
-          target,
-          auxiliary: aux,
-          isEdgePadding: Boolean(logical.isEdgePaddingTarget(target)),
-          inputSection: null,
-        });
-      }
-
       boundMembers.push({
         symbol: target.symbol,
         local: memberSpec.local,
@@ -411,35 +403,6 @@ function bind(units, targets, context = {}) {
     const fnSum = functions.reduce((sum, fn) => sum + fn.bytes, 0);
     if (fnSum + trailingZeroBytes !== tuCursor) {
       fail(`TU function byte sum (${fnSum} + ${trailingZeroBytes}) does not equal TU extent (${tuCursor}): ${unit.id}`);
-    }
-
-    // Assign and validate auxiliary input section names inside the TU object.
-    if (directObject) {
-      if (auxiliaries.length > 1 || (auxiliaries.length === 1 && !active.isRodataLiteralsAuxiliary(auxiliaries[0].auxiliary))) {
-        fail(`IDO direct-object TU supports at most one rodata-literals auxiliary section: ${unit.id}`);
-      }
-      if (auxiliaries.length === 1) {
-        auxiliaries[0].inputSection = '.rodata';
-      }
-    } else {
-      const hasRodataLiterals = auxiliaries.some((entry) => active.isRodataLiteralsAuxiliary(entry.auxiliary));
-      if (hasRodataLiterals) fail(`KMC TU does not support rodata-literals auxiliary sections: ${unit.id}`);
-      const hasMixed = auxiliaries.some((entry) => active.isMixedAuxiliary(entry.auxiliary));
-      if (hasMixed) {
-        if (auxiliaries.length !== 1) {
-          fail(`KMC TU with switch-table-with-literals cannot combine multiple auxiliary sections: ${unit.id}`);
-        }
-        auxiliaries[0].inputSection = '.rodata';
-      } else {
-        for (const [auxIndex, entry] of auxiliaries.entries()) {
-          if (entry.auxiliary.kind !== 'switch-table') {
-            fail(`unsupported auxiliary kind in KMC TU ${unit.id}: ${entry.auxiliary.kind}`);
-          }
-          const secName = tuAuxiliarySectionName(unit.id, auxIndex);
-          entry.inputSection = secName;
-          entry.auxiliary.tuInputSection = secName;
-        }
-      }
     }
 
     // Validate per-member intra-TU .text R_MIPS_26 addends.
@@ -474,13 +437,7 @@ function bind(units, targets, context = {}) {
       members: boundMembers,
       owners,
       functions,
-      auxiliaries: auxiliaries.map(({ memberIndex, memberSymbol, auxiliary, isEdgePadding, inputSection }) => ({
-        memberIndex,
-        memberSymbol,
-        auxiliary,
-        isEdgePadding,
-        inputSection,
-      })),
+      auxiliaries: [],
     };
     inputSet.bind(normalizedTu, inputSet.context(context.model));
     boundUnits.push(normalizedTu);
@@ -490,6 +447,64 @@ function bind(units, targets, context = {}) {
       target.tuMemberIndex = memberIndex;
       target.tuOffset = boundMembers[memberIndex].tuOffset;
     }
+
+    // Resolve deferred auxiliary contracts now that target.translationUnit and target.tuOffset are bound.
+    for (const { memberIndex, target } of selected) {
+      if (context.rawAuxiliaryContracts?.has(target)) {
+        target.auxiliarySections = active.resolveAuxiliarySectionContracts(
+          context.model,
+          context.baserom,
+          target,
+          context.rawAuxiliaryContracts.get(target),
+        );
+      }
+      for (const aux of target.auxiliarySections || []) {
+        auxiliaries.push({
+          memberIndex,
+          memberSymbol: target.symbol,
+          target,
+          auxiliary: aux,
+          isEdgePadding: Boolean(logical.isEdgePaddingTarget(target)),
+          inputSection: null,
+        });
+      }
+    }
+
+    // Assign and validate auxiliary input section names inside the TU object.
+    if (directObject) {
+      if (auxiliaries.length > 1 || (auxiliaries.length === 1 && !active.isRodataLiteralsAuxiliary(auxiliaries[0].auxiliary))) {
+        fail(`IDO direct-object TU supports at most one rodata-literals auxiliary section: ${unit.id}`);
+      }
+      if (auxiliaries.length === 1) {
+        auxiliaries[0].inputSection = '.rodata';
+      }
+    } else {
+      const hasRodataLiterals = auxiliaries.some((entry) => active.isRodataLiteralsAuxiliary(entry.auxiliary));
+      if (hasRodataLiterals) fail(`KMC TU does not support rodata-literals auxiliary sections: ${unit.id}`);
+      const hasMixed = auxiliaries.some((entry) => active.isMixedAuxiliary(entry.auxiliary));
+      if (hasMixed) {
+        if (auxiliaries.length !== 1) {
+          fail(`KMC TU with switch-table-with-literals cannot combine multiple auxiliary sections: ${unit.id}`);
+        }
+        auxiliaries[0].inputSection = '.rodata';
+      } else {
+        for (const [auxIndex, entry] of auxiliaries.entries()) {
+          if (entry.auxiliary.kind !== 'switch-table') {
+            fail(`unsupported auxiliary kind in KMC TU ${unit.id}: ${entry.auxiliary.kind}`);
+          }
+          const secName = tuAuxiliarySectionName(unit.id, auxIndex);
+          entry.inputSection = secName;
+          entry.auxiliary.tuInputSection = secName;
+        }
+      }
+    }
+    normalizedTu.auxiliaries = auxiliaries.map(({ memberIndex, memberSymbol, auxiliary, isEdgePadding, inputSection }) => ({
+      memberIndex,
+      memberSymbol,
+      auxiliary,
+      isEdgePadding,
+      inputSection,
+    }));
     // Re-validate retained-padding producer & retained-auxiliary composition now that target.translationUnit is bound.
     const { retainedPaddingSlices } = require('./phase7_conventional');
     for (const { target } of selected) {

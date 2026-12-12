@@ -5,9 +5,9 @@
     {
       "id": "func_00173D50-stage_map_update_time_of_day_lighting-omitted-a0",
       "kind": "retail-omitted-arg-call",
-      "conflictId": "03E368A13A55C23CD89991AEAE66A416B5BBEFDAF8450110B6E8C7D41375207E",
+      "conflictId": "51FE16CDB1872086ACD749D7576CEA5FDB5A02D28D6453AE1CF677C81FCE3288",
       "caller": {
-        "source": "src/lib/func_00173D50.c",
+        "source": "src/overlays/scenario/loader_00171ea0/tu_00173d50.c",
         "owner": "func_00173D50",
         "functionFingerprint": "84D9A9602F271856816AF7CE3D99AE905E5E28A7CA29A6E588F188C5172B3BBD",
         "anchor": "4863189272A7E6D7D192CE8C3CA32ACA1076C54803585B096C9D67474829B5DE",

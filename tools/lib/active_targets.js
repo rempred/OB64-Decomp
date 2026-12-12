@@ -1363,12 +1363,13 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
   const singleFragment = auxiliaryProjection.singleFragment(target.compilationGroup);
   const fragment = auxiliaryProjection.fragmentMode(target.compilationGroup) || auxiliaryProjection.mixedMode(target.compilationGroup) || singleFragment;
   const group = auxiliaryProjection.composed(target.compilationGroup) || fragment ? target.compilationGroup : null;
+  const tu = target.translationUnit || null;
   const attribution = group && group.functions.find(value => value.symbol === (fragment ? contracts[0]?.functionSymbol : target.symbol));
   if (fragment) { auxiliaryProjection.groupContract(group); if (contracts.length !== 1 || contracts[0].memberSymbol !== target.symbol || (singleFragment ? contracts[0].functionSymbol !== target.symbol : !group.members.find(m=>m.symbol===target.symbol)?.functionSymbols.includes(contracts[0].functionSymbol))) fail("fragment resolver attribution"); }
   if (group && (!attribution || (!auxiliaryProjection.bundle(group) && contracts.some(contract => contract.memberSymbol !== target.symbol)))) fail('group auxiliary attribution mismatch');
-  const referenceStart = group ? attribution.offset : 0;
-  const referenceEnd = group ? attribution.offset + attribution.bytes : target.bytes;
-  const referenceBase = group ? group.vramStart : target.vramStartNumber;
+  const referenceStart = group ? attribution.offset : (tu ? target.tuOffset : 0);
+  const referenceEnd = group ? attribution.offset + attribution.bytes : (tu ? target.tuOffset + target.bytes : target.bytes);
+  const referenceBase = group ? group.vramStart : (tu ? tu.vramStart : target.vramStartNumber);
   return contracts.map((contract) => {
     const rows = model.rows.filter((row) => (
       Array.isArray(row.slices)
@@ -1497,7 +1498,7 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
       const occurrence=auxiliaryProjection.bundle(group) && auxiliaryProjection.groupOccurrences(group).find(o=>o.outputSection===contract.outputSection
         && offset>=o.rowOffset && offset+4<=o.rowOffset+o.bytes);
       const attributed=occurrence && group.functions.find(f=>f.symbol===occurrence.memberSymbol);
-      if (!isEntry || ((auxiliaryProjection.bundle(group) || fragment) && addend % 4) || addend < (attributed ? attributed.offset : referenceStart) || addend + 4 > (attributed ? attributed.offset+attributed.bytes : referenceEnd)) {
+      if (!isEntry || ((auxiliaryProjection.bundle(group) || fragment || tu) && addend % 4) || addend < (attributed ? attributed.offset : referenceStart) || addend + 4 > (attributed ? attributed.offset+attributed.bytes : referenceEnd)) {
         fail(`auxiliary local-label relocation is outside its accepted text owner: ${target.symbol} ${contract.outputSection}`);
       }
       objectBytes.writeUInt32BE(addend >>> 0, offset);
@@ -2304,6 +2305,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   const overlayConfig = readJson(path.join(ROOT, 'config', 'overlays', 'us_rev0.json'));
   const compatibility = [];
   const usedCanonicalContracts = new Set();
+  const rawTuAuxiliaryContracts = new Map();
   const targets = minimal.targets.map((authoredEntry, targetIndex) => {
     const { group, translationUnit, entry, hasOwnerSymbol, compilerProfileId, ownerKey } = validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups, loadedCompilerProfiles, translationUnits);
     const compilerProfile = loadedCompilerProfiles.profilesById.get(compilerProfileId);
@@ -2453,13 +2455,17 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     if (target.compilerTextFunctions.some(fn => fn.entryEvidence === 'reviewed-local-body')) {
       target.reviewedLocalBodyRegistryIdentity = { ...logicalRegistry.identity };
     }
-    target.auxiliarySections = resolveAuxiliarySectionContracts(
-      model,
-      baserom,
-      target,
-      relocationContract.auxiliarySections,
-    );
-    if (!target.translationUnitId) validateRetainedAuxiliaryComposition(target);
+    if (target.translationUnitId) {
+      rawTuAuxiliaryContracts.set(target, relocationContract.auxiliarySections);
+    } else {
+      target.auxiliarySections = resolveAuxiliarySectionContracts(
+        model,
+        baserom,
+        target,
+        relocationContract.auxiliarySections,
+      );
+      validateRetainedAuxiliaryComposition(target);
+    }
     if (target.auxiliaryProjection && !auxiliaryProjection.occurrenceMode(target.auxiliaryProjection)) target.auxiliaryProjectionRetained = auxiliaryProjection.retainedBindings(target, model, baserom, assemblySource);
     const legacyView = legacyComparisonView(target, legacyTarget, logicalRegistry, baserom, assemblySource);
     const comparisons = legacyTarget ? [
@@ -2504,7 +2510,14 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   canonicalLoaderAuth.set(model, { baserom, inputs });
   try {
     groupSupport.bind(compilationGroups, targets, { model, baserom, logicalRegistry, linkSymbols: reviewedLinkage.linkSymbols });
-    boundTranslationUnits = tuSupport.bind(translationUnits, targets, { model, baserom, logicalRegistry, linkSymbols: reviewedLinkage.linkSymbols, compilationGroups });
+    boundTranslationUnits = tuSupport.bind(translationUnits, targets, {
+      model,
+      baserom,
+      logicalRegistry,
+      linkSymbols: reviewedLinkage.linkSymbols,
+      compilationGroups,
+      rawAuxiliaryContracts: rawTuAuxiliaryContracts,
+    });
   } finally {
     canonicalLoaderAuth.delete(model);
   }

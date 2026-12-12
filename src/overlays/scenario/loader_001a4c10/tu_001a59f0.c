@@ -1,0 +1,572 @@
+#include "game/scenario_loader_1a4c10.h"
+#include "common/types.h"
+#include "game/map_unit.h"
+#include "game/unit_record_lookup.h"
+#include "game/boot_command_stream.h"
+#include "game/dialog134.h"
+#include "game/panel_constructor.h"
+#include "game/ovl09_draw.h"
+#include "game/scenario_loader_draw.h"
+#include "game/scenario_item_views.h"
+#include "game/panel_rect_call.h"
+
+typedef struct {
+    s32 x, y;
+} SlotPosition;
+
+extern Panel *D_80219678[2];
+extern Panel *D_8021967C;
+extern void *D_80219680;
+extern u8 *D_80219614;
+extern s32 D_801F3658;
+extern s32 D_8021964C;
+extern s32 D_80219684;
+extern s32 D_80219630;
+extern s32 D_80219664;
+extern s32 D_80219660;
+extern s32 D_80219644;
+extern s32 D_8021966C;
+extern s32 D_801F0B94;
+extern s32 D_801ED5B0;
+extern s32 D_801F0B98;
+extern s32 D_801F3618;
+extern u8 D_801969BA[][11];
+extern u8 D_80219670[5];
+extern u8 D_8021965D;
+extern u8 D_8021965C;
+extern u8 D_80219648;
+extern u8 D_80219668;
+extern u8 D_80219618;
+extern u8 D_80210219;
+extern u8 D_80219610;
+extern u8 **D_801ED5C0;
+extern u8 D_80193BC0_copy[][56];
+extern CombatDrawCommand D_801EB1D0[];
+extern SlotPosition D_80219560[5];
+extern u8 D_80219619[5];
+extern u8 D_80187C59[][72];
+extern u8 D_8018ECE4[][6];
+extern u8 D_80213648[];
+extern u8 D_801F3A10[];
+extern u8 D_801F39B0[];
+extern u8 D_80212768[];
+extern u8 D_80212518[];
+extern u8 D_80212410[];
+extern s32 D_801F0DE0;
+extern u8 D_801F0FDF;
+extern u8 D_801F0FE0;
+extern u8 D_801F0FE1;
+extern u16 *D_800C4BDC;
+extern u16 *D_800C4C4C;
+extern u16 *D_801F0CA0;
+
+void memset_00023780(void *buffer, s32 bytes);
+void D_8017C384(struct Panel *);
+void func_00052284(Panel *panel);
+void func_0015DF10(u32 value);
+void *D_8016B070(u8 strategy);
+void func_0015239C(u32 palette);
+s32 func_00043e18(s32 primary, s32 secondary);
+void bzero(void *memory, unsigned int bytes);
+s32 D_801DADF0(void *u);
+struct Panel *D_8017F36C(unsigned short id);
+void D_8020CDA0(s32 se);
+
+static void func_001A61FC(void);
+static void func_001A6270(void);
+static void func_001A7700(void);
+
+void func_001A59F0(void)
+{
+    /* Preserve the four unused words in the retail stack frame. */
+    s32 frame_space[4];
+    s32 slot;
+    D_8021964C = func_0012E968(g_map_unit_ptrs[D_801F3658]);
+    memset_00023780(D_80219670, 5);
+    slot = 0;
+    while (1) {
+        D_80219670[slot] = D_801969BA[D_8021964C][slot];
+        if (++slot < 5)
+            continue;
+        D_8021965D = 0;
+        break;
+    }
+    D_80219684 = -1;
+    D_80219630 = -1;
+    D_80219664 = -1;
+    D_80219660 = -1;
+    D_80219644 = -1;
+    D_80219678[0] = 0;
+    D_8021967C = 0;
+    D_80219680 = 0;
+    D_8021966C = 0;
+    D_8021965C = 1;
+    D_80219648 = 0;
+    D_80219668 = 0;
+    D_80219618 = 0;
+    D_801F3618 = D_801969BA[D_8021964C][0];
+    D_801ED5B0 = -1;
+    D_801F0B94 = 178;
+    D_801F0B98 = 122;
+    D_80219614 = boot_command_stream_dispatch(0x0218E9B4, 4, -3, 2);
+    D_80210219 = 0x22;
+}
+
+void func_001A5B70(void) {
+    s32 pad[4];
+    if (D_80219678[0] != ((void *)0)) {
+        D_8017C384(D_80219678[0]);
+    }
+    if (D_80219630 != -1) {
+        D_8017C384(D_8021967C);
+    }
+    D_8021966C = 0;
+    D_80210219 = 0x11;
+}
+
+void func_001A5BCC(void)
+{
+    /* Preserve the four unused words in the retail stack frame. */
+    s32 frame_space[4];
+    if (!D_8021965C || !D_801ED5C0)
+        return;
+    switch (D_8021965C) {
+    case 1:
+        if (D_80219648 + 10 >= 256) {
+            D_80219648 = 255;
+            D_8021965C = 2;
+        } else
+            D_80219648 += 10;
+        break;
+    case 2:
+        break;
+    case 3:
+        if (D_80219648 - 24 < 0) {
+            D_80219648 = 0;
+            D_8021965C = 0;
+            D_8021966C = -100;
+            boot_command_stream_resource_node_dispatch(0x0218E9B4, 4, -20, 2);
+        } else
+            D_80219648 -= 24;
+        return;
+    }
+    D_8021964C = func_0012E968(g_map_unit_ptrs[D_801F3658]);
+    if (D_80219664 == -1)
+        D_80219644 = D_80219670[D_8021965D];
+    func_001A61FC();
+    if (D_80219664 != -1) {
+        D_80219660 = D_80219670[D_8021965D];
+        func_001A6270();
+    } else if (D_80219630 != -1) {
+        func_00052284(D_8021967C);
+        D_80219630 = -1;
+    }
+    if (D_8021966C == 0)
+        return;
+    if (D_80219668) {
+        if (func_00134830(D_80219610, 0, 0, 0, 1, 120) != 2) {
+            D_80219668 = 0;
+            D_8021966C = 0;
+        }
+    } else if (D_8021966C > 0) {
+        if (D_8021965D == 0) {
+            D_80219610 = 0x3F;
+            D_80219668 = 1;
+            func_0015DF10(9);
+        } else if (D_80219664 == -1) {
+            if (D_80219670[D_8021965D] == 0xFF) {
+                D_8021966C = 0;
+                func_0015DF10(9);
+            } else if (D_8021965D >= 3) {
+                if (D_80219670[D_8021965D - 2] != 0xFF) {
+                    D_80219664 = D_8021965D;
+                    D_8021966C = 0;
+                    func_001A7700();
+                    func_0015DF10(6);
+                } else {
+                    D_80219610 = 0x40;
+                    D_80219668 = 1;
+                    func_0015DF10(9);
+                }
+            } else {
+                D_80219664 = D_8021965D;
+                D_8021966C = 0;
+                func_001A7700();
+                func_0015DF10(6);
+            }
+        } else if (D_80219644 == D_80219670[D_8021965D]) {
+            D_80219610 = 0x42;
+            D_80219668 = 1;
+            func_0015DF10(9);
+        } else if (D_80219670[D_8021965D] != 0xFF) {
+            if (D_80219644 != 0xFF) {
+                func_001A612C();
+                D_80219664 = -1;
+                goto finish_swap;
+            } else if (D_80219664 % 2 == D_8021965D % 2) {
+                D_80219610 = 0x41;
+                D_80219668 = 1;
+                func_0015DF10(9);
+            } else if (D_8021965D < 3 && D_80219670[D_8021965D + 2] != 0xFF) {
+                D_80219610 = 0x41;
+                D_80219668 = 1;
+                func_0015DF10(9);
+            } else {
+                goto swap_slots;
+            }
+        } else {
+            if (D_80219664 % 2 == D_8021965D % 2) {
+                D_80219610 = 0x41;
+                D_80219668 = 1;
+                func_0015DF10(9);
+            } else if (D_8021965D >= 3 && D_80219670[D_8021965D - 2] == 0xFF) {
+                D_80219610 = 0x40;
+                D_80219668 = 1;
+                func_0015DF10(9);
+            } else if (D_80219664 < 3 && D_80219670[D_80219664 + 2] != 0xFF) {
+                D_80219610 = 0x41;
+                D_80219668 = 1;
+                func_0015DF10(9);
+            } else {
+            swap_slots:
+                func_001A612C();
+                D_80219664 = -1;
+            finish_swap:
+                func_0015DF10(0);
+                D_8021966C = 0;
+            }
+        }
+    } else {
+        if (D_80219664 != -1) {
+            D_8021965D = D_80219664;
+            D_80219664 = -1;
+            D_8021966C = 0;
+        } else {
+            if (D_80219678[0])
+                func_00052284(D_80219678[0]);
+            if (D_80219630 != -1)
+                func_00052284(D_8021967C);
+            D_80210219 = 0x11;
+            D_8021966C = 0;
+            D_801F3618 = -1;
+            D_8021965C = 3;
+            D_80219648 -= 24;
+        }
+        func_0015DF10(1);
+    }
+}
+
+void func_001A612C(void)
+{
+    s32 first = D_80219664;
+    s32 second = D_8021965D;
+    u8 *row = D_801969BA[D_8021964C];
+    u8 saved = row[first];
+    row[first] = row[second];
+    D_801969BA[D_8021964C][second] = saved;
+    D_80219670[first] = D_801969BA[D_8021964C][first];
+    D_80219670[second] = D_801969BA[D_8021964C][second];
+}
+
+static void func_001A61FC(void) {
+    Panel **p = &D_80219678[0];
+    if (*p == ((void *)0)) {
+        *p = D_8017BFB0(0, 0, func_001A62F4, 0x18, 0x18, 0x1C, 0x1C, 0x18, 0x18, 0x91, 0x4A);
+    }
+}
+
+static void func_001A6270(void) {
+    if (D_80219630 == -1) {
+        D_80219630 = D_80219660;
+        D_80219678[1] = D_8017BFB0(0, 0, func_001A62F4, 0x124, 0x18, 0x128, 0x1C, 0xAF, 0x18, 0x128, 0x4A);
+    }
+}
+
+void func_001A62F4(Panel *panel, s32 page)
+{
+    s32 x, y, squad, slot;
+    u8 slots[5];
+    s32 pos, col, row;
+    if (PANEL_ALPHA(panel, page) == 0)
+        return;
+    x = panel->field2C;
+    y = panel->field30;
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    func_000523b4(PANEL_ALPHA(panel, page));
+    squad = panel == D_80219678[0] ? D_80219644 : D_80219660;
+    func_0015394C();
+    if (squad != 0xFF) {
+        func_00151F40(x + 4, y + 4, 4);
+        func_00151F40(x + 23, y + 4, 0);
+        func_00151318(x + 40, y + 4, g_squad_records[squad].number, 2);
+        func_001518FC(g_legion_records[D_8021964C].move_type - 1, x + 88, y + 4);
+        func_00151BA8(x + 6, y + 32);
+        if (g_legion_records[D_8021964C].squads[0] == squad) {
+            D_8018F480 = 1;
+            COMBAT_DRAW_PAIR(0xE3001001, 0);
+            COMBAT_DRAW_PAIR(0xFD100000, (u32)D_801F0BCC);
+            COMBAT_DRAW_PAIR(0xF5100000, 0x07080200);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF3000000, 0x070D7156);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xF5100C00, 0x80200);
+            COMBAT_DRAW_PAIR(0xF2000000, 0x5C020);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR((0xE4000000 | COMBAT_DRAW_FIELD((x + 19) * 4, 12, 12)) |
+                                 COMBAT_DRAW_FIELD((y + 28) * 4, 0, 12),
+                             XY_WORD((x + 9) * 4, (y + 19) * 4));
+            COMBAT_DRAW_PAIR(0xE1000000, 0x01000000);
+            COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
+            D_8018F480 = 2;
+        }
+        func_001520E0(D_801F36C0 + 0x360, D_801F0B90 + ((g_legion_records[D_8021964C].formation << 7) + 0x11C8), 16, 16,
+                      2);
+        func_00151F40(x + 68, y + 2, 0x21);
+        func_001520E0(D_801F36C0 + 0x1A0, D_801F0B90 + 0x1648, 16, 4, 2);
+        func_0012AE10(slots, (u8 *)&g_legion_records[D_8021964C], g_legion_records[D_8021964C].formation);
+        for (slot = 0; slot < 5; slot++)
+            if (slots[slot] == squad)
+                break;
+        pos = D_80210217[g_legion_records[D_8021964C].formation][slot];
+        col = (pos >> 4) * 3 + 68;
+        row = (pos & 15) + 2;
+        func_00151F40(x + col, y + row, 0x36);
+        func_0004ef34(D_8016B070(g_squad_records[squad].field_17), x + 28, y + 32);
+        func_0004ef34(D_80193BC0_copy[g_squad_records[squad].members[0]], x + 28, y + 16);
+    } else {
+        DRAW_EMPTY_PANEL(panel, page, x, y);
+    }
+    g_display_list_cursor->first = 0xDE000000;
+    g_display_list_cursor->second = (u32)D_801EB1D0;
+    g_display_list_cursor++;
+    if (panel == D_80219678[1] && D_80219664 != -1 && D_8021965D != 0) {
+        if (D_80219670[D_8021965D] != 0xFF) {
+            if (D_80219644 != 0xFF) {
+                if (D_80219644 != D_80219670[D_8021965D]) {
+                    func_001524F4(PANEL_RECT(panel, 0) - 32, PANEL_RECT(panel, 1), PANEL_RECT(panel, 2),
+                                  PANEL_RECT(panel, 3));
+                    func_00151F40(x - 21, y + 25, 0x24);
+                    func_00151F40(x - 21, y + 7, 0x25);
+                }
+            } else {
+                if (D_80219664 % 2 != D_8021965D % 2 &&
+                    (D_8021965D >= 3 || D_80219670[D_8021965D + 2] == 0xFF)) {
+                    func_001524F4(PANEL_RECT(panel, 0) - 32, PANEL_RECT(panel, 1), PANEL_RECT(panel, 2),
+                                  PANEL_RECT(panel, 3));
+                    func_00151F40(x - 21, y + 16, 0x24);
+                }
+            }
+        } else if (D_80219644 != 0xFF && D_80219664 % 2 != D_8021965D % 2 &&
+                   (D_8021965D < 3 || D_80219670[D_8021965D - 2] != 0xFF) &&
+                   (D_80219664 >= 3 || D_80219670[D_80219664 + 2] == 0xFF)) {
+            func_001524F4(PANEL_RECT(panel, 0) - 32, PANEL_RECT(panel, 1), PANEL_RECT(panel, 2),
+                          PANEL_RECT(panel, 3));
+            func_00151F40(x - 21, y + 16, 0x25);
+        }
+    }
+}
+
+#define LOAD_TILE(image, load_tile, tile_flags, block, render_tile, extent)                                  \
+    {                                                                                                        \
+        COMBAT_DRAW_PAIR(0xFD500000, (u32)(image));                                                          \
+        COMBAT_DRAW_PAIR(0xF5500000, (load_tile));                                                           \
+        COMBAT_DRAW_PAIR(0xE6000000, 0);                                                                     \
+        COMBAT_DRAW_PAIR(0xF3000000, (block));                                                               \
+        COMBAT_DRAW_PAIR(0xE7000000, 0);                                                                     \
+        COMBAT_DRAW_PAIR((render_tile), (tile_flags));                                                       \
+        COMBAT_DRAW_PAIR(0xF2000000, (extent));                                                              \
+    }
+
+void func_001A6D5C(void)
+{
+    s32 slot, x, y, bounce;
+    s32 left = 58, top = 114;
+    u8 **images;
+    if (!D_8021965C || !D_801ED5C0)
+        return;
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
+    COMBAT_DRAW_PAIR(0xE200001C, 0x00504240);
+    COMBAT_DRAW_PAIR(0xFC119623, 0xFF2FFFFF);
+    COMBAT_DRAW_PAIR(0xE3000C00, 0);
+    COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFF00 | D_80219648);
+    COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
+    func_0015239C((u32)D_80219614);
+    for (slot = 0; slot < 56; slot++) {
+        LOAD_TILE(D_80219614 + (slot * 480 + 512), 0x07000000, 0, 0x070EF045, 0xF5483C00, 0x003BC004);
+        func_00151F40(40, 94 + slot * 2, 0x5D);
+    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+
+    LOAD_TILE(D_801ED5C0[0x94 / 4], 0x07000000, 0, 0x073FF400, 0xF5400400, 0x0007C1FC);
+    for (slot = 0; slot < 5; slot++) {
+        if (D_80219664 != -1 && D_80219619[slot])
+            func_00152448((u32)D_801F3A10);
+        else if (slot == D_8021965D)
+            func_00152448((u32)D_80212768);
+        else
+            func_00152448((u32)D_801F39B0);
+        func_00151F40(left + D_80219560[slot].x + 1, top + D_80219560[slot].y + 1, 0x5C);
+    }
+    images = D_801ED5C0;
+    for (slot = 0; slot < 5; slot++) {
+        u8 *row = D_801969BA[D_8021964C];
+        s32 squad = row[slot];
+        s32 primary, secondary;
+        s32 primary_argument, secondary_argument;
+        s32 sheet_class;
+        u8 sprite;
+        u8 *sheet;
+        s32 member_id;
+        ScenarioGroup *formation;
+        if (squad == 255)
+            continue;
+        formation = &D_801971F2[squad];
+        x = left + D_80219560[slot].x + 8;
+        member_id = formation->members[0];
+        y = top + D_80219560[slot].y + 14;
+        primary = g_player_character_records[member_id].primary_class_id;
+        secondary = g_player_character_records[member_id].secondary_class_id;
+        sheet_class = primary;
+        primary_argument = (u8)primary;
+        secondary_argument = (u8)secondary;
+        sprite = func_00043e18(primary_argument, secondary_argument);
+        if (D_80187C59[primary_argument][0] != secondary_argument)
+            primary = secondary;
+        else
+            primary = sheet_class;
+        sheet_class = primary;
+        sheet = (D_8018ECE4[sheet_class][0] & 0x80) ? images[2] : images[0];
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        func_0015239C((u32)(sheet + 512));
+        LOAD_TILE(sheet + (sprite * 384 + 1024), 0x07080200, 0x80200, 0x070BF400, 0xF5480400, 0x3C05C);
+        func_00151F40(x, y - 24, 0x5E);
+        if (slot == 0) {
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            D_8018F480 = 1;
+            COMBAT_DRAW_PAIR(0xE3001001, 0);
+            COMBAT_DRAW_PAIR(0xFD100000, (u32)D_801F0BCC);
+            COMBAT_DRAW_PAIR(0xF5100000, 0x07080200);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF3000000, 0x070D7156);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xF5100C00, 0x80200);
+            COMBAT_DRAW_PAIR(0xF2000000, 0x5C020);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR((0xE4000000 | COMBAT_DRAW_FIELD((x + 22) * 4, 12, 12)) |
+                                 COMBAT_DRAW_FIELD((y - 13) * 4, 0, 12),
+                             XY_WORD((x + 12) * 4, (y - 22) * 4));
+            COMBAT_DRAW_PAIR(0xE1000000, 0x01000000);
+            COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            D_8018F480 = 2;
+            COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
+        }
+    }
+    x = left + D_80219560[D_8021965D].x + 11;
+    y = top + D_80219560[D_8021965D].y - 30;
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
+    COMBAT_DRAW_PAIR(0xE3000C00, 0);
+    bounce = D_80219618 & 15;
+    func_001520E0(D_80212518, D_80212410, 16, 32, 2);
+    func_00151F40(x, y + bounce, 0x3F);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    if (D_80219618 & 0x80) {
+        if ((--D_80219618 & 15) == 0)
+            D_80219618 &= 0x7F;
+    } else if ((++D_80219618 & 15) >= 5)
+        D_80219618 |= 0x80;
+}
+
+#undef LOAD_TILE
+
+static void func_001A7700(void) {
+    s32 n;
+    s32 i;
+    bzero(D_80219619, 5);
+    D_80219619[0] = 1;
+    n = D_80219664;
+    if (n < 3 && D_80219670[n + 2] != 0xFF) {
+        D_80219619[1 + n % 2] = 1;
+        D_80219619[3 + D_80219664 % 2] = 1;
+    }
+    for (i = 1; i < 5; i++) {
+        u8 v = D_80219670[i];
+        if (v != 0xFF) {
+            D_80219619[i] = 0;
+        } else if (D_80219664 % 2 == i % 2 || (i >= 3 && D_80219670[i - 2] == v)) {
+            D_80219619[i] = 1;
+        }
+    }
+    D_80219619[D_80219664] = 1;
+}
+
+void func_001A7854(void) {
+    s32 cur;
+    s32 old;
+    if (D_8021966C == -100) {
+        D_801F0FE1 = D_801DADF0(g_map_unit_ptrs[(D_801F0DE0 = 4, D_801F3658)]);
+        D_801F0FDF = 3;
+        D_801F0FE0 = 1;
+        return;
+    }
+    if ((*D_800C4BDC & D_801F0CA0[3]) && D_8017F36C(0x300) == ((void *)0) && D_80219648 == 0xFF) {
+        D_8017EF24(0x31012, 0x200, 0x98, 0x70, 0xA8, 0x80, 0x18, 0x64, 0x128, 0x8C);
+        D_8020CDA0(0x10);
+        return;
+    }
+    if (D_8017F36C(0x300) != ((void *)0)) {
+        return;
+    }
+    cur = D_8021965D;
+    old = cur;
+    if (D_80219648 == 0xFF) {
+        if (D_80219668 == 0) {
+            if (*D_800C4C4C & 0x800) {
+                s32 t = cur - 2;
+                cur = t & (~t >> 31);
+            } else if (*D_800C4C4C & 0x400) {
+                if (cur == 0) {
+                    cur = 1;
+                } else {
+                    s32 t = cur;
+                    if (cur + 2 < 5) {
+                        t = cur + 2;
+                    }
+                    cur = t;
+                }
+            } else if (*D_800C4C4C & 0x200) {
+                if (cur == 0) {
+                    cur = 1;
+                } else {
+                    s32 odd = cur & 1;
+                    cur -= odd == 0;
+                }
+            } else if (*D_800C4C4C & 0x100) {
+                if (cur == 0) {
+                    cur = 2;
+                } else {
+                    cur += cur & 1;
+                }
+            }
+        }
+        D_8021965D = cur;
+        if (*D_800C4BDC & D_801F0CA0[0]) {
+            D_8021966C = 1;
+        } else if (*D_800C4BDC & D_801F0CA0[1]) {
+            D_8021966C = -1;
+        }
+        if (cur != old) {
+            D_8020CDA0(2);
+        }
+        {
+            u8 *row = D_801969BA[D_8021964C];
+            D_801F3618 = row[cur];
+        }
+    }
+    func_001A5BCC();
+}

@@ -1,0 +1,1085 @@
+#include "common/types.h"
+#include "game/battle_effect_updates.h"
+#include "game/battle_image_record.h"
+#include "game/battle_roster_types.h"
+#include "game/combat_draw_commands.h"
+#include "game/image_1f_view.h"
+
+typedef float f32;
+
+typedef struct {
+    u8 prefix[0x10];
+    u32 value;
+    u8 pad14[0xC];
+    u16 phase;
+} NumberEffect;
+
+typedef struct {
+    s16 digit, left, top, right, bottom;
+} DigitRectangle;
+
+typedef struct {
+    s16 left;
+    DigitRectangle rect[4];
+    s16 visible, timer, count;
+    u8 digits[5], frames[4];
+} DigitReveal;
+
+typedef struct {
+    DigitRectangle rect[4];
+    s16 count, frame, timer, offsets[4];
+} DigitMotion;
+
+typedef struct {
+    s32 kind;
+    u8 left, top, right, bottom;
+    u8 tex_left, tex_top, tex_right, tex_bottom;
+} EffectRectangle;
+
+typedef struct {
+    EffectRectangle rectangles[5];
+    u16 frame[5];
+    s32 count;
+} RectangleAnimation;
+
+typedef struct {
+    u8 pad00[0x20];
+    u16 phase;
+} EffectState;
+
+typedef struct {
+    f32 x;
+    f32 y;
+} Scale224;
+
+typedef struct {
+    s32 state;
+    s32 a;
+    s32 b;
+    f32 sx;
+    f32 sy;
+    s32 state2;
+    s32 a2;
+    s32 b2;
+    f32 sx2;
+    f32 sy2;
+    u32 k;
+    u32 k2;
+} AnimPair224;
+
+typedef struct {
+    s32 state;
+    s32 a;
+    s32 b;
+    f32 sx;
+    f32 sy;
+    s32 state2;
+    s32 a2;
+    s32 b2;
+    f32 sx2;
+    f32 sy2;
+    u32 k;
+    u32 k2;
+    u8 pad30[0x2A];
+    s16 alpha;
+} AnimFade224;
+
+typedef struct {
+    s32 kind, x, y;
+    float scale_x, scale_y;
+    u8 pad14[0x14];
+    u32 frame, digit_frame;
+    DigitRectangle rect[4];
+    s16 count, alpha;
+} ScaledDigits;
+
+typedef struct {
+    u16 link;
+    u16 next;
+    u16 prev;
+    u16 unk06;
+    s32 kind;
+    s32 group;
+    s32 unk10;
+    s32 y;
+    s32 floor;
+    s32 speed;
+    s16 state;
+    u8 unk22[0x62];
+} Fx224;
+
+typedef struct {
+    s32 image, x, y;
+    float scale_x, scale_y;
+} ScaledRectangle;
+
+typedef struct {
+    s32 image;
+    s8 left, top, right, bottom;
+    s8 s0, t0, s1, t1;
+} TextureRectangle;
+
+typedef struct {
+    u32 image_key;
+    s32 timer;
+    u8 alpha;
+} StrikeDrawState;
+
+typedef struct {
+    u8 prefix[0x0C];
+    BattleRosterRecord *actor;
+    u8 gap10[0x14];
+    StrikeDrawState draw;
+} StrikeEffect;
+
+extern u32 D_801E603C[4];
+extern s16 D_801E604C[][4];
+extern s16 D_801E607C[][4];
+extern s16 D_801E60CC[];
+extern s16 D_801E6130[];
+extern u16 D_801E63B0[][4];
+extern u16 D_801E6310[][4];
+extern Scale224 D_801E63D0[];
+extern Scale224 D_801E6410[];
+extern Scale224 D_801E6438[];
+extern Scale224 D_801E6488[];
+extern u16 g_battle_effect_free_head;
+extern Fx224 *g_battle_effect_pool;
+extern u16 g_battle_effect_active_head;
+extern u16 g_battle_effect_active_tail;
+extern s32 D_801E5FF0[];
+extern s32 D_801D06F8;
+extern u8 *D_801D0830;
+extern CombatDrawCommand D_801E6518[];
+
+void bzero(void *, u32);
+void *func_001F0A9C(s32);
+s32 func_00201E08(s32, s32, s32);
+u32 func_00201E38(s32, u32);
+u8 attack_get_effective_element(s32, s32, s32, s32, u16);
+s32 func_00201B18(u32);
+u8 *func_001F0C24(u32);
+void func_001F913C(Size1F *, s32, s32);
+
+static __inline__ void clear_digits(DigitRectangle *rectangles)
+{
+    u32 i;
+    bzero(rectangles, 4 * sizeof(*rectangles));
+    for (i = 0; i < 4; i++) {
+        rectangles[i].digit = -1;
+    }
+}
+
+static __inline__ int split_digits(u32 value, u8 *digits)
+{
+    u32 place;
+    int count;
+    int started;
+    if (!value) {
+        digits[0] = 0;
+        digits[1] = 0xFF;
+        return 1;
+    }
+    place = 0;
+    count = 0;
+    started = 0;
+    for (; place < 4; place++) {
+        u32 digit = value / D_801E603C[place];
+        if (started || digit) {
+            digits[count++] = digit;
+            value -= digit * D_801E603C[place];
+            started = 1;
+        }
+    }
+    digits[count] = 0xFF;
+    return count;
+}
+
+void func_00224F30(u16 command, void *effect_data, void *animation_data)
+{
+#define effect ((NumberEffect *)effect_data)
+#define anim ((DigitReveal *)animation_data)
+    int i, x, finished;
+    DigitRectangle *rect;
+    switch (command) {
+    case 0:
+        bzero(anim, sizeof(*anim));
+        clear_digits(anim->rect);
+        anim->count = split_digits(effect->value, anim->digits);
+        anim->left = anim->count * -7 / 2;
+        break;
+    case 0x80:
+        if (!anim->count) {
+            effect->phase = 0xE4;
+            break;
+        }
+        effect->phase = 0x81;
+        /* Fall through to the first digit. */
+    case 0x81:
+        if (!anim->timer) {
+            if (anim->visible < anim->count) {
+                rect = &anim->rect[anim->visible];
+                rect->digit = anim->digits[anim->visible];
+                anim->visible++;
+            }
+            anim->timer = 3;
+        }
+        x = anim->left;
+        finished = 0;
+        for (i = 0; i < anim->count; i++) {
+            rect = &anim->rect[i];
+            if (rect->digit != -1) {
+                if (anim->frames[i] < 6) {
+                    rect->left = D_801E604C[anim->frames[i]][0] + x;
+                    rect->top = D_801E604C[anim->frames[i]][1];
+                    rect->right = D_801E604C[anim->frames[i]][2] + x + 1;
+                    rect->bottom = D_801E604C[anim->frames[i]][3];
+                    anim->frames[i]++;
+                } else {
+                    finished++;
+                }
+                x += 7;
+            }
+        }
+        anim->timer--;
+        if (finished == anim->count) {
+            effect->phase = 0x8A;
+            anim->timer = 10;
+        }
+        break;
+    case 0x8A:
+        if (!--anim->timer) {
+            effect->phase = 1;
+        }
+        break;
+    }
+}
+
+#undef effect
+#undef anim
+
+void func_00225214(u16 command, void *effect_data, void *animation_data)
+{
+#define effect ((NumberEffect *)effect_data)
+#define anim ((DigitMotion *)animation_data)
+    u8 digits[5];
+    int i, x, y;
+    DigitRectangle *rect;
+    int slot, left;
+    switch (command) {
+    case 0:
+        bzero(anim, sizeof(*anim));
+        clear_digits(anim->rect);
+        anim->count = split_digits(effect->value, digits);
+        left = anim->count * -7 / 2;
+        for (slot = 0; slot < anim->count; slot++) {
+            anim->rect[slot].digit = digits[slot];
+            anim->offsets[slot] = left;
+            left += 7;
+        }
+        break;
+    case 0x80:
+        if (!anim->count) {
+            effect->phase = 0xE4;
+            break;
+        }
+        effect->phase = 0x81;
+        /* Fall through to the first frame. */
+    case 0x81:
+        for (i = 0; i < anim->count; i++) {
+            rect = &anim->rect[i];
+            x = anim->offsets[i] * anim->frame / 9;
+            y = D_801E60CC[anim->frame];
+            rect->left = D_801E607C[anim->frame][0] + x;
+            rect->top = D_801E607C[anim->frame][1] + y;
+            rect->right = D_801E607C[anim->frame][2] + x + 1;
+            rect->bottom = D_801E607C[anim->frame][3] + y;
+        }
+        if ((u16)++anim->frame >= 10) {
+            anim->timer = 20;
+            effect->phase = 0x8A;
+        }
+        break;
+    case 0x8A:
+        if (--anim->timer < 0) {
+            effect->phase = 1;
+        }
+        break;
+    }
+}
+
+#undef effect
+#undef anim
+
+void func_002254F8(u16 command, void *effect_data, void *animation_data)
+{
+#define effect ((EffectState *)effect_data)
+#define anim ((RectangleAnimation *)animation_data)
+    u32 initial;
+    s32 index;
+    s32 finished;
+    switch (command) {
+    case 0:
+        bzero(anim, sizeof(*anim));
+        for (initial = 0; initial < 5; initial++) {
+            anim->rectangles[initial].kind = -1;
+            anim->rectangles[initial].tex_left = 4 + initial * 10;
+            anim->rectangles[initial].tex_top = 0;
+            anim->rectangles[initial].tex_right = 14 + initial * 10;
+            anim->rectangles[initial].tex_bottom = 8;
+        }
+        anim->count = 1;
+        break;
+    case 0x80:
+        for (index = 0; index < anim->count; index++) {
+            if (anim->frame[index] < 14) {
+                anim->rectangles[index].kind = 4;
+                anim->rectangles[index].left = index * 10 - 24;
+                anim->rectangles[index].right = index * 10 - 14;
+                anim->rectangles[index].top = D_801E6130[anim->frame[index]] - 4;
+                anim->rectangles[index].bottom = D_801E6130[anim->frame[index]] + 4;
+                anim->frame[index]++;
+                if ((u32)index < 4 && anim->frame[index] >= 4) {
+                    anim->count = index + 2;
+                }
+            }
+        }
+        finished = 0;
+        for (index = 0; index < anim->count; index++) {
+            finished += anim->frame[index] == 14;
+        }
+        if (finished == anim->count) {
+            anim->count = 10;
+            effect->phase = 0x8A;
+        }
+        break;
+    case 0x8A:
+        if (--anim->count < 0) {
+            effect->phase = 1;
+        }
+        break;
+    }
+}
+
+#undef effect
+#undef anim
+
+void func_002256CC(u16 command, void *effect_data, void *animation_data)
+{
+#define effect ((EffectState *)effect_data)
+#define anim ((RectangleAnimation *)animation_data)
+    s32 initial;
+    s32 index;
+    s32 finished;
+    switch (command) {
+    case 0:
+        bzero(anim, sizeof(*anim));
+        for (initial = 0; (u32)initial < 5; initial++) {
+            anim->rectangles[initial].kind = -1;
+        }
+        for (initial = 0; initial < 4; initial++) {
+            anim->rectangles[initial].top = D_801E63B0[initial][0];
+            anim->rectangles[initial].bottom = D_801E63B0[initial][1];
+            anim->rectangles[initial].tex_top = D_801E63B0[initial][2];
+            anim->rectangles[initial].tex_bottom = D_801E63B0[initial][3];
+        }
+        anim->count = 1;
+        break;
+    case 0x80:
+        index = 0;
+        finished = 0;
+        for (; index < 4; index++) {
+            if (anim->frame[index] >= 20) {
+                finished++;
+                continue;
+            }
+            anim->rectangles[index].kind = 11;
+            if (index & 1) {
+                anim->rectangles[index].left = D_801E6310[anim->frame[index]][0];
+                anim->rectangles[index].right = D_801E6310[anim->frame[index]][1];
+                anim->rectangles[index].tex_left = 0;
+                anim->rectangles[index].tex_right = anim->rectangles[index].right - anim->rectangles[index].left;
+            } else {
+                u16 right;
+                anim->rectangles[index].left = D_801E6310[anim->frame[index]][2];
+                right = D_801E6310[anim->frame[index]][3];
+                anim->rectangles[index].tex_right = 56;
+                anim->rectangles[index].right = right;
+                anim->rectangles[index].tex_left = 56 - (anim->rectangles[index].right - anim->rectangles[index].left);
+            }
+            anim->frame[index]++;
+        }
+        if (finished == 4) {
+            anim->count = 16;
+            effect->phase = 0x8A;
+        }
+        break;
+    case 0x8A:
+        if (--anim->count < 0) {
+            effect->phase = 1;
+        }
+        break;
+    }
+}
+
+#undef effect
+#undef anim
+
+void func_002258CC(u16 cmd, void *effect_data, void *animation_data) {
+    u8 *o = effect_data;
+    AnimPair224 *st = animation_data;
+    switch (cmd) {
+        case 0:
+            st->state = 7;
+            st->a = 0;
+            st->b = -4;
+            st->sx = st->sy = 0.0f;
+            st->state2 = -1;
+            st->a2 = 0;
+            st->b2 = 4;
+            st->sx2 = st->sy2 = 0.0f;
+            st->k2 = 0;
+            st->k = 0;
+            break;
+        case 0x80:
+            st->sx = D_801E63D0[st->k].x;
+            st->sy = D_801E63D0[st->k].y;
+            st->k++;
+            if (st->k >= 8) {
+                st->k = 0;
+                (*(u16 *)((u8 *)(o) + (0x20)))++;
+            }
+            break;
+        case 0x81:
+            st->state2 = 8;
+            st->sx2 = D_801E63D0[st->k2].x;
+            st->sy2 = D_801E63D0[st->k2].y;
+            st->k2++;
+            if (st->k2 >= 8) {
+                st->k = 10;
+                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            }
+            break;
+        case 0x8A:
+            if ((s32)--st->k < 0) {
+                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            }
+            break;
+    }
+}
+
+void func_00225A20(u16 cmd, void *effect_data, void *animation_data) {
+    u8 *o = effect_data;
+    AnimPair224 *st = animation_data;
+    switch (cmd) {
+        case 0:
+            st->state = 7;
+            st->a = 0;
+            st->b = -4;
+            st->sx = st->sy = 0.0f;
+            st->state2 = -1;
+            st->a2 = 0;
+            st->b2 = 4;
+            st->sx2 = st->sy2 = 0.0f;
+            st->k = 0;
+            break;
+        case 0x80:
+            st->sx = D_801E6410[st->k].x;
+            st->sy = D_801E6410[st->k].y;
+            st->k++;
+            if (st->k >= 5) {
+                st->k2 = 0;
+                (*(u16 *)((u8 *)(o) + (0x20)))++;
+            }
+            break;
+        case 0x81:
+            st->state2 = 9;
+            st->sx2 = D_801E6410[st->k2].x;
+            st->sy2 = D_801E6410[st->k2].y;
+            st->k2++;
+            if (st->k2 >= 5) {
+                st->k = 10;
+                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            }
+            break;
+        case 0x8A:
+            if ((s32)--st->k < 0) {
+                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            }
+            break;
+    }
+}
+
+void func_00225B70(u16 cmd, void *effect_data, void *animation_data) {
+    u8 *o = effect_data;
+    AnimPair224 *st = animation_data;
+    switch (cmd) {
+        case 0:
+            st->state = 6;
+            st->a = 0;
+            st->b = -4;
+            st->state2 = 8;
+            st->a2 = 0;
+            st->b2 = 4;
+            st->sx2 = st->sy2 = 0.0f;
+            st->sx = st->sy = 1.0f;
+            st->k2 = 0;
+            st->k = 0;
+            break;
+        case 0x80:
+            st->sx = D_801E6438[st->k].x;
+            st->sy = D_801E6438[st->k].y;
+            st->k++;
+            if (st->k >= 10) {
+                (*(u16 *)((u8 *)(o) + (0x20)))++;
+            }
+            break;
+        case 0x81:
+            st->sx2 = D_801E6488[st->k2].x;
+            st->sy2 = D_801E6488[st->k2].y;
+            st->k2++;
+            if (st->k2 >= 8) {
+                st->k = 10;
+                (*(u16 *)((u8 *)(o) + (0x20))) = 0x8A;
+            }
+            break;
+        case 0x8A:
+            if ((s32)--st->k < 0) {
+                (*(u16 *)((u8 *)(o) + (0x20))) = 1;
+            }
+            break;
+    }
+}
+
+void func_00225CC0(u16 cmd, void *effect_data, void *animation_data) {
+    u8 *o = effect_data;
+    AnimFade224 *st = animation_data;
+    switch (cmd) { case 0: bzero(st, sizeof(AnimFade224)); st->state = 0xD; st->a = 0; st->b = -4; st->sx = st->sy = 0.0f; st->state2 = 0xE; st->a2 = 0; st->b2 = 4; st->sx2 = st->sy2 = 0.0f; st->k2 = 0; st->k = 0; st->alpha = 0xFF; break; case 0x80: st->sx = D_801E6438[st->k].x; st->sy = D_801E6438[st->k].y; st->k++; if (st->k >= 10) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x81; st->k2 = 0; st->k = 0; } break; case 0x81: st->sx2 = D_801E6438[st->k].x; st->sy2 = D_801E6438[st->k].y; st->k++; if (st->k >= 10) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x82; st->k2 = 0; st->k = 0; } break; case 0x82: if ((s32)st->k++ >= 11) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x83; st->k2 = 0; st->k = 0; } break; case 0x83: st->alpha = 0xFF - (s32)(st->k * 0xFF) / 10; if ((s32)++st->k >= 11) { (*(u16 *)((u8 *)(o) + (0x20))) = 1; } break; };
+}
+
+void func_00225E90(u16 cmd, void *effect_data, void *animation_data) {
+    u8 *o = effect_data;
+    AnimFade224 *st = animation_data;
+    switch (cmd) { case 0: bzero(st, sizeof(AnimFade224)); st->state = 0xF; st->a = 0; st->b = -4; st->sx = st->sy = 0.0f; st->state2 = 0x10; st->a2 = 0; st->b2 = 4; st->sx2 = st->sy2 = 0.0f; st->k2 = 0; st->k = 0; st->alpha = 0xFF; break; case 0x80: st->sx = D_801E6438[st->k].x; st->sy = D_801E6438[st->k].y; st->k++; if (st->k >= 10) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x81; st->k2 = 0; st->k = 0; } break; case 0x81: st->sx2 = D_801E6438[st->k].x; st->sy2 = D_801E6438[st->k].y; st->k++; if (st->k >= 10) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x82; st->k2 = 0; st->k = 0; } break; case 0x82: if ((s32)st->k++ >= 11) { (*(u16 *)((u8 *)(o) + (0x20))) = 0x83; st->k2 = 0; st->k = 0; } break; case 0x83: st->alpha = 0xFF - (s32)(st->k * 0xFF) / 10; if ((s32)++st->k >= 11) { (*(u16 *)((u8 *)(o) + (0x20))) = 1; } break; };
+}
+
+void func_00226060(u16 command, void *effect_data, void *animation_data)
+{
+#define effect ((NumberEffect *)effect_data)
+#define anim ((ScaledDigits *)animation_data)
+    u8 digits[5];
+    int i, left;
+    switch (command) {
+    case 0:
+        bzero(anim, sizeof(*anim));
+        clear_digits(anim->rect);
+        anim->count = split_digits(effect->value, digits);
+        for (i = 0; i < anim->count; i++) {
+            anim->rect[i].digit = digits[i];
+            left = i * 7 - anim->count * 7 / 2;
+            anim->rect[i].left = left;
+            anim->rect[i].right = left + 8;
+            anim->rect[i].top = -9;
+            anim->rect[i].bottom = 1;
+            anim->rect[i].left *= D_801E6438[0].x;
+            anim->rect[i].right *= D_801E6438[0].x;
+            anim->rect[i].top *= D_801E6438[0].y;
+            anim->rect[i].bottom *= D_801E6438[0].y;
+        }
+        anim->kind = 17;
+        anim->x = 0;
+        anim->y = 5;
+        anim->scale_x = anim->scale_y = 0.0f;
+        anim->frame = anim->digit_frame = 0;
+        anim->alpha = 255;
+        break;
+    case 0x80:
+        for (i = 0; i < anim->count; i++) {
+            anim->rect[i].left = i * 7 - anim->count * 7 / 2;
+            anim->rect[i].right = anim->rect[i].left + 8;
+            anim->rect[i].top = -9;
+            anim->rect[i].bottom = 1;
+            anim->rect[i].left *= D_801E6438[anim->digit_frame].x;
+            anim->rect[i].right *= D_801E6438[anim->digit_frame].x;
+            anim->rect[i].top *= D_801E6438[anim->digit_frame].y;
+            anim->rect[i].bottom *= D_801E6438[anim->digit_frame].y;
+        }
+        if (++anim->digit_frame >= 10) {
+            effect->phase = 0x81;
+            anim->frame = anim->digit_frame = 0;
+        }
+        break;
+    case 0x81:
+        anim->scale_x = D_801E6438[anim->frame].x;
+        anim->scale_y = D_801E6438[anim->frame].y;
+        if (++anim->frame >= 10) {
+            effect->phase = 0x82;
+            anim->frame = 0;
+        }
+        break;
+    case 0x82:
+        if ((s32)anim->frame++ >= 11) {
+            effect->phase = 0x83;
+            anim->frame = anim->digit_frame = 0;
+        }
+        break;
+    case 0x83:
+        anim->alpha = 255 - (s32)(anim->frame * 255) / 10;
+        if ((s32)++anim->frame >= 11) {
+            effect->phase = 1;
+        }
+        break;
+    }
+}
+
+#undef effect
+#undef anim
+
+Fx224 *func_0022653C(void) {
+    Fx224 *o = ((void *)0);
+    if (g_battle_effect_free_head != 0xFFFF) {
+        o = &g_battle_effect_pool[g_battle_effect_free_head];
+        o->kind = 0;
+        g_battle_effect_free_head = o->link;
+    }
+    return o;
+}
+
+inline void func_00226580(Fx224 *o) {
+    o->kind = 0;
+    o->link = g_battle_effect_free_head;
+    g_battle_effect_free_head = o - g_battle_effect_pool;
+}
+
+void func_002265CC(Fx224 *o) {
+    u16 idx = o - g_battle_effect_pool;
+    u16 prev;
+    if (g_battle_effect_active_head != 0xFFFF) {
+        Fx224 *q = g_battle_effect_pool + g_battle_effect_active_head;
+        q->prev = idx;
+    }
+    prev = g_battle_effect_active_head;
+    g_battle_effect_active_head = idx;
+    o->next = prev;
+    if (g_battle_effect_active_tail == 0xFFFF) {
+        g_battle_effect_active_tail = idx;
+    }
+}
+
+static __inline__ void unlink_effect(Fx224 *node)
+{
+    u16 index = node - g_battle_effect_pool;
+
+    if (node->prev != 0xFFFF) {
+        Fx224 *adjacent = g_battle_effect_pool + node->prev;
+        adjacent->next = node->next;
+    }
+    if (node->next != 0xFFFF) {
+        Fx224 *adjacent = g_battle_effect_pool + node->next;
+        adjacent->prev = node->prev;
+    }
+    if (g_battle_effect_active_tail == index) {
+        g_battle_effect_active_tail = node->prev;
+    }
+    if (g_battle_effect_active_head == index) {
+        g_battle_effect_active_head = node->next;
+    }
+    node->kind = 0;
+}
+
+void func_00226654(Fx224 *node)
+{
+    unlink_effect(node);
+}
+
+void func_00226718(Fx224 *a) {
+    s32 i = g_battle_effect_active_head;
+    Fx224 *o;
+    a->y = 0;
+    a->floor = 0;
+    a->speed = 0;
+    if (i == 0xFFFF) {
+        return;
+    }
+    do {
+        o = &g_battle_effect_pool[i];
+        if (o != a && o->group == a->group) {
+            o->floor -= D_801E5FF0[a->kind];
+            o->speed = 1;
+        }
+        i = o->next;
+    } while (i != 0xFFFF);
+}
+
+static __inline__ Fx224 *take_free_effect(void) {
+    Fx224 *node = ((void *)0);
+    if (g_battle_effect_free_head != 0xFFFF) {
+        node = &g_battle_effect_pool[g_battle_effect_free_head];
+        node->kind = 0;
+        g_battle_effect_free_head = node->link;
+    }
+    return node;
+}
+
+static __inline__ void return_effect_to_free_list(Fx224 *node) {
+    /* Retail clears kind again when the unlinked node enters the free list. */
+    ((volatile Fx224 *)node)->kind = 0;
+    node->link = g_battle_effect_free_head;
+    g_battle_effect_free_head = node - g_battle_effect_pool;
+}
+
+static __inline__ void prepend_effect(Fx224 *node) {
+    u16 index = node - g_battle_effect_pool;
+    u16 prev;
+    if (g_battle_effect_active_head != 0xFFFF) {
+        Fx224 *previous_head = g_battle_effect_pool + g_battle_effect_active_head;
+        previous_head->prev = index;
+    }
+    prev = g_battle_effect_active_head;
+    g_battle_effect_active_head = index;
+    node->next = prev;
+    if (g_battle_effect_active_tail == 0xFFFF) {
+        g_battle_effect_active_tail = index;
+    }
+}
+
+static __inline__ void offset_matching_effects(Fx224 *effect) {
+    s32 index = g_battle_effect_active_head;
+    Fx224 *node;
+    effect->y = 0;
+    effect->floor = 0;
+    effect->speed = 0;
+    if (index == 0xFFFF) {
+        return;
+    }
+    do {
+        node = &g_battle_effect_pool[index];
+        if (node != effect && node->group == effect->group) {
+            node->floor -= D_801E5FF0[effect->kind];
+            node->speed = 1;
+        }
+        index = node->next;
+    } while (index != 0xFFFF);
+}
+
+void battle_effect_spawn(void *record, int kind, int value)
+{
+    Fx224 *node = take_free_effect();
+    while (!node) {
+        node = &g_battle_effect_pool[g_battle_effect_active_tail];
+        unlink_effect(node);
+        return_effect_to_free_list(node);
+        node = take_free_effect();
+    }
+    node->kind = kind;
+    node->group = (s32)record;
+    node->unk10 = value;
+    node->next = node->prev = 0xFFFF;
+    prepend_effect(node);
+    g_battle_effect_update_table[kind](0, node, node->unk22 + 2);
+    node->state = 0x80;
+    offset_matching_effects(node);
+}
+
+void func_00226A74(void) {
+    s32 i = g_battle_effect_active_head;
+    Fx224 *o;
+    if (i == 0xFFFF) {
+        return;
+    }
+    do {
+        o = &g_battle_effect_pool[i];
+        i = o->y;
+        if (o->floor < i) {
+            o->y -= o->speed;
+            o->speed++;
+            if (o->y <= o->floor) {
+                o->y = o->floor;
+                o->speed = 0;
+            }
+        }
+        i = o->next;
+    } while (i != 0xFFFF);
+}
+
+static __inline__ void advance_effect_positions(void) {
+    s32 index = g_battle_effect_active_head;
+    Fx224 *node;
+    if (index == 0xFFFF) {
+        return;
+    }
+    do {
+        node = &g_battle_effect_pool[index];
+        index = node->y;
+        if (node->floor < index) {
+            node->y -= node->speed;
+            node->speed++;
+            if (node->y <= node->floor) {
+                node->y = node->floor;
+                node->speed = 0;
+            }
+        }
+        index = node->next;
+    } while (index != 0xFFFF);
+}
+
+void battle_effect_update_all(void)
+{
+    s32 index = g_battle_effect_active_tail;
+    while (index != 0xFFFF) {
+        Fx224 *node = &g_battle_effect_pool[index];
+        if (node->kind != 0) {
+            if ((u16)node->state < 0x80) {
+                if ((u16)node->state == 1) {
+                    unlink_effect(node);
+                    return_effect_to_free_list(node);
+                }
+            } else {
+                g_battle_effect_update_table[node->kind](node->state, node, node->unk22 + 2);
+            }
+        }
+        index = node->prev;
+    }
+    advance_effect_positions();
+}
+
+#define MAXIMUM(a, b) ((a) > (b) ? (a) : (b))
+#define MINIMUM(a, b) ((a) < (b) ? (a) : (b))
+#define FIELD COMBAT_DRAW_FIELD
+#define PAIR COMBAT_DRAW_PAIR
+#define PRODUCT(coord, step) (((s16)(coord) * (s16)(step)) >> 7)
+#define CLIP_TEX(coord, step) ((s16)(step) < 0 ? MAXIMUM(PRODUCT(coord, step), 0) : MINIMUM(PRODUCT(coord, step), 0))
+#define QUARTER(v) ((s32)((u32)(v) * 4u))
+#define PIXEL(v) MAXIMUM((s16)QUARTER(v), 0)
+
+void func_00226D18(u8 *rectangles, s32 x, s32 y)
+{
+    BattleImageRecord *texture = func_001F0A9C(0x32284E);
+    u32 i;
+    if (D_801D06F8 != (s32)texture->data) {
+        PAIR(0xFD100000, (u32)((u8 *)texture + (func_00201E08(0, texture->w, texture->h) + 8)));
+        PAIR(0xE8000000, 0);
+        PAIR(0xF5000100, 0x07000000);
+        PAIR(0xE6000000, 0);
+        PAIR(0xF0000000, 0x0703C000);
+        PAIR(0xE7000000, 0);
+        PAIR(0xFD500000, (u32)texture->data);
+        PAIR(0xF5500000, 0x07080200);
+        PAIR(0xE6000000, 0);
+        PAIR(0xF3000000, 0x07000000 |
+             FIELD(MINIMUM(((texture->w * texture->h + 3) >> 2) - 1, 2047), 12, 12) |
+             FIELD((2048 + MAXIMUM(1, texture->w / 16) - 1) / MAXIMUM(1, texture->w / 16), 0, 12));
+        PAIR(0xE7000000, 0);
+        PAIR(0xF5400000 | FIELD(((texture->w >> 1) + 7) >> 3, 9, 9), 0x00080200);
+        PAIR(0xF2000000, FIELD((texture->w - 1) * 4, 12, 12) | FIELD((texture->h - 1) * 4, 0, 12));
+        D_801D06F8 = (s32)texture->data;
+    }
+    for (i = 0; i < 4; i++) {
+        DigitRectangle *rect = &((DigitRectangle *)rectangles)[i];
+        s32 ds, dt;
+        if (rect->digit == -1) {
+            break;
+        }
+        ds = 0x80000;
+        if (rect->right != rect->left) {
+            ds = 0x80000 / (rect->right - rect->left);
+        }
+        ds >>= 6;
+        dt = 0xA0000;
+        if (rect->bottom != rect->top) {
+            dt = 0xA0000 / (rect->bottom - rect->top);
+        }
+        dt >>= 6;
+        PAIR(0xE7000000, 0);
+        PAIR(0xF2000000, FIELD((rect->digit * 32) | 28, 12, 12) | 40);
+        PAIR(0xE7000000, 0);
+        PAIR(0xE4000000 | FIELD(PIXEL((u16)rect->right + x), 12, 12) | FIELD(PIXEL((u16)rect->bottom + y), 0, 12),
+             FIELD(PIXEL((u16)rect->left + x), 12, 12) | FIELD(PIXEL((u16)rect->top + y), 0, 12));
+        PAIR(0xE1000000,
+             FIELD(rect->digit * 256 - ((s16)QUARTER((u16)rect->left + x) < 0 ? CLIP_TEX(QUARTER((u16)rect->left + x), ds) : 0), 16, 16) |
+             FIELD(0 - (QUARTER(y + rect->top) < 0 ? CLIP_TEX(QUARTER((s16)(rect->top + y)), dt) : 0), 0, 16));
+        PAIR(0xF1000000, FIELD(ds, 16, 16) | FIELD(dt, 0, 16));
+        PAIR(0xE7000000, 0);
+    }
+}
+
+/* Subtracting the unsigned negation preserves KMC's ADDU operand order. */
+#define ADD_OFFSET(origin, delta) ((u32)(origin) - (0u - (u32)(delta)))
+#define SCALED_RECTANGLE_AT(p) ((ScaledRectangle *)(p))
+
+void func_002272F8(u8 *data, s32 x, s32 y)
+{
+    s32 vertical_value, center_x;
+    BattleImageRecord *texture;
+    u8 *pixels;
+    s32 horizontal, vertical;
+    float scaled_w, scaled_h, step_s, step_t;
+    s32 half_width, half_height, top_offset;
+
+    if (SCALED_RECTANGLE_AT(data)->image == -1 || SCALED_RECTANGLE_AT(data)->scale_x == 0.0f || SCALED_RECTANGLE_AT(data)->scale_y == 0.0f)
+        return;
+    texture = func_001F0A9C(0x321B8C);
+    pixels = (u8 *)texture + (func_00201E38(texture->siz, texture->w) *
+                              ((u32)SCALED_RECTANGLE_AT(data)->image << 3) + 8);
+    if (D_801D06F8 != (s32)pixels) {
+        PAIR(0xFD100000, (u32)((u8 *)texture + (func_00201E08(1, texture->w, texture->h) + 8)));
+        PAIR(0xE8000000, 0);
+        PAIR(0xF5000100, 0x07000000);
+        PAIR(0xE6000000, 0);
+        PAIR(0xF0000000, 0x073FC000);
+        PAIR(0xE7000000, 0);
+        PAIR(0xFD500000, (u32)pixels);
+        PAIR(0xF5500000, 0x07000000);
+        PAIR(0xE6000000, 0);
+        PAIR(0xF3000000, 0x07000000 |
+             FIELD(MINIMUM((texture->w * 4) - 1, 2047), 12, 12) |
+             FIELD((2048 + MAXIMUM(1, texture->w / 8) - 1) / MAXIMUM(1, texture->w / 8), 0, 12));
+        PAIR(0xE7000000, 0);
+        PAIR(0xF5480000 | FIELD((texture->w + 7) >> 3, 9, 9), 0);
+        PAIR(0xF2000000, FIELD((texture->w - 1) * 4, 12, 12) | 28);
+        D_801D06F8 = (s32)pixels;
+    }
+    /* KMC reuses the texture-width register when forming the vertical center. */
+    vertical_value = texture->w;
+    scaled_w = (float)vertical_value * SCALED_RECTANGLE_AT(data)->scale_x;
+    center_x = SCALED_RECTANGLE_AT(data)->x;
+    center_x = ADD_OFFSET(x, center_x);
+    x = QUARTER(center_x);
+    vertical_value = SCALED_RECTANGLE_AT(data)->y;
+    vertical_value = ADD_OFFSET(y, vertical_value);
+    y = QUARTER(vertical_value);
+    scaled_h = SCALED_RECTANGLE_AT(data)->scale_y * 8.0f;
+    scaled_w *= 4.0f;
+    scaled_h *= 4.0f;
+    horizontal = (s32)scaled_w;
+    vertical = (s32)scaled_h;
+    half_width = horizontal / 2;
+    half_height = vertical / 2;
+    top_offset = -half_height;
+    step_s = 1024.0f / SCALED_RECTANGLE_AT(data)->scale_x;
+    step_t = 1024.0f / SCALED_RECTANGLE_AT(data)->scale_y;
+    /* Once the half extents are known, these locals carry the texture steps. */
+    horizontal = (s32)step_s;
+    vertical = (s32)step_t;
+    PAIR(0xE7000000, 0);
+    PAIR(0xE4000000 | FIELD(MAXIMUM((s16)(x + half_width), 0), 12, 12) |
+         FIELD(MAXIMUM((s16)(y + half_height), 0), 0, 12),
+         FIELD(MAXIMUM((s16)(x - half_width), 0), 12, 12) |
+         FIELD(MAXIMUM((s16)(y + top_offset), 0), 0, 12));
+    PAIR(0xE1000000, FIELD((s16)(x - half_width) < 0 ? -CLIP_TEX(x - half_width, horizontal) : 0, 16, 16) |
+         FIELD(y + top_offset < 0 ? -CLIP_TEX(y + top_offset, vertical) : 0, 0, 16));
+    PAIR(0xF1000000, FIELD(horizontal, 16, 16) | FIELD(vertical, 0, 16));
+    PAIR(0xE7000000, 0);
+}
+
+#define TEXTURE_RECTANGLE_AT(p) ((TextureRectangle *)(p))
+
+void func_00227870(u8 *data, s32 x, s32 y)
+{
+    BattleImageRecord *texture;
+    u8 *pixels;
+    float scale_s, scale_t;
+    s32 horizontal, vertical;
+
+    if (TEXTURE_RECTANGLE_AT(data)->image == -1)
+        return;
+    horizontal = TEXTURE_RECTANGLE_AT(data)->right - TEXTURE_RECTANGLE_AT(data)->left;
+    if (horizontal == 0)
+        return;
+    vertical = TEXTURE_RECTANGLE_AT(data)->bottom - TEXTURE_RECTANGLE_AT(data)->top;
+    if (vertical == 0)
+        return;
+    scale_s = (float)(TEXTURE_RECTANGLE_AT(data)->s1 - TEXTURE_RECTANGLE_AT(data)->s0) / horizontal;
+    scale_t = (float)(TEXTURE_RECTANGLE_AT(data)->t1 - TEXTURE_RECTANGLE_AT(data)->t0) / vertical;
+
+    texture = func_001F0A9C(0x321B8C);
+    pixels = (u8 *)texture + (func_00201E38(texture->siz, texture->w) *
+                              ((u32)TEXTURE_RECTANGLE_AT(data)->image << 3) + 8);
+    if (D_801D06F8 != (s32)pixels) {
+        PAIR(0xFD100000, (u32)((u8 *)texture + (func_00201E08(1, texture->w, texture->h) + 8)));
+        PAIR(0xE8000000, 0);
+        PAIR(0xF5000100, 0x07000000);
+        PAIR(0xE6000000, 0);
+        PAIR(0xF0000000, 0x073FC000);
+        PAIR(0xE7000000, 0);
+        PAIR(0xFD500000, (u32)pixels);
+        PAIR(0xF5500000, 0x07080200);
+        PAIR(0xE6000000, 0);
+        PAIR(0xF3000000, 0x07000000 |
+             FIELD(MINIMUM((texture->w * 4) - 1, 2047), 12, 12) |
+             FIELD((2048 + MAXIMUM(1, texture->w / 8) - 1) / MAXIMUM(1, texture->w / 8), 0, 12));
+        PAIR(0xE7000000, 0);
+        PAIR(0xF5480000 | FIELD((texture->w + 7) >> 3, 9, 9), 0x00080200);
+        PAIR(0xF2000000, FIELD((texture->w - 1) * 4, 12, 12) | 28);
+        D_801D06F8 = (s32)pixels;
+    }
+    /* Reuse the span locals for the texture steps, with ten fractional bits. */
+    horizontal = (s32)(scale_s * 1024.0f);
+    vertical = (s32)(scale_t * 1024.0f);
+    PAIR(0xE7000000, 0);
+    PAIR(0xE7000000, 0);
+    {
+        /* Preserve the unsigned byte reads before signed coordinate arithmetic. */
+        s32 right;
+        s32 bottom;
+        s32 left;
+        s32 top;
+        CombatDrawCommand *command = g_display_list_cursor++;
+        right = (s8)*(volatile u8 *)&TEXTURE_RECTANGLE_AT(data)->right;
+        bottom = (s8)*(const volatile u8 *)&TEXTURE_RECTANGLE_AT(data)->bottom;
+        command->first = 0xE4000000 | FIELD(PIXEL(right + x), 12, 12) |
+                         FIELD(PIXEL(bottom + y), 0, 12);
+        left = (s8)*(volatile u8 *)&TEXTURE_RECTANGLE_AT(data)->left;
+        top = (s8)*(volatile u8 *)&TEXTURE_RECTANGLE_AT(data)->top;
+        command->second = FIELD(PIXEL(left + x), 12, 12) | FIELD(PIXEL(top + y), 0, 12);
+    }
+    PAIR(0xE1000000, FIELD(((u32)(s32)TEXTURE_RECTANGLE_AT(data)->s0 << 5) - ((s16)QUARTER((u16)(TEXTURE_RECTANGLE_AT(data)->left + x)) < 0 ? CLIP_TEX(QUARTER((s16)(TEXTURE_RECTANGLE_AT(data)->left + x)), horizontal) : 0), 16, 16) |
+         FIELD(TEXTURE_RECTANGLE_AT(data)->t0 * 32 - (QUARTER(y + TEXTURE_RECTANGLE_AT(data)->top) < 0 ? CLIP_TEX(QUARTER((s16)(TEXTURE_RECTANGLE_AT(data)->top + y)), vertical) : 0), 0, 16));
+    PAIR(0xF1000000, FIELD(horizontal, 16, 16) | FIELD(vertical, 0, 16));
+    PAIR(0xE7000000, 0);
+}
+
+void func_00227E64(u8 *effect, s32 x, s32 y)
+{
+    StrikeEffect *entry = (StrikeEffect *)effect;
+    StrikeDrawState *state = &entry->draw;
+    u16 equipment = entry->actor->equipment_slot_0;
+    u8 palette;
+
+    x -= 60;
+    palette = attack_get_effective_element((u8)state->image_key, equipment, equipment, equipment, equipment);
+    switch (palette) {
+    case 0: case 1: case 2: case 3:
+    case 4: case 5: case 6: case 7:
+        break;
+    case 11:
+        palette = 3;
+        break;
+    case 12:
+        palette = 4;
+        break;
+    case 9: case 13:
+        palette = 1;
+        break;
+    case 10: case 14:
+        palette = 2;
+        break;
+    default:
+        palette = 8;
+        break;
+    }
+
+    COMBAT_DRAW_PAIR(0xFA000000, 0xFFFFFF00 | state->alpha);
+    COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
+    COMBAT_DRAW_PAIR(0xE3001201, 0x2000);
+    COMBAT_DRAW_PAIR(0xFD100000, (u32)(D_801D0830 + palette * 8));
+    COMBAT_DRAW_PAIR(0xE8000000, 0);
+    COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
+    COMBAT_DRAW_PAIR(0xE6000000, 0);
+    COMBAT_DRAW_PAIR(0xF0000000, 0x0703C000);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    func_001F913C((Size1F *)func_001F0C24(func_00201B18(state->image_key)), x, y);
+    D_801D06F8 = 0;
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801E6518);
+}

@@ -812,8 +812,10 @@ function renderPhase8LinkerScript(phase8, objectManifest) {
     if (linkerText.split(selector).length !== 2) fail('group input selector is ambiguous');
     linkerText = linkerText.replace(selector, '    ' + compilationGroups.objectPath(target) + '(' + target.sectionName + ')');
   }
+  const edgePaddingSections = new Set(phase8.targets.filter(t => edgePadding(t)).flatMap(t => t.row.slices.map(s => s.sectionName)));
   for (const target of phase8.targets.filter(entry => entry.translationUnit && !edgePadding(entry))) {
     for (const owner of targetTextOwners(target)) {
+      if (edgePaddingSections.has(owner.sectionName)) continue;
       const selector = '    *(' + owner.sectionName + ')';
       if (linkerText.split(selector).length !== 2) fail('translation-unit input selector is ambiguous: ' + owner.sectionName);
       linkerText = linkerText.replace(selector, '    ' + compilationGroups.objectPath(target) + '(' + owner.sectionName + ')');

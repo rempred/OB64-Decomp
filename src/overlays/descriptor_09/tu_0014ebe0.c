@@ -1,0 +1,1419 @@
+#include "common/types.h"
+#include "game/army_records.h"
+#include "game/character_display_records.h"
+#include "game/character_record.h"
+#include "game/combat_draw_commands.h"
+#include "game/cutscene_panels.h"
+/* Keep the volatile cursor view on its address alias beside the Ovl16Gfx view. */
+#define gTitleCardDisplayListCursor D_800E9BA0
+#include "game/display_list_cursor.h"
+#undef gTitleCardDisplayListCursor
+#include "game/icon_coordinate.h"
+#include "game/map_unit.h"
+#include "game/ovl09_draw.h"
+#include "game/ovl16_rectangle.h"
+#include "game/panel_constructor.h"
+#include "game/scenario_loader_draw.h"
+#include "game/unit_record_lookup.h"
+
+/* Closing a panel reloads its slot between rectangle writes. */
+typedef union {
+    Panel *panel;
+    volatile Panel *volatile closing;
+} PanelReference;
+
+extern PanelReference D_80214EB0;
+extern PanelReference D_80214EB4;
+extern s32 D_801F0DE0;
+extern s32 D_80214E90;
+extern u8 D_80210218;
+extern u8 D_80210219;
+extern u8 D_80214E50;
+extern u8 D_80214E51;
+extern u8 D_80214E52;
+extern s16 D_80214EA0;
+extern s16 D_80214F60;
+extern const double D_80214C90;
+extern const double D_80214C98;
+extern const double D_80214CA0;
+extern const double D_80214CA8;
+extern const double D_80214CB0;
+extern const double D_80214CB8;
+extern u8 D_80193BC0[];
+extern u8 D_801EC740[];
+extern u8 D_801EC760[];
+extern u8 D_8020EA80[];
+extern u8 D_8020EC88[];
+extern u8 D_8020F4F8[];
+extern u8 D_80213648[];
+extern u8 D_8018F481;
+extern u8 D_80197208[];
+extern u16 D_80195578[];
+extern u8 D_80195592[];
+extern u8 D_80195593[];
+extern u8 D_801E8564[];
+extern u8 D_802107D0[];
+extern u8 D_802109D8[];
+extern u8 D_80212560[];
+extern void *D_8021315C[];
+extern u8 D_802102D8[];
+extern u8 D_80210348[];
+extern u8 D_802109F8[];
+extern u8 D_80210AA8[];
+extern u8 D_80210A20[];
+extern u8 *D_801F3614;
+
+void func_00052284(Panel *panel);
+Panel *func_0005219c(Panel *panel, s16 left, s16 top, s16 right, s16 bottom);
+u8 class_get_item_capacity(int primary_class, int alternate_class);
+void *D_8016B070(u8 strategy);
+int __builtin_abs(int value);
+void func_0015239C(u32 palette);
+
+static void func_00151C30(u16 squad_index, s32 item_count, s32 x, s32 y);
+
+#define SET_LOW_FLAGS()  (D_80214E51 = (D_80214E51 & 0xF0) | (D_80210219 & 0x0F))
+#define SET_HIGH_FLAGS() (D_80214E51 = (D_80214E51 & 0x0F) | (D_80210219 & 0xF0))
+/* RDP coordinates are 10.2 fixed point. Negative wrapped coordinates clip to zero. */
+#define RECT_COORD(coordinate) \
+    (((u32)(coordinate) << 2) & ((u32)((s32)~(s16)((u32)(coordinate) << 2) >> 31)) & 0xFFC)
+#define FIELD(base, type, offset) (*(type)((u8 *)(base) + (offset)))
+#define COORD(v) ((short)((v) * 4))
+#define CLAMPED(v) (COORD(v) > 0 ? COORD(v) : 0)
+#define CORNER(x, y) (COMBAT_DRAW_FIELD(CLAMPED(x), 12, 12) | COMBAT_DRAW_FIELD(CLAMPED(y), 0, 12))
+#define MIN_ZERO(v) ((v) < 0 ? (v) : 0)
+#define CLIP_OFFSET(v) MIN_ZERO(((int)COORD(v) * 1024) >> 7)
+
+static inline void mark_panel(volatile Panel *panel)
+{
+    u32 flags = panel->flags;
+    flags |= 8;
+    panel->flags = flags;
+}
+
+static inline void close_panels(void)
+{
+    volatile Panel *panel;
+
+    panel = D_80214EB0.panel;
+    panel->field4C = 24;
+    D_80214EB0.closing->field50 = D_80214EA0;
+    D_80214EB0.closing->field54 = 32;
+    D_80214EB0.closing->field58 = D_80214EA0 + 8;
+    func_00052284(D_80214EB0.panel);
+
+    panel = D_80214EB4.panel;
+    if (panel) {
+        panel->field4C = 288;
+        D_80214EB4.closing->field50 = D_80214F60;
+        D_80214EB4.closing->field54 = 296;
+        D_80214EB4.closing->field58 = D_80214F60 + 8;
+        func_00052284(D_80214EB4.panel);
+    }
+}
+
+static inline void move_secondary_panel(Panel *volatile *slot)
+{
+    if (*slot) {
+        func_0005219c(*slot, 146, D_80214F60, 296, D_80214F60 + 48);
+    }
+}
+
+u8 func_0014EBE0(s32 show, s32 unit)
+{
+    MapUnit *map_unit;
+
+    if (show && !D_80210218) {
+        if (D_801F0DE0 != 12) {
+            D_80214E90 = unit;
+        }
+        map_unit = g_map_unit_ptrs[D_80214E90];
+        D_80214E51 = D_80214E52 = D_80210219;
+
+        if (D_80214E90 < 30) {
+            if (D_80210219 & 1) {
+                D_80214EA0 = 188;
+            } else {
+                D_80214EA0 = 285;
+            }
+            D_80214EB0.panel = func_00051eb0(0x4000, 0, func_0014F3FC,
+                24, D_80214EA0, 32, D_80214EA0 + 8,
+                24, D_80214EA0, 296, D_80214EA0 + 36);
+        } else {
+            if (D_80210219 & 1) {
+                D_80214EA0 = 194;
+            } else {
+                D_80214EA0 = 285;
+            }
+            D_80214EB0.panel = func_00051eb0(0x4000, 0, func_00150550,
+                24, D_80214EA0, 32, D_80214EA0 + 8,
+                24, D_80214EA0, 296, D_80214EA0 + 24);
+        }
+        mark_panel(D_80214EB0.panel);
+
+        if ((map_unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) && D_801F0DE0 != 12) {
+            if (D_80210219 & 0x10) {
+                D_80214F60 = 20;
+            } else {
+                D_80214F60 = -63;
+            }
+            D_80214EB4.panel = func_00051eb0(0x4000, 0, func_0015105C,
+                288, D_80214F60, 296, D_80214F60 + 8,
+                146, D_80214F60, 296, D_80214F60 + 48);
+        } else {
+            D_80214EB4.panel = 0;
+        }
+        D_80210218 = 1;
+    }
+
+    if (!show && D_80210218) {
+        close_panels();
+        D_80210218 = 0;
+        D_80214E51 = D_80214E52 = D_80210219;
+    }
+    if (D_80210219 != D_80214E52) {
+        D_80214E51 = D_80214E52;
+        D_80214E52 = D_80210219;
+    }
+    if (D_80210219 != D_80214E51 && D_80210218) {
+        if (D_80210219 & 1) {
+            if (D_80214E90 < 30) {
+                D_80214EA0 -= D_80214C90;
+                if (D_80214EA0 < 188) {
+                    D_80214EA0 = 188;
+                    SET_LOW_FLAGS();
+                }
+                func_0005219c(D_80214EB0.panel, 24, D_80214EA0, 296, D_80214EA0 + 36);
+            } else {
+                D_80214EA0 -= D_80214C98;
+                if (D_80214EA0 < 194) {
+                    D_80214EA0 = 194;
+                    SET_LOW_FLAGS();
+                }
+                func_0005219c(D_80214EB0.panel, 24, D_80214EA0, 296, D_80214EA0 + 24);
+            }
+        } else if (D_80210219 & 2) {
+            if (D_80214E90 < 30) {
+                D_80214EA0 += D_80214CA0;
+                if (D_80214EA0 > 285) {
+                    D_80214EA0 = 285;
+                    SET_LOW_FLAGS();
+                }
+                func_0005219c(D_80214EB0.panel, 24, D_80214EA0, 296, D_80214EA0 + 36);
+            } else {
+                D_80214EA0 += D_80214CA8;
+                if (D_80214EA0 > 285) {
+                    D_80214EA0 = 285;
+                    SET_LOW_FLAGS();
+                }
+                func_0005219c(D_80214EB0.panel, 24, D_80214EA0, 296, D_80214EA0 + 24);
+            }
+        }
+
+        if (D_80210219 & 0x10) {
+            D_80214F60 += D_80214CB0;
+            if (D_80214F60 > 20) {
+                D_80214F60 = 20;
+                SET_HIGH_FLAGS();
+            }
+            move_secondary_panel(&D_80214EB4.panel);
+        } else if (D_80210219 & 0x20) {
+            D_80214F60 -= D_80214CB8;
+            if (D_80214F60 < -63) {
+                D_80214F60 = -63;
+                SET_HIGH_FLAGS();
+            }
+            move_secondary_panel(&D_80214EB4.panel);
+        }
+        if (D_80214E50) {
+            func_0005a0f4();
+        }
+        if (D_80210219 & 0x33) {
+            D_80214E50 = 1;
+        } else {
+            D_80214E50 = 0;
+        }
+    }
+    return D_80210218;
+}
+
+/* Sum the member class values using the squad's persistent roster. */
+u32 func_0014F300(s32 source_word)
+{
+    u8 squad_source_index = (u8)source_word;
+    u16 total = 0;
+    s32 uses_army_roster = squad_source_index < 30;
+    u8 *member_slots = D_801971F2[squad_source_index].members;
+    s32 member_slot;
+
+    for (member_slot = 0; member_slot < 5; ++member_slot) {
+        u32 member_index = member_slots[member_slot];
+        s32 present = member_index != 0;
+        u8 below_limit = member_index < 100;
+        if (present & below_limit) {
+            /* Consume the byte result in its class-table branch. GCC 2.7
+             * allocates the real sum before the cursor with this form, then
+             * merges both source call sites into one emitted call. */
+            if (uses_army_roster) {
+                u8 *row = (u8 *)0x80190000 + member_index * 56;
+                total += class_get_item_capacity(row[0x3BD1], row[0x3BD2]);
+            } else {
+                u8 *row = (u8 *)0x80190000 + member_index * 52;
+                total += class_get_item_capacity(row[0x5571], row[0x5572]);
+            }
+        } else {
+            if (!below_limit)
+                ++total;
+        }
+    }
+    return (u16)total;
+}
+
+static inline s32 panel_coord(s32 base, s32 offset) {
+    return base + offset;
+}
+
+void func_0014F3FC(Panel *panel, s32 panel_slot) {
+    u8 formation_slots[5];
+    u8 *panel_bytes;
+    s32 group_index;
+    s32 slot_count;
+    MapUnit *unit_record;
+
+    s32 banner_right_x_shifted;
+    s32 banner_left_x_shifted;
+    s32 group_offset;
+    s32 banner_mid_y_fixed;
+    s32 banner_left_x;
+    s32 left_icon_x;
+    s32 stats_group_offset;
+    s32 banner_top_y;
+    s32 top_label_y;
+    s32 legion_index;
+    s32 panel_x;
+    s32 panel_y;
+    s32 selected_group;
+    s32 unit_flags;
+    s32 member_offset;
+    s32 formation_slot_index;
+    u32 formation_word;
+    u32 status_value;
+    u8 *member_cursor;
+    u8 *slot_cursor;
+    u8 member_fatigue;
+    u8 max_fatigue;
+    s32 most_fatigued_member;
+    void *members_end;
+    s16 *fade_base;
+    u32 fade_byte_offset = (u32)panel_slot * sizeof(s16);
+
+    panel_bytes = (u8 *)panel;
+    fade_base = (s16 *)(fade_byte_offset + (u32)panel);
+    if (fade_base[12] != 0) {
+        selected_group = D_80214E90;
+        group_index = selected_group;
+        panel_x = FIELD(panel_bytes, s32 *, 0x2C);
+        panel_y = FIELD(panel_bytes, s32 *, 0x30);
+        formation_word = func_0014F300((s32)((u8)group_index));
+        unit_record = *(MapUnit **)((u32)g_map_unit_ptrs + (u32)selected_group * 4);
+        {
+            CombatDrawCommand *sync = g_display_list_cursor;
+            s32 fade_value;
+
+            sync->first = 0xE7000000;
+            sync->second = 0;
+            fade_value = fade_base[12];
+            g_display_list_cursor = sync + 1;
+            slot_count = formation_word & 0xFFFF;
+            func_000523b4(fade_value);
+        }
+        group_offset = selected_group * 0x19;
+        func_0004ef34(D_8016B070(FIELD((group_offset + 0x80190000), u8 *, 0x7207)), panel_x + 0x62,
+                      panel_y + 2);
+        func_0004ef34((FIELD((group_offset + 0x80190000), u8 *, 0x71F2) * 0x38) + D_80193BC0, panel_x + 0x2A,
+                      panel_y + 0x12);
+        unit_flags = unit_record->flags;
+        if (((unit_flags & 0x2000) || ((unit_flags & 2) && (unit_record->field_20 != 0) &&
+                                       (unit_record->bytes_90[1] != 0))) &&
+            (FIELD(panel_bytes, u16 *, 0x28) != 2)) {
+            func_001524F4(0, 0, 0x140, 0xF0);
+            D_8018F480 = 0;
+            COMBAT_DRAW_PAIR(0xE200001C, 0x00504240);
+            COMBAT_DRAW_PAIR(0xE3001001, 0x00008000);
+            COMBAT_DRAW_PAIR(0xFD100000, (u32)D_8020EA80);
+            COMBAT_DRAW_PAIR(0xE8000000, 0);
+            COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF0000000, 0x073FC000);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xFD500000, (u32)D_8020EC88);
+            COMBAT_DRAW_PAIR(0xF5500000, 0x07080270);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF3000000, 0x072070CD);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xF5481400, 0x00080270);
+            COMBAT_DRAW_PAIR(0xF2000000, 0x0013C030);
+            COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            {
+                u32 lower_right_y;
+                banner_right_x_shifted = (((panel_x + 0x115) * 4) & 0xFFF) << 0xC;
+                banner_mid_y_fixed = ((panel_y - 0x11) * 4) & 0xFFF;
+                lower_right_y = (u32)banner_mid_y_fixed | 0xE4000000u;
+                banner_left_x = panel_x + 0xC5;
+                banner_top_y = panel_y - 0x1E;
+                banner_left_x_shifted = ((banner_left_x * 4) & 0xFFF) << 0xC;
+                COMBAT_DRAW_PAIR((u32)banner_right_x_shifted | lower_right_y,
+                                 (u32)(banner_left_x_shifted | ((banner_top_y * 4) & 0xFFF)));
+            }
+            COMBAT_DRAW_PAIR(0xE1000000, 0);
+            COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xFD500000, (u32)(D_8020EC88 + 0x410));
+            COMBAT_DRAW_PAIR(0xF5500000, 0x07080270);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF3000000, 0x0722F0CD);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xF5481400, 0x00080270);
+            COMBAT_DRAW_PAIR(0xF2000000, 0x0013C034);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            {
+                u32 lower_right_y = (u32)(((panel_y - 3) * 4) & 0xFFF) | 0xE4000000u;
+                COMBAT_DRAW_PAIR((u32)banner_right_x_shifted | lower_right_y,
+                                 (u32)(banner_left_x_shifted | banner_mid_y_fixed));
+            }
+            COMBAT_DRAW_PAIR(0xE1000000, 0);
+            COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+
+            if (unit_record->flags & 0x2000) {
+                status_value = (unit_record->bytes_90[2] != 1) ? 3 : 1;
+            } else {
+                status_value = (unit_record->bytes_90[1] != 1) ? 2 : 0;
+            }
+
+            COMBAT_DRAW_PAIR(0xFD500000, (u32)D_8020F4F8);
+            COMBAT_DRAW_PAIR(0xF5500000, 0x07080270);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF3000000, 0x0727F0CD);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xF5481400, 0x00080270);
+            COMBAT_DRAW_PAIR(0xF2000000, 0x0013C03C);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            {
+                u32 lower_right_x = (u32)((((banner_left_x + 0x15) * 4) & 0xFFF) << 0xC);
+                u32 lower_right_y = (u32)(((banner_top_y + 0x15) * 4) & 0xFFF) | 0xE4000000u;
+                COMBAT_DRAW_PAIR(
+                    lower_right_x | lower_right_y,
+                    (u32)(((((banner_left_x + 5) * 4) & 0xFFF) << 0xC) | (((banner_top_y + 5) * 4) & 0xFFF)));
+            }
+            COMBAT_DRAW_PAIR(0xE1000000, (u32)(status_value << 0x19));
+            COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            if (status_value & 1) {
+                COMBAT_DRAW_PAIR(0xFD500000, (u32)(D_8020F4F8 + 0x910));
+                COMBAT_DRAW_PAIR(0xF5500000, 0x07080270);
+                COMBAT_DRAW_PAIR(0xE6000000, 0);
+                COMBAT_DRAW_PAIR(0xF3000000, 0x072070CD);
+                COMBAT_DRAW_PAIR(0xE7000000, 0);
+                COMBAT_DRAW_PAIR(0xF5481400, 0x00080270);
+                COMBAT_DRAW_PAIR(0xF2000000, 0x0013C030);
+                COMBAT_DRAW_PAIR(0xE7000000, 0);
+                {
+                    u32 lower_right_x = (u32)((((banner_left_x + 0x3F) * 4) & 0xFFF) << 0xC);
+                    u32 lower_right_y = (u32)(((banner_top_y + 0x14) * 4) & 0xFFF) | 0xE4000000u;
+                    COMBAT_DRAW_PAIR(
+                        lower_right_x | lower_right_y,
+                        (u32)(((((banner_left_x + 0x1E) * 4) & 0xFFF) << 0xC) | (((banner_top_y + 7) * 4) & 0xFFF)));
+                }
+                COMBAT_DRAW_PAIR(0xE1000000, (u32)((status_value >> 1) * 0x05000000));
+                COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
+                COMBAT_DRAW_PAIR(0xE7000000, 0);
+                COMBAT_DRAW_PAIR(0xE7000000, 0);
+            } else {
+                COMBAT_DRAW_PAIR(0xFD500000, (u32)(D_8020F4F8 + 0x500));
+                COMBAT_DRAW_PAIR(0xF5500000, 0x07080270);
+                COMBAT_DRAW_PAIR(0xE6000000, 0);
+                COMBAT_DRAW_PAIR(0xF3000000, 0x072070CD);
+                COMBAT_DRAW_PAIR(0xE7000000, 0);
+                COMBAT_DRAW_PAIR(0xF5481400, 0x00080270);
+                COMBAT_DRAW_PAIR(0xF2000000, 0x0013C030);
+                COMBAT_DRAW_PAIR(0xE7000000, 0);
+                {
+                    u32 lower_right_x = (u32)((((banner_left_x + 0x3F) * 4) & 0xFFF) << 0xC);
+                    u32 lower_right_y = (u32)(((banner_top_y + 0x14) * 4) & 0xFFF) | 0xE4000000u;
+                    COMBAT_DRAW_PAIR(
+                        lower_right_x | lower_right_y,
+                        (u32)(((((banner_left_x + 0x1E) * 4) & 0xFFF) << 0xC) | (((banner_top_y + 7) * 4) & 0xFFF)));
+                }
+                COMBAT_DRAW_PAIR(0xE1000000, (u32)((status_value >> 1) * 0x05000000));
+                COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
+                COMBAT_DRAW_PAIR(0xE7000000, 0);
+                COMBAT_DRAW_PAIR(0xE7000000, 0);
+            }
+
+            func_001524F4(FIELD(panel_bytes, s32 *, 0x7C), FIELD(panel_bytes, s32 *, 0x80) - 0xC,
+                          FIELD(panel_bytes, s32 *, 0x84), FIELD(panel_bytes, s32 *, 0x88));
+        }
+        left_icon_x = panel_x + 4;
+        func_0015394C();
+        top_label_y = panel_y + 4;
+        func_00151F40(left_icon_x, top_label_y, 4);
+        func_00151F40(panel_x + 0x17, top_label_y, 0);
+        func_00151F40(left_icon_x, panel_y + 0x16, 5);
+        stats_group_offset = group_index * 0x19;
+        status_value = FIELD((stats_group_offset + 0x80190000), u8 *, 0x71F0);
+        func_00151318(panel_x + 0x28, top_label_y, (s32)status_value, 2);
+        func_001518FC((FIELD((stats_group_offset + 0x80190000), u8 *, 0x7208) - 1) & 0xFF, panel_x + 0xEF,
+                      panel_y + 0x14);
+        func_00151BA8(panel_x + 0x52, panel_y + 2);
+        func_00151C30(((u16)group_index), slot_count, panel_x + 0xA4, panel_y + 1);
+        most_fatigued_member = 0xFF;
+        max_fatigue = 0;
+        member_cursor = stats_group_offset + (u8 *)D_801971F2;
+        members_end = member_cursor + 5;
+        do {
+            s32 member_id = *member_cursor;
+            if (((member_id == 0) | ((u32)member_id >= 0x64U)) == 0) {
+                member_offset = member_id * 0x38;
+                if (FIELD((member_offset + 0x80190000), u16 *, 0x3BD8) != 0) {
+                    if (!(FIELD((member_offset + 0x80190000), u8 *, 0x3BF3) & 4)) {
+                        member_fatigue = FIELD((member_offset + 0x80190000), u8 *, 0x3BF2);
+                        if (max_fatigue < member_fatigue) {
+                            max_fatigue = member_fatigue;
+                            most_fatigued_member = member_id;
+                        }
+                    }
+                }
+            }
+            member_cursor++;
+        } while ((s32)member_cursor < (s32)members_end);
+        {
+            s16 split_wrapped_left_x;
+            s16 fatigue_wrapped_left_x;
+            s32 fatigue_texture_t;
+            s32 split_texture_t;
+            s32 fatigue_unfilled;
+            s32 split_x_offset;
+            s32 fatigue_x_offset;
+            s32 fatigue_origin_s_word;
+            s32 split_origin_s_word;
+            s32 fatigue_texture_row;
+            CombatDrawCommand *fatigue_origin;
+            CombatDrawCommand *fatigue_split_origin;
+            CombatDrawCommand *fatigue_setup;
+            CombatDrawCommand *fatigue_sync;
+            fatigue_setup = g_display_list_cursor;
+            g_display_list_cursor = fatigue_setup + 1;
+            fatigue_setup[0].first = 0xE7000000;
+            fatigue_setup[0].second = 0;
+            g_display_list_cursor = fatigue_setup + 2;
+            fatigue_setup[1].first = 0xE3001001;
+            fatigue_setup[1].second = 0x8000;
+            g_display_list_cursor = fatigue_setup + 3;
+            fatigue_setup[2].first = 0xFD100000;
+            fatigue_setup[2].second = (u32)D_801EC740;
+            g_display_list_cursor = fatigue_setup + 4;
+            fatigue_setup[3].first = 0xE8000000;
+            fatigue_setup[3].second = 0;
+            g_display_list_cursor = fatigue_setup + 5;
+            fatigue_setup[4].first = 0xF5000100;
+            fatigue_setup[4].second = 0x07000000;
+            g_display_list_cursor = fatigue_setup + 6;
+            fatigue_setup[5].first = 0xE6000000;
+            fatigue_setup[5].second = 0;
+            g_display_list_cursor = fatigue_setup + 7;
+            fatigue_setup[6].first = 0xF0000000;
+            fatigue_setup[6].second = 0x0703C000;
+            g_display_list_cursor = fatigue_setup + 8;
+            fatigue_setup[7].first = 0xE7000000;
+            fatigue_setup[7].second = 0;
+            g_display_list_cursor = fatigue_setup + 9;
+            fatigue_setup[8].first = 0xFD500000;
+            fatigue_setup[8].second = (u32)D_801EC760;
+            g_display_list_cursor = fatigue_setup + 10;
+            fatigue_setup[9].first = 0xF5500000;
+            fatigue_setup[9].second = 0x07018060;
+            g_display_list_cursor = fatigue_setup + 11;
+            fatigue_setup[10].first = 0xE6000000;
+            fatigue_setup[10].second = 0;
+            g_display_list_cursor = fatigue_setup + 12;
+            fatigue_setup[11].first = 0xF3000000;
+            fatigue_setup[11].second = 0x071FF200;
+            g_display_list_cursor = fatigue_setup + 13;
+            fatigue_setup[12].first = 0xE7000000;
+            fatigue_setup[12].second = 0;
+            g_display_list_cursor = fatigue_setup + 14;
+            fatigue_setup[13].first = 0xF5480800;
+            fatigue_setup[13].second = 0x18060;
+            g_display_list_cursor = fatigue_setup + 15;
+            fatigue_setup[14].first = 0xF2000000;
+            fatigue_setup[14].second = 0x7C07C;
+            if (most_fatigued_member < 100) {
+                s32 selected_fatigue = D_80193BC0[most_fatigued_member * 56 + 0x32];
+
+                fatigue_texture_row = 0;
+                if ((float)selected_fatigue / 100.0f >= 0.7f) {
+                    fatigue_texture_row = 0x10;
+                }
+                {
+                    CombatDrawCommand *sync;
+                    CombatDrawCommand *rectangle;
+                    s32 top_x;
+                    s32 right_x;
+                    s32 bottom_y;
+                    u32 lower_right_x;
+                    u32 lower_right_y;
+                    u32 upper_left_x;
+                    u32 upper_left;
+
+                    fatigue_unfilled = (selected_fatigue * 16) / 100;
+                    fatigue_unfilled = 16 - fatigue_unfilled;
+                    sync = g_display_list_cursor++;
+                    sync->first = 0xE7000000;
+                    sync->second = 0;
+
+                    rectangle = g_display_list_cursor++;
+                    right_x = panel_x + 0x97;
+                    lower_right_x = RECT_COORD(right_x) << 12;
+                    bottom_y = panel_y + 0x21;
+                    lower_right_y = RECT_COORD(bottom_y) | 0xE4000000u;
+                    rectangle->first = lower_right_x | lower_right_y;
+
+                    top_x = panel_x + 0x87;
+                    fatigue_wrapped_left_x = (s16)((u32)top_x << 2);
+                    upper_left_x = RECT_COORD(top_x) << 12;
+                    upper_left = upper_left_x | RECT_COORD(panel_y + 17);
+                    rectangle->second = upper_left;
+                    fatigue_origin = g_display_list_cursor++;
+                    fatigue_origin->first = 0xE1000000u;
+                }
+                fatigue_texture_t = fatigue_texture_row << 5;
+                if (fatigue_wrapped_left_x < 0) {
+                    fatigue_x_offset = fatigue_wrapped_left_x * 8;
+                    fatigue_origin_s_word = (u32)(0 - (fatigue_x_offset & (0 - (fatigue_x_offset < 1))))
+                                            << 16;
+                } else {
+                    fatigue_origin_s_word = 0;
+                }
+                {
+                    s32 texture_y = panel_y + 17;
+                    u32 *origin_word = &fatigue_origin->second;
+
+                    if ((s32)((u32)texture_y << 2) < 0) {
+                        s32 offset = (s32)((u32)texture_y << 18) >> 13;
+                        u16 clipped_t;
+                        s32 nonpositive = offset < 1;
+
+                        nonpositive = -nonpositive;
+                        offset &= nonpositive;
+                        clipped_t = fatigue_texture_t - offset;
+                        *origin_word = fatigue_origin_s_word | clipped_t;
+                    } else {
+                        *origin_word = fatigue_origin_s_word | fatigue_texture_t;
+                    }
+                }
+                {
+                    CombatDrawCommand *step;
+                    CombatDrawCommand *first_sync;
+                    CombatDrawCommand *second_sync;
+                    CombatDrawCommand *rectangle;
+                    s32 top_x;
+                    s32 right_x;
+                    s32 bottom_y;
+                    s32 top_y;
+                    s32 top_y_delta;
+                    u32 lower_right_x;
+                    u32 lower_right_y;
+                    u32 upper_left_x;
+                    u32 upper_left;
+
+                    step = g_display_list_cursor++;
+                    step->first = 0xF1000000;
+                    step->second = 0x04000400;
+                    first_sync = g_display_list_cursor++;
+                    first_sync->first = 0xE7000000;
+                    first_sync->second = 0;
+                    second_sync = g_display_list_cursor++;
+                    second_sync->first = 0xE7000000;
+                    second_sync->second = 0;
+
+                    rectangle = g_display_list_cursor++;
+                    right_x = panel_x + 0x97;
+                    lower_right_x = RECT_COORD(right_x) << 12;
+                    bottom_y = panel_y + 0x21;
+                    lower_right_y = RECT_COORD(bottom_y) | 0xE4000000u;
+                    rectangle->first = lower_right_x | lower_right_y;
+
+                    top_x = panel_x + 0x87;
+                    split_wrapped_left_x = (s16)((u32)top_x << 2);
+                    upper_left_x = RECT_COORD(top_x) << 12;
+                    top_y_delta = fatigue_unfilled + 17;
+                    top_y = panel_y;
+                    top_y += top_y_delta;
+                    upper_left = upper_left_x | RECT_COORD(top_y);
+                    rectangle->second = upper_left;
+                    fatigue_split_origin = g_display_list_cursor++;
+                    fatigue_split_origin->first = 0xE1000000u;
+                }
+                split_texture_t = (fatigue_unfilled + fatigue_texture_row) << 5;
+                if (split_wrapped_left_x < 0) {
+                    split_x_offset = split_wrapped_left_x * 8;
+                    split_origin_s_word = (u32)(0x200 - (split_x_offset & (0 - (split_x_offset < 1)))) << 16;
+                } else {
+                    split_origin_s_word = 0x02000000;
+                }
+                {
+                    s32 texture_y;
+                    s32 texture_y_delta;
+                    u32 *origin_word = &fatigue_split_origin->second;
+
+                    texture_y_delta = fatigue_unfilled + 17;
+                    texture_y = panel_y;
+                    texture_y += texture_y_delta;
+
+                    if ((s32)((u32)texture_y << 2) < 0) {
+                        s32 offset = (s32)((u32)texture_y << 18) >> 13;
+                        u16 clipped_t;
+                        s32 nonpositive = offset < 1;
+
+                        nonpositive = -nonpositive;
+                        offset &= nonpositive;
+                        clipped_t = split_texture_t - offset;
+                        *origin_word = split_origin_s_word | clipped_t;
+                    } else {
+                        *origin_word = split_origin_s_word | (u16)split_texture_t;
+                    }
+                }
+                fatigue_sync = g_display_list_cursor;
+                g_display_list_cursor = fatigue_sync + 1;
+                fatigue_sync[0].first = 0xF1000000;
+                g_display_list_cursor = fatigue_sync + 2;
+                fatigue_sync[0].second = 0x04000400;
+                fatigue_sync[1].first = 0xE7000000;
+                fatigue_sync[1].second = 0;
+            } else {
+                func_00151F40(panel_x + 0x87, panel_y + 17, 0x52);
+            }
+        }
+        {
+            CombatDrawCommand *sync = g_display_list_cursor;
+            sync->first = 0xE7000000;
+            sync->second = 0;
+            g_display_list_cursor = sync + 1;
+        }
+        if (unit_record->flags & 0x40) {
+            legion_index = func_0012E968(unit_record);
+            COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
+            func_001520E0(D_801F36C0 + 0x360,
+                          D_801F0B90 + ((g_legion_records[(u8)legion_index].formation << 7) + 0x11C8), 0x10U,
+                          0x10U, 2U);
+            func_00151F40(panel_x + 0x3C, panel_y + 1, 0x21);
+            func_001520E0(D_801F36C0 + 0x1A0, D_801F0B90 + 0x1648, 0x10U, 4U, 2U);
+            func_0012AE10(formation_slots, (u8 *)&g_legion_records[(u8)legion_index],
+                          g_legion_records[(u8)legion_index].formation);
+            formation_slot_index = 0;
+            slot_cursor = formation_slots;
+        find_slot:
+            if (*slot_cursor != group_index) {
+                formation_slot_index += 1;
+                slot_cursor += 1;
+                if (formation_slot_index < 5) {
+                    goto find_slot;
+                }
+            }
+            {
+                s32 packed = D_80210217[g_legion_records[(u8)legion_index].formation][formation_slot_index];
+                func_00151F40(panel_coord(panel_x, (packed >> 4) * 3 + 0x3C),
+                              panel_coord(panel_y, (packed & 0xF) + 1), 0x36);
+            }
+        }
+    }
+}
+
+/* Draw the selected squad summary, including its fatigue and status markers. */
+void func_00150550(Panel *panel, s32 panel_slot) {
+    void *label;
+    s16 split_wrapped_left_x;
+    s16 marker_wrapped_left_x;
+    s16 fatigue_wrapped_left_x;
+    MapUnit **unit_slot;
+    MapUnit *unit;
+    s32 marker_texture_s;
+    s32 fatigue_texture_t;
+    s32 split_texture_t;
+    s32 group_offset;
+    s32 squad_index;
+    s32 x;
+    s32 y;
+    s32 marker_count;
+    s32 fatigue_unfilled;
+    s32 marker_y;
+    s32 capacity;
+    s32 split_x_offset;
+    s32 marker_y_offset;
+    s32 member_offset;
+    s32 fatigue_x_offset;
+    s32 marker_x_offset;
+    s32 fatigue_origin_s_word;
+    s32 split_origin_s_word;
+    s32 marker_command_word;
+    s32 label_x;
+    u8 marker_tile;
+    s32 fatigue_texture_row;
+    s32 marker_index;
+    s32 marker_x;
+    s32 marker_fixed_right_x;
+    s32 marker_wrapped_right_x;
+    u8 *member_index_cursor;
+    u32 member_index;
+    u32 member_fatigue;
+    u8 marker_value;
+    u32 max_fatigue;
+    s32 most_fatigued_index;
+    u8 *members_end;
+    CombatDrawCommand *fatigue_origin;
+    CombatDrawCommand *fatigue_split_origin;
+    CombatDrawCommand *marker_origin;
+    CombatDrawCommand *special_tile_setup;
+    s16 *fade_base;
+    CombatDrawCommand *fatigue_setup;
+    CombatDrawCommand *marker_setup;
+    u32 texture_control;
+    u32 texture_load_extent;
+    u32 texture_render_tile;
+    u32 texture_size;
+    CombatDrawCommand *fatigue_sync;
+    CombatDrawCommand *marker_sync;
+
+    u32 fade_byte_offset = (u32)panel_slot * sizeof(s16);
+
+    fade_base = (s16 *)(fade_byte_offset + (u32)panel);
+    if (fade_base[12] != 0) {
+        squad_index = D_80214E90;
+        x = panel->field2C;
+        y = panel->field30;
+        capacity = func_0014F300((u8)squad_index);
+        {
+            u32 unit_slots_address = (u32)g_map_unit_ptrs;
+            u32 unit_slot_offset = (u32)squad_index * sizeof(*unit_slot);
+
+            unit_slot_offset += unit_slots_address;
+            unit_slot = (MapUnit **)unit_slot_offset;
+        }
+        unit = *unit_slot;
+        {
+            CombatDrawCommand *initial_sync = D_800E9BA0;
+            s32 fade_value;
+
+            initial_sync->first = 0xE7000000;
+            initial_sync->second = 0;
+            fade_value = fade_base[12];
+            /* KMC barrier: preserves cursor store scheduling before fade call. */
+            do {
+                D_800E9BA0 = initial_sync + 1;
+            } while (0);
+            marker_count = capacity & 0xFFFF;
+            func_000523b4(fade_value);
+        }
+        if ((D_8018F481 == 0x26) & (squad_index == 30)
+            && !((*unit_slot)->flags & 0x01000000)) {
+            label = D_801E8564;
+        } else {
+            label = g_scenario_character_records[D_801971F2[squad_index].members[0]].name;
+        }
+        label_x = x + 0x2A;
+        func_0004ef34(label, label_x, y + 4);
+        func_0015394C();
+        func_00151F40(x + 4, y + 8, 5);
+        group_offset = squad_index * sizeof(DisplayGroupRecord);
+        func_001518FC((u8)(D_80197208[group_offset] - 1), x + 0xED, y + 6);
+        most_fatigued_index = 0xFF;
+        max_fatigue = 0;
+        member_index_cursor = (u8 *)D_801971F2 + group_offset;
+        members_end = member_index_cursor + 5;
+        do {
+            member_index = *member_index_cursor;
+            if ((member_index == 0) | (member_index >= 100)) {
+                continue;
+            }
+            member_offset = member_index * sizeof(CharacterRecord);
+            if (*(u16 *)((u8 *)D_80195578 + member_offset) == 0) {
+                continue;
+            }
+            if (D_80195593[member_offset] & 4) {
+                continue;
+            }
+            member_fatigue = D_80195592[member_offset];
+            if (max_fatigue < member_fatigue) {
+                max_fatigue = member_fatigue;
+                most_fatigued_index = member_index;
+            }
+        } while ((s32)++member_index_cursor < (s32)members_end);
+        fatigue_setup = D_800E9BA0;
+        D_800E9BA0 = fatigue_setup + 1;
+        fatigue_setup[0].first = 0xE7000000;
+        fatigue_setup[0].second = 0;
+        D_800E9BA0 = fatigue_setup + 2;
+        fatigue_setup[1].first = 0xE3001001;
+        fatigue_setup[1].second = 0x8000;
+        D_800E9BA0 = fatigue_setup + 3;
+        fatigue_setup[2].first = 0xFD100000;
+        fatigue_setup[2].second = (u32)D_801EC740;
+        D_800E9BA0 = fatigue_setup + 4;
+        fatigue_setup[3].first = 0xE8000000;
+        fatigue_setup[3].second = 0;
+        D_800E9BA0 = fatigue_setup + 5;
+        fatigue_setup[4].first = 0xF5000100;
+        fatigue_setup[4].second = 0x07000000;
+        D_800E9BA0 = fatigue_setup + 6;
+        fatigue_setup[5].first = 0xE6000000;
+        fatigue_setup[5].second = 0;
+        D_800E9BA0 = fatigue_setup + 7;
+        fatigue_setup[6].first = 0xF0000000;
+        fatigue_setup[6].second = 0x0703C000;
+        D_800E9BA0 = fatigue_setup + 8;
+        fatigue_setup[7].first = 0xE7000000;
+        fatigue_setup[7].second = 0;
+        D_800E9BA0 = fatigue_setup + 9;
+        fatigue_setup[8].first = 0xFD500000;
+        fatigue_setup[8].second = (u32)D_801EC760;
+        D_800E9BA0 = fatigue_setup + 10;
+        fatigue_setup[9].first = 0xF5500000;
+        fatigue_setup[9].second = 0x07018060;
+        D_800E9BA0 = fatigue_setup + 11;
+        fatigue_setup[10].first = 0xE6000000;
+        fatigue_setup[10].second = 0;
+        D_800E9BA0 = fatigue_setup + 12;
+        fatigue_setup[11].first = 0xF3000000;
+        fatigue_setup[11].second = 0x071FF200;
+        D_800E9BA0 = fatigue_setup + 13;
+        fatigue_setup[12].first = 0xE7000000;
+        fatigue_setup[12].second = 0;
+        D_800E9BA0 = fatigue_setup + 14;
+        fatigue_setup[13].first = 0xF5480800;
+        fatigue_setup[13].second = 0x18060;
+        g_display_list_cursor = fatigue_setup + 15;
+        fatigue_setup[14].first = 0xF2000000;
+        fatigue_setup[14].second = 0x7C07C;
+        if (most_fatigued_index < 100) {
+            s32 selected_fatigue = g_scenario_character_records[most_fatigued_index].fatigue;
+
+            fatigue_texture_row = 0;
+            if ((float)selected_fatigue / 100.0f >= 0.7f) {
+                fatigue_texture_row = 0x10;
+            }
+            {
+                CombatDrawCommand *sync;
+                CombatDrawCommand *rectangle;
+                s32 top_x;
+                s32 right_x;
+                s32 bottom_y;
+                u32 lower_right_x;
+                u32 lower_right_y;
+                u32 upper_left_x;
+                u32 upper_left;
+
+                fatigue_unfilled = (selected_fatigue * 16) / 100;
+                fatigue_unfilled = 16 - fatigue_unfilled;
+                sync = g_display_list_cursor++;
+                sync->first = 0xE7000000;
+                sync->second = 0;
+
+                rectangle = g_display_list_cursor++;
+                right_x = x + 0xAD;
+                lower_right_x = RECT_COORD(right_x) << 12;
+                bottom_y = y + 0x13;
+                lower_right_y = RECT_COORD(bottom_y) | 0xE4000000u;
+                rectangle->first = lower_right_x | lower_right_y;
+
+                top_x = x + 0x9D;
+                fatigue_wrapped_left_x = (s16)((u32)top_x << 2);
+                upper_left_x = RECT_COORD(top_x) << 12;
+                upper_left = upper_left_x | RECT_COORD(y + 3);
+                rectangle->second = upper_left;
+                fatigue_origin = g_display_list_cursor++;
+                fatigue_origin->first = 0xE1000000u;
+            }
+            fatigue_texture_t = fatigue_texture_row << 5;
+            if (fatigue_wrapped_left_x < 0) {
+                fatigue_x_offset = fatigue_wrapped_left_x * 8;
+                fatigue_origin_s_word = (u32)(0 - (fatigue_x_offset & (0 - (fatigue_x_offset < 1)))) << 16;
+            } else {
+                fatigue_origin_s_word = 0;
+            }
+            {
+                s32 texture_y = y + 3;
+                u32 *origin_word = &fatigue_origin->second;
+
+                if ((s32)((u32)texture_y << 2) < 0) {
+                    s32 offset = (s32)((u32)texture_y << 18) >> 13;
+                    u16 clipped_t;
+                    s32 nonpositive = offset < 1;
+
+                    nonpositive = -nonpositive;
+                    offset &= nonpositive;
+                    clipped_t = fatigue_texture_t - offset;
+                    *origin_word = fatigue_origin_s_word | clipped_t;
+                } else {
+                    *origin_word = fatigue_origin_s_word | fatigue_texture_t;
+                }
+            }
+            {
+                CombatDrawCommand *step;
+                CombatDrawCommand *first_sync;
+                CombatDrawCommand *second_sync;
+                CombatDrawCommand *rectangle;
+                s32 top_x;
+                s32 right_x;
+                s32 bottom_y;
+                s32 top_y;
+                s32 top_y_delta;
+                u32 lower_right_x;
+                u32 lower_right_y;
+                u32 upper_left_x;
+                u32 upper_left;
+
+                step = g_display_list_cursor++;
+                step->first = 0xF1000000;
+                step->second = 0x04000400;
+                first_sync = g_display_list_cursor++;
+                first_sync->first = 0xE7000000;
+                first_sync->second = 0;
+                second_sync = g_display_list_cursor++;
+                second_sync->first = 0xE7000000;
+                second_sync->second = 0;
+
+                rectangle = g_display_list_cursor++;
+                right_x = x + 0xAD;
+                lower_right_x = RECT_COORD(right_x) << 12;
+                bottom_y = y + 0x13;
+                lower_right_y = RECT_COORD(bottom_y) | 0xE4000000u;
+                rectangle->first = lower_right_x | lower_right_y;
+
+                top_x = x + 0x9D;
+                split_wrapped_left_x = (s16)((u32)top_x << 2);
+                upper_left_x = RECT_COORD(top_x) << 12;
+                top_y_delta = fatigue_unfilled + 3;
+                top_y = y;
+                top_y += top_y_delta;
+                upper_left = upper_left_x | RECT_COORD(top_y);
+                rectangle->second = upper_left;
+                fatigue_split_origin = g_display_list_cursor++;
+                fatigue_split_origin->first = 0xE1000000u;
+            }
+            split_texture_t = (fatigue_unfilled + fatigue_texture_row) << 5;
+            if (split_wrapped_left_x < 0) {
+                split_x_offset = split_wrapped_left_x * 8;
+                split_origin_s_word = (u32)(0x200 - (split_x_offset & (0 - (split_x_offset < 1)))) << 16;
+            } else {
+                split_origin_s_word = 0x02000000;
+            }
+            {
+                s32 texture_y;
+                s32 texture_y_delta;
+                u32 *origin_word = &fatigue_split_origin->second;
+
+                texture_y_delta = fatigue_unfilled + 3;
+                texture_y = y;
+                texture_y += texture_y_delta;
+
+                if ((s32)((u32)texture_y << 2) < 0) {
+                    s32 offset = (s32)((u32)texture_y << 18) >> 13;
+                    u16 clipped_t;
+                    s32 nonpositive = offset < 1;
+
+                    nonpositive = -nonpositive;
+                    offset &= nonpositive;
+                    clipped_t = split_texture_t - offset;
+                    *origin_word = split_origin_s_word | clipped_t;
+                } else {
+                    *origin_word = split_origin_s_word | (u16)split_texture_t;
+                }
+            }
+            fatigue_sync = D_800E9BA0;
+            D_800E9BA0 = fatigue_sync + 1;
+            fatigue_sync[0].first = 0xF1000000;
+            D_800E9BA0 = fatigue_sync + 2;
+            fatigue_sync[0].second = 0x04000400;
+            fatigue_sync[1].first = 0xE7000000;
+            fatigue_sync[1].second = 0;
+        } else {
+            func_00151F40(x + 0x9D, y + 3, 0x52);
+        }
+        special_tile_setup = D_800E9BA0;
+        special_tile_setup[0].first = 0xE7000000;
+        special_tile_setup[0].second = 0;
+        D_800E9BA0 = special_tile_setup + 1;
+        if (unit->flags & 0x40) {
+            D_800E9BA0 = special_tile_setup + 2;
+            special_tile_setup[1].first = 0xDE000000;
+            special_tile_setup[1].second = (u32)D_80213648;
+            func_001520E0(D_802109D8, D_802107D0, 0x40, 0x10, 2);
+            func_00151F40(x + 0x89, y + 4, 0x16);
+        }
+        texture_control = 0xE3001001;
+        texture_load_extent = 0x070FF100;
+        texture_render_tile = 0xF5101000;
+        texture_size = 0x7C01C;
+        marker_setup = D_800E9BA0;
+        marker_x = x + 0xB2;
+        marker_index = 0;
+        D_800E9BA0 = marker_setup + 1;
+        marker_setup[0].first = 0xE7000000;
+        marker_setup[0].second = 0;
+        D_800E9BA0 = marker_setup + 2;
+        marker_setup[1].first = texture_control;
+        marker_setup[1].second = 0;
+        D_800E9BA0 = marker_setup + 3;
+        marker_setup[2].first = 0xFD100000;
+        marker_setup[2].second = (u32)D_80212560;
+        D_800E9BA0 = marker_setup + 4;
+        marker_setup[3].first = 0xF5100000;
+        marker_setup[3].second = 0x07000000;
+        D_800E9BA0 = marker_setup + 5;
+        marker_setup[4].first = 0xE6000000;
+        marker_setup[4].second = 0;
+        D_800E9BA0 = marker_setup + 6;
+        marker_setup[5].first = 0xF3000000;
+        marker_setup[5].second = texture_load_extent;
+        D_800E9BA0 = marker_setup + 7;
+        marker_setup[6].first = 0xE7000000;
+        marker_setup[6].second = 0;
+        D_800E9BA0 = marker_setup + 8;
+        marker_setup[7].first = texture_render_tile;
+        marker_setup[7].second = 0;
+        D_800E9BA0 = marker_setup + 9;
+        marker_setup[8].first = 0xF2000000;
+        marker_setup[8].second = texture_size;
+        if (marker_index < marker_count) {
+            u32 edge_column = 0;
+            u32 wrapped_right;
+            u32 fixed_right;
+            u32 pipe_sync_word = 0xE7000000;
+
+            /* Advance the two right-edge representations alongside the item index. */
+            wrapped_right = ((u32)marker_x << 18) + 0x200000;
+            fixed_right = (u32)marker_x * 4 + 0x20;
+            do {
+                marker_fixed_right_x = fixed_right + edge_column * (5 << 2);
+                marker_wrapped_right_x = wrapped_right + edge_column * (5 << 18);
+                {
+                    s32 row_offset = (marker_index % 2) * 8 - 12;
+                    const u8 *items = D_801971F2[squad_index].items;
+
+                    marker_value = items[marker_index];
+                    marker_y = y - row_offset;
+                }
+                if (marker_value == 0) {
+                    marker_tile = 3;
+                } else if (marker_value <= 3U) {
+                    marker_tile = 0;
+                } else if (marker_value < 6U) {
+                    marker_tile = 1;
+                } else {
+                    marker_tile = 2;
+                }
+                {
+                    CombatDrawCommand *pipe_sync;
+                    CombatDrawCommand *rectangle;
+                    CombatDrawCommand *after_origin;
+                    CombatDrawCommand *prepared_origin;
+                    u32 lower_right_x;
+                    u32 lower_right_y;
+                    u32 upper_left_x;
+                    u32 upper_left;
+
+                    pipe_sync = D_800E9BA0;
+                    lower_right_x = (marker_fixed_right_x & ((s32)~(marker_wrapped_right_x >> 16) >> 31) & 0xFFF) << 12;
+                    rectangle = pipe_sync + 1;
+                    prepared_origin = pipe_sync + 2;
+                    g_display_list_cursor = rectangle;
+                    /* KMC barrier: preserves lower-right coordinate store scheduling. */
+                    do {
+                        lower_right_y = RECT_COORD(marker_y + 8) | 0xE4000000u;
+                        rectangle->first = lower_right_x | lower_right_y;
+                    } while (0);
+
+                    marker_wrapped_left_x = (s16)((u32)marker_x << 2);
+                    upper_left_x = (((u32)marker_x << 2) & (u32)((s32)~marker_wrapped_left_x >> 31) & 0xFFC) << 12;
+                    upper_left = upper_left_x | RECT_COORD(marker_y);
+                    after_origin = pipe_sync + 3;
+                    /* KMC barrier: preserves cursor updates and packet write scheduling. */
+                    do {
+                        g_display_list_cursor = prepared_origin;
+                        D_800E9BA0 = after_origin;
+                        rectangle->second = upper_left;
+                        marker_origin = prepared_origin;
+                        marker_texture_s = marker_tile << 8;
+                        pipe_sync->first = pipe_sync_word;
+                        pipe_sync->second = 0;
+                        marker_origin->first = 0xE1000000;
+                    } while (0);
+                }
+                if (marker_wrapped_left_x < 0) {
+                    marker_x_offset = marker_wrapped_left_x * 8;
+                    marker_command_word = (u32)(marker_texture_s - (marker_x_offset & (0 - (marker_x_offset < 1)))) << 16;
+                } else {
+                    marker_command_word = (u32)(u16)marker_texture_s << 16;
+                }
+                marker_origin[0].second = marker_command_word;
+                if ((s32)((u32)marker_y << 2) < 0) {
+                    marker_y_offset = (s32)((u32)marker_y << 18) >> 13;
+                    marker_origin[0].second = (s32) (marker_command_word | ((0 - (marker_y_offset & (0 - (marker_y_offset < 1)))) & 0xFFFF));
+                }
+                marker_command_word = 0x04000400;
+                ++edge_column;
+                marker_sync = D_800E9BA0;
+                marker_x += 5;
+                D_800E9BA0 = marker_sync + 1;
+                marker_sync[0].first = 0xF1000000;
+                D_800E9BA0 = marker_sync + 2;
+                D_800E9BA0 = marker_sync + 3;
+                marker_sync[0].second = marker_command_word;
+                marker_sync[1].first = pipe_sync_word;
+                marker_sync[1].second = 0;
+                marker_sync[2].first = pipe_sync_word;
+                marker_sync[2].second = 0;
+            } while (++marker_index < marker_count);
+        }
+    }
+}
+
+void func_0015105C(Panel *panel, s32 slot)
+{
+    if (PANEL_ALPHA(panel, slot)) {
+        s32 x = panel->field2C, y = panel->field30;
+        s32 group = func_0012E968(g_map_unit_ptrs[D_80214E90]);
+        CombatDrawCommand *command = g_display_list_cursor;
+        command->first = 0xE7000000;
+        command->second = 0;
+        g_display_list_cursor = command + 1;
+        func_000523b4(PANEL_ALPHA(panel, slot));
+        func_0015394C();
+        func_00151F40(x + 4, y + 4, 8);
+        func_00151F40(x + 6, y + 18, 5);
+        if (D_80214E90 < 30) {
+            func_00151F40(x + 34, y + 4, 0);
+            func_00151318(x + 52, y + 4, g_legion_records[group].number & 127, 1);
+        }
+        func_00151F40(x + 96, y + 3, 6);
+        func_00151634(x + 129, y + 4, g_legion_records[group].field_0A, 2);
+        func_001518FC(g_legion_records[group].move_type - 1, x + 114, y + 30);
+        func_001520E0(D_801F36C0 + 0x360, D_801F0B90 + (g_legion_records[group].formation * 128 + 0x11C8), 16, 16, 2);
+        func_00151F40(x + 4, y + 28, 33);
+        if (g_legion_records[group].flags & 128) {
+            func_0004ef34(&g_scenario_character_records[D_801971F2[g_legion_records[group].squads[0]].members[0]], x + 44, y + 13);
+        } else {
+            func_0004ef34(&g_player_character_records[D_801971F2[g_legion_records[group].squads[0]].members[0]], x + 44, y + 13);
+        }
+        func_0004ef34(D_8021315C[g_legion_records[group].formation], x + 22, y + 28);
+    }
+}
+
+void func_00151318(s32 x, s32 y, s32 value, s32 digits)
+{
+    s32 number = value;
+    s32 skipLeading;
+    s32 magnitude;
+    s32 digitX;
+    s32 column;
+    skipLeading = 0;
+    magnitude = __builtin_abs(number);
+    if (digits == 0) {
+        if (magnitude < 10) digits = 1;
+        else if (magnitude < 100) digits = 2;
+        else digits = 3;
+        number = magnitude;
+    } else if (digits < 0) {
+        digits = -digits;
+        skipLeading = 1;
+        number = magnitude;
+    } else {
+        number = magnitude;
+    }
+    digitX = x + (digits - 1) * 7;
+    for (column = 0; column < digits; column++) {
+        s32 digit = number % 10;
+        if (((skipLeading != 0) & (number == 0)) && column != 0) {
+            goto advance_column;
+        }
+        OVL16_GFX(0xE7000000, 0);
+        OVL16_RECT(digitX, y, digitX + 6, y + 7, digit * 6 * 32, 0, 1024, 1024);
+        OVL16_GFX(0xE7000000, 0);
+advance_column:
+        number /= 10;
+        digitX -= 7;
+        if (((number == 0) & (value < 0)) && skipLeading) {
+            func_00151F40(digitX, y, 0x6A);
+            break;
+        }
+    }
+    if ((value < 0) & (skipLeading == 0))
+        func_00151F40(digitX, y, 0x6A);
+    OVL16_GFX(0xE7000000, 0);
+}
+
+void func_00151634(int left, int y, unsigned int value, int digits)
+{
+    int suppress = 0;
+    int magnitude;
+    int number = (int)value;
+    int index, digit, column, x;
+    magnitude = __builtin_abs(number);
+    if (digits == 0) {
+        if (magnitude < 10) digits = 1;
+        else if (magnitude < 100) digits = 2;
+        else digits = 3;
+    } else if (digits < 0) {
+        digits = -digits;
+        suppress = 1;
+    }
+    number = magnitude;
+    x = left + (digits - 1) * 7;
+    for (index = 0; index < digits; index++) {
+        digit = number % 10;
+        column = digit;
+        if (digit != 0) --column;
+        if ((suppress && number == 0) && index != 0) goto advance;
+        {
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR((0xE4000000 | COMBAT_DRAW_FIELD(CLAMPED(x + 7), 12, 12)) | COMBAT_DRAW_FIELD(CLAMPED(y + 9), 0, 12), CORNER(x, y));
+            COMBAT_DRAW_PAIR(0xE1000000,
+                COMBAT_DRAW_FIELD((column * 224) -
+                    (COORD(x) < 0 ? CLIP_OFFSET(x) : 0), 16, 16) |
+                COMBAT_DRAW_FIELD((digit ? 0x200 : 0x340) -
+                    (y * 4 < 0 ? CLIP_OFFSET(y) : 0), 0, 16));
+            COMBAT_DRAW_PAIR(0xF1000000, 0x04000400);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+        }
+advance:
+        number /= 10;
+        x -= 7;
+    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+}
+
+static inline s32 clipped_texture_offset(s32 pixel)
+{
+    s32 delta = (s16)(pixel * 4) * 8;
+    return delta < 0 ? delta : 0;
+}
+
+static inline u32 texture_origin_x(s32 left, s32 base)
+{
+    if ((s16)(left * 4) < 0) {
+        return (u32)(base - clipped_texture_offset(left)) << 16;
+    }
+    return (u32)base << 16;
+}
+
+void func_001518FC(u8 movement, s32 x, s32 y)
+{
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
+    func_001520E0(D_801F36C0 + 0x80, D_801F0B90 + 0x5D0, 16, 12, 2);
+    func_00151F40(x, y, 0x49);
+    if (movement != 255) {
+        CombatDrawCommand *rect, *origin, *scale;
+        u8 column, row;
+        u32 texture_s;
+        s16 texture_t;
+        u32 high;
+
+        COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
+        func_001520E0(D_802102D8, D_80210348, 64, 36, 2);
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+        rect = g_display_list_cursor++;
+        rect->first = 0xE4000000 |
+            (((u32)CLIP_PIXEL(x + 27) & 0xFFF) << 12) |
+            ((u32)CLIP_PIXEL(y + 12) & 0xFFF);
+        rect->second = (((u32)CLIP_PIXEL(x + 10) & 0xFFF) << 12) |
+            ((u32)CLIP_PIXEL(y) & 0xFFF);
+        origin = g_display_list_cursor++;
+        origin->first = 0xE1000000;
+        row = movement / 3U;
+        /* KMC barrier: preserve the clip-mask and divide-by-three instruction order. */
+        do {
+            texture_t = row * 12 * 32;
+        } while (0);
+        column = movement % 3U;
+        texture_s = (column * 17U * 1024U) >> 5;
+        high = texture_origin_x(x + 10, texture_s);
+        origin->second = high |
+            (u16)(y * 4 < 0 ? texture_t - clipped_texture_offset(y) : texture_t);
+        scale = g_display_list_cursor++;
+        scale->first = 0xF1000000;
+        scale->second = 0x04000400;
+        COMBAT_DRAW_PAIR(0xE7000000, 0);
+    }
+}
+
+void func_00151BA8(s32 x, s32 y)
+{
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
+    func_001520E0(D_802109F8, D_802107D0, 64, 16, 2);
+    func_00151F40(x, y, 24);
+}
+
+static void func_00151C30(u16 squad_index, s32 item_count, s32 x, s32 y)
+{
+    s32 item_slot, left, top, column_x;
+    s32 offset;
+    s32 slots_to_draw;
+
+    COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
+    func_001520E0(D_80210AA8, D_80210A20, 16, 16, 2);
+    slots_to_draw = item_count;
+    for (item_slot = 0; item_slot < slots_to_draw; item_slot++) {
+        column_x = (item_slot % 5) * 17;
+        if (item_slot < 5) {
+            offset = column_x + 8;
+            left = x + offset;
+        } else {
+            offset = column_x - 11;
+            left = x + offset;
+        }
+
+        if (item_slot < 5) {
+            func_00151F40(left, y, 19);
+        } else {
+            func_00151F40(left, y + 17, 19);
+        }
+    }
+    COMBAT_DRAW_PAIR(0xE7000000, 0);
+    COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
+    func_0015239C((u32)D_801F3614);
+
+    for (item_slot = 0; item_slot < slots_to_draw; item_slot++) {
+        if (g_squad_records[squad_index].items[item_slot]) {
+            s32 column_index = item_slot - (item_slot / 5) * 5;
+            column_x = column_index * 16;
+            column_x += column_index;
+            if (item_slot < 5) {
+                offset = column_x + 8;
+                left = x + offset;
+            } else {
+                offset = column_x - 11;
+                left = x + offset;
+            }
+            top = y;
+            if (item_slot >= 5) {
+                top = y + 17;
+            }
+
+            COMBAT_DRAW_PAIR(0xFD500000,
+                (u32)(D_801F3614 + (g_squad_records[squad_index].items[item_slot] * 256 + 256)));
+            COMBAT_DRAW_PAIR(0xF5500000, 0x07000000);
+            COMBAT_DRAW_PAIR(0xE6000000, 0);
+            COMBAT_DRAW_PAIR(0xF3000000, 0x0707F400);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            COMBAT_DRAW_PAIR(0xF5480400, 0);
+            COMBAT_DRAW_PAIR(0xF2000000, 0x3C03C);
+            COMBAT_DRAW_PAIR(0xE7000000, 0);
+            func_00151F40(left, top, 27);
+        }
+    }
+}

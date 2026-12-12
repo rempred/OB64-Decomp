@@ -1,0 +1,339 @@
+#include "game/battle_clash.h"
+#include "game/boot_archive_record.h"
+#include "game/boot_memory_copy.h"
+#include "game/launch_config.h"
+#include "game/ovl00_image.h"
+#include "game/ovl00_image_layout.h"
+#include "game/stage_site.h"
+
+typedef union {
+    Func0004ED60Launch record;
+    /* The byte view preserves the unaligned eight-byte copy of the defaults. */
+    struct { u8 bytes[8]; } raw;
+} Func00067FA8Launch;
+
+typedef struct {
+    u16 bits;
+} LaunchRequest;
+
+extern u8 D_801936A7;
+extern u8 D_8018F481;
+extern u8 D_8019A328[];
+extern u8 D_8019A2C0[][4];
+extern ResourceArchiveTemplate D_8019A63C;
+extern u16 D_80197B60;
+extern u8 D_801976D9;
+extern u8 D_801976DA;
+extern s8 D_80196AED;
+extern void *D_80197774;
+extern void *D_8018FC14;
+extern Func00067FA8Launch D_8019A64C;
+extern u16 D_8018F1A0;
+
+s32 rand(void);
+void *resource_alloc_mode1_wrapper(u32 size);
+void *resource_free(void *allocation);
+u32 resource_read_header_size(u32 resource);
+void *resource_dma_read(void *destination, u32 resource);
+void *resource_alloc(u32 size);
+u32 func_8007A7E0(const u8 *source);
+u32 boot_lzss_decompress(u8 *destination, const u8 *source);
+void * func_00001330(unsigned int);
+void *func_000016C4(void *ptr);
+u32 D_8009DAF4(u32 handle);
+void *D_8009DBB8(void *dst, u32 handle);
+void func_0004ec10(void);
+
+s32 func_00067570(u32 fmt, u8 *img) {
+    s32 r;
+    if (fmt & 1) {
+        r = ((((*(u16 *)((u8 *)(img) + (4))) + 3U) >> 2) << 3) * (*(u16 *)((u8 *)(img) + (6)));
+    } else if ((fmt & 3) == 3) {
+        r = ((((*(u16 *)((u8 *)(img) + (4))) + 3U) >> 2) << 4) * (*(u16 *)((u8 *)(img) + (6)));
+    } else {
+        u32 w = (*(u16 *)((u8 *)(img) + (4)));
+        u32 a = (w + 3) >> 2;
+        u32 b = (w + 7) >> 3;
+        r = ((b + a) << 3) * (*(u16 *)((u8 *)(img) + (6)));
+    }
+    return r;
+}
+
+s32 func_00067600(u32 selector)
+{
+    u8 area = D_801936A7;
+    u8 mode = g_battle_side1_source.squad_index;
+    s32 result = -1;
+    u16 flags;
+
+    switch (area) {
+    case 2:
+        if (mode == 0x23) result = 1;
+        break;
+    case 3:
+    case 0xC:
+        if (mode == 0x1F) result = 2;
+        break;
+    case 0x27:
+        if (mode == 0x1F) result = 0x37;
+        break;
+    case 0x2D:
+    case 0x2E:
+        if (mode == 0x1F) result = 0x33;
+        break;
+    case 0x2F:
+    case 0x3C:
+        if (mode == 0x1F) result = 0x39;
+        break;
+    case 1:
+    case 8:
+    case 0x34:
+        if (mode == 0x1F) result = 1;
+        break;
+    }
+    if (mode == 0x1E) {
+        if (area < 0x3E) {
+            result = D_8019A328[area];
+        }
+    }
+    if (result != -1) return result;
+    if (selector == 0x64) return 0x18;
+    if (!(selector & 0x80)) {
+        if ((selector != 0xF) & (selector != 0x13)) {
+            u32 row = (selector - 1) % 26;
+            return D_8019A2C0[row][rand() % 4];
+        }
+        return 0x1E;
+    }
+    flags = g_stage_site_records[selector & 0x7F].flags;
+    if (flags & 0x80) return 0x18;
+    if (flags & 0x20) return 0x15;
+    if (flags & 0x40) return 0x16;
+    if (flags & 0x800) return 0x28;
+    switch (D_8018F481) {
+    case 0x27:
+    case 0x2F:
+    case 0x30:
+    case 0x33:
+    case 0x3C:
+    case 0x3D:
+        return 0x3B;
+    }
+    return rand() % 2 + 0x15;
+}
+
+void *func_00067844(void *source)
+{
+    ImageHeader *header = source;
+    u32 payload_size = 0;
+
+    if (header->magic == 0x4235) {
+        ImagePart *part = (ImagePart *)(header + 1);
+        u8 *copy;
+        ImagePart **next;
+        u32 index;
+        u32 size;
+
+        if (header->format & 4) {
+            ResourceArchiveInput input = D_8019A63C.input;
+            ResourceArchiveRequest request = D_8019A63C.request;
+            input.buffer = (u8 *)(part + 1);
+            input.size = part->size;
+            boot_resource_archive_load_many(&input, &request, 1);
+            copy = resource_alloc_mode1_wrapper(request.size);
+            memcpy_aligned(copy, request.buffer, request.size);
+            resource_free(request.buffer);
+        } else {
+            payload_size = func_00067570(header->format, (u8 *)part);
+            size = payload_size + sizeof(ImageHeader) + sizeof(ImagePart);
+            copy = resource_alloc_mode1_wrapper(size);
+            memcpy_aligned(copy, source, size);
+        }
+        next = &((ImagePart *)(copy + sizeof(ImageHeader)))->next;
+        *next = 0;
+        for (index = 1; index < header->count; index++) {
+            if (header->format & 4) {
+                ResourceArchiveInput input = D_8019A63C.input;
+                ResourceArchiveRequest request = D_8019A63C.request;
+                part = (ImagePart *)((u8 *)part + (part->size + sizeof(ImagePart)));
+                input.buffer = (u8 *)(part + 1);
+                input.size = part->size;
+                boot_resource_archive_load_many(&input, &request, 1);
+                *next = resource_alloc_mode1_wrapper(request.size);
+                memcpy_aligned(*next, request.buffer, request.size);
+                resource_free(request.buffer);
+            } else {
+                part = (ImagePart *)((u8 *)part + (payload_size + sizeof(ImagePart)));
+                payload_size = func_00067570(header->format, (u8 *)part);
+                size = payload_size + sizeof(ImagePart);
+                *next = resource_alloc_mode1_wrapper(size);
+                memcpy_aligned(*next, part, size);
+            }
+            next = &(*next)->next;
+            *next = 0;
+        }
+        resource_free(header);
+        return copy;
+    } else {
+        SingleImageHeader *image = source;
+        u32 width = image->width;
+        u32 stride;
+
+        if (image->size_code == 3) stride = ((width + 3) >> 2) << 4;
+        else if (image->size_code == 2) stride = ((width + 3) >> 2) << 3;
+        else if (image->size_code == 1) stride = ((width + 7) >> 3) << 3;
+        else stride = ((width + 15) >> 4) << 3;
+        payload_size = stride * image->height + sizeof(SingleImageHeader);
+        image = resource_alloc_mode1_wrapper(payload_size);
+        memcpy_aligned(image, source, payload_size);
+        resource_free(source);
+        return image;
+    }
+}
+
+void func_00067b48(void)
+{
+    u32 *table;
+    u32 resource;
+    u32 size;
+    u8 *raw;
+    u8 *image;
+
+    if (g_battle_clash_descriptor.flags & 8) {
+        D_801976DA = 0x18;
+        D_801976D9 = 1;
+        D_80196AED = 0x31;
+    }
+    if (D_80197B60 != 0) {
+        D_801976D9 = 1;
+    }
+    table = resource_alloc(resource_read_header_size(4));
+    resource_dma_read(table, 4);
+    resource = table[(u8)D_80196AED];
+    resource_free(table);
+    size = resource_read_header_size(resource);
+    if (size != 0) {
+        raw = resource_alloc(size);
+        resource_dma_read(raw, resource);
+        image = raw;
+        if (raw[0] == 'H' && raw[1] == 'U') {
+            func_00069328(raw, 1, 0);
+            D_80197774 = func_0006947c();
+        } else if (*(u16 *)image == 0x4235 && ((image[2] & 4) ? 1 : !(image[2] & 2))) {
+            D_80197774 = func_00067844(image);
+        } else if (raw[0] == 'B' && raw[1] == '5') {
+            func_00069328(raw, 1, 0);
+            D_80197774 = func_0006947c();
+        } else if (raw[2] == '-' && raw[3] == 'l' && raw[4] == 'h') {
+            ResourceArchiveInput input = D_8019A63C.input;
+            ResourceArchiveRequest request = D_8019A63C.request;
+            input.buffer = raw;
+            input.size = size;
+            boot_resource_archive_load_many(&input, &request, 1);
+            D_80197774 = request.buffer;
+            resource_free(raw);
+            D_80197774 = func_00067844(D_80197774);
+        } else {
+            D_80197774 = resource_alloc(func_8007A7E0(raw));
+            boot_lzss_decompress(D_80197774, raw);
+            resource_free(raw);
+            D_80197774 = func_00067844(D_80197774);
+        }
+    }
+}
+
+void *func_00067da4(u32 resource)
+{
+    u32 size = resource_read_header_size(resource);
+    u8 *raw;
+    u8 *image;
+    void *result;
+
+    if (size != 0) {
+        raw = resource_alloc(size);
+        resource_dma_read(raw, resource);
+        if (*(u16 *)raw == 0x4855) goto decode;
+        if (*(u16 *)raw == 0x4235) {
+            u8 flags = raw[2];
+            image = raw;
+            if (flags & 4) goto copy_raw;
+            if (!(flags & 2)) goto copy_raw;
+        decode:
+            func_00069328(raw, 1, 0);
+            result = func_0006947c();
+        } else {
+            if (raw[2] == '-' && raw[3] == 'l' && raw[4] == 'h') {
+                ResourceArchiveInput input = D_8019A63C.input;
+                ResourceArchiveRequest request = D_8019A63C.request;
+                input.buffer = raw;
+                input.size = size;
+                boot_resource_archive_load_many(&input, &request, 1);
+                result = request.buffer;
+            } else {
+                result = resource_alloc(func_8007A7E0(raw));
+                boot_lzss_decompress(result, raw);
+            }
+            resource_free(raw);
+            image = result;
+        copy_raw:
+            result = func_00067844(image);
+        }
+    } else {
+        result = 0;
+    }
+    return result;
+}
+
+void func_00067f1c(s32 k) {
+    u32 *tab = func_00001330(D_8009DAF4(0x16B3D18));
+    u32 *p;
+    D_8009DBB8(tab, 0x16B3D18);
+    p = D_8009DBB8(((void *)0), tab[k]);
+    func_000016C4(tab);
+    D_8018FC14 = func_00067da4(*p);
+    func_000016C4(p);
+}
+
+s32 func_00067fa8(void)
+{
+    Func00067FA8Launch launch;
+    LaunchRequest *request = (LaunchRequest *)&D_8018F1A0;
+    u32 selector;
+    u32 request_flags;
+    s32 environment;
+    s32 terminal_class;
+    u32 *table;
+    u32 *group;
+
+    selector = request->bits;
+    launch.raw = D_8019A64C.raw;
+    request_flags = ((volatile LaunchRequest *)request)->bits;
+    D_8018FC14 = 0;
+    selector &= 0x3FFF;
+    if ((request_flags & 0x8000) == 0) {
+        func_0004ed60(selector, &launch.record);
+        environment = launch.record.environment;
+        terminal_class = launch.record.terminal_class;
+        if (environment >= -1) {
+            if ((u32)(terminal_class - 4) < 2) {
+                table = resource_alloc(resource_read_header_size(0x016B3D18));
+                resource_dma_read(table, 0x016B3D18);
+                group = resource_dma_read(0, table[environment]);
+                resource_free(table);
+                D_8018FC14 = func_80198B04(*group);
+                resource_free(group);
+            } else if (environment >= 0) {
+                D_80196AED = environment;
+                func_801988A8();
+            } else {
+                D_80196AED = func_80198360(D_801976D9) - 1;
+                func_801988A8();
+            }
+        }
+    } else {
+        D_80196AED = func_80198360(D_801976D9) - 1;
+        func_801988A8();
+    }
+    func_0004ec10();
+    return 0;
+}
