@@ -1080,6 +1080,7 @@ async function runPreflight(argv = process.argv.slice(2)) {
     const localTools = resolveLocalTools();
     const runtime = verifyRuntimeTools(phase8.model, localTools);
     p8.verifyCompiler(phase8, localTools.compiler);
+    p8.verifyCompilerProfiles(phase8, localTools.compiler);
     compileResult = runCompileSmoke(phase8, targets, localTools, runtime, classificationBySymbol, {
       requirePure: args.requirePure,
     });

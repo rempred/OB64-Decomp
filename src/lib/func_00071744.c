@@ -1,3 +1,4 @@
+#include "common/ob64_runtime_strings.h"
 #include "common/types.h"
 #include "common/bcopy.h"
 #include "game/character_record.h"
@@ -11,7 +12,6 @@ extern u8 *D_801951AC;
 extern u8 D_801939D1, D_801939D4, D_801936AB, D_80196AE9;
 extern s8 D_80196A58[], *D_801A1904[], *D_801A1910[];
 extern void bzero(void *, u32);
-extern s8 *strcpy_0002c950(s8 *, s8 *);
 extern s32 strlen(const s8 *);
 extern s32 memcmp_0002cc90(void *, void *, s32);
 extern s32 func_00046694(s32);
@@ -56,8 +56,8 @@ static inline void trim_name(s32 length, u8 *text)
                 seen = 1;
             }
         }
-        strcpy_0002c950(buffer, (s8 *)start);
-        strcpy_0002c950((s8 *)(D_801951AC + 0x5C), buffer);
+        strcpy_0002c950((unsigned char *)buffer, (const unsigned char *)start);
+        strcpy_0002c950((unsigned char *)(D_801951AC + 0x5C), (const unsigned char *)buffer);
     }
     text[length] = 0;
 }

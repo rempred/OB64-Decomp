@@ -1,3 +1,4 @@
+#include "common/ob64_runtime_strings.h"
 #include "game/battle_clash.h"
 #include "game/ovl_17_records.h"
 #include "game/character_record.h"
@@ -15,7 +16,6 @@ extern StockPreset D_8019C618[];
 extern Stock g_item_inventory[];
 extern MemberPlacement D_8019C714[][5];
 
-s8 *func_0002C950(s8 *destination, s8 *source);
 typedef struct {
     u8 element, alignment;
     u16 strength, vitality, intelligence, mentality, agility, dexterity;
@@ -31,7 +31,7 @@ void func_0006dcc4(void)
     u16 hp;
 
     func_0006d3d0();
-    func_0002C950(D_80196A58, D_8019C510);
+    func_0002C950((unsigned char *)D_80196A58, (const unsigned char *)D_8019C510);
     character_count = 41;
     preset_index = 0;
     g_player_goth = 10000;

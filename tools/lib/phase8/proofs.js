@@ -23,6 +23,15 @@ const {
   sha256File,
 } = require('../phase7_conventional');
 const { auxiliaryInputSection } = require('../active_targets');
+const {
+  isDirectObjectProfile,
+  normalizeLfInput,
+  proofCompilerRecord,
+  targetCompilerProfile,
+  verifyFinalIdoAncillarySectionsRemoved,
+  verifyIdoTrailingZeroBytes,
+  verifyRawToRenamedIdoObject,
+} = require('../compiler_profiles');
 const { splitRelocatableTextSection } = require('../elf_text_split');
 const {
   POLICY_CONFIG_PATH,
@@ -88,9 +97,12 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
   if (sharedLinkContext && (sharedLinkContext.elf !== linkedElf || sharedLinkContext.canonicalBaserom !== canonicalBaserom)) fail('shared source proof link inputs differ');
   validateTargetClassification(target, classification, proofOptions || {});
   if (target.atomicText) atomic.registerClassification(target,classification);
+  const profile = targetCompilerProfile(target, phase8);
+  const directObject = isDirectObjectProfile(profile);
   const compilerInputRelative = target.source;
-  const compilerRelative = compilationGroups.assemblyPath(target);
-  const sectionRelative = compilationGroups.assemblyPath(target, '.s');
+  const compilerRelative = directObject ? null : compilationGroups.assemblyPath(target);
+  const sectionRelative = directObject ? null : compilationGroups.assemblyPath(target, '.s');
+  const rawCompilerObjectRelative = directObject ? compilationGroups.objectPath(target, '.raw-compiler-object.o') : null;
   const objectRelative = compilationGroups.objectPath(target, '.source-object.o');
   const linkedObjectRelative = compilationGroups.objectPath(target);
   const compilerInputArtifact = fileIdentity(output, compilerInputRelative, 'KMC compilation input');
@@ -101,24 +113,34 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
   })) {
     fail('classified and compiled translation-unit bytes differ: ' + target.symbol);
   }
-  const compilerArtifact = fileIdentity(output, compilerRelative, 'compiler assembly');
-  const sectionArtifact = fileIdentity(output, sectionRelative, 'section-adjusted assembly');
+  const compilerArtifact = directObject ? null : fileIdentity(output, compilerRelative, 'compiler assembly');
+  const sectionArtifact = directObject ? null : fileIdentity(output, sectionRelative, 'section-adjusted assembly');
+  const rawCompilerObjectArtifact = directObject ? fileIdentity(output, rawCompilerObjectRelative, 'raw compiler object') : null;
   const objectArtifact = fileIdentity(output, objectRelative, 'matching C object');
   const linkedObjectArtifact = fileIdentity(output, linkedObjectRelative, 'linked matching C object');
-  const assemblerRelative = physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.compilationGroup || targetTextOwners(target).length > 1
+  const assemblerRelative = !directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.compilationGroup || targetTextOwners(target).length > 1)
     ? compilationGroups.objectPath(target, '.assembler-object.o')
     : null;
   const assemblerArtifact = assemblerRelative
     ? fileIdentity(output, assemblerRelative, 'unsplit assembler object')
     : null;
-  const compilerBytes = fs.readFileSync(resolveRelative(output, compilerRelative, 'compiler assembly'));
-  verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target);
-  const expectedSectionBytes = textContract.assemblerInput(compilerBytes, target, adjustSectionAssembly, {
-    auxiliarySections: target.auxiliarySections || [],
-  });
-  const actualSectionBytes = fs.readFileSync(resolveRelative(output, sectionRelative, 'section-adjusted assembly'));
-  if (!expectedSectionBytes.equals(actualSectionBytes)) {
-    fail('section-adjusted assembly differs from untouched compiler output plus the accepted section change: ' + target.symbol);
+  if (directObject) {
+    normalizeLfInput(fs.readFileSync(resolveRelative(output, compilerInputRelative, 'IDO compilation input')), `IDO compilation input ${target.symbol}`);
+    verifyRawToRenamedIdoObject(
+      fs.readFileSync(resolveRelative(output, rawCompilerObjectRelative, 'raw compiler object')),
+      fs.readFileSync(resolveRelative(output, objectRelative, 'matching C object')),
+      target,
+    );
+  } else {
+    const compilerBytes = fs.readFileSync(resolveRelative(output, compilerRelative, 'compiler assembly'));
+    verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target);
+    const expectedSectionBytes = textContract.assemblerInput(compilerBytes, target, adjustSectionAssembly, {
+      auxiliarySections: target.auxiliarySections || [],
+    });
+    const actualSectionBytes = fs.readFileSync(resolveRelative(output, sectionRelative, 'section-adjusted assembly'));
+    if (!expectedSectionBytes.equals(actualSectionBytes)) {
+      fail('section-adjusted assembly differs from untouched compiler output plus the accepted section change: ' + target.symbol);
+    }
   }
 
   if (assemblerArtifact) {
@@ -143,6 +165,7 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
   }
   const objectElf = parseElfFile(resolveRelative(output, objectRelative, 'matching C object'));
   const linkedObjectElf = parseElfFile(resolveRelative(output, linkedObjectRelative, 'linked matching C object'));
+  if (directObject) verifyFinalIdoAncillarySectionsRemoved(linkedObjectElf, target);
   const objectOwnerSections = atomic.objectOwners(target).map((owner) => {
     const objectSections = objectElf.sections.filter((section) => section.name === textContract.inputSection(target, owner.sectionName));
     if (objectSections.length !== 1 || objectSections[0].type !== 1 || (objectSections[0].flags & 6) !== 6
@@ -175,6 +198,7 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
   if (!sameJson(normalizedLoadRelevant, target.expectedRelocations)) {
     fail('source-to-object load-relevant relocation drift: ' + target.symbol);
   }
+  if (directObject) verifyIdoTrailingZeroBytes(objectElf, target, objectOwnerSections[0].section, normalizedLoadRelevant);
   const rawComparison = compareLinkedTargetBytes(target, linkedElf, canonicalBaserom);
   const linkedTextSections = linkedElf.sections.filter((section) => section.name === target.sectionName);
   if (linkedTextSections.length !== 1) fail('source-to-object linked text owner drift: ' + target.symbol);
@@ -312,18 +336,14 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
       relocationContractSource: target.relocationContractSource,
     },
     toolchain: {
-      compiler: {
-        manifestPath: phase8.config.compiler.manifest,
-        manifestSha256: phase8.config.compiler.manifestSha256,
-        executableSha256: phase8.config.compiler.executableSha256,
-        flags: phase8.config.compiler.compileFlags,
-      },
+      compiler: proofCompilerRecord(phase8, target),
       preprocessor: classification.preprocessor,
-      assembler: phase8.toolchain.identity,
+      assembler: directObject ? null : phase8.toolchain.identity,
     },
     assemblyContract: {
       compilerAssemblyRewritten: false,
-      permittedAdjustment: auxiliaryProjection.contiguousSplitMode(target.auxiliaryProjection) ? 'assign native .text to the accepted target section; project one untouched native .rodata across contiguous accepted auxiliary owners'
+      permittedAdjustment: directObject ? 'direct compiler ELF object; remove .mdebug and rename .text to the accepted target section; remove .reginfo and .options for linkage'
+        : auxiliaryProjection.contiguousSplitMode(target.auxiliaryProjection) ? 'assign native .text to the accepted target section; project one untouched native .rodata across contiguous accepted auxiliary owners'
         : auxiliaryProjection.occurrenceMode(target.auxiliaryProjection) ? 'assign native sections; project exact readonly occurrences with derived local anchors and paired symbol retargeting; preserve instruction and addend bytes'
         : target.auxiliaryProjection?.schemaVersion === 3 ? 'none in compiler assembly; project fixed read-only rows and omit authenticated unowned native terminal text alignment'
         : target.atomicText ? (target.auxiliaryProjection
@@ -347,6 +367,7 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
       compilationInput: compilerInputArtifact,
       compilerAssembly: compilerArtifact,
       sectionAdjustedAssembly: sectionArtifact,
+      ...(directObject ? { rawCompilerObject: rawCompilerObjectArtifact } : {}),
       assemblerObject: assemblerArtifact,
       object: objectArtifact,
       linkedObjectAfterAncillaryRemoval: linkedObjectArtifact,
@@ -368,7 +389,7 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
       auxiliarySections: auxiliaryProofs,
       ancillaryDiscardedRelocations: ancillary,
       legacyPdrRelocationsRetired: target.legacyAncillaryRelocations,
-      linkedAncillarySectionsRemoved: ['.reginfo', '.pdr', '.comment', '.note'],
+      linkedAncillarySectionsRemoved: directObject ? ['.mdebug', '.reginfo', '.options'] : ['.reginfo', '.pdr', '.comment', '.note'],
     },
     finalTarget: {
       path: 'phase8.elf',
@@ -609,6 +630,17 @@ function validateSourceObjectProofBytes(actualBytes, expectedBytes) {
 
   atomic.validateProof(actual);
   literals.validateProof(actual);
+  if (actual.objectEvidence.schemaVersion === 26 || actual.objectEvidence.assemblyMode === 'direct-compiler-object') {
+    if (actual.objectEvidence.schemaVersion !== 26
+        || actual.objectEvidence.assemblyMode !== 'direct-compiler-object'
+        || actual.toolchain?.compiler?.pipeline !== 'ido-direct-object'
+        || actual.artifacts.compilerAssembly !== null
+        || actual.artifacts.sectionAdjustedAssembly !== null
+        || !actual.artifacts.rawCompilerObject
+        || !isDeepStrictEqual(actual.artifacts.rawCompilerObject, actual.objectEvidence.artifacts?.rawCompilerObject)) {
+      fail('source-to-object direct-compiler-object proof schema drift');
+    }
+  }
   const projected = actual.target.auxiliaryProjection;
   const projectionEvidence = actual.objectEvidence.auxiliaryProjection;
   if (projected || projectionEvidence || actual.assemblyContract.auxiliaryProjection || [4, 6, 8, 17, 25].includes(actual.objectEvidence.schemaVersion)) {

@@ -4,6 +4,7 @@ const literals = require('./retained_literal_references');
 const { decodeLinkageTarget } = require('./linkage_format');
 const bootData = require('./boot_initialized_data');
 const inputSet = require('./matching/input_set');
+const compilerProfiles = require('./compiler_profiles');
 
 const fs = require('fs');
 const path = require('path');
@@ -169,8 +170,13 @@ function isMixedAuxiliary(auxiliary) {
   return Boolean(auxiliary && auxiliary.kind === 'switch-table-with-literals');
 }
 
+function isRodataLiteralsAuxiliary(auxiliary) {
+  return Boolean(auxiliary && auxiliary.kind === 'rodata-literals');
+}
+
 function auxiliaryInputSection(auxiliary) {
-  return isMixedAuxiliary(auxiliary) && !Array.isArray(auxiliary.contiguousSplitOccurrences)
+  return (isMixedAuxiliary(auxiliary) && !Array.isArray(auxiliary.contiguousSplitOccurrences))
+    || isRodataLiteralsAuxiliary(auxiliary)
     ? auxiliary.compilerSection
     : auxiliary.outputSection;
 }
@@ -224,6 +230,7 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
         : []),
     ];
     const isMixed = contract.kind === 'switch-table-with-literals';
+    const isRodataLiterals = contract.kind === 'rodata-literals';
     const isContiguousSplit = auxiliaryProjection.contiguousSplitMode(projection);
     const contiguousSplitSegment = isContiguousSplit
       ? (projection.segments || []).find((seg) => seg && seg.outputSection === contract.outputSection) || null
@@ -233,8 +240,12 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
       : null;
     if (hasTrailingPaddingBytes !== hasTrailingPaddingHash
         || !exactKeys(contract, contractKeys)
-        || (contract.kind !== 'switch-table' && !isMixed)
+        || (contract.kind !== 'switch-table' && !isMixed && !isRodataLiterals)
         || (isMixed && ((!isContiguousSplit && !hasCompilerOccurrences) || hasTrailingPaddingBytes))
+        || (isRodataLiterals && (hasCompilerOccurrences || hasSourceObjectPrefix || hasTrailingPaddingBytes
+          || hasPreservedPrefix || isContiguousSplit || bundleRow !== null
+          || contract.alignment !== 16 || contract.bytes < 16 || contract.bytes % 16 !== 0
+          || contract.entries !== 0 || contract.expectedObjectSha256 !== contract.expectedLinkedSha256))
         || contract.compilerSection !== '.rodata'
         || typeof contract.outputSection !== 'string' || !AUXILIARY_OUTPUT_SECTION.test(contract.outputSection)
         || contract.sectionType !== 'SHT_PROGBITS'
@@ -246,7 +257,7 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
         || typeof contract.vramStart !== 'string' || !/^0x[0-9A-F]{8}$/.test(contract.vramStart)
         || typeof contract.vramEndExclusive !== 'string' || !/^0x[0-9A-F]{8}$/.test(contract.vramEndExclusive)
         || !Number.isInteger(contract.bytes) || contract.bytes <= 0 || contract.bytes % 4 !== 0
-        || !Number.isInteger(contract.entries) || (isContiguousSplit && isMixed ? contract.entries < 0 : contract.entries <= 0)
+        || !Number.isInteger(contract.entries) || (isRodataLiterals ? contract.entries !== 0 : (isContiguousSplit && isMixed ? contract.entries < 0 : contract.entries <= 0))
         || (isMixed && contract.entries * 4 >= contract.bytes)
         || typeof contract.expectedObjectSha256 !== 'string' || !SHA256.test(contract.expectedObjectSha256)
         || typeof contract.expectedLinkedSha256 !== 'string' || !SHA256.test(contract.expectedLinkedSha256)) {
@@ -262,7 +273,7 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
         || (hasTrailingPaddingBytes && trailingPaddingBytes <= 0)
         || trailingPaddingBytes % 4 !== 0
         || (hasTrailingPaddingBytes && !hasCompilerOccurrences && trailingPaddingBytes !== alignmentPaddingBytes)
-        || (!hasCompilerOccurrences && !bundleRow && !isContiguousSplit && contract.bytes !== entryBytes + trailingPaddingBytes)
+        || (!isRodataLiterals && !hasCompilerOccurrences && !bundleRow && !isContiguousSplit && contract.bytes !== entryBytes + trailingPaddingBytes)
         || typeof expectedTrailingPaddingSha256 !== 'string'
         || !SHA256.test(expectedTrailingPaddingSha256)) {
       fail(`${contractLabel} trailing alignment padding is malformed`);
@@ -636,6 +647,7 @@ function validateLinkageConfig(linkage, expectedProfile) {
       'symbol',
       'expectedRelocations',
       ...(entry && Object.prototype.hasOwnProperty.call(entry, 'compilerTextFunctions') ? ['compilerTextFunctions'] : []),
+      ...(entry && Object.prototype.hasOwnProperty.call(entry, 'compilerTextTrailingZeroBytes') ? ['compilerTextTrailingZeroBytes'] : []),
       ...(entry && Object.prototype.hasOwnProperty.call(entry, 'auxiliarySections') ? ['auxiliarySections'] : []),
       ...(entry && Object.prototype.hasOwnProperty.call(entry, 'nativeTextTail') ? ['nativeTextTail'] : []),
       ...(entry && Object.prototype.hasOwnProperty.call(entry, 'retainedLiteralReferences') ? ['retainedLiteralReferences'] : []),
@@ -683,11 +695,21 @@ function validateLinkageConfig(linkage, expectedProfile) {
           || (!projection && decodedEntry.auxiliarySections !== undefined)))) fail('atomic projection admission');
     if (projection && (nativeTextTail || (projection.schemaVersion !== 3 && decodedEntry.compilerTextFunctions !== undefined)
         || (projection.schemaVersion === 3 && !Array.isArray(decodedEntry.compilerTextFunctions)))) fail('auxiliary projection incompatible text contract');
+    const compilerTextTrailingZeroBytes = Object.prototype.hasOwnProperty.call(decodedEntry, 'compilerTextTrailingZeroBytes')
+      ? decodedEntry.compilerTextTrailingZeroBytes
+      : null;
+    if (compilerTextTrailingZeroBytes !== null && ![4, 8, 12].includes(compilerTextTrailingZeroBytes)) {
+      fail(`matching-C linkage target ${decodedEntry.symbol} compilerTextTrailingZeroBytes is invalid`);
+    }
+    if (compilerTextTrailingZeroBytes !== null && (nativeTextTail || atomicText || projection || literalContract || decodedEntry.compilerTextFunctions !== undefined)) {
+      fail(`matching-C linkage target ${decodedEntry.symbol} compilerTextTrailingZeroBytes is incompatible with producer mode`);
+    }
     targets.set(key, {
       ...(projection ? { auxiliaryProjection: projection } : {}),
       ...(atomicText ? { atomicText } : {}),
       symbol: decodedEntry.symbol,
       ...(literalContract ? { retainedLiteralReferences: literalContract } : {}),
+      ...(compilerTextTrailingZeroBytes !== null ? { compilerTextTrailingZeroBytes } : {}),
       nativeTextTail,
       expectedRelocations: normalizeRelocationRecords(
         decodedEntry.expectedRelocations,
@@ -710,19 +732,31 @@ function validateLinkageConfig(linkage, expectedProfile) {
   return { config: decodedConfig, linkSymbols, targets };
 }
 
-function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups = []) {
+function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups = [], profileRegistry = null) {
   const groupReference = authoredEntry?.compilationGroup;
   const group = groupReference && compilationGroups.find(candidate => candidate.id === groupReference);
   if (groupReference && (!group || !exactKeys(authoredEntry, ['symbol', 'compilationGroup']))) fail('invalid compilation group producer reference');
   const entry = group ? { symbol: authoredEntry.symbol, source: group.source } : authoredEntry;
   const hasOwnerSymbol = Boolean(entry && Object.prototype.hasOwnProperty.call(entry, 'ownerSymbol'));
   const hasReviewedEntryOffset = Boolean(entry && Object.prototype.hasOwnProperty.call(entry, 'reviewedPhysicalEntryOffset'));
+  const hasCompilerProfile = Boolean(entry && Object.prototype.hasOwnProperty.call(entry, 'compilerProfile'));
   if (!entry || typeof entry.symbol !== 'string' || typeof entry.source !== 'string'
-      || Object.keys(entry).some((key) => !['symbol', 'source', 'ownerSymbol', 'reviewedPhysicalEntryOffset'].includes(key))) {
+      || Object.keys(entry).some((key) => !['symbol', 'source', 'ownerSymbol', 'reviewedPhysicalEntryOffset', 'compilerProfile'].includes(key))) {
     fail(`active target entry ${targetIndex} is not minimal symbol/source metadata`);
   }
-  if (hasReviewedEntryOffset && (entry.reviewedPhysicalEntryOffset !== true || hasOwnerSymbol || group)) {
+  if (hasReviewedEntryOffset && (entry.reviewedPhysicalEntryOffset !== true || hasOwnerSymbol || group || hasCompilerProfile)) {
     fail(`active target reviewedPhysicalEntryOffset is invalid: ${entry.symbol}`);
+  }
+  let compilerProfileId = compilerProfiles.DEFAULT_PROFILE_ID;
+  if (hasCompilerProfile) {
+    if (group || typeof entry.compilerProfile !== 'string' || !entry.compilerProfile
+        || entry.compilerProfile === compilerProfiles.DEFAULT_PROFILE_ID) {
+      fail(`active target compilerProfile is invalid or redundant: ${entry.symbol}`);
+    }
+    if (profileRegistry && !profileRegistry.profilesById.has(entry.compilerProfile)) {
+      fail(`active target compilerProfile is unknown: ${entry.symbol} (${entry.compilerProfile})`);
+    }
+    compilerProfileId = entry.compilerProfile;
   }
   if (hasOwnerSymbol) {
     if (typeof entry.ownerSymbol !== 'string' || !SAFE_LINK_SYMBOL.test(entry.ownerSymbol)
@@ -733,7 +767,13 @@ function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups
       fail(`renamed active target symbol is invalid: ${entry.symbol}`);
     }
   }
-  return { group: group || null, entry, hasOwnerSymbol, ownerKey: hasOwnerSymbol ? entry.ownerSymbol : entry.symbol };
+  return {
+    group: group || null,
+    entry,
+    hasOwnerSymbol,
+    compilerProfileId,
+    ownerKey: hasOwnerSymbol ? entry.ownerSymbol : entry.symbol,
+  };
 }
 
 function validateOwnerSymbolProducerMode(entry, row, multiOwnerContract, relocationContract) {
@@ -780,6 +820,7 @@ function selectRelocationContract(symbol, canonicalTarget, legacyTarget, allowMi
     return {
       expectedRelocations: canonicalTarget.expectedRelocations,
       ...(canonicalTarget.retainedLiteralReferences ? { retainedLiteralReferences: canonicalTarget.retainedLiteralReferences } : {}),
+      ...(canonicalTarget.compilerTextTrailingZeroBytes ? { compilerTextTrailingZeroBytes: canonicalTarget.compilerTextTrailingZeroBytes } : {}),
       compilerTextFunctions: canonicalTarget.compilerTextFunctions,
       nativeTextTail: canonicalTarget.nativeTextTail,
       auxiliarySections: canonicalTarget.auxiliarySections,
@@ -996,6 +1037,22 @@ function resolveCompilerTextFunctions(target, records) {
     if (records.length !== 0) fail('native text cannot have additional compiler functions');
     return [{ symbol: target.symbol, offset: '0x00000000', offsetNumber: 0,
       bytes: target.nativeTextTail.functionBytes, binding: 'GLOBAL', entryEvidence: 'owner' }];
+  }
+  if (target.compilerTextTrailingZeroBytes) {
+    const pad = target.compilerTextTrailingZeroBytes;
+    if (!compilerProfiles.isDirectObjectProfile(target.compilerProfile)
+        || ![4, 8, 12].includes(pad) || target.bytes % 16 !== 0
+        || target.bytes - pad <= 0 || records.length !== 0) {
+      fail(`compilerTextTrailingZeroBytes contract is malformed: ${target.symbol}`);
+    }
+    return [{
+      symbol: target.symbol,
+      offset: '0x00000000',
+      offsetNumber: 0,
+      bytes: target.bytes - pad,
+      binding: 'GLOBAL',
+      entryEvidence: 'owner',
+    }];
   }
   const resolved = records.length === 0 ? [{
     symbol: target.symbol,
@@ -1396,7 +1453,10 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
       fail(`auxiliary baserom range is malformed: ${target.symbol} ${contract.outputSection}`);
     }
     const retailBytes = Buffer.from(baserom.subarray(contract.romStartNumber, contract.romEndNumber));
-    const preserveNonRelocRetail = isMixedAuxiliary(contract) || Boolean(contract.contiguousSplitMixed);
+    const preserveNonRelocRetail = isMixedAuxiliary(contract) || isRodataLiteralsAuxiliary(contract) || Boolean(contract.contiguousSplitMixed);
+    if (isRodataLiteralsAuxiliary(contract) && !compilerProfiles.isDirectObjectProfile(target.compilerProfile)) {
+      fail(`rodata-literals auxiliary contract requires an IDO direct-object compilerProfile: ${target.symbol}`);
+    }
     const objectBytes = preserveNonRelocRetail ? Buffer.from(retailBytes) : Buffer.alloc(contract.bytes);
     const relocatedBytes = preserveNonRelocRetail ? Buffer.from(retailBytes) : Buffer.alloc(contract.bytes);
     for (const [index, relocation] of contract.expectedRelocations.entries()) {
@@ -1613,8 +1673,19 @@ function validateRetainedAuxiliaryComposition(target) {
   const table = target.model.rows.find(row => row.index === auxiliary.ownerRowIndex);
   const slice = table?.slices?.find(s => s.sectionName === auxiliary.outputSection);
   const hasOccurrences = auxiliary.compilerOccurrences !== undefined && auxiliary.compilerOccurrences !== null;
+  const isRodataLiterals = isRodataLiteralsAuxiliary(auxiliary);
+  const trailingZero = target.compilerTextTrailingZeroBytes || 0;
   let relocOffsetsValid = false;
-  if (hasOccurrences) {
+  if (isRodataLiterals) {
+    relocOffsetsValid = compilerProfiles.isDirectObjectProfile(target.compilerProfile)
+      && !hasOccurrences
+      && auxiliary.alignment === 16
+      && auxiliary.bytes >= 16 && auxiliary.bytes % 16 === 0
+      && auxiliary.entries === 0
+      && auxiliary.entryBytes === 0
+      && auxiliary.trailingPaddingBytes === 0
+      && auxiliary.expectedRelocations.length === 0;
+  } else if (hasOccurrences) {
     let cursor = 0;
     const expectedSlotOffsets = [];
     let occOk = Array.isArray(auxiliary.compilerOccurrences) && auxiliary.compilerOccurrences.length > 0 && auxiliary.kind === 'switch-table';
@@ -1656,7 +1727,9 @@ function validateRetainedAuxiliaryComposition(target) {
       || edge.record.edge !== 'terminal' || target.symbol !== target.row.part.name
       || functions.length !== 1 || functions[0].symbol !== target.symbol
       || functions[0].binding !== 'GLOBAL' || functions[0].offsetNumber !== 0
-      || functions[0].bytes !== edge.body.bytes || target.bytes !== edge.body.bytes
+      || (trailingZero !== 0 && (!compilerProfiles.isDirectObjectProfile(target.compilerProfile)
+        || ![4, 8, 12].includes(trailingZero) || edge.body.bytes % 16 !== 0))
+      || functions[0].bytes !== edge.body.bytes - trailingZero || target.bytes !== edge.body.bytes
       || target.auxiliarySections.length !== 1 || !table || table.slices.length !== 1
       || !slice
       || auxiliary.romStartNumber < table.romStart || auxiliary.romEndNumber > table.romEndExclusive
@@ -1666,13 +1739,15 @@ function validateRetainedAuxiliaryComposition(target) {
       || auxiliary.bytes !== auxiliary.vramEndNumber - auxiliary.vramStartNumber
       || auxiliary.vramStartNumber % auxiliary.alignment !== 0
       || auxiliary.sourceObjectPrefix
-      || !Number.isInteger(auxiliary.entries) || auxiliary.entries <= 0
+      || (!isRodataLiterals && (!Number.isInteger(auxiliary.entries) || auxiliary.entries <= 0))
       || !relocOffsetsValid) {
     fail('retained padding ordinary auxiliary composition drift');
   }
   if (edge.body.placementKind === 'overlay' && slice.placementKind === 'overlay') {
     if (edge.body.overlayDescriptorId === null || slice.overlayDescriptorId !== edge.body.overlayDescriptorId
         || !auxiliaryPlacementPair(target.model, edge.body, slice)) fail('retained padding ordinary auxiliary composition drift');
+  } else if (isRodataLiterals && bootData.isAuxiliaryPair(target.model, edge.body, slice)) {
+    // Verified boot-initialized-data pair for IDO direct-object rodata-literals.
   } else {
     validateRetainedLoaderAuxiliary(target, table, slice);
   }
@@ -1960,10 +2035,15 @@ function validateAuxiliaryOwnerGroups(targets, model) {
       || auxiliary.ownerVramEndNumber !== first.ownerVramEndNumber
       || auxiliary.ownerOriginalAssembly !== first.ownerOriginalAssembly
       || auxiliary.ownerOriginalAssemblySha256 !== first.ownerOriginalAssemblySha256
-      || auxiliary.alignment !== first.alignment
+      || (auxiliary.alignment !== first.alignment && !(
+        (isRodataLiteralsAuxiliary(auxiliary) || isRodataLiteralsAuxiliary(first))
+        && [8, 16].includes(auxiliary.alignment) && [8, 16].includes(first.alignment)
+      ))
+      || (isRodataLiteralsAuxiliary(auxiliary) && (auxiliary.alignment !== 16 || auxiliary.vramStartNumber % 16 !== 0))
     ))) {
       fail(`shared auxiliary accepted-owner identity drift: ${first.outputSection}`);
     }
+    const ownerGroupAlignment = Math.max(...members.map(({ auxiliary }) => auxiliary.alignment));
     members.sort((left, right) => (
       left.auxiliary.romStartNumber - right.auxiliary.romStartNumber
       || left.target.symbol.localeCompare(right.target.symbol)
@@ -2009,6 +2089,7 @@ function validateAuxiliaryOwnerGroups(targets, model) {
       }
       auxiliary.ownerFragmentIndex = index;
       auxiliary.ownerFragmentCount = members.length;
+      auxiliary.ownerGroupAlignment = ownerGroupAlignment;
       romCursor = auxiliary.romEndNumber;
       vramCursor = auxiliary.vramEndNumber;
     }
@@ -2129,14 +2210,6 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     if (typeof symbol !== 'string' || !SAFE_LINK_SYMBOL.test(symbol)) fail('invalid diff-only relocation-contract allowance');
     return symbol.toLowerCase();
   }));
-  for (const legacyTarget of legacy.targets) {
-    for (const [symbol, address] of Object.entries(legacyTarget.linkSymbols || {})) {
-      if (!Object.prototype.hasOwnProperty.call(reviewedLinkage.linkSymbols, symbol)
-          || parseNumber(reviewedLinkage.linkSymbols[symbol], `canonical link symbol ${symbol}`) !== parseNumber(address, `legacy link symbol ${symbol}`)) {
-        fail(`canonical/legacy link symbol mismatch: ${symbol}`);
-      }
-    }
-  }
 
   const phase6ManifestFile = resolveRelative(ROOT, legacy.compiler.manifest, 'compiler manifest');
   if (!fs.existsSync(readPath(phase6ManifestFile)) || sha256File(phase6ManifestFile) !== legacy.compiler.manifestSha256) {
@@ -2148,6 +2221,10 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       || !sameJson(phase6Manifest.compiler.compileFlags, legacy.compiler.compileFlags)) {
     fail('matching compiler contract differs from the accepted reproduction contract');
   }
+  const loadedCompilerProfiles = compilerProfiles.loadCompilerProfiles(legacy.compiler, {
+    inputs,
+    expectedProfile: minimal.profile,
+  });
 
   const toolchainPin = validateToolchainPin(minimal.toolchain, inputs);
   const toolchainConfig = readJson(TOOLCHAIN_CONFIG_PATH);
@@ -2196,7 +2273,10 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   const compatibility = [];
   const usedCanonicalContracts = new Set();
   const targets = minimal.targets.map((authoredEntry, targetIndex) => {
-    const { group, entry, hasOwnerSymbol, ownerKey } = validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups);
+    const { group, entry, hasOwnerSymbol, compilerProfileId, ownerKey } = validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups, loadedCompilerProfiles);
+    const compilerProfile = loadedCompilerProfiles.profilesById.get(compilerProfileId);
+    if (!compilerProfile) fail(`active target compilerProfile could not be resolved: ${entry.symbol}`);
+    const isNonDefaultProfile = compilerProfileId !== compilerProfiles.DEFAULT_PROFILE_ID;
     const legacyMatches = legacy.targets.filter((target) => target.symbol.toLowerCase() === ownerKey.toLowerCase());
     if (legacyMatches.length > 1) fail(`legacy compatibility target is ambiguous: ${entry.symbol}`);
     const legacyTarget = legacyMatches[0] || null;
@@ -2233,6 +2313,14 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     }
     if (row.retainedPadding && !acceptedOwners.contract && (group || relocationContract.nativeTextTail || relocationContract.atomicText
         || relocationContract.auxiliaryProjection)) fail('retained padding incompatible producer mode');
+    if (isNonDefaultProfile && (group || acceptedOwners.contract || relocationContract.nativeTextTail
+        || relocationContract.atomicText || relocationContract.auxiliaryProjection
+        || relocationContract.retainedLiteralReferences)) {
+      fail(`non-default compilerProfile is incompatible with coupled producer mode: ${entry.symbol}`);
+    }
+    if (relocationContract.compilerTextTrailingZeroBytes && !compilerProfiles.isDirectObjectProfile(compilerProfile)) {
+      fail(`compilerTextTrailingZeroBytes requires an IDO direct-object compilerProfile: ${entry.symbol}`);
+    }
     if (entry.reviewedPhysicalEntryOffset === true) {
       if (acceptedOwners.contract || row.retainedPadding || row.slices.length !== 1 || group
           || relocationContract.nativeTextTail || relocationContract.atomicText || relocationContract.auxiliaryProjection
@@ -2278,6 +2366,8 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       symbol: entry.symbol,
       ...(hasOwnerSymbol ? { ownerSymbol: entry.ownerSymbol } : {}),
       ...(reviewedPhysicalEntryOffset ? { reviewedPhysicalEntryOffset: true } : {}),
+      ...(isNonDefaultProfile ? { compilerProfileId } : {}),
+      compilerProfile,
       source: entry.source,
       targetIndex,
       primaryId: row.primaryId,
@@ -2303,6 +2393,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       expectedTextSha256,
       expectedRelocations: relocationContract.expectedRelocations,
       ...(relocationContract.retainedLiteralReferences ? { retainedLiteralReferences: relocationContract.retainedLiteralReferences } : {}),
+      ...(relocationContract.compilerTextTrailingZeroBytes ? { compilerTextTrailingZeroBytes: relocationContract.compilerTextTrailingZeroBytes } : {}),
       nativeTextTail: relocationContract.nativeTextTail || null,
       compilerTextFunctionsExplicit: Boolean(relocationContract.nativeTextTail) || relocationContract.compilerTextFunctions.length > 0,
       compilerTextFunctions: [],
@@ -2321,7 +2412,10 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       target,
       relocationContract.compilerTextFunctions,
     );
-    logicalSupport.assertActivationCompatible(logicalRegistry, ownerKey, rows, target.compilerTextFunctions, assemblySource, entry.symbol, Boolean(target.reviewedPhysicalEntryOffset), target.textOwners);
+    if (target.compilerTextTrailingZeroBytes && baserom.subarray(firstOwner.romStartNumber + target.compilerTextFunctions[0].bytes, firstOwner.romEndNumber).some((byte) => byte !== 0)) {
+      fail(`compilerTextTrailingZeroBytes retail ROM bytes are nonzero: ${entry.symbol}`);
+    }
+    logicalSupport.assertActivationCompatible(logicalRegistry, ownerKey, rows, target.compilerTextFunctions, assemblySource, entry.symbol, Boolean(target.reviewedPhysicalEntryOffset), target.textOwners, target.compilerTextTrailingZeroBytes || 0);
     if (target.atomicText) require('./atomic_owner_union').bind(target, logicalRegistry);
     if (target.compilerTextFunctions.some(fn => fn.entryEvidence === 'reviewed-local-body')) {
       target.reviewedLocalBodyRegistryIdentity = { ...logicalRegistry.identity };
@@ -2388,6 +2482,23 @@ function loadActiveTargetModelInternal(options, deferFinish) {
 
   validateNoActiveLinkSymbolShadows(targets, reviewedLinkage.linkSymbols, assemblySource);
 
+  const activeTargetBySymbol = new Map(targets.map((target) => [target.symbol, target]));
+  for (const legacyTarget of legacy.targets) {
+    for (const [symbol, address] of Object.entries(legacyTarget.linkSymbols || {})) {
+      const expectedAddress = parseNumber(address, `legacy link symbol ${symbol}`);
+      if (Object.prototype.hasOwnProperty.call(reviewedLinkage.linkSymbols, symbol)) {
+        if (parseNumber(reviewedLinkage.linkSymbols[symbol], `canonical link symbol ${symbol}`) !== expectedAddress) {
+          fail(`canonical/legacy link symbol mismatch: ${symbol}`);
+        }
+      } else {
+        const activeOwner = activeTargetBySymbol.get(symbol);
+        if (!activeOwner || activeOwner.vramStartNumber !== expectedAddress) {
+          fail(`canonical/legacy link symbol mismatch: ${symbol}`);
+        }
+      }
+    }
+  }
+
   for (const key of reviewedLinkage.targets.keys()) {
     if (!usedCanonicalContracts.has(key)) fail(`matching-C linkage contract has no active target: ${reviewedLinkage.targets.get(key).symbol}`);
   }
@@ -2432,6 +2543,9 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   auxiliaryProjection.validateCensus(targets, assemblySource);
   const phase8 = {
     config: { ...minimal, compiler: legacy.compiler },
+    compilerProfiles: loadedCompilerProfiles,
+    compilerProfilesConfigIdentity: loadedCompilerProfiles.configIdentity,
+    compilerProfileManifestIdentities: loadedCompilerProfiles.manifestIdentities,
     compatibility,
     descriptors: targets.map((target) => target.descriptor).filter(Boolean),
     toolchain,
@@ -2506,6 +2620,7 @@ module.exports = {
   assemblySymbolNames,
   auxiliaryInputSection,
   isMixedAuxiliary,
+  isRodataLiteralsAuxiliary,
   compilerOccurrencePaddingBytes,
   normalizeAuxiliaryRelocationRecords,
   normalizeAuxiliarySectionContracts,

@@ -237,6 +237,12 @@
       "evidence": "Reviewed executable-end/leading-padding distinction; canonical words are zero. Not a function."
     },
     {
+      "romStart": 187008,
+      "romEndExclusive": 187012,
+      "expectedBytesSha256": "DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119",
+      "evidence": "Reviewed retained terminal zero tail after IDO 5.3 16-byte section alignment (0x2D7F0..0x2DA74 function plus 0x2DA74..0x2DA80 IDO alignment = 656 B). The remaining 4 bytes at ROM 0x2DA80..0x2DA84 (VRAM 0x8009D680) are 0x00000000 with zero mapped incoming transfers, zero ROM pointers, zero split LUI/low pairs, and zero configured symbols; kept as executable original ASM."
+    },
+    {
       "romStart": 261736,
       "romEndExclusive": 261744,
       "expectedBytesSha256": "AF5570F5A1810B7AF78CAF4BC70A660F0DF51E42BAF91D4DE5B2328DE0E83DFC",
@@ -4314,6 +4320,34 @@
           "loadSlabId": null,
           "file": "asm/original/rev0/lib/func_00024c60.s",
           "sha256": "55952F60D9717D30387C99850FFE5B29116E590C607EB1AC68AF0B1D80BC08DA"
+        }
+      ]
+    },
+    {
+      "romStart": 186352,
+      "romEndExclusive": 187008,
+      "evidence": {
+        "caseId": "entry:0002d7f0",
+        "status": "known-entry-or-ownership",
+        "rationale": "IDO 5.3 -O2 -mips2 body (644 B function plus 12 B native 16-byte section alignment zeros = 656 B) before 4 B retained terminal zero tail at ROM 0x2DA80..0x2DA84."
+      },
+      "symbol": "func_0002d7f0",
+      "aliases": [],
+      "expectedBytesSha256": "0E7D316F0BBAA9AC9DA7C75B560D48EC944CEDCDD6313F31EB70AE4E790B51C7",
+      "fragments": [
+        {
+          "rowIndex": 729,
+          "romStart": 186352,
+          "romEndExclusive": 187008,
+          "ownerOffset": 0,
+          "bytes": 656,
+          "vramStart": 2148127728,
+          "sectionName": ".ob64.r0729.s0",
+          "placementKind": "early-boot-linear",
+          "overlayDescriptorId": null,
+          "loadSlabId": null,
+          "file": "asm/original/rev0/lib/func_0002d7f0.s",
+          "sha256": "49233BE57AE47EB6D51A6509849DEC93A45AC316E2B9929F6809E1645260AB2A"
         }
       ]
     },

@@ -30,6 +30,13 @@ const {
   verifyRom,
 } = require('../phase7_conventional');
 const { auxiliaryInputSection, validateAuxiliaryOwnerGroups } = require('../active_targets');
+const {
+  DEFAULT_PROFILE_ID,
+  isDirectObjectProfile,
+  targetCompilerProfileId,
+  verifyFinalIdoAncillarySectionsRemoved,
+  verifyIdoTrailingZeroBytes,
+} = require('../compiler_profiles');
 const { POLICY_CONFIG_PATH, classifyTargetSourcesAsync } = require('../source_policy');
 const {
   getElfIndex,
@@ -763,10 +770,14 @@ function finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence
     }
 
     const cElf = parseElfFile(cObject);
+    verifyFinalIdoAncillarySectionsRemoved(cElf, target);
     const sourceObjectElf = parseElfFile(path.join(output, compilationGroups.objectPath(target, '.source-object.o')));
     const cSection = cElf.sections.find((section) => section.name === textContract.inputSection(target, target.sectionName));
     if (!cSection) fail('recorded C object target section is missing: ' + target.symbol);
     verifyCompilerTextFunctions(cElf, target, cSection);
+    if (target.compilerTextTrailingZeroBytes) {
+      verifyIdoTrailingZeroBytes(cElf, target, cSection, relocationRecords(cElf, textContract.inputTarget(target)));
+    }
     const ownerResults = ownerFiles.map((record, ownerIndex) => {
       const { owner } = record;
       const cSections = cElf.sections.filter((section) => section.name === textContract.inputSection(target, target.atomicText ? target.sectionName : owner.sectionName));
@@ -1161,6 +1172,17 @@ function validateRecordedPhase8BuildProfiled(phase8, options) {
     fail('recorded KMC compiler identity drift');
   }
   if (options.compiler && !sameJson(buildReport.compiler, { ...options.compiler, usedToBuildTarget: true })) fail('recorded compiler invocation contract drift');
+  if (options.compilerProfiles) {
+    if (!sameJson(buildReport.compilerProfiles, options.compilerProfiles)) {
+      fail('recorded compiler profiles invocation contract drift');
+    }
+    if (!sameJson(buildReport.acceptedInputs?.compilerProfilesConfig, phase8.compilerProfilesConfigIdentity)) {
+      fail('recorded compiler profiles config identity drift');
+    }
+    if (!sameJson(buildReport.acceptedInputs?.compilerProfileManifests, phase8.compilerProfileManifestIdentities)) {
+      fail('recorded compiler profile manifest identity drift');
+    }
+  }
   if (options.runtime && !sameJson(buildReport.runtime, pathIndependentRuntime(options.runtime))) fail('recorded runtime identity drift');
   const recordedToolchain = buildReport.acceptedInputs && buildReport.acceptedInputs.gnuBinutils26;
   const recordedLinkage = buildReport.acceptedInputs && buildReport.acceptedInputs.linkageConfig;
@@ -1220,13 +1242,31 @@ function validateRecordedPhase8BuildProfiled(phase8, options) {
     if (embeddedVerified.representationSha256 !== representation.representationSha256) fail('recorded independent representation digest drift');
     const verifiedTarget = textContract.uniqueReportTarget(verification.targets, target.symbol, targetCount, verifiedIndex);
     if (verifiedTarget.representationSha256 !== representation.representationSha256) fail('current independent representation digest drift');
+    const directObject = isDirectObjectProfile(target.compilerProfile);
+    const expectedProfileId = targetCompilerProfileId(target);
+    if ((replacement.compilerProfile || DEFAULT_PROFILE_ID) !== expectedProfileId) {
+      fail('recorded target compiler profile drift: ' + target.symbol);
+    }
     textContract.withSourceObjectProof(output, target, verifiedTarget.sourceObjectEvidence, proof => {
-      for (const [pathField, hashField, artifact] of [
+      const checks = [
         ['sourceObject', 'sourceObjectSha256', proof.artifacts.object],
         ['cObject', 'cObjectSha256', proof.artifacts.linkedObjectAfterAncillaryRemoval],
-        ['compilerAssembly', 'compilerAssemblySha256', proof.artifacts.compilerAssembly],
-        ['linkedAssembly', 'linkedAssemblySha256', proof.artifacts.sectionAdjustedAssembly],
-      ]) if (replacement[pathField] !== artifact.path || replacement[hashField] !== artifact.sha256) fail('recorded producer artifact drift');
+        ...(directObject
+          ? [['rawCompilerObject', 'rawCompilerObjectSha256', proof.artifacts.rawCompilerObject]]
+          : [
+            ['compilerAssembly', 'compilerAssemblySha256', proof.artifacts.compilerAssembly],
+            ['linkedAssembly', 'linkedAssemblySha256', proof.artifacts.sectionAdjustedAssembly],
+          ]),
+      ];
+      for (const [pathField, hashField, artifact] of checks) {
+        if (!artifact || replacement[pathField] !== artifact.path || replacement[hashField] !== artifact.sha256) {
+          fail('recorded producer artifact drift');
+        }
+      }
+      if (directObject && (replacement.compilerAssembly !== null || replacement.compilerAssemblySha256 !== null
+          || replacement.linkedAssembly !== null || replacement.linkedAssemblySha256 !== null)) {
+        fail('recorded direct-object target unexpectedly carries assembly artifacts');
+      }
       if (replacement.objectTextSha256 !== proof.finalObject.textSha256
           || !sameJson(replacement.objectTextOwners, proof.finalObject.textOwners)
           || !sameJson(replacement.relocations, proof.finalObject.loadRelevantRelocationsNormalized)
@@ -1400,8 +1440,12 @@ function validateRecordedPhase8BuildProfiled(phase8, options) {
     for (const [relative, expectedSha256, label] of [
       [replacement.cObject, replacement.cObjectSha256, 'object'],
       ...(replacement.assemblerObject ? [[replacement.assemblerObject, replacement.assemblerObjectSha256, 'unsplit assembler object']] : []),
-      [replacement.compilerAssembly, replacement.compilerAssemblySha256, 'compiler assembly'],
-      [replacement.linkedAssembly, replacement.linkedAssemblySha256, 'section-adjusted assembly'],
+      ...(directObject
+        ? [[replacement.rawCompilerObject, replacement.rawCompilerObjectSha256, 'raw compiler object']]
+        : [
+          [replacement.compilerAssembly, replacement.compilerAssemblySha256, 'compiler assembly'],
+          [replacement.linkedAssembly, replacement.linkedAssemblySha256, 'section-adjusted assembly'],
+        ]),
       [replacement.compilationInput.path, replacement.compilationInput.sha256, 'KMC compilation input'],
       [replacement.sourceObjectProof.path, replacement.sourceObjectProof.sha256, 'source-to-object proof'],
     ]) {

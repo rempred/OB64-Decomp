@@ -1,3 +1,4 @@
+#include "common/ob64_runtime_strings.h"
 #include "game/army_records.h"
 #include "game/battle_clash.h"
 #include "game/ovl_17_records.h"
@@ -18,7 +19,6 @@ extern StockPreset D_8019C618[];
 extern Stock g_item_inventory[];
 extern MemberPlacement D_8019C668[][5];
 
-s8 *func_0002C950(s8 *destination, s8 *source);
 typedef struct { u8 field, units[5]; } UnitList;
 typedef struct { UnitList rows[2]; } UnitLists;
 extern UnitLists D_8019C8C4;
@@ -33,7 +33,7 @@ void func_0006d96c(void)
     u16 hp;
 
     func_0006d3d0();
-    func_0002C950(D_80196A58, D_8019C510);
+    func_0002C950((unsigned char *)D_80196A58, (const unsigned char *)D_8019C510);
     character_count = 35;
     preset_index = 0;
     g_player_goth = 10000;

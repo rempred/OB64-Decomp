@@ -22,10 +22,10 @@ s8 *cutscene_actor_format_name(int slot)
         return 0;
     }
     memset_00023780(D_8022AC00, 0x40);
-    strcpy_0002c950(D_8022AC00, g_player_character_records[record->member_index]);
+    strcpy_0002c950((unsigned char *)D_8022AC00, (const unsigned char *)g_player_character_records[record->member_index]);
     for (index = 0; D_8022A921[index][0] != 0xFF; index++) {
         if (D_8022A921[index][0] == record->primary_class_id.word) {
-            strcat_0002ca20(D_8022AC00, D_8022A8C8[index]);
+            strcat_0002ca20((unsigned char *)D_8022AC00, (const unsigned char *)D_8022A8C8[index]);
         }
     }
     return D_8022AC00;

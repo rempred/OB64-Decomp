@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "id": "decompals-ido-5.3-recomp-windows",
+  "kind": "sgi-ido-static-recomp",
+  "sourceProject": "https://github.com/decompals/ido-static-recomp",
+  "releaseTag": "v1.5",
+  "releaseArchiveSha256": "8DA826CD5037FA4F5CAB2D1B071D964BC97683C5C5BE9EE7C4E04329401B288D",
+  "localRoot": ".toolchains/ido-5.3-recomp-windows",
+  "driver": {
+    "path": ".toolchains/ido-5.3-recomp-windows/cc.exe",
+    "bytes": 204288,
+    "sha256": "E700CD437EC2ADAD6F80F72F7E4F4E35B962EDAD41183F3186A3DAFEB0FDE473"
+  },
+  "requiredFiles": [
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/NCC.exe",
+      "bytes": 204288,
+      "sha256": "E700CD437EC2ADAD6F80F72F7E4F4E35B962EDAD41183F3186A3DAFEB0FDE473"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/acpp.exe",
+      "bytes": 110592,
+      "sha256": "6555841C544A407EB9FF4664A292D2D4D82939C036BB9874819EAE972967388A"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/as0.exe",
+      "bytes": 143872,
+      "sha256": "7394755533F25B2B8868D5DEC89A9E71B5EA9F5D65426EFC1FB6167C580DB582"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/as1.exe",
+      "bytes": 768000,
+      "sha256": "7BAEE130EAC7578C055BF02B31F3A7868B9321E7310EA0C686186C1A9E006FDF"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/c++filt.exe",
+      "bytes": 62464,
+      "sha256": "78DBBE86D9A30E70C2D891EAA880DCD05D9D29C3C4A3F7C9A711813CB0D8B1B3"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/cc.exe",
+      "bytes": 204288,
+      "sha256": "E700CD437EC2ADAD6F80F72F7E4F4E35B962EDAD41183F3186A3DAFEB0FDE473"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/cfe.exe",
+      "bytes": 650240,
+      "sha256": "38002A314370BC1BED37698CB14DDCFC0BD7684BA3B8AB23A5E3E8DC4892CB21"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/copt.exe",
+      "bytes": 2146304,
+      "sha256": "143C1BA923715EF71B02A3DE36D6A9BCDA14BB73BFD45F9084DDD01B1B33F561"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/crt1.o",
+      "bytes": 3612,
+      "sha256": "95BD24880E95E102BBDF2A1CFA2E10D391CB57784A42DB19AFD609C0904AEE28"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/crtn.o",
+      "bytes": 836,
+      "sha256": "62197E97A5E56E21C6A4E76FFE9F634CF90B47046EBE4841086108101CE496EB"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/err.english.cc",
+      "bytes": 44120,
+      "sha256": "6F2D777730F0A70328BB932C116C1C195DA765CB9BBDEE8C6D3EAF7D6AD77E78"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/ld.exe",
+      "bytes": 561152,
+      "sha256": "BA07D19D9865D3BAD67F4F0B6B5FBE84E3B819AD22056B54A377DE12D44BCC07"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/libc.so",
+      "bytes": 1483100,
+      "sha256": "803F8B127194A79D92C5CAEA62FD39097BE16D3FCD9870B4470123CEBD5D27FE"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/libc.so.1",
+      "bytes": 1483100,
+      "sha256": "803F8B127194A79D92C5CAEA62FD39097BE16D3FCD9870B4470123CEBD5D27FE"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/libexc.so",
+      "bytes": 29352,
+      "sha256": "B59BF75BCBFF1526AD4E3B2B49B313788A6E4C97DF5B69B4BC2DDBD6726C5864"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/libgen.so",
+      "bytes": 69944,
+      "sha256": "BB66DEA1242000F648E890252CBE47037310559CC0ECDA8ED212C0E545BF8063"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/libm.so",
+      "bytes": 111272,
+      "sha256": "8ACC66C2D1315B90F38A280FE04A26D0E61B5CA377976ED5D7F88BB064BD2E35"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/strip.exe",
+      "bytes": 151040,
+      "sha256": "39DB69058215BAB599C453668DC4A938D0BF263317CE8CC3D8AD498FD4FBE64A"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/ugen.exe",
+      "bytes": 531456,
+      "sha256": "061C91F206EA410405958556D232DEAAB2700EBE7A158F58F590DA457B519B34"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/ujoin.exe",
+      "bytes": 75776,
+      "sha256": "FFF44762F803CC17D40299096CF9EB6EBF5350FB83863DE6B42540AA68363DF2"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/uld.exe",
+      "bytes": 561152,
+      "sha256": "51D31B87E5DF3D8F45C753C2846A8DFD4A8F88810DB32CC93E7461EE4007E726"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/umerge.exe",
+      "bytes": 114688,
+      "sha256": "640A5A7ECA04E691D04C82BB2549B68F87369AC4FAD2C9B55EA5E925DC5143CA"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/uopt.exe",
+      "bytes": 543744,
+      "sha256": "A6D956B62DE5FFD372852D4080C30824C6158EE90F3CAC997DF5FC72AE451252"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/upas.exe",
+      "bytes": 720896,
+      "sha256": "8F4151439F728098D188A13209C5A24FD81C24502642C770109F9B03A1992B74"
+    },
+    {
+      "path": ".toolchains/ido-5.3-recomp-windows/usplit.exe",
+      "bytes": 61440,
+      "sha256": "41DDF0DAAE4F0B8273FB68EDF37B1F7FB0D0177C55079D292ED29BE27AB4FA81"
+    }
+  ],
+  "objcopy": {
+    "path": ".toolchains/gcc-toolchain-mips64-win64/bin/mips64-elf-objcopy.exe",
+    "bytes": 1132544,
+    "sha256": "2A34DB4F5447BFB196E1893B95894A0F9D51E1B7D1786C69A91B6E37ACEE62DA",
+    "version": "GNU objcopy 2.39"
+  },
+  "note": "Authenticated native Windows SGI IDO 5.3 static recompilation bundle plus pinned GNU objcopy 2.39 for .mdebug/.reginfo/.options stripping and .text section renaming."
+}

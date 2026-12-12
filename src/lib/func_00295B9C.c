@@ -54,7 +54,7 @@ use_stamp:
     bzero(buffer, sizeof(buffer));
     sprintf((char *)buffer, D_8023E378, D_8023E0A0, stamp->hi, D_8023E060[stamp->mid], stamp->lo);
     content->rows[0] = content->text;
-    strcpy_0002c950((s8 *)content->text, buffer);
+    strcpy_0002c950((unsigned char *)content->text, (const unsigned char *)buffer);
     offset = strlen((s8 *)content->text) + 1;
     bzero(buffer, sizeof(buffer));
     width = func_0004f3c8((s8 *)g_cutscene_panel_params->field24);
@@ -73,6 +73,6 @@ center_title:
 append_title:
     sprintf((char *)buffer + strlen(buffer), D_8023E394, g_cutscene_panel_params->field24);
     content->rows[1] = content->text + offset;
-    strcpy_0002c950((s8 *)content->text + offset, buffer);
+    strcpy_0002c950((unsigned char *)content->text + offset, (const unsigned char *)buffer);
     return content;
 }

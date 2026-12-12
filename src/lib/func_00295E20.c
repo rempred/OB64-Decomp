@@ -54,8 +54,8 @@ static inline void write_decimal(s32 value, s8 *buffer) {
 
 #define INSERT_TEXT(text) { \
     memcpy_aligned(remaining, cursor + 2, TEXT_LIMIT - offset); \
-    strcpy_0002c950((s8 *)cursor, (text)); \
-    strcat_0002ca20(cursor, remaining); \
+    strcpy_0002c950((unsigned char *)cursor, (const unsigned char *)(text)); \
+    strcat_0002ca20(cursor, (const unsigned char *)remaining); \
 }
 
 u8 func_00295E20(u8 mode, u8 *data, s16 id) {
@@ -117,7 +117,7 @@ u8 func_00295E20(u8 mode, u8 *data, s16 id) {
                 row_offset += sizeof(u8 *);
             }
             *cursor++ = 0;
-            strcpy_0002c950((s8 *)cursor, D_8023E040);
+            strcpy_0002c950((unsigned char *)cursor, (const unsigned char *)D_8023E040);
             params = g_cutscene_panel_params;
             ROW_SLOT(-(s32)sizeof(u8 *)) = cursor;
             offset = TEXT_LIMIT;
@@ -161,9 +161,9 @@ u8 func_00295E20(u8 mode, u8 *data, s16 id) {
                     line_action = 2;
                 }
                 if (line_action == 2) {
-                    strcpy_0002c950(remaining, (s8 *)cursor);
+                    strcpy_0002c950((unsigned char *)remaining, (const unsigned char *)cursor);
                     *cursor++ = 0;
-                    strcpy_0002c950((s8 *)cursor, remaining);
+                    strcpy_0002c950((unsigned char *)cursor, (const unsigned char *)remaining);
                     ROW_SLOT(0) = cursor;
                     row_offset += sizeof(u8 *);
                     row_count++;

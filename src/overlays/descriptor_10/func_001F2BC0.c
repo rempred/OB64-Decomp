@@ -1,3 +1,4 @@
+#include "common/ob64_runtime_strings.h"
 #include "common/bcopy.h"
 #include "game/battle_scene.h"
 #include "game/panel_constructor.h"
@@ -7,7 +8,6 @@ void func_001F2BC0(void *a, s32 b);
 extern u8 D_800E9C0A[];
 void func_001F265C(Panel *panel, s32 index);
 void D_8017C2FC(Panel *);
-signed char *func_0002C950(signed char *dst, signed char *src);
 s32 strlen(const s8 *s);
 void func_001F2BC0(void *s, s32 right) {
     if (D_800E9C0A[5] != 0) {
@@ -18,7 +18,7 @@ void func_001F2BC0(void *s, s32 right) {
             if ((*(void * *)((u8 *)(g_battle_scene_context) + (0x5748))) != ((void *)0)) {
                 D_8017C2FC((*(void * *)((u8 *)(g_battle_scene_context) + (0x5748))));
             }
-            func_0002C950((signed char *)g_battle_scene_context + 0x56C4, s);
+            func_0002C950((unsigned char *)g_battle_scene_context + 0x56C4, s);
             buf = (signed char *)g_battle_scene_context + 0x56C4;
             w = (u8 *)D_8017C074(0x100, 11, func_001F265C, 202, 210, 296, 228);
             (*(u8 * *)((u8 *)(w) + (0xD0))) = func_00001330(0x604);
@@ -48,7 +48,7 @@ void func_001F2BC0(void *s, s32 right) {
         if ((*(void * *)((u8 *)(g_battle_scene_context) + (0x574C))) != ((void *)0)) {
             D_8017C2FC((*(void * *)((u8 *)(g_battle_scene_context) + (0x574C))));
         }
-        func_0002C950((signed char *)g_battle_scene_context + 0x5704, s);
+        func_0002C950((unsigned char *)g_battle_scene_context + 0x5704, s);
         buf = (signed char *)g_battle_scene_context + 0x5704;
         w = (u8 *)D_8017C074(0x100, 11, func_001F265C, 28, 131, 122, 149);
         (*(u8 * *)((u8 *)(w) + (0xD0))) = func_00001330(0x604);
@@ -73,6 +73,5 @@ void func_001F2BC0(void *s, s32 right) {
     }
 }
 void D_8017C2FC(Panel *);
-signed char *func_0002C950(signed char *dst, signed char *src);
 s32 strlen(const s8 *s);
 void D_8017C2FC(Panel *);

@@ -1,3 +1,4 @@
+#include "common/ob64_runtime_strings.h"
 #include "game/cold_boot_loader_79730.h"
 #include "game/combat_draw_commands.h"
 #include "game/cold_boot_loader_panels.h"
@@ -13,7 +14,6 @@ typedef struct LoaderSaveRowTag {
 extern char *D_801A77E8[];
 extern char D_801A81A4[], D_801A81A8[], D_801A81AC[], D_801A81BC[], D_801A6E98[];
 s32 sprintf(char *buffer, const char *format, ...);
-s8 *strcpy_0002c950(s8 *destination, s8 *source);
 void func_0004ef34(void *text, s32 x, s32 y);
 void func_000577a0(s32 x, s32 y);
 void func_00081474(s32 x, s32 y, s32 value, s32 digits);
@@ -75,13 +75,13 @@ void func_0007e94c(Panel *panel, s32 index)
                     D_801A77E8[D_80197AF8->saveRows[slot]->location == 0x35 ? label + 1 : label]);
             numbers[slot] = D_80197AF8->saveRows[slot]->number;
             if (numbers[slot] == 0) {
-                strcpy_0002c950((s8 *)previous, (s8 *)name);
+                strcpy_0002c950((unsigned char *)previous, (const unsigned char *)name);
                 sprintf(name, D_801A81BC, previous);
             } else if (D_80197AF8->saveRows[slot]->location != 0x35) {
-                strcpy_0002c950((s8 *)previous, (s8 *)name);
+                strcpy_0002c950((unsigned char *)previous, (const unsigned char *)name);
                 sprintf(name, D_801A81AC, previous, numbers[slot]);
             } else {
-                strcpy_0002c950((s8 *)previous, (s8 *)name);
+                strcpy_0002c950((unsigned char *)previous, (const unsigned char *)name);
                 sprintf(name, D_801A81BC, previous);
             }
             func_0004ef34(nameStorage, textX, textY);

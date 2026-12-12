@@ -142,7 +142,7 @@ s16 func_002956F8(PanelContent *content, s32 line, PanelSlot *slot) {
         } else {
 copy_record:
             *(u8 **)(row_base + (u32)&((PanelContent *)0)->rows[0]) = content->text + offset;
-            strcpy_0002c950((s8 *)content->text + offset, buffer);
+            strcpy_0002c950((unsigned char *)content->text + offset, (const unsigned char *)buffer);
             offset += strlen(buffer);
             offset += 2;
             row_base += sizeof(content->rows[0]);

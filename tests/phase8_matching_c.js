@@ -697,7 +697,7 @@ function main() {
 
   // Retain all historical GNU 2.6 cases under their reviewed current classes.
   const gnu26RegressionClasses = new Map([
-    ['func_0002CD70', SOURCE_CLASSES.HYBRID_C],
+    ['func_0002CD70', SOURCE_CLASSES.PURE_C],
     ['func_0000BC8C', SOURCE_CLASSES.PURE_C],
     ['func_0015DF10', SOURCE_CLASSES.HYBRID_C],
     ['func_0002DE10', SOURCE_CLASSES.HYBRID_C],

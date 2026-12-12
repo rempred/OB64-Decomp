@@ -153,14 +153,28 @@ function main(argv = process.argv.slice(2)) {
       }
       if (oldState.buildReportSha256 !== undefined && oldState.buildReportSha256 !== sha256File(path.join(oldRoot, 'build-report.json'))) fail('old state build identity drift');
     }
-    const compilerAssembly = compareArtifact(
-      oldRoot, newRoot, oldTarget, newTarget,
-      'compilerAssembly', 'compilerAssemblySha256', `${target.symbol} compiler assembly`,
-    );
-    const linkedAssembly = compareArtifact(
-      oldRoot, newRoot, oldTarget, newTarget,
-      'linkedAssembly', 'linkedAssemblySha256', `${target.symbol} section-adjusted assembly`,
-    );
+    const isDirectObject = Boolean(oldTarget.rawCompilerObject || newTarget.rawCompilerObject);
+    if (Boolean(oldTarget.rawCompilerObject) !== Boolean(newTarget.rawCompilerObject)) {
+      fail(`header-free direct-object census differs: ${target.symbol}`);
+    }
+    const compilerAssembly = isDirectObject
+      ? null
+      : compareArtifact(
+        oldRoot, newRoot, oldTarget, newTarget,
+        'compilerAssembly', 'compilerAssemblySha256', `${target.symbol} compiler assembly`,
+      );
+    const linkedAssembly = isDirectObject
+      ? null
+      : compareArtifact(
+        oldRoot, newRoot, oldTarget, newTarget,
+        'linkedAssembly', 'linkedAssemblySha256', `${target.symbol} section-adjusted assembly`,
+      );
+    const rawCompilerObject = isDirectObject
+      ? compareArtifact(
+        oldRoot, newRoot, oldTarget, newTarget,
+        'rawCompilerObject', 'rawCompilerObjectSha256', `${target.symbol} raw compiler object`,
+      )
+      : null;
     const sourceObject = compareArtifact(
       oldRoot, newRoot, oldTarget, newTarget,
       'sourceObject', 'sourceObjectSha256', `${target.symbol} source object`,
@@ -186,6 +200,7 @@ function main(argv = process.argv.slice(2)) {
       sourceClass: newTarget.sourceClass,
       compilerAssembly,
       linkedAssembly,
+      ...(rawCompilerObject ? { rawCompilerObject } : {}),
       sourceObject,
       assemblerObject,
       finalObject,

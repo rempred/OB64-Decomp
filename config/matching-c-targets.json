@@ -410,7 +410,8 @@
     },
     {
       "symbol": "func_0002CB80",
-      "source": "src/lib/hypotf.c"
+      "source": "src/lib/hypotf.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
     },
     {
       "symbol": "func_0025CAF0",
@@ -426,7 +427,8 @@
     },
     {
       "symbol": "func_0002CD70",
-      "source": "src/lib/memset_0002cd70.c"
+      "source": "src/lib/memset_0002cd70.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
     },
     {
       "symbol": "func_0025DAB0",
@@ -19423,6 +19425,130 @@
     {
       "symbol": "func_000a4a00",
       "source": "src/lib/func_000a4a00.c"
+    },
+    {
+      "symbol": "func_0000FC80",
+      "source": "src/boot/func_0000FC80.c",
+      "compilerProfile": "kmc-o0"
+    },
+    {
+      "symbol": "boot_subsystem_init_and_dispatch",
+      "source": "src/boot/boot_subsystem_init_and_dispatch.c",
+      "compilerProfile": "kmc-o0"
+    },
+    {
+      "symbol": "sqrtf",
+      "source": "src/lib/sqrtf.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "__osSpSetStatus",
+      "source": "src/lib/__osSpSetStatus.c"
+    },
+    {
+      "symbol": "func_0002b060",
+      "source": "src/lib/func_0002b060.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "strcpy_0002c950",
+      "source": "src/lib/strcpy_0002c950.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "strncpy",
+      "source": "src/lib/strncpy.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "strcmp_0002c9e0",
+      "source": "src/lib/strcmp_0002c9e0.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "strcat_0002ca20",
+      "source": "src/lib/strcat_0002ca20.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "func_0002cb50",
+      "source": "src/lib/func_0002cb50.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "memmove_0002cc00",
+      "source": "src/lib/memmove_0002cc00.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "memcmp_0002cc90",
+      "source": "src/lib/memcmp_0002cc90.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "sin",
+      "source": "src/lib/sin.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "cos",
+      "source": "src/lib/cos.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "tan",
+      "source": "src/lib/tan.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "func_0002d0f0",
+      "source": "src/lib/func_0002d0f0.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "func_0002d220",
+      "source": "src/lib/func_0002d220.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "func_0002d300",
+      "source": "src/lib/func_0002d300.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "func_0002d3b0",
+      "source": "src/lib/func_0002d3b0.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "func_0002d3e0",
+      "source": "src/lib/func_0002d3e0.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "func_0002d680",
+      "source": "src/lib/func_0002d680.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "fabs_f64",
+      "source": "src/lib/fabs_f64.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "fabs_f32",
+      "source": "src/lib/fabs_f32.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "sqrt_f64",
+      "source": "src/lib/sqrt_f64.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
+    },
+    {
+      "symbol": "func_0002d7f0",
+      "source": "src/lib/func_0002d7f0.c",
+      "compilerProfile": "ido-5.3-o2-mips2"
     }
   ]
 }

@@ -1,3 +1,4 @@
+#include "common/ob64_runtime_strings.h"
 #include "game/army_org_class_panel_draw.h"
 #include "game/army_org_inventory_menu.h"
 #include "game/equipment_data.h"
@@ -11,8 +12,6 @@ extern s8 D_801EEE00[], D_801EEE0C[], D_801EEE14[], D_801EEE1C[], D_801EF938[], 
 extern s8 *D_801EE404[], *D_801EE46C[], *D_801EE480[], *D_801EE494[], *D_801EE4A4[], *D_80187BD4[];
 
 int func_0005148c(void *text);
-s8 *strcpy_0002c950(s8 *destination, s8 *source);
-void strcat_0002ca20(void *destination, void *source);
 int strlen(const s8 *text);
 int equipment_get_inflict_flags(int arg0);
 u8 equipment_get_protect_flags(int arg0);
@@ -76,9 +75,9 @@ void func_000943a0(s32 unused, s32 address, u8 page)
         protect = equipment_get_protect_flags(item) & 14;
         if ((inflict != 0) | (protect != 0)) {
             text[0] = 14;
-            strcpy_0002c950(text + 1, D_801EEE00);
-            strcat_0002ca20(text, D_801EF938);
-            strcat_0002ca20(text, D_80187BD4[(u8)equipment_get_element(item)]);
+            strcpy_0002c950((unsigned char *)(text + 1), (const unsigned char *)D_801EEE00);
+            strcat_0002ca20((unsigned char *)text, (const unsigned char *)D_801EF938);
+            strcat_0002ca20((unsigned char *)text, (const unsigned char *)D_80187BD4[(u8)equipment_get_element(item)]);
             length = strlen(text);
             text[length] = 15;
             text[length + 1] = 0;
@@ -90,9 +89,9 @@ void func_000943a0(s32 unused, s32 address, u8 page)
                     ++index;
                 } while (!(inflict & 1));
                 text[0] = 14;
-                strcpy_0002c950(text + 1, D_801EE4A4[index]);
-                strcat_0002ca20(text, D_801EF93C);
-                strcat_0002ca20(text, D_801EEE0C);
+                strcpy_0002c950((unsigned char *)(text + 1), (const unsigned char *)D_801EE4A4[index]);
+                strcat_0002ca20((unsigned char *)text, (const unsigned char *)D_801EF93C);
+                strcat_0002ca20((unsigned char *)text, (const unsigned char *)D_801EEE0C);
                 length = strlen(text);
                 text[length] = 15;
                 text[length + 1] = 0;
@@ -108,9 +107,9 @@ void func_000943a0(s32 unused, s32 address, u8 page)
                     } while (!(protect & 1));
                 }
                 text[0] = 14;
-                strcpy_0002c950(text + 1, D_801EE4A4[index]);
-                strcat_0002ca20(text, D_801EF93C);
-                strcat_0002ca20(text, D_801EEE14);
+                strcpy_0002c950((unsigned char *)(text + 1), (const unsigned char *)D_801EE4A4[index]);
+                strcat_0002ca20((unsigned char *)text, (const unsigned char *)D_801EF93C);
+                strcat_0002ca20((unsigned char *)text, (const unsigned char *)D_801EEE14);
                 length = strlen(text);
                 text[length] = 15;
                 text[length + 1] = 0;

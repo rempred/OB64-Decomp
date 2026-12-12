@@ -24,7 +24,7 @@ function value(flag) {
 
 function selectClassCanaries(targets) {
   const pure = targets.find((target) => target.symbol === 'func_000E5938');
-  const hybrid = targets.find((target) => target.symbol === 'func_0002CD70');
+  const hybrid = targets.find((target) => target.symbol === 'func_0002DE10');
   if (!pure || pure.class !== SOURCE_CLASSES.PURE_C) throw new Error('known pure-C exact target was not classified PURE_C');
   if (!hybrid || hybrid.class !== SOURCE_CLASSES.HYBRID_C) throw new Error('known inline-assembly exact target was not classified HYBRID_C');
   if (!pureRequirementVerdict([pure], true).pass) throw new Error('PURE_C exact target failed --require-pure policy');

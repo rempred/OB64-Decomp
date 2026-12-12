@@ -12,8 +12,10 @@ const {
   sha256File,
 } = require('../phase7_conventional');
 const { loadActiveTargetModel } = require('../active_targets');
+const { verifyCompilerProfiles } = require('../compiler_profiles');
 
 const PHASE8_MODULE_FILES = Object.freeze([
+  'tools/lib/compiler_profiles.js',
   'tools/lib/phase8/common.js',
   'tools/lib/phase8/assembly.js',
   'tools/lib/phase8/relocations.js',
@@ -237,6 +239,7 @@ module.exports = {
   assertBuildPathSeparation,
   assertBuildLocations,
   verifyCompiler,
+  verifyCompilerProfiles,
   targetsByChunk,
   fileIdentity,
   parseJsonOutput,

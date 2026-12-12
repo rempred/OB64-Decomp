@@ -6,7 +6,8 @@ const {
   parseElf32BigEndian,
   sha256Buffer,
 } = require('../phase7_conventional');
-const { auxiliaryInputSection, isMixedAuxiliary, compilerOccurrencePaddingBytes } = require('../active_targets');
+const { auxiliaryInputSection, isMixedAuxiliary, isRodataLiteralsAuxiliary, compilerOccurrencePaddingBytes } = require('../active_targets');
+const { isDirectObjectProfile } = require('../compiler_profiles');
 const { sameJson } = require('./common');
 const { rawRelocationRecords, auxiliaryRelocationRecords } = require('./relocations');
 
@@ -25,6 +26,21 @@ function verifyAuxiliaryPaddingBytes(bytes, auxiliary, label) {
     }
     return {
       entryBytes: auxiliary.entryBytes,
+      trailingPaddingBytes: 0,
+      trailingPaddingSha256: auxiliary.expectedTrailingPaddingSha256,
+    };
+  }
+  if (isRodataLiteralsAuxiliary(auxiliary)) {
+    if (!Buffer.isBuffer(bytes)
+        || !Number.isInteger(auxiliary.bytes) || auxiliary.bytes < 16 || auxiliary.bytes % 16 !== 0
+        || auxiliary.entryBytes !== 0
+        || auxiliary.trailingPaddingBytes !== 0
+        || bytes.length !== auxiliary.bytes
+        || auxiliary.expectedTrailingPaddingSha256 !== sha256Buffer(Buffer.alloc(0))) {
+      fail('rodata-literals auxiliary metadata is malformed: ' + label);
+    }
+    return {
+      entryBytes: 0,
       trailingPaddingBytes: 0,
       trailingPaddingSha256: auxiliary.expectedTrailingPaddingSha256,
     };
@@ -184,6 +200,7 @@ function retainedAuxiliaryContract(target, auxiliary = null) {
 function verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target) {
   const auxiliary = retainedAuxiliaryContract(target);
   if (!auxiliary) return;
+  if (isDirectObjectProfile(target.compilerProfile) && isRodataLiteralsAuxiliary(auxiliary)) return;
   if (!Buffer.isBuffer(compilerBytes)) fail('retained auxiliary compiler buffer');
   const text = compilerBytes.toString('utf8');
   if (!Buffer.from(text, 'utf8').equals(compilerBytes)) fail('retained auxiliary compiler encoding');
@@ -232,13 +249,20 @@ function verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target) {
 
 function verifyRetainedAuxiliaryObject(elf, target, auxiliary, section, relocationSection) {
   if (!retainedAuxiliaryContract(target, auxiliary)) return;
-  const occRanges = Array.isArray(auxiliary.compilerOccurrences) && auxiliary.compilerOccurrences.length > 0
-    ? auxiliary.compilerOccurrences.map(occ => [occ.offsetNumber, occ.offsetNumber + occ.bytes])
-    : [[0, auxiliary.entryBytes]];
+  const isRodataLiterals = isRodataLiteralsAuxiliary(auxiliary);
+  const isDirectObject = isDirectObjectProfile(target.compilerProfile);
+  const occRanges = isRodataLiterals
+    ? [[0, auxiliary.bytes]]
+    : (Array.isArray(auxiliary.compilerOccurrences) && auxiliary.compilerOccurrences.length > 0
+      ? auxiliary.compilerOccurrences.map(occ => [occ.offsetNumber, occ.offsetNumber + occ.bytes])
+      : [[0, auxiliary.entryBytes]]);
   const inEntryRange = (start, size) => occRanges.some(([lo, hi]) => start >= lo && start + size <= hi);
-  if (section.link !== 0 || section.info !== 0 || section.entrySize !== 0
+  const validEntrySize = isDirectObject && isRodataLiterals
+    ? (section.entrySize === 0 || section.entrySize === 1)
+    : section.entrySize === 0;
+  if (section.link !== 0 || section.info !== 0 || !validEntrySize
       || elf.symbols.some(symbol => symbol.sectionIndex === section.index
-        && !(symbol.value === 0 && symbol.size === 0 && symbol.symbolType === 3)
+        && !(symbol.value === 0 && symbol.symbolType === 3 && (symbol.size === 0 || (isDirectObject && symbol.size === section.size)))
         && !inEntryRange(symbol.value, Math.max(symbol.size, 4)))) {
     fail('retained auxiliary alignment symbol or header');
   }
@@ -272,9 +296,13 @@ function verifyRetainedAuxiliaryObject(elf, target, auxiliary, section, relocati
           fail('retained auxiliary reference into alignment or outside entries');
         }
       };
-      if (type === 2) check(word);
-      else if (type === 4) check((word & 0x03FFFFFF) * 4);
-      else if (type === 5) {
+      if (type === 2) {
+        if (isRodataLiterals) fail('retained rodata-literals forbids R_MIPS_32');
+        check(word);
+      } else if (type === 4) {
+        if (isRodataLiterals) fail('retained rodata-literals forbids R_MIPS_26');
+        check((word & 0x03FFFFFF) * 4);
+      } else if (type === 5) {
         if (!pending.has(index)) pending.set(index, []);
         pending.get(index).push(word & 0xFFFF);
       } else if (type === 6) {
@@ -578,7 +606,7 @@ function verifyAuxiliaryCompilerOccurrences(bytes, relocations, auxiliary, label
 }
 
 function compareLinkedAuxiliaryBytes(target, auxiliary, linkedElf, canonicalBaserom) {
-  if (!auxiliary || (auxiliary.kind !== 'switch-table' && !isMixedAuxiliary(auxiliary))
+  if (!auxiliary || (auxiliary.kind !== 'switch-table' && !isMixedAuxiliary(auxiliary) && !isRodataLiteralsAuxiliary(auxiliary))
       || !Number.isInteger(auxiliary.ownerSectionBytes)
       || !Number.isInteger(auxiliary.ownerRomStartNumber)
       || !Number.isInteger(auxiliary.ownerVramStartNumber)
@@ -588,11 +616,12 @@ function compareLinkedAuxiliaryBytes(target, auxiliary, linkedElf, canonicalBase
   const sections = linkedElf.sections.filter((section) => section && section.name === auxiliary.outputSection);
   if (sections.length !== 1) fail('raw linked-auxiliary section count drift: ' + target.symbol);
   const section = sections[0];
+  const expectedLinkedAlignment = auxiliary.ownerGroupAlignment || auxiliary.alignment;
   if (section.type !== 1
       || section.flags !== 2
       || section.address !== auxiliary.ownerVramStartNumber
       || section.size !== auxiliary.ownerSectionBytes
-      || section.alignment !== auxiliary.alignment
+      || section.alignment !== expectedLinkedAlignment
       || !Number.isInteger(section.offset) || section.offset < 0) {
     fail('raw linked-auxiliary section shape drift: ' + target.symbol);
   }

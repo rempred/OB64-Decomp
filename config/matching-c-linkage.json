@@ -602,6 +602,8 @@
     {"name":"D_800AF388","address":"0x800AF388"},
     {"name":"D_800AF38C","address":"0x800AF38C"},
     {"name":"D_800AF390","address":"0x800AF390"},
+    {"name":"D_800AF440","address":"0x800AF440"},
+    {"name":"D_800AF5F0","address":"0x800AF5F0"},
     {"name":"D_800B17A0","address":"0x800B17A0"},
     {"name":"D_800B17A8","address":"0x800B17A8"},
     {"name":"D_800B17B0","address":"0x800B17B0"},
@@ -758,6 +760,7 @@
     {"name":"D_800E7A0C","address":"0x800E7A0C"},
     {"name":"D_800E7A0E","address":"0x800E7A0E"},
     {"name":"D_800E7A14","address":"0x800E7A14"},
+    {"name":"D_800E7A18","address":"0x800E7A18"},
     {"name":"D_800E7A1C","address":"0x800E7A1C"},
     {"name":"D_800E7A20","address":"0x800E7A20"},
     {"name":"D_800E7A24","address":"0x800E7A24"},
@@ -4887,7 +4890,6 @@
     {"name":"func_0002AC80","address":"0x8009A880"},
     {"name":"func_0002C950","address":"0x8009C550"},
     {"name":"func_0002C9E0","address":"0x8009C5E0"},
-    {"name":"func_0002d3e0","address":"0x8009CFE0"},
     {"name":"func_0002DAB8","address":"0x8009D6B8"},
     {"name":"func_0002DBB4","address":"0x8009D7B4"},
     {"name":"func_0002DEEC","address":"0x8009DAEC"},
@@ -5903,7 +5905,6 @@
     {"name":"s102_c_rom_start","address":"0x00195410"},
     {"name":"scenario_state_slot","address":"0x801F0D28"},
     {"name":"sqrt","address":"0x8009D3C0"},
-    {"name":"sqrtf","address":"0x800907E0"},
     {"name":"subbitbuf","address":"0x800AF3C4"},
     {"name":"suspend_records_801910F0","address":"0x801910F0"},
     {"name":"suspend_state_801936E8","address":"0x801936E8"},
@@ -25882,7 +25883,7 @@
           ],
           "expectedLinkedSha256": "9E8FD2E93760EF341DDE0CF48F9E67B973E27F84E1D8DC3C48BD3FEFDBE93026",
           "preservedTail": null,
-          "expectedRelocations": "0:32:.text@220/.rel.rodata 4:32:=@2f0/.rel.rodata 8:32:=@2c4/.rel.rodata c:32:=@2cc/.rel.rodata 10:32:=@2f0/.rel.rodata 14:32:=@2f0/.rel.rodata 18:32:=@2f0/.rel.rodata 1c:32:=@2d4/.rel.rodata 20:32:=@2d4/.rel.rodata 24:32:=@2dc/.rel.rodata 28:32:=@2ec/.rel.rodata 30:32:=@440/.rel.rodata 34:32:=@498/.rel.rodata 38:32:=@46c/.rel.rodata 3c:32:=@474/.rel.rodata 40:32:=@498/.rel.rodata 44:32:=@498/.rel.rodata 48:32:=@498/.rel.rodata 4c:32:=@47c/.rel.rodata 50:32:=@47c/.rel.rodata 54:32:=@484/.rel.rodata 58:32:=@494/.rel.rodata"
+          "expectedRelocations": "0:32:.text@220 4:32:=@2f0 8:32:=@2c4 c:32:=@2cc 10:32:=@2f0 14:32:=@2f0 18:32:=@2f0 1c:32:=@2d4 20:32:=@2d4 24:32:=@2dc 28:32:=@2ec 30:32:=@440 34:32:=@498 38:32:=@46c 3c:32:=@474 40:32:=@498 44:32:=@498 48:32:=@498 4c:32:=@47c 50:32:=@47c 54:32:=@484 58:32:=@494"
         }
       ]
     },
@@ -26426,6 +26427,329 @@
           },
           "preservedTail": null,
           "expectedRelocations": "0:32:.text@1cbc 4:32:=@d70 8:32:=@f28 c:32:=@12a4 10:32:=@16a8"
+        }
+      ]
+    },
+    {"symbol":"func_0000FC80","expectedRelocations":"c:26:func_00028450 14:H:D_800B17A0 18:L:= 28:H:D_800AF440 2c:L:= 34:H:boot_subsystem_init_and_dispatch 38:L:= 3c:26:osCreateThread 44:H:D_800AF440 48:26:osStartThread 4c:L:D_800AF440"},
+    {"symbol":"boot_subsystem_init_and_dispatch","expectedRelocations":"18:H:D_800E7A18 1c:26:func_0001a340 20:L:D_800E7A18 28:26:func_00019050 30:26:func_00025a10 38:H:D_800C6D60 3c:L:= 4c:H:D_800AF5F0 50:L:= 58:H:early_boot_resource_loader 5c:L:= 60:26:osCreateThread 68:H:D_800AF5F0 6c:26:osStartThread 70:L:D_800AF5F0 74:H:D_800AF440 78:L:= 7c:26:func_00024d50 84:26:.text 8c:26:= 94:H:D_800E7A18 98:L:= a4:H:= a8:L:= b4:26:.text"},
+    {
+      "symbol": "sqrtf",
+      "expectedRelocations": "",
+      "compilerTextTrailingZeroBytes": 8
+    },
+    {"symbol":"__osSpSetStatus","expectedRelocations":""},
+    {
+      "symbol": "func_0002b060",
+      "expectedRelocations": "0:H:D_800ABBD0 8:L:=",
+      "compilerTextTrailingZeroBytes": 4
+    },
+    {
+      "symbol": "strcpy_0002c950",
+      "expectedRelocations": "",
+      "compilerTextTrailingZeroBytes": 12
+    },
+    {
+      "symbol": "strncpy",
+      "expectedRelocations": "",
+      "compilerTextTrailingZeroBytes": 8
+    },
+    {
+      "symbol": "strcmp_0002c9e0",
+      "expectedRelocations": "",
+      "compilerTextTrailingZeroBytes": 12
+    },
+    {"symbol":"strcat_0002ca20","expectedRelocations":""},
+    {"symbol":"func_0002cb50","expectedRelocations":""},
+    {
+      "symbol": "func_0002CB80",
+      "expectedRelocations": "1c:26:sqrtf",
+      "compilerTextTrailingZeroBytes": 12
+    },
+    {"symbol":"memmove_0002cc00","expectedRelocations":""},
+    {
+      "symbol": "memcmp_0002cc90",
+      "expectedRelocations": "",
+      "compilerTextTrailingZeroBytes": 4
+    },
+    {
+      "symbol": "func_0002CD70",
+      "expectedRelocations": "",
+      "compilerTextTrailingZeroBytes": 4
+    },
+    {
+      "symbol": "sin",
+      "expectedRelocations": "40:H:.rodata 44:L:= 70:26:fabs_f64 a4:H:.rodata a8:L:= ac:H:= b0:L:= b4:H:= b8:L:= bc:H:= c8:L:= cc:H:= d8:L:= dc:H:= e8:L:= ec:H:= f8:L:= fc:H:= 108:L:=",
+      "compilerTextTrailingZeroBytes": 8,
+      "auxiliarySections": [
+        {
+          "kind": "rodata-literals",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r0789",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 16,
+          "romStart": "0x0003F070",
+          "romEndExclusive": "0x0003F0C0",
+          "vramStart": "0x800AEC70",
+          "vramEndExclusive": "0x800AECC0",
+          "bytes": 80,
+          "entries": 0,
+          "expectedObjectSha256": "A026038D89DC6E32CD4F38B64D9DA22449DD1A0ACAC4AE4BA156C2A5C249199C",
+          "expectedLinkedSha256": "A026038D89DC6E32CD4F38B64D9DA22449DD1A0ACAC4AE4BA156C2A5C249199C",
+          "preservedTail": null,
+          "expectedRelocations": "",
+          "preservedInteriorBefore": {
+            "inputSection": ".ob64.r0789.interior_0003EFF8",
+            "sectionType": "SHT_PROGBITS",
+            "sectionFlags": [
+              "SHF_ALLOC"
+            ],
+            "alignment": 1,
+            "romStart": "0x0003EFF8",
+            "romEndExclusive": "0x0003F070",
+            "vramStart": "0x800AEBF8",
+            "vramEndExclusive": "0x800AEC70",
+            "bytes": 120,
+            "expectedSha256": "5CFB261940B77FCE6C18277C777B32A3E84AD7E105397174CFC9E08FB39960F4",
+            "ownerOriginalAssembly": "asm/original/rev0/lib/rsp_ucode_s2dexd.s",
+            "ownerOriginalAssemblySha256": "F4D7201033C94E1B9F13109EE240E44DF73D3E9C745EEF7FC50289B34759552E",
+            "expectedRelocations": []
+          }
+        }
+      ]
+    },
+    {
+      "symbol": "cos",
+      "expectedRelocations": "3c:H:.rodata 40:L:= 68:H:= 84:L:= 88:H:= 90:L:= 94:H:= a4:L:= a8:H:= b8:L:= bc:H:= c8:L:= cc:H:= d8:L:= dc:H:= e8:L:=",
+      "auxiliarySections": [
+        {
+          "kind": "rodata-literals",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r0789",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 16,
+          "romStart": "0x0003F0C0",
+          "romEndExclusive": "0x0003F100",
+          "vramStart": "0x800AECC0",
+          "vramEndExclusive": "0x800AED00",
+          "bytes": 64,
+          "entries": 0,
+          "expectedObjectSha256": "CD95D752F4E30A1816D0B9F5D69590B56B7E4C0FB560B1823C9EA8ABDFCC9E8C",
+          "expectedLinkedSha256": "CD95D752F4E30A1816D0B9F5D69590B56B7E4C0FB560B1823C9EA8ABDFCC9E8C",
+          "preservedTail": null,
+          "expectedRelocations": ""
+        }
+      ]
+    },
+    {
+      "symbol": "tan",
+      "expectedRelocations": "40:H:.rodata 44:L:= 90:26:sin 9c:26:cos b0:H:.rodata cc:L:=",
+      "auxiliarySections": [
+        {
+          "kind": "rodata-literals",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r0789",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 16,
+          "romStart": "0x0003F100",
+          "romEndExclusive": "0x0003F110",
+          "vramStart": "0x800AED00",
+          "vramEndExclusive": "0x800AED10",
+          "bytes": 16,
+          "entries": 0,
+          "expectedObjectSha256": "9E22AE273DBDBCA0150F613354A923B9C38392F06C47D68C901B5E98BF9E5511",
+          "expectedLinkedSha256": "9E22AE273DBDBCA0150F613354A923B9C38392F06C47D68C901B5E98BF9E5511",
+          "preservedTail": null,
+          "expectedRelocations": ""
+        }
+      ]
+    },
+    {
+      "symbol": "func_0002d0f0",
+      "expectedRelocations": "64:H:.rodata 70:L:= 8c:H:= 90:L:=",
+      "compilerTextTrailingZeroBytes": 12,
+      "auxiliarySections": [
+        {
+          "kind": "rodata-literals",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r0789",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 16,
+          "romStart": "0x0003F110",
+          "romEndExclusive": "0x0003F120",
+          "vramStart": "0x800AED10",
+          "vramEndExclusive": "0x800AED20",
+          "bytes": 16,
+          "entries": 0,
+          "expectedObjectSha256": "0823476B2AF219C72B5F2817FDA485EB31E1C7A54B6C4E59E9DF7BA5AF13B5BF",
+          "expectedLinkedSha256": "0823476B2AF219C72B5F2817FDA485EB31E1C7A54B6C4E59E9DF7BA5AF13B5BF",
+          "preservedTail": null,
+          "expectedRelocations": ""
+        }
+      ]
+    },
+    {
+      "symbol": "func_0002d220",
+      "expectedRelocations": "3c:H:.rodata 40:L:= 8c:26:func_80092DB0 98:26:func_800907F0 b0:H:.rodata c4:L:=",
+      "compilerTextTrailingZeroBytes": 8,
+      "auxiliarySections": [
+        {
+          "kind": "rodata-literals",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r0789",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 16,
+          "romStart": "0x0003F120",
+          "romEndExclusive": "0x0003F130",
+          "vramStart": "0x800AED20",
+          "vramEndExclusive": "0x800AED30",
+          "bytes": 16,
+          "entries": 0,
+          "expectedObjectSha256": "60D7BDDB8FC276FD7FBF66771F49372CB54A7693E4FDB97CEA8B1EE61A8535D9",
+          "expectedLinkedSha256": "60D7BDDB8FC276FD7FBF66771F49372CB54A7693E4FDB97CEA8B1EE61A8535D9",
+          "preservedTail": null,
+          "expectedRelocations": ""
+        }
+      ]
+    },
+    {
+      "symbol": "func_0002d300",
+      "expectedRelocations": "c:26:fabs_f32 40:26:sqrtf 64:26:func_0002d7f0 6c:H:.rodata 70:L:= 84:H:= 98:L:=",
+      "auxiliarySections": [
+        {
+          "kind": "rodata-literals",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r0789",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 16,
+          "romStart": "0x0003F130",
+          "romEndExclusive": "0x0003F140",
+          "vramStart": "0x800AED30",
+          "vramEndExclusive": "0x800AED40",
+          "bytes": 16,
+          "entries": 0,
+          "expectedObjectSha256": "D24DA9694F481DC58DCE5C5DA0B68AC75AD993137586121ED27A5BBAC8907E0F",
+          "expectedLinkedSha256": "D24DA9694F481DC58DCE5C5DA0B68AC75AD993137586121ED27A5BBAC8907E0F",
+          "preservedTail": null,
+          "expectedRelocations": ""
+        }
+      ]
+    },
+    {
+      "symbol": "func_0002d3b0",
+      "expectedRelocations": "10:26:func_0002d3e0",
+      "compilerTextTrailingZeroBytes": 8
+    },
+    {
+      "symbol": "func_0002d3e0",
+      "expectedRelocations": "50:H:.rodata 5c:H:= 64:L:= 6c:L:= 78:26:fabs_f32 9c:H:.rodata 1f4:L:= 20c:H:= 224:L:= 250:H:= 25c:H:= 260:L:= 274:L:=",
+      "compilerTextTrailingZeroBytes": 12,
+      "auxiliarySections": [
+        {
+          "kind": "rodata-literals",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r0789",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 16,
+          "romStart": "0x0003F140",
+          "romEndExclusive": "0x0003F170",
+          "vramStart": "0x800AED40",
+          "vramEndExclusive": "0x800AED70",
+          "bytes": 48,
+          "entries": 0,
+          "expectedObjectSha256": "A20F7BF17E36F46B81780F6ABF22849870A9885785B7038478FB536291D83FDD",
+          "expectedLinkedSha256": "A20F7BF17E36F46B81780F6ABF22849870A9885785B7038478FB536291D83FDD",
+          "preservedTail": null,
+          "expectedRelocations": ""
+        }
+      ]
+    },
+    {
+      "symbol": "func_0002d680",
+      "expectedRelocations": "44:H:.rodata 58:L:= 7c:H:= 80:L:=",
+      "compilerTextTrailingZeroBytes": 8,
+      "auxiliarySections": [
+        {
+          "kind": "rodata-literals",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r0789",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 16,
+          "romStart": "0x0003F170",
+          "romEndExclusive": "0x0003F180",
+          "vramStart": "0x800AED70",
+          "vramEndExclusive": "0x800AED80",
+          "bytes": 16,
+          "entries": 0,
+          "expectedObjectSha256": "0823476B2AF219C72B5F2817FDA485EB31E1C7A54B6C4E59E9DF7BA5AF13B5BF",
+          "expectedLinkedSha256": "0823476B2AF219C72B5F2817FDA485EB31E1C7A54B6C4E59E9DF7BA5AF13B5BF",
+          "preservedTail": null,
+          "expectedRelocations": ""
+        }
+      ]
+    },
+    {
+      "symbol": "fabs_f64",
+      "expectedRelocations": "",
+      "compilerTextTrailingZeroBytes": 8
+    },
+    {
+      "symbol": "fabs_f32",
+      "expectedRelocations": "",
+      "compilerTextTrailingZeroBytes": 8
+    },
+    {
+      "symbol": "sqrt_f64",
+      "expectedRelocations": "",
+      "compilerTextTrailingZeroBytes": 8
+    },
+    {
+      "symbol": "func_0002d7f0",
+      "expectedRelocations": "5c:H:.rodata 68:H:= 70:L:= 78:L:= 80:26:fabs_f64 f4:H:.rodata 204:L:= 214:H:= 228:L:= 24c:H:= 258:H:= 25c:L:= 268:L:=",
+      "compilerTextTrailingZeroBytes": 12,
+      "auxiliarySections": [
+        {
+          "kind": "rodata-literals",
+          "compilerSection": ".rodata",
+          "outputSection": ".ob64.r0789",
+          "sectionType": "SHT_PROGBITS",
+          "sectionFlags": [
+            "SHF_ALLOC"
+          ],
+          "alignment": 16,
+          "romStart": "0x0003F180",
+          "romEndExclusive": "0x0003F1B0",
+          "vramStart": "0x800AED80",
+          "vramEndExclusive": "0x800AEDB0",
+          "bytes": 48,
+          "entries": 0,
+          "expectedObjectSha256": "C7C9DD5FAF0D3682E86774A78677AF88347ABA616D7F377862FEFBFCC7ABF506",
+          "expectedLinkedSha256": "C7C9DD5FAF0D3682E86774A78677AF88347ABA616D7F377862FEFBFCC7ABF506",
+          "preservedTail": null,
+          "expectedRelocations": ""
         }
       ]
     }

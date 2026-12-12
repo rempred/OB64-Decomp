@@ -8,6 +8,14 @@ const inputSet = require('./matching/input_set');
 function assertProductionTarget(target) { inputSet.assertProduction(inputSet.context(target)); inputSet.assertProduction(inputSet.context(target?.model)); }
 const path = require('path');
 const { parseElfFile, parseElf32BigEndian, elfSectionBytes, sha256Buffer, sha256File } = require('./phase7_conventional');
+const {
+  DEFAULT_PROFILE_ID,
+  isDirectObjectProfile,
+  targetCompilerProfileId,
+  verifyFinalIdoAncillarySectionsRemoved,
+  verifyIdoTrailingZeroBytes,
+  verifyRawToRenamedIdoObject,
+} = require('./compiler_profiles');
 
 const NATIVE_SYMBOL = 'func_00204A70';
 const TAIL_SHA256 = 'DF3F619804A92FDB4057192DC43DD748EA778ADC52BC498CE80524C014B81119';
@@ -67,7 +75,7 @@ function objectInputs(evidence) {
     Object.freeze({ ...inputs[role], buffer: Buffer.from(inputs[role].buffer) })]));
 }
 function snapshotBinding(target) {
-  const excluded = new Set(['model', 'row', 'rows', 'descriptor', 'multiOwnerContract']);
+  const excluded = new Set(['model', 'row', 'rows', 'descriptor', 'multiOwnerContract', 'compilerProfile']);
   const value = Object.fromEntries(Object.entries(target).filter(([key]) => !excluded.has(key)));
   if (value.textOwners) value.textOwners = value.textOwners.map(({ row, ...owner }) => owner);
   return hash(value);
@@ -75,7 +83,16 @@ function snapshotBinding(target) {
 function withObjectArtifactSnapshot(target, root, artifactFiles, callback) {
   if (target.compilationGroup) fail('group artifact snapshot is unsupported');
   const symbol = target.symbol;
-  const paths = {
+  const directObject = isDirectObjectProfile(target.compilerProfile);
+  const paths = directObject ? {
+    compilationInput: target.source,
+    compilerAssembly: null,
+    assemblerInput: null,
+    rawCompilerObject: 'objects/c/' + symbol + '.raw-compiler-object.o',
+    rawObject: 'objects/c/' + symbol + '.source-object.o',
+    strippedObject: 'objects/c/' + symbol + '.o',
+    unsplitAssemblerObject: null,
+  } : {
     compilationInput: target.source,
     compilerAssembly: 'generated/c/' + symbol + '.compiler.s',
     assemblerInput: 'generated/c/' + symbol + '.s',
@@ -84,7 +101,7 @@ function withObjectArtifactSnapshot(target, root, artifactFiles, callback) {
     unsplitAssemblerObject: physicalInterface(target) || target.auxiliaryProjection || target.retainedLiteralReferences || textOwners(target).length > 1
       ? 'objects/c/' + symbol + '.assembler-object.o' : null,
   };
-  if(target.retainedLiteralReferences){paths.literalProjectedObject='objects/c/'+symbol+'.literal-projected.o';paths.stripIntermediateObject='objects/c/'+symbol+'.strip-intermediate.o';}
+  if(!directObject && target.retainedLiteralReferences){paths.literalProjectedObject='objects/c/'+symbol+'.literal-projected.o';paths.stripIntermediateObject='objects/c/'+symbol+'.strip-intermediate.o';}
   const artifacts = {}, buffers = {};
   const { confinedArtifactContents } = require('./current_workflow');
   for (const [role, relative] of Object.entries(paths)) {
@@ -198,10 +215,14 @@ function textContractShape(target, bypassAtomic = false) {
       ||owner.sectionName!==slice.sectionName||target.originalAssemblySha256!==row.part?.sha256
       ||owner.originalAssemblySha256!==row.part?.sha256)fail('native schema2 accepted owner binding');
   }
+  const directObject = isDirectObjectProfile(target.compilerProfile);
+  const profileId = targetCompilerProfileId(target);
   return {
+    ...(profileId !== DEFAULT_PROFILE_ID ? { compilerProfile: profileId } : {}),
+    ...(target.compilerTextTrailingZeroBytes ? { compilerTextTrailingZeroBytes: target.compilerTextTrailingZeroBytes } : {}),
     ...(native?.schemaVersion===2 ? {nativeTextTailSchemaVersion:2} : {}),
     ...(target.retainedLiteralReferences ? {retainedLiteralReferences:target.retainedLiteralReferences,retainedLiteralBinding:target.retainedLiteralBinding,literalImplementationSha256:sha256File(require.resolve('./retained_literal_references'))} : {}),
-    schemaVersion: multiOwnerPhysicalInterface(target) ? 4 : target.retainedLiteralReferences ? 3 : physicalInterface(target) ? 2 : 1, mode: multiOwnerPhysicalInterface(target) ? 'native-split-then-append-multi-owner-interface' : physicalInterface(target) ? 'native-with-derived-physical-interface' : native ? 'native-text-tail' : 'section-assigned',
+    schemaVersion: multiOwnerPhysicalInterface(target) ? 4 : target.retainedLiteralReferences ? 3 : physicalInterface(target) ? 2 : 1, mode: directObject ? 'direct-compiler-object' : multiOwnerPhysicalInterface(target) ? 'native-split-then-append-multi-owner-interface' : physicalInterface(target) ? 'native-with-derived-physical-interface' : native ? 'native-text-tail' : 'section-assigned',
     ...(physicalInterface(target)?{physicalInterface:{...physicalInterface(target),implementationSha256:sha256File(require.resolve('./elf_text_split'))}}:{}),
     ...(multiOwnerPhysicalInterface(target) ? { multiOwnerPhysicalInterface: multiOwnerPhysicalInterface(target) } : {}),
     owners: owners.map((owner) => ({
@@ -211,8 +232,8 @@ function textContractShape(target, bypassAtomic = false) {
       vramStart: owner.vramStartNumber, vramEndExclusive: owner.vramEndNumber,
       expectedLinkedSha256: owner.expectedTextSha256 || target.expectedTextSha256,
       originalAssemblySha256: owner.originalAssemblySha256 || target.originalAssemblySha256,
-      expectedInputShape: { type: 1, flags: 6, alignment: native ? 16 : null, bytes: owner.bytes },
-      expectedOutputShape: { type: 1, flags: 6, alignment: native ? 16 : null, bytes: owner.bytes },
+      expectedInputShape: { type: 1, flags: 6, alignment: (native || directObject) ? 16 : null, bytes: owner.bytes },
+      expectedOutputShape: { type: 1, flags: 6, alignment: (native || directObject) ? 16 : null, bytes: owner.bytes },
     })),
     compilerTextFunctions: native ? [{ symbol: target.symbol, offset: 0, bytes: native.functionBytes, binding: 1, symbolType: 2, visibility: 0 }]
       : (target.compilerTextFunctions || []).map((record) => ({
@@ -520,14 +541,30 @@ function deriveObjectEvidenceFromSnapshot(target, snapshot) {
     ? hash({ target: require('./diff_object_cache').projectTargetContract(target), contract, artifacts }) : null;
   if (memoKey && objectMemo.has(memoKey)) return objectMemo.get(memoKey);
   const { adjustSectionAssembly, relocationRecords, rawRelocationRecords } = require('./phase8_matching_c');
-  const compiler = buffers.compilerAssembly;
-  const input = buffers.assemblerInput;
-  if (!assemblerInput(compiler, target, adjustSectionAssembly, { auxiliarySections: target.auxiliarySections || [] }).equals(input)) fail('assembler input provenance');
+  const directObject = isDirectObjectProfile(target.compilerProfile);
+  let directObjectEvidence = null;
+  if (directObject) {
+    if (!buffers.rawCompilerObject || !artifacts.rawCompilerObject) fail('direct compiler object artifact missing');
+    if (sha256Buffer(buffers.rawCompilerObject) !== artifacts.rawCompilerObject.sha256) fail('direct compiler object changed during derivation');
+    const converted = verifyRawToRenamedIdoObject(buffers.rawCompilerObject, buffers.rawObject, target);
+    directObjectEvidence = {
+      schemaVersion: 1,
+      compilerProfile: targetCompilerProfileId(target),
+      rawFlags: converted.rawFlags,
+      rawTextSha256: converted.rawTextSha256,
+      renamedTextSha256: converted.renamedTextSha256,
+    };
+  } else {
+    const compiler = buffers.compilerAssembly;
+    const input = buffers.assemblerInput;
+    if (!assemblerInput(compiler, target, adjustSectionAssembly, { auxiliarySections: target.auxiliarySections || [] }).equals(input)) fail('assembler input provenance');
+    if (sha256Buffer(compiler) !== artifacts.compilerAssembly.sha256
+        || sha256Buffer(input) !== artifacts.assemblerInput.sha256) fail('object inputs changed during derivation');
+  }
   const raw = parseElf32BigEndian(buffers.rawObject), stripped = parseElf32BigEndian(buffers.strippedObject);
-  if (sha256Buffer(compiler) !== artifacts.compilerAssembly.sha256
-      || sha256Buffer(input) !== artifacts.assemblerInput.sha256
-      || sha256Buffer(raw.buffer) !== artifacts.rawObject.sha256
+  if (sha256Buffer(raw.buffer) !== artifacts.rawObject.sha256
       || sha256Buffer(stripped.buffer) !== artifacts.strippedObject.sha256) fail('object inputs changed during derivation');
+  if (directObject) verifyFinalIdoAncillarySectionsRemoved(stripped, target);
   let physicalEvidence = null;
   if(physicalInterface(target)) {
     if(!buffers.unsplitAssemblerObject || !artifacts.unsplitAssemblerObject)fail('native physical-interface artifact missing');
@@ -580,7 +617,15 @@ function deriveObjectEvidenceFromSnapshot(target, snapshot) {
   const loadSections = new Set([...contract.owners.map((owner) => '.rel' + owner.inputSection), ...(target.auxiliarySections || []).map((section) => '.rel' + auxiliaryInputSection(section))]);
   const tail = tailEvidence(contract, rawOwners, normalizedRelocations);
   tailEvidence(contract, strippedOwners, normalizedRelocations);
-  const evidence = { schemaVersion: multiOwnerPhysicalEvidence ? 24 : literalEvidence ? 18 : physicalEvidence ? 16 : target.atomicText ? 11 : projectionEvidence ? (projectionEvidence.schemaVersion === 7 ? 25 : projectionEvidence.schemaVersion === 6 ? 17 : projectionEvidence.schemaVersion === 3 ? 8 : projectionEvidence.schemaVersion === 2 ? 6 : 4) : native ? 2 : 1, ...(native ? { allocation } : {}),
+  let directTrailingZero = null;
+  if (directObject) {
+    directTrailingZero = verifyIdoTrailingZeroBytes(raw, target, rawOwners[0].section, normalizedRelocations);
+    const strippedTrailingZero = verifyIdoTrailingZeroBytes(stripped, target, strippedOwners[0].section, normalizedRelocations);
+    if (!same(directTrailingZero, strippedTrailingZero)) fail('ancillary removal changed direct-object trailing zero alignment');
+    if (directTrailingZero) directObjectEvidence.trailingZeroAlignment = directTrailingZero;
+  }
+  const evidence = { schemaVersion: directObject ? 26 : multiOwnerPhysicalEvidence ? 24 : literalEvidence ? 18 : physicalEvidence ? 16 : target.atomicText ? 11 : projectionEvidence ? (projectionEvidence.schemaVersion === 7 ? 25 : projectionEvidence.schemaVersion === 6 ? 17 : projectionEvidence.schemaVersion === 3 ? 8 : projectionEvidence.schemaVersion === 2 ? 6 : 4) : native ? 2 : 1, ...(native ? { allocation } : {}),
+    ...(directObjectEvidence ? { directObject: directObjectEvidence } : {}),
     ...(target.atomicText ? {atomicUnion:require('./atomic_owner_union').evidence(target,buffers,artifacts,files)} : {}),
     ...(nativeSingleOwner ? {nativeSingleOwner} : {}),
     ...(literalEvidence ? {retainedLiteralReferences:literalEvidence} : {}),
@@ -590,7 +635,7 @@ function deriveObjectEvidenceFromSnapshot(target, snapshot) {
     rawOwners: rawOwners.map((r) => r.record), strippedOwners: strippedOwners.map((r) => r.record), rawFunctions, strippedFunctions,
     rawRelocations: rawRelocations.filter((r) => loadSections.has(r.section)), normalizedRelocations,
     discardedAncillaryRelocations: rawRelocations.filter((r) => !loadSections.has(r.section)), tail,
-    assemblyMode: native ? 'untouched-native-text' : 'section-assigned', compilerAssemblyRewritten: false };
+    assemblyMode: directObject ? 'direct-compiler-object' : native ? 'untouched-native-text' : 'section-assigned', compilerAssemblyRewritten: false };
   freezeEvidence(evidence);
   derivedInputs.set(evidence, { raw: freezeEvidence(raw), stripped: freezeEvidence(stripped) });
   if (memoKey) objectMemo.set(memoKey, evidence);
@@ -652,6 +697,11 @@ function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvid
   if ((target.nativeTextTail || target.compilationGroup) && !same(functions, contract.compilerTextFunctions)) fail('linked native function census');
   const tail = tailEvidence(contract, records, objectEvidence.normalizedRelocations);
   if (tail && !records[0].bytes.subarray(tail.offset).equals(canonicalBaserom.subarray(target.romStartNumber + tail.offset, target.romEndNumber))) fail('linked retail tail mismatch');
+  if (target.compilerTextTrailingZeroBytes) {
+    const pad = target.compilerTextTrailingZeroBytes;
+    const linkedPad = records[0].bytes.subarray(target.bytes - pad);
+    if (linkedPad.length !== pad || !linkedPad.equals(Buffer.alloc(pad))) fail('linked direct-object trailing zero mismatch');
+  }
   const rawElf = target.compilationGroup
     ? parseElfFile(path.join(root, objectEvidence.artifacts.rawObject.path))
     : objectInputs(objectEvidence).raw;

@@ -60,12 +60,12 @@ PanelContent *func_00296DB0(Panel *panel, s32 key) {
     panel->field25 = 5;
     content->field5F5 = 5;
     content->field5F2 = 0x30;
-    strcpy_0002c950((s8 *)content->text, D_8023E0F0[subject->pad00[2]]);
-    strcpy_0002c950((s8 *)content->text + 0x24, D_8023E0F0[subject->pad00[3]]);
+    strcpy_0002c950((unsigned char *)content->text, (const unsigned char *)D_8023E0F0[subject->pad00[2]]);
+    strcpy_0002c950((unsigned char *)content->text + 0x24, (const unsigned char *)D_8023E0F0[subject->pad00[3]]);
     {
         s8 *label = (s8 *)subject_name(subject->field2C);
         third = content->text + 0x48;
-        strcpy_0002c950((s8 *)third, label);
+        strcpy_0002c950((unsigned char *)third, (const unsigned char *)label);
     }
     content->rows[0] = content->text;
     content->rows[1] = content->text + 0x24;

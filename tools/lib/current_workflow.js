@@ -314,6 +314,8 @@ function currentFingerprint(phase8, baseline, localTools, sourcePolicy) {
     multiOwnerConfig: phase8.multiOwnerConfigIdentity,
     compilationGroupConfig: phase8.groupConfigIdentity,
     logicalFunctionConfig: phase8.logicalFunctionConfigIdentity,
+    compilerProfilesConfig: phase8.compilerProfilesConfigIdentity,
+    compilerProfileManifests: phase8.compilerProfileManifestIdentities,
     compatibilityBridge: {
       compiler: phase8.config.compiler,
       targets: phase8.targets.map((target) => ({
@@ -335,6 +337,7 @@ function currentFingerprint(phase8, baseline, localTools, sourcePolicy) {
       }
       return {
         symbol: target.symbol,
+        ...(target.compilerProfileId ? { compilerProfile: target.compilerProfileId } : {}),
         source: target.source,
         sourceBytes: classification.sourceBytes,
         sourceSha256: target.sourceSha256,
@@ -434,9 +437,14 @@ function completeCurrent(directory, phase8, sourcePolicy) {
     let record, verifiedRecord;
     try { ({ replacement: record, verified: verifiedRecord } = textContract.buildTargetRecords(report, target, phase8.targets.length, verification, reusableIndexes)); } catch (_) { return false; }
     const policyMatches = sourcePolicy.targets.filter((candidate) => candidate.symbol === target.symbol);
+    const directObject = require('./compiler_profiles').isDirectObjectProfile(target.compilerProfile);
     const identities = record && [
-      { path: record.compilerAssembly, sha256: record.compilerAssemblySha256 },
-      { path: record.linkedAssembly, sha256: record.linkedAssemblySha256 },
+      ...(directObject
+        ? [{ path: record.rawCompilerObject, sha256: record.rawCompilerObjectSha256 }]
+        : [
+          { path: record.compilerAssembly, sha256: record.compilerAssemblySha256 },
+          { path: record.linkedAssembly, sha256: record.linkedAssemblySha256 },
+        ]),
       { path: record.cObject, sha256: record.cObjectSha256 },
       ...(record.assemblerObject ? [{ path: record.assemblerObject, sha256: record.assemblerObjectSha256 }] : []),
     ];
@@ -522,6 +530,7 @@ function validateVerifiedCompanions(build, fresh, verified, output, phase8) {
       const freshRecord = textContract.uniqueReportTarget(fresh.targets, target.symbol, count, freshIndex);
       const verifiedRecord = textContract.uniqueReportTarget(verified.verification.targets, target.symbol, count, verifiedIndex);
       if (freshRecord.source !== target.source || freshRecord.sourceClass !== replacement.sourceClass || freshRecord.sourceSha256 !== target.sourceSha256
+          || (freshRecord.compilerProfile || 'kmc-o2') !== (replacement.compilerProfile || 'kmc-o2')
           || freshRecord.sourcePolicyDigest !== replacement.sourcePolicyDigest
           || !isDeepStrictEqual(freshRecord.compilationInput, replacement.compilationInput)
           || !isDeepStrictEqual(textContract.proofDescriptor(freshRecord), textContract.proofDescriptor(replacement))
@@ -738,6 +747,7 @@ function verifyFreshCompilation(context, build, options = {}) {
     asmDifferRoot: context.localTools.asmDifferRoot,
   }));
   measure(profile, 'fresh-authenticate-compiler', () => verifyCompiler(context.phase8, context.localTools.compiler));
+  measure(profile, 'fresh-authenticate-compiler-profiles', () => require('./phase8_matching_c').verifyCompilerProfiles(context.phase8, context.localTools.compiler));
   const sourcePolicy = context.sourcePolicy || classifyTargetSources(context.phase8.targets, { profile });
   const classificationBySymbol = new Map(sourcePolicy.targets.map((record) => [record.symbol, record]));
   const { report: builtReport, identity: buildReportIdentity } = textContract.readCompactReport(build.output);
@@ -761,9 +771,13 @@ function verifyFreshCompilation(context, build, options = {}) {
       textContract.validateRecords(proof, freshRepresentation, 'fresh compilation');
     });
     const builtObject = path.join(build.output, compilationGroups.objectPath(target));
+    const directObject = require('./compiler_profiles').isDirectObjectProfile(target.compilerProfile);
     if (!builtTarget || !fs.existsSync(builtObject) || sha256File(builtObject) !== compiled.objectSha256
-        || builtTarget.compilerAssemblySha256 !== compiled.compilerAssemblySha256
-        || builtTarget.linkedAssemblySha256 !== compiled.linkedAssemblySha256
+        || (directObject
+          ? (builtTarget.rawCompilerObjectSha256 !== compiled.rawCompilerObjectSha256
+            || builtTarget.compilerAssemblySha256 !== null || builtTarget.linkedAssemblySha256 !== null)
+          : (builtTarget.compilerAssemblySha256 !== compiled.compilerAssemblySha256
+            || builtTarget.linkedAssemblySha256 !== compiled.linkedAssemblySha256))
         || JSON.stringify(builtTarget.compilationInput) !== JSON.stringify(compiled.compilationInput)
         || builtTarget.sourceClass !== compiled.sourceClass
         || builtTarget.sourcePolicyDigest !== compiled.sourcePolicyDigest
@@ -1025,7 +1039,7 @@ async function verifyCurrentAsync(context, options = {}) {
     textContract.withSourceObjectProof(build.output, target, replacement, proof => {
       freshRepresentationSha256 = textContract.representationDigest(proof, false);
     });
-    return { symbol: target.symbol, source: target.source, sourceSha256: target.sourceSha256,
+    return { symbol: target.symbol, ...(replacement.compilerProfile ? { compilerProfile: replacement.compilerProfile } : {}), source: target.source, sourceSha256: target.sourceSha256,
       sourceClass: replacement.sourceClass, sourcePolicyDigest: replacement.sourcePolicyDigest,
       compilationInput: replacement.compilationInput, sourceObjectProof: replacement.sourceObjectProof,
       freshRepresentationSha256, objectSha256: replacement.cObjectSha256,
@@ -1115,7 +1129,7 @@ function verifyCurrent(context, options = {}) {
     textContract.withSourceObjectProof(build.output, target, replacement, proof => {
       freshRepresentationSha256 = textContract.representationDigest(proof, false);
     });
-    return { symbol: target.symbol, source: target.source, sourceSha256: target.sourceSha256,
+    return { symbol: target.symbol, ...(replacement.compilerProfile ? { compilerProfile: replacement.compilerProfile } : {}), source: target.source, sourceSha256: target.sourceSha256,
       sourceClass: replacement.sourceClass, sourcePolicyDigest: replacement.sourcePolicyDigest,
       compilationInput: replacement.compilationInput, sourceObjectProof: replacement.sourceObjectProof,
       freshRepresentationSha256, objectSha256: replacement.cObjectSha256,

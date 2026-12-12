@@ -1,13 +1,14 @@
+#include "common/ob64_runtime_strings.h"
+
 typedef unsigned char u8;
 typedef signed int s32;
 typedef signed char s8;
-signed char *func_0002C950(signed char *dst, signed char *src);
 s32 strlen(const s8 *);
 void func_0007828c(u8 *s, u8 *tmp) {
     s32 n;
     s32 i;
     s32 len;
-    func_0002C950((signed char *)tmp, (signed char *)s);
+    func_0002C950((unsigned char *)tmp, (const unsigned char *)s);
     n = strlen((signed char *)s);
     len = 0;
     for (i = 0; i < n; i++) {

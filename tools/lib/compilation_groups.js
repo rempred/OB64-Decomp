@@ -1325,7 +1325,7 @@ function fragmentImplementationIdentity() {
 }
 const fragmentBindingContexts = new WeakMap();
 function fragmentUnorderedIdentity(group) {
-  return hash({ ...group, auxiliary: { ...group.auxiliary, sections: group.auxiliary.sections.map(({ownerFragmentIndex,ownerFragmentCount,...a})=>a) } });
+  return hash({ ...group, auxiliary: { ...group.auxiliary, sections: group.auxiliary.sections.map(({ownerFragmentIndex,ownerFragmentCount,ownerGroupAlignment,...a})=>a) } });
 }
 function finishFragmentBindings(targets) {
   for (const group of new Set(targets.map(t=>t.compilationGroup).filter(fragmentLike))) {
@@ -1471,7 +1471,7 @@ function singleFragmentImplementationIdentity(){
     'logical_functions','boot_initialized_data','auxiliary_interior','retained_literal_references','source_policy','matching/input_set']
     .map(name=>({name,sha256:p.sha256File(require.resolve('./'+name))})));
 }
-function singleFragmentUnordered(group){return hash({...group,auxiliary:{...group.auxiliary,sections:group.auxiliary.sections.map(({ownerFragmentIndex,ownerFragmentCount,...a})=>a)}});}
+function singleFragmentUnordered(group){return hash({...group,auxiliary:{...group.auxiliary,sections:group.auxiliary.sections.map(({ownerFragmentIndex,ownerFragmentCount,ownerGroupAlignment,...a})=>a)}});}
 function singleFragmentLogical(registry,row,group,aliases){
   const overlap=r=>r.romStart<row.romEndExclusive&&r.romEndExclusive>row.romStart;
   const names=new Set([group.functions[0].symbol,...aliases.map(a=>a.symbol)].map(s=>s.toLowerCase()));
@@ -1526,7 +1526,7 @@ function singleFragmentCanonical(group, loaderContext){
   const target={symbol:group.members[0].symbol,row,sectionName:slice.sectionName,textOwners:[{...owner,row}],compilationGroup:group,
     bytes:row.bytes,romStartNumber:row.romStart,vramStartNumber:slice.vramStart};
   const resolved=active.resolveAuxiliarySectionContracts(model,rom,target,normalizeAuxiliary(saved[0]));
-  for(const [k,v]of Object.entries(resolved[0]))if(!['ownerFragmentIndex','ownerFragmentCount'].includes(k)&&!same(a[k],v))fail('single fragment accepted auxiliary pairing');
+  for(const [k,v]of Object.entries(resolved[0]))if(!['ownerFragmentIndex','ownerFragmentCount','ownerGroupAlignment'].includes(k)&&!same(a[k],v))fail('single fragment accepted auxiliary pairing');
   const paths=['config/phase7/conventional-build.json','config/splat/us_rev0.semantic.json','config/splat/us_rev0.overlay-linker-inputs.json',
     'asm/original/rev0/manifest.json','config/roms/us_rev0.json','config/logical-functions.json','config/matching-c-linkage.json','config/matching-c-compilation-groups.json','config/matching-c-targets.json',row.part.file,data.part.file];
   return {identity:{inputs:paths.map(file=>({path:file,sha256:p.sha256File(path.join(ROOT,file),inputs)})),rows:[row,data],logical:reg.identity,aliases},aliases};

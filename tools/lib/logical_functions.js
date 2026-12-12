@@ -288,11 +288,14 @@ function isEdgePaddingTarget(target) {
 }
 function bindPhysicalInterfaces(targets, registry, linkSymbols) {
   for (const target of targets.filter(isEdgePaddingTarget)) {
-    const bound = assertRetainedPaddingProducer(registry, target.row, target.symbol, target.compilerTextFunctions);
+    const bound = assertRetainedPaddingProducer(registry, target.row, target.symbol, target.compilerTextFunctions, target.compilerTextTrailingZeroBytes || 0);
     const physicalOffset = target.row.romStart + target.row.part.symbolByteOffset;
     const hasLeadingCut = bound.zeroRecords.some(c => c.edge === 'leading');
     if (!hasLeadingCut && bound.record.edge === 'terminal' && physicalOffset !== bound.body.romStart) fail('physical interface is not the producer entry');
     if (physicalOffset !== bound.body.romStart || target.row.part.name === target.symbol) continue;
+    if (target.compilerProfileId && target.compilerProfileId !== require('./compiler_profiles').DEFAULT_PROFILE_ID) {
+      fail('non-default compilerProfile cannot combine with physicalInterface');
+    }
     if (target.compilerTextFunctions.some(f => f.symbol === target.row.part.name)
         || Object.hasOwn(linkSymbols, target.row.part.name) || targets.some(t => t !== target && t.compilerTextFunctions.some(f => f.symbol === target.row.part.name))) fail('physical interface collision');
     const descriptor = {schemaVersion:1,kind:'registered-primary-physical-interface',rowIndex:target.row.index,
@@ -316,12 +319,12 @@ function physicalInterface(target) {
   }
   const state=interfaceRows.get(target.row);
   if (!state || state.row!==JSON.stringify(target.row) || JSON.stringify(state.descriptor)!==JSON.stringify(target.physicalInterface)) fail('physical interface authority drift');
-  assertRetainedPaddingProducer(state.registry,target.row,target.symbol,target.compilerTextFunctions);
+  assertRetainedPaddingProducer(state.registry,target.row,target.symbol,target.compilerTextFunctions,target.compilerTextTrailingZeroBytes || 0);
   if(target.sectionName!==state.descriptor.sectionName || target.symbol!==state.descriptor.primary) fail('physical interface producer drift');
   return {...state.descriptor};
 }
 
-function assertRetainedPaddingProducer(registry, row, symbol = null, functions = null) {
+function assertRetainedPaddingProducer(registry, row, symbol = null, functions = null, trailingZeroBytes = 0) {
   const edge = require('./phase7_conventional').retainedPaddingSlices(row);
   if (!edge) return null;
   const authenticated = authenticatedRegistries.get(registry);
@@ -332,10 +335,14 @@ function assertRetainedPaddingProducer(registry, row, symbol = null, functions =
   if (symbol !== null && symbol !== bodies[0]?.symbol) fail('retained padding producer entry is not the complete registered entry');
   if (functions !== null) {
     if (!Array.isArray(functions) || functions.length !== bodies.length) fail('retained padding compiler body census');
+    if (trailingZeroBytes !== 0 && (bodies.length !== 1 || ![4, 8, 12].includes(trailingZeroBytes) || (edge.body.bytes % 16 !== 0))) {
+      fail('retained padding compiler trailing zero alignment drift');
+    }
     functions.forEach((fn,i)=>{
       const body=bodies[i];
       const expected = edge.record.compilerFunctions[i];
-      if(fn.symbol!==expected.symbol || fn.binding!==expected.binding || fn.entryEvidence!==expected.entryEvidence || fn.symbol!==body.symbol || fn.offsetNumber!==body.romStart-edge.body.romStart || fn.bytes!==body.romEndExclusive-body.romStart
+      const expectedBytes = (body.romEndExclusive - body.romStart) - (i === 0 ? trailingZeroBytes : 0);
+      if(fn.symbol!==expected.symbol || fn.binding!==expected.binding || fn.entryEvidence!==expected.entryEvidence || fn.symbol!==body.symbol || fn.offsetNumber!==body.romStart-edge.body.romStart || fn.bytes!==expectedBytes
           || fn.binding!==(i===0?'GLOBAL':'LOCAL') || (i===0?fn.entryEvidence!=='owner':!['internal-call-only','fixed-address-call','reviewed-local-body'].includes(fn.entryEvidence))
           || fn.entryEvidence==='reviewed-local-body'&&!['supplemental-reviewed-body','independent-entry-supported'].includes(body.evidence.status)) fail('retained padding compiler function identity');
     });
@@ -415,10 +422,10 @@ function assertReviewedLocalBodies(registry, symbol, rows, functions, entrySymbo
   }
 }
 
-function assertActivationCompatible(registry, symbol, rows, compilerTextFunctions = null, assemblySource = null, entrySymbol = symbol, reviewedPhysicalEntryOffset = false, owners = null) {
+function assertActivationCompatible(registry, symbol, rows, compilerTextFunctions = null, assemblySource = null, entrySymbol = symbol, reviewedPhysicalEntryOffset = false, owners = null, trailingZeroBytes = 0) {
   if (rows.length === 1 && rows[0].retainedPadding
       && (!owners || owners[0].sectionName === require('./phase7_conventional').retainedPaddingSlices(rows[0]).body.sectionName)) {
-    assertRetainedPaddingProducer(registry, rows[0], symbol, compilerTextFunctions);
+    assertRetainedPaddingProducer(registry, rows[0], symbol, compilerTextFunctions, trailingZeroBytes);
     return;
   }
   assertReviewedLocalBodies(registry, symbol, rows, compilerTextFunctions, entrySymbol, owners);
@@ -536,7 +543,7 @@ function bindFixedEntryInterfaces(phase8,registry,readSource){
   require('./active_targets').consumeFixedEntryBindingOrigin(phase8,registry);
   const linkage=JSON.stringify(phase8.linkSymbols),linkageIdentity=Object.freeze({...phase8.linkageConfigIdentity});
   for(const target of phase8.targets.filter(isEdgePaddingTarget)){
-    const row=target.row,edge=assertRetainedPaddingProducer(registry,row,target.symbol,target.compilerTextFunctions);
+    const row=target.row,edge=assertRetainedPaddingProducer(registry,row,target.symbol,target.compilerTextFunctions,target.compilerTextTrailingZeroBytes || 0);
     if(edge.record.edge!=='terminal'||row.part.symbolByteOffset!==0||row.romStart!==edge.body.romStart
       ||target.romStartNumber!==edge.body.romStart||target.vramStartNumber!==edge.body.vramStart
       ||target.compilerTextFunctions[0].offsetNumber!==0||target.compilerTextFunctions[0].binding!=='GLOBAL')continue;
@@ -573,7 +580,7 @@ function fixedEntryInterface(target,name){
     ||JSON.stringify(state.phase8.linkageConfigIdentity)!==JSON.stringify(state.linkageIdentity)
     ||sha256File(path.join(ROOT,state.linkageIdentity.path),inputSet.context(state.model))!==state.linkageIdentity.sha256
     ||sha256File(path.join(ROOT,record.originalAssembly))!==record.originalAssemblySha256)fail('fixed entry stale binding authority');
-  assertRetainedPaddingProducer(state.registry,target.row,target.symbol,target.compilerTextFunctions);
+  assertRetainedPaddingProducer(state.registry,target.row,target.symbol,target.compilerTextFunctions,target.compilerTextTrailingZeroBytes || 0);
   if(state.phase8.targets.some(t=>t.compilerTextFunctions.some(f=>f.symbol===name)))fail('fixed entry competing compiler definition');
   return record;
 }

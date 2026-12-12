@@ -1,3 +1,4 @@
+#include "common/ob64_runtime_strings.h"
 #include "game/cold_boot_071280.h"
 #include "common/types.h"
 #include "common/bcopy.h"
@@ -22,7 +23,6 @@ extern void func_00051cc0(void);
 extern void *resource_alloc(u32);
 extern void *resource_load_decompressed(u32);
 extern s32 strlen(const s8 *);
-extern s8 *strcpy_0002c950(s8 *, s8 *);
 extern void calendar_gregorian_to_game_date(CalendarDate *);
 
 typedef struct {
@@ -100,7 +100,7 @@ void func_00071344(void)
     switch (D_801939D1) {
     case 0:
         D_801951AC[0x76] = 12;
-        strcpy_0002c950((s8 *)(D_801951AC + 0x5C), D_80196A58);
+        strcpy_0002c950((unsigned char *)(D_801951AC + 0x5C), (const unsigned char *)D_80196A58);
         bcopy(D_80196A58, D_801951AC + 0x34, D_801951AC[0x76] + 1);
         break;
     case 1:

@@ -13,10 +13,10 @@ s8 *cutscene_format_leader_name(void)
         return 0;
     }
     memset_00023780(D_8022AC40, 0x40);
-    strcpy_0002c950(D_8022AC40, g_player_character_records[memberIndex]);
+    strcpy_0002c950((unsigned char *)D_8022AC40, (const unsigned char *)g_player_character_records[memberIndex]);
     for (index = 0; D_8022A921[index][0] != 0xFF; index++) {
         if (D_8022A921[index][0] == classId) {
-            strcat_0002ca20(D_8022AC40, D_8022A8C8[index]);
+            strcat_0002ca20((unsigned char *)D_8022AC40, (const unsigned char *)D_8022A8C8[index]);
             break;
         }
     }

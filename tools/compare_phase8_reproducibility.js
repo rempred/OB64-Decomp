@@ -90,12 +90,20 @@ function main() {
   }
   if (!Array.isArray(leftBuild.targetReplacements)) fail('Phase 8 reproducibility target records are missing');
   for (const target of leftBuild.targetReplacements) {
+    const isDirectObject = Boolean(target.rawCompilerObject);
     for (const [field, label] of [
       ['cObject', 'object'],
       ['sourceObject', 'source object'],
-      ['compilerAssembly', 'compiler assembly'],
-      ['linkedAssembly', 'section-adjusted assembly'],
+      ...(isDirectObject
+        ? [['rawCompilerObject', 'raw compiler object']]
+        : [
+          ['compilerAssembly', 'compiler assembly'],
+          ['linkedAssembly', 'section-adjusted assembly'],
+        ]),
     ]) compareArtifact(leftRoot, rightRoot, target[field], `${target.symbol} ${label}`);
+    if (isDirectObject && (target.compilerAssembly !== null || target.linkedAssembly !== null)) {
+      fail(`Phase 8 reproducibility direct-object target unexpectedly carries assembly paths: ${target.symbol}`);
+    }
     if (target.assemblerObject) compareArtifact(leftRoot, rightRoot, target.assemblerObject, `${target.symbol} unsplit assembler object`);
     const policyMatches = Array.isArray(leftBuild.sourcePolicy?.targets)
       ? leftBuild.sourcePolicy.targets.filter((record) => record.symbol === target.symbol)

@@ -196,12 +196,12 @@ async function runAudit(args, profile) {
       offset028: `0x${func2cd70Bytes.readUInt32BE(0x028).toString(16).toUpperCase().padStart(8, '0')}`,
     },
   };
-  if (func2cd70Gate.sourceClass !== 'HYBRID_C'
+  if (func2cd70Gate.sourceClass !== 'PURE_C'
       || func2cd70Gate.targetSha256 !== '9842231309587A8F054CE82E257F9DC0FD864608CF90266F53AFF570E37E1ADF'
       || func2cd70Gate.targetSha256 !== func2cd70Gate.expectedTargetSha256
       || func2cd70Gate.instructionWords.offset004 !== '0x00801025'
       || func2cd70Gate.instructionWords.offset028 !== '0x00801025') {
-    throw new Error('func_0002CD70 hybrid target gate failed');
+    throw new Error('func_0002CD70 migrated PURE_C target gate failed');
   }
   const squadMigration = validateSquadMigration(context.phase8.targets, current.verification.verification.targets);
   const { withCanonicalRoot } = require('./lib/current_workflow');

@@ -1,3 +1,4 @@
+#include "common/ob64_runtime_strings.h"
 #include "game/descriptor_15_image_scene.h"
 #include "common/bcopy.h"
 
@@ -8,7 +9,6 @@ u8 *func_000507e8(s32 id);
 void func_001DE484(SizeCE *image, s32 x, s32 y, u8 *glyph);
 void memset_00023780(void *buffer, s32 bytes);
 s32 sprintf(char *buffer, const char *format, ...);
-s8 *strcpy_0002c950(s8 *destination, s8 *source);
 extern char *D_801B8B1C[], *D_801B8A44[];
 extern char D_801B8A3C[];
 
@@ -131,7 +131,7 @@ void func_001DE604(void *source, SizeCE *image, s32 x, s32 y, s32 inset, s32 spa
         if (number) {
             sprintf(text, D_801B9B8C, (char *)line_text, number);
         } else {
-            strcpy_0002c950((s8 *)text, (s8 *)line_text);
+            strcpy_0002c950((unsigned char *)text, (const unsigned char *)line_text);
         }
         line_text = (u8 *)text;
         READ_TEXT_WIDTH(width, line_text);

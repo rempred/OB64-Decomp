@@ -38,7 +38,7 @@ extern struct EventTimedRecord D_80197810[];
 
 extern void func_00023780(void *, u32);
 extern s32 rand(void);
-extern void memmove_0002cc00(void *, const void *, u32);
+void *memmove_0002cc00(void *destination, const void *source, unsigned int count);
 extern void func_8016FE78(s32, s32);
 extern u8 func_0004890C(u8);
 extern void func_00048928(s32 mode, s32 kind, s32 value, u8 extra);

@@ -1,3 +1,4 @@
+#include "common/ob64_runtime_strings.h"
 #include "game/cold_boot_071280.h"
 #include "game/panel_constructor.h"
 #include "game/sound_channel_services.h"
@@ -34,7 +35,6 @@ extern void func_00054d64(s32, u16, s16, s16, s16, s16);
 extern void func_00054e24(s32, u16, s16, s16, s16, s16, s16, s16, s16, s16);
 extern Panel *func_00054f10(void *, u16, s16, s16, s16, s16, s16, s16, s16, s16);
 extern void bzero(void *, s32);
-extern s8 *strcpy_0002c950(s8 *, s8 *);
 extern s32 strlen(const s8 *);
 extern s32 memcmp_0002cc90(void *, void *, s32);
 extern void boot_resource_probe_finalize(s32);
@@ -115,8 +115,8 @@ static inline void trim_name(s32 length, u8 *text)
                 seen = 1;
             }
         }
-        strcpy_0002c950(buffer, (s8 *)start);
-        strcpy_0002c950((s8 *)(MENU->text), buffer);
+        strcpy_0002c950((unsigned char *)buffer, (const unsigned char *)start);
+        strcpy_0002c950((unsigned char *)(MENU->text), (const unsigned char *)buffer);
     }
     text[length] = 0;
 }
@@ -517,7 +517,7 @@ s32 func_00071e00(void)
     case 90:
         bcopy(MENU->text, MENU->saved_name, MENU->length + 1);
         trim_name(MENU->length, MENU->text);
-        strcpy_0002c950(D_80193A78, (s8 *)MENU->text);
+        strcpy_0002c950((unsigned char *)D_80193A78, (const unsigned char *)MENU->text);
         selection = select_exit();
         if (selection == 3) {
             func_00054d64(0x10088, 1, 56, 130, 264, 170);

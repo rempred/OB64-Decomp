@@ -74,6 +74,15 @@ function checkConfigJsonAndSorting() {
       `matching-c-compilation-groups: empty members in ${group.id}`);
   }
 
+  // compiler-profiles.json and ido-5.3-toolchain.json: valid pinned compiler profiles
+  const profilesDoc = parsed.get('config/compiler-profiles.json');
+  assert.ok(profilesDoc && profilesDoc.profiles && typeof profilesDoc.profiles === 'object',
+    'config/compiler-profiles.json: missing profiles map');
+  const legacyDoc = parsed.get('config/phase8/matching-c.json');
+  const loadedProfiles = require('./lib/compiler_profiles').loadCompilerProfiles(legacyDoc && legacyDoc.compiler, {
+    expectedProfile: profilesDoc.profile,
+  });
+
   // matching-c-targets.json: unique symbols and existing source file or valid compilationGroup
   const targetsDoc = parsed.get('config/matching-c-targets.json');
   assert.ok(targetsDoc && Array.isArray(targetsDoc.targets) && targetsDoc.targets.length > 0,
@@ -82,6 +91,13 @@ function checkConfigJsonAndSorting() {
   const seenOwnerSymbols = new Set();
   for (const entry of targetsDoc.targets) {
     assert.ok(typeof entry.symbol === 'string' && entry.symbol.length > 0, 'matching-c-targets: empty symbol');
+    if (Object.prototype.hasOwnProperty.call(entry, 'compilerProfile')) {
+      assert.ok(!entry.compilationGroup, `matching-c-targets: compilerProfile unsupported on compilationGroup ${entry.symbol}`);
+      assert.ok(typeof entry.compilerProfile === 'string'
+        && entry.compilerProfile !== loadedProfiles.defaultProfileId
+        && loadedProfiles.profilesById.has(entry.compilerProfile),
+      `matching-c-targets: invalid or redundant compilerProfile ${entry.compilerProfile} for ${entry.symbol}`);
+    }
     const symKey = entry.symbol.toLowerCase();
     assert.ok(!seenSymbols.has(symKey) && !seenOwnerSymbols.has(symKey), `matching-c-targets: duplicate symbol ${entry.symbol}`);
     seenSymbols.add(symKey);

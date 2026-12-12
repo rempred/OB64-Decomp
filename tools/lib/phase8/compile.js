@@ -19,6 +19,15 @@ const {
   sha256File,
 } = require('../phase7_conventional');
 const { auxiliaryInputSection, isMixedAuxiliary } = require('../active_targets');
+const {
+  compileIdoDirectObjectAsync,
+  compileIdoDirectObjectSync,
+  isDirectObjectProfile,
+  targetCompilerProfile,
+  verifyFinalIdoAncillarySectionsRemoved,
+  verifyIdoTrailingZeroBytes,
+  verifyRawToRenamedIdoObject,
+} = require('../compiler_profiles');
 const { splitRelocatableTextSection } = require('../elf_text_split');
 const {
   SOURCE_CLASSES,
@@ -119,19 +128,22 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
   if (target.compilationGroup) return compilationGroups.compile(phase8, target, output, compiler, assembler, objcopy, options);
   const enforceAcceptedContract = options.enforceAcceptedContract !== false;
   const acceptedAuxiliarySections = target.auxiliarySections || [];
+  const profile = targetCompilerProfile(target, phase8);
+  const directObject = isDirectObjectProfile(profile);
   const classification = validateTargetClassification(target, options.classification, options);
   const generatedRoot = path.join(output, 'generated', 'c');
   const objectRoot = path.join(output, 'objects', 'c');
   ensureDir(generatedRoot);
   ensureDir(objectRoot);
-  const compilerAssembly = path.join(generatedRoot, target.symbol + '.compiler.s');
-  const linkedAssembly = path.join(generatedRoot, target.symbol + '.s');
+  const compilerAssembly = directObject ? null : path.join(generatedRoot, target.symbol + '.compiler.s');
+  const linkedAssembly = directObject ? null : path.join(generatedRoot, target.symbol + '.s');
+  const rawCompilerObjectFile = directObject ? path.join(objectRoot, target.symbol + '.raw-compiler-object.o') : null;
   const objectFile = path.join(objectRoot, target.symbol + '.o');
   const proofObjectFile = path.join(objectRoot, target.symbol + '.source-object.o');
-  const assemblerObjectFile = physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || targetTextOwners(target).length > 1
+  const assemblerObjectFile = !directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || targetTextOwners(target).length > 1)
     ? path.join(objectRoot, target.symbol + '.assembler-object.o')
     : proofObjectFile;
-  for (const file of new Set([compilerAssembly, linkedAssembly, objectFile, proofObjectFile, assemblerObjectFile])) {
+  for (const file of new Set([compilerAssembly, linkedAssembly, rawCompilerObjectFile, objectFile, proofObjectFile, assemblerObjectFile].filter(Boolean))) {
     if (fs.existsSync(file)) fail('fresh compiler output already exists: ' + target.symbol);
   }
   const sourceRelative = safeRelative(target.source, 'target source');
@@ -144,45 +156,63 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
       || sha256File(compilerInputFile) !== classification.compilationInput.sha256) {
     fail('KMC compiler input identity drift: ' + target.symbol);
   }
-  run(compiler, [...phase8.config.compiler.compileFlags, '-o', compilerAssembly, sourceRelative], { cwd: output });
-  try {
-    verifyClassificationInputs(classification);
-  } catch (error) {
-    fail(error.message + ': ' + target.symbol);
-  }
+  if (directObject) {
+    compileIdoDirectObjectSync({
+      phase8,
+      target,
+      compilationInput: compilerInputBytes,
+      rawObjectFile: rawCompilerObjectFile,
+      proofObjectFile,
+      objectFile,
+      gnuObjcopyPath: objcopy,
+    });
+    try {
+      verifyClassificationInputs(classification);
+    } catch (error) {
+      fail(error.message + ': ' + target.symbol);
+    }
+    verifyRawToRenamedIdoObject(fs.readFileSync(rawCompilerObjectFile), fs.readFileSync(proofObjectFile), target);
+  } else {
+    run(compiler, [...profile.compileFlags, '-o', compilerAssembly, sourceRelative], { cwd: output });
+    try {
+      verifyClassificationInputs(classification);
+    } catch (error) {
+      fail(error.message + ': ' + target.symbol);
+    }
 
-  const compilerBytes = fs.readFileSync(compilerAssembly);
-  verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target);
-  const linkedBytes = textContract.assemblerInput(compilerBytes, target, adjustSectionAssembly, {
-    allowAuxiliaryReadOnlySections: options.allowAuxiliaryReadOnlySections === true,
-    auxiliarySections: acceptedAuxiliarySections,
-    legalizeCop1BinaryInstructions: options.legalizeCop1BinaryInstructions === true,
-  });
-  fs.writeFileSync(linkedAssembly, linkedBytes);
-  run(assembler, [
-    ...phase8.model.config.binutils.compilerAssemblerFlags,
-    '-o',
-    normalizePath(path.relative(output, assemblerObjectFile)),
-    normalizePath(path.relative(output, linkedAssembly)),
-  ], { cwd: output });
+    const compilerBytes = fs.readFileSync(compilerAssembly);
+    verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target);
+    const linkedBytes = textContract.assemblerInput(compilerBytes, target, adjustSectionAssembly, {
+      allowAuxiliaryReadOnlySections: options.allowAuxiliaryReadOnlySections === true,
+      auxiliarySections: acceptedAuxiliarySections,
+      legalizeCop1BinaryInstructions: options.legalizeCop1BinaryInstructions === true,
+    });
+    fs.writeFileSync(linkedAssembly, linkedBytes);
+    run(assembler, [
+      ...phase8.model.config.binutils.compilerAssemblerFlags,
+      '-o',
+      normalizePath(path.relative(output, assemblerObjectFile)),
+      normalizePath(path.relative(output, linkedAssembly)),
+    ], { cwd: output });
+  }
 
   let splitResult = null;
   let literalProjection = null;
-  if (target.retainedLiteralReferences) {
+  if (!directObject && target.retainedLiteralReferences) {
     literalProjection = literals.projectComplete(fs.readFileSync(assemblerObjectFile), target);
     fs.writeFileSync(path.join(objectRoot, target.symbol + '.literal-projected.o'), literalProjection.referenceProjected);
     fs.writeFileSync(proofObjectFile, literalProjection.buffer);
     splitResult = literalProjection.splitResult || null;
   }
-  if(physicalInterface(target)) fs.writeFileSync(proofObjectFile,projectPhysicalInterface(fs.readFileSync(assemblerObjectFile),target).buffer);
-  if (target.auxiliaryProjection || target.atomicText) {
+  if (!directObject && physicalInterface(target)) fs.writeFileSync(proofObjectFile,projectPhysicalInterface(fs.readFileSync(assemblerObjectFile),target).buffer);
+  if (!directObject && (target.auxiliaryProjection || target.atomicText)) {
     fs.writeFileSync(proofObjectFile, (target.atomicText ? atomic : auxiliaryProjection).project(fs.readFileSync(assemblerObjectFile), target).buffer);
   }
-  if (multiOwnerPhysicalInterface(target)) {
+  if (!directObject && multiOwnerPhysicalInterface(target)) {
     const projected = projectMultiOwnerPhysicalInterface(fs.readFileSync(assemblerObjectFile), target);
     splitResult = projected.splitResult;
     fs.writeFileSync(proofObjectFile, projected.buffer);
-  } else if (!target.retainedLiteralReferences && !target.atomicText && targetTextOwners(target).length > 1) {
+  } else if (!directObject && !target.retainedLiteralReferences && !target.atomicText && targetTextOwners(target).length > 1) {
     splitResult = splitRelocatableTextSection(
       fs.readFileSync(assemblerObjectFile),
       target.sectionName,
@@ -303,19 +333,22 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
   if (enforceAcceptedContract && !sameJson(relocations, target.expectedRelocations)) {
     fail('KMC target relocation contract drift: ' + target.symbol);
   }
-  run(objcopy, [
-    '--remove-section=.reginfo',
-    '--remove-section=.pdr',
-    '--remove-section=.comment',
-    '--remove-section=.note',
-    normalizePath(path.relative(output, proofObjectFile)),
-    normalizePath(path.relative(output, target.retainedLiteralReferences ? path.join(objectRoot, target.symbol + '.strip-intermediate.o') : objectFile)),
-  ], { cwd: output });
-  if (target.retainedLiteralReferences) {
+  if (directObject) verifyIdoTrailingZeroBytes(elf, target, ownerSectionRecords[0].section, relocations);
+  if (!directObject) {
+    run(objcopy, [
+      '--remove-section=.reginfo',
+      '--remove-section=.pdr',
+      '--remove-section=.comment',
+      '--remove-section=.note',
+      normalizePath(path.relative(output, proofObjectFile)),
+      normalizePath(path.relative(output, target.retainedLiteralReferences ? path.join(objectRoot, target.symbol + '.strip-intermediate.o') : objectFile)),
+    ], { cwd: output });
+  }
+  if (!directObject && target.retainedLiteralReferences) {
     const intermediate = fs.readFileSync(path.join(objectRoot, target.symbol + '.strip-intermediate.o'));
     fs.writeFileSync(objectFile, literals.correctStrip(fs.readFileSync(proofObjectFile), intermediate, target, literalProjection.evidence).buffer);
   }
-  if (acceptedAuxiliarySections.some((auxiliary) => auxiliary.sourceObjectPrefix)) {
+  if (!directObject && acceptedAuxiliarySections.some((auxiliary) => auxiliary.sourceObjectPrefix)) {
     const selection = selectAuxiliarySourceObjectPrefixes(fs.readFileSync(objectFile), target);
     if (selection.selections.length !== acceptedAuxiliarySections.filter((auxiliary) => (
       auxiliary.sourceObjectPrefix
@@ -325,6 +358,9 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
     fs.writeFileSync(objectFile, selection.buffer);
   }
   const linkedObjectElf = parseElfFile(objectFile);
+  if (directObject) {
+    verifyFinalIdoAncillarySectionsRemoved(linkedObjectElf, target);
+  }
   if (target.nativeTextTail) textContract.nativeObjectAllocationEvidence(linkedObjectElf, false);
   const linkedTextBytes = Buffer.concat(atomic.objectOwners(target).map((owner) => {
     const linkedSections = linkedObjectElf.sections.filter((section) => section.name === textContract.inputSection(target, owner.sectionName));
@@ -343,6 +379,7 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
   )) {
     fail('ancillary-section removal changed compiler text-function evidence: ' + target.symbol);
   }
+  if (directObject) verifyIdoTrailingZeroBytes(linkedObjectElf, target, linkedPrimarySection, relocations);
   for (const [ownerIndex, owner] of atomic.objectOwners(target).entries()) {
     const linkedSection = linkedObjectElf.sections.find((section) => section.name === textContract.inputSection(target, owner.sectionName));
     const expectedSymbol = ownerIndex === 0 ? target.symbol : owner.symbol;
@@ -384,16 +421,21 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
   return {
     ...textContract.recordsForTarget(target, output),
     symbol: target.symbol,
+    ...(target.compilerProfileId ? { compilerProfile: profile.id } : {}),
     objectRelative: compilationGroups.objectPath(target),
     objectSha256: sha256File(objectFile),
     proofObjectRelative: compilationGroups.objectPath(target, '.source-object.o'),
     proofObjectSha256: sha256File(proofObjectFile),
-    assemblerObjectRelative: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? compilationGroups.objectPath(target, '.assembler-object.o') : null,
-    assemblerObjectSha256: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? sha256File(assemblerObjectFile) : null,
-    compilerAssemblyRelative: compilationGroups.assemblyPath(target),
-    compilerAssemblySha256: sha256File(compilerAssembly),
-    linkedAssemblyRelative: compilationGroups.assemblyPath(target, '.s'),
-    linkedAssemblySha256: sha256File(linkedAssembly),
+    ...(directObject ? {
+      rawCompilerObjectRelative: compilationGroups.objectPath(target, '.raw-compiler-object.o'),
+      rawCompilerObjectSha256: sha256File(rawCompilerObjectFile),
+    } : {}),
+    assemblerObjectRelative: !directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult) ? compilationGroups.objectPath(target, '.assembler-object.o') : null,
+    assemblerObjectSha256: !directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult) ? sha256File(assemblerObjectFile) : null,
+    compilerAssemblyRelative: directObject ? null : compilationGroups.assemblyPath(target),
+    compilerAssemblySha256: directObject ? null : sha256File(compilerAssembly),
+    linkedAssemblyRelative: directObject ? null : compilationGroups.assemblyPath(target, '.s'),
+    linkedAssemblySha256: directObject ? null : sha256File(linkedAssembly),
     compilationInput: {
       path: sourceRelative,
       bytes: compilerInputBytes.length,
@@ -427,19 +469,22 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
   if (target.compilationGroup) return compilationGroups.compileAsync(phase8, target, output, compiler, assembler, objcopy, options);
   const enforceAcceptedContract = options.enforceAcceptedContract !== false;
   const acceptedAuxiliarySections = target.auxiliarySections || [];
+  const profile = targetCompilerProfile(target, phase8);
+  const directObject = isDirectObjectProfile(profile);
   const classification = validateTargetClassification(target, options.classification, options);
   const generatedRoot = path.join(output, 'generated', 'c');
   const objectRoot = path.join(output, 'objects', 'c');
   ensureDir(generatedRoot);
   ensureDir(objectRoot);
-  const compilerAssembly = path.join(generatedRoot, target.symbol + '.compiler.s');
-  const linkedAssembly = path.join(generatedRoot, target.symbol + '.s');
+  const compilerAssembly = directObject ? null : path.join(generatedRoot, target.symbol + '.compiler.s');
+  const linkedAssembly = directObject ? null : path.join(generatedRoot, target.symbol + '.s');
+  const rawCompilerObjectFile = directObject ? path.join(objectRoot, target.symbol + '.raw-compiler-object.o') : null;
   const objectFile = path.join(objectRoot, target.symbol + '.o');
   const proofObjectFile = path.join(objectRoot, target.symbol + '.source-object.o');
-  const assemblerObjectFile = physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || targetTextOwners(target).length > 1
+  const assemblerObjectFile = !directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || targetTextOwners(target).length > 1)
     ? path.join(objectRoot, target.symbol + '.assembler-object.o')
     : proofObjectFile;
-  for (const file of new Set([compilerAssembly, linkedAssembly, objectFile, proofObjectFile, assemblerObjectFile])) {
+  for (const file of new Set([compilerAssembly, linkedAssembly, rawCompilerObjectFile, objectFile, proofObjectFile, assemblerObjectFile].filter(Boolean))) {
     if (fs.existsSync(file)) fail('fresh compiler output already exists: ' + target.symbol);
   }
   const sourceRelative = safeRelative(target.source, 'target source');
@@ -452,47 +497,67 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
       || sha256File(compilerInputFile) !== classification.compilationInput.sha256) {
     fail('KMC compiler input identity drift: ' + target.symbol);
   }
-  await runAsync(compiler, [...phase8.config.compiler.compileFlags, '-o', compilerAssembly, sourceRelative], { cwd: output });
-  if (!options.verifiedPass) {
-    try {
-      verifyClassificationInputs(classification);
-    } catch (error) {
-      fail(error.message + ': ' + target.symbol);
+  if (directObject) {
+    await compileIdoDirectObjectAsync({
+      phase8,
+      target,
+      compilationInput: compilerInputBytes,
+      rawObjectFile: rawCompilerObjectFile,
+      proofObjectFile,
+      objectFile,
+      gnuObjcopyPath: objcopy,
+    });
+    if (!options.verifiedPass) {
+      try {
+        verifyClassificationInputs(classification);
+      } catch (error) {
+        fail(error.message + ': ' + target.symbol);
+      }
     }
-  }
+    verifyRawToRenamedIdoObject(fs.readFileSync(rawCompilerObjectFile), fs.readFileSync(proofObjectFile), target);
+  } else {
+    await runAsync(compiler, [...profile.compileFlags, '-o', compilerAssembly, sourceRelative], { cwd: output });
+    if (!options.verifiedPass) {
+      try {
+        verifyClassificationInputs(classification);
+      } catch (error) {
+        fail(error.message + ': ' + target.symbol);
+      }
+    }
 
-  const compilerBytes = fs.readFileSync(compilerAssembly);
-  verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target);
-  const linkedBytes = textContract.assemblerInput(compilerBytes, target, adjustSectionAssembly, {
-    allowAuxiliaryReadOnlySections: options.allowAuxiliaryReadOnlySections === true,
-    auxiliarySections: acceptedAuxiliarySections,
-    legalizeCop1BinaryInstructions: options.legalizeCop1BinaryInstructions === true,
-  });
-  fs.writeFileSync(linkedAssembly, linkedBytes);
-  await runAsync(assembler, [
-    ...phase8.model.config.binutils.compilerAssemblerFlags,
-    '-o',
-    normalizePath(path.relative(output, assemblerObjectFile)),
-    normalizePath(path.relative(output, linkedAssembly)),
-  ], { cwd: output });
+    const compilerBytes = fs.readFileSync(compilerAssembly);
+    verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target);
+    const linkedBytes = textContract.assemblerInput(compilerBytes, target, adjustSectionAssembly, {
+      allowAuxiliaryReadOnlySections: options.allowAuxiliaryReadOnlySections === true,
+      auxiliarySections: acceptedAuxiliarySections,
+      legalizeCop1BinaryInstructions: options.legalizeCop1BinaryInstructions === true,
+    });
+    fs.writeFileSync(linkedAssembly, linkedBytes);
+    await runAsync(assembler, [
+      ...phase8.model.config.binutils.compilerAssemblerFlags,
+      '-o',
+      normalizePath(path.relative(output, assemblerObjectFile)),
+      normalizePath(path.relative(output, linkedAssembly)),
+    ], { cwd: output });
+  }
 
   let splitResult = null;
   let literalProjection = null;
-  if (target.retainedLiteralReferences) {
+  if (!directObject && target.retainedLiteralReferences) {
     literalProjection = literals.projectComplete(fs.readFileSync(assemblerObjectFile), target);
     fs.writeFileSync(path.join(objectRoot, target.symbol + '.literal-projected.o'), literalProjection.referenceProjected);
     fs.writeFileSync(proofObjectFile, literalProjection.buffer);
     splitResult = literalProjection.splitResult || null;
   }
-  if(physicalInterface(target)) fs.writeFileSync(proofObjectFile,projectPhysicalInterface(fs.readFileSync(assemblerObjectFile),target).buffer);
-  if (target.auxiliaryProjection || target.atomicText) {
+  if (!directObject && physicalInterface(target)) fs.writeFileSync(proofObjectFile,projectPhysicalInterface(fs.readFileSync(assemblerObjectFile),target).buffer);
+  if (!directObject && (target.auxiliaryProjection || target.atomicText)) {
     fs.writeFileSync(proofObjectFile, (target.atomicText ? atomic : auxiliaryProjection).project(fs.readFileSync(assemblerObjectFile), target).buffer);
   }
-  if (multiOwnerPhysicalInterface(target)) {
+  if (!directObject && multiOwnerPhysicalInterface(target)) {
     const projected = projectMultiOwnerPhysicalInterface(fs.readFileSync(assemblerObjectFile), target);
     splitResult = projected.splitResult;
     fs.writeFileSync(proofObjectFile, projected.buffer);
-  } else if (!target.retainedLiteralReferences && !target.atomicText && targetTextOwners(target).length > 1) {
+  } else if (!directObject && !target.retainedLiteralReferences && !target.atomicText && targetTextOwners(target).length > 1) {
     splitResult = splitRelocatableTextSection(
       fs.readFileSync(assemblerObjectFile),
       target.sectionName,
@@ -613,19 +678,22 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
   if (enforceAcceptedContract && !sameJson(relocations, target.expectedRelocations)) {
     fail('KMC target relocation contract drift: ' + target.symbol);
   }
-  await runAsync(objcopy, [
-    '--remove-section=.reginfo',
-    '--remove-section=.pdr',
-    '--remove-section=.comment',
-    '--remove-section=.note',
-    normalizePath(path.relative(output, proofObjectFile)),
-    normalizePath(path.relative(output, target.retainedLiteralReferences ? path.join(objectRoot, target.symbol + '.strip-intermediate.o') : objectFile)),
-  ], { cwd: output });
-  if (target.retainedLiteralReferences) {
+  if (directObject) verifyIdoTrailingZeroBytes(elf, target, ownerSectionRecords[0].section, relocations);
+  if (!directObject) {
+    await runAsync(objcopy, [
+      '--remove-section=.reginfo',
+      '--remove-section=.pdr',
+      '--remove-section=.comment',
+      '--remove-section=.note',
+      normalizePath(path.relative(output, proofObjectFile)),
+      normalizePath(path.relative(output, target.retainedLiteralReferences ? path.join(objectRoot, target.symbol + '.strip-intermediate.o') : objectFile)),
+    ], { cwd: output });
+  }
+  if (!directObject && target.retainedLiteralReferences) {
     const intermediate = fs.readFileSync(path.join(objectRoot, target.symbol + '.strip-intermediate.o'));
     fs.writeFileSync(objectFile, literals.correctStrip(fs.readFileSync(proofObjectFile), intermediate, target, literalProjection.evidence).buffer);
   }
-  if (acceptedAuxiliarySections.some((auxiliary) => auxiliary.sourceObjectPrefix)) {
+  if (!directObject && acceptedAuxiliarySections.some((auxiliary) => auxiliary.sourceObjectPrefix)) {
     const selection = selectAuxiliarySourceObjectPrefixes(fs.readFileSync(objectFile), target);
     if (selection.selections.length !== acceptedAuxiliarySections.filter((auxiliary) => (
       auxiliary.sourceObjectPrefix
@@ -635,6 +703,9 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
     fs.writeFileSync(objectFile, selection.buffer);
   }
   const linkedObjectElf = parseElfFile(objectFile);
+  if (directObject) {
+    verifyFinalIdoAncillarySectionsRemoved(linkedObjectElf, target);
+  }
   if (target.nativeTextTail) textContract.nativeObjectAllocationEvidence(linkedObjectElf, false);
   const linkedTextBytes = Buffer.concat(atomic.objectOwners(target).map((owner) => {
     const linkedSections = linkedObjectElf.sections.filter((section) => section.name === textContract.inputSection(target, owner.sectionName));
@@ -653,6 +724,7 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
   )) {
     fail('ancillary-section removal changed compiler text-function evidence: ' + target.symbol);
   }
+  if (directObject) verifyIdoTrailingZeroBytes(linkedObjectElf, target, linkedPrimarySection, relocations);
   for (const [ownerIndex, owner] of atomic.objectOwners(target).entries()) {
     const linkedSection = linkedObjectElf.sections.find((section) => section.name === textContract.inputSection(target, owner.sectionName));
     const expectedSymbol = ownerIndex === 0 ? target.symbol : owner.symbol;
@@ -697,16 +769,21 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
   return {
     ...(options.deferRecordsForTarget ? {} : textContract.recordsForTarget(target, output)),
     symbol: target.symbol,
+    ...(target.compilerProfileId ? { compilerProfile: profile.id } : {}),
     objectRelative: compilationGroups.objectPath(target),
     objectSha256: sha256File(objectFile),
     proofObjectRelative: compilationGroups.objectPath(target, '.source-object.o'),
     proofObjectSha256: sha256File(proofObjectFile),
-    assemblerObjectRelative: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? compilationGroups.objectPath(target, '.assembler-object.o') : null,
-    assemblerObjectSha256: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? sha256File(assemblerObjectFile) : null,
-    compilerAssemblyRelative: compilationGroups.assemblyPath(target),
-    compilerAssemblySha256: sha256File(compilerAssembly),
-    linkedAssemblyRelative: compilationGroups.assemblyPath(target, '.s'),
-    linkedAssemblySha256: sha256File(linkedAssembly),
+    ...(directObject ? {
+      rawCompilerObjectRelative: compilationGroups.objectPath(target, '.raw-compiler-object.o'),
+      rawCompilerObjectSha256: sha256File(rawCompilerObjectFile),
+    } : {}),
+    assemblerObjectRelative: !directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult) ? compilationGroups.objectPath(target, '.assembler-object.o') : null,
+    assemblerObjectSha256: !directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult) ? sha256File(assemblerObjectFile) : null,
+    compilerAssemblyRelative: directObject ? null : compilationGroups.assemblyPath(target),
+    compilerAssemblySha256: directObject ? null : sha256File(compilerAssembly),
+    linkedAssemblyRelative: directObject ? null : compilationGroups.assemblyPath(target, '.s'),
+    linkedAssemblySha256: directObject ? null : sha256File(linkedAssembly),
     compilationInput: {
       path: sourceRelative,
       bytes: compilerInputBytes.length,

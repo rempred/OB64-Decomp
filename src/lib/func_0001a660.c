@@ -20,7 +20,7 @@ extern OSMesg D_800BE190;
 extern OSMesgQueue D_800E9BF0;
 extern OSMesg D_800BE194;
 extern NUCallBackList D_800A9FF8;
-extern u32 D_800C6D60;
+extern s32 D_800C6D60;
 extern OSContStatus D_800C4B38[4];
 void func_0001a9d0(void);
 

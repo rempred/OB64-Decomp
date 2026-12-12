@@ -8,6 +8,7 @@ const inputSet = require('../matching/input_set');
 const { fail } = require('../phase7_conventional');
 const { defaultConcurrency } = require('../parallel');
 const { targetTextOwners } = require('./common');
+const { DEFAULT_PROFILE_ID, targetCompilerProfileId } = require('../compiler_profiles');
 const { physicalInterface, multiOwnerPhysicalInterface, edgePadding } = require('./physical_interface');
 
 function isProofWorkerEligible(target) {
@@ -15,6 +16,8 @@ function isProofWorkerEligible(target) {
   inputSet.assertProduction(inputSet.context(target));
   inputSet.assertProduction(inputSet.context(target.model));
   return !target.compilationGroup
+    && targetCompilerProfileId(target) === DEFAULT_PROFILE_ID
+    && !target.compilerTextTrailingZeroBytes
     && !target.atomicText
     && !target.nativeTextTail
     && !target.auxiliaryProjection

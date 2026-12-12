@@ -75,7 +75,7 @@ s16 func_002950A0(PanelContent *content, s32 section, PanelSlot *slot) {
         }
         ((u8 **)slot->field04)[rows] = text + offset;
         content->rows[rows] = content->text + offset;
-        strcpy_0002c950((s8 *)text + offset, buffer);
+        strcpy_0002c950((unsigned char *)text + offset, (const unsigned char *)buffer);
         offset += strlen(buffer);
         offset += 2;
         rows++;

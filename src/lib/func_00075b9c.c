@@ -1,3 +1,4 @@
+#include "common/ob64_runtime_strings.h"
 #include "game/cold_boot_071280.h"
 #include "game/cutscene_panels.h"
 #include "game/combat_draw_commands.h"
@@ -20,7 +21,6 @@ typedef struct {
 extern const MonthNames D_801A24E8;
 extern const ColumnPositions D_801A2518;
 extern const char D_801A2520[];
-extern s8 *strcpy_0002c950(s8 *, s8 *);
 extern int func_000238B0(char *, const char *, ...);
 
 void func_00075b9c(Panel *panel, s32 slot)
@@ -32,7 +32,7 @@ void func_00075b9c(Panel *panel, s32 slot)
     s32 y = panel->field30;
 
     D_8017C4B4(((s16 *)((u32)panel + (u32)slot * 2))[12]);
-    strcpy_0002c950((s8 *)text, months.names[D_801951AC[0xAA] - 1]);
+    strcpy_0002c950((unsigned char *)text, (const unsigned char *)months.names[D_801951AC[0xAA] - 1]);
     D_80179034(text, x + columns.x[0], y + 4);
     func_000238B0(text, D_801A2520, (u8)(D_801951AC[0xAB] / 10U));
     D_80179034(text, x + columns.x[1], y + 4);

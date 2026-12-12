@@ -24,7 +24,7 @@ PanelContent *func_002A4F78(Panel *panel, s32 key)
         for (row = 0; row < 6; row++) {
             s8 *text = D_80238AA0[(preset - 25) * 6 + row];
             content->rows[row] = (u8 *)cursor;
-            strcpy_0002c950(cursor, text);
+            strcpy_0002c950((unsigned char *)cursor, (const unsigned char *)text);
             cursor = cursor + strlen(text);
             cursor++;
         }
@@ -32,7 +32,7 @@ PanelContent *func_002A4F78(Panel *panel, s32 key)
     } else {
         for (row = 0; row < 4; row++) {
             content->rows[row] = (u8 *)cursor;
-            strcpy_0002c950(cursor, D_80239064[row].text);
+            strcpy_0002c950((unsigned char *)cursor, (const unsigned char *)D_80239064[row].text);
             cursor = cursor + strlen(D_80239064[row].text);
             cursor++;
         }

@@ -18,6 +18,7 @@ const {
   pathIndependentRuntime,
   sha256File,
   verifyCompiler,
+  verifyCompilerProfiles,
   verifyPhase7Input,
   compareLinkedTargetBytes,
   loadCanonicalBaserom,
@@ -77,6 +78,7 @@ async function main(profile) {
 async function construct(phase8, args, profile) {
   const runtime = measure(profile, 'build-runtime', () => verifyRuntimeTools(phase8.model, args));
   const compiler = measure(profile, 'build-compiler-identity', () => verifyCompiler(phase8, args.compiler));
+  const compilerProfiles = measure(profile, 'build-compiler-profiles', () => verifyCompilerProfiles(phase8, args.compiler));
   const phase7 = measure(profile, 'build-baseline-authentication', () => verifyPhase7Input(phase8, args.phase7Output));
   const sourcePolicy = args.preparedClassification
     ? measure(profile, 'build-classification', () => readPreparedClassificationBundle(
@@ -155,6 +157,7 @@ async function construct(phase8, args, profile) {
     const linkedTarget = compareLinkedTargetBytes(target, linkedElf, baserom);
     return {
       symbol: target.symbol,
+      ...(target.compilerProfileId ? { compilerProfile: target.compilerProfileId } : {}),
       rowIndex: target.rowIndex,
       primaryId: target.primaryId,
       sectionName: target.sectionName,
@@ -172,6 +175,10 @@ async function construct(phase8, args, profile) {
       cObjectSha256: compiledTarget.objectSha256,
       sourceObject: compiledTarget.proofObjectRelative,
       sourceObjectSha256: compiledTarget.proofObjectSha256,
+      ...(compiledTarget.rawCompilerObjectRelative ? {
+        rawCompilerObject: compiledTarget.rawCompilerObjectRelative,
+        rawCompilerObjectSha256: compiledTarget.rawCompilerObjectSha256,
+      } : {}),
       assemblerObject: compiledTarget.assemblerObjectRelative,
       assemblerObjectSha256: compiledTarget.assemblerObjectSha256,
       compilerAssembly: compiledTarget.compilerAssemblyRelative,
@@ -221,6 +228,8 @@ async function construct(phase8, args, profile) {
     acceptedInputs: {
       logicalFunctionConfig: phase8.logicalFunctionConfigIdentity,
       compilationGroupConfig: phase8.groupConfigIdentity,
+      compilerProfilesConfig: phase8.compilerProfilesConfigIdentity,
+      compilerProfileManifests: phase8.compilerProfileManifestIdentities,
       phase7Model: phase8.model.inputFiles,
       phase8Config: { bytes: fs.statSync(CONFIG_PATH).size, sha256: sha256File(CONFIG_PATH) },
       linkageConfig: {
@@ -254,6 +263,7 @@ async function construct(phase8, args, profile) {
     },
     runtime: pathIndependentRuntime(runtime),
     compiler: { ...compiler, usedToBuildTarget: true },
+    compilerProfiles,
     sourcePolicy: {
       schemaVersion: sourcePolicy.schemaVersion,
       status: sourcePolicy.status,

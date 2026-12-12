@@ -36,8 +36,18 @@ const {
 } = require('./source_policy');
 const { splitRelocatableTextSection } = require('./elf_text_split');
 const { defaultConcurrency, mapConcurrent } = require('./parallel');
+const {
+  DEFAULT_PROFILE_ID,
+  isDirectObjectProfile,
+  targetCompilerProfile,
+  targetCompilerProfileId,
+  usedCompilerProfileIds,
+  verifyFinalIdoAncillarySectionsRemoved,
+  verifyIdoTrailingZeroBytes,
+  verifyRawToRenamedIdoObject,
+} = require('./compiler_profiles');
 
-const CACHE_SCHEMA_VERSION = 4;
+const CACHE_SCHEMA_VERSION = 5;
 const physicalInterface=target=>require('./logical_functions').physicalInterface(target);
 const multiOwnerPhysicalInterface=target=>require('./logical_functions').multiOwnerPhysicalInterface(target);
 const DEFAULT_CACHE_ROOT = path.join(ROOT, 'build', 'diff-object-cache');
@@ -52,6 +62,7 @@ const OBJCOPY_FLAGS = Object.freeze([
 const IMPLEMENTATION_FILES = Object.freeze([
   'tools/diff.js',
   'tools/lib/active_targets.js',
+  'tools/lib/compiler_profiles.js',
   'tools/lib/overlay_config.js',
   'tools/lib/rom.js',
   'tools/lib/logical_functions.js',
@@ -86,6 +97,8 @@ const ACTIVE_CONFIGURATION_FILES = Object.freeze([
   'config/matching-c-multi-owner.json',
   'config/matching-c-compilation-groups.json',
   'config/phase8/matching-c.json',
+  'config/compiler-profiles.json',
+  'config/ido-5.3-toolchain.json',
   'config/source-policy.json',
 ]);
 
@@ -227,6 +240,25 @@ function createCacheSeal(options) {
       || preprocessor.executables.length < 2 || !sameValue(preprocessor.config, sourcePolicyConfigIdentity)) {
     fail('sealed source-policy preprocessor identity is malformed');
   }
+  const profileExecutables = [];
+  if (options.phase8 && options.phase8.compilerProfiles && options.phase8.compilerProfiles.manifestByProfileId) {
+    for (const id of usedCompilerProfileIds(options.phase8)) {
+      const idoManifest = options.phase8.compilerProfiles.manifestByProfileId.get(id);
+      if (!idoManifest) continue;
+      const pushRec = (role, rec) => {
+        const rel = safeRelative(rec.path, `compiler profile ${id} executable`);
+        profileExecutables.push({
+          role,
+          path: path.resolve(ROOT, ...rel.split('/')),
+          ...executableIdentity(rec, role),
+        });
+      };
+      pushRec(`profile-${id}-objcopy`, idoManifest.objcopy);
+      for (const rec of idoManifest.requiredFiles) {
+        pushRec(`profile-${id}-file-${path.posix.basename(rec.path)}`, rec);
+      }
+    }
+  }
   const executableFiles = [
     { role: 'compiler', path: path.resolve(options.compiler), ...executableIdentity(options.verifiedCompiler, 'compiler') },
     { role: 'assembler', path: path.resolve(options.assemblerPath), ...executableIdentity(options.assembler, 'assembler') },
@@ -236,6 +268,7 @@ function createCacheSeal(options) {
       path: path.resolve(ROOT, ...safeRelative(record.path, 'source-policy executable path').split('/')),
       ...executableIdentity(record, `source-policy ${record.role}`),
     })),
+    ...profileExecutables,
   ];
   return {
     schemaVersion: 2,
@@ -243,6 +276,7 @@ function createCacheSeal(options) {
     sourcePolicyConfigIdentity: canonicalValue(sourcePolicyConfigIdentity, 'sealed source-policy config identity'),
     configurationIdentities: canonicalValue(configurationIdentities, 'sealed configuration identities'),
     preprocessor,
+    ...(profileExecutables.length ? { compilerProfileExecutableRoles: profileExecutables.map((r) => r.role) } : {}),
     executableFiles,
   };
 }
@@ -296,6 +330,7 @@ function verifyCacheSeal(seal) {
     'assembler',
     'objcopy',
     ...seal.preprocessor.executables.map((record) => `source-policy-${record.role}`),
+    ...(Array.isArray(seal.compilerProfileExecutableRoles) ? seal.compilerProfileExecutableRoles : []),
   ];
   if (!sameStringSet(roles, expectedRoles)) fail('sealed executable role census drift');
   for (const record of seal.preprocessor.executables) {
@@ -336,7 +371,7 @@ function projectTargetContract(target) {
       || typeof target.sourceSha256 !== 'string' || !SHA256.test(target.sourceSha256)) {
     fail('target contract is malformed');
   }
-  const excluded = new Set(['targetIndex', 'model', 'row', 'rows', 'descriptor', 'multiOwnerContract']);
+  const excluded = new Set(['targetIndex', 'model', 'row', 'rows', 'descriptor', 'multiOwnerContract', 'compilerProfile']);
   const projected = {};
   for (const [key, value] of Object.entries(target)) {
     if (excluded.has(key)) continue;
@@ -391,7 +426,9 @@ function createCacheKeyMaterial(options) {
       || !phase8.model.config || !phase8.model.config.binutils) {
     fail('compile configuration is malformed');
   }
-  const compileFlags = phase8.config.compiler.compileFlags;
+  const profile = targetCompilerProfile(target, phase8);
+  const directObject = isDirectObjectProfile(profile);
+  const compileFlags = profile.compileFlags;
   const assemblerFlags = phase8.model.config.binutils.compilerAssemblerFlags;
   if (!Array.isArray(compileFlags) || compileFlags.some((flag) => typeof flag !== 'string')
       || !Array.isArray(assemblerFlags) || assemblerFlags.some((flag) => typeof flag !== 'string')) {
@@ -408,7 +445,20 @@ function createCacheKeyMaterial(options) {
       config: sourcePolicyConfig,
     },
     commands: {
-      compiler: {
+      compilerProfile: profile,
+      compiler: directObject ? {
+        pipeline: profile.pipeline,
+        manifest: profile.manifest,
+        manifestSha256: profile.manifestSha256,
+        executableSha256: profile.executableSha256,
+        objcopySha256: profile.objcopySha256,
+        flags: [...compileFlags],
+        inputLineEndings: profile.inputLineEndings,
+        source: 'authenticated-compilation-input',
+        sourcePath: target.source,
+        sourceSha256: classification.compilationInput.sha256,
+        output: 'raw-compiler-object',
+      } : {
         executable: compilerIdentity(verifiedCompiler),
         acceptedConfig: phase8.config.compiler,
         flags: [...compileFlags],
@@ -418,23 +468,32 @@ function createCacheKeyMaterial(options) {
         output: 'compiler-assembly',
       },
       textContract: textContract.resolveTextContract(target),
-      sectionAdjustment: {
+      sectionAdjustment: directObject ? {
+        mode: 'direct-compiler-object',
+        renameTextTo: target.sectionName,
+        stripRawSections: ['.mdebug'],
+        stripFinalSections: ['.reginfo', '.options'],
+      } : {
         mode: target.nativeTextTail || target.compilationGroup ? 'untouched-native-text' : 'section-assigned',
         allowAuxiliaryReadOnlySections: false,
         auxiliarySections: target.auxiliarySections || [],
         legalizeCop1BinaryInstructions: false,
       },
-      assembler: {
+      assembler: directObject ? null : {
         executable: executableIdentity(assembler, 'assembler'),
         flags: [...assemblerFlags],
         input: target.nativeTextTail || target.compilationGroup ? 'untouched-compiler-assembly' : 'adjusted-assembly',
         output: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.compilationGroup || targetTextOwners(target).length > 1 ? 'assembler-object' : 'source-object',
       },
-      textSplit: Boolean(target.compilationGroup) || targetTextOwners(target).length > 1,
+      textSplit: !directObject && (Boolean(target.compilationGroup) || targetTextOwners(target).length > 1),
       auxiliarySourceObjectPrefixSelection: (target.auxiliarySections || [])
         .filter((auxiliary) => auxiliary.sourceObjectPrefix)
         .map((auxiliary) => auxiliary.outputSection),
-      objcopy: {
+      objcopy: directObject ? {
+        sha256: profile.objcopySha256,
+        input: 'raw-compiler-object',
+        output: 'final-object',
+      } : {
         executable: executableIdentity(objcopy, 'objcopy'),
         flags: [...OBJCOPY_FLAGS],
         input: 'source-object',
@@ -450,6 +509,14 @@ function artifactSpecifications(target) {
     fail('artifact target symbol is malformed');
   }
   const symbol = compilationGroups.stem(target);
+  if (isDirectObjectProfile(target.compilerProfile)) {
+    return [
+      { name: 'compilation-input.c', destination: safeRelative(target.source, 'compilation input destination') },
+      { name: 'raw-compiler-object.o', destination: `objects/c/${symbol}.raw-compiler-object.o` },
+      { name: 'source-object.o', destination: `objects/c/${symbol}.source-object.o` },
+      { name: 'final.o', destination: `objects/c/${symbol}.o` },
+    ];
+  }
   const specs = [
     { name: 'compilation-input.c', destination: safeRelative(target.source, 'compilation input destination') },
     { name: 'compiler.s', destination: `generated/c/${symbol}.compiler.s` },
@@ -645,6 +712,7 @@ const inspectedArtifactBytes = new WeakMap();
 const EXPECTED_ARTIFACT_IDENTITIES = Symbol('expected-artifact-identities');
 const ARTIFACT_ROLES = Object.freeze({
   'compilation-input.c': 'compilationInput', 'compiler.s': 'compilerAssembly', 'adjusted.s': 'assemblerInput',
+  'raw-compiler-object.o': 'rawCompilerObject',
   'source-object.o': 'rawObject', 'final.o': 'strippedObject', 'assembler-object.o': 'unsplitAssemblerObject',
   'mixed-projected.o':'mixedProjectedObject',
   'literal-projected.o':'literalProjectedObject','strip-intermediate.o':'stripIntermediateObject',
@@ -701,12 +769,17 @@ function inspectCapturedTargetArtifacts(options, snapshot) {
     fail(`authenticated compilation input drift: ${target.symbol}`);
   }
 
-  verifyRetainedAuxiliaryCompilerAssembly(bytesByName['compiler.s'], target);
-  const expectedAdjusted = textContract.assemblerInput(bytesByName['compiler.s'], target, adjustSectionAssembly, {
-    auxiliarySections: target.auxiliarySections || [],
-  });
-  if (!bytesByName['adjusted.s'].equals(expectedAdjusted)) {
-    fail(`section-adjusted compiler assembly drift: ${target.symbol}`);
+  const directObject = isDirectObjectProfile(target.compilerProfile);
+  if (directObject) {
+    verifyRawToRenamedIdoObject(bytesByName['raw-compiler-object.o'], bytesByName['source-object.o'], target);
+  } else {
+    verifyRetainedAuxiliaryCompilerAssembly(bytesByName['compiler.s'], target);
+    const expectedAdjusted = textContract.assemblerInput(bytesByName['compiler.s'], target, adjustSectionAssembly, {
+      auxiliarySections: target.auxiliarySections || [],
+    });
+    if (!bytesByName['adjusted.s'].equals(expectedAdjusted)) {
+      fail(`section-adjusted compiler assembly drift: ${target.symbol}`);
+    }
   }
 
   let splitResult = null;
@@ -753,11 +826,12 @@ function inspectCapturedTargetArtifacts(options, snapshot) {
 
   const finalElf = inputs.stripped;
   if (target.nativeTextTail) textContract.nativeObjectAllocationEvidence(finalElf, false);
-  const forbiddenFinalSections = ['.reginfo', '.pdr', '.comment', '.note']
+  const forbiddenFinalSections = ['.mdebug', '.options', '.reginfo', '.pdr', '.comment', '.note']
     .filter((name) => finalElf.sections.some((section) => section.name === name));
   if (forbiddenFinalSections.length > 0) {
     fail(`final object retained removed ancillary section: ${target.symbol} ${forbiddenFinalSections[0]}`);
   }
+  if (directObject) verifyFinalIdoAncillarySectionsRemoved(finalElf, target);
   const finalOwners = inspectOwnerSections(finalElf, target, 'final object');
   for (const [index, record] of finalOwners.entries()) {
     const source = sourceOwners[index];
@@ -775,6 +849,10 @@ function inspectCapturedTargetArtifacts(options, snapshot) {
   const finalRelocations = relocationRecords(finalElf, textContract.inputTarget(target));
   if (!sameValue(finalRelocations, relocations)) {
     fail(`final object changed target relocations: ${target.symbol}`);
+  }
+  if (directObject) {
+    verifyIdoTrailingZeroBytes(sourceElf, target, sourceOwners[0].section, relocations);
+    verifyIdoTrailingZeroBytes(finalElf, target, finalOwners[0].section, finalRelocations);
   }
   const finalAuxiliary = inspectAuxiliarySections(finalElf, target, 'final object');
   for (const [index, record] of finalAuxiliary.entries()) {
@@ -794,16 +872,21 @@ function inspectCapturedTargetArtifacts(options, snapshot) {
     textContract: textContract.resolveTextContract(target),
     objectEvidence,
     symbol: target.symbol,
+    ...(target.compilerProfileId ? { compilerProfile: target.compilerProfileId } : {}),
     objectRelative: `objects/c/${target.symbol}.o`,
     objectSha256: objectEvidence.artifacts.strippedObject.sha256,
     proofObjectRelative: `objects/c/${target.symbol}.source-object.o`,
     proofObjectSha256: objectEvidence.artifacts.rawObject.sha256,
-    assemblerObjectRelative: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? `objects/c/${target.symbol}.assembler-object.o` : null,
-    assemblerObjectSha256: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult ? objectEvidence.artifacts.unsplitAssemblerObject.sha256 : null,
-    compilerAssemblyRelative: `generated/c/${target.symbol}.compiler.s`,
-    compilerAssemblySha256: objectEvidence.artifacts.compilerAssembly.sha256,
-    linkedAssemblyRelative: `generated/c/${target.symbol}.s`,
-    linkedAssemblySha256: objectEvidence.artifacts.assemblerInput.sha256,
+    ...(directObject ? {
+      rawCompilerObjectRelative: `objects/c/${target.symbol}.raw-compiler-object.o`,
+      rawCompilerObjectSha256: objectEvidence.artifacts.rawCompilerObject.sha256,
+    } : {}),
+    assemblerObjectRelative: !directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult) ? `objects/c/${target.symbol}.assembler-object.o` : null,
+    assemblerObjectSha256: !directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.atomicText || splitResult) ? objectEvidence.artifacts.unsplitAssemblerObject.sha256 : null,
+    compilerAssemblyRelative: directObject ? null : `generated/c/${target.symbol}.compiler.s`,
+    compilerAssemblySha256: directObject ? null : objectEvidence.artifacts.compilerAssembly.sha256,
+    linkedAssemblyRelative: directObject ? null : `generated/c/${target.symbol}.s`,
+    linkedAssemblySha256: directObject ? null : objectEvidence.artifacts.assemblerInput.sha256,
     compilationInput: {
       path: target.source,
       bytes: bytesByName['compilation-input.c'].length,
@@ -1152,6 +1235,7 @@ function loadVerifiedCurrentSeed(statePath = path.join(ROOT, 'build', 'current',
 
 function isFastSeedTarget(target) {
   return Boolean(target) && !target.nativeTextTail && !target.compilationGroup
+    && targetCompilerProfileId(target) === DEFAULT_PROFILE_ID
     && !(target.auxiliarySections || []).some((auxiliary) => auxiliary.sourceObjectPrefix);
 }
 
@@ -1167,6 +1251,7 @@ async function tryFastSeedAsync(options) {
   if (!isFastSeedTarget(target)) return null;
   const record = seedContext.targetsBySymbol.get(target.symbol);
   if (!record || record.source !== target.source || record.sourceSha256 !== target.sourceSha256
+      || (record.compilerProfile || DEFAULT_PROFILE_ID) !== targetCompilerProfileId(target)
       || record.sourcePolicyDigest !== classification.digest
       || !record.compilationInput
       || record.compilationInput.sha256 !== classification.compilationInput.sha256
@@ -1233,6 +1318,7 @@ function trySeedFromCurrent(options) {
   if (!seedContext || !verifiedCompiler || seedContext.compilerSha256 !== verifiedCompiler.sha256) return null;
   const record = seedContext.targetsBySymbol.get(target.symbol);
   if (!record || record.source !== target.source || record.sourceSha256 !== target.sourceSha256
+      || (record.compilerProfile || DEFAULT_PROFILE_ID) !== targetCompilerProfileId(target)
       || record.sourcePolicyDigest !== classification.digest
       || !record.compilationInput
       || record.compilationInput.sha256 !== classification.compilationInput.sha256

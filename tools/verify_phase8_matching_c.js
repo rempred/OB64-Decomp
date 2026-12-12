@@ -10,6 +10,7 @@ const {
   loadPhase8Model,
   validateRecordedPhase8Build,
   verifyCompiler,
+  verifyCompilerProfiles,
   verifyPhase8OutputAsync,
   verifyRuntimeTools,
 } = require('./lib/phase8_matching_c');
@@ -50,6 +51,7 @@ async function runVerification(profile) {
   const phase8 = measure(profile, 'load-target-model', () => loadPhase8Model());
   const runtime = measure(profile, 'authenticate-runtime', () => verifyRuntimeTools(phase8.model, options));
   const compiler = measure(profile, 'authenticate-compiler', () => verifyCompiler(phase8, options.compiler));
+  const compilerProfiles = measure(profile, 'authenticate-compiler-profiles', () => verifyCompilerProfiles(phase8, options.compiler));
   const verification = await measureAsync(profile, 'verify-output', () => verifyPhase8OutputAsync(phase8, {
     profile,
     output: options.output,
@@ -65,6 +67,7 @@ async function runVerification(profile) {
     verification,
     compilerSha256: compiler.sha256,
     compiler,
+    compilerProfiles,
     runtime,
   }));
   if (!textContract.same(textContract.readCompactReport(options.output).identity, buildReportIdentity)) fail('build report changed during verification');

@@ -23918,22 +23918,7 @@
               "ownerOriginalAssemblySha256": "F4D7201033C94E1B9F13109EE240E44DF73D3E9C745EEF7FC50289B34759552E",
               "expectedRelocations": []
             },
-            "preservedTail": {
-              "inputSection": ".ob64.r0789.tail",
-              "sectionType": "SHT_PROGBITS",
-              "sectionFlags": [
-                "SHF_ALLOC"
-              ],
-              "alignment": 1,
-              "romStart": "0x0003EFF8",
-              "romEndExclusive": "0x0003F1B0",
-              "vramStart": "0x800AEBF8",
-              "vramEndExclusive": "0x800AEDB0",
-              "bytes": 440,
-              "expectedSha256": "CE579BC4D54E7225744D09E116EB05751735CD88BFC60F5EFAC9239A7FE54EC6",
-              "ownerOriginalAssembly": "asm/original/rev0/lib/rsp_ucode_s2dexd.s",
-              "ownerOriginalAssemblySha256": "F4D7201033C94E1B9F13109EE240E44DF73D3E9C745EEF7FC50289B34759552E"
-            },
+            "preservedTail": null,
             "expectedRelocations": [
               {
                 "offset": "0x00000000",

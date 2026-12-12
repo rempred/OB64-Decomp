@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "profile": "us-rev0",
+  "defaultProfile": "kmc-o2",
+  "profiles": {
+    "kmc-o2": {
+      "pipeline": "kmc-cc1-as",
+      "manifest": "docs/external-intake/phase6-kmc-reproduction-20260801/reproduction-manifest.json",
+      "manifestSha256": "98C8ACC06A8FBF40DADBD25AE20C2539E8765E14EA12895158C37CC413D06C26",
+      "executableSha256": "F3F1C99A322F5B3D8C108C2A44AF1D6D084DD27575C5D60BF0F0D33FFF34B1C6",
+      "compileFlags": [
+        "-quiet",
+        "-O2",
+        "-meb",
+        "-mips3",
+        "-mgp32",
+        "-mfp32",
+        "-G",
+        "0",
+        "-fno-PIC",
+        "-mno-abicalls",
+        "-fno-builtin",
+        "-funsigned-char"
+      ]
+    },
+    "kmc-o0": {
+      "pipeline": "kmc-cc1-as",
+      "manifest": "docs/external-intake/phase6-kmc-reproduction-20260801/reproduction-manifest.json",
+      "manifestSha256": "98C8ACC06A8FBF40DADBD25AE20C2539E8765E14EA12895158C37CC413D06C26",
+      "executableSha256": "F3F1C99A322F5B3D8C108C2A44AF1D6D084DD27575C5D60BF0F0D33FFF34B1C6",
+      "compileFlags": [
+        "-quiet",
+        "-O0",
+        "-meb",
+        "-mips3",
+        "-mgp32",
+        "-mfp32",
+        "-G",
+        "0",
+        "-fno-PIC",
+        "-mno-abicalls",
+        "-fno-builtin",
+        "-funsigned-char"
+      ]
+    },
+    "ido-5.3-o2-mips2": {
+      "pipeline": "ido-direct-object",
+      "manifest": "config/ido-5.3-toolchain.json",
+      "manifestSha256": "831D62759D920E6988E9731C3ADB50BFC337D54E648E88571955F439FDF65D76",
+      "executableSha256": "E700CD437EC2ADAD6F80F72F7E4F4E35B962EDAD41183F3186A3DAFEB0FDE473",
+      "objcopySha256": "2A34DB4F5447BFB196E1893B95894A0F9D51E1B7D1786C69A91B6E37ACEE62DA",
+      "compileFlags": [
+        "-c",
+        "-Wab,-r4300_mul",
+        "-non_shared",
+        "-G",
+        "0",
+        "-Xcpluscomm",
+        "-mips2",
+        "-O2"
+      ],
+      "inputLineEndings": "lf"
+    }
+  }
+}

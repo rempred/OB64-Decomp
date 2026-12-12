@@ -17,6 +17,7 @@ const {
   runTargetAsmDiffer,
   sha256File,
   verifyCompiler,
+  verifyCompilerProfiles,
   verifyPhase7Input,
   verifyRuntimeTools,
   writeLayout,
@@ -334,6 +335,10 @@ function runDiff(argv) {
       context.phase8,
       context.localTools.compiler,
     ));
+    measure('verify-compiler-profiles', () => verifyCompilerProfiles(
+      context.phase8,
+      context.localTools.compiler,
+    ));
     const sourcePolicy = measure('classify-target-sources', () => context.sourcePolicy);
     if (parsed.batch) {
       for (const [index, producer] of selection.producers.entries()) {
@@ -596,6 +601,10 @@ async function runDiffAsync(argv) {
     };
     const runtime = measure('verify-runtime-tools', () => verifyRuntimeTools(context.phase8.model, runtimeOptions));
     const compilerIdentity = measure('verify-compiler', () => verifyCompiler(
+      context.phase8,
+      context.localTools.compiler,
+    ));
+    measure('verify-compiler-profiles', () => verifyCompilerProfiles(
       context.phase8,
       context.localTools.compiler,
     ));

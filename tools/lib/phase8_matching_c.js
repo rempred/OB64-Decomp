@@ -86,6 +86,7 @@ module.exports = {
   verifyAuxiliaryPaddingBytes: auxiliary.verifyAuxiliaryPaddingBytes,
   verifyAuxiliarySourceObjectSection: auxiliary.verifyAuxiliarySourceObjectSection,
   verifyCompiler: common.verifyCompiler,
+  verifyCompilerProfiles: common.verifyCompilerProfiles,
   verifyCompilerTextFunctions: physical_interface.verifyCompilerTextFunctions,
   verifyDeferredCompileRecords: worker_pool.verifyDeferredCompileRecords,
   verifyEdgeFallback: physical_interface.verifyEdgeFallback,
