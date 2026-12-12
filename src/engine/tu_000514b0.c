@@ -55,8 +55,8 @@ void os_inval_icache(void *, s32);
 void os_inval_dcache(void *, s32);
 void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
 void func_80093380(void *destination, u32 bytes);
-void func_000ae3f0(void);
-s32 func_000aeb8c(void);
+void army_org_init_menu(void);
+s32 army_org_update_menu(void);
 void story_event_reload_programs(void);
 int story_event_resume_dispatch(void);
 void story_event_free_programs(void);
@@ -115,7 +115,7 @@ void func_000515b0(void)
             (u32)cold_087200_bss_end - (u32)cold_087200_bss_start);
     }
     func_80073164(0, 1, 1, 0x40, 1, 0x600, 0x2200);
-    func_000ae3f0();
+    army_org_init_menu();
     D_801977C8 = 2;
 }
 
@@ -153,7 +153,7 @@ void func_00051738(void)
         }
         break;
     case 2:
-        result = func_000aeb8c();
+        result = army_org_update_menu();
         switch (result) {
         case 1: D_800C4C26 = 0xfffe; break;
         case 3:

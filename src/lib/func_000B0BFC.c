@@ -1,6 +1,6 @@
 #include "game/army_org_selection_list.h"
 
-extern u8 *func_000b8e70(s32 id);
+extern u8 *army_org_find_window(s32 id);
 extern const u8 data_000dc3e8[];
 
 #define LIST_AT(index) ((ArmyOrgSelectionCursor *)(g_army_org_workspace + (0x134 + (index) * sizeof(ArmyOrgSelectionCursor))))
@@ -24,7 +24,7 @@ void func_000B0BFC(s32 index, s32 direction)
     struct FallbackSlots { u8 values[5]; } fallback;
     s32 move;
 
-    if (func_000b8e70(1)) {
+    if (army_org_find_window(1)) {
         return;
     }
     list = LIST_AT(index);

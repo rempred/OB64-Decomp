@@ -20,49 +20,49 @@ extern s32 g_player_goth;
 extern const u8 D_801EF3B8[];
 extern SoundChannel D_800EB240, D_800EB290;
 
-void func_00091fe0(s32 unused, s32 window_address, u8 page);
-void func_0009fa70(s32 unused, s32 window_address, u8 layer);
+void army_org_draw_class_change_preview(s32 unused, s32 window_address, u8 page);
+void army_org_draw_class_equipment_availability(s32 unused, s32 window_address, u8 layer);
 void func_0009ed1c(void *unused, u8 *screen, s32 slot);
-void func_00099b1c(void *unused, u8 *screen, s32 slot);
-void func_000a00f0(void *unused, u8 *screen, s32 slot);
+void army_org_draw_class_change_cost(void *unused, u8 *screen, s32 slot);
+void army_org_draw_window_goth_balance(void *unused, u8 *screen, s32 slot);
 void *resource_alloc(u32 requested);
 void func_000BA2C0(s32 list_index, s32 selection);
-void func_000b4a50(s32 a, u8 b);
-u16 func_000c0a30(u8 list, u16 checks, u8 mode);
-void func_000b8a94(void);
-void func_000ae30c(u16 a, u16 b, u16 c);
+void army_org_show_message_at(s32 a, u8 b);
+u16 army_org_update_selection_list_flags(u8 list, u16 checks, u8 mode);
+void army_org_create_selection_panel(void);
+void army_org_push_menu_state(u16 a, u16 b, u16 c);
 void func_000c4a40(void *object, s32 request);
-s32 func_000c01dc(u8 member, u16 checks, u8 mode);
+s32 army_org_check_member_selection(u8 member, u16 checks, u8 mode);
 void army_org_load_class_sprite(s32 resource_index, s32 grayscale);
-void func_000b1f24(u8 a, u8 b);
+void army_org_update_primary_selection(u8 a, u8 b);
 void func_000d0150(u8 keep_previous);
 void army_org_count_class_change_availability(void);
-u8 *func_000b8e70(s32 id);
-void func_000b8f6c(const void *source);
-void func_000b4700(s16 *x, s16 *y, s16 *w, s16 *h);
-void func_000b904c(u8 *slot, s16 left, s16 top, s16 right, s16 bottom, s16 end_left, s16 end_top, s16 end_right, s16 end_bottom);
-void func_000b9234(s32 id);
-s32 func_000bedb8(s32 member, s32 class_id);
-s32 func_000c91a0(void);
+u8 *army_org_find_window(s32 id);
+void army_org_copy_window_for_close(const void *source);
+void army_org_get_selection_panel_bounds(s16 *x, s16 *y, s16 *w, s16 *h);
+void army_org_start_window_open(u8 *slot, s16 left, s16 top, s16 right, s16 bottom, s16 end_left, s16 end_top, s16 end_right, s16 end_bottom);
+void army_org_close_window_by_id(s32 id);
+s32 army_org_can_change_class(s32 member, s32 class_id);
+s32 army_org_handle_class_grid_input(void);
 s32 army_org_calc_class_change_equipment_cost(s32 character_index, s32 class_index);
-void func_000cf62c(s32 class_index);
-void func_000bfc68(ArmyOrgMotion *motion, float degrees, float velocity);
-u16 func_000bb3d8(s32 table_mode, u8 character_index, u8 slot);
-int func_000bfebc(void);
-s32 func_000ba8a8(s32 arg0);
+void army_org_build_class_requirement_chart(s32 class_index);
+void army_org_init_class_change_motion(ArmyOrgMotion *motion, float degrees, float velocity);
+u16 army_org_get_stored_equipment_slot(s32 table_mode, u8 character_index, u8 slot);
+int army_org_find_empty_equipment_inventory_slot(void);
+s32 army_org_find_member_squad(s32 arg0);
 void army_org_update_squad_item_capacity(s32 character_slot);
 int army_org_get_squad_movement_type(int assignment_index);
 s32 army_org_find_squad_legion(s32 arg0);
 int func_000bd26c(int arg0);
-void func_000bc684(void);
-void func_000c6e38(u16 member);
-s32 func_000bc984(void);
+void army_org_build_class_equipment_indices(void);
+void army_org_prepare_member_sprite_preview(u16 member);
+s32 army_org_mark_class_change_candidates(void);
 void army_org_build_class_change_list(void);
 void army_org_refresh_squad(u16 squad);
-int func_000bd318(int arg0);
-void func_000b8d70(void);
-void func_000b9014(u8 *slot, s32 left, s32 top, s32 right, volatile s32 bottom);
-void func_000b4bb8(void);
+int army_org_calc_legion_field_0b(int arg0);
+void army_org_ensure_action_window(void);
+void army_org_set_window_start_bounds(u8 *slot, s32 left, s32 top, s32 right, volatile s32 bottom);
+void army_org_reset_menu_after_action(void);
 void *resource_load_decompressed(u32 key);
 void func_000b47fc(s16 x0, s16 y0, s16 x1, s16 y1, s16 *left, s16 *top, s16 *right, s16 *bottom);
 void func_000cc460(void);
@@ -197,7 +197,7 @@ void func_000cddf0(void)
         func_000BA2C0(0, 2);
         FIELD(s8, WORK, 0x60C) = 1;
         PHASE(WORK)++;
-        func_000b4a50(0x50018, 1U);
+        army_org_show_message_at(0x50018, 1U);
         return;
 
     case 1:
@@ -205,12 +205,12 @@ void func_000cddf0(void)
         FIELD(s32, member_list, 0x10AC) = 0x309;
         FIELD(s16, member_list, 0x10C4) = 1;
         FIELD(s8, member_list, 0x10A9) = 8;
-        func_000c0a30(0U, 0x1F7, 6);
-        func_000b1f4c(0, 0U, 2U);
-        func_000b8a94();
+        army_org_update_selection_list_flags(0U, 0x1F7, 6);
+        army_org_update_list_selection(0, 0U, 2U);
+        army_org_create_selection_panel();
         input_state = WORK;
         PHASE(input_state)++;
-        func_000ae30c(0xAU, 0U, 0U);
+        army_org_push_menu_state(0xAU, 0U, 0U);
         return;
 
     case 2:
@@ -233,7 +233,7 @@ void func_000cddf0(void)
         func_000c4a40(WORK + 0x610, WORK[0x98] == 1);
         menu_id = 0xD;
         menu_mode = 1;
-        func_000ae30c(menu_id, menu_mode, 0U);
+        army_org_push_menu_state(menu_id, menu_mode, 0U);
         return;
 
     check_cancel:
@@ -249,7 +249,7 @@ void func_000cddf0(void)
         if (!(buttons & 0x8000)) {
             goto update_member_input;
         }
-        member_result = func_000c01dc(initial_member, 0x1F7U, 6U);
+        member_result = army_org_check_member_selection(initial_member, 0x1F7U, 6U);
 
         switch (member_result) {
         default: break;
@@ -274,7 +274,7 @@ void func_000cddf0(void)
             {
                 army_org_play_sound_effect(7);
                 army_org_load_class_sprite((s32) record->primary_class_id, 0);
-                func_000b4a50((record->primary_class_id - 0x51) | 0x1E0000, 1U);
+                army_org_show_message_at((record->primary_class_id - 0x51) | 0x1E0000, 1U);
                 break;
             }
 
@@ -304,7 +304,7 @@ void func_000cddf0(void)
             if ((u32) (record->primary_class_id - 0x51) < 0x11U) {
                 army_org_play_sound_effect(7);
                 army_org_load_class_sprite((s32) record->primary_class_id, 0);
-                func_000b4a50((record->primary_class_id - 0x51) | 0x1E0000, 1U);
+                army_org_show_message_at((record->primary_class_id - 0x51) | 0x1E0000, 1U);
                 break;
             }
             first_message = 0x37;
@@ -319,11 +319,11 @@ void func_000cddf0(void)
             return;
         }
         message_or_left = message_id | 0x40000;
-        func_000b4a50(message_or_left, 1U);
+        army_org_show_message_at(message_or_left, 1U);
         return;
 
     update_member_input:
-        func_000b1f24(0U, 0U);
+        army_org_update_primary_selection(0U, 0U);
         return;
 
     case 3:
@@ -334,16 +334,16 @@ void func_000cddf0(void)
     case 4:
         func_000d0150(keep_previous & 0xFF);
         army_org_count_class_change_availability();
-        opening_window = func_000b8e70(0);
-        func_000b8f6c(opening_window);
-        func_000b4700(&window_left, &window_top, &window_right, &window_bottom);
+        opening_window = army_org_find_window(0);
+        army_org_copy_window_for_close(opening_window);
+        army_org_get_selection_panel_bounds(&window_left, &window_top, &window_right, &window_bottom);
         upper_edge = (u16) window_top + 0xA8;
         lower_edge = (u16) window_bottom + 0xA8;
         window_bottom = lower_edge;
         window_top = upper_edge;
         func_000b47fc(window_left, upper_edge, window_right, lower_edge, &start_left, &start_top,
             &start_right, &start_bottom);
-        func_000b904c(opening_window, start_left, start_top, start_right, start_bottom, window_left,
+        army_org_start_window_open(opening_window, start_left, start_top, start_right, start_bottom, window_left,
             window_top, window_right, window_bottom);
         saved_list = WORK;
         FIELD(s32, opening_window, 8) = 0;
@@ -352,18 +352,18 @@ void func_000cddf0(void)
         FIELD(s16, saved_list, 0x140) = (s16) FIELD(u8, saved_list, 0x14D);
         FIELD(u16, saved_list, 0x1A2) = (u16) FIELD(u16, saved_list, 0x19A);
         FIELD(u16, saved_list, 0x1A0) = (u16) FIELD(u16, saved_list, 0x198);
-        func_000b9234(0x11);
+        army_org_close_window_by_id(0x11);
         goto advance_phase;
 
     case 5:
-        func_000b93d4(8U, 0xAU, func_0009fa70, 0x120, 0x18, 0x128, 0x20, 0xF4, 0x2E, 0x128, 0x6C);
-        func_000b93d4(7U, 0xAU, (ArmyOrgWindowCallback)func_0009ed1c, 0x120, 0x18, 0x128, 0x20, 0x98, 0x18,
+        army_org_open_animated_window(8U, 0xAU, army_org_draw_class_equipment_availability, 0x120, 0x18, 0x128, 0x20, 0xF4, 0x2E, 0x128, 0x6C);
+        army_org_open_animated_window(7U, 0xAU, (ArmyOrgWindowCallback)func_0009ed1c, 0x120, 0x18, 0x128, 0x20, 0x98, 0x18,
             0x128, 0x2E);
-        func_000b93d4(9U, 0xAU, (ArmyOrgWindowCallback)func_00099b1c, 0x120, 0x18, 0x128, 0x20, 0xE8, 0x6A,
+        army_org_open_animated_window(9U, 0xAU, (ArmyOrgWindowCallback)army_org_draw_class_change_cost, 0x120, 0x18, 0x128, 0x20, 0xE8, 0x6A,
             0x128, 0x7E);
-        func_000b93d4(0xAU, 0xAU, (ArmyOrgWindowCallback)func_000a00f0, 0x120, 0x18, 0x128, 0x20, 0xD2,
+        army_org_open_animated_window(0xAU, 0xAU, (ArmyOrgWindowCallback)army_org_draw_window_goth_balance, 0x120, 0x18, 0x128, 0x20, 0xD2,
             0xA0, 0x128, 0xB4);
-        func_000b93d4(0xBU, 8U, func_00091fe0, 0x10, 0x18, 0x20, 0x20, 0x10, 0x52, 0x58, 0xA2);
+        army_org_open_animated_window(0xBU, 8U, army_org_draw_class_change_preview, 0x10, 0x18, 0x20, 0x20, 0x10, 0x52, 0x58, 0xA2);
         first_slot = WORK;
         FIELD(u8, first_slot, 0x1E3F) = 0x80;
         second_slot = WORK;
@@ -378,9 +378,9 @@ void func_000cddf0(void)
         FIELD(s8, WORK, 0x1E7F) = 0;
         FIELD(s8, WORK, 0x1E8F) = 0;
         FIELD(s8, WORK, 0x1E9F) = 0;
-        func_000b8e70(7)[0xF0] = 7;
-        func_000b8e70(8)[0xF0] = 7;
-        func_000b8e70(9)[0xF0] = 0xD;
+        army_org_find_window(7)[0xF0] = 7;
+        army_org_find_window(8)[0xF0] = 7;
+        army_org_find_window(9)[0xF0] = 0xD;
         FIELD(s8, WORK, 0x10A9) = 0;
         FIELD(s16, WORK, 0x10C4) = 0;
         army_org_play_sound_effect(0x16);
@@ -430,7 +430,7 @@ void func_000cddf0(void)
         if (opening_class == FIELD(u8, opening, 0x5EC)) {
             goto disable_selection;
         }
-        if (func_000bedb8((s32) FIELD(u8, opening, 0x18B), opening_class & 0xFF) & 0xFF) {
+        if (army_org_can_change_class((s32) FIELD(u8, opening, 0x18B), opening_class & 0xFF) & 0xFF) {
             goto enable_selection;
         }
 
@@ -458,7 +458,7 @@ void func_000cddf0(void)
         case 11: goto advance_step;
 
         case 0:
-            switch ((u16)func_000c91a0()) {
+            switch ((u16)army_org_handle_class_grid_input()) {
             case 1: selection_message = 0; goto check_class;
 
             case 2: goto leave_selection;
@@ -472,7 +472,7 @@ void func_000cddf0(void)
             member = FIELD(u8, WORK, 0x18B);
             class_member = member & 0xFF;
             record = &g_player_character_records[class_member].record;
-            class_result = func_000c01dc(class_member, 0x1F7U, 6U);
+            class_result = army_org_check_member_selection(class_member, 0x1F7U, 6U);
 
             switch (class_result) {
             default: break;
@@ -489,7 +489,7 @@ void func_000cddf0(void)
                 goto show_reason;
 
             check_eligibility:
-                if (func_000bedb8(member & 0xFF, selected_class & 0xFF) & 0xFF) {
+                if (army_org_can_change_class(member & 0xFF, selected_class & 0xFF) & 0xFF) {
                     goto check_previous_class;
                 }
                 reason = FIELD(u8, WORK, 0x5ED);
@@ -522,7 +522,7 @@ void func_000cddf0(void)
                 message_or_left = 0x40039;
 
             show_reason:
-                func_000b4a50(message_or_left, 1U);
+                army_org_show_message_at(message_or_left, 1U);
                 break;
 
             check_previous_class:
@@ -549,15 +549,15 @@ void func_000cddf0(void)
 
             advance_confirmation:
                 STEP(WORK)++;
-                func_000b4a50(0x4006C, 1U);
+                army_org_show_message_at(0x4006C, 1U);
                 break;
 
             check_related_class:
-                if (func_000bedb8(selected_member, (s32) related_class) & 0xFF) {
+                if (army_org_can_change_class(selected_member, (s32) related_class) & 0xFF) {
                     goto check_equipment_cost;
                 }
                 STEP(WORK)++;
-                func_000b4a50(0x4006C, 1);
+                army_org_show_message_at(0x4006C, 1);
                 break;
 
             check_equipment_cost:
@@ -568,7 +568,7 @@ void func_000cddf0(void)
                 }
                 D_801939DC = equipment_cost;
                 STEP(WORK) = 2;
-                func_000b4a50(0x4003C, 1);
+                army_org_show_message_at(0x4003C, 1);
                 break;
 
             apply_without_cost:
@@ -600,7 +600,7 @@ void func_000cddf0(void)
             case 3:
                 army_org_play_sound_effect(7);
                 army_org_load_class_sprite((s32) record->primary_class_id, 0);
-                func_000b4a50((record->primary_class_id - 0x51) | 0x1E0000, 1U);
+                army_org_show_message_at((record->primary_class_id - 0x51) | 0x1E0000, 1U);
                 break;
 
             case 6:
@@ -617,7 +617,7 @@ void func_000cddf0(void)
                 return;
             }
             message_or_left = selection_message | 0x40000;
-            func_000b4a50(message_or_left, 1U);
+            army_org_show_message_at(message_or_left, 1U);
             return;
 
         leave_selection:
@@ -637,14 +637,14 @@ void func_000cddf0(void)
                 return;
             }
             army_org_play_sound_effect(0x2E2);
-            func_000cf62c((s32) FIELD(u8, WORK, 0x5E9));
+            army_org_build_class_requirement_chart((s32) FIELD(u8, WORK, 0x5E9));
             army_org_count_class_change_availability();
             current_class = FIELD(u16, WORK, 0x5E8);
             if (current_class == FIELD(u8, WORK, 0x5EC)) {
                 FIELD(s8, WORK, 0x10A8) = 1;
                 return;
             }
-            if (func_000bedb8(member & 0xFF, current_class & 0xFF) & 0xFF) {
+            if (army_org_can_change_class(member & 0xFF, current_class & 0xFF) & 0xFF) {
                 goto mark_available;
             }
             FIELD(s8, WORK, 0x10A8) = 1;
@@ -663,7 +663,7 @@ void func_000cddf0(void)
                 }
                 D_801939DC = pending_cost;
                 STEP(WORK)++;
-                func_000b4a50(0x4003C, 1U);
+                army_org_show_message_at(0x4003C, 1U);
                 return;
 
             skip_cost_prompt:
@@ -685,7 +685,7 @@ void func_000cddf0(void)
         confirm_change:
             STEP(WORK)++;
             FIELD(u8, WORK, 0xA0) = (u8) (FIELD(u8, WORK, 0xA0) | 0x80);
-            func_000ae30c(0xAU, 0U, 0U);
+            army_org_push_menu_state(0xAU, 0U, 0U);
             return;
 
         restore_menu:
@@ -693,7 +693,7 @@ void func_000cddf0(void)
             menu_mode = 0;
 
         set_menu:
-            func_000ae30c(menu_id, menu_mode, 0U);
+            army_org_push_menu_state(menu_id, menu_mode, 0U);
             return;
 
         case 3:
@@ -717,10 +717,10 @@ void func_000cddf0(void)
             FIELD(u8, change_state, 0x1E5F) = 0x80;
             motion_state = WORK;
             FIELD(s32, change_state, 0x1E50) = (u32)D_8019A46C;
-            func_000bfc68((ArmyOrgMotion *)(motion_state + 0x1ED4), 45.0f, 175.0f);
-            func_000bfc68((ArmyOrgMotion *)(WORK + 0x1EE8), 38.0f, 125.0f);
-            func_000bfc68((ArmyOrgMotion *)(WORK + 0x1EFC), 41.0f, 125.0f);
-            func_000bfc68((ArmyOrgMotion *)(WORK + 0x1F10), 40.0f, 135.0f);
+            army_org_init_class_change_motion((ArmyOrgMotion *)(motion_state + 0x1ED4), 45.0f, 175.0f);
+            army_org_init_class_change_motion((ArmyOrgMotion *)(WORK + 0x1EE8), 38.0f, 125.0f);
+            army_org_init_class_change_motion((ArmyOrgMotion *)(WORK + 0x1EFC), 41.0f, 125.0f);
+            army_org_init_class_change_motion((ArmyOrgMotion *)(WORK + 0x1F10), 40.0f, 135.0f);
             motion_state = WORK;
             FIELD(u16, motion_state, 0x12E) = 4U;
             STEP(motion_state)++;
@@ -759,7 +759,7 @@ void func_000cddf0(void)
             return;
 
         case 7:
-            window = func_000b8e70(0xB);
+            window = army_org_find_window(0xB);
             timer_state = WORK;
             timer = FIELD(u16, timer_state, 0x12E);
             if (timer == 0) {
@@ -811,10 +811,10 @@ void func_000cddf0(void)
                 FIELD(u8, second_row, 0x1E3F) = 0x80;
                 index++;
             } while (index < 7);
-            func_000bfc68((ArmyOrgMotion *)(WORK + 0x1ED4), 100.0f, 125.0f);
-            func_000bfc68((ArmyOrgMotion *)(WORK + 0x1EE8), 81.0f, 100.0f);
-            func_000bfc68((ArmyOrgMotion *)(WORK + 0x1EFC), 108.0f, 93.0f);
-            func_000bfc68((ArmyOrgMotion *)(WORK + 0x1F10), 78.0f, 100.0f);
+            army_org_init_class_change_motion((ArmyOrgMotion *)(WORK + 0x1ED4), 100.0f, 125.0f);
+            army_org_init_class_change_motion((ArmyOrgMotion *)(WORK + 0x1EE8), 81.0f, 100.0f);
+            army_org_init_class_change_motion((ArmyOrgMotion *)(WORK + 0x1EFC), 108.0f, 93.0f);
+            army_org_init_class_change_motion((ArmyOrgMotion *)(WORK + 0x1F10), 78.0f, 100.0f);
             next_step = WORK;
             FIELD(u16, next_step, 0x12E) = 3U;
             STEP(next_step)++;
@@ -834,7 +834,7 @@ void func_000cddf0(void)
             member = FIELD(u8, WORK, 0x18B);
             character = &g_player_character_records[member].record;
             for (index = 0; index < 4; index++) {
-                item = func_000bb3d8(0, member, index + 1);
+                item = army_org_get_stored_equipment_slot(0, member, index + 1);
                 if (item) {
                     inventory_index = inventory_find_equipment_index(item);
                     g_equipment_inventory[inventory_index].equipped_count--;
@@ -874,7 +874,7 @@ void func_000cddf0(void)
                 if (item) {
                     inventory_index = inventory_find_equipment_index(item);
                     if (inventory_index == EQUIPMENT_INVENTORY_NOT_FOUND) {
-                        inventory_index = func_000bfebc();
+                        inventory_index = army_org_find_empty_equipment_inventory_slot();
                         entry = &g_equipment_inventory[inventory_index];
                         entry->equipment_id = item;
                         entry->equipped_count = 0;
@@ -893,7 +893,7 @@ void func_000cddf0(void)
             if (!(ARMY_ORG_WORKSPACE->members[member_index].flags & 8)) {
                 goto refresh_equipment;
             }
-            assigned_squad = func_000ba8a8(member_index) & 0xFF;
+            assigned_squad = army_org_find_member_squad(member_index) & 0xFF;
             army_org_update_squad_item_capacity(assigned_squad);
             previous_movement = army_org_get_squad_movement_type(assigned_squad);
             assigned = &ARMY_ORG_WORKSPACE->squads[assigned_squad];
@@ -909,7 +909,7 @@ void func_000cddf0(void)
             ARMY_ORG_WORKSPACE->legions[owner_legion].field_0A = func_000bd26c(owner_legion);
 
         refresh_equipment:
-            func_000bc684();
+            army_org_build_class_equipment_indices();
             army_org_count_class_change_availability();
             new_sequence = WORK;
             FIELD(u8, new_sequence, 0x1E5F) = 0x80;
@@ -919,7 +919,7 @@ void func_000cddf0(void)
             return;
 
         case 10:
-            func_000c6e38(FIELD(u16, WORK, 0x18A));
+            army_org_prepare_member_sprite_preview(FIELD(u16, WORK, 0x18A));
             FIELD(s8, WORK, 0x60C) = 1;
             goto advance_step;
 
@@ -958,7 +958,7 @@ void func_000cddf0(void)
             }
 
         finish_class:
-            func_000bc984();
+            army_org_mark_class_change_candidates();
             PHASE(WORK)++;
             army_org_play_sound_effect(0x17);
 
@@ -974,7 +974,7 @@ void func_000cddf0(void)
             if (!(((ArmyOrgWorkspace *)refresh_state)->members[updated_member].flags & 8)) {
                 goto finish_refresh;
             }
-            squad_index = (u8)func_000ba8a8(updated_member);
+            squad_index = (u8)army_org_find_member_squad(updated_member);
             squad = squad_index & 0xFFFF;
             if (squad == 0xFF) {
                 goto finish_refresh;
@@ -989,7 +989,7 @@ void func_000cddf0(void)
             }
             legion = &ARMY_ORG_WORKSPACE->legions[index];
             legion->field_0A = func_000bd26c(index);
-            legion->field_0B = func_000bd318(index);
+            legion->field_0B = army_org_calc_legion_field_0b(index);
 
         finish_refresh:
             FIELD(u8, WORK, 0xA0) = (u8) (FIELD(u8, WORK, 0xA0) & 0x7F);
@@ -997,12 +997,12 @@ void func_000cddf0(void)
         }
 
     case 8:
-        func_000b9234(8);
-        func_000b9234(7);
-        func_000b9234(9);
-        func_000b9234(0xA);
-        func_000b9234(0xB);
-        func_000b8d70();
+        army_org_close_window_by_id(8);
+        army_org_close_window_by_id(7);
+        army_org_close_window_by_id(9);
+        army_org_close_window_by_id(0xA);
+        army_org_close_window_by_id(0xB);
+        army_org_ensure_action_window();
         FIELD(u8, WORK, 0x5E5) = 1U;
         STEP(WORK) = 0;
         if (FIELD(s32, WORK, 0x78) != 0) {
@@ -1013,7 +1013,7 @@ void func_000cddf0(void)
         return;
 
     restore_member_list:
-        func_000c0a30(0U, 0x1F7, 6);
+        army_org_update_selection_list_flags(0U, 0x1F7, 6);
 
     advance_phase:
         PHASE(WORK)++;
@@ -1041,12 +1041,12 @@ void func_000cddf0(void)
         FIELD(s32, closing_list, 0x10AC) = 0x309;
         FIELD(s16, closing_list, 0x10C4) = 1;
         FIELD(s8, closing_list, 0x10A9) = 8;
-        func_000b4700(&end_left, &end_top, &end_right, &end_bottom);
-        closing_window = func_000b8e70(0);
-        func_000b904c(closing_window, FIELD(s16, closing_window, 0xE), FIELD(s16, closing_window, 0x12),
+        army_org_get_selection_panel_bounds(&end_left, &end_top, &end_right, &end_bottom);
+        closing_window = army_org_find_window(0);
+        army_org_start_window_open(closing_window, FIELD(s16, closing_window, 0xE), FIELD(s16, closing_window, 0x12),
             FIELD(s16, closing_window, 0x16), FIELD(s16, closing_window, 0x1A), end_left, end_top,
             end_right, end_bottom);
-        func_000b9014(closing_window, (s32) end_left, (s32) end_top, (s32) end_right, (s32) end_bottom);
+        army_org_set_window_start_bounds(closing_window, (s32) end_left, (s32) end_top, (s32) end_right, (s32) end_bottom);
 
     advance_step:
         FIELD(u16, WORK, 0x124) = (u16) (FIELD(u16, WORK, 0x124) + 1);
@@ -1070,7 +1070,7 @@ void func_000cddf0(void)
         resource_free(FIELD(void *, WORK, 0x1ED0));
         resource_free(FIELD(void *, WORK, 0x80));
         resource_free(FIELD(void *, WORK, 0x64));
-        func_000b4bb8();
+        army_org_reset_menu_after_action();
         return;
 
     default:

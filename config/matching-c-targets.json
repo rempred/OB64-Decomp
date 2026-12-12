@@ -996,9 +996,10 @@
       "translationUnit": "tu_0005c060"
     },
     {
-      "symbol": "func_000bbad0",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
-      "translationUnit": "tu_000bafa0"
+      "symbol": "army_org_get_legion_menu_flag",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
+      "translationUnit": "tu_000bafa0",
+      "ownerSymbol": "func_000bbad0"
     },
     {
       "symbol": "func_00145DD8",
@@ -1236,12 +1237,12 @@
     },
     {
       "symbol": "func_000b3438",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
       "translationUnit": "tu_000b1f00"
     },
     {
       "symbol": "func_000bb9e4",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
       "translationUnit": "tu_000bafa0"
     },
     {
@@ -2044,14 +2045,16 @@
       "ownerSymbol": "func_000462d0"
     },
     {
-      "symbol": "func_000b34a0",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_set_roster_draw_order",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b34a0"
     },
     {
-      "symbol": "func_000b47d8",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_get_member_preview_bounds",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b47d8"
     },
     {
       "symbol": "func_0013466C",
@@ -2210,19 +2213,21 @@
       "translationUnit": "tu_0007d1d0"
     },
     {
-      "symbol": "func_00099b1c",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_class_change_cost",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_00099b1c"
     },
     {
       "symbol": "func_0009ed1c",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
       "translationUnit": "tu_0009b0f0"
     },
     {
-      "symbol": "func_000a00f0",
-      "source": "src/ui/dma_00087200/tu_000a00f0.c",
-      "translationUnit": "tu_000a00f0"
+      "symbol": "army_org_draw_window_goth_balance",
+      "source": "src/ui/dma_00087200/army_org_selection_summary_panels.c",
+      "translationUnit": "tu_000a00f0",
+      "ownerSymbol": "func_000a00f0"
     },
     {
       "symbol": "func_000E6620",
@@ -2245,105 +2250,116 @@
       "translationUnit": "tu_000fdfa0"
     },
     {
-      "symbol": "func_000b34c4",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_project_member_list_entry",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b34c4"
     },
     {
-      "symbol": "func_000b876c",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_set_direction_cursor",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b876c"
     },
     {
-      "symbol": "func_000bba9c",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
-      "translationUnit": "tu_000bafa0"
+      "symbol": "army_org_is_character_available",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
+      "translationUnit": "tu_000bafa0",
+      "ownerSymbol": "func_000bba9c"
     },
     {
-      "symbol": "func_000ba8a8",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_find_member_squad",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000ba8a8"
     },
     {
       "symbol": "army_org_find_squad_legion",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
       "ownerSymbol": "func_000ba918",
       "translationUnit": "tu_000ba2c0"
     },
     {
-      "symbol": "func_000bb3d8",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
-      "translationUnit": "tu_000bafa0"
+      "symbol": "army_org_get_stored_equipment_slot",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
+      "translationUnit": "tu_000bafa0",
+      "ownerSymbol": "func_000bb3d8"
     },
     {
-      "symbol": "func_000bbd50",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_get_class_change_family",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bbd50"
     },
     {
-      "symbol": "func_000bbd80",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_get_class_category_mask",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bbd80"
     },
     {
-      "symbol": "func_000bc684",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_build_class_equipment_indices",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc684"
     },
     {
-      "symbol": "func_000bc984",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_mark_class_change_candidates",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc984"
     },
     {
       "symbol": "army_org_update_squad_item_capacity",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
       "ownerSymbol": "func_000bcee4",
       "translationUnit": "tu_000bbd50"
     },
     {
       "symbol": "func_000bec90",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
       "translationUnit": "tu_000be820"
     },
     {
       "symbol": "army_org_get_squad_movement_type",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
       "ownerSymbol": "func_000bd154",
       "translationUnit": "tu_000bbd50"
     },
     {
       "symbol": "func_000bd26c",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
       "translationUnit": "tu_000bbd50"
     },
     {
       "symbol": "army_org_build_class_change_list",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
       "ownerSymbol": "func_000bf248",
       "translationUnit": "tu_000be820"
     },
     {
       "symbol": "army_org_count_class_change_availability",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
       "ownerSymbol": "func_000bf458",
       "translationUnit": "tu_000be820"
     },
     {
       "symbol": "army_org_calc_class_change_equipment_cost",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
       "ownerSymbol": "func_000bf9c8",
       "translationUnit": "tu_000be820"
     },
     {
-      "symbol": "func_000bfebc",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_find_empty_equipment_inventory_slot",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000bfebc"
     },
     {
-      "symbol": "func_000c37ec",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
-      "translationUnit": "tu_000c2330"
+      "symbol": "army_org_class_change_masks_compatible",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
+      "translationUnit": "tu_000c2330",
+      "ownerSymbol": "func_000c37ec"
     },
     {
       "symbol": "func_000c4a40",
@@ -2351,14 +2367,15 @@
     },
     {
       "symbol": "army_org_load_class_sprite",
-      "source": "src/ui/dma_00087200/tu_000c5540.c",
+      "source": "src/ui/dma_00087200/army_org_menu_sort_and_preview.c",
       "ownerSymbol": "func_000c6bec",
       "translationUnit": "tu_000c5540"
     },
     {
-      "symbol": "func_000c91a0",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_handle_class_grid_input",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000c91a0"
     },
     {
       "symbol": "class_get_row_attack_id",
@@ -2372,9 +2389,10 @@
       "translationUnit": "tu_00044340"
     },
     {
-      "symbol": "func_000bd318",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_calc_legion_field_0b",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bd318"
     },
     {
       "symbol": "func_000ecabc",
@@ -2544,9 +2562,10 @@
       "source": "src/lib/func_002a3310.c"
     },
     {
-      "symbol": "func_000bf228",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_is_class_change_purchase_blocked",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000bf228"
     },
     {
       "symbol": "inventory_find_equipment_index",
@@ -2892,7 +2911,7 @@
     },
     {
       "symbol": "func_000d0150",
-      "source": "src/ui/dma_00087200/tu_000cf62c.c",
+      "source": "src/ui/dma_00087200/army_org_class_change_preview.c",
       "translationUnit": "tu_000cf62c"
     },
     {
@@ -8271,13 +8290,14 @@
     },
     {
       "symbol": "func_000c4650",
-      "source": "src/ui/dma_00087200/tu_000c3f50.c",
+      "source": "src/ui/dma_00087200/army_org_selection_flags.c",
       "translationUnit": "tu_000c3f50"
     },
     {
-      "symbol": "func_000c9850",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_update_item_use_menu",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000c9850"
     },
     {
       "symbol": "battle_roster_init_actor_from_army_member",
@@ -10220,224 +10240,261 @@
       "translationUnit": "tu_0006e810"
     },
     {
-      "symbol": "func_000ae30c",
-      "source": "src/ui/dma_00087200/tu_000ae2a0.c",
-      "translationUnit": "tu_000ae2a0"
+      "symbol": "army_org_push_menu_state",
+      "source": "src/ui/dma_00087200/army_org_menu_state_stack.c",
+      "translationUnit": "tu_000ae2a0",
+      "ownerSymbol": "func_000ae30c"
     },
     {
-      "symbol": "func_000ae384",
-      "source": "src/ui/dma_00087200/tu_000ae2a0.c",
-      "translationUnit": "tu_000ae2a0"
+      "symbol": "army_org_pop_menu_state",
+      "source": "src/ui/dma_00087200/army_org_menu_state_stack.c",
+      "translationUnit": "tu_000ae2a0",
+      "ownerSymbol": "func_000ae384"
     },
     {
-      "symbol": "func_000b1f00",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_update_default_selection",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b1f00"
     },
     {
-      "symbol": "func_000b1f24",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_update_primary_selection",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b1f24"
     },
     {
-      "symbol": "func_000b246c",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_read_menu_direction",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b246c"
     },
     {
-      "symbol": "func_000b31c0",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_read_alternate_direction",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b31c0"
     },
     {
-      "symbol": "func_000b362c",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_project_independent_squad",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b362c"
     },
     {
       "symbol": "func_000b3704",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
       "translationUnit": "tu_000b1f00"
     },
     {
-      "symbol": "func_000b3a7c",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_project_roster_legion_member",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b3a7c"
     },
     {
-      "symbol": "func_000b42a0",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_project_squad_member_local",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b42a0"
     },
     {
-      "symbol": "func_000b43a4",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_project_legion_member_local",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b43a4"
     },
     {
-      "symbol": "func_000b4650",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_update_cursor_bob",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b4650"
     },
     {
-      "symbol": "func_000b46ac",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_set_cursor_position_by_phase",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b46ac"
     },
     {
-      "symbol": "func_000b4700",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_get_selection_panel_bounds",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b4700"
     },
     {
-      "symbol": "func_000b4a50",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_show_message_at",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b4a50"
     },
     {
-      "symbol": "func_000b4a70",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_show_message",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b4a70"
     },
     {
-      "symbol": "func_000b4ab0",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_show_message_with_choice",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b4ab0"
     },
     {
-      "symbol": "func_000b4b08",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_set_help_message",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b4b08"
     },
     {
-      "symbol": "func_000b6200",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_update_menu_exit_delay",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b6200"
     },
     {
-      "symbol": "func_000b69a4",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_dispatch_menu_action",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b69a4"
     },
     {
       "symbol": "func_000b6a90",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
       "translationUnit": "tu_000b48f0"
     },
     {
-      "symbol": "func_000b6b70",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_close_inventory_windows",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b6b70"
     },
     {
-      "symbol": "func_000b7360",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_sync_legion_squad_assignments",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b7360"
     },
     {
-      "symbol": "func_000b745c",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_clear_draft_legion_squad_marks",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b745c"
     },
     {
-      "symbol": "func_000b74c4",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_release_draft_squad_members",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b74c4"
     },
     {
-      "symbol": "func_000b7910",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_set_squad_leader_slot",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b7910"
     },
     {
-      "symbol": "func_000b848c",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_copy_squad_to_slot_31",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b848c"
     },
     {
-      "symbol": "func_000b84d4",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_copy_squad_from_slot_31",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b84d4"
     },
     {
       "symbol": "func_000b8600",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
       "translationUnit": "tu_000b6b70"
     },
     {
       "symbol": "func_000b8634",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
       "translationUnit": "tu_000b6b70"
     },
     {
       "symbol": "func_000b86c4",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
       "translationUnit": "tu_000b6b70"
     },
     {
-      "symbol": "func_000b8868",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_open_two_choice_window",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b8868"
     },
     {
-      "symbol": "func_000b893c",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_show_equipment_member_panel",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b893c"
     },
     {
-      "symbol": "func_000b8980",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_restore_selection_panel",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b8980"
     },
     {
-      "symbol": "func_000b89ec",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_show_member_comparison_panels",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b89ec"
     },
     {
-      "symbol": "func_000b8a94",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_create_selection_panel",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b8a94"
     },
     {
-      "symbol": "func_000b8aec",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_expand_member_preview",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b8aec"
     },
     {
-      "symbol": "func_000b8b60",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_collapse_member_preview",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b8b60"
     },
     {
-      "symbol": "func_000b8bf0",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_refresh_selection_panel",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b8bf0"
     },
     {
       "symbol": "func_000b92ac",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
       "translationUnit": "tu_000b8de0"
     },
     {
-      "symbol": "func_000b93d4",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_open_animated_window",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b93d4"
     },
     {
       "symbol": "func_000b9768",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
       "translationUnit": "tu_000b8de0"
     },
     {
-      "symbol": "func_000c248c",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
-      "translationUnit": "tu_000c2330"
+      "symbol": "army_org_previous_slot_has_neighbor",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
+      "translationUnit": "tu_000c2330",
+      "ownerSymbol": "func_000c248c"
     },
     {
-      "symbol": "func_000c2770",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
-      "translationUnit": "tu_000c2330"
+      "symbol": "army_org_check_member_move_message",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
+      "translationUnit": "tu_000c2330",
+      "ownerSymbol": "func_000c2770"
     },
     {
       "symbol": "func_000e48f0",
@@ -13115,9 +13172,10 @@
       "translationUnit": "tu_0006e810"
     },
     {
-      "symbol": "func_000b85b4",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_init_draft_legion_slots",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b85b4"
     },
     {
       "symbol": "func_000F1D54",
@@ -13354,73 +13412,86 @@
     },
     {
       "symbol": "func_000ae908",
-      "source": "src/ui/dma_00087200/tu_000ae3f0.c",
+      "source": "src/ui/dma_00087200/army_org_menu_controller.c",
       "translationUnit": "tu_000ae3f0"
     },
     {
-      "symbol": "func_000b3210",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_rebuild_formation_draw_masks",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b3210"
     },
     {
-      "symbol": "func_000b67ac",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_update_soldier_replenishment_menu",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b67ac"
     },
     {
-      "symbol": "func_000b6ba8",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_open_inventory_windows",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b6ba8"
     },
     {
-      "symbol": "func_000b6d88",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_init_inventory_categories",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b6d88"
     },
     {
-      "symbol": "func_000b6eac",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_trim_legion_to_commander_capacity",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b6eac"
     },
     {
-      "symbol": "func_000b7164",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_disband_legion",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b7164"
     },
     {
-      "symbol": "func_000b8794",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_open_three_choice_window",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b8794"
     },
     {
-      "symbol": "func_000b8c4c",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_open_menu_status_windows",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b8c4c"
     },
     {
-      "symbol": "func_000b8d70",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_ensure_action_window",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b8d70"
     },
     {
-      "symbol": "func_000c2330",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
-      "translationUnit": "tu_000c2330"
+      "symbol": "army_org_formation_slot_has_neighbor",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
+      "translationUnit": "tu_000c2330",
+      "ownerSymbol": "func_000c2330"
     },
     {
-      "symbol": "func_000c23dc",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
-      "translationUnit": "tu_000c2330"
+      "symbol": "army_org_selected_slot_has_neighbor",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
+      "translationUnit": "tu_000c2330",
+      "ownerSymbol": "func_000c23dc"
     },
     {
-      "symbol": "func_000c2530",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
-      "translationUnit": "tu_000c2330"
+      "symbol": "army_org_formation_slot_has_large_neighbor",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
+      "translationUnit": "tu_000c2330",
+      "ownerSymbol": "func_000c2530"
     },
     {
-      "symbol": "func_000c2650",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
-      "translationUnit": "tu_000c2330"
+      "symbol": "army_org_selected_slot_has_large_neighbor",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
+      "translationUnit": "tu_000c2330",
+      "ownerSymbol": "func_000c2650"
     },
     {
       "symbol": "func_000f0614",
@@ -14583,39 +14654,45 @@
       "translationUnit": "tu_000680f0"
     },
     {
-      "symbol": "func_000b3448",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_count_occupied_formation_slots",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b3448"
     },
     {
-      "symbol": "func_000b4bb8",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_reset_menu_after_action",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b4bb8"
     },
     {
-      "symbol": "func_000b726c",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_detach_legion_squad",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b726c"
     },
     {
       "symbol": "func_000b77f0",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
       "translationUnit": "tu_000b6b70"
     },
     {
-      "symbol": "func_000b78ac",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_clear_squad_member_flag_04",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b78ac"
     },
     {
-      "symbol": "func_000b7978",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_swap_workspace_member_slots",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b7978"
     },
     {
-      "symbol": "func_000b7b5c",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_swap_squad_formation_slots",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b7b5c"
     },
     {
       "symbol": "func_000F08AC",
@@ -14908,68 +14985,75 @@
     },
     {
       "symbol": "army_org_get_default_equipment_slot",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
       "ownerSymbol": "func_000bb34c",
       "translationUnit": "tu_000bafa0"
     },
     {
       "symbol": "army_org_get_character_equipment",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
       "ownerSymbol": "func_000bb47c",
       "translationUnit": "tu_000bafa0"
     },
     {
-      "symbol": "func_000bd3d0",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
-      "translationUnit": "tu_000bd3d0"
+      "symbol": "army_org_get_character_class_ids",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
+      "translationUnit": "tu_000bd3d0",
+      "ownerSymbol": "func_000bd3d0"
     },
     {
-      "symbol": "func_000bd43c",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
-      "translationUnit": "tu_000bd3d0"
+      "symbol": "army_org_get_stored_character_stat",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
+      "translationUnit": "tu_000bd3d0",
+      "ownerSymbol": "func_000bd43c"
     },
     {
       "symbol": "army_org_sum_class_equipment_stat_bonus",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
       "ownerSymbol": "func_000bd4f4",
       "translationUnit": "tu_000bd3d0"
     },
     {
       "symbol": "army_org_sum_preview_stat_bonus",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
       "ownerSymbol": "func_000bd60c",
       "translationUnit": "tu_000bd3d0"
     },
     {
       "symbol": "army_org_sum_preview_resistance_bonus",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
       "ownerSymbol": "func_000bd8c4",
       "translationUnit": "tu_000bd3d0"
     },
     {
-      "symbol": "func_000bdb74",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
-      "translationUnit": "tu_000bd3d0"
+      "symbol": "army_org_calc_preview_dexterity_attack_power",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
+      "translationUnit": "tu_000bd3d0",
+      "ownerSymbol": "func_000bdb74"
     },
     {
-      "symbol": "func_000bddcc",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
-      "translationUnit": "tu_000bd3d0"
+      "symbol": "army_org_calc_preview_physical_attack_power",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
+      "translationUnit": "tu_000bd3d0",
+      "ownerSymbol": "func_000bddcc"
     },
     {
-      "symbol": "func_000be024",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
-      "translationUnit": "tu_000bd3d0"
+      "symbol": "army_org_calc_preview_magic_attack_power",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
+      "translationUnit": "tu_000bd3d0",
+      "ownerSymbol": "func_000be024"
     },
     {
-      "symbol": "func_000be27c",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
-      "translationUnit": "tu_000bd3d0"
+      "symbol": "army_org_calc_preview_physical_defense",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
+      "translationUnit": "tu_000bd3d0",
+      "ownerSymbol": "func_000be27c"
     },
     {
-      "symbol": "func_000be494",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
-      "translationUnit": "tu_000bd3d0"
+      "symbol": "army_org_calc_preview_magic_defense",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
+      "translationUnit": "tu_000bd3d0",
+      "ownerSymbol": "func_000be494"
     },
     {
       "symbol": "battle_recruit_side_one_member",
@@ -15038,9 +15122,10 @@
       "translationUnit": "tu_00055390"
     },
     {
-      "symbol": "func_0008e728",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_member_stat_totals",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008e728"
     },
     {
       "symbol": "func_00067570",
@@ -15235,415 +15320,483 @@
       "translationUnit": "tu_00083610"
     },
     {
-      "symbol": "func_000873a0",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_panel_icon_to_right_and_sync",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_000873a0"
     },
     {
-      "symbol": "func_0008754c",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_panel_icon_to_right",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_0008754c"
     },
     {
-      "symbol": "func_000876e4",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_scaled_strip_row_0",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_000876e4"
     },
     {
-      "symbol": "func_00087908",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_scaled_strip_row_1",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00087908"
     },
     {
-      "symbol": "func_00087dec",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_load_8bit_panel_texture",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00087dec"
     },
     {
-      "symbol": "func_00088024",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_set_indexed_panel_color",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00088024"
     },
     {
-      "symbol": "func_00088160",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_get_window_data_word",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00088160"
     },
     {
-      "symbol": "func_00088174",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_load_panel_texture_32x50",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00088174"
     },
     {
-      "symbol": "func_000881dc",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_load_difference_palette",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_000881dc"
     },
     {
-      "symbol": "func_00088dd8",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_attack_count",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00088dd8"
     },
     {
-      "symbol": "func_000893d0",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_defense_preview",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_000893d0"
     },
     {
-      "symbol": "func_0008b234",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_locked_panel_overlay",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008b234"
     },
     {
-      "symbol": "func_0008b768",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_more_text_indicator",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008b768"
     },
     {
-      "symbol": "func_0008b910",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_text_scroll_arrows",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008b910"
     },
     {
-      "symbol": "func_0008c19c",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_horizontal_divider",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008c19c"
     },
     {
-      "symbol": "func_0008d454",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_alignment_gauge",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008d454"
     },
     {
-      "symbol": "func_0008d66c",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_movement_type_icon",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008d66c"
     },
     {
-      "symbol": "func_0008d8ec",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_legion_formation_marker",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008d8ec"
     },
     {
-      "symbol": "func_000912f4",
-      "source": "src/ui/dma_00087200/tu_000912f4.c",
-      "translationUnit": "tu_000912f4"
+      "symbol": "army_org_draw_portrait_message",
+      "source": "src/ui/dma_00087200/army_org_message_pack_and_class_panels.c",
+      "translationUnit": "tu_000912f4",
+      "ownerSymbol": "func_000912f4"
     },
     {
-      "symbol": "func_000914fc",
-      "source": "src/ui/dma_00087200/tu_000912f4.c",
-      "translationUnit": "tu_000912f4"
+      "symbol": "army_org_draw_roster_excess_counts",
+      "source": "src/ui/dma_00087200/army_org_message_pack_and_class_panels.c",
+      "translationUnit": "tu_000912f4",
+      "ownerSymbol": "func_000914fc"
     },
     {
-      "symbol": "func_0009e084",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
-      "translationUnit": "tu_0009b0f0"
+      "symbol": "army_org_draw_sale_goth_balance",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
+      "translationUnit": "tu_0009b0f0",
+      "ownerSymbol": "func_0009e084"
     },
     {
-      "symbol": "func_0009e35c",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
-      "translationUnit": "tu_0009b0f0"
+      "symbol": "army_org_draw_right_aligned_name_banner",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
+      "translationUnit": "tu_0009b0f0",
+      "ownerSymbol": "func_0009e35c"
     },
     {
-      "symbol": "func_0009ea40",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
-      "translationUnit": "tu_0009b0f0"
+      "symbol": "army_org_draw_selected_entry_banner",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
+      "translationUnit": "tu_0009b0f0",
+      "ownerSymbol": "func_0009ea40"
     },
     {
-      "symbol": "func_000a02f8",
-      "source": "src/ui/dma_00087200/tu_000a00f0.c",
-      "translationUnit": "tu_000a00f0"
+      "symbol": "army_org_draw_selected_class_heading",
+      "source": "src/ui/dma_00087200/army_org_selection_summary_panels.c",
+      "translationUnit": "tu_000a00f0",
+      "ownerSymbol": "func_000a02f8"
     },
     {
-      "symbol": "func_000a118c",
-      "source": "src/ui/dma_00087200/tu_000a118c.c",
-      "translationUnit": "tu_000a118c"
+      "symbol": "army_org_draw_legion_slot_summary",
+      "source": "src/ui/dma_00087200/army_org_member_inspection_panels.c",
+      "translationUnit": "tu_000a118c",
+      "ownerSymbol": "func_000a118c"
     },
     {
-      "symbol": "func_000a49b0",
-      "source": "src/ui/dma_00087200/tu_000a118c.c",
-      "translationUnit": "tu_000a118c"
+      "symbol": "army_org_draw_selection_with_member_stats",
+      "source": "src/ui/dma_00087200/army_org_member_inspection_panels.c",
+      "translationUnit": "tu_000a118c",
+      "ownerSymbol": "func_000a49b0"
     },
     {
       "symbol": "func_000a71c8",
-      "source": "src/ui/dma_00087200/tu_000a4a00.c",
+      "source": "src/ui/dma_00087200/army_org_roster_render.c",
       "translationUnit": "tu_000a4a00"
     },
     {
       "symbol": "func_000a723c",
-      "source": "src/ui/dma_00087200/tu_000a4a00.c",
+      "source": "src/ui/dma_00087200/army_org_roster_render.c",
       "translationUnit": "tu_000a4a00"
     },
     {
       "symbol": "func_000a7360",
-      "source": "src/ui/dma_00087200/tu_000a4a00.c",
+      "source": "src/ui/dma_00087200/army_org_roster_render.c",
       "translationUnit": "tu_000a4a00"
     },
     {
-      "symbol": "func_000a9fec",
-      "source": "src/ui/dma_00087200/tu_000a8370.c",
-      "translationUnit": "tu_000a8370"
+      "symbol": "army_org_draw_squad_slot_highlight",
+      "source": "src/ui/dma_00087200/army_org_squad_formation_draw.c",
+      "translationUnit": "tu_000a8370",
+      "ownerSymbol": "func_000a9fec"
     },
     {
-      "symbol": "func_000aa0d8",
-      "source": "src/ui/dma_00087200/tu_000a8370.c",
-      "translationUnit": "tu_000a8370"
+      "symbol": "army_org_draw_roster_marker",
+      "source": "src/ui/dma_00087200/army_org_squad_formation_draw.c",
+      "translationUnit": "tu_000a8370",
+      "ownerSymbol": "func_000aa0d8"
     },
     {
-      "symbol": "func_000aaf74",
-      "source": "src/ui/dma_00087200/tu_000a8370.c",
-      "translationUnit": "tu_000a8370"
+      "symbol": "army_org_draw_squad_effect_icons",
+      "source": "src/ui/dma_00087200/army_org_squad_formation_draw.c",
+      "translationUnit": "tu_000a8370",
+      "ownerSymbol": "func_000aaf74"
     },
     {
       "symbol": "func_000ab040",
-      "source": "src/ui/dma_00087200/tu_000a8370.c",
+      "source": "src/ui/dma_00087200/army_org_squad_formation_draw.c",
       "translationUnit": "tu_000a8370"
     },
     {
-      "symbol": "func_000ab0fc",
-      "source": "src/ui/dma_00087200/tu_000a8370.c",
-      "translationUnit": "tu_000a8370"
+      "symbol": "army_org_draw_squad_movement_icon",
+      "source": "src/ui/dma_00087200/army_org_squad_formation_draw.c",
+      "translationUnit": "tu_000a8370",
+      "ownerSymbol": "func_000ab0fc"
     },
     {
-      "symbol": "func_000ad6a0",
-      "source": "src/ui/dma_00087200/tu_000ab330.c",
-      "translationUnit": "tu_000ab330"
+      "symbol": "army_org_reset_menu_pages",
+      "source": "src/ui/dma_00087200/army_org_window_text_and_menu_pages.c",
+      "translationUnit": "tu_000ab330",
+      "ownerSymbol": "func_000ad6a0"
     },
     {
-      "symbol": "func_000ada30",
-      "source": "src/ui/dma_00087200/tu_000ab330.c",
-      "translationUnit": "tu_000ab330"
+      "symbol": "army_org_save_selection_and_load_menu_page",
+      "source": "src/ui/dma_00087200/army_org_window_text_and_menu_pages.c",
+      "translationUnit": "tu_000ab330",
+      "ownerSymbol": "func_000ada30"
     },
     {
-      "symbol": "func_000b851c",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_reset_squad_slots",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b851c"
     },
     {
-      "symbol": "func_000ba790",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_normalize_list_cursor",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000ba790"
     },
     {
-      "symbol": "func_000ba984",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_renumber_from_list_order",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000ba984"
     },
     {
-      "symbol": "func_000baad4",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_build_free_member_list",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000baad4"
     },
     {
-      "symbol": "func_000bab6c",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_build_roster_member_list",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000bab6c"
     },
     {
-      "symbol": "func_000babf0",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_find_member_order_index",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000babf0"
     },
     {
-      "symbol": "func_000bac44",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_find_squad_order_index",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000bac44"
     },
     {
-      "symbol": "func_000bac98",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_find_legion_order_index",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000bac98"
     },
     {
-      "symbol": "func_000bacec",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_build_independent_squad_list",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000bacec"
     },
     {
-      "symbol": "func_000bad68",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_build_squad_list",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000bad68"
     },
     {
-      "symbol": "func_000badd4",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_build_legion_list",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000badd4"
     },
     {
-      "symbol": "func_000bae38",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
-      "translationUnit": "tu_000ba2c0"
+      "symbol": "army_org_compact_member_order",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
+      "translationUnit": "tu_000ba2c0",
+      "ownerSymbol": "func_000bae38"
     },
     {
       "symbol": "army_org_compact_squad_order",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
       "ownerSymbol": "func_000bafa0",
       "translationUnit": "tu_000bafa0"
     },
     {
       "symbol": "army_org_compact_legion_order",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
       "ownerSymbol": "func_000bb0cc",
       "translationUnit": "tu_000bafa0"
     },
     {
-      "symbol": "func_000bb1ec",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
-      "translationUnit": "tu_000bafa0"
+      "symbol": "army_org_clear_stored_equipment",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
+      "translationUnit": "tu_000bafa0",
+      "ownerSymbol": "func_000bb1ec"
     },
     {
-      "symbol": "func_000bb2f4",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
-      "translationUnit": "tu_000bafa0"
+      "symbol": "army_org_set_stored_equipment_slot",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
+      "translationUnit": "tu_000bafa0",
+      "ownerSymbol": "func_000bb2f4"
     },
     {
-      "symbol": "func_000bb584",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
-      "translationUnit": "tu_000bafa0"
+      "symbol": "army_org_count_or_remove_squad_items",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
+      "translationUnit": "tu_000bafa0",
+      "ownerSymbol": "func_000bb584"
     },
     {
-      "symbol": "func_000bb9f4",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
-      "translationUnit": "tu_000bafa0"
+      "symbol": "army_org_count_changeable_equipment_slots",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
+      "translationUnit": "tu_000bafa0",
+      "ownerSymbol": "func_000bb9f4"
     },
     {
-      "symbol": "func_000bbadc",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
-      "translationUnit": "tu_000bafa0"
+      "symbol": "army_org_get_roster_excess_counts",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
+      "translationUnit": "tu_000bafa0",
+      "ownerSymbol": "func_000bbadc"
     },
     {
       "symbol": "army_org_count_squad_soldier_slots",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
       "ownerSymbol": "func_000bbb34",
       "translationUnit": "tu_000bafa0"
     },
     {
-      "symbol": "func_000bbb9c",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
-      "translationUnit": "tu_000bafa0"
+      "symbol": "army_org_count_legion_squads",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
+      "translationUnit": "tu_000bafa0",
+      "ownerSymbol": "func_000bbb9c"
     },
     {
-      "symbol": "func_000bc3b8",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_build_squad_pack_item_list",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc3b8"
     },
     {
-      "symbol": "func_000bc718",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_build_matching_equipment_list",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc718"
     },
     {
-      "symbol": "func_000bc7e4",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_clear_member_flags",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc7e4"
     },
     {
-      "symbol": "func_000bc828",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_clear_squad_flags",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc828"
     },
     {
-      "symbol": "func_000bc86c",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_clear_legion_flags",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc86c"
     },
     {
       "symbol": "func_000bcb90",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
       "translationUnit": "tu_000bbd50"
     },
     {
-      "symbol": "func_000bcc28",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_count_available_legion_commanders",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bcc28"
     },
     {
-      "symbol": "func_000bcd40",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_mark_squads_with_protected_leaders",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bcd40"
     },
     {
       "symbol": "army_org_get_squad_item_capacity",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
       "ownerSymbol": "func_000bcdd8",
       "translationUnit": "tu_000bbd50"
     },
     {
-      "symbol": "func_000bceb0",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_count_occupied_item_inventory_slots",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bceb0"
     },
     {
-      "symbol": "func_000bd0d8",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_find_squad_slot_in_legion",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bd0d8"
     },
     {
-      "symbol": "func_000be820",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_squad_leader_has_legion_leadership",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000be820"
     },
     {
-      "symbol": "func_000bea34",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_is_protected_member",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000bea34"
     },
     {
-      "symbol": "func_000bea90",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_squad_has_protected_leader",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000bea90"
     },
     {
       "symbol": "army_org_build_purchasable_class_list",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
       "ownerSymbol": "func_000bf5dc",
       "translationUnit": "tu_000be820"
     },
     {
-      "symbol": "func_000bf728",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_squad_contains_member",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000bf728"
     },
     {
       "symbol": "func_000bf88c",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
       "translationUnit": "tu_000be820"
     },
     {
       "symbol": "army_org_get_class_equipment_set_price",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
       "ownerSymbol": "func_000bf940",
       "translationUnit": "tu_000be820"
     },
     {
       "symbol": "func_000c1578",
-      "source": "src/ui/dma_00087200/tu_000c132c.c",
+      "source": "src/ui/dma_00087200/army_org_member_selection.c",
       "translationUnit": "tu_000c132c"
     },
     {
-      "symbol": "func_000c3f50",
-      "source": "src/ui/dma_00087200/tu_000c3f50.c",
-      "translationUnit": "tu_000c3f50"
+      "symbol": "army_org_count_squad_leader_candidates",
+      "source": "src/ui/dma_00087200/army_org_selection_flags.c",
+      "translationUnit": "tu_000c3f50",
+      "ownerSymbol": "func_000c3f50"
     },
     {
-      "symbol": "func_000c4250",
-      "source": "src/ui/dma_00087200/tu_000c3f50.c",
-      "translationUnit": "tu_000c3f50"
+      "symbol": "army_org_count_unassigned_leader_candidates",
+      "source": "src/ui/dma_00087200/army_org_selection_flags.c",
+      "translationUnit": "tu_000c3f50",
+      "ownerSymbol": "func_000c4250"
     },
     {
-      "symbol": "func_000c4324",
-      "source": "src/ui/dma_00087200/tu_000c3f50.c",
-      "translationUnit": "tu_000c3f50"
+      "symbol": "army_org_count_unlocked_squads",
+      "source": "src/ui/dma_00087200/army_org_selection_flags.c",
+      "translationUnit": "tu_000c3f50",
+      "ownerSymbol": "func_000c4324"
     },
     {
-      "symbol": "func_000c4380",
-      "source": "src/ui/dma_00087200/tu_000c3f50.c",
-      "translationUnit": "tu_000c3f50"
+      "symbol": "army_org_count_unlocked_legions",
+      "source": "src/ui/dma_00087200/army_org_selection_flags.c",
+      "translationUnit": "tu_000c3f50",
+      "ownerSymbol": "func_000c4380"
     },
     {
-      "symbol": "func_000c43d8",
-      "source": "src/ui/dma_00087200/tu_000c3f50.c",
-      "translationUnit": "tu_000c3f50"
+      "symbol": "army_org_mark_squad_members_in_legion",
+      "source": "src/ui/dma_00087200/army_org_selection_flags.c",
+      "translationUnit": "tu_000c3f50",
+      "ownerSymbol": "func_000c43d8"
     },
     {
       "symbol": "func_000c4e5c",
@@ -15651,84 +15804,98 @@
     },
     {
       "symbol": "army_org_play_sound_effect",
-      "source": "src/ui/dma_00087200/tu_000c54c0.c",
+      "source": "src/ui/dma_00087200/army_org_sound_and_window_input.c",
       "ownerSymbol": "func_000c54c0",
       "translationUnit": "tu_000c54c0"
     },
     {
-      "symbol": "func_000c5518",
-      "source": "src/ui/dma_00087200/tu_000c54c0.c",
-      "translationUnit": "tu_000c54c0"
+      "symbol": "army_org_is_window_confirm_pressed",
+      "source": "src/ui/dma_00087200/army_org_sound_and_window_input.c",
+      "translationUnit": "tu_000c54c0",
+      "ownerSymbol": "func_000c5518"
     },
     {
-      "symbol": "func_000c5540",
-      "source": "src/ui/dma_00087200/tu_000c5540.c",
-      "translationUnit": "tu_000c5540"
+      "symbol": "army_org_check_menu_input_mask_0x10",
+      "source": "src/ui/dma_00087200/army_org_menu_sort_and_preview.c",
+      "translationUnit": "tu_000c5540",
+      "ownerSymbol": "func_000c5540"
     },
     {
-      "symbol": "func_000c55b8",
-      "source": "src/ui/dma_00087200/tu_000c5540.c",
-      "translationUnit": "tu_000c5540"
+      "symbol": "army_org_check_menu_input_mask_0x2020",
+      "source": "src/ui/dma_00087200/army_org_menu_sort_and_preview.c",
+      "translationUnit": "tu_000c5540",
+      "ownerSymbol": "func_000c55b8"
     },
     {
-      "symbol": "func_000c7d00",
-      "source": "src/ui/dma_00087200/tu_000c7d00.c",
-      "translationUnit": "tu_000c7d00"
+      "symbol": "army_org_is_member_move_cursor_blocked",
+      "source": "src/ui/dma_00087200/army_org_formation_cursor.c",
+      "translationUnit": "tu_000c7d00",
+      "ownerSymbol": "func_000c7d00"
     },
     {
-      "symbol": "func_000c8438",
-      "source": "src/ui/dma_00087200/tu_000c7d00.c",
-      "translationUnit": "tu_000c7d00"
+      "symbol": "army_org_update_squad_slot_marker",
+      "source": "src/ui/dma_00087200/army_org_formation_cursor.c",
+      "translationUnit": "tu_000c7d00",
+      "ownerSymbol": "func_000c8438"
     },
     {
-      "symbol": "func_000c8490",
-      "source": "src/ui/dma_00087200/tu_000c7d00.c",
-      "translationUnit": "tu_000c7d00"
+      "symbol": "army_org_update_member_move_marker",
+      "source": "src/ui/dma_00087200/army_org_formation_cursor.c",
+      "translationUnit": "tu_000c7d00",
+      "ownerSymbol": "func_000c8490"
     },
     {
-      "symbol": "func_000c8858",
-      "source": "src/ui/dma_00087200/tu_000c7d00.c",
-      "translationUnit": "tu_000c7d00"
+      "symbol": "army_org_refresh_formation_menu_marker",
+      "source": "src/ui/dma_00087200/army_org_formation_cursor.c",
+      "translationUnit": "tu_000c7d00",
+      "ownerSymbol": "func_000c8858"
     },
     {
-      "symbol": "func_000c8afc",
-      "source": "src/ui/dma_00087200/tu_000c7d00.c",
-      "translationUnit": "tu_000c7d00"
+      "symbol": "army_org_move_formation_cursor",
+      "source": "src/ui/dma_00087200/army_org_formation_cursor.c",
+      "translationUnit": "tu_000c7d00",
+      "ownerSymbol": "func_000c8afc"
     },
     {
-      "symbol": "func_000c8c60",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_move_legion_slot_cursor",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000c8c60"
     },
     {
-      "symbol": "func_000c8e48",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_move_secondary_list_cursor",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000c8e48"
     },
     {
-      "symbol": "func_000c905c",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_adjust_transaction_quantity",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000c905c"
     },
     {
-      "symbol": "func_000c9708",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_unpack_slot_navigation_rows",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000c9708"
     },
     {
-      "symbol": "func_000c977c",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_handle_slot_navigation_input",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000c977c"
     },
     {
       "symbol": "func_000d1564",
-      "source": "src/ui/dma_00087200/tu_000d110c.c",
+      "source": "src/ui/dma_00087200/army_org_member_rename_and_equipment.c",
       "translationUnit": "tu_000d110c"
     },
     {
-      "symbol": "func_000d43d4",
-      "source": "src/ui/dma_00087200/tu_000d21c0.c",
-      "translationUnit": "tu_000d21c0"
+      "symbol": "army_org_init_member_removal_cursor",
+      "source": "src/ui/dma_00087200/army_org_squad_formation_menus.c",
+      "translationUnit": "tu_000d21c0",
+      "ownerSymbol": "func_000d43d4"
     },
     {
       "symbol": "func_000d79a0",
@@ -15736,33 +15903,33 @@
     },
     {
       "symbol": "func_000da66c",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
       "translationUnit": "tu_000d7a90"
     },
     {
       "symbol": "func_000da69c",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
       "translationUnit": "tu_000d7a90"
     },
     {
       "symbol": "func_000da730",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
       "translationUnit": "tu_000d7a90"
     },
     {
       "symbol": "func_000da77c",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
       "translationUnit": "tu_000d7a90"
     },
     {
       "symbol": "army_org_assign_squad_to_legion_slot",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
       "ownerSymbol": "func_000da7d4",
       "translationUnit": "tu_000d7a90"
     },
     {
       "symbol": "func_000daa84",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
       "translationUnit": "tu_000d7a90"
     },
     {
@@ -17655,18 +17822,20 @@
     },
     {
       "symbol": "func_000c3dac",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
       "translationUnit": "tu_000c2330"
     },
     {
-      "symbol": "func_000b86f8",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_count_soldiers_from_hp",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b86f8"
     },
     {
-      "symbol": "func_000b7c7c",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_apply_squad_member_edit",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b7c7c"
     },
     {
       "symbol": "func_000ea930",
@@ -17685,70 +17854,72 @@
     },
     {
       "symbol": "army_org_is_legion_commander_squad",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
       "ownerSymbol": "func_000be898",
       "translationUnit": "tu_000be820"
     },
     {
       "symbol": "army_org_is_squad_leader",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
       "ownerSymbol": "func_000be964",
       "translationUnit": "tu_000be820"
     },
     {
       "symbol": "army_org_get_squad_slot_cost",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
       "ownerSymbol": "func_000bb8e8",
       "translationUnit": "tu_000bafa0"
     },
     {
       "symbol": "func_000da964",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
       "translationUnit": "tu_000d7a90"
     },
     {
       "symbol": "army_org_commit_legion",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
       "ownerSymbol": "func_000da514",
       "translationUnit": "tu_000d7a90"
     },
     {
       "symbol": "army_org_replenish_soldiers_from_reserve",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
       "ownerSymbol": "func_000bbbf0",
       "translationUnit": "tu_000bafa0"
     },
     {
-      "symbol": "func_000beb18",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_is_soldier_in_commander_squad",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000beb18"
     },
     {
       "symbol": "army_org_refresh_squad",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
       "ownerSymbol": "func_000b8300",
       "translationUnit": "tu_000b6b70"
     },
     {
-      "symbol": "func_000bc0bc",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_build_unlocked_class_categories",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc0bc"
     },
     {
       "symbol": "army_org_commit_squad",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
       "ownerSymbol": "func_000b75c8",
       "translationUnit": "tu_000b6b70"
     },
     {
       "symbol": "army_org_unpack_workspace",
-      "source": "src/ui/dma_00087200/tu_000c15f0.c",
+      "source": "src/ui/dma_00087200/army_org_workspace_transfer.c",
       "ownerSymbol": "func_000c15f0",
       "translationUnit": "tu_000c15f0"
     },
     {
       "symbol": "func_000c1d68",
-      "source": "src/ui/dma_00087200/tu_000c15f0.c",
+      "source": "src/ui/dma_00087200/army_org_workspace_transfer.c",
       "translationUnit": "tu_000c15f0"
     },
     {
@@ -17949,18 +18120,20 @@
       "translationUnit": "tu_0012da10"
     },
     {
-      "symbol": "func_000bfeec",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_check_squad_selection",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000bfeec"
     },
     {
-      "symbol": "func_000c01dc",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_check_member_selection",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000c01dc"
     },
     {
       "symbol": "army_org_validate_member_move",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
       "ownerSymbol": "func_000c2f68",
       "translationUnit": "tu_000c2330"
     },
@@ -21633,84 +21806,100 @@
       "translationUnit": "tu_001daab0"
     },
     {
-      "symbol": "func_000b8e18",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_find_window_index",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b8e18"
     },
     {
-      "symbol": "func_000b8ec4",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_find_last_occupied_window",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b8ec4"
     },
     {
-      "symbol": "func_000b8f00",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_release_window",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b8f00"
     },
     {
-      "symbol": "func_000b8f6c",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_copy_window_for_close",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b8f6c"
     },
     {
-      "symbol": "func_000b9014",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_set_window_start_bounds",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b9014"
     },
     {
-      "symbol": "func_000b904c",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_start_window_open",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b904c"
     },
     {
-      "symbol": "func_000b91e4",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_crossfade_current_window_callback",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b91e4"
     },
     {
-      "symbol": "func_000b9234",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_close_window_by_id",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b9234"
     },
     {
-      "symbol": "func_000bf788",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_get_class_equipment_set_purchase_limit",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000bf788"
     },
     {
-      "symbol": "func_000bfc68",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_init_class_change_motion",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000bfc68"
     },
     {
-      "symbol": "func_000c444c",
-      "source": "src/ui/dma_00087200/tu_000c3f50.c",
-      "translationUnit": "tu_000c3f50"
+      "symbol": "army_org_mark_squad_members_assigned",
+      "source": "src/ui/dma_00087200/army_org_selection_flags.c",
+      "translationUnit": "tu_000c3f50",
+      "ownerSymbol": "func_000c444c"
     },
     {
-      "symbol": "func_000c5630",
-      "source": "src/ui/dma_00087200/tu_000c5540.c",
-      "translationUnit": "tu_000c5540"
+      "symbol": "army_org_build_warm_and_dark_palettes",
+      "source": "src/ui/dma_00087200/army_org_menu_sort_and_preview.c",
+      "translationUnit": "tu_000c5540",
+      "ownerSymbol": "func_000c5630"
     },
     {
-      "symbol": "func_000b8e70",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_find_window",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b8e70"
     },
     {
-      "symbol": "func_000b90e4",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_transition_window_callback",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b90e4"
     },
     {
-      "symbol": "func_000b9134",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_fade_in_alternate_window_callback",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b9134"
     },
     {
-      "symbol": "func_000b918c",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_fade_out_pending_window_callback",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b918c"
     },
     {
       "symbol": "func_0028ab74",
@@ -22270,257 +22459,299 @@
       "translationUnit": "tu_001eae50"
     },
     {
-      "symbol": "func_00087200",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_panel_icon",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00087200"
     },
     {
-      "symbol": "func_00087b30",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_load_4bit_panel_texture",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00087b30"
     },
     {
-      "symbol": "func_00088304",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_magnitude_digits",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00088304"
     },
     {
-      "symbol": "func_000885a8",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_signed_digits",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_000885a8"
     },
     {
-      "symbol": "func_00088b10",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_alternate_magnitude_digits",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00088b10"
     },
     {
-      "symbol": "func_00088fe0",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_blue_highlight",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00088fe0"
     },
     {
-      "symbol": "func_000891d8",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_red_highlight",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_000891d8"
     },
     {
-      "symbol": "func_00089f34",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_category_highlight_strip",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00089f34"
     },
     {
       "symbol": "func_0008a3e0",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
       "translationUnit": "tu_00087200"
     },
     {
-      "symbol": "func_0008acf0",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_empty_panel_overlay",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008acf0"
     },
     {
-      "symbol": "func_0008b5e4",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_4x4_tile",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008b5e4"
     },
     {
-      "symbol": "func_0008bc4c",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_list_scrollbar",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008bc4c"
     },
     {
-      "symbol": "func_0008c474",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_class_sprite_icon",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008c474"
     },
     {
-      "symbol": "func_0008db5c",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_panel_border",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008db5c"
     },
     {
-      "symbol": "func_0008e3a4",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_squad_item_icons",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008e3a4"
     },
     {
-      "symbol": "func_0008ecd0",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_squad_summary",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008ecd0"
     },
     {
-      "symbol": "func_0008fa7c",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_bordered_menu_row",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008fa7c"
     },
     {
-      "symbol": "func_0009046c",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_sort_criterion_row",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0009046c"
     },
     {
       "symbol": "func_00090E54",
       "source": "src/lib/func_00090E54.c"
     },
     {
-      "symbol": "func_00090afc",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_sprite_frame_strips",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_00090afc"
     },
     {
-      "symbol": "func_00093e74",
-      "source": "src/ui/dma_00087200/tu_000912f4.c",
-      "translationUnit": "tu_000912f4"
+      "symbol": "army_org_draw_class_set_price_and_counts",
+      "source": "src/ui/dma_00087200/army_org_message_pack_and_class_panels.c",
+      "translationUnit": "tu_000912f4",
+      "ownerSymbol": "func_00093e74"
     },
     {
-      "symbol": "func_00096b74",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_three_choice_dialog",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_00096b74"
     },
     {
-      "symbol": "func_00096d18",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_two_choice_dialog",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_00096d18"
     },
     {
       "symbol": "func_000A0DAC",
       "source": "src/lib/func_000A0DAC.c"
     },
     {
-      "symbol": "func_000ab330",
-      "source": "src/ui/dma_00087200/tu_000ab330.c",
-      "translationUnit": "tu_000ab330"
+      "symbol": "army_org_draw_selection_panel_indicators",
+      "source": "src/ui/dma_00087200/army_org_window_text_and_menu_pages.c",
+      "translationUnit": "tu_000ab330",
+      "ownerSymbol": "func_000ab330"
     },
     {
-      "symbol": "func_000ab6d8",
-      "source": "src/ui/dma_00087200/tu_000ab330.c",
-      "translationUnit": "tu_000ab330"
+      "symbol": "army_org_draw_window_border",
+      "source": "src/ui/dma_00087200/army_org_window_text_and_menu_pages.c",
+      "translationUnit": "tu_000ab330",
+      "ownerSymbol": "func_000ab6d8"
     },
     {
-      "symbol": "func_000ad1f8",
-      "source": "src/ui/dma_00087200/tu_000ab330.c",
-      "translationUnit": "tu_000ab330"
+      "symbol": "army_org_prepare_window_text",
+      "source": "src/ui/dma_00087200/army_org_window_text_and_menu_pages.c",
+      "translationUnit": "tu_000ab330",
+      "ownerSymbol": "func_000ad1f8"
     },
     {
-      "symbol": "func_000ad6e0",
-      "source": "src/ui/dma_00087200/tu_000ab330.c",
-      "translationUnit": "tu_000ab330"
+      "symbol": "army_org_load_menu_page",
+      "source": "src/ui/dma_00087200/army_org_window_text_and_menu_pages.c",
+      "translationUnit": "tu_000ab330",
+      "ownerSymbol": "func_000ad6e0"
     },
     {
       "symbol": "func_000AE2A0",
-      "source": "src/ui/dma_00087200/tu_000ae2a0.c",
+      "source": "src/ui/dma_00087200/army_org_menu_state_stack.c",
       "translationUnit": "tu_000ae2a0"
     },
     {
-      "symbol": "func_000ae3f0",
-      "source": "src/ui/dma_00087200/tu_000ae3f0.c",
-      "translationUnit": "tu_000ae3f0"
+      "symbol": "army_org_init_menu",
+      "source": "src/ui/dma_00087200/army_org_menu_controller.c",
+      "translationUnit": "tu_000ae3f0",
+      "ownerSymbol": "func_000ae3f0"
     },
     {
-      "symbol": "func_000b1f4c",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_update_list_selection",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b1f4c"
     },
     {
-      "symbol": "func_000b22e0",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_resolve_list_selections",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b22e0"
     },
     {
-      "symbol": "func_000b3830",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_project_roster_legion_slot",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b3830"
     },
     {
-      "symbol": "func_000b4428",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_project_legion_slot_local",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b4428"
     },
     {
       "symbol": "func_000b47fc",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
       "translationUnit": "tu_000b3830"
     },
     {
-      "symbol": "func_000b6288",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_update_squad_leader_menu",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b6288"
     },
     {
-      "symbol": "func_000b6fe8",
-      "source": "src/ui/dma_00087200/tu_000b6b70.c",
-      "translationUnit": "tu_000b6b70"
+      "symbol": "army_org_disband_squad",
+      "source": "src/ui/dma_00087200/army_org_squad_workspace.c",
+      "translationUnit": "tu_000b6b70",
+      "ownerSymbol": "func_000b6fe8"
     },
     {
-      "symbol": "func_000b48f0",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_open_message_window",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b48f0"
     },
     {
       "symbol": "func_000c5c30",
-      "source": "src/ui/dma_00087200/tu_000c5540.c",
+      "source": "src/ui/dma_00087200/army_org_menu_sort_and_preview.c",
       "translationUnit": "tu_000c5540"
     },
     {
-      "symbol": "func_000c6678",
-      "source": "src/ui/dma_00087200/tu_000c5540.c",
-      "translationUnit": "tu_000c5540"
+      "symbol": "army_org_sort_inventory_entries",
+      "source": "src/ui/dma_00087200/army_org_menu_sort_and_preview.c",
+      "translationUnit": "tu_000c5540",
+      "ownerSymbol": "func_000c6678"
     },
     {
-      "symbol": "func_000c6e38",
-      "source": "src/ui/dma_00087200/tu_000c5540.c",
-      "translationUnit": "tu_000c5540"
+      "symbol": "army_org_prepare_member_sprite_preview",
+      "source": "src/ui/dma_00087200/army_org_menu_sort_and_preview.c",
+      "translationUnit": "tu_000c5540",
+      "ownerSymbol": "func_000c6e38"
     },
     {
       "symbol": "func_000c7d6c",
-      "source": "src/ui/dma_00087200/tu_000c7d00.c",
+      "source": "src/ui/dma_00087200/army_org_formation_cursor.c",
       "translationUnit": "tu_000c7d00"
     },
     {
-      "symbol": "func_000c850c",
-      "source": "src/ui/dma_00087200/tu_000c7d00.c",
-      "translationUnit": "tu_000c7d00"
+      "symbol": "army_org_move_paired_formation_cursor",
+      "source": "src/ui/dma_00087200/army_org_formation_cursor.c",
+      "translationUnit": "tu_000c7d00",
+      "ownerSymbol": "func_000c850c"
     },
     {
       "symbol": "func_000c890c",
-      "source": "src/ui/dma_00087200/tu_000c7d00.c",
+      "source": "src/ui/dma_00087200/army_org_formation_cursor.c",
       "translationUnit": "tu_000c7d00"
     },
     {
-      "symbol": "func_000c8d28",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_handle_list_input",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000c8d28"
     },
     {
-      "symbol": "func_000c8f04",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_scroll_list_window",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000c8f04"
     },
     {
-      "symbol": "func_000c9324",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_handle_roster_preview_input",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000c9324"
     },
     {
-      "symbol": "func_000ca7e8",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_update_inventory_unequip_menu",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000ca7e8"
     },
     {
-      "symbol": "func_000cac4c",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_update_inventory_swap_menu",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000cac4c"
     },
     {
       "symbol": "func_000cc2ac",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
       "translationUnit": "tu_000c8c60"
     },
     {
-      "symbol": "func_000d110c",
-      "source": "src/ui/dma_00087200/tu_000d110c.c",
-      "translationUnit": "tu_000d110c"
+      "symbol": "army_org_update_member_rename_menu",
+      "source": "src/ui/dma_00087200/army_org_member_rename_and_equipment.c",
+      "translationUnit": "tu_000d110c",
+      "ownerSymbol": "func_000d110c"
     },
     {
       "symbol": "func_000d4400",
@@ -22539,24 +22770,28 @@
       "source": "src/lib/func_000d70a0.c"
     },
     {
-      "symbol": "func_000d7a90",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
-      "translationUnit": "tu_000d7a90"
+      "symbol": "army_org_update_legion_creation_menu",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
+      "translationUnit": "tu_000d7a90",
+      "ownerSymbol": "func_000d7a90"
     },
     {
-      "symbol": "func_000d830c",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
-      "translationUnit": "tu_000d7a90"
+      "symbol": "army_org_update_legion_assignment_menu",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
+      "translationUnit": "tu_000d7a90",
+      "ownerSymbol": "func_000d830c"
     },
     {
-      "symbol": "func_000d8de4",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
-      "translationUnit": "tu_000d7a90"
+      "symbol": "army_org_update_legion_removal_menu",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
+      "translationUnit": "tu_000d7a90",
+      "ownerSymbol": "func_000d8de4"
     },
     {
-      "symbol": "func_000d9408",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
-      "translationUnit": "tu_000d7a90"
+      "symbol": "army_org_update_legion_formation_menu",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
+      "translationUnit": "tu_000d7a90",
+      "ownerSymbol": "func_000d9408"
     },
     {
       "symbol": "boot_mode_message_accumulator_seed_wrapper",
@@ -22863,103 +23098,120 @@
       "translationUnit": "tu_001daab0"
     },
     {
-      "symbol": "func_00096eb4",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_inventory_sort_menu",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_00096eb4"
     },
     {
-      "symbol": "func_000978b0",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_tabbed_sort_menu",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_000978b0"
     },
     {
-      "symbol": "func_0009db5c",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
-      "translationUnit": "tu_0009b0f0"
+      "symbol": "army_org_draw_army_totals",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
+      "translationUnit": "tu_0009b0f0",
+      "ownerSymbol": "func_0009db5c"
     },
     {
-      "symbol": "func_0009e580",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
-      "translationUnit": "tu_0009b0f0"
+      "symbol": "army_org_draw_squad_strategy_list",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
+      "translationUnit": "tu_0009b0f0",
+      "ownerSymbol": "func_0009e580"
     },
     {
-      "symbol": "func_0009fa70",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
-      "translationUnit": "tu_0009b0f0"
+      "symbol": "army_org_draw_class_equipment_availability",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
+      "translationUnit": "tu_0009b0f0",
+      "ownerSymbol": "func_0009fa70"
     },
     {
-      "symbol": "func_000ab5ec",
-      "source": "src/ui/dma_00087200/tu_000ab330.c",
-      "translationUnit": "tu_000ab330"
+      "symbol": "army_org_draw_point_list_cursor",
+      "source": "src/ui/dma_00087200/army_org_window_text_and_menu_pages.c",
+      "translationUnit": "tu_000ab330",
+      "ownerSymbol": "func_000ab5ec"
     },
     {
-      "symbol": "func_000b3f38",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_project_roster_grid_slot",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b3f38"
     },
     {
-      "symbol": "func_000b4084",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_project_roster_view_anchor",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b4084"
     },
     {
       "symbol": "func_000B8DE0",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
       "translationUnit": "tu_000b8de0"
     },
     {
-      "symbol": "func_000bc258",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_build_soldier_replenishment_list",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc258"
     },
     {
-      "symbol": "func_000bc8b0",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_count_available_squad_leaders",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc8b0"
     },
     {
       "symbol": "func_000bd36c",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
       "translationUnit": "tu_000bbd50"
     },
     {
-      "symbol": "func_000bfd90",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_step_class_change_motion",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000bfd90"
     },
     {
-      "symbol": "func_000c0a30",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_update_selection_list_flags",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000c0a30"
     },
     {
-      "symbol": "func_000c4058",
-      "source": "src/ui/dma_00087200/tu_000c3f50.c",
-      "translationUnit": "tu_000c3f50"
+      "symbol": "army_org_count_legion_commander_candidates",
+      "source": "src/ui/dma_00087200/army_org_selection_flags.c",
+      "translationUnit": "tu_000c3f50",
+      "ownerSymbol": "func_000c4058"
     },
     {
-      "symbol": "func_000c415c",
-      "source": "src/ui/dma_00087200/tu_000c3f50.c",
-      "translationUnit": "tu_000c3f50"
+      "symbol": "army_org_count_legion_squad_candidates",
+      "source": "src/ui/dma_00087200/army_org_selection_flags.c",
+      "translationUnit": "tu_000c3f50",
+      "ownerSymbol": "func_000c415c"
     },
     {
-      "symbol": "func_000c454c",
-      "source": "src/ui/dma_00087200/tu_000c3f50.c",
-      "translationUnit": "tu_000c3f50"
+      "symbol": "army_org_count_release_candidates",
+      "source": "src/ui/dma_00087200/army_org_selection_flags.c",
+      "translationUnit": "tu_000c3f50",
+      "ownerSymbol": "func_000c454c"
     },
     {
       "symbol": "func_000c53a8",
       "source": "src/lib/func_000c53a8.c"
     },
     {
-      "symbol": "func_000c58b0",
-      "source": "src/ui/dma_00087200/tu_000c5540.c",
-      "translationUnit": "tu_000c5540"
+      "symbol": "army_org_get_selection_message",
+      "source": "src/ui/dma_00087200/army_org_menu_sort_and_preview.c",
+      "translationUnit": "tu_000c5540",
+      "ownerSymbol": "func_000c58b0"
     },
     {
-      "symbol": "func_000cb92c",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_update_inventory_sale_menu",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000cb92c"
     },
     {
       "symbol": "func_0016C98C",
@@ -23100,29 +23352,34 @@
       "translationUnit": "tu_001dbf70"
     },
     {
-      "symbol": "func_000994cc",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_class_set_order",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_000994cc"
     },
     {
-      "symbol": "func_000a0560",
-      "source": "src/ui/dma_00087200/tu_000a00f0.c",
-      "translationUnit": "tu_000a00f0"
+      "symbol": "army_org_draw_selection_summary",
+      "source": "src/ui/dma_00087200/army_org_selection_summary_panels.c",
+      "translationUnit": "tu_000a00f0",
+      "ownerSymbol": "func_000a0560"
     },
     {
-      "symbol": "func_000bb694",
-      "source": "src/ui/dma_00087200/tu_000bafa0.c",
-      "translationUnit": "tu_000bafa0"
+      "symbol": "army_org_count_or_remove_equipment_overrides",
+      "source": "src/ui/dma_00087200/army_org_roster_and_equipment.c",
+      "translationUnit": "tu_000bafa0",
+      "ownerSymbol": "func_000bb694"
     },
     {
-      "symbol": "func_000bedb8",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_can_change_class",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000bedb8"
     },
     {
-      "symbol": "func_000c0c68",
-      "source": "src/ui/dma_00087200/tu_000be820.c",
-      "translationUnit": "tu_000be820"
+      "symbol": "army_org_calc_member_row_attack_total",
+      "source": "src/ui/dma_00087200/army_org_class_change_and_selection_rules.c",
+      "translationUnit": "tu_000be820",
+      "ownerSymbol": "func_000c0c68"
     },
     {
       "symbol": "func_0028CA1C",
@@ -23244,7 +23501,7 @@
     },
     {
       "symbol": "func_000d16d0",
-      "source": "src/ui/dma_00087200/tu_000d110c.c",
+      "source": "src/ui/dma_00087200/army_org_member_rename_and_equipment.c",
       "translationUnit": "tu_000d110c"
     },
     {
@@ -23343,49 +23600,55 @@
       "translationUnit": "tu_00291130"
     },
     {
-      "symbol": "func_00098e08",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_sale_quantity_and_total",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_00098e08"
     },
     {
       "symbol": "func_000c3900",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
       "translationUnit": "tu_000c2330"
     },
     {
       "symbol": "func_000c6fe8",
-      "source": "src/ui/dma_00087200/tu_000c5540.c",
+      "source": "src/ui/dma_00087200/army_org_menu_sort_and_preview.c",
       "translationUnit": "tu_000c5540"
     },
     {
-      "symbol": "func_0008f0d8",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_member_summary",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008f0d8"
     },
     {
-      "symbol": "func_0009181c",
-      "source": "src/ui/dma_00087200/tu_000912f4.c",
-      "translationUnit": "tu_000912f4"
+      "symbol": "army_org_draw_squad_pack_list",
+      "source": "src/ui/dma_00087200/army_org_message_pack_and_class_panels.c",
+      "translationUnit": "tu_000912f4",
+      "ownerSymbol": "func_0009181c"
     },
     {
-      "symbol": "func_0009b0f0",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
-      "translationUnit": "tu_0009b0f0"
+      "symbol": "army_org_draw_selected_class_counts",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
+      "translationUnit": "tu_0009b0f0",
+      "ownerSymbol": "func_0009b0f0"
     },
     {
-      "symbol": "func_0009bc80",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
-      "translationUnit": "tu_0009b0f0"
+      "symbol": "army_org_draw_class_count_list",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
+      "translationUnit": "tu_0009b0f0",
+      "ownerSymbol": "func_0009bc80"
     },
     {
       "symbol": "func_000a7658",
-      "source": "src/ui/dma_00087200/tu_000a4a00.c",
+      "source": "src/ui/dma_00087200/army_org_roster_render.c",
       "translationUnit": "tu_000a4a00"
     },
     {
-      "symbol": "func_000c27bc",
-      "source": "src/ui/dma_00087200/tu_000c2330.c",
-      "translationUnit": "tu_000c2330"
+      "symbol": "army_org_check_formation_action",
+      "source": "src/ui/dma_00087200/army_org_formation_and_class_checks.c",
+      "translationUnit": "tu_000c2330",
+      "ownerSymbol": "func_000c27bc"
     },
     {
       "symbol": "func_000cc828",
@@ -23443,33 +23706,38 @@
       "translationUnit": "tu_0014ebe0"
     },
     {
-      "symbol": "func_00099f84",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_squad_draft_comparison",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_00099f84"
     },
     {
-      "symbol": "func_000b94b0",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_create_window",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b94b0"
     },
     {
-      "symbol": "func_000c132c",
-      "source": "src/ui/dma_00087200/tu_000c132c.c",
-      "translationUnit": "tu_000c132c"
+      "symbol": "army_org_restore_member_selection",
+      "source": "src/ui/dma_00087200/army_org_member_selection.c",
+      "translationUnit": "tu_000c132c",
+      "ownerSymbol": "func_000c132c"
     },
     {
       "symbol": "func_000C0EDC",
       "source": "src/lib/func_000C0EDC.c"
     },
     {
-      "symbol": "func_000983ac",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_squad_pack_stock_list",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_000983ac"
     },
     {
-      "symbol": "func_000bbdac",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_build_class_category_counts",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bbdac"
     },
     {
       "symbol": "func_000c4eb4",
@@ -23477,33 +23745,38 @@
     },
     {
       "symbol": "func_000a7d7c",
-      "source": "src/ui/dma_00087200/tu_000a4a00.c",
+      "source": "src/ui/dma_00087200/army_org_roster_render.c",
       "translationUnit": "tu_000a4a00"
     },
     {
-      "symbol": "func_000aa2ec",
-      "source": "src/ui/dma_00087200/tu_000a8370.c",
-      "translationUnit": "tu_000a8370"
+      "symbol": "army_org_draw_effect_icon_pair",
+      "source": "src/ui/dma_00087200/army_org_squad_formation_draw.c",
+      "translationUnit": "tu_000a8370",
+      "ownerSymbol": "func_000aa2ec"
     },
     {
-      "symbol": "func_000ada74",
-      "source": "src/ui/dma_00087200/tu_000ab330.c",
-      "translationUnit": "tu_000ab330"
+      "symbol": "army_org_draw_menu_page",
+      "source": "src/ui/dma_00087200/army_org_window_text_and_menu_pages.c",
+      "translationUnit": "tu_000ab330",
+      "ownerSymbol": "func_000ada74"
     },
     {
-      "symbol": "func_000d98fc",
-      "source": "src/ui/dma_00087200/tu_000d7a90.c",
-      "translationUnit": "tu_000d7a90"
+      "symbol": "army_org_update_legion_slot_swap_menu",
+      "source": "src/ui/dma_00087200/army_org_legion_organization_menus.c",
+      "translationUnit": "tu_000d7a90",
+      "ownerSymbol": "func_000d98fc"
     },
     {
-      "symbol": "func_0009a8bc",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_squad_formation_preview",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_0009a8bc"
     },
     {
-      "symbol": "func_000caff8",
-      "source": "src/ui/dma_00087200/tu_000c8c60.c",
-      "translationUnit": "tu_000c8c60"
+      "symbol": "army_org_update_inventory_sort_menu",
+      "source": "src/ui/dma_00087200/army_org_menu_input_and_inventory.c",
+      "translationUnit": "tu_000c8c60",
+      "ownerSymbol": "func_000caff8"
     },
     {
       "symbol": "func_00017090",
@@ -23516,44 +23789,52 @@
       "translationUnit": "tu_00156e90"
     },
     {
-      "symbol": "func_000bc464",
-      "source": "src/ui/dma_00087200/tu_000bbd50.c",
-      "translationUnit": "tu_000bbd50"
+      "symbol": "army_org_build_filtered_inventory_list",
+      "source": "src/ui/dma_00087200/army_org_lists_and_squad_properties.c",
+      "translationUnit": "tu_000bbd50",
+      "ownerSymbol": "func_000bc464"
     },
     {
-      "symbol": "func_000a21dc",
-      "source": "src/ui/dma_00087200/tu_000a118c.c",
-      "translationUnit": "tu_000a118c"
+      "symbol": "army_org_draw_formation_target_panel",
+      "source": "src/ui/dma_00087200/army_org_member_inspection_panels.c",
+      "translationUnit": "tu_000a118c",
+      "ownerSymbol": "func_000a21dc"
     },
     {
-      "symbol": "func_000c5de4",
-      "source": "src/ui/dma_00087200/tu_000c5540.c",
-      "translationUnit": "tu_000c5540"
+      "symbol": "army_org_sort_roster_orders",
+      "source": "src/ui/dma_00087200/army_org_menu_sort_and_preview.c",
+      "translationUnit": "tu_000c5540",
+      "ownerSymbol": "func_000c5de4"
     },
     {
-      "symbol": "func_000cf62c",
-      "source": "src/ui/dma_00087200/tu_000cf62c.c",
-      "translationUnit": "tu_000cf62c"
+      "symbol": "army_org_build_class_requirement_chart",
+      "source": "src/ui/dma_00087200/army_org_class_change_preview.c",
+      "translationUnit": "tu_000cf62c",
+      "ownerSymbol": "func_000cf62c"
     },
     {
-      "symbol": "func_000b982c",
-      "source": "src/ui/dma_00087200/tu_000b8de0.c",
-      "translationUnit": "tu_000b8de0"
+      "symbol": "army_org_update_window_transitions",
+      "source": "src/ui/dma_00087200/army_org_window_transitions.c",
+      "translationUnit": "tu_000b8de0",
+      "ownerSymbol": "func_000b982c"
     },
     {
-      "symbol": "func_000934b0",
-      "source": "src/ui/dma_00087200/tu_000912f4.c",
-      "translationUnit": "tu_000912f4"
+      "symbol": "army_org_draw_class_set_stock",
+      "source": "src/ui/dma_00087200/army_org_message_pack_and_class_panels.c",
+      "translationUnit": "tu_000912f4",
+      "ownerSymbol": "func_000934b0"
     },
     {
-      "symbol": "func_000a8370",
-      "source": "src/ui/dma_00087200/tu_000a8370.c",
-      "translationUnit": "tu_000a8370"
+      "symbol": "army_org_draw_squad_formation",
+      "source": "src/ui/dma_00087200/army_org_squad_formation_draw.c",
+      "translationUnit": "tu_000a8370",
+      "ownerSymbol": "func_000a8370"
     },
     {
-      "symbol": "func_000d31d0",
-      "source": "src/ui/dma_00087200/tu_000d21c0.c",
-      "translationUnit": "tu_000d21c0"
+      "symbol": "army_org_update_squad_edit_menu",
+      "source": "src/ui/dma_00087200/army_org_squad_formation_menus.c",
+      "translationUnit": "tu_000d21c0",
+      "ownerSymbol": "func_000d31d0"
     },
     {
       "symbol": "func_0015EF40",
@@ -23565,29 +23846,34 @@
       "source": "src/lib/func_000d60bc.c"
     },
     {
-      "symbol": "func_000a1554",
-      "source": "src/ui/dma_00087200/tu_000a118c.c",
-      "translationUnit": "tu_000a118c"
+      "symbol": "army_org_draw_formation_member_panel",
+      "source": "src/ui/dma_00087200/army_org_member_inspection_panels.c",
+      "translationUnit": "tu_000a118c",
+      "ownerSymbol": "func_000a1554"
     },
     {
-      "symbol": "func_000a2df4",
-      "source": "src/ui/dma_00087200/tu_000a118c.c",
-      "translationUnit": "tu_000a118c"
+      "symbol": "army_org_draw_member_detail_panel",
+      "source": "src/ui/dma_00087200/army_org_member_inspection_panels.c",
+      "translationUnit": "tu_000a118c",
+      "ownerSymbol": "func_000a2df4"
     },
     {
-      "symbol": "func_000943a0",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_inventory_entry_details",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_000943a0"
     },
     {
-      "symbol": "func_0009f1bc",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
-      "translationUnit": "tu_0009b0f0"
+      "symbol": "army_org_draw_equipment_stat_comparison",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
+      "translationUnit": "tu_0009b0f0",
+      "ownerSymbol": "func_0009f1bc"
     },
     {
-      "symbol": "func_00089544",
-      "source": "src/ui/dma_00087200/tu_00087200.c",
-      "translationUnit": "tu_00087200"
+      "symbol": "army_org_draw_row_attack_previews",
+      "source": "src/ui/dma_00087200/army_org_panel_primitives_and_attack_previews.c",
+      "translationUnit": "tu_00087200",
+      "ownerSymbol": "func_00089544"
     },
     {
       "symbol": "func_0014F3FC",
@@ -23595,9 +23881,10 @@
       "translationUnit": "tu_0014ebe0"
     },
     {
-      "symbol": "func_000b3b00",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_realign_roster_view_origin",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b3b00"
     },
     {
       "symbol": "func_000fb854",
@@ -23617,7 +23904,7 @@
     },
     {
       "symbol": "func_000BA2C0",
-      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
+      "source": "src/ui/dma_00087200/army_org_selection_and_roster_order.c",
       "translationUnit": "tu_000ba2c0"
     },
     {
@@ -23735,54 +24022,64 @@
       "translationUnit": "tu_00173d50"
     },
     {
-      "symbol": "func_000b3588",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_project_four_column_list_entry",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b3588"
     },
     {
-      "symbol": "func_000b41fc",
-      "source": "src/ui/dma_00087200/tu_000b3830.c",
-      "translationUnit": "tu_000b3830"
+      "symbol": "army_org_project_four_column_focus",
+      "source": "src/ui/dma_00087200/army_org_roster_layout.c",
+      "translationUnit": "tu_000b3830",
+      "ownerSymbol": "func_000b41fc"
     },
     {
-      "symbol": "func_000be6ac",
-      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
-      "translationUnit": "tu_000bd3d0"
+      "symbol": "army_org_count_roster_equipment_matches",
+      "source": "src/ui/dma_00087200/army_org_equipment_stat_previews.c",
+      "translationUnit": "tu_000bd3d0",
+      "ownerSymbol": "func_000be6ac"
     },
     {
-      "symbol": "func_000a3f2c",
-      "source": "src/ui/dma_00087200/tu_000a118c.c",
-      "translationUnit": "tu_000a118c"
+      "symbol": "army_org_draw_member_stats_and_portraits",
+      "source": "src/ui/dma_00087200/army_org_member_inspection_panels.c",
+      "translationUnit": "tu_000a118c",
+      "ownerSymbol": "func_000a3f2c"
     },
     {
-      "symbol": "func_0008c930",
-      "source": "src/ui/dma_00087200/tu_0008acf0.c",
-      "translationUnit": "tu_0008acf0"
+      "symbol": "army_org_draw_member_equipment",
+      "source": "src/ui/dma_00087200/army_org_roster_rows_and_panel_widgets.c",
+      "translationUnit": "tu_0008acf0",
+      "ownerSymbol": "func_0008c930"
     },
     {
-      "symbol": "func_000b24bc",
-      "source": "src/ui/dma_00087200/tu_000b1f00.c",
-      "translationUnit": "tu_000b1f00"
+      "symbol": "army_org_update_roster_camera_and_cursor",
+      "source": "src/ui/dma_00087200/army_org_selection_camera.c",
+      "translationUnit": "tu_000b1f00",
+      "ownerSymbol": "func_000b24bc"
     },
     {
-      "symbol": "func_000d21c0",
-      "source": "src/ui/dma_00087200/tu_000d21c0.c",
-      "translationUnit": "tu_000d21c0"
+      "symbol": "army_org_update_squad_creation_menu",
+      "source": "src/ui/dma_00087200/army_org_squad_formation_menus.c",
+      "translationUnit": "tu_000d21c0",
+      "ownerSymbol": "func_000d21c0"
     },
     {
-      "symbol": "func_0009c90c",
-      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
-      "translationUnit": "tu_0009b0f0"
+      "symbol": "army_org_draw_equipment_choice_list",
+      "source": "src/ui/dma_00087200/army_org_class_equipment_and_roster_panels.c",
+      "translationUnit": "tu_0009b0f0",
+      "ownerSymbol": "func_0009c90c"
     },
     {
-      "symbol": "func_000b4f1c",
-      "source": "src/ui/dma_00087200/tu_000b48f0.c",
-      "translationUnit": "tu_000b48f0"
+      "symbol": "army_org_update_roster_sort_menu",
+      "source": "src/ui/dma_00087200/army_org_roster_menu_actions.c",
+      "translationUnit": "tu_000b48f0",
+      "ownerSymbol": "func_000b4f1c"
     },
     {
-      "symbol": "func_00091fe0",
-      "source": "src/ui/dma_00087200/tu_000912f4.c",
-      "translationUnit": "tu_000912f4"
+      "symbol": "army_org_draw_class_change_preview",
+      "source": "src/ui/dma_00087200/army_org_message_pack_and_class_panels.c",
+      "translationUnit": "tu_000912f4",
+      "ownerSymbol": "func_00091fe0"
     },
     {
       "symbol": "func_000B0BFC",
@@ -23793,19 +24090,22 @@
       "source": "src/lib/func_000cddf0.c"
     },
     {
-      "symbol": "func_000aeb8c",
-      "source": "src/ui/dma_00087200/tu_000ae3f0.c",
-      "translationUnit": "tu_000ae3f0"
+      "symbol": "army_org_update_menu",
+      "source": "src/ui/dma_00087200/army_org_menu_controller.c",
+      "translationUnit": "tu_000ae3f0",
+      "ownerSymbol": "func_000aeb8c"
     },
     {
-      "symbol": "func_00095258",
-      "source": "src/ui/dma_00087200/tu_000943a0.c",
-      "translationUnit": "tu_000943a0"
+      "symbol": "army_org_draw_inventory_list",
+      "source": "src/ui/dma_00087200/army_org_inventory_trade_and_squad_panels.c",
+      "translationUnit": "tu_000943a0",
+      "ownerSymbol": "func_00095258"
     },
     {
-      "symbol": "func_000a4a00",
-      "source": "src/ui/dma_00087200/tu_000a4a00.c",
-      "translationUnit": "tu_000a4a00"
+      "symbol": "army_org_draw_roster_and_windows",
+      "source": "src/ui/dma_00087200/army_org_roster_render.c",
+      "translationUnit": "tu_000a4a00",
+      "ownerSymbol": "func_000a4a00"
     },
     {
       "symbol": "func_0000FC80",
