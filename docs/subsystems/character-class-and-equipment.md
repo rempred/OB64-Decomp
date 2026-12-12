@@ -79,7 +79,7 @@ In `src/engine/class_table_queries.c`, getters such as `class_get_unit_size`, `c
 - Zero participates in the comparison. Choosing Q when creating a new character is a separate operation.
 - `class_get_icon_index` uses six-byte rows at 0x8018ECE4. It selects P only when the relationship matches and P's first icon byte has 0x80 set. Otherwise it selects Q. Return the chosen byte masked with 0x3F.
 - `character_get_slot_equipment` in `src/engine/attack_resolution_and_character_growth.c` takes slot 0-3. A nonzero stored ID wins. Zero invokes the corresponding default getter on P,Q. A bad slot can index beyond the four callbacks.
-- `func_000d16d0` in `src/ui/dma_00087200/tu_000d110c.c` uses menu slots 1-4. It checks for equipment and tests `class_get_equipment_slot_lock_mask` with `1 << (slot - 1)`. Bits 0x01, 02, 04, 08 block the four slots. A rank-zero replacement fails independently.
+- `func_000d16d0` in `src/ui/dma_00087200/army_org_member_rename_and_equipment.c` uses menu slots 1-4. It checks for equipment and tests `class_get_equipment_slot_lock_mask` with `1 << (slot - 1)`. Bits 0x01, 02, 04, 08 block the four slots. A rank-zero replacement fails independently.
 
 ## Growth and creation
 
@@ -128,7 +128,7 @@ For example, 0xB4 at +0x18 decodes to 2, 3, 1, 0. The routine calls `equipment_g
 
 `character_build_from_class` in `src/lib/loader_0023a3a0/battle_scenario_squad_setup.c` sets P to the input and Q to its related class, substituting P if the related ID is zero. It writes all four defaults into the actual slots. Each nonzero override replaces **every** slot of the same equipment category, in argument order. The second can supersede the first. It initializes stats with those slots, assigns a scenario name, then evaluates gender again from the final class pair.
 
-`func_0004d634` in `src/engine/tu_0004d5c0.c` selects the template route for clash flag 0x08 or a nonzero session halfword at 0x80197B60. Only if both tests fail does flag 0x40 select the single-member route.
+`battle_load_clash_overlays` in `src/engine/boot_scene_getters_and_transitions.c` selects the template route for clash flag 0x08 or a nonzero session halfword at 0x80197B60. Only if both tests fail does flag 0x40 select the single-member route.
 
 `battle_build_side_one_squad_from_template` returns early if side one already uses squad 30. Resource key 0x021AE74C leads to an inner archive key. Read archive request 0, then take 0x23 bytes at `0x23 * index`. The index is `(D_80193670 << 8) + D_80193671` unless `D_80197B60` is nonzero, when it becomes `D_80197B60 & 0x7FFF`.
 
@@ -212,14 +212,14 @@ The item getters in `src/engine/item_and_equipment_queries.c` return whole bytes
 
 | Offset | Getter | Test in a caller |
 | :--- | :--- | :--- |
-| 0x04 | `item_get_category` | `func_000bc464` sends categories 3 and 4 to the higher item filters. Filter 6 takes the rest. |
-| 0x05 | `item_get_squad_pack_exclusion` | `func_000bc3b8` requires zero plus a nonzero ID and total. |
+| 0x04 | `item_get_category` | `army_org_build_filtered_inventory_list` sends categories 3 and 4 to the higher item filters. Filter 6 takes the rest. |
+| 0x05 | `item_get_squad_pack_exclusion` | `army_org_build_squad_pack_item_list` requires zero plus a nonzero ID and total. |
 | 0x08 | `item_get_target_mode` | The army UI treats 1 as single. Scenario code tests bit 0 for a preview and exactly 2 for a group application. |
 | 0x09 | `item_get_use_flags` | Army use requires 0x01. Equal total and assigned counts also block use. |
 
-The filters and `army_org_update_squad_item_capacity` live in `src/ui/dma_00087200/tu_000bbd50.c`. The capacity sum spans nine formation cells in `army_org.h`, skips 0xFF and uses class pair (1,1) for zero or a soldier ID. Other members contribute `class_get_item_capacity` on P,Q. The routine copies nonzero items forward, then decrements assigned stock and clears nonzero slots from the computed capacity through 9. The stored capacity has no explicit ten-slot clamp.
+The filters and `army_org_update_squad_item_capacity` live in `src/ui/dma_00087200/army_org_lists_and_squad_properties.c`. The capacity sum spans nine formation cells in `army_org.h`, skips 0xFF and uses class pair (1,1) for zero or a soldier ID. Other members contribute `class_get_item_capacity` on P,Q. The routine copies nonzero items forward, then decrements assigned stock and clears nonzero slots from the computed capacity through 9. The stored capacity has no explicit ten-slot clamp.
 
-`func_000c9850` in `src/ui/dma_00087200/tu_000c8c60.c` and `func_001A9290` in `src/overlays/scenario/loader_001a9290/tu_001a9290.c` handle the surrounding selection, stock and application. In `src/engine/inventory_and_roster.c`, `func_00041098` takes apply mode, saved value v, item ID and target index. Mode zero previews. A nonzero mode applies. The effect routine itself consumes no stock.
+`army_org_update_item_use_menu` in `src/ui/dma_00087200/army_org_menu_input_and_inventory.c` and `scenario_update_item_use_menu` in `src/overlays/scenario/loader_001a9290/scenario_item_use_and_map_rewards.c` handle the surrounding selection, stock and application. In `src/engine/inventory_and_roster.c`, `func_00041098` takes apply mode, saved value v, item ID and target index. Mode zero previews. A nonzero mode applies. The effect routine itself consumes no stock.
 
 | Item ID | Preview | Application |
 | :--- | :--- | :--- |
@@ -237,7 +237,7 @@ For 0x0A-0x13 apply `clamp(old + s16(v), 0, limit)`. The limit is 999 for halfwo
 
 IDs 0x08 and 0x14 have no effect case here. The army UI handles 0x14 for a squad by adding `1 + R % 5` to `ArmyOrgSquad.field_1F` up to 100. The victory update in `battle_set_result_phase` in `src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c` uses +5 and a ceiling of 99 on the saved squad's +0x0C byte.
 
-For sales, `func_000cb92c` in the same UI file uses `price >> 2` for either table. When the counter is divisible by 3 it sells ten copies if at least 11 remain, otherwise one. Add the proceeds with a 9,999,999 Goth ceiling.
+For sales, `army_org_update_inventory_sale_menu` in the same UI file uses `price >> 2` for either table. When the counter is divisible by 3 it sells ten copies if at least 11 remain, otherwise one. Add the proceeds with a 9,999,999 Goth ceiling.
 
 ### Soldier healing
 
@@ -282,7 +282,7 @@ Compute each factor in floating point, multiply in the order shown and truncate 
 | `battle_compute_physical_defense_power` | `(PD / 20) * ((VIT + B(VIT) + 25) / 25) * ((STR + B(STR) + 100) / 100) * F(defense)` |
 | `battle_compute_magic_defense_power` | `(MD / 20) * ((MEN + B(MEN) + 25) / 25) * ((INT + B(INT) + 100) / 100) * F(defense)` |
 
-**Preview differences.** In `src/ui/dma_00087200/tu_000bd3d0.c`, `func_000bdb74`, `func_000bddcc` and `func_000be024` use 20 as the attack divisor and narrow the subtotal to a halfword before the row multiplier. The first adds a DEX adjustment to VIT. Both `func_000be27c` and `func_000be494` finish with `(classes[Q].physical_resistance + preview resistance bonus + 50) / 75`, including the magic defense preview.
+**Preview differences.** In `src/ui/dma_00087200/army_org_equipment_stat_previews.c`, `army_org_calc_preview_dexterity_attack_power`, `army_org_calc_preview_physical_attack_power` and `army_org_calc_preview_magic_attack_power` use 20 as the attack divisor and narrow the subtotal to a halfword before the row multiplier. The first adds a DEX adjustment to VIT. Both `army_org_calc_preview_physical_defense` and `army_org_calc_preview_magic_defense` finish with `(classes[Q].physical_resistance + preview resistance bonus + 50) / 75`, including the magic defense preview.
 
 ### Terrain, affinity and leadership
 
@@ -400,19 +400,19 @@ Two alignment paths in `src/battle/loader_0022a280/battle_roster_rules_and_modif
 
 ### Menu class changes
 
-Start with `army_org_build_class_change_list` and `func_000bedb8` in `src/ui/dma_00087200/tu_000be820.c`. A class missing from the menu and a visible disabled class fail at different points.
+Start with `army_org_build_class_change_list` and `army_org_can_change_class` in `src/ui/dma_00087200/army_org_class_change_and_selection_rules.c`. A class missing from the menu and a visible disabled class fail at different points.
 
-1. `func_000bbd50` and `func_000bbd80` in `src/ui/dma_00087200/tu_000bbd50.c` read the low nibble of byte 0 and all of byte 1 from two-byte rows at 0x801EF2CC. These are family and mask. IDs >= 0x51 return zero for both.
+1. `army_org_get_class_change_family` and `army_org_get_class_category_mask` in `src/ui/dma_00087200/army_org_lists_and_squad_properties.c` read the low nibble of byte 0 and all of byte 1 from two-byte rows at 0x801EF2CC. These are family and mask. IDs >= 0x51 return zero for both.
 2. Family zero gets a disabled self entry. Otherwise scan `g_class_change_table` through its 0xFFFF terminator. Include the same family, also 0x26 and 0x2B for family 1, or 0x26 for family 2. Require `g_unlocked_class_flags[id / 8] & D_801EF370[id % 8]`. The current class, a selection outside families 1, 2, 5 or a failed member test sets the entry's 0x80 bit.
-3. Use current Q unless `D_801EF3B8[P]` is nonzero and P's related ID equals Q, in which case substitute that mapped class. `func_000c37ec` in `src/ui/dma_00087200/tu_000c2330.c` accepts current mask 1 or 2 with a nonzero mask intersection and either equal IDs or nonzero current family. Mask 8 requires both families 5. Other masks fail.
+3. Use current Q unless `D_801EF3B8[P]` is nonzero and P's related ID equals Q, in which case substitute that mapped class. `army_org_class_change_masks_compatible` in `src/ui/dma_00087200/army_org_formation_and_class_checks.c` accepts current mask 1 or 2 with a nonzero mask intersection and either equal IDs or nonzero current family. Mask 8 requires both families 5. Other masks fail.
 4. At `requirements + 8 * destination`, bytes 0-5 are minimum raw STR, VIT, INT, MEN, AGI, DEX. Bytes 6 and 7 are inclusive alignment minimum and maximum. Each 0xFF skips that test. No level, gear bonus or luck enters those comparisons.
-5. For a different destination, `func_000bec90` checks each nonzero new default against all stored IDs and all current defaults. Otherwise the ID needs a stock row. If assigned >= total, `func_000bf228` tests the bit exposed by `equipment_get_class_change_purchase_block_flag` at gear +0x1A. Set blocks the change. Clear marks a purchase.
+5. For a different destination, `func_000bec90` checks each nonzero new default against all stored IDs and all current defaults. Otherwise the ID needs a stock row. If assigned >= total, `army_org_is_class_change_purchase_blocked` tests the bit exposed by `equipment_get_class_change_purchase_block_flag` at gear +0x1A. Set blocks the change. Clear marks a purchase.
 6. When purchases are needed, a non-null state with halfword 3 at +4 blocks them. Goth must cover `army_org_calc_class_change_equipment_cost`. It charges each nonzero new default independently when there is no free copy and no match among stored IDs or effective fallback IDs. A matching stored and effective pair is counted just once.
 7. Destinations 0x22 and 0x23 additionally require event flag 3 and **player** +0x36 equal to 99.
 
-For a full set, `army_org_get_class_equipment_set_price` in `src/ui/dma_00087200/tu_000be820.c` sums prices for all nonzero defaults. `func_000bf788` limits sets to the minimum of 99, every `99 - total` and `floor(Goth / set price)`. It assumes valid stock rows and a positive price.
+For a full set, `army_org_get_class_equipment_set_price` in `src/ui/dma_00087200/army_org_class_change_and_selection_rules.c` sums prices for all nonzero defaults. `army_org_get_class_equipment_set_purchase_limit` limits sets to the minimum of 99, every `99 - total` and `floor(Goth / set price)`. It assumes valid stock rows and a positive price.
 
-A separate check, `func_000c3900` in `src/ui/dma_00087200/tu_000c2330.c`, requires an occupied row and checks body code against gender except for destination 0x26. It rejects a current class >= 0x2A if its mapped or related value is zero or >= 0x2A. It repeats the stat, alignment and 0x22/0x23 gates. For destinations 2-0x50 each nonzero default must have a stock row with positive total.
+A separate check, `func_000c3900` in `src/ui/dma_00087200/army_org_formation_and_class_checks.c`, requires an occupied row and checks body code against gender except for destination 0x26. It rejects a current class >= 0x2A if its mapped or related value is zero or >= 0x2A. It repeats the stat, alignment and 0x22/0x23 gates. For destinations 2-0x50 each nonzero default must have a stock row with positive total.
 
 `battle_find_triggered_class_change` in `src/battle/loader_0022a280/battle_action_targets_and_effects.c` uses another route. It rejects clash 0x08, nonzero session flags or nonzero `D_801936E0`. Five entries at `D_801F6A78` test Q, kind and minimum STR and VIT. On side zero, each nonzero destination default needs a lookup below 0x117. The lookup itself scans 0x116 slots and returns 0x1FF on a miss. Unless already among Q's defaults or the actor's gear, it also needs a free copy. A stock failure returns zero immediately.
 
@@ -441,9 +441,9 @@ In the same file, resource 0x31D32C starts with offsets to two tables. The first
 
 A `SquadRecord` holds number and flags at +0 and +1, five member IDs at +2, five positions at +7, unity at +0x0C, ten items at +0x0D, tactic at +0x17 and cached movement at +0x18. `squad_set_member_index` and `squad_set_flags` in `src/engine/army_and_map_accessors.c` replace a byte without repairing adjacent fields or stock.
 
-- `func_000c27bc` and `army_org_validate_member_move` in `src/ui/dma_00087200/tu_000c2330.c` check formation space. Size 2 costs two places and has neighbor checks. Other occupied sizes cost one. A resulting cost >= 6 fails. The leadership checks distinguish nonzero for squad command from 2 for the legion check.
+- `army_org_check_formation_action` and `army_org_validate_member_move` in `src/ui/dma_00087200/army_org_formation_and_class_checks.c` check formation space. Size 2 costs two places and has neighbor checks. Other occupied sizes cost one. A resulting cost >= 6 fails. The leadership checks distinguish nonzero for squad command from 2 for the legion check.
 - `army_resolve_squad_movement_type` in `src/engine/army_progress_and_movement.c` scans the seven bytes of `D_80186FBC` in priority order. Return the first present anywhere in the five input bytes, including zero, or 7 on a miss.
-- `stage_squad_get_movement_type` in `src/overlays/descriptor_07/tu_00128e80.c` supplies 0 for an empty slot, 2 for a soldier and Q's movement otherwise. Squad **number** >= 0x1F selects scenario rows. Number 0x1F forces 7 outside stage 8. Number 0x20 forces 7 on stages 0x27, 0x2D-0x2F and 0x3C. `stage_legion_get_movement_type` repeats the reduction over five squads, substituting zero for 0xFF.
+- `stage_squad_get_movement_type` in `src/overlays/descriptor_07/map_unit_lifecycle.c` supplies 0 for an empty slot, 2 for a soldier and Q's movement otherwise. Squad **number** >= 0x1F selects scenario rows. Number 0x1F forces 7 outside stage 8. Number 0x20 forces 7 on stages 0x27, 0x2D-0x2F and 0x3C. `stage_legion_get_movement_type` repeats the reduction over five squads, substituting zero for 0xFF.
 - `army_clear_scenario_records` in `src/engine/event_flags_and_army_rules.c` clears scenario rows 1-98, all 120 soldier HP halfwords, squads 30-49 and legions flagged 0x80. It leaves rows 0 and 99 and soldier statuses intact.
 
 `army_write_progress_summary` in `src/engine/army_progress_and_movement.c` counts consecutive true event flags starting at 1 and ending by 4. Flags 1, 2 and 4 alone give 2. Destination +0 gets that count, +1 and +2 get `D_801936AB` and `D_801936AA`, +3 stays untouched, +4 gets four play-time bytes and +8 gets 17 name bytes.
@@ -487,7 +487,7 @@ day = remaining + 1
 
 The stage caller at 0x00105A6C in `src/overlays/descriptor_07/` chooses two steps with threshold 4 when the predicate at 0x801DD244 succeeds, otherwise twenty with threshold 1. Multiply steps by `D_800E9C13 + 1`, then halve with integer division if `D_801F105A[0]` is nonzero. With steady positive threshold r and initial ticks t below r, N steps advance `floor((t + N) / r)` seconds.
 
-An hour change clears stage flag 26 and calls `func_00131404` in `src/overlays/descriptor_07/tu_0012f140.c`. For each of six counters, it decrements a nonzero value and sets the corresponding bit in `D_801939CC` if the resulting counter is zero, clearing it otherwise. A day change increments `D_801F105A[0x12]` with a 99 ceiling. At the final stage 0x36 check, hours 3, 9, 15 or 21 set flags 25 and 26 together if both were clear.
+An hour change clears stage flag 26 and calls `stage_tick_battle_attack_option_timers` in `src/overlays/descriptor_07/stage_unit_and_site_services.c`. For each of six counters, it decrements a nonzero value and sets the corresponding bit in `D_801939CC` if the resulting counter is zero, clearing it otherwise. A day change increments `D_801F105A[0x12]` with a 99 ceiling. At the final stage 0x36 check, hours 3, 9, 15 or 21 set flags 25 and 26 together if both were clear.
 
 `stage_update_day_night_class_forms` in the same file changes occupied player rows 1-99. Mode 1, or an automatic check during hours 6-17, changes 0x60 to 0x5F and 0x2B to 0x2C. Mode 0 or an automatic check outside that range reverses both. Mode 3 changes 0x60 to 0x5F and 0x2C to 0x2B. The 0x5F/0x60 pair writes both IDs, the other pair only Q. The function refreshes movement for a found squad and legion.
 
@@ -505,7 +505,7 @@ Use nonnegative in-range indices for writes. Avoid -32768 on the signed event re
 
 `src/engine/army_and_map_accessors.c` addresses site flags as a halfword at `0x801951B0 + 0x24 * site + 0x1C`. `stage_site_get_flag_0x02` and `stage_site_get_flag_0x04` return 0 or the actual mask. `stage_site_has_neither_control_flag` tests `(flags & 6) == 0`. `stage_site_set_flag_0x02` and `stage_site_set_flag_0x04` OR their respective bits. For exclusive ownership call `stage_site_clear_control_flags` first, which ANDs with 0xFFF9. These writes use argument three as the site index.
 
-`stage_site_get_owner_faction` in `src/overlays/descriptor_07/tu_0012f140.c` prefers 0x02 when both are set. It selects side 1 and the faction at `0x801E7E13 + 12 * stage`. Stage flag 0x11 overrides that faction to 1 if event flag 0x6B is set, otherwise 4. Bit 0x04 alone selects side 2 and the next faction byte. Neither gives side 0 and faction -1.
+`stage_site_get_owner_faction` in `src/overlays/descriptor_07/stage_unit_and_site_services.c` prefers 0x02 when both are set. It selects side 1 and the faction at `0x801E7E13 + 12 * stage`. Stage flag 0x11 overrides that faction to 1 if event flag 0x6B is set, otherwise 4. Bit 0x04 alone selects side 2 and the next faction byte. Neither gives side 0 and faction -1.
 
 For world map number n, use `i = u8(n) - 1` in `src/engine/story_event_dispatch_and_army_actions.c`. Supply one-based numbers. Each writer clears the destination field and ORs the shifted input **without** masking it down to the field width.
 
@@ -517,9 +517,9 @@ For world map number n, use `i = u8(n) - 1` in `src/engine/story_event_dispatch_
 
 ### Chaos frame writers and rewards
 
-`chaos_frame_adjust` in `src/engine/event_flags_and_army_rules.c` widens the current byte, adds a signed byte and clamps to 0-100. In `src/overlays/descriptor_14/tu_00283df0.c`, `func_00284288` handles cutscene command 0xB6 by passing signed byte 7 only when `D_8018F1A4 == 0`. Command 0xBE returns `min(2, floor(frame / 34))`. The three bands are 0-33, 34-67 and 68-100. The story interpreter can write the low byte directly without this clamp.
+`chaos_frame_adjust` in `src/engine/event_flags_and_army_rules.c` widens the current byte, adds a signed byte and clamps to 0-100. In `src/overlays/descriptor_14/cutscene_script_vm.c`, `func_00284288` handles cutscene command 0xB6 by passing signed byte 7 only when `D_8018F1A4 == 0`. Command 0xBE returns `min(2, floor(frame / 34))`. The three bands are 0-33, 34-67 and 68-100. The story interpreter can write the low byte directly without this clamp.
 
-`func_0012FBB8` in `src/overlays/descriptor_07/tu_0012f140.c` reads raw rate at `0x801951CE + 0x24 * site`. Rate 0xFF or squad index >= 30 returns zero without changing chaos frame. Otherwise average alignment over member IDs **1-98** in the squad's five slots, truncating the division and using 50 if empty.
+`func_0012FBB8` in `src/overlays/descriptor_07/stage_unit_and_site_services.c` reads raw rate at `0x801951CE + 0x24 * site`. Rate 0xFF or squad index >= 30 returns zero without changing chaos frame. Otherwise average alignment over member IDs **1-98** in the squad's five slots, truncating the division and using 50 if empty.
 
 `score = u16(abs(average - (raw & 0x7F)) + (random draw % 8) + (40 if raw & 0x80 else 0))`
 
@@ -529,7 +529,7 @@ For world map number n, use `i = u8(n) - 1` in `src/engine/story_event_dispatch_
 
 Clamp the new byte to 0-100. The return value is `score >= 31`. `stage_site_penalize_chaos_frame` separately subtracts 2 and clamps unless the rate is 0xFF.
 
-`func_001390F0` in `src/overlays/descriptor_07/tu_001390f0.c` uses `stage_site_sum_liberated_base` and `stage_site_calc_bonus_soldiers` from `src/overlays/descriptor_07/tu_00127830.c`. Both include only sites with bit 0x02.
+`func_001390F0` in `src/overlays/descriptor_07/stage_map_events_and_outcomes.c` uses `stage_site_sum_liberated_base` and `stage_site_calc_bonus_soldiers` from `src/overlays/descriptor_07/stage_site_records_and_unit_pursuit.c`. Both include only sites with bit 0x02.
 
 - For frame c and summed base S, award the halfword at `0x801E7E1A + 12 * stage` plus `floor(abs(c - 50) * S / (25 if c < 50 else 50))` for nonnegative inputs. Distance below 50 has twice the weight of the same distance above it.
 - For each site set p to 50 for rate 0xFF, otherwise `rate & 0x7F`. Compute `f = float(base * (p / 100.0f))` then `trunc(f * 0.01)`. Replace a zero contribution with 1. Return the low byte of the sum.
@@ -622,7 +622,7 @@ For opcode 0x10 the signed group mask at `0x8018F2F8 + 2 * row` seeds the result
 
 `D_80197810` has 121 six-byte rows. ID at +0 uses 0xFF for free, +1 is untouched by insertion, +2 holds year, +4 month and +5 day. `calendar_record_event_on_current_date` in `src/engine/event_flags_and_army_rules.c` appends to the first free slot, allowing duplicates. A full table drops the request.
 
-Opcode 0x15 instead rejects existing IDs. Compare `600*w0 + 40*w1 + w2` before narrowing month and day. Insert at the first free row or before the first strictly larger key. For a larger key at i, shift `(120 - i) * 6` bytes forward one row, potentially dropping the last entry. Equal keys stay first. A full table with no larger key stays unchanged. In `src/lib/dispatcher_00286bd0/tu_0028a7b0.c`, `func_0028a9dc` uses **30** per month and 600 per year. `func_0028a8c4` adds one to the signed year difference when the source's month times 30 plus day is at most the current equivalent.
+Opcode 0x15 instead rejects existing IDs. Compare `600*w0 + 40*w1 + w2` before narrowing month and day. Insert at the first free row or before the first strictly larger key. For a larger key at i, shift `(120 - i) * 6` bytes forward one row, potentially dropping the last entry. Equal keys stay first. A full table with no larger key stays unchanged. In `src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c`, `cutscene_panel_timestamp_is_after` uses **30** per month and 600 per year. `cutscene_panel_calculate_subject_age` adds one to the signed year difference when the source's month times 30 plus day is at most the current equivalent.
 
 `class_ids_are_equivalent` in `src/engine/event_flags_and_army_rules.c` accepts equal byte IDs or two members of the same group. The groups are {0x51, 0x52, 0x53}, {0x54, 0x55}, {0x56, 0x57}, {0x5F, 0x60} and {0x63, 0x64}. Both removal and promotion use this rule.
 
@@ -662,7 +662,7 @@ In `src/engine/mission_suspend_payload.c`, `func_0005b864` captures and `mission
 
 Each saved unit contains 16 words at +0, 21 floats at +0x40, one halfword at +0x94, 16 bytes at +0x96 and two padding bytes. Flags copy intact, including active 0x01, player 0x08, moving 0x00040000 and destination 0x00800000. Location -1 means none. Restore zeros each unit's `runtime_68` and three `runtime_a0` words and the stage's two `runtime_20` words. It sets `D_80186FF0` to -1, `D_801951A8` to 50 and the restored flag to 1.
 
-`stage_init_or_restore_map_units` in `src/overlays/descriptor_07/tu_00128e80.c` can reinitialize a restored unit when squad bit 0x04 is clear and either index < 30 or unit flags contain neither bit of 0x11. Inspect the row after that selection too.
+`stage_init_or_restore_map_units` in `src/overlays/descriptor_07/map_unit_lifecycle.c` can reinitialize a restored unit when squad bit 0x04 is clear and either index < 30 or unit flags contain neither bit of 0x11. Inspect the row after that selection too.
 
 ## Modder's cookbook
 
@@ -681,9 +681,9 @@ Keep a known-exact Rev 0 baseline. Apply experiments to a separate modified buil
 | Rebalance terrain and elements | Follow `battle_compute_physical_attack_modifier` and `battle_compute_target_defense_modifier` in `src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c`. Compare modes 15, 19 and 0x80 with side bit 0x08 on and off. Test elements 5 and 6 at alignment 50 and both extremes, including the resistance path. |
 | Change targeting AI | In `src/battle/loader_0022a280/battle_roster_rules_and_modifiers.c` edit `battle_collect_column_target_candidates` for reach or `battle_select_candidate_by_targeting_mode` for preference. Put a high-HP actor, a bit 9 actor and a high-damage target in different lanes. Compare tactics 1-3 and the priority threat route. |
 | Change persuasion or graduation | In `src/battle/loader_00213b10/battle_phases_menu_and_recruitment.c` tune `battle_actor_can_trigger_persuasion` separately from `battle_roll_persuasion_outcome`. For soldiers pair the victory increment in `battle_set_result_phase` with the 100 test and 99 retry value in `battle_can_promote_soldier_to_character`. Test full stock and no free copies. |
-| Relax a promotion gate | Edit the eight requirement bytes read by `func_000bedb8` in `src/ui/dma_00087200/tu_000be820.c`. Check `func_000c3900` too. For opcode 0x22 edit `character_promote_matching_class` in `src/engine/story_event_dispatch_and_army_actions.c` and compare stock before and after a recount. |
+| Relax a promotion gate | Edit the eight requirement bytes read by `army_org_can_change_class` in `src/ui/dma_00087200/army_org_class_change_and_selection_rules.c`. Check `func_000c3900` too. For opcode 0x22 edit `character_promote_matching_class` in `src/engine/story_event_dispatch_and_army_actions.c` and compare stock before and after a recount. |
 | Schedule a daily check | In `src/engine/story_event_interpreter.c`, instruction pairs `68 02 17 00` load w0 = 2 then advance two days. Expect three daily calls. Compare `68 FF 17 FF` for -1 day and no calls. Supply a valid following instruction. |
-| Branch at a chaos threshold | In `story_event_run_program` in `src/engine/story_event_interpreter.c`, `60 FF 69 44 E1 01` reads frame into w0, loads 68 into w1, then skips one instruction if w0 >= w1. Check 67 and 68. For cutscene bands edit command 0xBE in `func_00284288` in `src/overlays/descriptor_14/tu_00283df0.c`. |
+| Branch at a chaos threshold | In `story_event_run_program` in `src/engine/story_event_interpreter.c`, `60 FF 69 44 E1 01` reads frame into w0, loads 68 into w1, then skips one instruction if w0 >= w1. Check 67 and 68. For cutscene bands edit command 0xBE in `func_00284288` in `src/overlays/descriptor_14/cutscene_script_vm.c`. |
 | Persist a map field | Update both directions in `src/engine/mission_suspend_payload.c`. Round-trip slots 0, 29, 30 and 49 with location -1 and a destination. Check omitted runtime fields separately from saved fields. |
 
 ## Known quirks

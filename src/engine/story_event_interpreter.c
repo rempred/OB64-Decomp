@@ -96,9 +96,9 @@ void legion_init_first_event_record(void);
 void calendar_shift_days_with_story_events(s16);
 s32 story_event_read_scene_trailer_code(s32);
 void func_000493d4(u16 *, u16 *, u8);
-void func_0028a7b0(s32 unused, s32 index, u8 set);
-void func_0028a84c(u8, u8);
-void func_0028a8b8(u8);
+void cutscene_panel_set_line_visibility(s32 unused, s32 index, u8 set);
+void cutscene_panel_set_subject_text_variant(u8, u8);
+void cutscene_panel_set_grid_scene_id(u8);
 s32 story_event_resume_dispatch(void);
 void story_event_reload_programs(void);
 void *resource_free(void *resource);
@@ -664,19 +664,19 @@ s32 story_event_run_program(s32 program)
              * subtracts 1 from the combined w1 operand and uses the low byte as the
              * bit index.
              */
-            func_0028a7b0((u8)frame.words[0], (s16) ((u8)frame.words[1] + ((u8)frame.instruction.operand << 8)), (u8)frame.instruction.opcode == 0x1C);
+            cutscene_panel_set_line_visibility((u8)frame.words[0], (s16) ((u8)frame.words[1] + ((u8)frame.instruction.operand << 8)), (u8)frame.instruction.opcode == 0x1C);
             break;
         case 0x1E:
             /*
              * Find the low byte of w0 in D_8023DF18 before its 0xFF terminator. Store
              * the operand at the first matching index in D_8023E5D0.
              */
-            func_0028a84c((u8)frame.words[0], (u8)frame.instruction.operand);
+            cutscene_panel_set_subject_text_variant((u8)frame.words[0], (u8)frame.instruction.operand);
             *programCursor = (u16)(*programCursor + 1);
             continue;
         case 0x1F:
             /* Store the operand byte at 0x8023DF0C. */
-            func_0028a8b8((u8)frame.instruction.operand);
+            cutscene_panel_set_grid_scene_id((u8)frame.instruction.operand);
             *programCursor = (u16)(*programCursor + 1);
             continue;
         case 0x20:

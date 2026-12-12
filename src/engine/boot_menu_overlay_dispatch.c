@@ -76,7 +76,7 @@ void story_event_free_programs(void);
 void func_00042714(void);
 void D_801B7FA0(u8 *p);
 void D_8019B040(s32 a);
-s32 func_0007413c(void);
+s32 save_menu_init_pak_menu(void);
 void D_8019C488(s32 a);
 
 /* === Menu scene records === */
@@ -130,7 +130,7 @@ void boot_menu_load_overlay_079730(void)
     }
     /* Zero selects absolute lookat, hilite, matrix, slot 3, slot 4 and command counts. */
     func_80073164(0, 8, 2, 0x40, 0x40, 0x100, 0x1800);
-    func_00079730();
+    world_map_init();
     D_801977C8 = 1;
 }
 
@@ -171,7 +171,7 @@ void boot_menu_load_name_and_date_entry(void)
             (u32)cold_071280_bss_end - (u32)cold_071280_bss_start);
     }
     func_80073164(0, 8, 2, 0x40, 0x40, 0x100, 0x3000);
-    func_00071344();
+    campaign_init_name_and_date_entry();
     D_801977C8 = 3;
 }
 
@@ -190,7 +190,7 @@ void boot_menu_update_scene_requests(void)
     case 0: break;
     case 1:
         /* Result 1 pops. Results 2 and 3 request children 6 and 8. */
-        switch (func_00079e7c()) {
+        switch (world_map_update()) {
         case 1: D_800C4C26 = 0xfffe; break;
         case 2: D_800C4C26 = 6; break;
         case 3: D_800C4C26 = 8; break;
@@ -222,7 +222,7 @@ void boot_menu_update_scene_requests(void)
         }
         break;
     case 3:
-        result = func_00071e00();
+        result = campaign_update_name_and_date_entry();
         switch (result) {
         case 1:
             /*
@@ -303,7 +303,7 @@ void boot_menu_load_pak_overlay(void)
             (u32)cold_071280_bss_end - (u32)cold_071280_bss_start);
     }
     func_80073164(0, 8, 2, 0x40, 0x40, 0x100, 0x3000);
-    if (func_0007413c()) {
+    if (save_menu_init_pak_menu()) {
         D_800C4C26 = 9;
     }
 }

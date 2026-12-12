@@ -207,7 +207,7 @@ void func_0029A6B4(void);
 void func_0029C790(void);
 void func_002071F4(void);
 void cutscene_camera_update_transform(void);
-void func_002AD224(void);
+void cutscene_update_roster_motion(void);
 void cutscene_actor_update_paths(void);
 int func_002a3fa0(void);
 void cutscene_release_descriptor_12_if_active(void);
@@ -772,10 +772,10 @@ void func_002A0680(void)
 
     mode = D_8018FC19;
     if (mode == 2) {
-        func_002ADAB4();
+        cutscene_update_battle_fade();
         func_002071F4();
         cutscene_camera_update_transform();
-        func_002AD224();
+        cutscene_update_roster_motion();
     }
 
     func_00284288();

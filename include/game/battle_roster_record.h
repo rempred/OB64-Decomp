@@ -35,7 +35,7 @@ int battle_compute_unblocked_weapon_inflict_mask(void *source, void *target);
 int battle_effect_passes_protection_check(int effect, void *record);
 void battle_roster_change_actor_secondary_class(void *actor_record, int new_secondary_class_id);
 int battle_actor_compute_target_return_time(BattleRosterRecord *actor, BattleRosterRecord *target, int formation_column, int formation_row, int x, int z);
-int func_002AB810(int *slots, BattleRosterRecord *actor, int actor_index, int flip,
+int cutscene_create_roster_actor_bodies(int *slots, BattleRosterRecord *actor, int actor_index, int flip,
                   int primary_class_id, int secondary_class_id, unsigned char seen_leader);
 
 /* Read equipment-derived element, falling back to the roster element byte. */

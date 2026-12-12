@@ -581,7 +581,7 @@ A successful diversion sets `0x08000000` and saves the old cursor at `+0xBC` and
 
 ### Scenario inputs and event priority
 
-In `src/overlays/scenario/loader_00195410/tu_00195410.c`, `func_001960A8` reads Section 0 when present.
+In `src/overlays/scenario/loader_00195410/scenario_stage_setup.c`, `func_001960A8` reads Section 0 when present.
 Byte 0 supplies `D_801F1035`. Bytes 1 and 2 select victory and defeat modes at `D_801F1036` and `D_801F1037`.
 Bytes 3-4 set the starting hour and minute, seconds start at zero and bytes 5-6 set the deadline at `D_801F0E0C` and `D_801F0E0D`.
 A deadline hour of zero becomes `0xFF`. The minute survives unchanged.

@@ -1,17 +1,20 @@
 # Director handoff (December 12, 2026)
 
-**Baseline (verified exact US Rev 0 ROM via fresh `tools/verify.js --profile --fresh`).** `4,792` `PURE_C` functions (`2,432,736` B), `3` `HYBRID_C` (`132` B), `4,795` matched functions total, `0` definite C-interface findings, `0` reviewed interface exceptions, `0` unparsed producers. Progress: **99.6%** (`2.32/2.33 MiB`, **48/49** modules at 100%).
+**Baseline (verified exact US Rev 0 ROM via fresh `tools/verify.js --profile --fresh` and shiftable via `tools/check_shiftable.js`).** `0` definite C-interface findings, `0` reviewed interface exceptions, `0` unparsed producers (`48/49` modules at 100%, remaining permanent MIPS assembly and 6 deferred library rows cataloged in [PERMANENT_ASM.md](../../PERMANENT_ASM.md)).
 
-**Phase 1 Matching Complete:**
-- **100% of KMC `-O2` game C** closed at `eb81406e` (all 48 game modules at 100%).
-- **Wave 25 (`e1978104`, Pro `APPROVE`):** added `compilerProfiles` (`kmc-o2`, `kmc-o0`, direct-object `ido-5.3-o2-mips2`) plus C-owned `rodata-literals` with mixed 8/16-byte `ownerGroupAlignment` and `compilerTextTrailingZeroBytes`, landing 2 KMC `-O0` boot functions, `__osSpSetStatus`, and 24 IDO 5.3 C/math library functions.
-- **Permanent ASM Catalog ([PERMANENT_ASM.md](../../PERMANENT_ASM.md)):** documented all 50 remaining non-retained executable rows (44 hand-written MIPS assembly rows, 4 IDO-7.1 JPEG rows, `strtol`, `func_0002035c`), row 647 `guNormalize`, and the 3 remaining legacy `HYBRID_C` files (`rand.c`, `mod_s64_tail.c`, `__osPopThread.c`).
+**Phase 1 Matching Complete (`eb81406e`, `e1978104`):**
+- Closed 100% of KMC `-O2` game C, KMC `-O0` boot C, `__osSpSetStatus`, and 24 SGI IDO 5.3 library functions via `compilerProfiles` (`kmc-o2`, `kmc-o0`, direct-object `ido-5.3-o2-mips2`).
 
-**Phase 2 Usability, TU Merging, Cleanup, and Shiftability Complete:**
-- **Steps 6A and 6B (TUs + Tier 2 data/rodata/BSS, `a5548b2b`, `a30afc6f`, Pro `APPROVE`):** merged `4,134` functions (`2,027,024` B) into `343` multi-function TUs and migrated file-local `.rodata`, `.data`, static `.bss`, and `SHN_COMMON` ownership across `139` TUs (`706` retired linkage aliases).
-- **Step 7A (`fa73f3e7`):** deep readability cleanup across the top `120` merged TUs (`2,034` functions / `1,229,548` B: `2,340` raw byte-offset casts removed, `758` `goto`s eliminated, `149` net local structs deduplicated).
-- **Step 7B (`c5a2a591`, Pro `APPROVE`):** added cross-TU global `VarDecl` type compatibility checking in `tools/lib/c_interfaces.js` and `tools/wave_preflight.js`, reconciling `D_800AEE78` and `D_8022D0C0`.
-- **Step 7C (`2005bfd1`, Pro `APPROVE`):** refreshed all 12 drifted routine test fixtures and registered `translation-units` and `check-shiftable` in `tools/test.js`.
-- **Step 7D (`b331192e`, Pro `APPROVE`):** added `tools/check_shiftable.js` and `tests/check_shiftable.js`, proving non-matching `+0x10` `.text` shiftability and overlay budget compliance across all 49 scopes (`873` unprojected C objects, `4,949` shifted C functions, `730` shifted data/BSS objects).
+**Phase 2 Usability, TU Merging, Cleanup, and Shiftability Complete (`a5548b2b` to `557758ad`):**
+- Merged `4,134` functions into `343` multi-function TUs, migrated file-local `.rodata`/`.data`/`.bss`/`SHN_COMMON` ownership across `139` TUs, and completed Step 7A Round 1 (`fa73f3e7`) and Round 2 (`557758ad`) idiomatic C cleanup across 100% of all `343` merged TUs.
+- Added cross-TU global `VarDecl` checking (`c5a2a591`), refreshed all routine test suites (`2005bfd1`), and verified `+0x10` `.text` non-matching shiftability and overlay budgets across all 49 scopes (`b331192e`, `tools/check_shiftable.js`).
 
-**Next optional work:** incremental naming/struct cleanup on remaining smaller TUs and standalone files, or future investigation of the 6 non-permanent deferred library rows in [PERMANENT_ASM.md](../../PERMANENT_ASM.md).
+**Phase 3 Gameplay Semantic Naming, Code Documentation, and Modder Guides Complete (Waves 1 to 5):**
+- **Wave 1 (`9d2461ff`):** Core RPG rules and battle mechanics (`28` TUs / `543` fns, `249` renames, [character-class-and-equipment.md](../../subsystems/character-class-and-equipment.md), [battle-formulas-and-mechanics.md](../../subsystems/battle-formulas-and-mechanics.md)).
+- **Wave 2 (`9bdc8226`):** Army and legion organization (`34` TUs / `376` fns, `300` renames, [army-and-legion-organization.md](../../subsystems/army-and-legion-organization.md)).
+- **Wave 3 (`4854eb6e`):** Stage map, strongholds, movement, fatigue, and ESET AI (`31` TUs / `328` fns, `188` renames, [stage-map-strongholds-and-ai.md](../../subsystems/stage-map-strongholds-and-ai.md)).
+- **Wave 4 (`a7102ecc`):** Stage map UI, scenario overlays, rewards, recovery, campaign presets, and cutscene VM (`34` TUs / `427` fns, `303` renames, [scenario-menus-rewards-and-cutscenes.md](../../subsystems/scenario-menus-rewards-and-cutscenes.md)).
+- **Wave 5 (current):** World map, campaign start/intro/summary, save/pak and name/date menus, chronicle panels, and battle cutscenes/effects (`32` TUs / `496` fns, `346` renames, [world-map-campaign-and-save-systems.md](../../subsystems/world-map-campaign-and-save-systems.md)).
+- **Total:** `159` gameplay TUs (`2,170` functions, `1,386` global renames, `6` modder guides). N64 boot (`src/boot/`), OS/`libultra`, audio driver, and low-level 3D/RDP/RSP rendering TUs remain intentionally outside gameplay scope.
+
+**Optional next work:** graphics/animation/boot TU naming if requested, further shared header consolidation, or revisiting the 6 deferred library rows in [PERMANENT_ASM.md](../../PERMANENT_ASM.md).

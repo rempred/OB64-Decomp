@@ -9,9 +9,10 @@
   },
   "targets": [
     {
-      "symbol": "func_00079e7c",
-      "source": "src/lib/loader_00079730/tu_00079730.c",
-      "translationUnit": "tu_00079730"
+      "symbol": "world_map_update",
+      "source": "src/lib/loader_00079730/world_map_controller.c",
+      "translationUnit": "tu_00079730",
+      "ownerSymbol": "func_00079e7c"
     },
     {
       "symbol": "func_0007FFAC",
@@ -94,103 +95,114 @@
       "ownerSymbol": "func_00046854"
     },
     {
-      "symbol": "func_00289D24",
-      "source": "src/lib/dispatcher_00286bd0/tu_00289780.c",
-      "translationUnit": "tu_00289780"
+      "symbol": "cutscene_chapter_card_prepare_reveal",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_chapter_and_mission_cards.c",
+      "translationUnit": "tu_00289780",
+      "ownerSymbol": "func_00289D24"
     },
     {
-      "symbol": "func_00289E88",
-      "source": "src/lib/dispatcher_00286bd0/tu_00289780.c",
-      "translationUnit": "tu_00289780"
+      "symbol": "cutscene_chapter_card_is_revealing",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_chapter_and_mission_cards.c",
+      "translationUnit": "tu_00289780",
+      "ownerSymbol": "func_00289E88"
     },
     {
-      "symbol": "func_00289ECC",
-      "source": "src/lib/dispatcher_00286bd0/tu_00289780.c",
-      "translationUnit": "tu_00289780"
+      "symbol": "cutscene_chapter_card_update_reveal",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_chapter_and_mission_cards.c",
+      "translationUnit": "tu_00289780",
+      "ownerSymbol": "func_00289ECC"
     },
     {
-      "symbol": "func_00289780",
-      "source": "src/lib/dispatcher_00286bd0/tu_00289780.c",
-      "translationUnit": "tu_00289780"
+      "symbol": "cutscene_chapter_card_draw_images",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_chapter_and_mission_cards.c",
+      "translationUnit": "tu_00289780",
+      "ownerSymbol": "func_00289780"
     },
     {
-      "symbol": "func_0028ac88",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_image_row_bytes",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028ac88"
     },
     {
-      "symbol": "func_0028acdc",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_image_tile_width",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028acdc"
     },
     {
       "symbol": "func_00298B70",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
       "translationUnit": "tu_00297a50"
     },
     {
       "symbol": "cutscene_panel_commit_selection",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
       "ownerSymbol": "func_00299218",
       "translationUnit": "tu_00297a50"
     },
     {
       "symbol": "func_002993EC",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
       "translationUnit": "tu_00297a50"
     },
     {
       "symbol": "cutscene_panel_load_content",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
       "ownerSymbol": "func_00296518",
       "translationUnit": "tu_00294850"
     },
     {
       "symbol": "cutscene_panel_load_section",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
       "ownerSymbol": "func_00296754",
       "translationUnit": "tu_00294850"
     },
     {
-      "symbol": "func_00296CE0",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_get_subject_name",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_00296CE0"
     },
     {
-      "symbol": "func_00297644",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_draw_framed_text",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_00297644"
     },
     {
-      "symbol": "func_002978F4",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_draw_choices",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_002978F4"
     },
     {
-      "symbol": "func_00298914",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
-      "translationUnit": "tu_00297a50"
+      "symbol": "cutscene_panel_load_slot_section",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
+      "translationUnit": "tu_00297a50",
+      "ownerSymbol": "func_00298914"
     },
     {
       "symbol": "cutscene_panel_update_active",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
       "ownerSymbol": "func_00299740",
       "translationUnit": "tu_00297a50"
     },
     {
       "symbol": "cutscene_panel_draw_active",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
       "ownerSymbol": "func_00299AC8",
       "translationUnit": "tu_00297a50"
     },
     {
-      "symbol": "func_00299CA8",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
-      "translationUnit": "tu_00297a50"
+      "symbol": "cutscene_panel_close_or_destroy",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
+      "translationUnit": "tu_00297a50",
+      "ownerSymbol": "func_00299CA8"
     },
     {
       "symbol": "func_00298948",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
       "translationUnit": "tu_00297a50"
     },
     {
@@ -219,19 +231,19 @@
     },
     {
       "symbol": "cutscene_panel_scene_init",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "ownerSymbol": "func_0028adf4",
       "translationUnit": "tu_0028a7b0"
     },
     {
       "symbol": "cutscene_panel_scene_draw",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "ownerSymbol": "func_0028af64",
       "translationUnit": "tu_0028a7b0"
     },
     {
       "symbol": "cutscene_panel_scene_cleanup",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "ownerSymbol": "func_0028b0e0",
       "translationUnit": "tu_0028a7b0"
     },
@@ -289,7 +301,7 @@
     },
     {
       "symbol": "cutscene_panel_open",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
       "ownerSymbol": "func_00297CC8",
       "translationUnit": "tu_00297a50"
     },
@@ -306,33 +318,38 @@
       "translationUnit": "tu_002836b0"
     },
     {
-      "symbol": "func_002AC700",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_actor_get_alignment_profile",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AC700"
     },
     {
-      "symbol": "func_002ABF64",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_actor_get_battle_side_code",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002ABF64"
     },
     {
-      "symbol": "func_0028A310",
-      "source": "src/lib/dispatcher_00286bd0/tu_00289780.c",
-      "translationUnit": "tu_00289780"
+      "symbol": "cutscene_chapter_card_scene_init",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_chapter_and_mission_cards.c",
+      "translationUnit": "tu_00289780",
+      "ownerSymbol": "func_0028A310"
     },
     {
-      "symbol": "func_0028A534",
-      "source": "src/lib/dispatcher_00286bd0/tu_00289780.c",
-      "translationUnit": "tu_00289780"
+      "symbol": "cutscene_chapter_card_scene_draw",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_chapter_and_mission_cards.c",
+      "translationUnit": "tu_00289780",
+      "ownerSymbol": "func_0028A534"
     },
     {
-      "symbol": "func_0028A678",
-      "source": "src/lib/dispatcher_00286bd0/tu_00289780.c",
-      "translationUnit": "tu_00289780"
+      "symbol": "cutscene_chapter_card_scene_update",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_chapter_and_mission_cards.c",
+      "translationUnit": "tu_00289780",
+      "ownerSymbol": "func_0028A678"
     },
     {
       "symbol": "func_0028a6e4",
-      "source": "src/lib/dispatcher_00286bd0/tu_00289780.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_chapter_and_mission_cards.c",
       "translationUnit": "tu_00289780"
     },
     {
@@ -734,7 +751,7 @@
     },
     {
       "symbol": "func_0007dc00",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
       "translationUnit": "tu_0007d1d0"
     },
     {
@@ -1121,9 +1138,10 @@
       "ownerSymbol": "func_002836BC"
     },
     {
-      "symbol": "func_0028a8b8",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_set_grid_scene_id",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028a8b8"
     },
     {
       "symbol": "func_002A053C",
@@ -1131,9 +1149,10 @@
       "translationUnit": "tu_0029eab0"
     },
     {
-      "symbol": "func_002AB4FC",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_set_dispatch_state_byte",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AB4FC"
     },
     {
       "symbol": "func_00014730",
@@ -1244,12 +1263,12 @@
     },
     {
       "symbol": "func_00074728",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
       "symbol": "func_00074738",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
@@ -1355,14 +1374,16 @@
       "ownerSymbol": "func_00283694"
     },
     {
-      "symbol": "func_002907E8",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_set_cursor_suppression",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_002907E8"
     },
     {
-      "symbol": "func_00290810",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_set_cursor_hit_state",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_00290810"
     },
     {
       "symbol": "func_002A05DC",
@@ -1606,9 +1627,10 @@
       "translationUnit": "tu_00275850"
     },
     {
-      "symbol": "func_002AD420",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_has_roster_motion_states",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AD420"
     },
     {
       "symbol": "func_002B1014",
@@ -1766,9 +1788,10 @@
       "translationUnit": "tu_00261e90"
     },
     {
-      "symbol": "func_002907F8",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_cursor_hit_is_not_ready",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_002907F8"
     },
     {
       "symbol": "func_00013410",
@@ -2027,9 +2050,10 @@
       "ownerSymbol": "func_00283B30"
     },
     {
-      "symbol": "func_00289D04",
-      "source": "src/lib/dispatcher_00286bd0/tu_00289780.c",
-      "translationUnit": "tu_00289780"
+      "symbol": "cutscene_chapter_card_start_fade",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_chapter_and_mission_cards.c",
+      "translationUnit": "tu_00289780",
+      "ownerSymbol": "func_00289D04"
     },
     {
       "symbol": "strlen",
@@ -2213,33 +2237,34 @@
     },
     {
       "symbol": "func_00072f10",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
       "symbol": "func_00072f3c",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
       "symbol": "func_000740e4",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
       "symbol": "func_00074110",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
       "symbol": "func_0007d960",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
       "translationUnit": "tu_0007d1d0"
     },
     {
-      "symbol": "func_0007d994",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_get_node_kind",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007d994"
     },
     {
       "symbol": "army_org_draw_class_change_cost",
@@ -2559,9 +2584,10 @@
       "translationUnit": "tu_00262450"
     },
     {
-      "symbol": "func_002993C0",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
-      "translationUnit": "tu_00297a50"
+      "symbol": "cutscene_panel_poll_confirm_or_cancel",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
+      "translationUnit": "tu_00297a50",
+      "ownerSymbol": "func_002993C0"
     },
     {
       "symbol": "func_0029BA30",
@@ -2574,13 +2600,14 @@
       "translationUnit": "tu_0029a4c0"
     },
     {
-      "symbol": "func_002A91E4",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
-      "translationUnit": "tu_002a8d20"
+      "symbol": "cutscene_camera_start_transform",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
+      "translationUnit": "tu_002a8d20",
+      "ownerSymbol": "func_002A91E4"
     },
     {
       "symbol": "func_002AB558",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
       "translationUnit": "tu_002a9ad0"
     },
     {
@@ -3077,9 +3104,10 @@
       "translationUnit": "tu_00283df0"
     },
     {
-      "symbol": "func_002ABFD4",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_init_battle_context",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002ABFD4"
     },
     {
       "symbol": "func_002A08C0",
@@ -3687,9 +3715,10 @@
       "translationUnit": "tu_00222530"
     },
     {
-      "symbol": "func_001E9E00",
-      "source": "src/overlays/descriptor_15/tu_001e9e00.c",
-      "translationUnit": "tu_001e9e00"
+      "symbol": "cutscene_write_textured_vertex",
+      "source": "src/overlays/descriptor_15/cutscene_slide_art.c",
+      "translationUnit": "tu_001e9e00",
+      "ownerSymbol": "func_001E9E00"
     },
     {
       "symbol": "func_001F9170",
@@ -3697,14 +3726,16 @@
       "translationUnit": "tu_001f8d70"
     },
     {
-      "symbol": "func_001CE174",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_load_texture_tile",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CE174"
     },
     {
-      "symbol": "func_001EA40C",
-      "source": "src/overlays/descriptor_15/tu_001e9e00.c",
-      "translationUnit": "tu_001e9e00"
+      "symbol": "cutscene_slide_load_texture_tile",
+      "source": "src/overlays/descriptor_15/cutscene_slide_art.c",
+      "translationUnit": "tu_001e9e00",
+      "ownerSymbol": "func_001EA40C"
     },
     {
       "symbol": "func_0000C990",
@@ -3811,18 +3842,20 @@
       "translationUnit": "tu_002b38d0"
     },
     {
-      "symbol": "func_002ACF08",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_replace_side_one_with_squad_30",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002ACF08"
     },
     {
-      "symbol": "func_002ABB3C",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_place_filtered_battle_roster",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002ABB3C"
     },
     {
       "symbol": "func_002ACA3C",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
       "translationUnit": "tu_002a9ad0"
     },
     {
@@ -8384,19 +8417,21 @@
       "ownerSymbol": "func_0020C120"
     },
     {
-      "symbol": "func_002AD574",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_is_roster_actor_excluded",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AD574"
     },
     {
       "symbol": "func_002AB574",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
       "translationUnit": "tu_002a9ad0"
     },
     {
-      "symbol": "func_002AD434",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_swap_actor_by_side_one_member",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AD434"
     },
     {
       "symbol": "func_002B88C8",
@@ -8409,9 +8444,10 @@
       "translationUnit": "tu_002b8610"
     },
     {
-      "symbol": "func_002A98C4",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
-      "translationUnit": "tu_002a8d20"
+      "symbol": "cutscene_actor_is_battle_pose_pending",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
+      "translationUnit": "tu_002a8d20",
+      "ownerSymbol": "func_002A98C4"
     },
     {
       "symbol": "func_0029E218",
@@ -8419,34 +8455,39 @@
       "translationUnit": "tu_0029c950"
     },
     {
-      "symbol": "func_002A9364",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
-      "translationUnit": "tu_002a8d20"
+      "symbol": "cutscene_actor_set_battle_pose",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
+      "translationUnit": "tu_002a8d20",
+      "ownerSymbol": "func_002A9364"
     },
     {
       "symbol": "func_002AB0F8",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
       "translationUnit": "tu_002a9ad0"
     },
     {
-      "symbol": "func_002ACFD8",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_start_filtered_roster_motion",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002ACFD8"
     },
     {
-      "symbol": "func_002AD224",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_update_roster_motion",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AD224"
     },
     {
-      "symbol": "func_002AAC60",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_start_roster_entry_motion",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AAC60"
     },
     {
-      "symbol": "func_002AB810",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_create_roster_actor_bodies",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AB810"
     },
     {
       "symbol": "boot_mode_message_select",
@@ -11720,109 +11761,130 @@
       "translationUnit": "tu_001bde70"
     },
     {
-      "symbol": "func_001CE070",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_image_row_bytes",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CE070"
     },
     {
-      "symbol": "func_001CE0C4",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_image_aligned_width",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CE0C4"
     },
     {
-      "symbol": "func_001CE114",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_image_pixel_bytes",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CE114"
     },
     {
-      "symbol": "func_001CEAD0",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_load_resource",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CEAD0"
     },
     {
-      "symbol": "func_001CF3EC",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_init_double_framebuffers",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CF3EC"
     },
     {
-      "symbol": "func_001CF4B4",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_init_double_framebuffers_with_aux_buffer",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CF4B4"
     },
     {
-      "symbol": "func_001CF588",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_restore_triple_framebuffers",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CF588"
     },
     {
-      "symbol": "func_001CF8F0",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_prepare_aux_buffer_and_clear",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CF8F0"
     },
     {
-      "symbol": "func_001CF960",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_reset_scene_resource_arena",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CF960"
     },
     {
-      "symbol": "func_001D013C",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_compose_linked_transforms",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D013C"
     },
     {
-      "symbol": "func_001D01F0",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_relocate_animation_set",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D01F0"
     },
     {
-      "symbol": "func_001D0348",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_alloc_animation_slots",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D0348"
     },
     {
-      "symbol": "func_001D03CC",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_get_image_page_record",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D03CC"
     },
     {
-      "symbol": "func_001D04F0",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_get_image_page_alpha",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D04F0"
     },
     {
-      "symbol": "func_001D059C",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_get_image_page_palette",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D059C"
     },
     {
-      "symbol": "func_001D140C",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_init_sprite_pool",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D140C"
     },
     {
-      "symbol": "func_001DBF34",
-      "source": "src/overlays/descriptor_15/tu_001daab0.c",
-      "translationUnit": "tu_001daab0"
+      "symbol": "campaign_music_menu_prepare_frame",
+      "source": "src/overlays/descriptor_15/campaign_music_menu.c",
+      "translationUnit": "tu_001daab0",
+      "ownerSymbol": "func_001DBF34"
     },
     {
-      "symbol": "func_001ED348",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
-      "translationUnit": "tu_001ed1d0"
+      "symbol": "cutscene_background_submit_draw_task",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
+      "translationUnit": "tu_001ed1d0",
+      "ownerSymbol": "func_001ED348"
     },
     {
-      "symbol": "func_001ED888",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
-      "translationUnit": "tu_001ed1d0"
+      "symbol": "cutscene_background_task_complete",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
+      "translationUnit": "tu_001ed1d0",
+      "ownerSymbol": "func_001ED888"
     },
     {
-      "symbol": "func_001EDCB8",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
-      "translationUnit": "tu_001ed1d0"
+      "symbol": "cutscene_background_select_buffers",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
+      "translationUnit": "tu_001ed1d0",
+      "ownerSymbol": "func_001EDCB8"
     },
     {
-      "symbol": "func_001EE3F4",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
-      "translationUnit": "tu_001ed1d0"
+      "symbol": "cutscene_background_begin_decode",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
+      "translationUnit": "tu_001ed1d0",
+      "ownerSymbol": "func_001EE3F4"
     },
     {
       "symbol": "battle_request_menu_sound_0",
@@ -12269,13 +12331,14 @@
       "translationUnit": "tu_00210970"
     },
     {
-      "symbol": "func_00213B10",
-      "source": "src/battle/loader_00213b10/tu_00213b10.c",
-      "translationUnit": "tu_00213b10"
+      "symbol": "battle_install_overlay_callbacks",
+      "source": "src/battle/loader_00213b10/battle_overlay_callbacks.c",
+      "translationUnit": "tu_00213b10",
+      "ownerSymbol": "func_00213B10"
     },
     {
       "symbol": "func_00213B24",
-      "source": "src/battle/loader_00213b10/tu_00213b10.c",
+      "source": "src/battle/loader_00213b10/battle_overlay_callbacks.c",
       "translationUnit": "tu_00213b10"
     },
     {
@@ -12779,131 +12842,154 @@
       "ownerSymbol": "func_00286544"
     },
     {
-      "symbol": "func_0028a7b0",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_set_line_visibility",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028a7b0"
     },
     {
-      "symbol": "func_0028a814",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_test_line_visibility",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028a814"
     },
     {
-      "symbol": "func_0028a84c",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_set_subject_text_variant",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028a84c"
     },
     {
-      "symbol": "func_0028a9dc",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_timestamp_is_after",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028a9dc"
     },
     {
-      "symbol": "func_0028ad2c",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_init_resources",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028ad2c"
     },
     {
-      "symbol": "func_0028b088",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_select_three_framebuffers",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028b088"
     },
     {
       "symbol": "panel_list_clear",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "ownerSymbol": "func_0028b1a4",
       "translationUnit": "tu_0028a7b0"
     },
     {
-      "symbol": "func_0028B218",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_select_two_framebuffers",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028B218"
     },
     {
-      "symbol": "func_0028B264",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_init_subject_grid",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028B264"
     },
     {
-      "symbol": "func_0028B788",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_scene_update_cursor",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028B788"
     },
     {
-      "symbol": "func_0028BB94",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_path_is_turn",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028BB94"
     },
     {
-      "symbol": "func_0028BC14",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_set_path_box",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028BC14"
     },
     {
-      "symbol": "func_0028BFE8",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_emit_setup_list",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028BFE8"
     },
     {
-      "symbol": "func_00290820",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_first_class_match_is_petrified_or_at_zero_hp",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_00290820"
     },
     {
-      "symbol": "func_00290C50",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_bounds_start",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_00290C50"
     },
     {
-      "symbol": "func_00290CF8",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_bounds_update",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_00290CF8"
     },
     {
-      "symbol": "func_002910DC",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_bounds_is_active",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_002910DC"
     },
     {
-      "symbol": "func_00291104",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_bounds_free",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_00291104"
     },
     {
       "symbol": "cutscene_panel_load_resource",
-      "source": "src/lib/dispatcher_00286bd0/tu_00291130.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_graphics.c",
       "ownerSymbol": "func_00291130",
       "translationUnit": "tu_00291130"
     },
     {
-      "symbol": "func_00294FAC",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_alloc_play_time_text",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00294FAC"
     },
     {
-      "symbol": "func_00294FEC",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_event_group_start_or_count",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00294FEC"
     },
     {
-      "symbol": "func_002953E0",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_event_index_for_line",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_002953E0"
     },
     {
-      "symbol": "func_002954B0",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_first_event_line_in_group",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_002954B0"
     },
     {
-      "symbol": "func_00295574",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_is_event_heading",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00295574"
     },
     {
-      "symbol": "func_002969B0",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_init_wrapped_content",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_002969B0"
     },
     {
       "symbol": "func_0029A4C0",
@@ -13099,102 +13185,117 @@
       "translationUnit": "tu_002a7060"
     },
     {
-      "symbol": "func_002A8D20",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
-      "translationUnit": "tu_002a8d20"
+      "symbol": "cutscene_init_battle_scene_manager",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
+      "translationUnit": "tu_002a8d20",
+      "ownerSymbol": "func_002A8D20"
     },
     {
-      "symbol": "func_002A8DBC",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
-      "translationUnit": "tu_002a8d20"
+      "symbol": "cutscene_actor_classify_paired_body",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
+      "translationUnit": "tu_002a8d20",
+      "ownerSymbol": "func_002A8DBC"
     },
     {
-      "symbol": "func_002A8EDC",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
-      "translationUnit": "tu_002a8d20"
+      "symbol": "cutscene_swap_actor_slots",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
+      "translationUnit": "tu_002a8d20",
+      "ownerSymbol": "func_002A8EDC"
     },
     {
       "symbol": "cutscene_camera_init_transform",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
       "ownerSymbol": "func_002A90EC",
       "translationUnit": "tu_002a8d20"
     },
     {
       "symbol": "cutscene_camera_update_transform",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
       "ownerSymbol": "func_002A9258",
       "translationUnit": "tu_002a8d20"
     },
     {
       "symbol": "cutscene_camera_get_transform_remaining",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
       "ownerSymbol": "func_002A92C8",
       "translationUnit": "tu_002a8d20"
     },
     {
-      "symbol": "func_002A92E8",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
-      "translationUnit": "tu_002a8d20"
+      "symbol": "cutscene_find_unused_unit_index",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
+      "translationUnit": "tu_002a8d20",
+      "ownerSymbol": "func_002A92E8"
     },
     {
-      "symbol": "func_002A985C",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
-      "translationUnit": "tu_002a8d20"
+      "symbol": "cutscene_actor_get_battle_pose_opcode",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
+      "translationUnit": "tu_002a8d20",
+      "ownerSymbol": "func_002A985C"
     },
     {
-      "symbol": "func_002AA608",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_actor_uses_fade_redraw",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AA608"
     },
     {
-      "symbol": "func_002AAB88",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_find_existing_or_free_actor_slot",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AAB88"
     },
     {
-      "symbol": "func_002AABF4",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_get_or_create_roster_motion_states",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AABF4"
     },
     {
-      "symbol": "func_002AB4DC",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_camera_get_reset_remaining",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AB4DC"
     },
     {
-      "symbol": "func_002AB508",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_set_battle_handoff_state",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AB508"
     },
     {
       "symbol": "func_002AB53C",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
       "translationUnit": "tu_002a9ad0"
     },
     {
-      "symbol": "func_002AC11C",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_camera_free_transform",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AC11C"
     },
     {
-      "symbol": "func_002AC84C",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_swap_actor_by_class",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AC84C"
     },
     {
-      "symbol": "func_002AD6D0",
-      "source": "src/lib/dispatcher_002a8d20/tu_002ad6d0.c",
-      "translationUnit": "tu_002ad6d0"
+      "symbol": "cutscene_scissor_start",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_scissor.c",
+      "translationUnit": "tu_002ad6d0",
+      "ownerSymbol": "func_002AD6D0"
     },
     {
-      "symbol": "func_002ADA20",
-      "source": "src/lib/dispatcher_002a8d20/tu_002ad6d0.c",
-      "translationUnit": "tu_002ad6d0"
+      "symbol": "cutscene_scissor_is_moving",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_scissor.c",
+      "translationUnit": "tu_002ad6d0",
+      "ownerSymbol": "func_002ADA20"
     },
     {
-      "symbol": "func_002ADF9C",
-      "source": "src/lib/dispatcher_002a8d20/tu_002ada80.c",
-      "translationUnit": "tu_002ada80"
+      "symbol": "cutscene_actor_emit_position_tint",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_fade_and_actor_helpers.c",
+      "translationUnit": "tu_002ada80",
+      "ownerSymbol": "func_002ADF9C"
     },
     {
       "symbol": "func_002B8610",
@@ -13287,13 +13388,14 @@
       "translationUnit": "tu_001bde70"
     },
     {
-      "symbol": "func_001CF3AC",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_draw_image",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CF3AC"
     },
     {
       "symbol": "func_001CF9C0",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
@@ -13476,9 +13578,10 @@
       "ownerSymbol": "func_00280460"
     },
     {
-      "symbol": "func_002908CC",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_draw_background_image",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_002908CC"
     },
     {
       "symbol": "func_0029C404",
@@ -13496,9 +13599,10 @@
       "source": "src/lib/func_002A7010.c"
     },
     {
-      "symbol": "func_002A8E44",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
-      "translationUnit": "tu_002a8d20"
+      "symbol": "cutscene_actor_classify_same_unit_body",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
+      "translationUnit": "tu_002a8d20",
+      "ownerSymbol": "func_002A8E44"
     },
     {
       "symbol": "stage_site_is_unit_near_hq",
@@ -14046,54 +14150,58 @@
       "translationUnit": "tu_001bde70"
     },
     {
-      "symbol": "func_001CF65C",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_emit_framebuffer_clears",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CF65C"
     },
     {
-      "symbol": "func_001D1678",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_read_sprite_sequence_command",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D1678"
     },
     {
       "symbol": "func_001D1DAC",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
       "symbol": "func_001D207C",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
       "symbol": "func_001D30B8",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
       "symbol": "func_001D338C",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
-      "symbol": "func_001DBE14",
-      "source": "src/overlays/descriptor_15/tu_001daab0.c",
-      "translationUnit": "tu_001daab0"
+      "symbol": "campaign_music_menu_update",
+      "source": "src/overlays/descriptor_15/campaign_music_menu.c",
+      "translationUnit": "tu_001daab0",
+      "ownerSymbol": "func_001DBE14"
     },
     {
       "symbol": "func_001ED8D4",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
       "translationUnit": "tu_001ed1d0"
     },
     {
       "symbol": "func_001EDAB8",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
       "translationUnit": "tu_001ed1d0"
     },
     {
-      "symbol": "func_001EE548",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
-      "translationUnit": "tu_001ed1d0"
+      "symbol": "cutscene_background_finish_decode",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
+      "translationUnit": "tu_001ed1d0",
+      "ownerSymbol": "func_001EE548"
     },
     {
       "symbol": "battle_scene_tick_resource_caches",
@@ -14497,59 +14605,67 @@
       "ownerSymbol": "func_00286620"
     },
     {
-      "symbol": "func_0028a8c4",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_calculate_subject_age",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028a8c4"
     },
     {
-      "symbol": "func_0028B348",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_free_subject_grid",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028B348"
     },
     {
       "symbol": "func_0028B504",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "translationUnit": "tu_0028a7b0"
     },
     {
       "symbol": "func_0028B7A4",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "translationUnit": "tu_0028a7b0"
     },
     {
       "symbol": "func_0028C014",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "translationUnit": "tu_0028a7b0"
     },
     {
-      "symbol": "func_0028FE78",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_shift_grid_origin",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_0028FE78"
     },
     {
-      "symbol": "func_0028FFB8",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_update_grid_scroll",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_0028FFB8"
     },
     {
-      "symbol": "func_00294E04",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_format_play_time",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00294E04"
     },
     {
-      "symbol": "func_002952D4",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_format_group_year",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_002952D4"
     },
     {
-      "symbol": "func_00295A54",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_format_event_date",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00295A54"
     },
     {
-      "symbol": "func_0029636C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_load_subject_text",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_0029636C"
     },
     {
       "symbol": "func_0029A7C4",
@@ -14702,13 +14818,14 @@
     },
     {
       "symbol": "func_002AA3B0",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
       "translationUnit": "tu_002a9ad0"
     },
     {
-      "symbol": "func_002AB6BC",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_test_roster_filters_and_consume_match",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AB6BC"
     },
     {
       "symbol": "func_00210C30",
@@ -14717,7 +14834,7 @@
     },
     {
       "symbol": "func_001D143C",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
@@ -14999,28 +15116,30 @@
       "translationUnit": "tu_001b7630"
     },
     {
-      "symbol": "func_001CEBE0",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_load_indexed_resource_with_size",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CEBE0"
     },
     {
-      "symbol": "func_001CED40",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_load_indexed_resource",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CED40"
     },
     {
       "symbol": "func_001ED490",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
       "translationUnit": "tu_001ed1d0"
     },
     {
       "symbol": "func_001EDD54",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
       "translationUnit": "tu_001ed1d0"
     },
     {
       "symbol": "func_001EE07C",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
       "translationUnit": "tu_001ed1d0"
     },
     {
@@ -15159,49 +15278,55 @@
     },
     {
       "symbol": "func_0028aa4c",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "translationUnit": "tu_0028a7b0"
     },
     {
-      "symbol": "func_0028DC98",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_clip_grid_areas",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_0028DC98"
     },
     {
-      "symbol": "func_00291854",
-      "source": "src/lib/dispatcher_00286bd0/tu_00291130.c",
-      "translationUnit": "tu_00291130"
+      "symbol": "cutscene_panel_draw_scrollbar",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_graphics.c",
+      "translationUnit": "tu_00291130",
+      "ownerSymbol": "func_00291854"
     },
     {
-      "symbol": "func_00294B8C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_copy_list_window",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00294B8C"
     },
     {
-      "symbol": "func_00295630",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_is_first_event_line_in_group",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00295630"
     },
     {
-      "symbol": "func_00295D70",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_write_decimal",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00295D70"
     },
     {
       "symbol": "func_002962D8",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
       "translationUnit": "tu_00294850"
     },
     {
       "symbol": "cutscene_panel_alloc_content",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
       "ownerSymbol": "func_00296C50",
       "translationUnit": "tu_00294850"
     },
     {
-      "symbol": "func_002AC948",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_swap_actor_by_formation_cell",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AC948"
     },
     {
       "symbol": "army_org_get_default_equipment_slot",
@@ -15318,14 +15443,16 @@
       "translationUnit": "tu_00188b60"
     },
     {
-      "symbol": "func_00083970",
-      "source": "src/lib/loader_00079730/tu_00083610.c",
-      "translationUnit": "tu_00083610"
+      "symbol": "world_map_build_formation_masks",
+      "source": "src/lib/loader_00079730/world_map_formation_and_font.c",
+      "translationUnit": "tu_00083610",
+      "ownerSymbol": "func_00083970"
     },
     {
-      "symbol": "func_00083c5c",
-      "source": "src/lib/loader_00079730/tu_00083610.c",
-      "translationUnit": "tu_00083610"
+      "symbol": "world_map_draw_formation_preview",
+      "source": "src/lib/loader_00079730/world_map_formation_and_font.c",
+      "translationUnit": "tu_00083610",
+      "ownerSymbol": "func_00083c5c"
     },
     {
       "symbol": "func_001ADD4C",
@@ -15408,144 +15535,161 @@
       "translationUnit": "tu_0006d3d0"
     },
     {
-      "symbol": "func_00071280",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "campaign_find_text_page",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_00071280"
     },
     {
-      "symbol": "func_000712dc",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "campaign_find_glyph_text",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_000712dc"
     },
     {
-      "symbol": "func_00071b20",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "campaign_draw_name_and_date_entry",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_00071b20"
     },
     {
-      "symbol": "func_00071d14",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "campaign_read_name_and_pak_input",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_00071d14"
     },
     {
-      "symbol": "func_00072f68",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "save_menu_draw_pak_menu",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_00072f68"
     },
     {
-      "symbol": "func_0007413c",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "save_menu_init_pak_menu",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_0007413c"
     },
     {
       "symbol": "func_00074374",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
       "symbol": "func_000744c0",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
-      "symbol": "func_000745c0",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "save_menu_pak_note_matches_codes",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_000745c0"
     },
     {
       "symbol": "func_00074634",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
       "symbol": "func_00074664",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
       "symbol": "func_00074748",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
       "symbol": "func_00074f90",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
       "translationUnit": "tu_00071280"
     },
     {
       "symbol": "func_00075300",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
       "translationUnit": "tu_00075300"
     },
     {
-      "symbol": "func_00075998",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "campaign_draw_name_and_date_fade",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00075998"
     },
     {
-      "symbol": "func_00075b50",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "campaign_draw_converted_date_panel",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00075b50"
     },
     {
-      "symbol": "func_000775b8",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "save_menu_draw_pak_fade",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_000775b8"
     },
     {
-      "symbol": "func_00077974",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "save_menu_draw_first_slot_panel",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00077974"
     },
     {
-      "symbol": "func_00077b70",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "save_menu_draw_second_slot_panel",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00077b70"
     },
     {
-      "symbol": "func_00077d78",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "save_menu_draw_pak_message",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00077d78"
     },
     {
-      "symbol": "func_00077ef0",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "save_menu_draw_pak_recovery_choices",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00077ef0"
     },
     {
       "symbol": "func_0007819c",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
       "translationUnit": "tu_00075300"
     },
     {
       "symbol": "func_0007828c",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
       "translationUnit": "tu_00075300"
     },
     {
       "symbol": "func_00078344",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
       "translationUnit": "tu_00075300"
     },
     {
       "symbol": "func_00083610",
-      "source": "src/lib/loader_00079730/tu_00083610.c",
+      "source": "src/lib/loader_00079730/world_map_formation_and_font.c",
       "translationUnit": "tu_00083610"
     },
     {
-      "symbol": "func_000837f0",
-      "source": "src/lib/loader_00079730/tu_00083610.c",
-      "translationUnit": "tu_00083610"
+      "symbol": "world_map_init_formation_preview",
+      "source": "src/lib/loader_00079730/world_map_formation_and_font.c",
+      "translationUnit": "tu_00083610",
+      "ownerSymbol": "func_000837f0"
     },
     {
-      "symbol": "func_000838d0",
-      "source": "src/lib/loader_00079730/tu_00083610.c",
-      "translationUnit": "tu_00083610"
+      "symbol": "world_map_free_formation_preview",
+      "source": "src/lib/loader_00079730/world_map_formation_and_font.c",
+      "translationUnit": "tu_00083610",
+      "ownerSymbol": "func_000838d0"
     },
     {
-      "symbol": "func_00085684",
-      "source": "src/lib/loader_00079730/tu_00083610.c",
-      "translationUnit": "tu_00083610"
+      "symbol": "world_map_draw_font_text",
+      "source": "src/lib/loader_00079730/world_map_formation_and_font.c",
+      "translationUnit": "tu_00083610",
+      "ownerSymbol": "func_00085684"
     },
     {
       "symbol": "army_org_draw_panel_icon_to_right_and_sync",
@@ -17095,43 +17239,49 @@
       "source": "src/overlays/descriptor_15/func_001D7FD4.c"
     },
     {
-      "symbol": "func_001EA0B8",
-      "source": "src/overlays/descriptor_15/tu_001e9e00.c",
-      "translationUnit": "tu_001e9e00"
+      "symbol": "cutscene_slide_load_art_tables",
+      "source": "src/overlays/descriptor_15/cutscene_slide_art.c",
+      "translationUnit": "tu_001e9e00",
+      "ownerSymbol": "func_001EA0B8"
     },
     {
-      "symbol": "func_001EA134",
-      "source": "src/overlays/descriptor_15/tu_001e9e00.c",
-      "translationUnit": "tu_001e9e00"
+      "symbol": "cutscene_slide_free_art_tables",
+      "source": "src/overlays/descriptor_15/cutscene_slide_art.c",
+      "translationUnit": "tu_001e9e00",
+      "ownerSymbol": "func_001EA134"
     },
     {
-      "symbol": "func_001EA1FC",
-      "source": "src/overlays/descriptor_15/tu_001e9e00.c",
-      "translationUnit": "tu_001e9e00"
+      "symbol": "cutscene_slide_read_object_row",
+      "source": "src/overlays/descriptor_15/cutscene_slide_art.c",
+      "translationUnit": "tu_001e9e00",
+      "ownerSymbol": "func_001EA1FC"
     },
     {
-      "symbol": "func_001EA2F4",
-      "source": "src/overlays/descriptor_15/tu_001e9e00.c",
-      "translationUnit": "tu_001e9e00"
+      "symbol": "cutscene_slide_interpolate_rgb",
+      "source": "src/overlays/descriptor_15/cutscene_slide_art.c",
+      "translationUnit": "tu_001e9e00",
+      "ownerSymbol": "func_001EA2F4"
     },
     {
       "symbol": "func_001EAE50",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
-      "symbol": "func_001EBF30",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
-      "translationUnit": "tu_001eae50"
+      "symbol": "campaign_summary_init",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
+      "translationUnit": "tu_001eae50",
+      "ownerSymbol": "func_001EBF30"
     },
     {
-      "symbol": "func_001EC124",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
-      "translationUnit": "tu_001eae50"
+      "symbol": "campaign_summary_update",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
+      "translationUnit": "tu_001eae50",
+      "ownerSymbol": "func_001EC124"
     },
     {
       "symbol": "func_001EC184",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
@@ -17194,140 +17344,164 @@
       "source": "src/lib/func_0021EB70.c"
     },
     {
-      "symbol": "func_002258CC",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_update_image_pair_7_8",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_002258CC"
     },
     {
-      "symbol": "func_00225A20",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_update_image_pair_7_9",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00225A20"
     },
     {
-      "symbol": "func_00225B70",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_update_image_pair_6_8",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00225B70"
     },
     {
-      "symbol": "func_00225CC0",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_update_fading_pair_13_14",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00225CC0"
     },
     {
-      "symbol": "func_00225E90",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_update_fading_pair_15_16",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00225E90"
     },
     {
-      "symbol": "func_0022653C",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_pop_free_node",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_0022653C"
     },
     {
-      "symbol": "func_00226580",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_push_free_node",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00226580"
     },
     {
-      "symbol": "func_002265CC",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_prepend_active_node",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_002265CC"
     },
     {
-      "symbol": "func_00226718",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_offset_same_group",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00226718"
     },
     {
-      "symbol": "func_00226A74",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_advance_vertical_offsets",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00226A74"
     },
     {
       "symbol": "battle_effect_draw_all",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
       "ownerSymbol": "func_00228090",
       "translationUnit": "tu_00228090"
     },
     {
-      "symbol": "func_002282A4",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_update_class_selected_scale",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_002282A4"
     },
     {
-      "symbol": "func_002283A8",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_update_image_10_scale",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_002283A8"
     },
     {
-      "symbol": "func_002284B0",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_update_image_18_scale",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_002284B0"
     },
     {
-      "symbol": "func_002285B8",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_update_image_3_motion",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_002285B8"
     },
     {
-      "symbol": "func_002286EC",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_update_image_2_offsets",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_002286EC"
     },
     {
-      "symbol": "func_002287D8",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_update_image_5_bounds",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_002287D8"
     },
     {
-      "symbol": "func_0022891C",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_update_keyed_fade",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_0022891C"
     },
     {
-      "symbol": "func_002289C0",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_draw_white_digits",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_002289C0"
     },
     {
-      "symbol": "func_00228A00",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_draw_red_digits",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_00228A00"
     },
     {
-      "symbol": "func_00228A44",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_draw_green_digits",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_00228A44"
     },
     {
-      "symbol": "func_00228A88",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_draw_white_image",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_00228A88"
     },
     {
-      "symbol": "func_00228AC8",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_draw_white_image_pair",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_00228AC8"
     },
     {
-      "symbol": "func_00228B3C",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_draw_five_regions",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_00228B3C"
     },
     {
       "symbol": "func_00228BC4",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
       "translationUnit": "tu_00228090"
     },
     {
       "symbol": "func_00228C40",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
       "translationUnit": "tu_00228090"
     },
     {
-      "symbol": "func_00228CBC",
-      "source": "src/battle/loader_00213b10/tu_00228090.c",
-      "translationUnit": "tu_00228090"
+      "symbol": "battle_effect_draw_image_and_tinted_digits",
+      "source": "src/battle/loader_00213b10/battle_effect_draw_and_updates.c",
+      "translationUnit": "tu_00228090",
+      "ownerSymbol": "func_00228CBC"
     },
     {
       "symbol": "func_0023BE34",
@@ -17534,64 +17708,76 @@
       "source": "src/lib/func_002878C0.c"
     },
     {
-      "symbol": "func_00296F98",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_draw_play_time",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_00296F98"
     },
     {
-      "symbol": "func_0029700C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_draw_group_year",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_0029700C"
     },
     {
-      "symbol": "func_0029709C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_draw_event_date",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_0029709C"
     },
     {
-      "symbol": "func_0029712C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_draw_event_date_and_title",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_0029712C"
     },
     {
-      "symbol": "func_0029739C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_draw_subject_with_fading_sprite",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_0029739C"
     },
     {
-      "symbol": "func_002974E8",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_draw_subject_with_opaque_sprite",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_002974E8"
     },
     {
-      "symbol": "func_0029779C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_draw_subject_text",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_0029779C"
     },
     {
-      "symbol": "func_00297A50",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
-      "translationUnit": "tu_00297a50"
+      "symbol": "cutscene_panel_get_subject_anchors",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
+      "translationUnit": "tu_00297a50",
+      "ownerSymbol": "func_00297A50"
     },
     {
-      "symbol": "func_00297B0C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
-      "translationUnit": "tu_00297a50"
+      "symbol": "cutscene_panel_move_to_list_head",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
+      "translationUnit": "tu_00297a50",
+      "ownerSymbol": "func_00297B0C"
     },
     {
-      "symbol": "func_00297B5C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
-      "translationUnit": "tu_00297a50"
+      "symbol": "cutscene_panel_snap_slot_to_target",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
+      "translationUnit": "tu_00297a50",
+      "ownerSymbol": "func_00297B5C"
     },
     {
-      "symbol": "func_00297C6C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
-      "translationUnit": "tu_00297a50"
+      "symbol": "cutscene_panel_apply_first_row_gate",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
+      "translationUnit": "tu_00297a50",
+      "ownerSymbol": "func_00297C6C"
     },
     {
-      "symbol": "func_00299324",
-      "source": "src/lib/dispatcher_00286bd0/tu_00297a50.c",
-      "translationUnit": "tu_00297a50"
+      "symbol": "cutscene_panel_poll_subject_selection",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_presets_and_input.c",
+      "translationUnit": "tu_00297a50",
+      "ownerSymbol": "func_00299324"
     },
     {
       "symbol": "func_002A1860",
@@ -18047,9 +18233,10 @@
       "translationUnit": "tu_00222530"
     },
     {
-      "symbol": "func_00227E64",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_draw_attack_label",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00227E64"
     },
     {
       "symbol": "func_0029DC0C",
@@ -18338,9 +18525,10 @@
       "ownerSymbol": "func_0021C5B0"
     },
     {
-      "symbol": "func_00226654",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_unlink_active_node",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00226654"
     },
     {
       "symbol": "battle_roster_init_class_change_replacement",
@@ -18349,18 +18537,20 @@
       "ownerSymbol": "func_00224930"
     },
     {
-      "symbol": "func_002254F8",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_update_staggered_slices",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_002254F8"
     },
     {
-      "symbol": "func_002256CC",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_update_alternating_strips",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_002256CC"
     },
     {
       "symbol": "battle_effect_update_all",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
       "ownerSymbol": "func_00226AFC",
       "translationUnit": "tu_00224f30"
     },
@@ -18371,29 +18561,33 @@
     },
     {
       "symbol": "battle_effect_spawn",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
       "ownerSymbol": "func_002267A8",
       "translationUnit": "tu_00224f30"
     },
     {
-      "symbol": "func_00224F30",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_update_digit_reveal",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00224F30"
     },
     {
-      "symbol": "func_00225214",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_update_digit_spread",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00225214"
     },
     {
-      "symbol": "func_00226060",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_update_fading_digits_and_image",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00226060"
     },
     {
-      "symbol": "func_00226D18",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_draw_digit_rectangles",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00226D18"
     },
     {
       "symbol": "func_00118644",
@@ -18483,14 +18677,16 @@
       "translationUnit": "tu_00213b50"
     },
     {
-      "symbol": "func_002272F8",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_draw_scaled_image",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_002272F8"
     },
     {
-      "symbol": "func_00227870",
-      "source": "src/battle/loader_00213b10/tu_00224f30.c",
-      "translationUnit": "tu_00224f30"
+      "symbol": "battle_effect_draw_image_region",
+      "source": "src/battle/loader_00213b10/battle_effect_pool_and_animations.c",
+      "translationUnit": "tu_00224f30",
+      "ownerSymbol": "func_00227870"
     },
     {
       "symbol": "func_00216A38",
@@ -19505,59 +19701,70 @@
       "translationUnit": "tu_000680f0"
     },
     {
-      "symbol": "func_00071344",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "campaign_init_name_and_date_entry",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_00071344"
     },
     {
-      "symbol": "func_00071744",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "campaign_finish_name_and_date_entry",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_00071744"
     },
     {
-      "symbol": "func_00074974",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "save_menu_refresh_pak_directory",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_00074974"
     },
     {
-      "symbol": "func_00074a9c",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "save_menu_import_pak_note_to_slot",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_00074a9c"
     },
     {
-      "symbol": "func_000754a0",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "campaign_draw_name_and_pak_background",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_000754a0"
     },
     {
-      "symbol": "func_00075b9c",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "campaign_draw_date_input_panel",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00075b9c"
     },
     {
-      "symbol": "func_00075f78",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "campaign_draw_name_and_caret",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00075f78"
     },
     {
-      "symbol": "func_00076b64",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "campaign_draw_converted_date",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00076b64"
     },
     {
-      "symbol": "func_00076c2c",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "save_menu_draw_pak_heading",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00076c2c"
     },
     {
-      "symbol": "func_00077770",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "save_menu_draw_pak_note_preview",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00077770"
     },
     {
-      "symbol": "func_00078038",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "save_menu_draw_save_header",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00078038"
     },
     {
       "symbol": "func_0006e660",
@@ -19675,243 +19882,281 @@
       "ownerSymbol": "func_0006dcc4"
     },
     {
-      "symbol": "func_00071e00",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "campaign_update_name_and_date_entry",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_00071e00"
     },
     {
-      "symbol": "func_0007315c",
-      "source": "src/lib/loader_00071280/tu_00071280.c",
-      "translationUnit": "tu_00071280"
+      "symbol": "save_menu_update_pak_menu",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_menus.c",
+      "translationUnit": "tu_00071280",
+      "ownerSymbol": "func_0007315c"
     },
     {
-      "symbol": "func_000762d8",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "campaign_draw_name_keyboard",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_000762d8"
     },
     {
-      "symbol": "func_00076cdc",
-      "source": "src/lib/loader_00071280/tu_00075300.c",
-      "translationUnit": "tu_00075300"
+      "symbol": "save_menu_draw_pak_directory",
+      "source": "src/lib/loader_00071280/campaign_name_date_and_pak_panels.c",
+      "translationUnit": "tu_00075300",
+      "ownerSymbol": "func_00076cdc"
     },
     {
       "symbol": "func_00079d18",
-      "source": "src/lib/loader_00079730/tu_00079730.c",
+      "source": "src/lib/loader_00079730/world_map_controller.c",
       "translationUnit": "tu_00079730"
     },
     {
       "symbol": "func_0007ca04",
-      "source": "src/lib/loader_00079730/tu_00079730.c",
+      "source": "src/lib/loader_00079730/world_map_controller.c",
       "translationUnit": "tu_00079730"
     },
     {
       "symbol": "func_0007cb38",
-      "source": "src/lib/loader_00079730/tu_00079730.c",
+      "source": "src/lib/loader_00079730/world_map_controller.c",
       "translationUnit": "tu_00079730"
     },
     {
       "symbol": "func_0007cc68",
-      "source": "src/lib/loader_00079730/tu_00079730.c",
+      "source": "src/lib/loader_00079730/world_map_controller.c",
       "translationUnit": "tu_00079730"
     },
     {
       "symbol": "func_0007d064",
-      "source": "src/lib/loader_00079730/tu_00079730.c",
+      "source": "src/lib/loader_00079730/world_map_controller.c",
       "translationUnit": "tu_00079730"
     },
     {
-      "symbol": "func_0007d0a0",
-      "source": "src/lib/loader_00079730/tu_00079730.c",
-      "translationUnit": "tu_00079730"
+      "symbol": "world_map_update_list_selection",
+      "source": "src/lib/loader_00079730/world_map_controller.c",
+      "translationUnit": "tu_00079730",
+      "ownerSymbol": "func_0007d0a0"
     },
     {
-      "symbol": "func_0007d1d0",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_open_confirmation_panel",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007d1d0"
     },
     {
-      "symbol": "func_0007d224",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_open_help_panel",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007d224"
     },
     {
-      "symbol": "func_0007d2a4",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_open_wide_message_panel",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007d2a4"
     },
     {
-      "symbol": "func_0007d2f8",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_open_message_with_sound",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007d2f8"
     },
     {
-      "symbol": "func_0007d3a4",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_set_option_help",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007d3a4"
     },
     {
-      "symbol": "func_0007d834",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_update_traveler_direction",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007d834"
     },
     {
-      "symbol": "func_0007d90c",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_write_path_visibility",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007d90c"
     },
     {
-      "symbol": "func_0007dc08",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_find_signed_path",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007dc08"
     },
     {
-      "symbol": "func_0007dca0",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_copy_exit_frame",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007dca0"
     },
     {
-      "symbol": "func_0007f7fc",
-      "source": "src/lib/loader_00079730/tu_0007e4f0.c",
-      "translationUnit": "tu_0007e4f0"
+      "symbol": "world_map_draw_flagged_attack_names",
+      "source": "src/lib/loader_00079730/world_map_menu_panels.c",
+      "translationUnit": "tu_0007e4f0",
+      "ownerSymbol": "func_0007f7fc"
     },
     {
-      "symbol": "func_00081380",
-      "source": "src/lib/loader_00079730/tu_000810dc.c",
-      "translationUnit": "tu_000810dc"
+      "symbol": "world_map_draw_calendar_date",
+      "source": "src/lib/loader_00079730/world_map_markers_and_date.c",
+      "translationUnit": "tu_000810dc",
+      "ownerSymbol": "func_00081380"
     },
     {
       "symbol": "func_000834f8",
-      "source": "src/lib/loader_00079730/tu_00083080.c",
+      "source": "src/lib/loader_00079730/campaign_class_default_equipment.c",
       "translationUnit": "tu_00083080"
     },
     {
       "symbol": "func_0007cdd4",
-      "source": "src/lib/loader_00079730/tu_00079730.c",
+      "source": "src/lib/loader_00079730/world_map_controller.c",
       "translationUnit": "tu_00079730"
     },
     {
-      "symbol": "func_0007d9cc",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_read_path_command",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007d9cc"
     },
     {
-      "symbol": "func_0007dce8",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_blend_exit_pixel",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007dce8"
     },
     {
-      "symbol": "func_0007dea8",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_blend_exit_rings",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007dea8"
     },
     {
-      "symbol": "func_0007e148",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_build_command_list",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007e148"
     },
     {
       "symbol": "func_0007e2e4",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
       "translationUnit": "tu_0007d1d0"
     },
     {
-      "symbol": "func_0007e4f0",
-      "source": "src/lib/loader_00079730/tu_0007e4f0.c",
-      "translationUnit": "tu_0007e4f0"
+      "symbol": "world_map_load_paletted_tile",
+      "source": "src/lib/loader_00079730/world_map_menu_panels.c",
+      "translationUnit": "tu_0007e4f0",
+      "ownerSymbol": "func_0007e4f0"
     },
     {
-      "symbol": "func_0007e7ac",
-      "source": "src/lib/loader_00079730/tu_0007e4f0.c",
-      "translationUnit": "tu_0007e4f0"
+      "symbol": "world_map_draw_tile",
+      "source": "src/lib/loader_00079730/world_map_menu_panels.c",
+      "translationUnit": "tu_0007e4f0",
+      "ownerSymbol": "func_0007e7ac"
     },
     {
-      "symbol": "func_0007f53c",
-      "source": "src/lib/loader_00079730/tu_0007e4f0.c",
-      "translationUnit": "tu_0007e4f0"
+      "symbol": "world_map_draw_options",
+      "source": "src/lib/loader_00079730/world_map_menu_panels.c",
+      "translationUnit": "tu_0007e4f0",
+      "ownerSymbol": "func_0007f53c"
     },
     {
-      "symbol": "func_000810dc",
-      "source": "src/lib/loader_00079730/tu_000810dc.c",
-      "translationUnit": "tu_000810dc"
+      "symbol": "world_map_draw_small_digits",
+      "source": "src/lib/loader_00079730/world_map_markers_and_date.c",
+      "translationUnit": "tu_000810dc",
+      "ownerSymbol": "func_000810dc"
     },
     {
-      "symbol": "func_00081474",
-      "source": "src/lib/loader_00079730/tu_000810dc.c",
-      "translationUnit": "tu_000810dc"
+      "symbol": "world_map_draw_text_digits",
+      "source": "src/lib/loader_00079730/world_map_markers_and_date.c",
+      "translationUnit": "tu_000810dc",
+      "ownerSymbol": "func_00081474"
     },
     {
-      "symbol": "func_0008240c",
-      "source": "src/lib/loader_00079730/tu_000810dc.c",
-      "translationUnit": "tu_000810dc"
+      "symbol": "world_map_draw_paths",
+      "source": "src/lib/loader_00079730/world_map_markers_and_date.c",
+      "translationUnit": "tu_000810dc",
+      "ownerSymbol": "func_0008240c"
     },
     {
-      "symbol": "func_000851d0",
-      "source": "src/lib/loader_00079730/tu_00083610.c",
-      "translationUnit": "tu_00083610"
+      "symbol": "world_map_build_formation_palettes",
+      "source": "src/lib/loader_00079730/world_map_formation_and_font.c",
+      "translationUnit": "tu_00083610",
+      "ownerSymbol": "func_000851d0"
     },
     {
-      "symbol": "func_00085450",
-      "source": "src/lib/loader_00079730/tu_00083610.c",
-      "translationUnit": "tu_00083610"
+      "symbol": "world_map_draw_font_glyph",
+      "source": "src/lib/loader_00079730/world_map_formation_and_font.c",
+      "translationUnit": "tu_00083610",
+      "ownerSymbol": "func_00085450"
     },
     {
-      "symbol": "func_00079730",
-      "source": "src/lib/loader_00079730/tu_00079730.c",
-      "translationUnit": "tu_00079730"
+      "symbol": "world_map_init",
+      "source": "src/lib/loader_00079730/world_map_controller.c",
+      "translationUnit": "tu_00079730",
+      "ownerSymbol": "func_00079730"
     },
     {
-      "symbol": "func_0007d450",
-      "source": "src/lib/loader_00079730/tu_0007d1d0.c",
-      "translationUnit": "tu_0007d1d0"
+      "symbol": "world_map_find_weighted_route",
+      "source": "src/lib/loader_00079730/world_map_routes_and_menu_helpers.c",
+      "translationUnit": "tu_0007d1d0",
+      "ownerSymbol": "func_0007d450"
     },
     {
-      "symbol": "func_0007e94c",
-      "source": "src/lib/loader_00079730/tu_0007e4f0.c",
-      "translationUnit": "tu_0007e4f0"
+      "symbol": "world_map_draw_save_slots",
+      "source": "src/lib/loader_00079730/world_map_menu_panels.c",
+      "translationUnit": "tu_0007e4f0",
+      "ownerSymbol": "func_0007e94c"
     },
     {
-      "symbol": "func_0007ecec",
-      "source": "src/lib/loader_00079730/tu_0007e4f0.c",
-      "translationUnit": "tu_0007e4f0"
+      "symbol": "world_map_draw_command_strip",
+      "source": "src/lib/loader_00079730/world_map_menu_panels.c",
+      "translationUnit": "tu_0007e4f0",
+      "ownerSymbol": "func_0007ecec"
     },
     {
-      "symbol": "func_0007f8bc",
-      "source": "src/lib/loader_00079730/tu_0007e4f0.c",
-      "translationUnit": "tu_0007e4f0"
+      "symbol": "world_map_draw_goth_panel",
+      "source": "src/lib/loader_00079730/world_map_menu_panels.c",
+      "translationUnit": "tu_0007e4f0",
+      "ownerSymbol": "func_0007f8bc"
     },
     {
-      "symbol": "func_0007fb98",
-      "source": "src/lib/loader_00079730/tu_0007e4f0.c",
-      "translationUnit": "tu_0007e4f0"
+      "symbol": "world_map_draw_squad_list",
+      "source": "src/lib/loader_00079730/world_map_menu_panels.c",
+      "translationUnit": "tu_0007e4f0",
+      "ownerSymbol": "func_0007fb98"
     },
     {
-      "symbol": "func_00081630",
-      "source": "src/lib/loader_00079730/tu_000810dc.c",
-      "translationUnit": "tu_000810dc"
+      "symbol": "world_map_draw_node_label",
+      "source": "src/lib/loader_00079730/world_map_markers_and_date.c",
+      "translationUnit": "tu_000810dc",
+      "ownerSymbol": "func_00081630"
     },
     {
-      "symbol": "func_000819ec",
-      "source": "src/lib/loader_00079730/tu_000810dc.c",
-      "translationUnit": "tu_000810dc"
+      "symbol": "world_map_draw_traveler",
+      "source": "src/lib/loader_00079730/world_map_markers_and_date.c",
+      "translationUnit": "tu_000810dc",
+      "ownerSymbol": "func_000819ec"
     },
     {
-      "symbol": "func_00081cf4",
-      "source": "src/lib/loader_00079730/tu_000810dc.c",
-      "translationUnit": "tu_000810dc"
+      "symbol": "world_map_draw_nodes_and_markers",
+      "source": "src/lib/loader_00079730/world_map_markers_and_date.c",
+      "translationUnit": "tu_000810dc",
+      "ownerSymbol": "func_00081cf4"
     },
     {
-      "symbol": "func_0008265c",
-      "source": "src/lib/loader_00079730/tu_000810dc.c",
-      "translationUnit": "tu_000810dc"
+      "symbol": "world_map_draw_menu_digits",
+      "source": "src/lib/loader_00079730/world_map_markers_and_date.c",
+      "translationUnit": "tu_000810dc",
+      "ownerSymbol": "func_0008265c"
     },
     {
       "symbol": "func_00082924",
-      "source": "src/lib/loader_00079730/tu_000810dc.c",
+      "source": "src/lib/loader_00079730/world_map_markers_and_date.c",
       "translationUnit": "tu_000810dc"
     },
     {
       "symbol": "func_00083080",
-      "source": "src/lib/loader_00079730/tu_00083080.c",
+      "source": "src/lib/loader_00079730/campaign_class_default_equipment.c",
       "translationUnit": "tu_00083080"
     },
     {
@@ -20023,75 +20268,86 @@
     },
     {
       "symbol": "cutscene_camera_emit_view",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
       "ownerSymbol": "func_002A8F24",
       "translationUnit": "tu_002a8d20"
     },
     {
-      "symbol": "func_002A99D0",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a8d20.c",
-      "translationUnit": "tu_002a8d20"
+      "symbol": "cutscene_actor_angle_to_xz",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_camera_and_actor_poses.c",
+      "translationUnit": "tu_002a8d20",
+      "ownerSymbol": "func_002A99D0"
     },
     {
       "symbol": "cutscene_actor_build_matrices",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
       "ownerSymbol": "func_002A9AD0",
       "translationUnit": "tu_002a9ad0"
     },
     {
-      "symbol": "func_002AA1EC",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_camera_compute_actor_rotation",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AA1EC"
     },
     {
-      "symbol": "func_002AA62C",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_draw_battle_actors_and_objects",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AA62C"
     },
     {
-      "symbol": "func_002AB2A8",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_camera_start_transform_reset",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AB2A8"
     },
     {
-      "symbol": "func_002AC14C",
-      "source": "src/lib/dispatcher_002a8d20/tu_002a9ad0.c",
-      "translationUnit": "tu_002a9ad0"
+      "symbol": "cutscene_draw_battle_scene",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_roster_and_draw.c",
+      "translationUnit": "tu_002a9ad0",
+      "ownerSymbol": "func_002AC14C"
     },
     {
-      "symbol": "func_002AD7B0",
-      "source": "src/lib/dispatcher_002a8d20/tu_002ad6d0.c",
-      "translationUnit": "tu_002ad6d0"
+      "symbol": "cutscene_scissor_update_and_emit",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_scissor.c",
+      "translationUnit": "tu_002ad6d0",
+      "ownerSymbol": "func_002AD7B0"
     },
     {
       "symbol": "func_002ADA48",
-      "source": "src/lib/dispatcher_002a8d20/tu_002ad6d0.c",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_scissor.c",
       "translationUnit": "tu_002ad6d0"
     },
     {
-      "symbol": "func_002ADA80",
-      "source": "src/lib/dispatcher_002a8d20/tu_002ada80.c",
-      "translationUnit": "tu_002ada80"
+      "symbol": "cutscene_start_battle_fade",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_fade_and_actor_helpers.c",
+      "translationUnit": "tu_002ada80",
+      "ownerSymbol": "func_002ADA80"
     },
     {
-      "symbol": "func_002ADAB4",
-      "source": "src/lib/dispatcher_002a8d20/tu_002ada80.c",
-      "translationUnit": "tu_002ada80"
+      "symbol": "cutscene_update_battle_fade",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_fade_and_actor_helpers.c",
+      "translationUnit": "tu_002ada80",
+      "ownerSymbol": "func_002ADAB4"
     },
     {
-      "symbol": "func_002ADAF4",
-      "source": "src/lib/dispatcher_002a8d20/tu_002ada80.c",
-      "translationUnit": "tu_002ada80"
+      "symbol": "cutscene_draw_battle_fade",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_fade_and_actor_helpers.c",
+      "translationUnit": "tu_002ada80",
+      "ownerSymbol": "func_002ADAF4"
     },
     {
-      "symbol": "func_002ADF30",
-      "source": "src/lib/dispatcher_002a8d20/tu_002ada80.c",
-      "translationUnit": "tu_002ada80"
+      "symbol": "cutscene_release_battle_context",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_fade_and_actor_helpers.c",
+      "translationUnit": "tu_002ada80",
+      "ownerSymbol": "func_002ADF30"
     },
     {
-      "symbol": "func_002AE1A4",
-      "source": "src/lib/dispatcher_002a8d20/tu_002ada80.c",
-      "translationUnit": "tu_002ada80"
+      "symbol": "cutscene_init_battle_actor_from_army_class",
+      "source": "src/lib/dispatcher_002a8d20/cutscene_battle_fade_and_actor_helpers.c",
+      "translationUnit": "tu_002ada80",
+      "ownerSymbol": "func_002AE1A4"
     },
     {
       "symbol": "func_000E4BE0",
@@ -22124,78 +22380,89 @@
       "translationUnit": "tu_0016d600"
     },
     {
-      "symbol": "func_0028B8D8",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_set_path_endpoint",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028B8D8"
     },
     {
-      "symbol": "func_0028BAA0",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_set_path_turn_point",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028BAA0"
     },
     {
       "symbol": "func_0028BCB8",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "translationUnit": "tu_0028a7b0"
     },
     {
       "symbol": "func_0028CFD8",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "translationUnit": "tu_0028a7b0"
     },
     {
-      "symbol": "func_0028abfc",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_get_subject_paragraph",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028abfc"
     },
     {
       "symbol": "func_00290A78",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
       "translationUnit": "tu_0028d0f0"
     },
     {
-      "symbol": "func_00293208",
-      "source": "src/lib/dispatcher_00286bd0/tu_00291130.c",
-      "translationUnit": "tu_00291130"
+      "symbol": "cutscene_panel_draw_class_sprite",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_graphics.c",
+      "translationUnit": "tu_00291130",
+      "ownerSymbol": "func_00293208"
     },
     {
-      "symbol": "func_002935F8",
-      "source": "src/lib/dispatcher_00286bd0/tu_00291130.c",
-      "translationUnit": "tu_00291130"
+      "symbol": "cutscene_panel_draw_focused_subject_sprite",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_graphics.c",
+      "translationUnit": "tu_00291130",
+      "ownerSymbol": "func_002935F8"
     },
     {
-      "symbol": "func_00293ABC",
-      "source": "src/lib/dispatcher_00286bd0/tu_00291130.c",
-      "translationUnit": "tu_00291130"
+      "symbol": "cutscene_panel_draw_subject_border",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_graphics.c",
+      "translationUnit": "tu_00291130",
+      "ownerSymbol": "func_00293ABC"
     },
     {
-      "symbol": "func_00294940",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_load_filtered_titles",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00294940"
     },
     {
-      "symbol": "func_00296AB4",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_init_list_content",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00296AB4"
     },
     {
-      "symbol": "func_002971B4",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_draw_list",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_002971B4"
     },
     {
-      "symbol": "func_001D10A4",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_decode_sprite_page_and_alpha",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D10A4"
     },
     {
-      "symbol": "func_001D1BD8",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_start_menu_cleanup",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D1BD8"
     },
     {
       "symbol": "func_001D37EC",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
@@ -22224,63 +22491,69 @@
     },
     {
       "symbol": "func_001D8850",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
       "translationUnit": "tu_001d8850"
     },
     {
       "symbol": "func_001D8ACC",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
       "translationUnit": "tu_001d8850"
     },
     {
       "symbol": "func_001D8D30",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
       "translationUnit": "tu_001d8850"
     },
     {
-      "symbol": "func_001D8E98",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
-      "translationUnit": "tu_001d8850"
+      "symbol": "campaign_intro_draw_first_image",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
+      "translationUnit": "tu_001d8850",
+      "ownerSymbol": "func_001D8E98"
     },
     {
       "symbol": "func_001D9000",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
       "translationUnit": "tu_001d8850"
     },
     {
       "symbol": "func_001D91CC",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
       "translationUnit": "tu_001d8850"
     },
     {
       "symbol": "func_001D94A8",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
       "translationUnit": "tu_001d8850"
     },
     {
-      "symbol": "func_001D99DC",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
-      "translationUnit": "tu_001d8850"
+      "symbol": "campaign_intro_draw_animation_slot",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
+      "translationUnit": "tu_001d8850",
+      "ownerSymbol": "func_001D99DC"
     },
     {
-      "symbol": "func_001D9D8C",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
-      "translationUnit": "tu_001d8850"
+      "symbol": "campaign_intro_init_animation_slots",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
+      "translationUnit": "tu_001d8850",
+      "ownerSymbol": "func_001D9D8C"
     },
     {
-      "symbol": "func_001D9EF0",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
-      "translationUnit": "tu_001d8850"
+      "symbol": "campaign_intro_init",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
+      "translationUnit": "tu_001d8850",
+      "ownerSymbol": "func_001D9EF0"
     },
     {
-      "symbol": "func_001DA098",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
-      "translationUnit": "tu_001d8850"
+      "symbol": "campaign_intro_cleanup",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
+      "translationUnit": "tu_001d8850",
+      "ownerSymbol": "func_001DA098"
     },
     {
-      "symbol": "func_001DB690",
-      "source": "src/overlays/descriptor_15/tu_001daab0.c",
-      "translationUnit": "tu_001daab0"
+      "symbol": "campaign_music_menu_draw_heading",
+      "source": "src/overlays/descriptor_15/campaign_music_menu.c",
+      "translationUnit": "tu_001daab0",
+      "ownerSymbol": "func_001DB690"
     },
     {
       "symbol": "army_org_find_window_index",
@@ -22379,9 +22652,10 @@
       "ownerSymbol": "func_000b918c"
     },
     {
-      "symbol": "func_0028ab74",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_get_event_timestamp",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028ab74"
     },
     {
       "symbol": "shop_recovery_run_scroll_task",
@@ -22421,17 +22695,17 @@
     },
     {
       "symbol": "func_001D0694",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
       "symbol": "func_00290D50",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
       "translationUnit": "tu_0028d0f0"
     },
     {
       "symbol": "func_001CFA60",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
@@ -22473,13 +22747,14 @@
       "source": "src/overlays/descriptor_15/func_001D5E08.c"
     },
     {
-      "symbol": "func_0028DDEC",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_set_marker_axis_flags",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_0028DDEC"
     },
     {
       "symbol": "func_0028E000",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
       "translationUnit": "tu_0028d0f0"
     },
     {
@@ -22505,438 +22780,480 @@
       "translationUnit": "tu_001c3300"
     },
     {
-      "symbol": "func_001DBC6C",
-      "source": "src/overlays/descriptor_15/tu_001daab0.c",
-      "translationUnit": "tu_001daab0"
+      "symbol": "campaign_music_menu_init",
+      "source": "src/overlays/descriptor_15/campaign_music_menu.c",
+      "translationUnit": "tu_001daab0",
+      "ownerSymbol": "func_001DBC6C"
     },
     {
       "symbol": "func_001DC064",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
-      "symbol": "func_001DC1CC",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_blit_nontransparent_pixels",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001DC1CC"
     },
     {
       "symbol": "func_001DC4D8",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DC638",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DCAFC",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DCE74",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DD0C8",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
-      "symbol": "func_001DD220",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_create_image_from_template",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001DD220"
     },
     {
       "symbol": "func_001DD48C",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DD880",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DDAB4",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
-      "symbol": "func_001DE18C",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_stamp_slot_header",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001DE18C"
     },
     {
       "symbol": "func_001DE484",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DEB10",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DECCC",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DEE0C",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DF3AC",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DF494",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
       "symbol": "func_001DF5F4",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
-      "symbol": "func_001DF788",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_init_load_scene",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001DF788"
     },
     {
-      "symbol": "func_001E001C",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_apply_load_result",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001E001C"
     },
     {
-      "symbol": "func_001E05B4",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_cleanup_load_scene",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001E05B4"
     },
     {
-      "symbol": "func_001E0720",
-      "source": "src/overlays/descriptor_15/tu_001e0720.c",
-      "translationUnit": "tu_001e0720"
+      "symbol": "cutscene_caption_init_task_pool",
+      "source": "src/overlays/descriptor_15/cutscene_caption_tasks.c",
+      "translationUnit": "tu_001e0720",
+      "ownerSymbol": "func_001E0720"
     },
     {
-      "symbol": "func_001E07C0",
-      "source": "src/overlays/descriptor_15/tu_001e0720.c",
-      "translationUnit": "tu_001e0720"
+      "symbol": "cutscene_caption_free_task_pool",
+      "source": "src/overlays/descriptor_15/cutscene_caption_tasks.c",
+      "translationUnit": "tu_001e0720",
+      "ownerSymbol": "func_001E07C0"
     },
     {
-      "symbol": "func_001E07F0",
-      "source": "src/overlays/descriptor_15/tu_001e0720.c",
-      "translationUnit": "tu_001e0720"
+      "symbol": "cutscene_caption_update_tasks",
+      "source": "src/overlays/descriptor_15/cutscene_caption_tasks.c",
+      "translationUnit": "tu_001e0720",
+      "ownerSymbol": "func_001E07F0"
     },
     {
-      "symbol": "func_001E08BC",
-      "source": "src/overlays/descriptor_15/tu_001e0720.c",
-      "translationUnit": "tu_001e0720"
+      "symbol": "cutscene_caption_start_task",
+      "source": "src/overlays/descriptor_15/cutscene_caption_tasks.c",
+      "translationUnit": "tu_001e0720",
+      "ownerSymbol": "func_001E08BC"
     },
     {
-      "symbol": "func_001E0A38",
-      "source": "src/overlays/descriptor_15/tu_001e0720.c",
-      "translationUnit": "tu_001e0720"
+      "symbol": "cutscene_caption_step_fade",
+      "source": "src/overlays/descriptor_15/cutscene_caption_tasks.c",
+      "translationUnit": "tu_001e0720",
+      "ownerSymbol": "func_001E0A38"
     },
     {
       "symbol": "func_001E0B60",
-      "source": "src/overlays/descriptor_15/tu_001e0720.c",
+      "source": "src/overlays/descriptor_15/cutscene_caption_tasks.c",
       "translationUnit": "tu_001e0720"
     },
     {
-      "symbol": "func_001E1A48",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
-      "translationUnit": "tu_001e120c"
+      "symbol": "cutscene_caption_draw_atlas_text",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
+      "translationUnit": "tu_001e120c",
+      "ownerSymbol": "func_001E1A48"
     },
     {
-      "symbol": "func_001E1C50",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
-      "translationUnit": "tu_001e120c"
+      "symbol": "cutscene_caption_draw_image",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
+      "translationUnit": "tu_001e120c",
+      "ownerSymbol": "func_001E1C50"
     },
     {
-      "symbol": "func_001E1E78",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
-      "translationUnit": "tu_001e120c"
+      "symbol": "cutscene_caption_draw_active_entries",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
+      "translationUnit": "tu_001e120c",
+      "ownerSymbol": "func_001E1E78"
     },
     {
-      "symbol": "func_001E1FA0",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
-      "translationUnit": "tu_001e120c"
+      "symbol": "cutscene_slide_fade_task",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
+      "translationUnit": "tu_001e120c",
+      "ownerSymbol": "func_001E1FA0"
     },
     {
-      "symbol": "func_001E21D4",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
-      "translationUnit": "tu_001e120c"
+      "symbol": "cutscene_caption_sequence_task",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
+      "translationUnit": "tu_001e120c",
+      "ownerSymbol": "func_001E21D4"
     },
     {
-      "symbol": "func_001E2E24",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
-      "translationUnit": "tu_001e120c"
+      "symbol": "cutscene_caption_scene_init",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
+      "translationUnit": "tu_001e120c",
+      "ownerSymbol": "func_001E2E24"
     },
     {
-      "symbol": "func_001E3004",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
-      "translationUnit": "tu_001e120c"
+      "symbol": "cutscene_caption_scene_cleanup",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
+      "translationUnit": "tu_001e120c",
+      "ownerSymbol": "func_001E3004"
     },
     {
-      "symbol": "func_001E3104",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
-      "translationUnit": "tu_001e120c"
+      "symbol": "cutscene_caption_scene_update",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
+      "translationUnit": "tu_001e120c",
+      "ownerSymbol": "func_001E3104"
     },
     {
-      "symbol": "func_001E0148",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_draw_load_scene",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001E0148"
     },
     {
       "symbol": "func_001E32E0",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
       "translationUnit": "tu_001e120c"
     },
     {
       "symbol": "func_001E3440",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
       "symbol": "func_001E361C",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
       "symbol": "func_001E3848",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
       "symbol": "func_001E3A38",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
-      "symbol": "func_001E3BA4",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_draw_roster_pose",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E3BA4"
     },
     {
       "symbol": "func_001E4C74",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
       "symbol": "func_001E53CC",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
-      "symbol": "func_001E5518",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_set_layer_transform",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E5518"
     },
     {
-      "symbol": "func_001E5694",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_draw_image_object",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E5694"
     },
     {
-      "symbol": "func_001E5FD4",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_draw_image_strips",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E5FD4"
     },
     {
-      "symbol": "func_001E65B4",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_draw_16bit_parts",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E65B4"
     },
     {
-      "symbol": "func_001E6AF4",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_draw_32bit_parts",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E6AF4"
     },
     {
-      "symbol": "func_001E6FAC",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_draw_offset_parts",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E6FAC"
     },
     {
-      "symbol": "func_001E7884",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_draw_two_plane_parts",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E7884"
     },
     {
       "symbol": "func_001E7E74",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
       "symbol": "func_001E809C",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
       "symbol": "func_001E8264",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
-      "symbol": "func_001E8504",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_sort_records",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E8504"
     },
     {
       "symbol": "func_001E87F4",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
       "symbol": "func_001E88F4",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
       "symbol": "func_001E8A7C",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
       "symbol": "func_001E8DD8",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
-      "symbol": "func_001E9138",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_prepare_arena",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E9138"
     },
     {
-      "symbol": "func_001E9154",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_restore_arena",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E9154"
     },
     {
-      "symbol": "func_001E9170",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_alloc_buffers",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E9170"
     },
     {
-      "symbol": "func_001E91C0",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_free_buffers",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E91C0"
     },
     {
-      "symbol": "func_001E920C",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_render_to_buffer",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E920C"
     },
     {
-      "symbol": "func_001E988C",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_draw",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E988C"
     },
     {
-      "symbol": "func_001E9918",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_draw_blend",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E9918"
     },
     {
-      "symbol": "func_001E9D48",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
-      "translationUnit": "tu_001e3440"
+      "symbol": "cutscene_slide_draw_entry",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
+      "translationUnit": "tu_001e3440",
+      "ownerSymbol": "func_001E9D48"
     },
     {
       "symbol": "func_001E9D84",
-      "source": "src/overlays/descriptor_15/tu_001e3440.c",
+      "source": "src/overlays/descriptor_15/cutscene_slide_renderer.c",
       "translationUnit": "tu_001e3440"
     },
     {
-      "symbol": "func_001E9E78",
-      "source": "src/overlays/descriptor_15/tu_001e9e00.c",
-      "translationUnit": "tu_001e9e00"
+      "symbol": "cutscene_slide_unpack_image",
+      "source": "src/overlays/descriptor_15/cutscene_slide_art.c",
+      "translationUnit": "tu_001e9e00",
+      "ownerSymbol": "func_001E9E78"
     },
     {
-      "symbol": "func_001EA158",
-      "source": "src/overlays/descriptor_15/tu_001e9e00.c",
-      "translationUnit": "tu_001e9e00"
+      "symbol": "cutscene_slide_read_unit_row",
+      "source": "src/overlays/descriptor_15/cutscene_slide_art.c",
+      "translationUnit": "tu_001e9e00",
+      "ownerSymbol": "func_001EA158"
     },
     {
-      "symbol": "func_001EB030",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
-      "translationUnit": "tu_001eae50"
+      "symbol": "campaign_summary_draw_glyph",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
+      "translationUnit": "tu_001eae50",
+      "ownerSymbol": "func_001EB030"
     },
     {
       "symbol": "func_001EB308",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
       "symbol": "func_001EB4D8",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
       "symbol": "func_001EB608",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
       "symbol": "func_001EBD5C",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
-      "symbol": "func_001EBFCC",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
-      "translationUnit": "tu_001eae50"
+      "symbol": "campaign_summary_cleanup",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
+      "translationUnit": "tu_001eae50",
+      "ownerSymbol": "func_001EBFCC"
     },
     {
       "symbol": "func_001EC2E8",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
       "symbol": "func_001EC480",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
       "symbol": "func_001EC618",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
       "symbol": "func_001EC7B0",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
       "symbol": "func_001EC948",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
       "symbol": "func_001ECC28",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
       "symbol": "func_001ECF34",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
       "symbol": "func_001ED1D0",
-      "source": "src/overlays/descriptor_15/tu_001ed1d0.c",
+      "source": "src/overlays/descriptor_15/cutscene_background_decode.c",
       "translationUnit": "tu_001ed1d0"
     },
     {
       "symbol": "func_001ED108",
-      "source": "src/overlays/descriptor_15/tu_001eae50.c",
+      "source": "src/overlays/descriptor_15/campaign_summary.c",
       "translationUnit": "tu_001eae50"
     },
     {
@@ -23519,13 +23836,14 @@
       "translationUnit": "tu_00011170"
     },
     {
-      "symbol": "func_001D17E0",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_start_menu_init",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D17E0"
     },
     {
       "symbol": "func_001D359C",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
@@ -23550,32 +23868,35 @@
     },
     {
       "symbol": "func_001D9338",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
       "translationUnit": "tu_001d8850"
     },
     {
       "symbol": "func_001DAAB0",
-      "source": "src/overlays/descriptor_15/tu_001daab0.c",
+      "source": "src/overlays/descriptor_15/campaign_music_menu.c",
       "translationUnit": "tu_001daab0"
     },
     {
-      "symbol": "func_001DBF70",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_load_archive_entry",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001DBF70"
     },
     {
-      "symbol": "func_001DDCA4",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_stamp_preview_corners",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001DDCA4"
     },
     {
-      "symbol": "func_001E175C",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
-      "translationUnit": "tu_001e120c"
+      "symbol": "cutscene_caption_draw_atlas_glyph",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
+      "translationUnit": "tu_001e120c",
+      "ownerSymbol": "func_001E175C"
     },
     {
       "symbol": "func_001DB800",
-      "source": "src/overlays/descriptor_15/tu_001daab0.c",
+      "source": "src/overlays/descriptor_15/campaign_music_menu.c",
       "translationUnit": "tu_001daab0"
     },
     {
@@ -23701,48 +24022,55 @@
     },
     {
       "symbol": "func_0028DE44",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
       "translationUnit": "tu_0028d0f0"
     },
     {
-      "symbol": "func_0028F918",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_set_grid_focus_mode",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_0028F918"
     },
     {
       "symbol": "func_0028FCE8",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
       "translationUnit": "tu_0028d0f0"
     },
     {
-      "symbol": "func_00290410",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_update_grid_cursor",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_00290410"
     },
     {
-      "symbol": "func_00294850",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_copy_archive_paragraph",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00294850"
     },
     {
-      "symbol": "func_00294C54",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_load_paragraph_rows",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00294C54"
     },
     {
-      "symbol": "func_002950A0",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_format_event_groups",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_002950A0"
     },
     {
-      "symbol": "func_00295B9C",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_format_event_date_and_title",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00295B9C"
     },
     {
-      "symbol": "func_00296DB0",
-      "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
-      "translationUnit": "tu_00296ce0"
+      "symbol": "cutscene_panel_init_subject_labels",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_draw.c",
+      "translationUnit": "tu_00296ce0",
+      "ownerSymbol": "func_00296DB0"
     },
     {
       "symbol": "parse_decimal_inline",
@@ -23789,48 +24117,56 @@
       "translationUnit": "tu_002b6f40"
     },
     {
-      "symbol": "func_001CEE8C",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_draw_image_region",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001CEE8C"
     },
     {
-      "symbol": "func_001D21EC",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_start_menu_update",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D21EC"
     },
     {
-      "symbol": "func_001D2668",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_draw_image_region_mirrored_x",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D2668"
     },
     {
-      "symbol": "func_001D3A48",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
-      "translationUnit": "tu_001ce070"
+      "symbol": "campaign_start_menu_draw",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
+      "translationUnit": "tu_001ce070",
+      "ownerSymbol": "func_001D3A48"
     },
     {
       "symbol": "func_001D7808",
       "source": "src/overlays/descriptor_15/func_001D7808.c"
     },
     {
-      "symbol": "func_001DA180",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
-      "translationUnit": "tu_001d8850"
+      "symbol": "campaign_intro_update",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
+      "translationUnit": "tu_001d8850",
+      "ownerSymbol": "func_001DA180"
     },
     {
-      "symbol": "func_001DA5CC",
-      "source": "src/overlays/descriptor_15/tu_001d8850.c",
-      "translationUnit": "tu_001d8850"
+      "symbol": "campaign_intro_draw",
+      "source": "src/overlays/descriptor_15/campaign_intro_scene.c",
+      "translationUnit": "tu_001d8850",
+      "ownerSymbol": "func_001DA5CC"
     },
     {
-      "symbol": "func_001DE604",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_draw_progress_summary",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001DE604"
     },
     {
-      "symbol": "func_001DF888",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
-      "translationUnit": "tu_001dbf70"
+      "symbol": "save_menu_update_load_scene",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
+      "translationUnit": "tu_001dbf70",
+      "ownerSymbol": "func_001DF888"
     },
     {
       "symbol": "army_org_draw_class_set_order",
@@ -23864,28 +24200,32 @@
     },
     {
       "symbol": "func_0028CA1C",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
       "translationUnit": "tu_0028a7b0"
     },
     {
-      "symbol": "func_0028D0F0",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_draw_grid_subjects",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_0028D0F0"
     },
     {
-      "symbol": "func_00291194",
-      "source": "src/lib/dispatcher_00286bd0/tu_00291130.c",
-      "translationUnit": "tu_00291130"
+      "symbol": "cutscene_panel_draw_header_strip",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_graphics.c",
+      "translationUnit": "tu_00291130",
+      "ownerSymbol": "func_00291194"
     },
     {
-      "symbol": "func_002956F8",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_format_event_lines",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_002956F8"
     },
     {
-      "symbol": "func_00295E20",
-      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
-      "translationUnit": "tu_00294850"
+      "symbol": "cutscene_panel_expand_and_wrap_text",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_text.c",
+      "translationUnit": "tu_00294850",
+      "ownerSymbol": "func_00295E20"
     },
     {
       "symbol": "boot_state_slot_queue_rebuild_priority_order",
@@ -24033,7 +24373,7 @@
     },
     {
       "symbol": "func_001DD5F0",
-      "source": "src/overlays/descriptor_15/tu_001dbf70.c",
+      "source": "src/overlays/descriptor_15/save_menu_load_scene.c",
       "translationUnit": "tu_001dbf70"
     },
     {
@@ -24068,19 +24408,22 @@
       "ownerSymbol": "func_00158E04"
     },
     {
-      "symbol": "func_0028ED60",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_draw_grid_areas",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_0028ED60"
     },
     {
-      "symbol": "func_0028F18C",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
-      "translationUnit": "tu_0028d0f0"
+      "symbol": "cutscene_panel_draw_grid_cursor",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
+      "translationUnit": "tu_0028d0f0",
+      "ownerSymbol": "func_0028F18C"
     },
     {
-      "symbol": "func_002918F4",
-      "source": "src/lib/dispatcher_00286bd0/tu_00291130.c",
-      "translationUnit": "tu_00291130"
+      "symbol": "cutscene_panel_draw_three_part_background",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_graphics.c",
+      "translationUnit": "tu_00291130",
+      "ownerSymbol": "func_002918F4"
     },
     {
       "symbol": "army_org_draw_sale_quantity_and_total",
@@ -24148,17 +24491,18 @@
     },
     {
       "symbol": "func_0028E13C",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028d0f0.c",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_grid_cursor_and_bounds.c",
       "translationUnit": "tu_0028d0f0"
     },
     {
-      "symbol": "func_001DAECC",
-      "source": "src/overlays/descriptor_15/tu_001daab0.c",
-      "translationUnit": "tu_001daab0"
+      "symbol": "campaign_music_menu_draw_list",
+      "source": "src/overlays/descriptor_15/campaign_music_menu.c",
+      "translationUnit": "tu_001daab0",
+      "ownerSymbol": "func_001DAECC"
     },
     {
       "symbol": "func_001D2AB4",
-      "source": "src/overlays/descriptor_15/tu_001ce070.c",
+      "source": "src/overlays/descriptor_15/campaign_start_menu_and_scene_resources.c",
       "translationUnit": "tu_001ce070"
     },
     {
@@ -24452,9 +24796,10 @@
       "translationUnit": "tu_002b6f40"
     },
     {
-      "symbol": "func_0028C2A0",
-      "source": "src/lib/dispatcher_00286bd0/tu_0028a7b0.c",
-      "translationUnit": "tu_0028a7b0"
+      "symbol": "cutscene_panel_draw_grid_paths",
+      "source": "src/lib/dispatcher_00286bd0/cutscene_panel_scene_and_subject_grid.c",
+      "translationUnit": "tu_0028a7b0",
+      "ownerSymbol": "func_0028C2A0"
     },
     {
       "symbol": "stage_map_update_unit_and_site_selection",
@@ -24486,9 +24831,10 @@
       "translationUnit": "tu_00155290"
     },
     {
-      "symbol": "func_001E120C",
-      "source": "src/overlays/descriptor_15/tu_001e120c.c",
-      "translationUnit": "tu_001e120c"
+      "symbol": "cutscene_caption_draw_record_text",
+      "source": "src/overlays/descriptor_15/cutscene_caption_sequence.c",
+      "translationUnit": "tu_001e120c",
+      "ownerSymbol": "func_001E120C"
     },
     {
       "symbol": "boot_table_mask_reconcile",

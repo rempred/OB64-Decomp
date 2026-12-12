@@ -121,44 +121,44 @@ void cutscene_actor_set_alpha(s32, s32);
 void func_002A2C78(void);
 void *func_002A7010(s32, f32, f32, f32);
 s32 func_8022A428(s32, s32 *);
-void func_00289D04(void);
-void func_0028b088(void);
-void func_0028B218(void);
-void func_0028B264(void);
-void func_0028B348(void);
-void func_0028F918(u8);
-void func_002907E8(s32);
-s32 func_002907F8(void);
-void func_00290810(s32);
-void func_00290C50(s32, s32, s32, s32, s32, s32);
-s32 func_002910DC(void);
+void cutscene_chapter_card_start_fade(void);
+void cutscene_panel_select_three_framebuffers(void);
+void cutscene_panel_select_two_framebuffers(void);
+void cutscene_panel_init_subject_grid(void);
+void cutscene_panel_free_subject_grid(void);
+void cutscene_panel_set_grid_focus_mode(u8);
+void cutscene_panel_set_cursor_suppression(s32);
+s32 cutscene_panel_cursor_hit_is_not_ready(void);
+void cutscene_panel_set_cursor_hit_state(s32);
+void cutscene_panel_bounds_start(s32, s32, s32, s32, s32, s32);
+s32 cutscene_panel_bounds_is_active(void);
 void func_002AE4DC(void);
-void func_002A91E4(f32, f32, f32, f32, s32);
+void cutscene_camera_start_transform(f32, f32, f32, f32, s32);
 s32 cutscene_camera_get_transform_remaining(void);
-s32 func_002A9364(s32, s32, s32, s32, s32, s32, u8, u8);
-s32 func_002A98C4(s32);
+s32 cutscene_actor_set_battle_pose(s32, s32, s32, s32, s32, s32, u8, u8);
+s32 cutscene_actor_is_battle_pose_pending(s32);
 void func_002AF3EC(s32, s32);
 void func_002AF5C4(void);
-void func_002AAC60(s32);
-s32 func_002AB4DC(void);
-void func_002AB508(s32);
+void cutscene_start_roster_entry_motion(s32);
+s32 cutscene_camera_get_reset_remaining(void);
+void cutscene_set_battle_handoff_state(s32);
 s32 func_002B1014(void);
-s32 func_002ABB3C(s32, s32, s32);
-s32 func_002ABF64(s32);
-void func_002ABFD4(s32);
-void func_00298914(s32, s32);
+s32 cutscene_place_filtered_battle_roster(s32, s32, s32);
+s32 cutscene_actor_get_battle_side_code(s32);
+void cutscene_init_battle_context(s32);
+void cutscene_panel_load_slot_section(s32, s32);
 void func_002B19D8(s32);
-s32 func_002AC700(s32);
-void func_002AC84C(s32, s32);
-void func_002AC948(s32, s32);
+s32 cutscene_actor_get_alignment_profile(s32);
+void cutscene_swap_actor_by_class(s32, s32);
+void cutscene_swap_actor_by_formation_cell(s32, s32);
 void func_002B20C4(s32, s32);
-void func_002ACF08(s32);
-void func_002ACFD8(s32);
-s32 func_002AD420(void);
-void func_002AD434(s32, s32);
-void func_00299CA8(u8, s32);
-void func_002AD6D0(s32, s32, s32, s32, s32, s32);
-s32 func_002ADA20(void);
+void cutscene_replace_side_one_with_squad_30(s32);
+void cutscene_start_filtered_roster_motion(s32);
+s32 cutscene_has_roster_motion_states(void);
+void cutscene_swap_actor_by_side_one_member(s32, s32);
+void cutscene_panel_close_or_destroy(u8, s32);
+void cutscene_scissor_start(s32, s32, s32, s32, s32, s32);
+s32 cutscene_scissor_is_moving(void);
 void func_002B3798(u8, u8, u8);
 s32 func_002B38A0(void);
 void func_002B4104(void);
@@ -791,7 +791,7 @@ s32 func_00284288(void) {
             if (D_8018FC19 == 2) {
                 args_2a = SCRIPT_WORDS(stream, cursor);
                 cursor += 6;
-                func_002A9364(
+                cutscene_actor_set_battle_pose(
                     args_2a[1],
                     args_2a[2],
                     args_2a[6],
@@ -813,13 +813,13 @@ s32 func_00284288(void) {
                 break;
             }
             scan_mode = 1;
-            command_result = func_002A98C4((&stream[cursor])[1]);
+            command_result = cutscene_actor_is_battle_pose_pending((&stream[cursor])[1]);
             break;
         /* In mode 2 set target offsets X,Y and scales X,Y in thousandths over a5 steps. */
         case 0x2C:
             if (D_8018FC19 == 2) {
                 args_2c = SCRIPT_WORDS(stream, cursor);
-                func_002A91E4(
+                cutscene_camera_start_transform(
                     (f32) args_2c[1] / 1000.0f,
                     (f32) args_2c[2] / 1000.0f,
                     (f32) args_2c[3] / 1000.0f,
@@ -867,7 +867,7 @@ s32 func_00284288(void) {
         /* Zero sets dispatch status 0xD7. A nonzero operand clears it and calls D_80227B80. */
         case 0x39:
             cursor += 1;
-            func_002AB508(words[1]);
+            cutscene_set_battle_handoff_state(words[1]);
             break;
         /* Supply slot, unscaled X and Y, unused Z, width, height, alpha and flags. */
         case 0x3A:
@@ -892,7 +892,7 @@ s32 func_00284288(void) {
             if (D_8022A994 == 0) {
                 args_3b = SCRIPT_WORDS(stream, cursor);
                 cursor += 6;
-                func_00290C50(
+                cutscene_panel_bounds_start(
                     args_3b[1],
                     args_3b[2],
                     args_3b[3],
@@ -902,7 +902,7 @@ s32 func_00284288(void) {
             } else {
                 args_3b_2 = SCRIPT_WORDS(stream, cursor);
                 cursor += 6;
-                func_002AD6D0(
+                cutscene_scissor_start(
                     args_3b_2[1],
                     args_3b_2[2],
                     args_3b_2[3],
@@ -914,9 +914,9 @@ s32 func_00284288(void) {
         /* Poll the same bounds or scissor transition. A held final rectangle can be complete. */
         case 0x3C:
             if (D_8022A994 == 0) {
-                command_result = func_002910DC() & 0xFF;
+                command_result = cutscene_panel_bounds_is_active() & 0xFF;
             } else {
-                command_result = func_002ADA20();
+                command_result = cutscene_scissor_is_moving();
             }
             scan_mode = 0;
             break;
@@ -924,22 +924,22 @@ s32 func_00284288(void) {
         case 0x3D:
             args_3d = (((s16 *)(&stream[cursor]))[3]);
             cursor += 1;
-            func_002AB2A8(args_3d);
+            cutscene_camera_start_transform_reset(args_3d);
             break;
         /* Compare the signed halfword remaining on the transform reset. */
         case 0x3E:
-            command_result = (s16)func_002AB4DC();
+            command_result = (s16)cutscene_camera_get_reset_remaining();
             scan_mode = 0;
             break;
         /* Initialize roster movement using a1. Its state pointer is queried by 0x40 and 0xA5. */
         case 0x3F:
             args_3f = ((&stream[cursor])[1]);
             cursor += 1;
-            func_002AAC60(args_3f);
+            cutscene_start_roster_entry_motion(args_3f);
             break;
         /* Test whether the manager still owns the actor state array. */
         case 0x40:
-            command_result = func_002AD420();
+            command_result = cutscene_has_roster_motion_states();
             scan_mode = 0;
             break;
         /*
@@ -1366,7 +1366,7 @@ s32 func_00284288(void) {
             break;
         /* Set up panel position resources and select field66 value 1. */
         case 0x82:
-            func_0028B264();
+            cutscene_panel_init_subject_grid();
             g_cutscene_panel_params->field66 = 1;
             break;
         /*
@@ -1387,19 +1387,19 @@ s32 func_00284288(void) {
             break;
         /* Release panel position resources and clear field66. */
         case 0x86:
-            func_0028B348();
+            cutscene_panel_free_subject_grid();
             g_cutscene_panel_params->field66 = 0;
             break;
         /* Query whether the panel cursor byte at +0x23C differs from 1. */
         case 0x87:
-            command_result = func_002907F8();
+            command_result = cutscene_panel_cursor_hit_is_not_ready();
             scan_mode = 0;
             break;
         /* Set the adjacent panel cursor byte at +0x23B. */
         case 0x88:
             args_88 = ((&stream[cursor])[1]);
             cursor += 1;
-            func_002907E8(args_88);
+            cutscene_panel_set_cursor_suppression(args_88);
             break;
         /* Use the destruction path of the shared transition handler for the low byte of a1. */
         case 0x8B:
@@ -1407,13 +1407,13 @@ s32 func_00284288(void) {
             variant_83_8b = 1;
         dispatch_83_8b:
             cursor += 1;
-            func_00299CA8(value_83_8b, variant_83_8b);
+            cutscene_panel_close_or_destroy(value_83_8b, variant_83_8b);
             break;
         /* Write the +0x23C byte tested by 0x87. */
         case 0x8C:
             args_8c = ((&stream[cursor])[1]);
             cursor += 1;
-            func_00290810(args_8c);
+            cutscene_panel_set_cursor_hit_state(args_8c);
             break;
         /* Skip one word. The two word skip for 0x8E shares the tail of 0x95 below. */
         case 0x8D:
@@ -1437,13 +1437,13 @@ s32 func_00284288(void) {
          */
         case 0x90:
             scan_mode = 1;
-            command_result = func_002AC700((&stream[cursor])[3]);
+            command_result = cutscene_actor_get_alignment_profile((&stream[cursor])[3]);
             break;
         /* Swap scene slot a1 with the first body found for the roster class match on a2. */
         case 0x92:
             if (D_8018FC19 == 2) {
                 s32 *args = SCRIPT_WORDS(stream, cursor);
-                func_002AC84C(args[1], args[2]);
+                cutscene_swap_actor_by_class(args[1], args[2]);
             }
             cursor += 2;
             break;
@@ -1453,7 +1453,7 @@ s32 func_00284288(void) {
             if (D_8018FC19 != 2) {
                 break;
             }
-            func_0028F918(((u8 *)words)[7]);
+            cutscene_panel_set_grid_focus_mode(((u8 *)words)[7]);
             break;
         /*
          * Swap by formation cell. Convert a2 from one based numbering,
@@ -1463,7 +1463,7 @@ s32 func_00284288(void) {
         case 0x95:
             if (D_8018FC19 == 2) {
                 s32 *args = SCRIPT_WORDS(stream, cursor);
-                func_002AC948(args[1], args[2] - 1);
+                cutscene_swap_actor_by_formation_cell(args[1], args[2] - 1);
             }
             /* Fall through: this command consumes the same two-word tail. */
         case 0x8E:
@@ -1475,7 +1475,7 @@ s32 func_00284288(void) {
          */
         case 0x96:
             if (D_8018FC19 == 2) {
-                func_002ACF08(*(s32 *)(cursor * 4 + (s32)stream + 4));
+                cutscene_replace_side_one_with_squad_30(*(s32 *)(cursor * 4 + (s32)stream + 4));
             }
             cursor++;
             break;
@@ -1513,7 +1513,7 @@ s32 func_00284288(void) {
         /* Return 0 for no actor or roster index 0xFF, 1 for side zero and 2 for side one. */
         case 0xA1:
             scan_mode = 1;
-            command_result = func_002ABF64((&stream[cursor])[3]);
+            command_result = cutscene_actor_get_battle_side_code((&stream[cursor])[3]);
             break;
         /*
          * Select side one for modes below 3, side zero otherwise. Remainder
@@ -1521,18 +1521,18 @@ s32 func_00284288(void) {
          */
         case 0xA4:
             cursor += 1;
-            func_002ACFD8(words[1]);
+            cutscene_start_filtered_roster_motion(words[1]);
             break;
         /* Poll the same actor state array as 0x40. */
         case 0xA5:
-            command_result = func_002AD420();
+            command_result = cutscene_has_roster_motion_states();
             scan_mode = 0;
             break;
         /* Swap destination a1 with the body found by member position a2 in the side one squad. */
         case 0xA6:
             args_a6 = SCRIPT_WORDS(stream, cursor);
             cursor += 2;
-            func_002AD434(args_a6[1], args_a6[2]);
+            cutscene_swap_actor_by_side_one_member(args_a6[1], args_a6[2]);
             break;
         /* Clear the color transition and restore RGB to 255. Slot -1 covers 30 entries here. */
         case 0xA7:
@@ -1542,7 +1542,7 @@ s32 func_00284288(void) {
             break;
         /* Start a counter at zero with a duration of 60. */
         case 0xA9:
-            func_002ADA80();
+            cutscene_start_battle_fade();
             break;
         /* Only 0 and 1 index the two codes. The lookup requires a live field_0000 pointer. */
         case 0xAA:
@@ -1565,26 +1565,26 @@ s32 func_00284288(void) {
             variant_45_ab = 1;
         dispatch_45_ab:
             cursor += 2;
-            func_002ABB3C(first_45_ab, second_45_ab, variant_45_ab);
+            cutscene_place_filtered_battle_roster(first_45_ab, second_45_ab, variant_45_ab);
             break;
         /* Load section a2 + 13 into the panel for slot a1. */
         case 0xAE:
             args_ae = SCRIPT_WORDS(stream, cursor);
             cursor += 2;
-            func_00298914(args_ae[1], args_ae[2]);
+            cutscene_panel_load_slot_section(args_ae[1], args_ae[2]);
             break;
         /* === Cards, input and campaign conditions === */
         /* Start the slot 1 card fade at alpha zero with 85 ticks and a step of 3. */
         case 0xAF:
-            func_00289D04();
+            cutscene_chapter_card_start_fade();
             break;
         /* Prepare image slots 2 through 4. Each present image starts with width plus mask width. */
         case 0xB0:
-            func_00289D24();
+            cutscene_chapter_card_prepare_reveal();
             break;
         /* Test reveal ticks in slots 2 through 4 only. The slot 1 fade is independent. */
         case 0xB1:
-            command_result = func_00289E88() & 0xFF;
+            command_result = cutscene_chapter_card_is_revealing() & 0xFF;
             scan_mode = 0;
             break;
         /*
@@ -1650,12 +1650,12 @@ s32 func_00284288(void) {
             break;
         /* Switch buffers and set panel field66 to 2. The helper sets D_800E7A0C to 1. */
         case 0xB7:
-            func_0028b088();
+            cutscene_panel_select_three_framebuffers();
             g_cutscene_panel_params->field66 = 2;
             break;
         /* Select the paired buffers, clear D_800E7A0C and set panel field66 to 1. */
         case 0xB8:
-            func_0028B218();
+            cutscene_panel_select_two_framebuffers();
             g_cutscene_panel_params->field66 = 1;
             break;
         /*
@@ -1867,7 +1867,7 @@ s32 func_00284288(void) {
          */
         case 0x80000006:
             if (D_8018FC19 == 2) {
-                func_002ABFD4(*(s32 *)(cursor * 4 + (s32)stream + 4));
+                cutscene_init_battle_context(*(s32 *)(cursor * 4 + (s32)stream + 4));
             } else {
                 s32 *args = SCRIPT_WORDS(stream, cursor);
                 D_8022A960 = (s8)args[1];

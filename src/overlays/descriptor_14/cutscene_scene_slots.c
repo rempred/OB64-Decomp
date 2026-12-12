@@ -117,9 +117,9 @@ void os_inval_icache(void *, s32);
 void os_inval_dcache(void *, s32);
 void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
 void memset_00023780(void *buffer, int bytes);
-void func_00213B10(void);
+void battle_install_overlay_callbacks(void);
 u8 cutscene_get_dispatch_state_byte(void);
-void func_002AC11C(void);
+void cutscene_camera_free_transform(void);
 void battle_dispatch_state_selector(int selector);
 int battle_call_callback_f0(void);
 void story_event_reload_programs(void);
@@ -135,8 +135,8 @@ void bzero(void *buffer, s32 size);
 void cutscene_script_timer_tick(void);
 s32 func_00284288(void);
 void cutscene_panel_update_active(void);
-void func_0028B788(void);
-void func_00290CF8(void);
+void cutscene_panel_scene_update_cursor(void);
+void cutscene_panel_bounds_update(void);
 u8 func_00042c30(void);
 void func_00290D50(void);
 s32 D_8023E050(void);
@@ -184,7 +184,7 @@ void cutscene_fade_slot_draw(int slot);
 void cutscene_resume_battle_if_state_d7(void)
 {
     if ((u8)(cutscene_get_dispatch_state_byte() ^ 0xD7) == 0) {
-        func_002AC11C();
+        cutscene_camera_free_transform();
         func_0029DA44(0);
         /* Invalidate each overlay's cache ranges, copy its ROM span and clear any BSS. */
         os_inval_icache(cold_213b10_icache_text_start, cold_213b10_icache_data_start - cold_213b10_icache_text_start);
@@ -201,7 +201,7 @@ void cutscene_resume_battle_if_state_d7(void)
         if ((u8 *)cold_22a280_bss_start != cold_22a280_bss_end) {
             memset_00023780(cold_22a280_bss_start, cold_22a280_bss_end - cold_22a280_bss_start);
         }
-        func_00213B10();
+        battle_install_overlay_callbacks();
         battle_scene_reset_actor_actions(0);
         func_80073164(0, 16, 16, 0x200, 16, 0x800, 0x1900);
         battle_dispatch_state_selector(2);
@@ -313,8 +313,8 @@ void cutscene_panel_scene_slot_update(s32 slot)
 
     /* Continue panel and bounds processing even if this tick requested exit. */
     cutscene_panel_update_active();
-    func_0028B788();
-    func_00290CF8();
+    cutscene_panel_scene_update_cursor();
+    cutscene_panel_bounds_update();
 }
 
 /* Select a viewport and clip, draw panels, then reapply the clip for the bounds pass. */
@@ -407,7 +407,7 @@ void cutscene_chapter_card_slot_init(s32 slot)
     D_800E7A33 = flags33 | 1;
     bzero(D_800E91D0, 0x5C);
     /* The first VM pass precedes card allocation. Defer card operations until setup completes. */
-    func_0028A310();
+    cutscene_chapter_card_scene_init();
 }
 
 /* Advance the timer, VM and card in that order, then consume a pending exit. */
@@ -415,7 +415,7 @@ void cutscene_chapter_card_slot_update(s32 slot)
 {
     cutscene_script_timer_tick();
     func_00284288();
-    func_0028A678();
+    cutscene_chapter_card_scene_update();
 
     if ((u8)D_8022A998 == 1) {
         u8 *flags = &D_800E7A32;
@@ -445,7 +445,7 @@ void cutscene_chapter_card_slot_draw(s32 slot)
     command[3].first = 0xE7000000;
     command[3].second = 0;
 
-    func_0028A534();
+    cutscene_chapter_card_scene_draw();
 }
 
 /* Release the card resources and request the next scene from the story. */
@@ -554,9 +554,9 @@ void cutscene_battle_variant_slot_exit(int slot)
         cutscene_resume_battle_if_state_d7();
     } else {
         battle_install_default_callbacks();
-        func_002AC11C();
+        cutscene_camera_free_transform();
         func_0029DA44(0);
-        func_002ADF30();
+        cutscene_release_battle_context();
         D_8022A981 = 0;
         story_event_resume_and_request_scene();
     }
