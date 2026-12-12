@@ -1038,10 +1038,12 @@ function verifyElfAgainstModel(model, elf) {
     if (section.type !== 1 || (section.flags & 2) === 0) fail(`ELF section type drift: ${slice.sectionName}`);
     if (section.address !== slice.vramStart) fail(`ELF section VRAM placement drift: ${slice.sectionName}`);
     if (section.size !== slice.bytes) fail(`ELF section size drift: ${slice.sectionName}`);
+    const expectedWritable = Boolean(slice.writable);
+    if (Boolean(section.flags & 1) !== expectedWritable) fail(`ELF section writable flag drift: ${slice.sectionName}`);
     if (Boolean(section.flags & 4) !== slice.executable) fail(`ELF section execution flag drift: ${slice.sectionName}`);
     const headers = loadHeaders.filter((header) => header.vaddr === slice.vramStart && header.paddr === slice.romStart && header.fileSize === slice.bytes && header.memorySize === slice.bytes);
     if (headers.length !== 1) fail(`ELF load address drift: ${slice.sectionName}`);
-    const expectedFlags = slice.executable ? 5 : 4;
+    const expectedFlags = slice.executable ? 5 : (expectedWritable ? 6 : 4);
     if (headers[0].flags !== expectedFlags) fail(`ELF program-header execution flag drift: ${slice.sectionName}`);
     representedBytes += slice.bytes;
   }

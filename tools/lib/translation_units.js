@@ -17,7 +17,7 @@ const {
   sha256File,
 } = require('./phase7_conventional');
 const { runAsync } = require('./parallel');
-const { splitTranslationUnitTextSection } = require('./elf_text_split');
+const { splitTranslationUnitTextSection, splitTuDataSection } = require('./elf_text_split');
 const { exactKeys, same, hash } = require('./text_contract');
 const compilerProfiles = require('./compiler_profiles');
 
@@ -38,6 +38,14 @@ function tuTextSectionName(tuId) {
 
 function tuAuxiliarySectionName(tuId, auxIndex) {
   return `.ob64.tu.${tuId}.ro${auxIndex}`;
+}
+
+function tuRodataSectionName(tuId) {
+  return `.ob64.tu.${tuId}.rodata`;
+}
+
+function tuDataSectionName(tuId) {
+  return `.ob64.tu.${tuId}.data`;
 }
 
 function stem(target) {
@@ -112,6 +120,26 @@ function tuIdentity(tu) {
       inputSection: entry.inputSection,
       bytes: entry.auxiliary.bytes,
     })),
+    ...((tu.rodataOwners || []).length > 0 ? {
+      rodataOwners: tu.rodataOwners.map((owner) => ({
+        rowIndex: owner.rowIndex,
+        sectionName: owner.sectionName,
+        tuOffset: owner.tuOffset,
+        bytes: owner.bytes,
+      })),
+      rodataSymbols: tu.rodataSymbols,
+      expectedRodataRelocations: tu.expectedRodataRelocations,
+    } : {}),
+    ...((tu.dataOwners || []).length > 0 ? {
+      dataOwners: tu.dataOwners.map((owner) => ({
+        rowIndex: owner.rowIndex,
+        sectionName: owner.sectionName,
+        tuOffset: owner.tuOffset,
+        bytes: owner.bytes,
+      })),
+      dataSymbols: tu.dataSymbols,
+      expectedDataRelocations: tu.expectedDataRelocations,
+    } : {}),
   };
 }
 
@@ -169,19 +197,79 @@ function cachedRawElf(root, objectEvidence) {
   return elf;
 }
 
+function normalizeDataSymbolSpecs(specs, unitId, kind, globalDataSymbols) {
+  if (!Array.isArray(specs)) fail(`unit ${unitId} ${kind}Symbols must be an array`);
+  const names = new Set();
+  return specs.map((spec, idx) => {
+    const hasLocal = Boolean(spec && Object.prototype.hasOwnProperty.call(spec, 'local'));
+    if (!exactKeys(spec, ['symbol', 'offset', 'bytes', ...(hasLocal ? ['local'] : [])])
+        || typeof spec.symbol !== 'string' || !SAFE_SYMBOL.test(spec.symbol)
+        || names.has(spec.symbol.toLowerCase())
+        || !Number.isInteger(spec.offset) || spec.offset < 0
+        || !Number.isInteger(spec.bytes) || spec.bytes <= 0
+        || (hasLocal && spec.local !== true)) {
+      fail(`unit ${unitId} ${kind}Symbols[${idx}] is malformed or duplicated`);
+    }
+    names.add(spec.symbol.toLowerCase());
+    if (!hasLocal) {
+      if (globalDataSymbols.has(spec.symbol.toLowerCase())) {
+        fail(`unit ${unitId} ${kind}Symbols[${idx}] duplicates GLOBAL symbol: ${spec.symbol}`);
+      }
+      globalDataSymbols.add(spec.symbol.toLowerCase());
+    }
+    return {
+      symbol: spec.symbol,
+      offset: spec.offset,
+      bytes: spec.bytes,
+      ...(hasLocal ? { local: true } : {}),
+    };
+  });
+}
+
+function normalizeDataOwnerRows(rowIndices, unitId, kind) {
+  if (!Array.isArray(rowIndices) || rowIndices.length === 0) {
+    fail(`unit ${unitId} ${kind}Owners must be a non-empty array of row indices`);
+  }
+  const seen = new Set();
+  for (const rowIndex of rowIndices) {
+    if (!Number.isInteger(rowIndex) || rowIndex < 0 || seen.has(rowIndex)) {
+      fail(`unit ${unitId} ${kind}Owners contains invalid or duplicate row index`);
+    }
+    seen.add(rowIndex);
+  }
+  return [...rowIndices];
+}
+
 function registry(config, profile, profileRegistry = null) {
   if (!exactKeys(config, ['schemaVersion', 'profile', 'units'])
-      || config.schemaVersion !== 1
+      || (config.schemaVersion !== 1 && config.schemaVersion !== 2)
       || config.profile !== profile
       || !Array.isArray(config.units)) {
     fail('registry schema or profile drift');
   }
+  const allowTier2 = config.schemaVersion === 2;
   const ids = new Set();
   const sources = new Set();
   const symbols = new Set();
+  const globalDataSymbols = new Set();
   return config.units.map((unit, unitIndex) => {
     const hasProfile = Boolean(unit && Object.prototype.hasOwnProperty.call(unit, 'compilerProfile'));
-    const allowedKeys = ['id', 'source', 'members', ...(hasProfile ? ['compilerProfile'] : [])];
+    const hasRodataOwners = Boolean(unit && Object.prototype.hasOwnProperty.call(unit, 'rodataOwners'));
+    const hasRodataSymbols = Boolean(unit && Object.prototype.hasOwnProperty.call(unit, 'rodataSymbols'));
+    const hasDataOwners = Boolean(unit && Object.prototype.hasOwnProperty.call(unit, 'dataOwners'));
+    const hasDataSymbols = Boolean(unit && Object.prototype.hasOwnProperty.call(unit, 'dataSymbols'));
+    if (!allowTier2 && (hasRodataOwners || hasRodataSymbols || hasDataOwners || hasDataSymbols)) {
+      fail(`unit ${unitIndex} Tier 2 data fields require schemaVersion 2`);
+    }
+    if (hasRodataOwners !== hasRodataSymbols || hasDataOwners !== hasDataSymbols) {
+      fail(`unit ${unitIndex} Tier 2 owners and symbols must be declared together`);
+    }
+    const allowedKeys = [
+      'id', 'source', 'members',
+      ...(hasProfile ? ['compilerProfile'] : []),
+      ...(hasRodataOwners ? ['rodataOwners', 'rodataSymbols'] : []),
+      ...(hasDataOwners ? ['dataOwners', 'dataSymbols'] : []),
+    ];
     if (!exactKeys(unit, allowedKeys)
         || typeof unit.id !== 'string' || !SAFE_ID.test(unit.id) || ids.has(unit.id)
         || typeof unit.source !== 'string' || !unit.source.endsWith('.c') || sources.has(unit.source.toLowerCase())
@@ -221,12 +309,20 @@ function registry(config, profile, profileRegistry = null) {
       symbols.add(member.symbol.toLowerCase());
       return { symbol: member.symbol, local: hasLocal };
     });
+    const rodataOwnerRows = hasRodataOwners ? normalizeDataOwnerRows(unit.rodataOwners, unit.id, 'rodata') : [];
+    const rodataSymbols = hasRodataSymbols ? normalizeDataSymbolSpecs(unit.rodataSymbols, unit.id, 'rodata', globalDataSymbols) : [];
+    const dataOwnerRows = hasDataOwners ? normalizeDataOwnerRows(unit.dataOwners, unit.id, 'data') : [];
+    const dataSymbols = hasDataSymbols ? normalizeDataSymbolSpecs(unit.dataSymbols, unit.id, 'data', globalDataSymbols) : [];
     return {
       id: unit.id,
       source: unit.source,
       compilerProfileId,
       tuTextSection: tuTextSectionName(unit.id),
       members: normalizedMembers,
+      rodataOwnerRows,
+      rodataSymbols,
+      dataOwnerRows,
+      dataSymbols,
     };
   });
 }
@@ -248,6 +344,30 @@ function bind(units, targets, context = {}) {
   const assigned = new Set();
   const tuSources = new Set();
   const boundUnits = [];
+  const rowByIndex = new Map((context.model?.rows || []).map((row) => [row.index, row]));
+  const claimedNonDataRows = new Set();
+  for (const target of targets) {
+    for (const owner of target.textOwners || []) claimedNonDataRows.add(owner.rowIndex);
+    const auxContracts = context.rawAuxiliaryContracts?.has(target)
+      ? context.rawAuxiliaryContracts.get(target)
+      : (target.auxiliarySections || []);
+    for (const aux of auxContracts || []) {
+      if (Number.isInteger(aux.ownerRowIndex)) claimedNonDataRows.add(aux.ownerRowIndex);
+      else if (typeof aux.outputSection === 'string') {
+        const matchRow = (context.model?.rows || []).find((r) => (r.slices || []).some((s) => s.sectionName === aux.outputSection));
+        if (matchRow) claimedNonDataRows.add(matchRow.index);
+      }
+    }
+    if (target.retainedLiteralReferences) {
+      const litStart = target.retainedLiteralReferences.romStart;
+      const litEnd = litStart + target.retainedLiteralReferences.bytes;
+      for (const row of context.model?.rows || []) {
+        if (row.romStart < litEnd && row.romEndExclusive > litStart) claimedNonDataRows.add(row.index);
+      }
+    }
+  }
+  const claimedDataRows = new Set();
+  const unitLinkage = context.unitLinkage instanceof Map ? context.unitLinkage : new Map();
 
   for (const unit of units) {
     if (groupIds.has(unit.id) || allTargetSymbols.has(unit.id.toLowerCase())) {
@@ -469,6 +589,111 @@ function bind(units, targets, context = {}) {
       }
     }
 
+    const bindDataOwners = (kind, rowIndices, symbolSpecs) => {
+      if (!Array.isArray(rowIndices) || rowIndices.length === 0) {
+        return { owners: [], bytes: 0, vramStart: null, symbols: [] };
+      }
+      if (directObject) {
+        fail(`direct-object TU does not support Tier 2 ${kind} ownership: ${unit.id}`);
+      }
+      let dataCursor = 0;
+      let firstDataPlacement = null;
+      let firstDataRom = null;
+      let firstDataVram = null;
+      const boundOwners = [];
+      for (const [ownerIndex, rowIndex] of rowIndices.entries()) {
+        if (claimedNonDataRows.has(rowIndex) || claimedDataRows.has(rowIndex)) {
+          fail(`TU ${kind} row ${rowIndex} collides with another active owner: ${unit.id}`);
+        }
+        const row = rowByIndex.get(rowIndex);
+        if (!row || row.inputKind !== 'tracked-assembly' || row.primaryClass !== 'data'
+            || row.ambiguous !== false || row.retainedPadding
+            || !Array.isArray(row.slices) || row.slices.length !== 1
+            || row.slices[0].executable !== false
+            || !row.part || typeof row.part.name !== 'string' || !SAFE_SYMBOL.test(row.part.name)) {
+          fail(`TU ${kind} row ${rowIndex} is not a clean single-slice assembly data owner: ${unit.id}`);
+        }
+        const slice = row.slices[0];
+        const placement = [slice.placementKind, slice.overlayDescriptorId, slice.loadSlabId, slice.overlaySection];
+        if (ownerIndex === 0) {
+          firstDataPlacement = placement;
+          firstDataRom = row.romStart;
+          firstDataVram = slice.vramStart;
+          if (slice.overlayDescriptorId !== firstTarget.overlayDescriptorId) {
+            fail(`TU ${kind} row ${rowIndex} overlay descriptor differs from TU text: ${unit.id}`);
+          }
+        } else if (row.romStart !== firstDataRom + dataCursor
+            || slice.vramStart !== firstDataVram + dataCursor
+            || !same(placement, firstDataPlacement)) {
+          fail(`TU ${kind} rows are not contiguous in ROM/VRAM/placement: ${unit.id} row ${rowIndex}`);
+        }
+        claimedDataRows.add(rowIndex);
+        boundOwners.push({
+          ownerIndex,
+          rowIndex: row.index,
+          primaryId: row.primaryId,
+          chunkIndex: row.part.chunkIndex,
+          sectionName: slice.sectionName,
+          originalSymbol: row.part.name,
+          originalAssembly: row.part.file,
+          originalAssemblySha256: row.part.sha256,
+          romStartNumber: row.romStart,
+          romEndNumber: row.romEndExclusive,
+          vramStartNumber: slice.vramStart,
+          vramEndNumber: slice.vramEndExclusive,
+          bytes: row.bytes,
+          expectedBytesSha256: context.baserom ? sha256Buffer(context.baserom.subarray(row.romStart, row.romEndExclusive)) : null,
+          tuOffset: dataCursor,
+          tuEnd: dataCursor + row.bytes,
+        });
+        dataCursor += row.bytes;
+      }
+      for (const spec of symbolSpecs || []) {
+        if (spec.offset + spec.bytes > dataCursor) {
+          fail(`TU ${kind} symbol exceeds owned section span: ${unit.id}/${spec.symbol}`);
+        }
+        if (!spec.local && (seenFnSymbols.has(spec.symbol) || seenContinuationSymbols.has(spec.symbol)
+            || allTargetSymbols.has(spec.symbol.toLowerCase()))) {
+          fail(`TU ${kind} GLOBAL symbol collides with function symbol: ${unit.id}/${spec.symbol}`);
+        }
+      }
+      return {
+        owners: boundOwners,
+        bytes: dataCursor,
+        vramStart: firstDataVram,
+        symbols: (symbolSpecs || []).map((s) => ({ ...s })),
+      };
+    };
+
+    const boundRodata = bindDataOwners('rodata', unit.rodataOwnerRows, unit.rodataSymbols);
+    const boundData = bindDataOwners('data', unit.dataOwnerRows, unit.dataSymbols);
+    const unitRelContract = unitLinkage.get(unit.id) || {};
+    const expectedRodataRelocations = unitRelContract.rodataRelocations || [];
+    const expectedDataRelocations = unitRelContract.dataRelocations || [];
+    const validateDataRelBounds = (kind, rels, totalBytes) => {
+      if (rels.length > 0 && totalBytes === 0) {
+        fail(`TU ${kind} relocations require ${kind}Owners: ${unit.id}`);
+      }
+      for (const rel of rels) {
+        const off = Number.parseInt(rel.offset.slice(2), 16);
+        if (off < 0 || off % 4 !== 0 || off + 4 > totalBytes) {
+          fail(`TU ${kind} relocation offset out of bounds: ${unit.id} @ ${rel.offset}`);
+        }
+        if (rel.addend !== undefined) {
+          const add = Number.parseInt(rel.addend.slice(2), 16);
+          if (rel.symbol === '.text' && (add < 0 || add >= tuCursor - trailingZeroBytes)) {
+            fail(`TU ${kind} .text relocation addend out of bounds: ${unit.id} ${rel.addend}`);
+          } else if (rel.symbol === '.rodata' && (boundRodata.bytes === 0 || add < 0 || add >= boundRodata.bytes)) {
+            fail(`TU ${kind} .rodata relocation addend out of bounds: ${unit.id} ${rel.addend}`);
+          } else if (rel.symbol === '.data' && (boundData.bytes === 0 || add < 0 || add >= boundData.bytes)) {
+            fail(`TU ${kind} .data relocation addend out of bounds: ${unit.id} ${rel.addend}`);
+          }
+        }
+      }
+    };
+    validateDataRelBounds('rodata', expectedRodataRelocations, boundRodata.bytes);
+    validateDataRelBounds('data', expectedDataRelocations, boundData.bytes);
+
     const normalizedTu = {
       id: unit.id,
       source: unit.source,
@@ -486,6 +711,16 @@ function bind(units, targets, context = {}) {
       owners,
       functions,
       auxiliaries: [],
+      rodataOwners: boundRodata.owners,
+      rodataBytes: boundRodata.bytes,
+      rodataVramStart: boundRodata.vramStart,
+      rodataSymbols: boundRodata.symbols,
+      expectedRodataRelocations,
+      dataOwners: boundData.owners,
+      dataBytes: boundData.bytes,
+      dataVramStart: boundData.vramStart,
+      dataSymbols: boundData.symbols,
+      expectedDataRelocations,
     };
     inputSet.bind(normalizedTu, inputSet.context(context.model));
     boundUnits.push(normalizedTu);
@@ -531,6 +766,9 @@ function bind(units, targets, context = {}) {
       if (hasRodataLiterals) fail(`KMC TU does not support rodata-literals auxiliary sections: ${unit.id}`);
       const hasMixed = auxiliaries.some((entry) => active.isMixedAuxiliary(entry.auxiliary));
       if (hasMixed) {
+        if (boundRodata.owners.length > 0) {
+          fail(`KMC TU with switch-table-with-literals cannot combine with rodataOwners: ${unit.id}`);
+        }
         if (auxiliaries.length !== 1) {
           fail(`KMC TU with switch-table-with-literals cannot combine multiple auxiliary sections: ${unit.id}`);
         }
@@ -605,6 +843,45 @@ function splitTuTextObject(inputBuffer, tu) {
       allowNativeTextSection: Boolean(tu.trailingNativeTextTail),
     },
   );
+}
+
+function splitTuObject(inputBuffer, tu) {
+  const textSplit = splitTuTextObject(inputBuffer, tu);
+  let buffer = textSplit.buffer;
+  let rodataSplit = null;
+  let dataSplit = null;
+  if ((tu.rodataOwners || []).length > 0) {
+    rodataSplit = splitTuDataSection(
+      buffer,
+      tuRodataSectionName(tu.id),
+      tu.rodataOwners.map((owner) => ({
+        sectionName: owner.sectionName,
+        bytes: owner.bytes,
+        vramStart: owner.vramStartNumber,
+      })),
+      tu.rodataSymbols,
+    );
+    buffer = rodataSplit.buffer;
+  }
+  if ((tu.dataOwners || []).length > 0) {
+    dataSplit = splitTuDataSection(
+      buffer,
+      tuDataSectionName(tu.id),
+      tu.dataOwners.map((owner) => ({
+        sectionName: owner.sectionName,
+        bytes: owner.bytes,
+        vramStart: owner.vramStartNumber,
+      })),
+      tu.dataSymbols,
+    );
+    buffer = dataSplit.buffer;
+  }
+  return {
+    ...textSplit,
+    buffer,
+    ...(rodataSplit ? { rodataSplit } : {}),
+    ...(dataSplit ? { dataSplit } : {}),
+  };
 }
 
 function verifyRawToRenamedIdoTuObject(rawBytes, renamedBytes, tu, profile) {
@@ -694,6 +971,8 @@ function validateTuAllocatedSections(elf, tu, allowReginfo, label) {
   const acceptedAlloc = new Set([
     ...tu.owners.map((owner) => owner.sectionName),
     ...tu.auxiliaries.map((entry) => entry.inputSection),
+    ...(tu.rodataOwners || []).map((owner) => owner.sectionName),
+    ...(tu.dataOwners || []).map((owner) => owner.sectionName),
     ...(allowReginfo ? ['.reginfo'] : []),
   ]);
   const unexpectedAlloc = elf.sections.filter((section) => (
@@ -702,12 +981,15 @@ function validateTuAllocatedSections(elf, tu, allowReginfo, label) {
   if (unexpectedAlloc.length > 0) {
     fail(`${label} owns uncontracted allocated section: ${tu.id} ${unexpectedAlloc[0].name}`);
   }
-  const acceptedWritable = allowReginfo
-    ? new Set(tu.auxiliaries
-      .filter((entry) => active.isMixedAuxiliary(entry.auxiliary) && entry.auxiliary.sourceObjectPrefix
-        && same(entry.auxiliary.sourceObjectPrefix.sectionFlags, ['SHF_WRITE']))
-      .map((entry) => entry.inputSection))
-    : new Set();
+  const acceptedWritable = new Set([
+    ...(tu.dataOwners || []).map((owner) => owner.sectionName),
+    ...(allowReginfo
+      ? tu.auxiliaries
+        .filter((entry) => active.isMixedAuxiliary(entry.auxiliary) && entry.auxiliary.sourceObjectPrefix
+          && same(entry.auxiliary.sourceObjectPrefix.sectionFlags, ['SHF_WRITE']))
+        .map((entry) => entry.inputSection)
+      : []),
+  ]);
   const unexpectedWritable = elf.sections.filter((section) => (
     section.size > 0 && (section.flags & 1) !== 0 && !acceptedWritable.has(section.name)
   ));
@@ -720,6 +1002,63 @@ function validateTuAllocatedSections(elf, tu, allowReginfo, label) {
   }
   if (elf.symbols.some((symbol) => [0xfff2, 0xff00, 0xff03].includes(symbol.sectionIndex) && symbol.size !== 0)) {
     fail(`${label} unexpectedly owns COMMON storage: ${tu.id}`);
+  }
+}
+
+function validateTuDataSections(elf, tu, label) {
+  const { tuDataRelocationRecords } = require('./phase8/relocations');
+  for (const [kind, owners, expectedSymbols, expectedFlags, expectedRels] of [
+    ['rodata', tu.rodataOwners || [], tu.rodataSymbols || [], 2, tu.expectedRodataRelocations || []],
+    ['data', tu.dataOwners || [], tu.dataSymbols || [], 3, tu.expectedDataRelocations || []],
+  ]) {
+    if (owners.length === 0) continue;
+    const sectionsByName = new Map();
+    for (const owner of owners) {
+      const matches = elf.sections.filter((sec) => sec.name === owner.sectionName);
+      if (matches.length !== 1 || matches[0].type !== 1 || matches[0].flags !== expectedFlags
+          || matches[0].size !== owner.bytes) {
+        fail(`${label} TU ${kind} owner section shape drift: ${tu.id} ${owner.sectionName}`);
+      }
+      sectionsByName.set(owner.sectionName, { owner, section: matches[0] });
+    }
+    const sectionIndexSet = new Set([...sectionsByName.values()].map((rec) => rec.section.index));
+    const inSec = elf.symbols.filter((sym) => sectionIndexSet.has(sym.sectionIndex));
+    const objects = [];
+    for (const sym of inSec) {
+      if (sym.symbolType === 3) {
+        if (sym.name !== '' || sym.binding !== 0 || sym.value !== 0 || sym.size !== 0 || sym.visibility !== 0) {
+          fail(`${label} TU ${kind} STT_SECTION symbol drift: ${tu.id}`);
+        }
+        continue;
+      }
+      if (sym.symbolType !== 1) {
+        fail(`${label} TU ${kind} unexpected non-object symbol: ${tu.id} ${sym.name}`);
+      }
+      objects.push(sym);
+    }
+    if (objects.length !== expectedSymbols.length) {
+      fail(`${label} TU ${kind} symbol census drift: ${tu.id} (expected ${expectedSymbols.length}, got ${objects.length})`);
+    }
+    for (const spec of expectedSymbols) {
+      const owner = owners.find((o) => spec.offset >= o.tuOffset && spec.offset < o.tuEnd);
+      if (!owner) fail(`${label} TU ${kind} symbol owner drift: ${tu.id} ${spec.symbol}`);
+      const rec = sectionsByName.get(owner.sectionName);
+      const expectedBinding = spec.local ? 0 : 1;
+      const expectedValue = spec.offset - owner.tuOffset;
+      const matches = objects.filter((sym) => sym.name === spec.symbol && sym.sectionIndex === rec.section.index);
+      const globalMatches = spec.local ? matches : elf.symbols.filter((sym) => sym.name === spec.symbol);
+      if (matches.length !== 1 || globalMatches.length !== 1
+          || matches[0].value !== expectedValue
+          || matches[0].size !== spec.bytes
+          || matches[0].binding !== expectedBinding
+          || matches[0].visibility !== 0) {
+        fail(`${label} TU ${kind} symbol drift: ${tu.id} ${spec.symbol}`);
+      }
+    }
+    const actualRels = tuDataRelocationRecords(elf, tu, kind);
+    if (!same(actualRels, expectedRels)) {
+      fail(`${label} TU ${kind} relocation contract drift: ${tu.id}`);
+    }
   }
 }
 
@@ -938,7 +1277,7 @@ function loadSharedTuEvidence(target, root, files = null) {
     const unsplitBytes = read('unsplitAssemblerObject');
     const rawBytes = read('rawObject');
     const strippedBytes = read('strippedObject');
-    const splitResult = splitTuTextObject(unsplitBytes, tu);
+    const splitResult = splitTuObject(unsplitBytes, tu);
     if (!splitResult.buffer.equals(rawBytes)) {
       fail(`TU text split is not independently reproducible: ${tu.id}`);
     }
@@ -949,6 +1288,7 @@ function loadSharedTuEvidence(target, root, files = null) {
     }
     validateTuAllocatedSections(rawElf, tu, true, 'TU source object');
     validateTuCompleteFunctions(rawElf, tu, 'TU source object');
+    validateTuDataSections(rawElf, tu, 'TU source object');
     if (directObject) {
       const forbidden = IDO_FORBIDDEN_FINAL_SECTIONS.filter((name) => strippedElf.sections.some((sec) => sec.name === name));
       if (forbidden.length > 0) fail(`linked IDO TU retained forbidden ancillary section: ${tu.id} ${forbidden[0]}`);
@@ -958,7 +1298,8 @@ function loadSharedTuEvidence(target, root, files = null) {
     }
     validateTuAllocatedSections(strippedElf, tu, false, 'TU final object');
     validateTuCompleteFunctions(strippedElf, tu, 'TU final object');
-    for (const owner of tu.owners) {
+    validateTuDataSections(strippedElf, tu, 'TU final object');
+    for (const owner of [...tu.owners, ...(tu.rodataOwners || []), ...(tu.dataOwners || [])]) {
       const rawSec = rawElf.sections.find((s) => s.name === owner.sectionName);
       const strSec = strippedElf.sections.find((s) => s.name === owner.sectionName);
       if (!rawSec || !strSec || !Buffer.from(elfSectionBytes(rawElf, rawSec)).equals(Buffer.from(elfSectionBytes(strippedElf, strSec)))) {
@@ -1018,6 +1359,26 @@ function contract(target) {
         bytes: owner.bytes,
         alignment: owner.alignment,
       })),
+      ...((tu.rodataOwners || []).length > 0 ? {
+        rodataOwners: tu.rodataOwners.map((owner) => ({
+          rowIndex: owner.rowIndex,
+          sectionName: owner.sectionName,
+          tuOffset: owner.tuOffset,
+          bytes: owner.bytes,
+        })),
+        rodataSymbols: tu.rodataSymbols,
+        expectedRodataRelocations: tu.expectedRodataRelocations,
+      } : {}),
+      ...((tu.dataOwners || []).length > 0 ? {
+        dataOwners: tu.dataOwners.map((owner) => ({
+          rowIndex: owner.rowIndex,
+          sectionName: owner.sectionName,
+          tuOffset: owner.tuOffset,
+          bytes: owner.bytes,
+        })),
+        dataSymbols: tu.dataSymbols,
+        expectedDataRelocations: tu.expectedDataRelocations,
+      } : {}),
     },
     owners: memberOwners.map((owner) => {
       const tuOwner = tu.owners.find((candidate) => candidate.sectionName === owner.sectionName);
@@ -1094,6 +1455,8 @@ function evidence(target, root, files = null) {
   const tuAllLoadSections = new Set([
     ...tu.owners.map((owner) => `.rel${owner.sectionName}`),
     ...tu.auxiliaries.map((entry) => `.rel${entry.inputSection}`),
+    ...(tu.rodataOwners || []).map((owner) => `.rel${owner.sectionName}`),
+    ...(tu.dataOwners || []).map((owner) => `.rel${owner.sectionName}`),
   ]);
   return {
     schemaVersion: 27,
@@ -1347,7 +1710,7 @@ function compile(phase8, target, output, compiler, assembler, objcopy, options =
         normalizePath(path.relative(output, assemblerFile)),
         normalizePath(path.relative(output, adjustedFile)),
       ], { cwd: output });
-      const split = splitTuTextObject(fs.readFileSync(assemblerFile), tu);
+      const split = splitTuObject(fs.readFileSync(assemblerFile), tu);
       fs.writeFileSync(proofFile, split.buffer, { flag: 'wx' });
       run(objcopy, [
         '--remove-section=.reginfo',
@@ -1429,7 +1792,7 @@ async function compileAsync(phase8, target, output, compiler, assembler, objcopy
         normalizePath(path.relative(output, assemblerFile)),
         normalizePath(path.relative(output, adjustedFile)),
       ], { cwd: output });
-      const split = splitTuTextObject(fs.readFileSync(assemblerFile), tu);
+      const split = splitTuObject(fs.readFileSync(assemblerFile), tu);
       fs.writeFileSync(proofFile, split.buffer, { flag: 'wx' });
       await runAsync(objcopy, [
         '--remove-section=.reginfo',
@@ -1600,6 +1963,8 @@ module.exports = {
   SAFE_ID,
   tuTextSectionName,
   tuAuxiliarySectionName,
+  tuRodataSectionName,
+  tuDataSectionName,
   stem,
   objectPath,
   assemblyPath,
@@ -1610,6 +1975,7 @@ module.exports = {
   registry,
   bind,
   splitTuTextObject,
+  splitTuObject,
   verifyRawToRenamedIdoTuObject,
   loadSharedTuEvidence,
   contract,

@@ -497,6 +497,16 @@ function phase8VerificationModel(phase8) {
   const replacedRows = new Set(phase8.targets.flatMap((target) => (
     targetTextOwners(target).map((owner) => owner.rowIndex)
   )));
+  const writableDataSections = new Set();
+  for (const target of phase8.targets) {
+    if (!target.translationUnit || target.tuMemberIndex !== 0) continue;
+    const tu = target.translationUnit;
+    for (const owner of tu.rodataOwners || []) replacedRows.add(owner.rowIndex);
+    for (const owner of tu.dataOwners || []) {
+      replacedRows.add(owner.rowIndex);
+      writableDataSections.add(owner.sectionName);
+    }
+  }
   const mixedRows = new Set(phase8.targets.flatMap((target) => (
     targetRetainedAssemblySlices(target, phase8.targets).map((slice) => slice.rowIndex)
   )));
@@ -504,6 +514,9 @@ function phase8VerificationModel(phase8) {
     if (!replacedRows.has(row.index) || row.slices.length <= 1) continue;
     if (row.slices.some((slice) => custody.auxBySection.has(slice.sectionName))) mixedRows.add(row.index);
   }
+  const decorateSlice = (slice) => (
+    writableDataSections.has(slice.sectionName) ? { ...slice, writable: true } : slice
+  );
   return {
     ...phase8.model,
     rows: phase8.model.rows.map((row) => {
@@ -511,8 +524,12 @@ function phase8VerificationModel(phase8) {
       return {
         ...row,
         inputKind: mixedRows.has(row.index) ? 'mixed-matching-c-and-assembly' : 'matching-c',
+        ...(writableDataSections.size > 0 && row.slices.some((s) => writableDataSections.has(s.sectionName))
+          ? { slices: row.slices.map(decorateSlice) }
+          : {}),
       };
     }),
+    ...(writableDataSections.size > 0 ? { slices: phase8.model.slices.map(decorateSlice) } : {}),
   };
 }
 
@@ -569,7 +586,9 @@ function verifyElfRomBinding(model, elf, rom) {
     if (sections.length !== 1 || loads.length !== 1) fail('ELF/ROM slice mapping is ambiguous');
     const section = sections[0], load = loads[0];
     if (section.type !== 1 || section.size !== slice.bytes || section.address !== slice.vramStart
-        || !(section.flags & 2) || Boolean(section.flags & 4) !== Boolean(slice.executable) || load.flags !== (slice.executable ? 5 : 4)
+        || !(section.flags & 2) || Boolean(section.flags & 1) !== Boolean(slice.writable)
+        || Boolean(section.flags & 4) !== Boolean(slice.executable)
+        || load.flags !== (slice.executable ? 5 : (slice.writable ? 6 : 4))
         || section.offset !== load.offset || section.offset < 0 || section.offset + section.size > elf.buffer.length
         || !elf.buffer.subarray(section.offset, section.offset + section.size).equals(rom.subarray(end, end + slice.bytes))) {
       fail('ELF/ROM payload differs: ' + slice.sectionName);
@@ -1086,6 +1105,7 @@ function finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence
     });
   }
 
+  verifyTuDataOwnership(phase8, output, elf, canonicalBaserom, textLinkContext.mapView, replacements, chunkElfCache);
   const layout = readJson(files.layout);
   verifyPhase8Layout(phase8, layout, replacements);
   const objectManifest = verifyObjectManifest(output, phase8, sourceObjectEvidence);
@@ -1491,10 +1511,89 @@ function pathIndependentRuntime(runtime) {
   };
 }
 
+function verifyTuDataOwnership(phase8, output, elf, canonicalBaserom, mapView, replacements, chunkElfCache) {
+  const elfIdx = getElfIndex(elf);
+  const resolvedMapView = typeof mapView === 'string' ? preparedLink.prepareMap(mapView) : mapView;
+  const parseObj = (filePath) => (chunkElfCache ? chunkElfCache.parse(filePath) : parseElfFile(filePath));
+  for (const target of phase8.targets) {
+    if (!target.translationUnit || target.tuMemberIndex !== 0) continue;
+    const tu = target.translationUnit;
+    const groups = [
+      ['rodata', tu.rodataOwners || [], tu.rodataSymbols || [], 2],
+      ['data', tu.dataOwners || [], tu.dataSymbols || [], 3],
+    ].filter(([, owners]) => owners.length > 0);
+    if (groups.length === 0) continue;
+    const expectedOwner = compilationGroups.objectPath(target);
+    const cElf = parseObj(path.join(output, expectedOwner));
+    for (const [kind, owners, symbols, expectedFlags] of groups) {
+      const linkedSectionsByName = new Map();
+      for (const owner of owners) {
+        const cSections = cElf.sections.filter((s) => s.name === owner.sectionName);
+        if (cSections.length !== 1 || cSections[0].type !== 1 || cSections[0].flags !== expectedFlags || cSections[0].size !== owner.bytes) {
+          fail(`recorded C TU ${kind} object section shape drift: ${tu.id} ${owner.sectionName}`);
+        }
+        const linkedSections = elfIdx.sectionsByName.get(owner.sectionName) || [];
+        if (linkedSections.length !== 1 || linkedSections[0].type !== 1 || linkedSections[0].flags !== expectedFlags
+            || linkedSections[0].address !== owner.vramStartNumber || linkedSections[0].size !== owner.bytes) {
+          fail(`linked TU ${kind} section placement or shape drift: ${tu.id} ${owner.sectionName}`);
+        }
+        const linkedBytes = Buffer.from(elfSectionBytes(elf, linkedSections[0]));
+        const expectedBytes = canonicalBaserom.subarray(owner.romStartNumber, owner.romEndNumber);
+        if (!linkedBytes.equals(expectedBytes)) {
+          fail(`linked TU ${kind} bytes differ from canonical baserom: ${tu.id} ${owner.sectionName}`);
+        }
+        linkedSectionsByName.set(owner.sectionName, linkedSections[0]);
+        if (replacements) {
+          const replacement = replacements.get(owner.chunkIndex);
+          if (!replacement) fail(`TU ${kind} replacement chunk is missing: ${tu.id} ${owner.sectionName}`);
+          const fallbackElf = parseObj(path.join(output, replacement.fallbackRelative));
+          const prunedElf = parseObj(path.join(output, replacement.linkedChunkRelative));
+          const fallbackSections = fallbackElf.sections.filter((s) => s.name === owner.sectionName);
+          if (fallbackSections.length !== 1 || fallbackSections[0].size !== owner.bytes
+              || !Buffer.from(elfSectionBytes(fallbackElf, fallbackSections[0])).equals(expectedBytes)) {
+            fail(`original assembly TU ${kind} comparison bytes drift: ${tu.id} ${owner.sectionName}`);
+          }
+          if (prunedElf.sections.some((s) => s.name === owner.sectionName)
+              || prunedElf.symbols.some((s) => s.name === owner.originalSymbol)) {
+            fail(`original assembly TU ${kind} fallback remains a linked owner: ${tu.id} ${owner.sectionName}`);
+          }
+        }
+        const block = preparedLink.mapBlock(resolvedMapView, owner.sectionName);
+        if (!block) fail(`TU ${kind} linker-map section is missing: ${owner.sectionName}`);
+        const contributionPattern = new RegExp('^\\s+' + escapeRegex(owner.sectionName) + '\\s+.*\\sobjects/');
+        const contributions = block.filter((line) => contributionPattern.test(line));
+        const forbiddenOwner = 'objects/assembly/chunk_' + String(owner.chunkIndex).padStart(3, '0') + '.o';
+        if (contributions.length !== 1 || !contributions[0].includes(expectedOwner)
+            || block.some((line) => line.includes(forbiddenOwner))) {
+          fail(`TU ${kind} linker-map owner is not the sole matching C object: ${tu.id} ${owner.sectionName}`);
+        }
+      }
+      for (const spec of symbols) {
+        const owner = owners.find((o) => spec.offset >= o.tuOffset && spec.offset < o.tuEnd);
+        const linkedSec = owner ? linkedSectionsByName.get(owner.sectionName) : null;
+        const expectedBinding = spec.local ? 0 : 1;
+        const expectedVram = owner ? owner.vramStartNumber + (spec.offset - owner.tuOffset) : -1;
+        const matches = (elfIdx.symbolsByName.get(spec.symbol) || []).filter((sym) => (
+          sym.sectionIndex !== 0 && (!spec.local || (linkedSec && sym.sectionIndex === linkedSec.index))
+        ));
+        if (!linkedSec || matches.length !== 1
+            || matches[0].value !== expectedVram
+            || matches[0].size !== spec.bytes
+            || matches[0].binding !== expectedBinding
+            || matches[0].symbolType !== 1
+            || matches[0].sectionIndex !== linkedSec.index) {
+          fail(`linked TU ${kind} symbol placement drift: ${tu.id} ${spec.symbol}`);
+        }
+      }
+    }
+  }
+}
+
 module.exports = {
   verifyEdgeMap,
   verifyTargetMapOwner,
   verifyAuxiliaryMapOwner,
+  verifyTuDataOwnership,
   verifyRecordedEdgePadding,
   verifyInteriorGroupMapOwners,
   verifyObjectManifest,

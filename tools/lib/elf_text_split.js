@@ -11,13 +11,16 @@ const SHT_STRTAB = 3;
 const SHT_NOBITS = 8;
 const SHT_REL = 9;
 const STB_GLOBAL = 1;
+const STT_OBJECT = 1;
 const STT_FUNC = 2;
 const STT_SECTION = 3;
 const SHN_LORESERVE = 0xff00;
+const R_MIPS_32 = 2;
 const R_MIPS_HI16 = 5;
 const R_MIPS_LO16 = 6;
 const OUTPUT_SECTION = /^\.ob64\.r[0-9]+(?:\.s[0-9]+)?$/;
 const TU_TEXT_SECTION = /^\.ob64\.tu\.[a-z][a-z0-9_]{0,63}$/;
+const TU_DATA_SECTION = /^\.ob64\.tu\.[a-z][a-z0-9_]{0,63}\.(rodata|data)$/;
 const SAFE_SYMBOL = /^[A-Za-z_.$][A-Za-z0-9_.$]*$/;
 
 function fail(message) {
@@ -586,6 +589,7 @@ module.exports = {
   validateCompilerFunctionPartition,
   splitRelocatableTextSection,
   splitTranslationUnitTextSection,
+  splitTuDataSection,
   projectNativeTextOwners,
 };
 
@@ -815,6 +819,182 @@ function splitTranslationUnitTextSection(input, sourceSectionName, requestedOwne
     fail('translation-unit source section unexpectedly survived splitting');
   }
   verifyTuSplitFunctions(buffer, reparsed, source, owners, tuFunctions, true);
+  return {
+    buffer,
+    sourceSection: sourceSectionName,
+    sourceBytes: source.size,
+    owners: owners.map((owner) => ({ ...owner })),
+    relocationSections: relocation
+      ? owners.map((owner) => ({
+        sectionName: `.rel${owner.sectionName}`,
+        entries: relocationGroups.get(owner.sectionName).length / REL_BYTES,
+      }))
+      : [],
+  };
+}
+
+function normalizeTuDataOwners(requestedOwners, sourceSectionBytes) {
+  if (!Array.isArray(requestedOwners) || requestedOwners.length < 1) {
+    fail('translation-unit data owner list must contain at least one section');
+  }
+  const names = new Set();
+  let logicalOffset = 0;
+  const normalized = requestedOwners.map((owner, index) => {
+    if (!owner || typeof owner !== 'object' || Array.isArray(owner)
+        || Object.keys(owner).some((key) => !['sectionName', 'bytes', 'vramStart'].includes(key))
+        || typeof owner.sectionName !== 'string' || !OUTPUT_SECTION.test(owner.sectionName)
+        || names.has(owner.sectionName)
+        || !Number.isInteger(owner.bytes) || owner.bytes <= 0
+        || !Number.isSafeInteger(owner.vramStart) || owner.vramStart < 0) {
+      fail(`translation-unit data owner record ${index} is malformed or duplicated`);
+    }
+    names.add(owner.sectionName);
+    const record = {
+      sectionName: owner.sectionName,
+      bytes: owner.bytes,
+      vramStart: owner.vramStart,
+      logicalOffset,
+      logicalEnd: logicalOffset + owner.bytes,
+    };
+    logicalOffset += owner.bytes;
+    return record;
+  });
+  if (logicalOffset !== sourceSectionBytes) {
+    fail(`translation-unit data owner byte census (${logicalOffset}) does not equal section size (${sourceSectionBytes})`);
+  }
+  return normalized;
+}
+
+function splitDataRelocations(bytes, owners) {
+  if (bytes.length % REL_BYTES !== 0) fail('data relocation section size is malformed');
+  const grouped = new Map(owners.map((owner) => [owner.sectionName, []]));
+  const places = new Set();
+  for (let offset = 0; offset < bytes.length; offset += REL_BYTES) {
+    const relocationOffset = bytes.readUInt32BE(offset);
+    const info = bytes.readUInt32BE(offset + 4);
+    if (relocationOffset % 4 !== 0 || places.has(relocationOffset)) {
+      fail('data relocation place is unaligned or duplicated');
+    }
+    places.add(relocationOffset);
+    const owner = ownerForOffset(owners, relocationOffset);
+    if (relocationOffset + 4 > owner.logicalEnd) {
+      fail('data relocation exceeds its accepted owner');
+    }
+    const type = info & 0xff;
+    if (type !== R_MIPS_32) fail(`unsupported data relocation type: ${type}`);
+    const record = Buffer.alloc(REL_BYTES);
+    record.writeUInt32BE(relocationOffset - owner.logicalOffset, 0);
+    record.writeUInt32BE(info, 4);
+    grouped.get(owner.sectionName).push(record);
+  }
+  return new Map([...grouped.entries()].map(([name, records]) => [name, Buffer.concat(records)]));
+}
+
+function verifyTuDataSymbols(input, parsed, source, owners, expectedSymbols, projected) {
+  const tables = parsed.sections.filter((section) => section.type === SHT_SYMTAB);
+  if (tables.length !== 1) fail('translation-unit data symbol table census');
+  const table = { ...tables[0], data: sectionBytes(input, tables[0]) };
+  const strings = parsed.sections[table.link];
+  if (!strings) fail('translation-unit data string table is missing');
+  const symbols = symbolRecords(table, { ...strings, data: sectionBytes(input, strings) });
+  const sections = projected ? owners.map((owner) => {
+    const matches = parsed.sections.filter((section) => section.name === owner.sectionName);
+    if (matches.length !== 1) fail(`translation-unit data owner section census: ${owner.sectionName}`);
+    return matches[0];
+  }) : [source];
+  const sectionIndexes = new Set(sections.map((section) => section.index));
+  const inSection = symbols.filter((symbol) => sectionIndexes.has(symbol.sectionIndex));
+  const objects = [];
+  for (const sym of inSection) {
+    if (sym.type === STT_SECTION) {
+      if (sym.name !== '' || sym.binding !== 0 || sym.value !== 0 || sym.size !== 0 || sym.visibility !== 0) {
+        fail('translation-unit data STT_SECTION symbol drift');
+      }
+      continue;
+    }
+    if (sym.type !== STT_OBJECT) {
+      fail(`translation-unit data section contains unexpected non-object symbol: ${sym.name}`);
+    }
+    objects.push(sym);
+  }
+  const expected = Array.isArray(expectedSymbols) ? expectedSymbols : [];
+  if (objects.length !== expected.length) {
+    fail(`translation-unit data object symbol census drift: expected ${expected.length}, got ${objects.length}`);
+  }
+  for (const spec of expected) {
+    const owner = ownerForOffset(owners, spec.offset);
+    const section = projected ? sections[owners.indexOf(owner)] : source;
+    const expectedBinding = spec.local ? 0 : STB_GLOBAL;
+    const expectedValue = spec.offset - (projected ? owner.logicalOffset : 0);
+    const matches = objects.filter((sym) => sym.name === spec.symbol && sym.sectionIndex === section.index);
+    const globalMatches = spec.local ? matches : symbols.filter((sym) => sym.name === spec.symbol);
+    if (matches.length !== 1 || globalMatches.length !== 1
+        || matches[0].value !== expectedValue
+        || matches[0].size !== spec.bytes
+        || matches[0].binding !== expectedBinding
+        || matches[0].visibility !== 0) {
+      fail(`translation-unit data symbol projection drift: ${spec.symbol}`);
+    }
+  }
+}
+
+function splitTuDataSection(input, sourceSectionName, requestedOwners, expectedSymbols = []) {
+  const match = typeof sourceSectionName === 'string' ? TU_DATA_SECTION.exec(sourceSectionName) : null;
+  if (!match) fail('translation-unit source data section name is malformed');
+  const isData = match[1] === 'data';
+  const expectedFlags = isData ? 3 : 2;
+  const parsed = parseRelocatable(input);
+  const sourceMatches = parsed.sections.filter((section) => section.name === sourceSectionName);
+  if (sourceMatches.length !== 1) fail(`translation-unit source ${match[1]} section does not resolve uniquely`);
+  const source = sourceMatches[0];
+  if (source.type !== SHT_PROGBITS || source.flags !== expectedFlags || source.address !== 0
+      || source.size <= 0 || source.alignment < 1 || (source.alignment & (source.alignment - 1)) !== 0) {
+    fail(`translation-unit source ${match[1]} section shape is malformed`);
+  }
+  const owners = normalizeTuDataOwners(requestedOwners, source.size);
+  verifyTuDataSymbols(input, parsed, source, owners, expectedSymbols, false);
+  if (owners.some((owner) => parsed.sections.some((section) => section.name === owner.sectionName))) {
+    fail('an accepted translation-unit data output section already exists in the unsplit object');
+  }
+  for (const owner of owners) {
+    let alignment = Math.max(1, source.alignment || 1);
+    while (alignment > 1 && (owner.logicalOffset % alignment !== 0 || owner.vramStart % alignment !== 0)) {
+      alignment /= 2;
+    }
+    owner.alignment = alignment;
+  }
+  const relocationName = `.rel${sourceSectionName}`;
+  const relocationMatches = parsed.sections.filter((section) => section.name === relocationName);
+  if (relocationMatches.length > 1) fail('translation-unit data relocation section is ambiguous');
+  const relocation = relocationMatches[0] || null;
+  if (relocation && (relocation.type !== SHT_REL || relocation.entrySize !== REL_BYTES
+      || relocation.info !== source.index || relocation.link <= 0)) {
+    fail('translation-unit data relocation section shape is malformed');
+  }
+  const relocationGroups = relocation
+    ? splitDataRelocations(sectionBytes(input, relocation), owners)
+    : new Map(owners.map((owner) => [owner.sectionName, Buffer.alloc(0)]));
+  const sectionList = buildSectionList(parsed, input, source, relocation, owners, relocationGroups);
+  rewriteSymbolTables(sectionList, source, owners);
+  rewriteSectionReferences(sectionList, relocation);
+  const shstrIndex = rebuildSectionNames(sectionList, parsed.shstrIndex);
+  const buffer = serialize(input, parsed, sectionList, shstrIndex);
+  const reparsed = parseRelocatable(buffer);
+  const ownerBytes = owners.map((owner) => {
+    const matches = reparsed.sections.filter((section) => section.name === owner.sectionName);
+    if (matches.length !== 1 || matches[0].type !== SHT_PROGBITS || matches[0].flags !== expectedFlags
+        || matches[0].size !== owner.bytes || matches[0].alignment !== owner.alignment) {
+      fail(`translation-unit serialized data owner section shape drift: ${owner.sectionName}`);
+    }
+    return sectionBytes(buffer, matches[0]);
+  });
+  if (!Buffer.concat(ownerBytes).equals(sectionBytes(input, source))) {
+    fail('translation-unit serialized data owner sections do not reproduce the compiler data bytes');
+  }
+  if (reparsed.sections.some((section) => section.name === sourceSectionName)) {
+    fail('translation-unit source data section unexpectedly survived splitting');
+  }
+  verifyTuDataSymbols(buffer, reparsed, source, owners, expectedSymbols, true);
   return {
     buffer,
     sourceSection: sourceSectionName,

@@ -15,7 +15,7 @@ const compilationGroups = require('../tools/lib/compilation_groups');
 const tuLib = require('../tools/lib/translation_units');
 const textContract = require('../tools/lib/text_contract');
 const { adjustTuAssembly } = require('../tools/lib/phase8/assembly');
-const { verifyAuxiliaryMapOwner, verifyInteriorGroupMapOwners } = require('../tools/lib/phase8/verify');
+const { verifyAuxiliaryMapOwner, verifyInteriorGroupMapOwners, verifyTuDataOwnership, phase8VerificationModel, verifyElfRomBinding } = require('../tools/lib/phase8/verify');
 const { orderedAuxiliaryGroup, sharedAuxiliaryContributions } = require('../tools/lib/phase8/layout_link');
 
 function makeScratchRow(out, rom, index, start, bytes, vram, executable, name, slabId = 'tu-test-slab', extra = {}) {
@@ -1813,6 +1813,448 @@ async function main() {
     }
   }
   pass('kmc-tu-native-text-tail-e2e');
+
+  // 8. Real KMC Tier 2 Stage 2A E2E: TU owning .text + switch-table auxiliary + multi-row .rodata + multi-row .data with pointers + cross-TU externs
+  {
+    const tuId = 'tu_t2_rodata_data';
+    const srcAbs = path.join(out, `${tuId}.c`);
+    const srcRel = path.relative(p7.ROOT, srcAbs).replace(/\\/g, '/');
+    const extAbs = path.join(out, 't2_ext_reader.c');
+    const extRel = path.relative(p7.ROOT, extAbs).replace(/\\/g, '/');
+    const srcCode = [
+      'extern int t2_ext_reader(int x);',
+      'static const int s_ro_tbl[4] = { 10, 20, 30, 40 };',
+      'const int g_ro_magic[2] = { 0x1234, 0x5678 };',
+      'static int s_data_a[2] = { 11, 22 };',
+      'int g_data_b[2] = { 33, 44 };',
+      'static int (*s_cb_tbl[2])(int) = { t2_ext_reader, (int (*)(int))0 };',
+      'static int *s_self_ptr = &s_data_a[1];',
+      '',
+      'static int t2_helper(int v) {',
+      '    return v + s_ro_tbl[1] + s_data_a[0] + *s_self_ptr;',
+      '}',
+      '',
+      'int t2_entry(int mode, int x) {',
+      '    int base = t2_helper(x);',
+      '    switch (mode) {',
+      '        case 0: return base + g_ro_magic[0];',
+      '        case 1: return base + g_data_b[0];',
+      '        case 2: return s_cb_tbl[0](base);',
+      '        case 3: return base + s_ro_tbl[3];',
+      '        case 4: return base + g_data_b[1];',
+      '        case 5: return base ^ g_ro_magic[1];',
+      '        default: return base;',
+      '    }',
+      '}',
+      '',
+    ].join('\r\n');
+    const extCode = [
+      'extern const int g_ro_magic[2];',
+      'extern int g_data_b[2];',
+      'int t2_ext_reader(int x) {',
+      '    return x + g_ro_magic[1] + g_data_b[0];',
+      '}',
+      '',
+    ].join('\r\n');
+    fs.writeFileSync(srcAbs, srcCode);
+    fs.writeFileSync(extAbs, extCode);
+
+    const probeDir = path.join(out, 'kmc-t2-probe');
+    fs.mkdirSync(probeDir, { recursive: true });
+    const rawCl = policy.classifyTargetSources([{ symbol: 't2_helper', source: srcRel, bytes: 4 }]).targets[0];
+    assert.equal(rawCl.class, 'PURE_C');
+    fs.writeFileSync(path.join(probeDir, 'in.c'), policy.compilationInputBytes(rawCl));
+    realTc.runTool(local.compiler, [...kmcO2.compileFlags, '-o', 'tu.compiler.s', 'in.c'], { cwd: probeDir });
+
+    // Negative control: uncontracted .data/.rodata rejected by adjustTuAssembly
+    assert.throws(() => adjustTuAssembly(fs.readFileSync(path.join(probeDir, 'tu.compiler.s')), {
+      id: tuId,
+      tuTextSection: tuLib.tuTextSectionName(tuId),
+      auxiliaries: [{ inputSection: tuLib.tuAuxiliarySectionName(tuId, 0), isEdgePadding: false, auxiliary: { kind: 'switch-table', compilerSection: '.rodata' } }],
+    }), /uncontracted \.data/);
+
+    const probeTuSpec = {
+      id: tuId,
+      tuTextSection: tuLib.tuTextSectionName(tuId),
+      rodataOwners: [{}],
+      dataOwners: [{}],
+      auxiliaries: [
+        { inputSection: tuLib.tuAuxiliarySectionName(tuId, 0), isEdgePadding: false, auxiliary: { kind: 'switch-table', compilerSection: '.rodata' } },
+      ],
+    };
+    const probeAdj = adjustTuAssembly(fs.readFileSync(path.join(probeDir, 'tu.compiler.s')), probeTuSpec);
+    fs.writeFileSync(path.join(probeDir, 'tu.adj.s'), probeAdj);
+    realTc.runTool(tc.assemblerAbs, [...tc.compilerAssemblerFlags, '-o', 'tu.asm.o', 'tu.adj.s'], { cwd: probeDir });
+    const asmElf = p7.parseElfFile(path.join(probeDir, 'tu.asm.o'));
+    const textSec = asmElf.sections.find((s) => s.name === tuLib.tuTextSectionName(tuId));
+    const rodataSec = asmElf.sections.find((s) => s.name === tuLib.tuRodataSectionName(tuId));
+    const dataSec = asmElf.sections.find((s) => s.name === tuLib.tuDataSectionName(tuId));
+    const swSec = asmElf.sections.find((s) => s.name === tuLib.tuAuxiliarySectionName(tuId, 0));
+    assert(textSec && rodataSec && dataSec && swSec);
+    assert.equal(rodataSec.flags, 2);
+    assert.equal(dataSec.flags, 3);
+    // Non-16-byte section size confirms renaming .data suppressed spurious 16-byte padding!
+    assert.equal(rodataSec.size, 24);
+    assert.equal(dataSec.size, 28);
+
+    const fn0 = asmElf.symbols.find((s) => s.name === 't2_helper' && s.symbolType === 2 && s.sectionIndex === textSec.index);
+    const fn1 = asmElf.symbols.find((s) => s.name === 't2_entry' && s.symbolType === 2 && s.sectionIndex === textSec.index);
+    assert(fn0 && fn1);
+    assert.equal(fn0.value, 0);
+    assert.equal(fn1.value, fn0.size);
+    assert.equal(fn0.size + fn1.size, textSec.size);
+
+    const roSyms = [
+      { symbol: 's_ro_tbl', offset: 0, bytes: 16, local: true },
+      { symbol: 'g_ro_magic', offset: 16, bytes: 8 },
+    ];
+    const dataSyms = [
+      { symbol: 's_data_a', offset: 0, bytes: 8, local: true },
+      { symbol: 'g_data_b', offset: 8, bytes: 8 },
+      { symbol: 's_cb_tbl', offset: 16, bytes: 8, local: true },
+      { symbol: 's_self_ptr', offset: 24, bytes: 4, local: true },
+    ];
+
+    // Probe external reader object
+    const extCl = policy.classifyTargetSources([{ symbol: 't2_ext_reader', source: extRel, bytes: 4 }]).targets[0];
+    fs.writeFileSync(path.join(probeDir, 'ext.c'), policy.compilationInputBytes(extCl));
+    realTc.runTool(local.compiler, [...kmcO2.compileFlags, '-o', 'ext.s', 'ext.c'], { cwd: probeDir });
+    fs.writeFileSync(path.join(probeDir, 'ext.adj.s'), p8.adjustSectionAssembly(fs.readFileSync(path.join(probeDir, 'ext.s')), '.ob64.r9807'));
+    realTc.runTool(tc.assemblerAbs, [...tc.compilerAssemblerFlags, '-o', 'ext.o', 'ext.adj.s'], { cwd: probeDir });
+    const extElf = p7.parseElfFile(path.join(probeDir, 'ext.o'));
+    const extSec = extElf.sections.find((s) => s.name === '.ob64.r9807');
+
+    // Split TU object across 2 text rows, 2 contiguous rodata rows (16 + 8), 2 contiguous data rows (16 + 12)
+    const baseTextRom = 0x100;
+    const baseTextVram = 0x80080000;
+    const extRom = baseTextRom + textSec.size;
+    const extVram = baseTextVram + textSec.size;
+    const swRom = 0x500;
+    const swVram = 0x80081000;
+    const ro0Rom = swRom + swSec.size;
+    const ro0Vram = swVram + swSec.size;
+    const ro1Rom = ro0Rom + 16;
+    const ro1Vram = ro0Vram + 16;
+    const da0Rom = 0x600;
+    const da0Vram = 0x80082000;
+    const da1Rom = da0Rom + 16;
+    const da1Vram = da0Vram + 16;
+
+    const splitText = require('../tools/lib/elf_text_split').splitTranslationUnitTextSection(
+      fs.readFileSync(path.join(probeDir, 'tu.asm.o')),
+      tuLib.tuTextSectionName(tuId),
+      [{ sectionName: '.ob64.r9805', bytes: fn0.size }, { sectionName: '.ob64.r9806', bytes: fn1.size }],
+      [
+        { symbol: 't2_helper', offsetNumber: fn0.value, bytes: fn0.size, binding: 'LOCAL' },
+        { symbol: 't2_entry', offsetNumber: fn1.value, bytes: fn1.size, binding: 'GLOBAL' },
+      ],
+    );
+    const splitRo = require('../tools/lib/elf_text_split').splitTuDataSection(
+      splitText.buffer,
+      tuLib.tuRodataSectionName(tuId),
+      [{ sectionName: '.ob64.r9801', bytes: 16, vramStart: ro0Vram }, { sectionName: '.ob64.r9802', bytes: 8, vramStart: ro1Vram }],
+      roSyms,
+    );
+    const splitDa = require('../tools/lib/elf_text_split').splitTuDataSection(
+      splitRo.buffer,
+      tuLib.tuDataSectionName(tuId),
+      [{ sectionName: '.ob64.r9803', bytes: 16, vramStart: da0Vram }, { sectionName: '.ob64.r9804', bytes: 12, vramStart: da1Vram }],
+      dataSyms,
+    );
+    fs.writeFileSync(path.join(probeDir, 'tu.split.o'), splitDa.buffer);
+    const splitElf = p7.parseElfFile(path.join(probeDir, 'tu.split.o'));
+
+    // Link probe to capture exact linked ROM ground truth
+    fs.writeFileSync(path.join(probeDir, 'pre.ld'), [
+      'OUTPUT_ARCH(mips)',
+      'SECTIONS {',
+      `  .ob64.r9805 ${p7.hex(baseTextVram + fn0.value)} : AT(${p7.hex(baseTextRom + fn0.value)}) { tu.split.o(.ob64.r9805) }`,
+      `  .ob64.r9806 ${p7.hex(baseTextVram + fn1.value)} : AT(${p7.hex(baseTextRom + fn1.value)}) { tu.split.o(.ob64.r9806) }`,
+      `  .ob64.r9807 ${p7.hex(extVram)} : AT(${p7.hex(extRom)}) { ext.o(.ob64.r9807) }`,
+      `  .ob64.r9800 ${p7.hex(swVram)} : AT(${p7.hex(swRom)}) { tu.split.o(${probeTuSpec.auxiliaries[0].inputSection}) }`,
+      `  .ob64.r9801 ${p7.hex(ro0Vram)} : AT(${p7.hex(ro0Rom)}) { tu.split.o(.ob64.r9801) }`,
+      `  .ob64.r9802 ${p7.hex(ro1Vram)} : AT(${p7.hex(ro1Rom)}) { tu.split.o(.ob64.r9802) }`,
+      `  .ob64.r9803 ${p7.hex(da0Vram)} : AT(${p7.hex(da0Rom)}) { tu.split.o(.ob64.r9803) }`,
+      `  .ob64.r9804 ${p7.hex(da1Vram)} : AT(${p7.hex(da1Rom)}) { tu.split.o(.ob64.r9804) }`,
+      '  /DISCARD/ : { *(.reginfo) *(.pdr) *(.comment) *(.note) }',
+      '}',
+      '',
+    ].join('\n'));
+    realTc.runTool(tc.toolsAbs.linker, [...tc.linkerFlags, '-T', 'pre.ld', '-o', 'pre.elf', 'tu.split.o', 'ext.o'], { cwd: probeDir });
+    const preElf = p7.parseElfFile(path.join(probeDir, 'pre.elf'));
+    const secBytes = (name) => Buffer.from(p7.elfSectionBytes(preElf, preElf.sections.find((s) => s.name === name)));
+    const bFn0 = secBytes('.ob64.r9805');
+    const bFn1 = secBytes('.ob64.r9806');
+    const bExt = secBytes('.ob64.r9807');
+    const bSw = secBytes('.ob64.r9800');
+    const bRo0 = secBytes('.ob64.r9801');
+    const bRo1 = secBytes('.ob64.r9802');
+    const bDa0 = secBytes('.ob64.r9803');
+    const bDa1 = secBytes('.ob64.r9804');
+    // Verify s_self_ptr in .ob64.r9804 resolved to &s_data_a[1] === da0Vram + 4, and s_cb_tbl[0] resolved to extVram!
+    assert.equal(bDa1.readUInt32BE(0), extVram);
+    assert.equal(bDa1.readUInt32BE(8), da0Vram + 4);
+
+    const rom = Buffer.alloc(0x800);
+    bFn0.copy(rom, baseTextRom + fn0.value);
+    bFn1.copy(rom, baseTextRom + fn1.value);
+    bExt.copy(rom, extRom);
+    bSw.copy(rom, swRom);
+    bRo0.copy(rom, ro0Rom);
+    bRo1.copy(rom, ro1Rom);
+    bDa0.copy(rom, da0Rom);
+    bDa1.copy(rom, da1Rom);
+
+    const rowSw = makeScratchRow(out, rom, 9800, swRom, bSw.length, swVram, false, 'D_80081000');
+    const rowRo0 = makeScratchRow(out, rom, 9801, ro0Rom, 16, ro0Vram, false, 'rodata_9801');
+    const rowRo1 = makeScratchRow(out, rom, 9802, ro1Rom, 8, ro1Vram, false, 'rodata_9802');
+    const rowDa0 = makeScratchRow(out, rom, 9803, da0Rom, 16, da0Vram, false, 'data_9803');
+    const rowDa1 = makeScratchRow(out, rom, 9804, da1Rom, 12, da1Vram, false, 'data_9804');
+    const rowFn0 = makeScratchRow(out, rom, 9805, baseTextRom + fn0.value, bFn0.length, baseTextVram + fn0.value, true, 't2_helper');
+    const rowFn1 = makeScratchRow(out, rom, 9806, baseTextRom + fn1.value, bFn1.length, baseTextVram + fn1.value, true, 't2_entry');
+    const rowExt = makeScratchRow(out, rom, 9807, extRom, bExt.length, extVram, true, 't2_ext_reader');
+    const allRows = [rowSw, rowRo0, rowRo1, rowDa0, rowDa1, rowFn0, rowFn1, rowExt];
+    const subModel = {
+      ...phase8.model,
+      config: { ...phase8.model.config, rom: { ...phase8.model.config.rom, bytes: rom.length }, representativeSymbols: [] },
+      overlays: [],
+      rows: allRows,
+      slices: allRows.flatMap((r) => r.slices),
+      nonDescriptorLoadSlabs: [
+        ...phase8.model.nonDescriptorLoadSlabs,
+        { id: 'tu-test-slab', kind: 'loader-dma', romStart: 0, romEndExclusive: 0x2000, vramStart: 0x8007FF00, vramEndExclusive: 0x80083000 },
+      ],
+    };
+
+    const rawSw = Buffer.from(p7.elfSectionBytes(splitElf, splitElf.sections.find((s) => s.name === probeTuSpec.auxiliaries[0].inputSection)));
+    const t0 = makeTargetFromRow(phase8, rowFn0, srcRel, srcAbs, bFn0, { model: subModel, translationUnitId: tuId });
+    const t1 = makeTargetFromRow(phase8, rowFn1, srcRel, srcAbs, bFn1, { model: subModel, translationUnitId: tuId });
+    const tExt = makeTargetFromRow(phase8, rowExt, extRel, extAbs, bExt, { model: subModel });
+
+    // Negative control: schemaVersion 1 rejects Tier 2 data fields
+    assert.throws(() => tuLib.registry({
+      schemaVersion: 1,
+      profile: 'us-rev0',
+      units: [{ id: tuId, source: srcRel, members: ['t2_helper', 't2_entry'], rodataOwners: [9801], rodataSymbols: [] }],
+    }, 'us-rev0', phase8.compilerProfiles), /require schemaVersion 2/);
+
+    // Negative control: non-contiguous data rows rejected in bind()
+    {
+      const nonContigReg = tuLib.registry({
+        schemaVersion: 2,
+        profile: 'us-rev0',
+        units: [{ id: tuId, source: srcRel, members: [{ symbol: 't2_helper', local: true }, 't2_entry'], dataOwners: [9801, 9803], dataSymbols: [] }],
+      }, 'us-rev0', phase8.compilerProfiles);
+      assert.throws(() => tuLib.bind(nonContigReg, [t0, t1], { model: subModel, baserom: rom, compilationGroups: [] }), /not contiguous/);
+    }
+
+    // Negative control: non-overlay TU claiming an overlay data row is rejected in bind()
+    {
+      const ovlRow = makeScratchRow(out, rom, 9899, da0Rom, 16, da0Vram, false, 'ovl_data_9899');
+      ovlRow.slices[0].placementKind = 'overlay';
+      ovlRow.slices[0].overlayDescriptorId = 7;
+      ovlRow.slices[0].overlaySection = 'data-rodata';
+      ovlRow.slices[0].loadSlabId = null;
+      const ovlSubModel = { ...subModel, rows: [...subModel.rows, ovlRow], slices: [...subModel.slices, ...ovlRow.slices] };
+      const ovlReg = tuLib.registry({
+        schemaVersion: 2,
+        profile: 'us-rev0',
+        units: [{ id: tuId, source: srcRel, members: [{ symbol: 't2_helper', local: true }, 't2_entry'], dataOwners: [9899], dataSymbols: [] }],
+      }, 'us-rev0', phase8.compilerProfiles);
+      assert.throws(() => tuLib.bind(ovlReg, [t0, t1], { model: ovlSubModel, baserom: rom, compilationGroups: [] }), /overlay descriptor differs from TU text/);
+    }
+
+    const reg = tuLib.registry({
+      schemaVersion: 2,
+      profile: 'us-rev0',
+      units: [{
+        id: tuId,
+        source: srcRel,
+        members: [{ symbol: 't2_helper', local: true }, 't2_entry'],
+        rodataOwners: [9801, 9802],
+        rodataSymbols: roSyms,
+        dataOwners: [9803, 9804],
+        dataSymbols: dataSyms,
+      }],
+    }, 'us-rev0', phase8.compilerProfiles);
+
+    // Bind once to extract exact relocations
+    const firstBind = tuLib.bind(reg, [t0, t1, tExt], { model: subModel, baserom: rom, compilationGroups: [] });
+    const dataRels = require('../tools/lib/phase8/relocations').tuDataRelocationRecords(splitElf, firstBind[0], 'data');
+    const roRels = require('../tools/lib/phase8/relocations').tuDataRelocationRecords(splitElf, firstBind[0], 'rodata');
+    assert.equal(roRels.length, 0);
+    assert.equal(dataRels.length, 2);
+    assert.equal(dataRels[0].symbol, 't2_ext_reader');
+    assert.equal(dataRels[1].symbol, '.data');
+    assert.equal(dataRels[1].addend, '0x00000004');
+
+    // Verify linkage_format + validateLinkageConfig compact units round-trip
+    const lf = require('../tools/lib/linkage_format');
+    const compactDataRels = lf.encodeRelocations(dataRels, '.rel.data');
+    const validatedLinkage = activeTargets.validateLinkageConfig({
+      schemaVersion: 5,
+      profile: 'us-rev0',
+      symbols: [],
+      targets: [],
+      units: { [tuId]: { dataRelocations: compactDataRels } },
+    }, 'us-rev0');
+    assert.deepStrictEqual(validatedLinkage.units.get(tuId).dataRelocations, dataRels);
+    const formattedCfg = JSON.parse(lf.formatLinkageConfig({
+      schemaVersion: 5,
+      profile: 'us-rev0',
+      symbols: [],
+      targets: [],
+      units: { [tuId]: { dataRelocations: dataRels } },
+    }));
+    assert.equal(formattedCfg.units[tuId].dataRelocations, compactDataRels);
+
+    // Extract text & switch-table relocations and re-bind cleanly with unitLinkage + rawAuxiliaryContracts
+    const swRelocs = p8.auxiliaryRelocationRecords(splitElf, t1, {
+      kind: 'switch-table',
+      compilerSection: '.rodata',
+      tuInputSection: probeTuSpec.auxiliaries[0].inputSection,
+      outputSection: '.ob64.r9800',
+      entryBytes: bSw.length,
+    });
+    const swRaw = activeTargets.normalizeAuxiliarySectionContracts([{
+      kind: 'switch-table',
+      compilerSection: '.rodata',
+      outputSection: '.ob64.r9800',
+      sectionType: 'SHT_PROGBITS',
+      sectionFlags: ['SHF_ALLOC'],
+      alignment: swSec.alignment,
+      romStart: p7.hex(swRom),
+      romEndExclusive: p7.hex(swRom + bSw.length),
+      vramStart: p7.hex(swVram),
+      vramEndExclusive: p7.hex(swVram + bSw.length),
+      bytes: bSw.length,
+      entries: bSw.length / 4,
+      expectedObjectSha256: p7.sha256Buffer(rawSw),
+      expectedLinkedSha256: p7.sha256Buffer(bSw),
+      preservedTail: null,
+      expectedRelocations: swRelocs,
+    }], 't2_entry', 't2-aux')[0];
+
+    for (const t of [t0, t1]) {
+      delete t.translationUnit;
+      delete t.tuMemberIndex;
+      delete t.tuOffset;
+      delete t.isLocalFunction;
+      t.compilerTextFunctions[0].binding = 'GLOBAL';
+      t.auxiliarySections = [];
+    }
+    // Negative control: rodataOwners colliding with auxiliarySections row 9800 is rejected
+    {
+      const collideReg = tuLib.registry({
+        schemaVersion: 2,
+        profile: 'us-rev0',
+        units: [{ id: tuId, source: srcRel, members: [{ symbol: 't2_helper', local: true }, 't2_entry'], rodataOwners: [9800], rodataSymbols: [] }],
+      }, 'us-rev0', phase8.compilerProfiles);
+      assert.throws(() => tuLib.bind(collideReg, [t0, t1], {
+        model: subModel,
+        baserom: rom,
+        compilationGroups: [],
+        rawAuxiliaryContracts: new Map([[t0, []], [t1, [swRaw]]]),
+      }), /collides with another active owner/);
+    }
+
+    const boundTus = tuLib.bind(reg, [t0, t1, tExt], {
+      model: subModel,
+      baserom: rom,
+      compilationGroups: [],
+      unitLinkage: validatedLinkage.units,
+      rawAuxiliaryContracts: new Map([[t0, []], [t1, [swRaw]]]),
+    });
+    t0.expectedRelocations = p8.relocationRecords(splitElf, t0);
+    t1.expectedRelocations = p8.relocationRecords(splitElf, t1);
+    tExt.expectedRelocations = p8.relocationRecords(extElf, tExt);
+    assert(t0.expectedRelocations.some((r) => r.symbol === '.rodata'));
+    assert(t0.expectedRelocations.some((r) => r.symbol === '.data'));
+    assert(tExt.expectedRelocations.some((r) => r.symbol === 'g_ro_magic'));
+    assert(tExt.expectedRelocations.some((r) => r.symbol === 'g_data_b'));
+
+    // Negative control: unretired ABS link symbol shadowing GLOBAL TU data symbol is rejected
+    assert.throws(() => activeTargets.validateNoActiveLinkSymbolShadows([t0, t1, tExt], { g_data_b: p7.hex(da0Vram + 8) }, null, boundTus), /shadows active TU data symbol/);
+    assert.throws(() => activeTargets.validateNoActiveLinkSymbolShadows([t0, t1, tExt], { g_ro_magic: p7.hex(ro1Vram) }, null, boundTus), /shadows active TU data symbol/);
+    activeTargets.validateNoActiveLinkSymbolShadows([t0, t1, tExt], {}, null, boundTus);
+
+    const subPhase8 = { ...phase8, model: subModel, targets: [t0, t1, tExt], compilationGroups: [], translationUnits: boundTus };
+    const classified = policy.classifyTargetSources([t0, t1, tExt]);
+    const clBySym = new Map(classified.targets.map((r) => [r.symbol, r]));
+    const syncOut = path.join(out, 'kmc-t2-sync');
+    const asyncOut = path.join(out, 'kmc-t2-async');
+    fs.mkdirSync(syncOut);
+    fs.mkdirSync(asyncOut);
+    const syncCompiled = new Map();
+    for (const t of [t0, t1, tExt]) {
+      syncCompiled.set(t.symbol, p8.compileTarget(subPhase8, t, syncOut, local.compiler, tc.assemblerAbs, tc.objcopyAbs, { classification: clBySym.get(t.symbol) }));
+    }
+    const asyncCompiled = await p8.compileTargetsParallel(subPhase8, asyncOut, local.compiler, tc.assemblerAbs, tc.objcopyAbs, clBySym);
+    for (const t of [t0, t1, tExt]) {
+      assert.equal(syncCompiled.get(t.symbol).objectSha256, asyncCompiled.get(t.symbol).objectSha256);
+    }
+
+    const tuObjRel = tuLib.objectPath(t0);
+    const extObjRel = 'objects/c/t2_ext_reader.o';
+    fs.writeFileSync(path.join(syncOut, 'link.ld'), [
+      'OUTPUT_ARCH(mips)',
+      'SECTIONS {',
+      `  .ob64.r9805 ${p7.hex(baseTextVram + fn0.value)} : AT(${p7.hex(baseTextRom + fn0.value)}) { ${tuObjRel}(.ob64.r9805) }`,
+      `  .ob64.r9806 ${p7.hex(baseTextVram + fn1.value)} : AT(${p7.hex(baseTextRom + fn1.value)}) { ${tuObjRel}(.ob64.r9806) }`,
+      `  .ob64.r9807 ${p7.hex(extVram)} : AT(${p7.hex(extRom)}) { ${extObjRel}(.ob64.r9807) }`,
+      `  .ob64.r9800 ${p7.hex(swVram)} : AT(${p7.hex(swRom)}) { D_80081000 = .; ${tuObjRel}(${probeTuSpec.auxiliaries[0].inputSection}) }`,
+      `  .ob64.r9801 ${p7.hex(ro0Vram)} : AT(${p7.hex(ro0Rom)}) { ${tuObjRel}(.ob64.r9801) }`,
+      `  .ob64.r9802 ${p7.hex(ro1Vram)} : AT(${p7.hex(ro1Rom)}) { ${tuObjRel}(.ob64.r9802) }`,
+      `  .ob64.r9803 ${p7.hex(da0Vram)} : AT(${p7.hex(da0Rom)}) { ${tuObjRel}(.ob64.r9803) }`,
+      `  .ob64.r9804 ${p7.hex(da1Vram)} : AT(${p7.hex(da1Rom)}) { ${tuObjRel}(.ob64.r9804) }`,
+      '  /DISCARD/ : { *(.reginfo) *(.pdr) *(.comment) *(.note) }',
+      '}',
+      '',
+    ].join('\n'));
+    realTc.runTool(tc.toolsAbs.linker, [...tc.linkerFlags, '-T', 'link.ld', '-Map=phase8.map', '-o', 'phase8.elf', tuObjRel, extObjRel], { cwd: syncOut });
+    const linkedElf = p7.parseElfFile(path.join(syncOut, 'phase8.elf'));
+    const mapText = fs.readFileSync(path.join(syncOut, 'phase8.map'), 'utf8');
+
+    // Verify phase8VerificationModel marks .data slices writable (PF_R|PF_W === 6) and .rodata readonly (PF_R === 4)
+    const verModel = phase8VerificationModel(subPhase8);
+    assert.equal(verModel.rows.find((r) => r.index === 9801).inputKind, 'matching-c');
+    assert.equal(verModel.rows.find((r) => r.index === 9803).inputKind, 'matching-c');
+    assert.equal(verModel.slices.find((s) => s.sectionName === '.ob64.r9801').writable, undefined);
+    assert.equal(verModel.slices.find((s) => s.sectionName === '.ob64.r9803').writable, true);
+    assert.equal(verModel.slices.find((s) => s.sectionName === '.ob64.r9804').writable, true);
+    // Verify linked ELF PHDR flags match PF_R (4) for .rodata and PF_R|PF_W (6) for .data!
+    const da0Phdr = linkedElf.programHeaders.find((h) => h.type === 1 && h.vaddr === da0Vram);
+    const ro0Phdr = linkedElf.programHeaders.find((h) => h.type === 1 && h.vaddr === ro0Vram);
+    assert.equal(ro0Phdr.flags, 4);
+    assert.equal(da0Phdr.flags, 6);
+
+    tuLib.withTuEvidence(() => {
+      for (const t of [t0, t1]) {
+        const proofRes = p8.deriveSourceObjectProof(subPhase8, t, syncOut, clBySym.get(t.symbol), linkedElf, rom);
+        assert.equal(proofRes.proof.finalTarget.rawBytesExact, true);
+        assert.equal(proofRes.proof.finalObject.ancillaryDiscardedRelocations.length, 0);
+        tuLib.validateProof(proofRes.proof);
+        p8.verifyTargetMapOwner(t, mapText, [t0, t1, tExt]);
+      }
+      verifyTuDataOwnership(subPhase8, syncOut, linkedElf, rom, mapText, null, null);
+    });
+
+    // Negative controls on data symbol / relocation tamper
+    {
+      const badDataSymTu = {
+        ...boundTus[0],
+        dataSymbols: boundTus[0].dataSymbols.map((s) => (s.symbol === 'g_data_b' ? { ...s, bytes: 4 } : s)),
+      };
+      assert.throws(() => tuLib.loadSharedTuEvidence({ ...t0, translationUnit: badDataSymTu }, syncOut), /data symbol projection drift/);
+
+      const badDataRelTu = {
+        ...boundTus[0],
+        expectedDataRelocations: [],
+      };
+      assert.throws(() => tuLib.loadSharedTuEvidence({ ...t0, translationUnit: badDataRelTu }, syncOut), /data relocation contract drift/);
+    }
+  }
+  pass('kmc-tu-tier2-rodata-data-e2e');
 
   console.log(JSON.stringify({ status: 'pass', checksCount: checks.length, checks, out }, null, 2));
 }

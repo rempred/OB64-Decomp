@@ -188,9 +188,16 @@ function verifyCompiler(phase8, compiler) {
 function targetsByChunk(phase8) {
   const result = new Map();
   for (const target of phase8.targets) {
+    const tuDataChunks = (target.translationUnit && target.tuMemberIndex === 0)
+      ? [
+        ...(target.translationUnit.rodataOwners || []).map((owner) => owner.chunkIndex),
+        ...(target.translationUnit.dataOwners || []).map((owner) => owner.chunkIndex),
+      ]
+      : [];
     const chunkIndices = new Set([
       ...targetTextOwners(target).map((owner) => owner.chunkIndex),
       ...(target.auxiliarySections || []).map((auxiliary) => auxiliary.ownerChunkIndex),
+      ...tuDataChunks,
     ]);
     for (const chunkIndex of chunkIndices) {
       if (!result.has(chunkIndex)) result.set(chunkIndex, []);

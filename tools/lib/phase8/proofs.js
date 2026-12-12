@@ -325,7 +325,9 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
     && !(target.compilationGroup && target.compilationGroup.owners.some(owner => record.section === '.rel' + owner.sectionName))
     && !(compilationGroups.readonlyProducer(target.compilationGroup) && target.compilationGroup.auxiliary.sections.some(section => record.section === '.rel' + section.outputSection))
     && !(target.translationUnit && (target.translationUnit.owners.some(owner => record.section === '.rel' + owner.sectionName)
-      || target.translationUnit.auxiliaries.some(entry => record.section === '.rel' + entry.inputSection))));
+      || target.translationUnit.auxiliaries.some(entry => record.section === '.rel' + entry.inputSection)
+      || (target.translationUnit.rodataOwners || []).some(owner => record.section === '.rel' + owner.sectionName)
+      || (target.translationUnit.dataOwners || []).some(owner => record.section === '.rel' + owner.sectionName))));
   const basePermittedAdjustment = auxiliaryProofs.length === 0
     ? 'replace the sole .text directive with the accepted target section directive'
     : auxiliaryProofs.some((auxiliary) => Array.isArray(auxiliary.compilerOccurrences))

@@ -130,6 +130,7 @@ function edgePadding(target) {
 function sliceCustody(allTargets = null) {
   const textBySection = new Map();
   const auxBySection = new Map();
+  const dataBySection = new Map();
   for (const candidate of (Array.isArray(allTargets) ? allTargets : [])) {
     for (const owner of targetTextOwners(candidate)) {
       textBySection.set(owner.sectionName, { target: candidate, owner });
@@ -138,8 +139,17 @@ function sliceCustody(allTargets = null) {
       if (!auxBySection.has(aux.outputSection)) auxBySection.set(aux.outputSection, []);
       auxBySection.get(aux.outputSection).push({ target: candidate, auxiliary: aux });
     }
+    if (candidate.translationUnit && candidate.tuMemberIndex === 0) {
+      const tu = candidate.translationUnit;
+      for (const owner of tu.rodataOwners || []) {
+        dataBySection.set(owner.sectionName, { target: candidate, tu, kind: 'rodata', owner });
+      }
+      for (const owner of tu.dataOwners || []) {
+        dataBySection.set(owner.sectionName, { target: candidate, tu, kind: 'data', owner });
+      }
+    }
   }
-  return { textBySection, auxBySection };
+  return { textBySection, auxBySection, dataBySection };
 }
 
 // Authenticated literal fallback only: no relocation is silently removed with a cut.

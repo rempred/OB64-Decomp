@@ -488,6 +488,34 @@ function writeLayout(phase8, phase7, output, replacements, options = {}) {
       });
     }
   }
+  for (const target of phase8.targets.filter((entry) => entry.translationUnit && entry.tuMemberIndex === 0)) {
+    const tu = target.translationUnit;
+    const tuObjPath = compilationGroups.objectPath(target);
+    for (const [kind, owner] of [
+      ...(tu.rodataOwners || []).map((o) => ['rodata', o]),
+      ...(tu.dataOwners || []).map((o) => ['data', o]),
+    ]) {
+      const layoutOwner = layoutOwnerByIndex.get(owner.rowIndex);
+      if (!layoutOwner || layoutOwner.inputKind !== 'tracked-assembly'
+          || !Array.isArray(layoutOwner.slices) || layoutOwner.slices.length !== 1
+          || layoutOwner.primaryId !== owner.primaryId
+          || layoutOwner.slices[0].sectionName !== owner.sectionName
+          || layoutOwner.slices[0].romStart !== owner.romStartNumber
+          || layoutOwner.slices[0].romEndExclusive !== owner.romEndNumber
+          || layoutOwner.slices[0].vramStart !== owner.vramStartNumber
+          || layoutOwner.slices[0].vramEndExclusive !== owner.vramEndNumber
+          || layoutOwner.slices[0].executable !== false) {
+        fail('Phase 7 TU data layout row drift: ' + tu.id + ' ' + owner.sectionName);
+      }
+      layoutOwner.baseInputKind = layoutOwner.inputKind;
+      layoutOwner.inputKind = 'matching-c';
+      layoutOwner.source = tu.source;
+      layoutOwner.translationUnitId = tu.id;
+      layoutOwner.matchingCDataKind = kind;
+      layoutOwner.originalAssemblyFallback = owner.originalAssembly;
+      layoutOwner.linkedOwner = tuObjPath;
+    }
+  }
   layout.schemaVersion = 2;
   layout.generator = 'tools/build_phase8_matching_c.js';
   layout.phase8MatchingCTargets = phase8.targets.map((target) => {
@@ -759,6 +787,25 @@ function verifyPhase8Layout(phase8, layout, replacements) {
       }
     }
   }
+  for (const target of phase8.targets.filter((entry) => entry.translationUnit && entry.tuMemberIndex === 0)) {
+    const tu = target.translationUnit;
+    const tuObjPath = compilationGroups.objectPath(target);
+    for (const [kind, owner] of [
+      ...(tu.rodataOwners || []).map((o) => ['rodata', o]),
+      ...(tu.dataOwners || []).map((o) => ['data', o]),
+    ]) {
+      const layoutOwner = layoutOwnerByIndex.get(owner.rowIndex);
+      if (!layoutOwner || layoutOwner.inputKind !== 'matching-c'
+          || layoutOwner.baseInputKind !== 'tracked-assembly'
+          || layoutOwner.source !== tu.source
+          || layoutOwner.translationUnitId !== tu.id
+          || layoutOwner.matchingCDataKind !== kind
+          || layoutOwner.originalAssemblyFallback !== owner.originalAssembly
+          || layoutOwner.linkedOwner !== tuObjPath) {
+        fail('Phase 8 external layout TU data drift: ' + tu.id + ' ' + owner.sectionName);
+      }
+    }
+  }
   return layout;
 }
 
@@ -818,6 +865,14 @@ function renderPhase8LinkerScript(phase8, objectManifest) {
       if (edgePaddingSections.has(owner.sectionName)) continue;
       const selector = '    *(' + owner.sectionName + ')';
       if (linkerText.split(selector).length !== 2) fail('translation-unit input selector is ambiguous: ' + owner.sectionName);
+      linkerText = linkerText.replace(selector, '    ' + compilationGroups.objectPath(target) + '(' + owner.sectionName + ')');
+    }
+  }
+  for (const target of phase8.targets.filter(entry => entry.translationUnit && entry.tuMemberIndex === 0)) {
+    const tu = target.translationUnit;
+    for (const owner of [...(tu.rodataOwners || []), ...(tu.dataOwners || [])]) {
+      const selector = '    *(' + owner.sectionName + ')';
+      if (linkerText.split(selector).length !== 2) fail('translation-unit data input selector is ambiguous: ' + owner.sectionName);
       linkerText = linkerText.replace(selector, '    ' + compilationGroups.objectPath(target) + '(' + owner.sectionName + ')');
     }
   }

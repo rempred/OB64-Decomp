@@ -204,31 +204,102 @@ function adjustTuAssembly(compilerAssembly, tu) {
   } else if (typeof tuTextSection !== 'string' || !/^\.ob64\.tu\.[a-z][a-z0-9_]{0,63}$/.test(tuTextSection)) {
     fail('TU text section name is malformed');
   }
+  const hasRodata = Array.isArray(tu.rodataOwners) && tu.rodataOwners.length > 0;
+  const hasData = Array.isArray(tu.dataOwners) && tu.dataOwners.length > 0;
+  const tuRodataSection = hasRodata ? `.ob64.tu.${tu.id}.rodata` : null;
+  const tuDataSection = hasData ? `.ob64.tu.${tu.id}.data` : null;
   const text = compilerAssembly.toString('utf8');
   if (!Buffer.from(text, 'utf8').equals(compilerAssembly)) fail('TU compiler assembly is not exact UTF-8');
   const textMatches = [...text.matchAll(/^[ \t]*\.text[ \t]*(\r?)$/gm)];
   const broadTextMatches = text.match(/^[ \t]*\.text\b[^\r\n]*$/gm) || [];
+  const dataMatches = [...text.matchAll(/^[ \t]*\.data[ \t]*(\r?)$/gm)];
+  const broadDataMatches = text.match(/^[ \t]*\.data\b[^\r\n]*$/gm) || [];
   const explicitSectionLines = [...text.matchAll(/^[ \t]*\.section\b([^\r\n]*)(\r?)$/gm)];
-  const shorthandDataSections = text.match(/^[ \t]*\.(?:data|bss|rdata|sdata|sbss)\b[^\r\n]*$/gm) || [];
-  if (shorthandDataSections.length !== 0) {
-    fail('TU compiler assembly owns a shorthand data section: ' + tu.id);
+  const forbiddenDataSections = text.match(/^[ \t]*\.(?:bss|rdata|sdata|sbss)\b[^\r\n]*$/gm) || [];
+  if (forbiddenDataSections.length !== 0) {
+    fail('TU compiler assembly owns a forbidden shorthand data section: ' + tu.id);
   }
+  if (!hasData && broadDataMatches.length !== 0) {
+    fail('TU compiler assembly owns uncontracted .data section: ' + tu.id);
+  }
+  if (hasData && (dataMatches.length === 0 || broadDataMatches.length !== dataMatches.length)) {
+    fail('TU compiler assembly .data directive grammar drift: ' + tu.id);
+  }
+  if (broadTextMatches.length !== textMatches.length || textMatches.length === 0) {
+    fail('TU compiler assembly .text directive grammar drift: ' + tu.id);
+  }
+
+  const transitions = [
+    ...textMatches.map((m) => ({ kind: 'text', index: m.index, length: m[0].length, cr: m[1], match: m })),
+    ...dataMatches.map((m) => ({ kind: 'data', index: m.index, length: m[0].length, cr: m[1], match: m })),
+    ...explicitSectionLines.map((m) => ({ kind: 'section', index: m.index, length: m[0].length, cr: m[2], arg: m[1], match: m })),
+  ].sort((a, b) => a.index - b.index);
+
+  for (const tr of transitions) {
+    if (tr.kind !== 'section') continue;
+    const exactSection = /^[ \t]+(\.[A-Za-z0-9_.]+)[ \t]*$/.exec(tr.arg);
+    if (!exactSection || exactSection[1] !== '.rodata') {
+      fail('TU compiler assembly owns unsupported explicit section: ' + tu.id);
+    }
+  }
+
+  const isPureSwitchTableBlock = (blockText) => {
+    const lines = blockText.split(/\r?\n/).map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith('#'));
+    let cursor = 0;
+    while (cursor < lines.length && /^\.align[ \t]+[0-9]+$/.test(lines[cursor])) cursor += 1;
+    if (cursor >= lines.length || !/^\.L[0-9]+:$/.test(lines[cursor])) return false;
+    cursor += 1;
+    if (cursor >= lines.length) return false;
+    while (cursor < lines.length) {
+      if (!/^\.word[ \t]+\.L[0-9]+$/.test(lines[cursor])) return false;
+      cursor += 1;
+    }
+    return true;
+  };
+
+  const applyTransitions = (rewrites) => {
+    let cursor = 0;
+    const parts = [];
+    for (let i = 0; i < transitions.length; i += 1) {
+      const tr = transitions[i];
+      parts.push(text.slice(cursor, tr.index));
+      parts.push(rewrites[i]);
+      cursor = tr.index + tr.length;
+    }
+    parts.push(text.slice(cursor));
+    return Buffer.from(parts.join(''), 'utf8');
+  };
+
   const tuAuxiliaries = Array.isArray(tu.auxiliaries) ? tu.auxiliaries : [];
   if (tuAuxiliaries.length === 0) {
-    if (textMatches.length !== 1
-        || broadTextMatches.length !== textMatches.length
-        || explicitSectionLines.length !== 0) {
-      fail('TU compiler assembly section grammar drift: ' + tu.id);
+    if (!hasRodata) {
+      if (explicitSectionLines.length !== 0 || (!hasData && textMatches.length !== 1)) {
+        fail('TU compiler assembly section grammar drift: ' + tu.id);
+      }
+      if (!hasData && preserveNativeText) return Buffer.from(compilerAssembly);
+    } else if (explicitSectionLines.length === 0) {
+      fail('TU compiler assembly missing contracted .rodata section: ' + tu.id);
     }
-    if (preserveNativeText) return Buffer.from(compilerAssembly);
-    const adjusted = text.replace(
-      /^[ \t]*\.text[ \t]*(\r?)$/m,
-      (_, carriageReturn) => `.section ${tuTextSection},"ax",@progbits${carriageReturn}`,
-    );
-    return Buffer.from(adjusted, 'utf8');
+    const rewrites = transitions.map((tr, i) => {
+      if (tr.kind === 'text') {
+        return preserveNativeText ? tr.match[0] : `.section ${tuTextSection},"ax",@progbits${tr.cr}`;
+      }
+      if (tr.kind === 'data') {
+        return `.section ${tuDataSection},"aw",@progbits${tr.cr}`;
+      }
+      const next = transitions[i + 1];
+      const block = text.slice(tr.index + tr.length, next ? next.index : text.length);
+      if (isPureSwitchTableBlock(block)) {
+        fail('TU compiler assembly contains uncontracted switch table in .rodata: ' + tu.id);
+      }
+      return `.section ${tuRodataSection},"a",@progbits${tr.cr}`;
+    });
+    return applyTransitions(rewrites);
   }
   const hasMixed = tuAuxiliaries.some((entry) => isMixedAuxiliary(entry.auxiliary));
   if (hasMixed) {
+    if (hasRodata) fail('TU mixed auxiliary cannot combine with rodataOwners: ' + tu.id);
     if (tuAuxiliaries.length !== 1) fail('TU mixed auxiliary cannot combine multiple auxiliary sections: ' + tu.id);
     const aux = tuAuxiliaries[0].auxiliary;
     const compilerOccurrences = aux.compilerOccurrences;
@@ -238,8 +309,7 @@ function adjustTuAssembly(compilerAssembly, tu) {
     }
     const occurrenceCount = compilerOccurrences.length;
     if (aux.compilerSection !== '.rodata'
-        || textMatches.length !== occurrenceCount + 1
-        || broadTextMatches.length !== textMatches.length
+        || (!hasData && textMatches.length !== occurrenceCount + 1)
         || explicitSectionLines.length !== occurrenceCount) {
       fail('TU mixed auxiliary grammar drift: ' + tu.id);
     }
@@ -250,14 +320,16 @@ function adjustTuAssembly(compilerAssembly, tu) {
       }
     }
     let occurrenceCursor = 0;
-    for (const [occurrenceIndex, explicit] of explicitSectionLines.entries()) {
-      const exactSection = /^[ \t]+(\.[A-Za-z0-9_.]+)[ \t]*$/.exec(explicit[1]);
-      if (!exactSection || exactSection[1] !== '.rodata'
-          || !(textMatches[occurrenceIndex].index < explicit.index
-            && explicit.index < textMatches[occurrenceIndex + 1].index)) {
+    let occIdx = 0;
+    for (let i = 0; i < transitions.length; i += 1) {
+      const tr = transitions[i];
+      if (tr.kind !== 'section') continue;
+      const prev = transitions[i - 1];
+      const next = transitions[i + 1];
+      if (!prev || prev.kind !== 'text' || !next || next.kind !== 'text') {
         fail('TU mixed auxiliary section ordering drift: ' + tu.id);
       }
-      const occurrence = compilerOccurrences[occurrenceIndex];
+      const occurrence = compilerOccurrences[occIdx++];
       if (!occurrence || typeof occurrence.label !== 'string' || !/^\.L[0-9]+$/.test(occurrence.label)
           || !Array.isArray(occurrence.alignmentDirectives)
           || !Number.isInteger(occurrence.entries) || occurrence.entries <= 0
@@ -268,7 +340,7 @@ function adjustTuAssembly(compilerAssembly, tu) {
           || occurrence.offsetNumber < occurrenceCursor || occurrence.endOffsetNumber > aux.bytes) {
         fail('TU mixed auxiliary occurrence drift: ' + tu.id);
       }
-      const block = text.slice(explicit.index + explicit[0].length, textMatches[occurrenceIndex + 1].index);
+      const block = text.slice(tr.index + tr.length, next.index);
       const meaningfulLines = block.split(/\r?\n/).map((line) => line.trim())
         .filter((line) => line.length > 0 && !line.startsWith('#'));
       const labelLine = occurrence.label + ':';
@@ -290,15 +362,16 @@ function adjustTuAssembly(compilerAssembly, tu) {
       }
       occurrenceCursor = occurrence.endOffsetNumber;
     }
-    if (preserveNativeText) return Buffer.from(compilerAssembly);
-    const adjusted = text.replace(
-      /^[ \t]*\.text[ \t]*(\r?)$/gm,
-      (_, carriageReturn) => `.section ${tuTextSection},"ax",@progbits${carriageReturn}`,
-    );
-    return Buffer.from(adjusted, 'utf8');
+    if (!hasData && preserveNativeText) return Buffer.from(compilerAssembly);
+    const rewrites = transitions.map((tr) => {
+      if (tr.kind === 'text') return preserveNativeText ? tr.match[0] : `.section ${tuTextSection},"ax",@progbits${tr.cr}`;
+      if (tr.kind === 'data') return `.section ${tuDataSection},"aw",@progbits${tr.cr}`;
+      return tr.match[0];
+    });
+    return applyTransitions(rewrites);
   }
 
-  // Pure switch-table auxiliaries across one or more TU members.
+  // Pure switch-table auxiliaries across one or more TU members (optionally combined with rodataOwners/dataOwners).
   const flattened = [];
   for (const entry of tuAuxiliaries) {
     const aux = entry.auxiliary;
@@ -329,21 +402,42 @@ function adjustTuAssembly(compilerAssembly, tu) {
       flattened.push({ entry, aux, occurrence: null, inputSection: entry.inputSection });
     }
   }
-  if (textMatches.length !== flattened.length + 1
-      || broadTextMatches.length !== textMatches.length
-      || explicitSectionLines.length !== flattened.length) {
-    fail('TU switch-table section grammar drift: ' + tu.id);
+  if (!hasRodata && !hasData) {
+    if (textMatches.length !== flattened.length + 1
+        || explicitSectionLines.length !== flattened.length) {
+      fail('TU switch-table section grammar drift: ' + tu.id);
+    }
   }
   const definitions = [...text.matchAll(/^[ \t]*(\.L[0-9]+):[ \t]*(?:\r?)$/gm)];
-  const roRanges = explicitSectionLines.map((explicit, idx) => [explicit.index, textMatches[idx + 1].index]);
-  for (const [idx, explicit] of explicitSectionLines.entries()) {
-    const exactSection = /^[ \t]+(\.[A-Za-z0-9_.]+)[ \t]*$/.exec(explicit[1]);
-    if (!exactSection || exactSection[1] !== '.rodata'
-        || !(textMatches[idx].index < explicit.index && explicit.index < textMatches[idx + 1].index)) {
-      fail('TU switch-table section ordering drift: ' + tu.id);
+  const switchTransitionIndices = [];
+  const rodataDataTransitionIndices = [];
+  const nonTextRanges = [];
+  for (let i = 0; i < transitions.length; i += 1) {
+    const tr = transitions[i];
+    if (tr.kind === 'text') continue;
+    const next = transitions[i + 1];
+    const blockEnd = next ? next.index : text.length;
+    nonTextRanges.push([tr.index, blockEnd]);
+    if (tr.kind === 'data') continue;
+    const prev = transitions[i - 1];
+    const block = text.slice(tr.index + tr.length, blockEnd);
+    const isSwitch = Boolean(prev && prev.kind === 'text' && next && next.kind === 'text' && isPureSwitchTableBlock(block));
+    if (isSwitch) {
+      switchTransitionIndices.push({ trIndex: i, block });
+    } else {
+      if (!hasRodata) fail('TU switch-table section ordering drift: ' + tu.id);
+      rodataDataTransitionIndices.push(i);
     }
-    const { occurrence, aux, entry } = flattened[idx];
-    const block = text.slice(explicit.index + explicit[0].length, textMatches[idx + 1].index);
+  }
+  if (switchTransitionIndices.length !== flattened.length) {
+    fail('TU switch-table section grammar drift: ' + tu.id);
+  }
+  if (hasRodata && rodataDataTransitionIndices.length === 0) {
+    fail('TU compiler assembly missing contracted file-local .rodata section: ' + tu.id);
+  }
+  const switchRewriteByTrIndex = new Map();
+  for (const [idx, { trIndex, block }] of switchTransitionIndices.entries()) {
+    const { occurrence, aux, entry, inputSection } = flattened[idx];
     const meaningfulLines = block.split(/\r?\n/).map((line) => line.trim())
       .filter((line) => line.length > 0 && !line.startsWith('#'));
     if (occurrence !== null) {
@@ -371,7 +465,7 @@ function adjustTuAssembly(compilerAssembly, tu) {
         for (const word of words) {
           const dest = definitions.filter((m) => m[1] === word.split(/\s+/)[1]);
           if (dest.length !== 1 || dest[0].index < textMatches[0].index
-              || roRanges.some(([roStart, roEnd]) => dest[0].index >= roStart && dest[0].index < roEnd)) {
+              || nonTextRanges.some(([roStart, roEnd]) => dest[0].index >= roStart && dest[0].index < roEnd)) {
             fail('TU retained auxiliary destination label drift: ' + tu.id);
           }
         }
@@ -392,27 +486,24 @@ function adjustTuAssembly(compilerAssembly, tu) {
       for (const word of words) {
         const dest = definitions.filter((m) => m[1] === word.split(/\s+/)[1]);
         if (dest.length !== 1 || dest[0].index < textMatches[0].index
-            || roRanges.some(([roStart, roEnd]) => dest[0].index >= roStart && dest[0].index < roEnd)) {
+            || nonTextRanges.some(([roStart, roEnd]) => dest[0].index >= roStart && dest[0].index < roEnd)) {
           fail('TU retained auxiliary destination label drift: ' + tu.id);
         }
       }
     }
+    switchRewriteByTrIndex.set(trIndex, inputSection);
   }
-  let roCursor = 0;
-  let adjusted = text.replace(
-    /^[ \t]*\.section\b[^\r\n]*(\r?)$/gm,
-    (_, carriageReturn) => {
-      const targetSection = flattened[roCursor++].inputSection;
-      return `.section ${targetSection},"a",@progbits${carriageReturn}`;
-    },
-  );
-  if (!preserveNativeText) {
-    adjusted = adjusted.replace(
-      /^[ \t]*\.text[ \t]*(\r?)$/gm,
-      (_, carriageReturn) => `.section ${tuTextSection},"ax",@progbits${carriageReturn}`,
-    );
-  }
-  return Buffer.from(adjusted, 'utf8');
+  const rewrites = transitions.map((tr, i) => {
+    if (tr.kind === 'text') {
+      return preserveNativeText ? tr.match[0] : `.section ${tuTextSection},"ax",@progbits${tr.cr}`;
+    }
+    if (tr.kind === 'data') {
+      return `.section ${tuDataSection},"aw",@progbits${tr.cr}`;
+    }
+    const targetSection = switchRewriteByTrIndex.has(i) ? switchRewriteByTrIndex.get(i) : tuRodataSection;
+    return `.section ${targetSection},"a",@progbits${tr.cr}`;
+  });
+  return applyTransitions(rewrites);
 }
 
 module.exports = {

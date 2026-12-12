@@ -1,7 +1,7 @@
 'use strict';
 const auxiliaryProjection = require('./auxiliary_projection');
 const literals = require('./retained_literal_references');
-const { decodeLinkageTarget } = require('./linkage_format');
+const { decodeLinkageTarget, decodeLinkageUnit } = require('./linkage_format');
 const bootData = require('./boot_initialized_data');
 const inputSet = require('./matching/input_set');
 const compilerProfiles = require('./compiler_profiles');
@@ -630,8 +630,40 @@ function normalizeAuxiliarySectionContracts(contracts, targetSymbol, label, proj
   });
 }
 
+const TU_SECTION_RELOC_SYMBOLS = new Set(['.text', '.rodata', '.data', '.bss']);
+
+function normalizeTuDataRelocationRecords(records, expectedSection, label) {
+  if (!Array.isArray(records)) fail(`${label} is not an array`);
+  const offsets = new Set();
+  let previousOffset = -1;
+  return records.map((record, index) => {
+    const hasAddend = Boolean(record && Object.prototype.hasOwnProperty.call(record, 'addend'));
+    const isSectionSym = Boolean(record && TU_SECTION_RELOC_SYMBOLS.has(record.symbol));
+    const allowedKeys = hasAddend
+      ? ['offset', 'type', 'symbol', 'addend', 'section']
+      : ['offset', 'type', 'symbol', 'section'];
+    if (!exactKeys(record, allowedKeys)
+        || typeof record.offset !== 'string' || !/^0x[0-9A-F]{8}$/.test(record.offset)
+        || Number.parseInt(record.offset.slice(2), 16) % 4 !== 0
+        || record.type !== 'R_MIPS_32'
+        || typeof record.symbol !== 'string' || !SAFE_LINK_SYMBOL.test(record.symbol)
+        || record.section !== expectedSection
+        || hasAddend !== isSectionSym
+        || (hasAddend && (typeof record.addend !== 'string' || !/^0x[0-9A-F]{8}$/.test(record.addend)))) {
+      fail(`${label} record ${index} is malformed`);
+    }
+    if (offsets.has(record.offset)) fail(`${label} contains duplicate relocation offset ${record.offset}`);
+    const numericOffset = Number.parseInt(record.offset.slice(2), 16);
+    if (numericOffset < previousOffset) fail(`${label} relocation offsets are not ordered`);
+    offsets.add(record.offset);
+    previousOffset = numericOffset;
+    return { ...record };
+  });
+}
+
 function validateLinkageConfig(linkage, expectedProfile) {
-  if (!exactKeys(linkage, ['schemaVersion', 'profile', 'symbols', 'targets'])
+  const hasUnits = Boolean(linkage && Object.prototype.hasOwnProperty.call(linkage, 'units'));
+  if (!exactKeys(linkage, ['schemaVersion', 'profile', 'symbols', 'targets', ...(hasUnits ? ['units'] : [])])
       || (linkage.schemaVersion !== 4 && linkage.schemaVersion !== 5) || linkage.profile !== expectedProfile
       || !Array.isArray(linkage.symbols) || !Array.isArray(linkage.targets)) {
     fail('matching-C linkage configuration schema or profile drift');
@@ -735,10 +767,46 @@ function validateLinkageConfig(linkage, expectedProfile) {
     });
     decodedTargets.push(decodedEntry);
   }
+  const units = new Map();
+  let decodedUnits;
+  if (hasUnits) {
+    if (!linkage.units || typeof linkage.units !== 'object' || Array.isArray(linkage.units)) {
+      fail('matching-C linkage units map is malformed');
+    }
+    const SAFE_TU_ID = /^[a-z][a-z0-9_]{0,63}$/;
+    decodedUnits = {};
+    for (const [tuId, unitEntry] of Object.entries(linkage.units)) {
+      if (!SAFE_TU_ID.test(tuId) || !unitEntry || typeof unitEntry !== 'object' || Array.isArray(unitEntry)) {
+        fail(`matching-C linkage unit ${tuId} is malformed`);
+      }
+      const hasRo = Object.prototype.hasOwnProperty.call(unitEntry, 'rodataRelocations');
+      const hasData = Object.prototype.hasOwnProperty.call(unitEntry, 'dataRelocations');
+      const allowedUnitKeys = [...(hasRo ? ['rodataRelocations'] : []), ...(hasData ? ['dataRelocations'] : [])];
+      if (allowedUnitKeys.length === 0 || !exactKeys(unitEntry, allowedUnitKeys)) {
+        fail(`matching-C linkage unit ${tuId} keys are malformed`);
+      }
+      if (isCompact) {
+        if ((hasRo && typeof unitEntry.rodataRelocations !== 'string')
+            || (hasData && typeof unitEntry.dataRelocations !== 'string')) {
+          fail(`matching-C linkage unit ${tuId} relocations must be compact strings under schemaVersion 5`);
+        }
+      } else if ((hasRo && !Array.isArray(unitEntry.rodataRelocations))
+          || (hasData && !Array.isArray(unitEntry.dataRelocations))) {
+        fail(`matching-C linkage unit ${tuId} relocations must be arrays under schemaVersion 4`);
+      }
+      const decodedUnit = isCompact ? decodeLinkageUnit(unitEntry, `matching-C linkage unit ${tuId}`) : unitEntry;
+      const normalizedUnit = {
+        ...(hasRo ? { rodataRelocations: normalizeTuDataRelocationRecords(decodedUnit.rodataRelocations, '.rel.rodata', `matching-C linkage unit ${tuId} rodata relocations`) } : {}),
+        ...(hasData ? { dataRelocations: normalizeTuDataRelocationRecords(decodedUnit.dataRelocations, '.rel.data', `matching-C linkage unit ${tuId} data relocations`) } : {}),
+      };
+      units.set(tuId, normalizedUnit);
+      decodedUnits[tuId] = normalizedUnit;
+    }
+  }
   const decodedConfig = isCompact
-    ? { schemaVersion: 4, profile: linkage.profile, symbols: linkage.symbols, targets: decodedTargets }
+    ? { schemaVersion: 4, profile: linkage.profile, symbols: linkage.symbols, targets: decodedTargets, ...(decodedUnits !== undefined ? { units: decodedUnits } : {}) }
     : linkage;
-  return { config: decodedConfig, linkSymbols, targets };
+  return { config: decodedConfig, linkSymbols, targets, units };
 }
 
 function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups = [], profileRegistry = null, translationUnits = []) {
@@ -809,7 +877,7 @@ function validateOwnerSymbolProducerMode(entry, row, multiOwnerContract, relocat
   }
 }
 
-function validateNoActiveLinkSymbolShadows(targets, linkSymbols, assemblySource = null) {
+function validateNoActiveLinkSymbolShadows(targets, linkSymbols, assemblySource = null, translationUnits = []) {
   const groups = require('./compilation_groups'), defined = new Map();
   for (const target of targets) {
     if (target.ownerSymbol && Object.prototype.hasOwnProperty.call(linkSymbols, target.ownerSymbol)) {
@@ -826,6 +894,16 @@ function validateNoActiveLinkSymbolShadows(targets, linkSymbols, assemblySource 
       if (!record || record.kind !== 'native-global' || record.ownerRowIndex !== target.rowIndex
           || record.address !== target.vramStartNumber + fn.offsetNumber
           || record.address !== parseNumber(linkSymbols[fn.symbol], 'fixed native binding')) fail('fixed GLOBAL definition mapping drift');
+    }
+  }
+  for (const tu of translationUnits || []) {
+    for (const sym of [...(tu.rodataSymbols || []), ...(tu.dataSymbols || [])]) {
+      if (sym.local) continue;
+      if (defined.has(sym.symbol)) fail('duplicate active GLOBAL definition: ' + sym.symbol);
+      defined.set(sym.symbol, tu);
+      if (Object.prototype.hasOwnProperty.call(linkSymbols, sym.symbol)) {
+        fail('shared absolute link symbol shadows active TU data symbol: ' + sym.symbol);
+      }
     }
   }
 }
@@ -2515,11 +2593,23 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       baserom,
       logicalRegistry,
       linkSymbols: reviewedLinkage.linkSymbols,
+      unitLinkage: reviewedLinkage.units,
       compilationGroups,
       rawAuxiliaryContracts: rawTuAuxiliaryContracts,
     });
   } finally {
     canonicalLoaderAuth.delete(model);
+  }
+  const boundTuById = new Map(boundTranslationUnits.map((tu) => [tu.id, tu]));
+  for (const [tuId, unitContract] of (reviewedLinkage.units || new Map()).entries()) {
+    const tu = boundTuById.get(tuId);
+    if (!tu) fail(`matching-C linkage unit contract has no active translation unit: ${tuId}`);
+    if (unitContract.rodataRelocations && tu.rodataOwners.length === 0) {
+      fail(`matching-C linkage unit rodataRelocations requires rodataOwners: ${tuId}`);
+    }
+    if (unitContract.dataRelocations && tu.dataOwners.length === 0) {
+      fail(`matching-C linkage unit dataRelocations requires dataOwners: ${tuId}`);
+    }
   }
   require('./atomic_owner_union').assertCensus(targets);
   require('./atomic_owner_union').outputModel(model, targets);
@@ -2528,9 +2618,22 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     for (const target of targets) target.nativeEmptyBssObjects = paths;
   }
 
-  validateNoActiveLinkSymbolShadows(targets, reviewedLinkage.linkSymbols, assemblySource);
+  validateNoActiveLinkSymbolShadows(targets, reviewedLinkage.linkSymbols, assemblySource, boundTranslationUnits);
 
   const activeTargetBySymbol = new Map(targets.map((target) => [target.symbol, target]));
+  const activeTuDataBySymbol = new Map();
+  const activeTuDataRanges = [];
+  for (const tu of boundTranslationUnits) {
+    for (const sym of tu.rodataSymbols || []) {
+      if (!sym.local) activeTuDataBySymbol.set(sym.symbol, tu.rodataVramStart + sym.offset);
+    }
+    for (const sym of tu.dataSymbols || []) {
+      if (!sym.local) activeTuDataBySymbol.set(sym.symbol, tu.dataVramStart + sym.offset);
+    }
+    for (const owner of [...(tu.rodataOwners || []), ...(tu.dataOwners || [])]) {
+      activeTuDataRanges.push({ tuId: tu.id, vramStart: owner.vramStartNumber, vramEndExclusive: owner.vramEndNumber });
+    }
+  }
   for (const legacyTarget of legacy.targets) {
     for (const [symbol, address] of Object.entries(legacyTarget.linkSymbols || {})) {
       const expectedAddress = parseNumber(address, `legacy link symbol ${symbol}`);
@@ -2540,7 +2643,15 @@ function loadActiveTargetModelInternal(options, deferFinish) {
         }
       } else {
         const activeOwner = activeTargetBySymbol.get(symbol);
-        if (!activeOwner || activeOwner.vramStartNumber !== expectedAddress) {
+        const activeDataVram = activeTuDataBySymbol.get(symbol);
+        const owningRange = activeTuDataRanges.find((r) => expectedAddress >= r.vramStart && expectedAddress < r.vramEndExclusive);
+        const retiredIntoTu = Boolean(owningRange) && !targets.some((t) => (
+          t.translationUnit?.id !== owningRange.tuId
+          && (t.expectedRelocations || []).some((rel) => rel.symbol === symbol)
+        ));
+        if ((!activeOwner || activeOwner.vramStartNumber !== expectedAddress)
+            && activeDataVram !== expectedAddress
+            && !retiredIntoTu) {
           fail(`canonical/legacy link symbol mismatch: ${symbol}`);
         }
       }
@@ -2677,6 +2788,7 @@ module.exports = {
   normalizeAuxiliarySectionContracts,
   normalizeCompilerTextFunctions,
   normalizeRelocationRecords,
+  normalizeTuDataRelocationRecords,
   parseNumber,
   resolveAcceptedRow,
   resolveAcceptedRows,

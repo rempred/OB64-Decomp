@@ -123,6 +123,7 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
 
     const originalElf = parseElfFile(fallbackObject);
     const originalTargets = [];
+    const originalTuDataOwners = [];
     const auxiliaryGroups = new Map();
     for (const target of chunkTargets) {
       const chunkOwners = targetTextOwners(target).filter((owner) => owner.chunkIndex === chunkIndex);
@@ -144,6 +145,24 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
           fail('original fallback target symbol drift: ' + target.symbol + ' ' + textOwner.symbol);
         }
         originalTargets.push({ target, textOwner, section: matches[0], bytes: originalBytes });
+      }
+      if (target.translationUnit && target.tuMemberIndex === 0) {
+        const tu = target.translationUnit;
+        for (const dataOwner of [...(tu.rodataOwners || []), ...(tu.dataOwners || [])].filter((o) => o.chunkIndex === chunkIndex)) {
+          const matches = originalElf.sections.filter((section) => section.name === dataOwner.sectionName);
+          if (matches.length !== 1 || matches[0].type !== 1 || matches[0].flags !== 2 || matches[0].size !== dataOwner.bytes) {
+            fail('original fallback TU data section drift: ' + tu.id + ' ' + dataOwner.sectionName);
+          }
+          const originalBytes = Buffer.from(elfSectionBytes(originalElf, matches[0]));
+          if (dataOwner.expectedBytesSha256 && sha256Buffer(originalBytes) !== dataOwner.expectedBytesSha256) {
+            fail('original fallback TU data bytes drift: ' + tu.id + ' ' + dataOwner.sectionName);
+          }
+          const symMatches = originalElf.symbols.filter((symbol) => symbol.name === dataOwner.originalSymbol);
+          if (symMatches.length !== 1 || symMatches[0].binding !== 1 || symMatches[0].sectionIndex !== matches[0].index) {
+            fail('original fallback TU data symbol drift: ' + tu.id + ' ' + dataOwner.originalSymbol);
+          }
+          originalTuDataOwners.push({ tu, dataOwner, section: matches[0], bytes: originalBytes });
+        }
       }
       for (const auxiliary of (target.auxiliarySections || []).filter((candidate) => candidate.ownerChunkIndex === chunkIndex)) {
         if (!auxiliaryGroups.has(auxiliary.ownerRowIndex)) auxiliaryGroups.set(auxiliary.ownerRowIndex, []);
@@ -209,6 +228,10 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
       objcopyArgs.push('--remove-section=' + owner.textOwner.sectionName);
       if (owner.textOwner.ownerSymbolInSlice !== false && (!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target)))) objcopyArgs.push('--strip-symbol=' + owner.textOwner.symbol);
     }
+    for (const owner of originalTuDataOwners) {
+      objcopyArgs.push('--remove-section=' + owner.dataOwner.sectionName);
+      objcopyArgs.push('--strip-symbol=' + owner.dataOwner.originalSymbol);
+    }
     for (const owner of originalAuxiliaryOwners) {
       objcopyArgs.push('--remove-section=' + owner.auxiliary.outputSection);
     }
@@ -222,6 +245,14 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
         fail('target symbol survived fallback pruning: ' + owner.target.symbol + ' ' + owner.textOwner.symbol);
       }
     }
+    for (const owner of originalTuDataOwners) {
+      if (prunedElf.sections.some((section) => section.name === owner.dataOwner.sectionName)) {
+        fail('TU data section survived fallback pruning: ' + owner.tu.id + ' ' + owner.dataOwner.sectionName);
+      }
+      if (prunedElf.symbols.some((symbol) => symbol.name === owner.dataOwner.originalSymbol)) {
+        fail('TU data symbol survived fallback pruning: ' + owner.tu.id + ' ' + owner.dataOwner.originalSymbol);
+      }
+    }
     for (const owner of originalAuxiliaryOwners) {
       if (prunedElf.sections.some((section) => section.name === owner.auxiliary.outputSection)) {
         fail('auxiliary original owner survived fallback pruning: ' + owner.target.symbol + ' ' + owner.auxiliary.outputSection);
@@ -230,6 +261,7 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
 
     const excludedSections = new Set([
       ...originalTargets.map((owner) => owner.textOwner.sectionName),
+      ...originalTuDataOwners.map((owner) => owner.dataOwner.sectionName),
       ...originalAuxiliaryOwners.map((owner) => owner.auxiliary.outputSection),
     ]);
     const originalSections = originalElf.sections.filter((section) => (
@@ -501,6 +533,7 @@ async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options =
 
     const originalElf = parseElfFile(fallbackObject);
     const originalTargets = [];
+    const originalTuDataOwners = [];
     const auxiliaryGroups = new Map();
     for (const target of chunkTargets) {
       const chunkOwners = targetTextOwners(target).filter((owner) => owner.chunkIndex === chunkIndex);
@@ -522,6 +555,24 @@ async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options =
           fail('original fallback target symbol drift: ' + target.symbol + ' ' + textOwner.symbol);
         }
         originalTargets.push({ target, textOwner, section: matches[0], bytes: originalBytes });
+      }
+      if (target.translationUnit && target.tuMemberIndex === 0) {
+        const tu = target.translationUnit;
+        for (const dataOwner of [...(tu.rodataOwners || []), ...(tu.dataOwners || [])].filter((o) => o.chunkIndex === chunkIndex)) {
+          const matches = originalElf.sections.filter((section) => section.name === dataOwner.sectionName);
+          if (matches.length !== 1 || matches[0].type !== 1 || matches[0].flags !== 2 || matches[0].size !== dataOwner.bytes) {
+            fail('original fallback TU data section drift: ' + tu.id + ' ' + dataOwner.sectionName);
+          }
+          const originalBytes = Buffer.from(elfSectionBytes(originalElf, matches[0]));
+          if (dataOwner.expectedBytesSha256 && sha256Buffer(originalBytes) !== dataOwner.expectedBytesSha256) {
+            fail('original fallback TU data bytes drift: ' + tu.id + ' ' + dataOwner.sectionName);
+          }
+          const symMatches = originalElf.symbols.filter((symbol) => symbol.name === dataOwner.originalSymbol);
+          if (symMatches.length !== 1 || symMatches[0].binding !== 1 || symMatches[0].sectionIndex !== matches[0].index) {
+            fail('original fallback TU data symbol drift: ' + tu.id + ' ' + dataOwner.originalSymbol);
+          }
+          originalTuDataOwners.push({ tu, dataOwner, section: matches[0], bytes: originalBytes });
+        }
       }
       for (const auxiliary of (target.auxiliarySections || []).filter((candidate) => candidate.ownerChunkIndex === chunkIndex)) {
         if (!auxiliaryGroups.has(auxiliary.ownerRowIndex)) auxiliaryGroups.set(auxiliary.ownerRowIndex, []);
@@ -580,6 +631,10 @@ async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options =
       objcopyArgs.push('--remove-section=' + owner.textOwner.sectionName);
       if (owner.textOwner.ownerSymbolInSlice !== false && (!edgePadding(owner.target) || owner.target.symbol === owner.textOwner.symbol || Boolean(physicalInterface(owner.target)))) objcopyArgs.push('--strip-symbol=' + owner.textOwner.symbol);
     }
+    for (const owner of originalTuDataOwners) {
+      objcopyArgs.push('--remove-section=' + owner.dataOwner.sectionName);
+      objcopyArgs.push('--strip-symbol=' + owner.dataOwner.originalSymbol);
+    }
     for (const owner of originalAuxiliaryOwners) {
       objcopyArgs.push('--remove-section=' + owner.auxiliary.outputSection);
     }
@@ -593,6 +648,14 @@ async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options =
         fail('target symbol survived fallback pruning: ' + owner.target.symbol + ' ' + owner.textOwner.symbol);
       }
     }
+    for (const owner of originalTuDataOwners) {
+      if (prunedElf.sections.some((section) => section.name === owner.dataOwner.sectionName)) {
+        fail('TU data section survived fallback pruning: ' + owner.tu.id + ' ' + owner.dataOwner.sectionName);
+      }
+      if (prunedElf.symbols.some((symbol) => symbol.name === owner.dataOwner.originalSymbol)) {
+        fail('TU data symbol survived fallback pruning: ' + owner.tu.id + ' ' + owner.dataOwner.originalSymbol);
+      }
+    }
     for (const owner of originalAuxiliaryOwners) {
       if (prunedElf.sections.some((section) => section.name === owner.auxiliary.outputSection)) {
         fail('auxiliary original owner survived fallback pruning: ' + owner.target.symbol + ' ' + owner.auxiliary.outputSection);
@@ -601,6 +664,7 @@ async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options =
 
     const excludedSections = new Set([
       ...originalTargets.map((owner) => owner.textOwner.sectionName),
+      ...originalTuDataOwners.map((owner) => owner.dataOwner.sectionName),
       ...originalAuxiliaryOwners.map((owner) => owner.auxiliary.outputSection),
     ]);
     const originalSections = originalElf.sections.filter((section) => (

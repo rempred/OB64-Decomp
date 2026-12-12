@@ -68,11 +68,24 @@ function relocationRecords(elf, target) {
   const targetBySectionIndex = new Map(targetSections.map((record) => [record.section.index, record.owner]));
   const bytesByRelSection = new Map(targetSections.map((record) => ['.rel' + textContract.inputSection(target, record.owner.sectionName), record.bytes]));
   let tuFirstSectionIndex = null;
+  let tuFirstRodataIndex = null;
+  let tuFirstDataIndex = null;
   if (target.translationUnit) {
-    const tuFirstName = target.translationUnit.owners[0].sectionName;
+    const tu = target.translationUnit;
+    const tuFirstName = tu.owners[0].sectionName;
     const tuFirstMatches = elf.sections.filter((section) => section.name === tuFirstName);
     if (tuFirstMatches.length !== 1) fail('TU first text section drift: ' + target.symbol + ' ' + tuFirstName);
     tuFirstSectionIndex = tuFirstMatches[0].index;
+    if (Array.isArray(tu.rodataOwners) && tu.rodataOwners.length > 0) {
+      const roMatches = elf.sections.filter((section) => section.name === tu.rodataOwners[0].sectionName);
+      if (roMatches.length !== 1) fail('TU first rodata section drift: ' + target.symbol);
+      tuFirstRodataIndex = roMatches[0].index;
+    }
+    if (Array.isArray(tu.dataOwners) && tu.dataOwners.length > 0) {
+      const dataMatches = elf.sections.filter((section) => section.name === tu.dataOwners[0].sectionName);
+      if (dataMatches.length !== 1) fail('TU first data section drift: ' + target.symbol);
+      tuFirstDataIndex = dataMatches[0].index;
+    }
   }
   const compilerTextFunctions = Array.isArray(target.compilerTextFunctions)
     ? target.compilerTextFunctions
@@ -114,6 +127,16 @@ function relocationRecords(elf, target) {
             ? target.tuOffset + contractedFunction.offsetNumber
             : (ownerBytes.readUInt32BE(relOffset) & 0x03FFFFFF) * 4);
         }
+      } else if (record.symbolType === 3
+          && record.symbolValue === 0
+          && tuFirstRodataIndex !== null
+          && record.symbolSectionIndex === tuFirstRodataIndex) {
+        symbol = '.rodata';
+      } else if (record.symbolType === 3
+          && record.symbolValue === 0
+          && tuFirstDataIndex !== null
+          && record.symbolSectionIndex === tuFirstDataIndex) {
+        symbol = '.data';
       } else if (record.symbolType === 3
           && record.symbolValue === 0
           && auxiliaryBySectionIndex.has(record.symbolSectionIndex)) {
@@ -180,9 +203,56 @@ function auxiliaryRelocationRecords(elf, target, auxiliary) {
   ));
 }
 
+function tuDataRelocationRecords(elf, tu, kind) {
+  if (kind !== 'rodata' && kind !== 'data') fail('tuDataRelocationRecords requires rodata or data kind');
+  const owners = kind === 'rodata' ? (tu.rodataOwners || []) : (tu.dataOwners || []);
+  const expectedRelSection = kind === 'rodata' ? '.rel.rodata' : '.rel.data';
+  if (owners.length === 0) return [];
+  const sectionIdxOf = (name, label) => {
+    const matches = elf.sections.filter((section) => section.name === name);
+    if (matches.length !== 1) fail(`TU ${label} section drift: ${tu.id} ${name}`);
+    return matches[0];
+  };
+  const firstTextIdx = sectionIdxOf(tu.owners[0].sectionName, 'text').index;
+  const firstRodataIdx = (tu.rodataOwners || []).length > 0 ? sectionIdxOf(tu.rodataOwners[0].sectionName, 'rodata').index : null;
+  const firstDataIdx = (tu.dataOwners || []).length > 0 ? sectionIdxOf(tu.dataOwners[0].sectionName, 'data').index : null;
+  const ownerByRelSection = new Map();
+  for (const owner of owners) {
+    const sec = sectionIdxOf(owner.sectionName, kind);
+    ownerByRelSection.set(`.rel${owner.sectionName}`, { owner, bytes: Buffer.from(elfSectionBytes(elf, sec)) });
+  }
+  const records = rawRelocationRecords(elf)
+    .filter((record) => ownerByRelSection.has(record.section))
+    .map((record) => {
+      const { owner, bytes } = ownerByRelSection.get(record.section);
+      const relOffset = Number.parseInt(record.offset.slice(2), 16);
+      if (record.type !== 'R_MIPS_32' || relOffset % 4 !== 0 || relOffset + 4 > bytes.length) {
+        fail(`TU ${kind} relocation shape drift: ${tu.id} ${owner.sectionName} @ ${record.offset}`);
+      }
+      let symbol = record.symbol;
+      let addend;
+      if (record.symbolType === 3 && record.symbolValue === 0) {
+        if (record.symbolSectionIndex === firstTextIdx) symbol = '.text';
+        else if (firstRodataIdx !== null && record.symbolSectionIndex === firstRodataIdx) symbol = '.rodata';
+        else if (firstDataIdx !== null && record.symbolSectionIndex === firstDataIdx) symbol = '.data';
+        else fail(`TU ${kind} relocation references uncontracted section: ${tu.id} ${owner.sectionName}`);
+        addend = hex(bytes.readUInt32BE(relOffset));
+      }
+      return {
+        offset: hex(relOffset + owner.tuOffset),
+        type: 'R_MIPS_32',
+        symbol,
+        ...(addend !== undefined ? { addend } : {}),
+        section: expectedRelSection,
+      };
+    });
+  return records.sort((a, b) => Number.parseInt(a.offset.slice(2), 16) - Number.parseInt(b.offset.slice(2), 16));
+}
+
 module.exports = {
   rawRelocationRecords,
   sortRelocationRecords,
   relocationRecords,
   auxiliaryRelocationRecords,
+  tuDataRelocationRecords,
 };

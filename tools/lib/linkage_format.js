@@ -162,20 +162,57 @@ function encodeLinkageTarget(entry) {
   return out;
 }
 
+function decodeLinkageUnit(entry, label = 'linkage unit') {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry;
+  const decoded = { ...entry };
+  if (Object.prototype.hasOwnProperty.call(entry, 'rodataRelocations')) {
+    decoded.rodataRelocations = decodeRelocations(entry.rodataRelocations, '.rel.rodata', `${label} rodata relocations`);
+  }
+  if (Object.prototype.hasOwnProperty.call(entry, 'dataRelocations')) {
+    decoded.dataRelocations = decodeRelocations(entry.dataRelocations, '.rel.data', `${label} data relocations`);
+  }
+  return decoded;
+}
+
+function encodeLinkageUnit(entry) {
+  const out = {};
+  for (const [key, value] of Object.entries(entry)) {
+    if (key === 'rodataRelocations') {
+      out[key] = typeof value === 'string' ? value : encodeRelocations(value, '.rel.rodata');
+    } else if (key === 'dataRelocations') {
+      out[key] = typeof value === 'string' ? value : encodeRelocations(value, '.rel.data');
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
 function decodeLinkageConfig(linkage) {
   if (!linkage || typeof linkage !== 'object' || Array.isArray(linkage)) return linkage;
+  let decodedUnits;
+  if (linkage.units && typeof linkage.units === 'object' && !Array.isArray(linkage.units)) {
+    decodedUnits = {};
+    for (const [tuId, entry] of Object.entries(linkage.units)) {
+      decodedUnits[tuId] = decodeLinkageUnit(entry, `matching-C linkage unit ${tuId}`);
+    }
+  }
   return {
     ...linkage,
     schemaVersion: 4,
     targets: Array.isArray(linkage.targets)
       ? linkage.targets.map((entry, i) => decodeLinkageTarget(entry, `matching-C linkage target ${entry?.symbol || i}`))
       : linkage.targets,
+    ...(decodedUnits !== undefined ? { units: decodedUnits } : {}),
   };
 }
 
 function formatLinkageConfig(doc) {
   const symbols = Array.isArray(doc.symbols) ? doc.symbols : [];
   const targets = Array.isArray(doc.targets) ? doc.targets.map(encodeLinkageTarget) : [];
+  const unitEntries = doc.units && typeof doc.units === 'object' && !Array.isArray(doc.units)
+    ? Object.entries(doc.units).sort(([a], [b]) => a.localeCompare(b))
+    : [];
   const lines = [
     '{',
     '  "schemaVersion": 5,',
@@ -196,7 +233,17 @@ function formatLinkageConfig(doc) {
       lines.push(`    ${JSON.stringify(entry, null, 2).replace(/\n/g, '\n    ')}${comma}`);
     }
   }
-  lines.push('  ]', '}', '');
+  if (unitEntries.length > 0) {
+    lines.push('  ],', '  "units": {');
+    for (let i = 0; i < unitEntries.length; i += 1) {
+      const [tuId, entry] = unitEntries[i];
+      const comma = i + 1 < unitEntries.length ? ',' : '';
+      lines.push(`    ${JSON.stringify(tuId)}: ${JSON.stringify(encodeLinkageUnit(entry))}${comma}`);
+    }
+    lines.push('  }', '}', '');
+  } else {
+    lines.push('  ]', '}', '');
+  }
   return lines.join('\n');
 }
 
@@ -209,6 +256,8 @@ module.exports = {
   encodeAuxiliarySection,
   decodeLinkageTarget,
   encodeLinkageTarget,
+  decodeLinkageUnit,
+  encodeLinkageUnit,
   decodeLinkageConfig,
   formatLinkageConfig,
 };
