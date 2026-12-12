@@ -482,13 +482,24 @@ function nativeSingleOwnerCensus(elf,target){
 }
 
 
-function nativeLinkedAllocationEvidence(target, elf, mapText) {
+function nativeLinkedAllocationEvidence(target, elf, mapText, activeTargets = null) {
   const model = require('./atomic_owner_union').outputModel(target.model);
   if (!model || !Array.isArray(model.slices) || !Array.isArray(model.overlays)) fail('native linked allocation model missing');
-  const expected = new Map(model.slices.map(slice => [slice.sectionName, {
-    type: 1, flags: slice.executable ? 6 : 2, address: slice.vramStart, bytes: slice.bytes,
-    load: { vaddr: slice.vramStart, paddr: slice.romStart, fileSize: slice.bytes, memorySize: slice.bytes, flags: slice.executable ? 5 : 4 },
-  }]));
+  const allTargets = activeTargets || require('./active_targets').activeTargetsForModel(target?.model) || [];
+  const writableDataSections = new Set();
+  for (const activeTarget of allTargets) {
+    if (!activeTarget.translationUnit || activeTarget.tuMemberIndex !== 0) continue;
+    for (const owner of activeTarget.translationUnit.dataOwners || []) {
+      writableDataSections.add(owner.sectionName);
+    }
+  }
+  const expected = new Map(model.slices.map(slice => {
+    const writable = !slice.executable && (Boolean(slice.writable) || writableDataSections.has(slice.sectionName));
+    return [slice.sectionName, {
+      type: 1, flags: slice.executable ? 6 : (writable ? 3 : 2), address: slice.vramStart, bytes: slice.bytes,
+      load: { vaddr: slice.vramStart, paddr: slice.romStart, fileSize: slice.bytes, memorySize: slice.bytes, flags: slice.executable ? 5 : (writable ? 6 : 4) },
+    }];
+  }));
   for (const overlay of model.overlays.filter(value => value.bss_end_exclusive > value.bss_start)) {
     const bytes = overlay.bss_end_exclusive - overlay.bss_start;
     expected.set(`.ob64.overlay${String(overlay.descriptor_id).padStart(2, '0')}.bss`, {
@@ -665,8 +676,8 @@ function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvid
   const contract = resolveTextContract(target), elf = context.elf;
   const records = ownerEvidence(elf, contract, true);
   const mapText = context.mapView || context.mapText;
-  const allocation = (target.nativeTextTail && !target.translationUnit) || target.compilationGroup ? nativeLinkedAllocationEvidence(target, elf, mapText) : null;
   const allTargets = activeTargets || require('./active_targets').activeTargetsForModel(target?.model);
+  const allocation = (target.nativeTextTail && !target.translationUnit) || target.compilationGroup ? nativeLinkedAllocationEvidence(target, elf, mapText, allTargets) : null;
   require('./phase8_matching_c').verifyTargetMapOwner(target, mapText, allTargets);
   const objectPath = require('./compilation_groups').objectPath(target);
   const mapContributions = contract.owners.map((owner) => {

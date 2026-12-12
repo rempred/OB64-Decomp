@@ -85,8 +85,9 @@ function checkConfigJsonAndSorting() {
 
   // translation-units.json: collect valid TU IDs for cross-checking
   const tuDoc = parsed.get('config/translation-units.json');
-  assert.ok(tuDoc && tuDoc.schemaVersion === 1 && Array.isArray(tuDoc.units),
-    'config/translation-units.json: missing schemaVersion 1 or units array');
+  assert.ok(tuDoc && (tuDoc.schemaVersion === 1 || tuDoc.schemaVersion === 2) && Array.isArray(tuDoc.units),
+    'config/translation-units.json: missing schemaVersion 1 or 2 or units array');
+  require('./lib/translation_units').registry(tuDoc, 'us-rev0', loadedProfiles);
   const seenTus = new Set();
   const tuMemberToUnit = new Map();
   const tuSources = new Set();

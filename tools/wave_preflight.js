@@ -358,6 +358,18 @@ function buildSymbolAuditIndex(phase8, options = {}) {
     }
   }
 
+  for (const tu of phase8.translationUnits || []) {
+    for (const owner of [...(tu.rodataOwners || []), ...(tu.dataOwners || [])]) {
+      if (owner && owner.sectionName) replacedTextSections.add(owner.sectionName);
+    }
+    for (const sym of [...(tu.rodataSymbols || []), ...(tu.dataSymbols || [])]) {
+      if (!sym.local && sym.symbol) definedSymbols.add(sym.symbol);
+    }
+    for (const sym of tu.bssContract?.commonSymbols || []) {
+      if (sym.symbol) definedSymbols.add(sym.symbol);
+    }
+  }
+
   // Include all Phase 7 linker-script boundary symbols (__ob64_rXXXX_vram_start, etc.).
   if (phase8.model?.rows?.length && Array.isArray(phase8.model.overlays)) {
     try {
