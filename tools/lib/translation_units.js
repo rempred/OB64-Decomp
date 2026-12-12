@@ -17,7 +17,7 @@ const {
   sha256File,
 } = require('./phase7_conventional');
 const { runAsync } = require('./parallel');
-const { splitTranslationUnitTextSection, splitTuDataSection } = require('./elf_text_split');
+const { splitTranslationUnitTextSection, splitTuDataSection, projectTuBss } = require('./elf_text_split');
 const { exactKeys, same, hash } = require('./text_contract');
 const compilerProfiles = require('./compiler_profiles');
 
@@ -140,6 +140,7 @@ function tuIdentity(tu) {
       dataSymbols: tu.dataSymbols,
       expectedDataRelocations: tu.expectedDataRelocations,
     } : {}),
+    ...(tu.bssContract ? { bssContract: tu.bssContract } : {}),
   };
 }
 
@@ -240,6 +241,99 @@ function normalizeDataOwnerRows(rowIndices, unitId, kind) {
   return [...rowIndices];
 }
 
+function normalizeBssContract(raw, unitId, globalDataSymbols) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    fail(`unit ${unitId} bssContract is malformed`);
+  }
+  const hasStaticBase = Object.prototype.hasOwnProperty.call(raw, 'staticBase');
+  const hasStaticBytes = Object.prototype.hasOwnProperty.call(raw, 'staticBytes');
+  const hasStaticSymbols = Object.prototype.hasOwnProperty.call(raw, 'staticSymbols');
+  const hasCommonSymbols = Object.prototype.hasOwnProperty.call(raw, 'commonSymbols');
+  if ((hasStaticBase || hasStaticBytes || hasStaticSymbols) && !(hasStaticBase && hasStaticBytes && hasStaticSymbols)) {
+    fail(`unit ${unitId} bssContract staticBase, staticBytes, and staticSymbols must be declared together`);
+  }
+  if (!hasStaticBase && !hasCommonSymbols) {
+    fail(`unit ${unitId} bssContract must declare static or common BSS entries`);
+  }
+  const allowedKeys = [
+    ...(hasStaticBase ? ['staticBase', 'staticBytes', 'staticSymbols'] : []),
+    ...(hasCommonSymbols ? ['commonSymbols'] : []),
+  ];
+  if (!exactKeys(raw, allowedKeys)) {
+    fail(`unit ${unitId} bssContract keys are malformed`);
+  }
+  let staticBase = null;
+  let staticBaseNumber = null;
+  let staticBytes = 0;
+  let staticSymbols = [];
+  if (hasStaticBase) {
+    if (typeof raw.staticBase !== 'string' || !/^0x[0-9A-F]{8}$/.test(raw.staticBase)
+        || !Number.isInteger(raw.staticBytes) || raw.staticBytes <= 0 || raw.staticBytes % 16 !== 0
+        || !Array.isArray(raw.staticSymbols) || raw.staticSymbols.length === 0) {
+      fail(`unit ${unitId} bssContract static header is malformed`);
+    }
+    staticBase = raw.staticBase;
+    staticBaseNumber = Number.parseInt(raw.staticBase.slice(2), 16);
+    if (staticBaseNumber % 16 !== 0) {
+      fail(`unit ${unitId} bssContract staticBase must be 16-byte aligned`);
+    }
+    staticBytes = raw.staticBytes;
+    const seenStatic = new Set();
+    staticSymbols = raw.staticSymbols.map((spec, idx) => {
+      if (!exactKeys(spec, ['symbol', 'offset', 'bytes'])
+          || typeof spec.symbol !== 'string' || !SAFE_SYMBOL.test(spec.symbol)
+          || seenStatic.has(spec.symbol.toLowerCase())
+          || !Number.isInteger(spec.offset) || spec.offset < 0
+          || !Number.isInteger(spec.bytes) || spec.bytes <= 0
+          || spec.offset + spec.bytes > staticBytes) {
+        fail(`unit ${unitId} bssContract staticSymbols[${idx}] is malformed or out of bounds`);
+      }
+      seenStatic.add(spec.symbol.toLowerCase());
+      return { symbol: spec.symbol, offset: spec.offset, bytes: spec.bytes };
+    });
+  }
+  let commonSymbols = [];
+  if (hasCommonSymbols) {
+    if (!Array.isArray(raw.commonSymbols) || raw.commonSymbols.length === 0) {
+      fail(`unit ${unitId} bssContract commonSymbols must be a non-empty array`);
+    }
+    const seenCommon = new Set();
+    commonSymbols = raw.commonSymbols.map((spec, idx) => {
+      if (!exactKeys(spec, ['symbol', 'vram', 'align', 'bytes'])
+          || typeof spec.symbol !== 'string' || !SAFE_SYMBOL.test(spec.symbol)
+          || seenCommon.has(spec.symbol.toLowerCase())
+          || typeof spec.vram !== 'string' || !/^0x[0-9A-F]{8}$/.test(spec.vram)
+          || !Number.isInteger(spec.align) || spec.align < 1 || (spec.align & (spec.align - 1)) !== 0
+          || !Number.isInteger(spec.bytes) || spec.bytes <= 0) {
+        fail(`unit ${unitId} bssContract commonSymbols[${idx}] is malformed`);
+      }
+      const vramNumber = Number.parseInt(spec.vram.slice(2), 16);
+      if (vramNumber % spec.align !== 0) {
+        fail(`unit ${unitId} bssContract commonSymbols[${idx}] vram violates align: ${spec.symbol}`);
+      }
+      seenCommon.add(spec.symbol.toLowerCase());
+      if (globalDataSymbols.has(spec.symbol.toLowerCase())) {
+        fail(`unit ${unitId} bssContract commonSymbols[${idx}] duplicates GLOBAL symbol: ${spec.symbol}`);
+      }
+      globalDataSymbols.add(spec.symbol.toLowerCase());
+      return {
+        symbol: spec.symbol,
+        vram: spec.vram,
+        vramNumber,
+        align: spec.align,
+        bytes: spec.bytes,
+      };
+    });
+  }
+  return {
+    staticBase,
+    staticBaseNumber,
+    staticBytes,
+    staticSymbols,
+    commonSymbols,
+  };
+}
+
 function registry(config, profile, profileRegistry = null) {
   if (!exactKeys(config, ['schemaVersion', 'profile', 'units'])
       || (config.schemaVersion !== 1 && config.schemaVersion !== 2)
@@ -258,7 +352,8 @@ function registry(config, profile, profileRegistry = null) {
     const hasRodataSymbols = Boolean(unit && Object.prototype.hasOwnProperty.call(unit, 'rodataSymbols'));
     const hasDataOwners = Boolean(unit && Object.prototype.hasOwnProperty.call(unit, 'dataOwners'));
     const hasDataSymbols = Boolean(unit && Object.prototype.hasOwnProperty.call(unit, 'dataSymbols'));
-    if (!allowTier2 && (hasRodataOwners || hasRodataSymbols || hasDataOwners || hasDataSymbols)) {
+    const hasBssContract = Boolean(unit && Object.prototype.hasOwnProperty.call(unit, 'bssContract'));
+    if (!allowTier2 && (hasRodataOwners || hasRodataSymbols || hasDataOwners || hasDataSymbols || hasBssContract)) {
       fail(`unit ${unitIndex} Tier 2 data fields require schemaVersion 2`);
     }
     if (hasRodataOwners !== hasRodataSymbols || hasDataOwners !== hasDataSymbols) {
@@ -269,6 +364,7 @@ function registry(config, profile, profileRegistry = null) {
       ...(hasProfile ? ['compilerProfile'] : []),
       ...(hasRodataOwners ? ['rodataOwners', 'rodataSymbols'] : []),
       ...(hasDataOwners ? ['dataOwners', 'dataSymbols'] : []),
+      ...(hasBssContract ? ['bssContract'] : []),
     ];
     if (!exactKeys(unit, allowedKeys)
         || typeof unit.id !== 'string' || !SAFE_ID.test(unit.id) || ids.has(unit.id)
@@ -313,6 +409,7 @@ function registry(config, profile, profileRegistry = null) {
     const rodataSymbols = hasRodataSymbols ? normalizeDataSymbolSpecs(unit.rodataSymbols, unit.id, 'rodata', globalDataSymbols) : [];
     const dataOwnerRows = hasDataOwners ? normalizeDataOwnerRows(unit.dataOwners, unit.id, 'data') : [];
     const dataSymbols = hasDataSymbols ? normalizeDataSymbolSpecs(unit.dataSymbols, unit.id, 'data', globalDataSymbols) : [];
+    const bssContract = hasBssContract ? normalizeBssContract(unit.bssContract, unit.id, globalDataSymbols) : null;
     return {
       id: unit.id,
       source: unit.source,
@@ -323,6 +420,7 @@ function registry(config, profile, profileRegistry = null) {
       rodataSymbols,
       dataOwnerRows,
       dataSymbols,
+      bssContract,
     };
   });
 }
@@ -368,6 +466,18 @@ function bind(units, targets, context = {}) {
   }
   const claimedDataRows = new Set();
   const unitLinkage = context.unitLinkage instanceof Map ? context.unitLinkage : new Map();
+  const overlaysById = new Map((context.model?.overlays || []).map((o) => [o.descriptor_id, o]));
+  const slicesByScope = new Map();
+  for (const slice of context.model?.slices || []) {
+    if (slice.vramStart < 0x80000000) continue;
+    const scope = slice.overlayDescriptorId !== null
+      ? `overlay:${slice.overlayDescriptorId}`
+      : `slab:${slice.loadSlabId || slice.placementKind}`;
+    if (!slicesByScope.has(scope)) slicesByScope.set(scope, []);
+    slicesByScope.get(scope).push(slice);
+  }
+  const bssIntervalsByScope = new Map();
+  const residentBootScope = 'slab:early-boot-linear';
 
   for (const unit of units) {
     if (groupIds.has(unit.id) || allTargetSymbols.has(unit.id.toLowerCase())) {
@@ -667,6 +777,75 @@ function bind(units, targets, context = {}) {
 
     const boundRodata = bindDataOwners('rodata', unit.rodataOwnerRows, unit.rodataSymbols);
     const boundData = bindDataOwners('data', unit.dataOwnerRows, unit.dataSymbols);
+    let boundBssContract = null;
+    if (unit.bssContract) {
+      if (directObject) {
+        fail(`direct-object TU does not support Tier 2 bssContract: ${unit.id}`);
+      }
+      const bss = unit.bssContract;
+      const scope = firstTarget.overlayDescriptorId !== null
+        ? `overlay:${firstTarget.overlayDescriptorId}`
+        : `slab:${firstSlice.loadSlabId || firstSlice.placementKind}`;
+      const overlay = firstTarget.overlayDescriptorId !== null ? overlaysById.get(firstTarget.overlayDescriptorId) : null;
+      const unitIntervals = [];
+      if (bss.staticBaseNumber !== null) {
+        unitIntervals.push({
+          label: `${unit.id}:static`,
+          start: bss.staticBaseNumber,
+          end: bss.staticBaseNumber + bss.staticBytes,
+        });
+      }
+      for (const spec of bss.commonSymbols) {
+        if (seenFnSymbols.has(spec.symbol) || seenContinuationSymbols.has(spec.symbol)
+            || allTargetSymbols.has(spec.symbol.toLowerCase())) {
+          fail(`TU BSS common symbol collides with function symbol: ${unit.id}/${spec.symbol}`);
+        }
+        unitIntervals.push({
+          label: `${unit.id}:${spec.symbol}`,
+          start: spec.vramNumber,
+          end: spec.vramNumber + spec.bytes,
+        });
+      }
+      const scopeSlices = slicesByScope.get(scope) || [];
+      const residentSlices = scope === residentBootScope ? [] : (slicesByScope.get(residentBootScope) || []);
+      for (const iv of unitIntervals) {
+        if (iv.start < 0x80000000 || iv.end > 0x80800000 || iv.end <= iv.start) {
+          fail(`TU BSS interval outside KSEG0 RDRAM bounds: ${iv.label}`);
+        }
+        if (firstTarget.overlayDescriptorId !== null) {
+          if (!overlay || overlay.bss_end_exclusive <= overlay.bss_start
+              || iv.start < overlay.bss_start || iv.end > overlay.bss_end_exclusive) {
+            fail(`TU overlay BSS interval outside overlay BSS bounds: ${iv.label}`);
+          }
+        }
+        for (const s of [...scopeSlices, ...residentSlices]) {
+          if (iv.start < s.vramEndExclusive && iv.end > s.vramStart) {
+            fail(`TU BSS interval collides with accepted slice ${s.sectionName}: ${iv.label}`);
+          }
+        }
+      }
+      if (!bssIntervalsByScope.has(scope)) bssIntervalsByScope.set(scope, []);
+      const scopeList = bssIntervalsByScope.get(scope);
+      const residentList = scope === residentBootScope ? [] : (bssIntervalsByScope.get(residentBootScope) || []);
+      const otherScopeLists = scope === residentBootScope
+        ? [...bssIntervalsByScope.entries()].filter(([k]) => k !== residentBootScope).flatMap(([, v]) => v)
+        : residentList;
+      for (const iv of unitIntervals) {
+        for (const existing of [...scopeList, ...otherScopeLists]) {
+          if (iv.start < existing.end && iv.end > existing.start) {
+            fail(`overlapping TU BSS VRAM intervals: ${iv.label} vs ${existing.label}`);
+          }
+        }
+        scopeList.push(iv);
+      }
+      boundBssContract = {
+        staticBase: bss.staticBase,
+        staticBaseNumber: bss.staticBaseNumber,
+        staticBytes: bss.staticBytes,
+        staticSymbols: bss.staticSymbols.map((s) => ({ ...s })),
+        commonSymbols: bss.commonSymbols.map((s) => ({ ...s })),
+      };
+    }
     const unitRelContract = unitLinkage.get(unit.id) || {};
     const expectedRodataRelocations = unitRelContract.rodataRelocations || [];
     const expectedDataRelocations = unitRelContract.dataRelocations || [];
@@ -687,6 +866,8 @@ function bind(units, targets, context = {}) {
             fail(`TU ${kind} .rodata relocation addend out of bounds: ${unit.id} ${rel.addend}`);
           } else if (rel.symbol === '.data' && (boundData.bytes === 0 || add < 0 || add >= boundData.bytes)) {
             fail(`TU ${kind} .data relocation addend out of bounds: ${unit.id} ${rel.addend}`);
+          } else if (rel.symbol === '.bss' && (!boundBssContract || boundBssContract.staticBaseNumber === null || add < 0 || add >= boundBssContract.staticBytes)) {
+            fail(`TU ${kind} .bss relocation addend out of bounds: ${unit.id} ${rel.addend}`);
           }
         }
       }
@@ -721,6 +902,7 @@ function bind(units, targets, context = {}) {
       dataVramStart: boundData.vramStart,
       dataSymbols: boundData.symbols,
       expectedDataRelocations,
+      bssContract: boundBssContract,
     };
     inputSet.bind(normalizedTu, inputSet.context(context.model));
     boundUnits.push(normalizedTu);
@@ -966,13 +1148,16 @@ function verifyRawToRenamedIdoTuObject(rawBytes, renamedBytes, tu, profile) {
   };
 }
 
-function validateTuAllocatedSections(elf, tu, allowReginfo, label) {
+function validateTuAllocatedSections(elf, tu, allowReginfo, label, options = {}) {
   const active = require('./active_targets');
+  const allowUnprojectedBss = Boolean(options.allowUnprojectedBss && tu.bssContract);
+  const allowStaticBss = Boolean(allowUnprojectedBss && tu.bssContract.staticBaseNumber !== null);
   const acceptedAlloc = new Set([
     ...tu.owners.map((owner) => owner.sectionName),
     ...tu.auxiliaries.map((entry) => entry.inputSection),
     ...(tu.rodataOwners || []).map((owner) => owner.sectionName),
     ...(tu.dataOwners || []).map((owner) => owner.sectionName),
+    ...(allowStaticBss ? ['.bss'] : []),
     ...(allowReginfo ? ['.reginfo'] : []),
   ]);
   const unexpectedAlloc = elf.sections.filter((section) => (
@@ -983,6 +1168,7 @@ function validateTuAllocatedSections(elf, tu, allowReginfo, label) {
   }
   const acceptedWritable = new Set([
     ...(tu.dataOwners || []).map((owner) => owner.sectionName),
+    ...(allowStaticBss ? ['.bss'] : []),
     ...(allowReginfo
       ? tu.auxiliaries
         .filter((entry) => active.isMixedAuxiliary(entry.auxiliary) && entry.auxiliary.sourceObjectPrefix
@@ -996,12 +1182,67 @@ function validateTuAllocatedSections(elf, tu, allowReginfo, label) {
   if (unexpectedWritable.length > 0) {
     fail(`${label} unexpectedly owns writable bytes: ${tu.id} ${unexpectedWritable[0].name}`);
   }
-  for (const name of ['.data', '.bss']) {
-    const sec = elf.sections.find((candidate) => candidate.name === name);
-    if (sec && sec.size !== 0) fail(`${label} unexpectedly owns ${name} bytes: ${tu.id}`);
-  }
-  if (elf.symbols.some((symbol) => [0xfff2, 0xff00, 0xff03].includes(symbol.sectionIndex) && symbol.size !== 0)) {
+  const dataSec = elf.sections.find((candidate) => candidate.name === '.data');
+  if (dataSec && dataSec.size !== 0) fail(`${label} unexpectedly owns .data bytes: ${tu.id}`);
+  const bssSec = elf.sections.find((candidate) => candidate.name === '.bss');
+  if (!allowStaticBss && bssSec && bssSec.size !== 0) fail(`${label} unexpectedly owns .bss bytes: ${tu.id}`);
+  if (!allowUnprojectedBss && elf.symbols.some((symbol) => [0xfff2, 0xff00, 0xff03].includes(symbol.sectionIndex) && symbol.size !== 0)) {
     fail(`${label} unexpectedly owns COMMON storage: ${tu.id}`);
+  }
+  if (allowUnprojectedBss && elf.symbols.some((symbol) => [0xff00, 0xff03].includes(symbol.sectionIndex) && symbol.size !== 0)) {
+    fail(`${label} unexpectedly owns processor-specific COMMON storage: ${tu.id}`);
+  }
+}
+
+function validateTuUnprojectedBss(elf, tu, label) {
+  const bss = tu.bssContract;
+  if (!bss) return;
+  const bssSecs = elf.sections.filter((sec) => sec.name === '.bss');
+  if (bss.staticBaseNumber !== null) {
+    if (bssSecs.length !== 1 || bssSecs[0].type !== 8 || bssSecs[0].flags !== 3
+        || bssSecs[0].alignment !== 16 || bssSecs[0].size !== bss.staticBytes || bssSecs[0].address !== 0) {
+      fail(`${label} TU .bss section shape drift: ${tu.id}`);
+    }
+    const inBss = elf.symbols.filter((sym) => sym.sectionIndex === bssSecs[0].index);
+    let secAnchors = 0;
+    const objects = [];
+    for (const sym of inBss) {
+      if (sym.symbolType === 3) {
+        if (sym.name !== '' || sym.binding !== 0 || sym.value !== 0 || sym.size !== 0 || sym.visibility !== 0) {
+          fail(`${label} TU .bss STT_SECTION drift: ${tu.id}`);
+        }
+        secAnchors += 1;
+        continue;
+      }
+      if (sym.symbolType !== 1 || sym.binding !== 0 || sym.visibility !== 0) {
+        fail(`${label} TU .bss unexpected symbol: ${tu.id} ${sym.name}`);
+      }
+      objects.push(sym);
+    }
+    if (secAnchors !== 1 || objects.length !== bss.staticSymbols.length) {
+      fail(`${label} TU .bss symbol census drift: ${tu.id}`);
+    }
+    for (const spec of bss.staticSymbols) {
+      const matches = objects.filter((sym) => sym.name === spec.symbol);
+      if (matches.length !== 1 || matches[0].value !== spec.offset || matches[0].size !== spec.bytes) {
+        fail(`${label} TU .bss static symbol drift: ${tu.id} ${spec.symbol}`);
+      }
+    }
+  } else if (bssSecs.some((sec) => sec.size !== 0)) {
+    fail(`${label} TU unexpectedly owns .bss bytes: ${tu.id}`);
+  }
+  const actualCommons = elf.symbols.filter((sym) => sym.sectionIndex === 0xfff2);
+  if (actualCommons.length !== bss.commonSymbols.length) {
+    fail(`${label} TU SHN_COMMON census drift: ${tu.id}`);
+  }
+  for (const spec of bss.commonSymbols) {
+    const matches = actualCommons.filter((sym) => sym.name === spec.symbol);
+    const allByName = elf.symbols.filter((sym) => sym.name === spec.symbol);
+    if (matches.length !== 1 || allByName.length !== 1
+        || matches[0].binding !== 1 || matches[0].symbolType !== 1
+        || matches[0].value !== spec.align || matches[0].size !== spec.bytes || matches[0].visibility !== 0) {
+      fail(`${label} TU SHN_COMMON symbol drift: ${tu.id} ${spec.symbol}`);
+    }
   }
 }
 
@@ -1132,6 +1373,9 @@ function artifactRecords(target, root, files = null) {
     assemblerInput: record('assemblerInput', assemblyPath(target, '.s')),
     unsplitAssemblerObject: record('unsplitAssemblerObject', objectPath(target, '.assembler-object.o')),
     rawObject: record('rawObject', objectPath(target, '.source-object.o')),
+    ...(target.translationUnit.bssContract
+      ? { stripIntermediateObject: record('stripIntermediateObject', objectPath(target, '.strip-intermediate.o')) }
+      : {}),
     strippedObject: record('strippedObject', objectPath(target)),
   };
 }
@@ -1286,9 +1530,20 @@ function loadSharedTuEvidence(target, root, files = null) {
     if (tu.trailingNativeTextTail) {
       verifyTuNativeTextTail(parseElf32BigEndian(unsplitBytes), rawElf, strippedElf, tu);
     }
-    validateTuAllocatedSections(rawElf, tu, true, 'TU source object');
+    validateTuAllocatedSections(rawElf, tu, true, 'TU source object', { allowUnprojectedBss: true });
     validateTuCompleteFunctions(rawElf, tu, 'TU source object');
     validateTuDataSections(rawElf, tu, 'TU source object');
+    validateTuUnprojectedBss(rawElf, tu, 'TU source object');
+    if (tu.bssContract) {
+      const stripIntermediateBytes = read('stripIntermediateObject');
+      const stripIntermediateElf = parseElf32BigEndian(stripIntermediateBytes);
+      validateTuAllocatedSections(stripIntermediateElf, tu, false, 'TU strip intermediate', { allowUnprojectedBss: true });
+      validateTuUnprojectedBss(stripIntermediateElf, tu, 'TU strip intermediate');
+      const projectedBss = projectTuBss(stripIntermediateBytes, tu.bssContract);
+      if (!projectedBss.buffer.equals(strippedBytes)) {
+        fail(`TU BSS projection is not independently reproducible: ${tu.id}`);
+      }
+    }
     if (directObject) {
       const forbidden = IDO_FORBIDDEN_FINAL_SECTIONS.filter((name) => strippedElf.sections.some((sec) => sec.name === name));
       if (forbidden.length > 0) fail(`linked IDO TU retained forbidden ancillary section: ${tu.id} ${forbidden[0]}`);
@@ -1379,6 +1634,7 @@ function contract(target) {
         dataSymbols: tu.dataSymbols,
         expectedDataRelocations: tu.expectedDataRelocations,
       } : {}),
+      ...(tu.bssContract ? { bssContract: tu.bssContract } : {}),
     },
     owners: memberOwners.map((owner) => {
       const tuOwner = tu.owners.find((candidate) => candidate.sectionName === owner.sectionName);
@@ -1674,8 +1930,9 @@ function compile(phase8, target, output, compiler, assembler, objcopy, options =
     const rawCompilerFile = directObject ? path.join(output, ...objectPath(target, '.raw-compiler-object.o').split('/')) : null;
     const assemblerFile = path.join(output, ...objectPath(target, '.assembler-object.o').split('/'));
     const proofFile = path.join(output, ...objectPath(target, '.source-object.o').split('/'));
+    const stripIntermediateFile = tu.bssContract ? path.join(output, ...objectPath(target, '.strip-intermediate.o').split('/')) : null;
     const finalFile = path.join(output, ...objectPath(target).split('/'));
-    for (const file of [sourceFile, compilerFile, adjustedFile, rawCompilerFile, assemblerFile, proofFile, finalFile].filter(Boolean)) {
+    for (const file of [sourceFile, compilerFile, adjustedFile, rawCompilerFile, assemblerFile, proofFile, stripIntermediateFile, finalFile].filter(Boolean)) {
       if (fs.existsSync(file)) fail(`translation-unit output already exists: ${tu.id}`);
       ensureDir(path.dirname(file));
     }
@@ -1712,15 +1969,20 @@ function compile(phase8, target, output, compiler, assembler, objcopy, options =
       ], { cwd: output });
       const split = splitTuObject(fs.readFileSync(assemblerFile), tu);
       fs.writeFileSync(proofFile, split.buffer, { flag: 'wx' });
+      const stripDest = stripIntermediateFile || finalFile;
       run(objcopy, [
         '--remove-section=.reginfo',
         '--remove-section=.pdr',
         '--remove-section=.comment',
         '--remove-section=.note',
         normalizePath(path.relative(output, proofFile)),
-        normalizePath(path.relative(output, finalFile)),
+        normalizePath(path.relative(output, stripDest)),
       ], { cwd: output });
-      applyTuAuxiliaryPrefixSelections(phase8, tu, finalFile);
+      applyTuAuxiliaryPrefixSelections(phase8, tu, stripDest);
+      if (tu.bssContract) {
+        const projected = projectTuBss(fs.readFileSync(stripIntermediateFile), tu.bssContract);
+        fs.writeFileSync(finalFile, projected.buffer, { flag: 'wx' });
+      }
     }
     loadSharedTuEvidence(target, output);
     compiledTUs.set(key, identity);
@@ -1756,8 +2018,9 @@ async function compileAsync(phase8, target, output, compiler, assembler, objcopy
     const rawCompilerFile = directObject ? path.join(output, ...objectPath(target, '.raw-compiler-object.o').split('/')) : null;
     const assemblerFile = path.join(output, ...objectPath(target, '.assembler-object.o').split('/'));
     const proofFile = path.join(output, ...objectPath(target, '.source-object.o').split('/'));
+    const stripIntermediateFile = tu.bssContract ? path.join(output, ...objectPath(target, '.strip-intermediate.o').split('/')) : null;
     const finalFile = path.join(output, ...objectPath(target).split('/'));
-    for (const file of [sourceFile, compilerFile, adjustedFile, rawCompilerFile, assemblerFile, proofFile, finalFile].filter(Boolean)) {
+    for (const file of [sourceFile, compilerFile, adjustedFile, rawCompilerFile, assemblerFile, proofFile, stripIntermediateFile, finalFile].filter(Boolean)) {
       if (fs.existsSync(file)) fail(`translation-unit output already exists: ${tu.id}`);
       ensureDir(path.dirname(file));
     }
@@ -1794,15 +2057,20 @@ async function compileAsync(phase8, target, output, compiler, assembler, objcopy
       ], { cwd: output });
       const split = splitTuObject(fs.readFileSync(assemblerFile), tu);
       fs.writeFileSync(proofFile, split.buffer, { flag: 'wx' });
+      const stripDest = stripIntermediateFile || finalFile;
       await runAsync(objcopy, [
         '--remove-section=.reginfo',
         '--remove-section=.pdr',
         '--remove-section=.comment',
         '--remove-section=.note',
         normalizePath(path.relative(output, proofFile)),
-        normalizePath(path.relative(output, finalFile)),
+        normalizePath(path.relative(output, stripDest)),
       ], { cwd: output });
-      applyTuAuxiliaryPrefixSelections(phase8, tu, finalFile);
+      applyTuAuxiliaryPrefixSelections(phase8, tu, stripDest);
+      if (tu.bssContract) {
+        const projected = projectTuBss(fs.readFileSync(stripIntermediateFile), tu.bssContract);
+        fs.writeFileSync(finalFile, projected.buffer, { flag: 'wx' });
+      }
     }
     loadSharedTuEvidence(target, output);
     compiledTUs.set(key, identity);

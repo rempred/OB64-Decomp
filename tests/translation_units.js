@@ -2256,6 +2256,366 @@ async function main() {
   }
   pass('kmc-tu-tier2-rodata-data-e2e');
 
+  // 9. Real KMC Tier 2 Stage 2B E2E: TU owning static .bss + SHN_COMMON + .data pointer to .bss + cross-TU extern COMMON + diff cache + negative controls
+  {
+    const tuId = 'tu_t2_bss_common';
+    const srcAbs = path.join(out, `${tuId}.c`);
+    const srcRel = path.relative(p7.ROOT, srcAbs).replace(/\\/g, '/');
+    const extAbs = path.join(out, 't2_bss_ext.c');
+    const extRel = path.relative(p7.ROOT, extAbs).replace(/\\/g, '/');
+    const srcCode = [
+      'static int s_bss_a;',
+      'static short s_bss_b[3];',
+      'int g_comm_x;',
+      'short g_comm_y[2];',
+      'static int *s_bss_ptr = &s_bss_a;',
+      '',
+      'static int bss_helper(int v) {',
+      '    s_bss_a += v;',
+      '    s_bss_b[1] = (short)v;',
+      '    return *s_bss_ptr + s_bss_b[1];',
+      '}',
+      '',
+      'int bss_entry(int v) {',
+      '    g_comm_x += bss_helper(v);',
+      '    g_comm_y[0] = (short)g_comm_x;',
+      '    return g_comm_x + g_comm_y[0];',
+      '}',
+      '',
+    ].join('\r\n');
+    const extCode = [
+      'extern int g_comm_x;',
+      'extern short g_comm_y[2];',
+      'int t2_bss_ext(int k) {',
+      '    return g_comm_x + g_comm_y[1] + k;',
+      '}',
+      '',
+    ].join('\r\n');
+    fs.writeFileSync(srcAbs, srcCode);
+    fs.writeFileSync(extAbs, extCode);
+
+    const probeDir = path.join(out, 'kmc-t2-bss-probe');
+    fs.mkdirSync(probeDir, { recursive: true });
+    const rawCl = policy.classifyTargetSources([{ symbol: 'bss_helper', source: srcRel, bytes: 4 }]).targets[0];
+    assert.equal(rawCl.class, 'PURE_C');
+    fs.writeFileSync(path.join(probeDir, 'in.c'), policy.compilationInputBytes(rawCl));
+    realTc.runTool(local.compiler, [...kmcO2.compileFlags, '-o', 'tu.compiler.s', 'in.c'], { cwd: probeDir });
+    const probeAdj = adjustTuAssembly(fs.readFileSync(path.join(probeDir, 'tu.compiler.s')), {
+      id: tuId,
+      tuTextSection: tuLib.tuTextSectionName(tuId),
+      dataOwners: [{}],
+      auxiliaries: [],
+    });
+    fs.writeFileSync(path.join(probeDir, 'tu.adj.s'), probeAdj);
+    realTc.runTool(tc.assemblerAbs, [...tc.compilerAssemblerFlags, '-o', 'tu.asm.o', 'tu.adj.s'], { cwd: probeDir });
+    const asmElf = p7.parseElfFile(path.join(probeDir, 'tu.asm.o'));
+    const textSec = asmElf.sections.find((s) => s.name === tuLib.tuTextSectionName(tuId));
+    const dataSec = asmElf.sections.find((s) => s.name === tuLib.tuDataSectionName(tuId));
+    const bssSec = asmElf.sections.find((s) => s.name === '.bss');
+    assert(textSec && dataSec && bssSec);
+    assert.equal(bssSec.type, 8);
+    assert.equal(bssSec.alignment, 16);
+    assert.equal(bssSec.size, 16);
+    assert.equal(dataSec.size, 4);
+
+    const fn0 = asmElf.symbols.find((s) => s.name === 'bss_helper' && s.symbolType === 2 && s.sectionIndex === textSec.index);
+    const fn1 = asmElf.symbols.find((s) => s.name === 'bss_entry' && s.symbolType === 2 && s.sectionIndex === textSec.index);
+    assert(fn0 && fn1);
+
+    const extCl = policy.classifyTargetSources([{ symbol: 't2_bss_ext', source: extRel, bytes: 4 }]).targets[0];
+    fs.writeFileSync(path.join(probeDir, 'ext.c'), policy.compilationInputBytes(extCl));
+    realTc.runTool(local.compiler, [...kmcO2.compileFlags, '-o', 'ext.s', 'ext.c'], { cwd: probeDir });
+    fs.writeFileSync(path.join(probeDir, 'ext.adj.s'), p8.adjustSectionAssembly(fs.readFileSync(path.join(probeDir, 'ext.s')), '.ob64.r9904'));
+    realTc.runTool(tc.assemblerAbs, [...tc.compilerAssemblerFlags, '-o', 'ext.o', 'ext.adj.s'], { cwd: probeDir });
+    const extElf = p7.parseElfFile(path.join(probeDir, 'ext.o'));
+
+    const baseTextRom = 0x100;
+    const baseTextVram = 0x80090000;
+    const extRom = baseTextRom + textSec.size;
+    const extVram = baseTextVram + textSec.size;
+    const dataRom = 0x400;
+    const dataVram = 0x80091000;
+    const staticBssBase = 0x80092000;
+    const commXVram = 0x80093000;
+    const commYVram = 0x80093010;
+
+    const rawBssContract = {
+      staticBase: p7.hex(staticBssBase),
+      staticBytes: 16,
+      staticSymbols: [
+        { symbol: 's_bss_a', offset: 0, bytes: 4 },
+        { symbol: 's_bss_b', offset: 4, bytes: 6 },
+      ],
+      commonSymbols: [
+        { symbol: 'g_comm_x', vram: p7.hex(commXVram), align: 4, bytes: 4 },
+        { symbol: 'g_comm_y', vram: p7.hex(commYVram), align: 2, bytes: 4 },
+      ],
+    };
+    const dataSyms = [{ symbol: 's_bss_ptr', offset: 0, bytes: 4, local: true }];
+
+    const ets = require('../tools/lib/elf_text_split');
+    const splitText = ets.splitTranslationUnitTextSection(
+      fs.readFileSync(path.join(probeDir, 'tu.asm.o')),
+      tuLib.tuTextSectionName(tuId),
+      [{ sectionName: '.ob64.r9901', bytes: fn0.size }, { sectionName: '.ob64.r9902', bytes: fn1.size }],
+      [
+        { symbol: 'bss_helper', offsetNumber: fn0.value, bytes: fn0.size, binding: 'LOCAL' },
+        { symbol: 'bss_entry', offsetNumber: fn1.value, bytes: fn1.size, binding: 'GLOBAL' },
+      ],
+    );
+    const splitData = ets.splitTuDataSection(
+      splitText.buffer,
+      tuLib.tuDataSectionName(tuId),
+      [{ sectionName: '.ob64.r9903', bytes: 4, vramStart: dataVram }],
+      dataSyms,
+    );
+    fs.writeFileSync(path.join(probeDir, 'tu.split.o'), splitData.buffer);
+    const splitElf = p7.parseElfFile(path.join(probeDir, 'tu.split.o'));
+    realTc.runTool(tc.objcopyAbs, ['--remove-section=.reginfo', '--remove-section=.pdr', '--remove-section=.comment', '--remove-section=.note', 'tu.split.o', 'tu.strip.o'], { cwd: probeDir });
+    const projectedProbe = ets.projectTuBss(fs.readFileSync(path.join(probeDir, 'tu.strip.o')), {
+      ...rawBssContract,
+      staticBaseNumber: staticBssBase,
+      commonSymbols: rawBssContract.commonSymbols.map((s) => ({ ...s, vramNumber: parseInt(s.vram.slice(2), 16) })),
+    });
+    fs.writeFileSync(path.join(probeDir, 'tu.final.o'), projectedProbe.buffer);
+
+    fs.writeFileSync(path.join(probeDir, 'pre.ld'), [
+      'OUTPUT_ARCH(mips)',
+      'SECTIONS {',
+      `  .ob64.r9901 ${p7.hex(baseTextVram + fn0.value)} : AT(${p7.hex(baseTextRom + fn0.value)}) { tu.final.o(.ob64.r9901) }`,
+      `  .ob64.r9902 ${p7.hex(baseTextVram + fn1.value)} : AT(${p7.hex(baseTextRom + fn1.value)}) { tu.final.o(.ob64.r9902) }`,
+      `  .ob64.r9903 ${p7.hex(dataVram)} : AT(${p7.hex(dataRom)}) { tu.final.o(.ob64.r9903) }`,
+      `  .ob64.r9904 ${p7.hex(extVram)} : AT(${p7.hex(extRom)}) { ext.o(.ob64.r9904) }`,
+      '  /DISCARD/ : { *(.reginfo) *(.pdr) *(.comment) *(.note) }',
+      '}',
+      '',
+    ].join('\n'));
+    realTc.runTool(tc.toolsAbs.linker, [...tc.linkerFlags, '-T', 'pre.ld', '-o', 'pre.elf', 'tu.final.o', 'ext.o'], { cwd: probeDir });
+    const preElf = p7.parseElfFile(path.join(probeDir, 'pre.elf'));
+    const secBytes = (name) => Buffer.from(p7.elfSectionBytes(preElf, preElf.sections.find((s) => s.name === name)));
+    const bFn0 = secBytes('.ob64.r9901');
+    const bFn1 = secBytes('.ob64.r9902');
+    const bData = secBytes('.ob64.r9903');
+    const bExt = secBytes('.ob64.r9904');
+    // Verify s_bss_ptr resolved to staticBssBase (0x80092000)!
+    assert.equal(bData.readUInt32BE(0), staticBssBase);
+
+    const rom = Buffer.alloc(0x600);
+    bFn0.copy(rom, baseTextRom + fn0.value);
+    bFn1.copy(rom, baseTextRom + fn1.value);
+    bData.copy(rom, dataRom);
+    bExt.copy(rom, extRom);
+
+    const rowFn0 = makeScratchRow(out, rom, 9901, baseTextRom + fn0.value, bFn0.length, baseTextVram + fn0.value, true, 'bss_helper');
+    const rowFn1 = makeScratchRow(out, rom, 9902, baseTextRom + fn1.value, bFn1.length, baseTextVram + fn1.value, true, 'bss_entry');
+    const rowData = makeScratchRow(out, rom, 9903, dataRom, bData.length, dataVram, false, 'data_9903');
+    const rowExt = makeScratchRow(out, rom, 9904, extRom, bExt.length, extVram, true, 't2_bss_ext');
+    const subModel = {
+      ...phase8.model,
+      config: { ...phase8.model.config, rom: { ...phase8.model.config.rom, bytes: rom.length }, representativeSymbols: [] },
+      overlays: [{ descriptor_id: 99, bss_start: 0x80095000, bss_end_exclusive: 0x80095100 }],
+      rows: [rowFn0, rowFn1, rowData, rowExt],
+      slices: [rowFn0, rowFn1, rowData, rowExt].flatMap((r) => r.slices),
+      nonDescriptorLoadSlabs: [
+        ...phase8.model.nonDescriptorLoadSlabs,
+        { id: 'tu-test-slab', kind: 'loader-dma', romStart: 0, romEndExclusive: 0x2000, vramStart: 0x8008FF00, vramEndExclusive: 0x80094000 },
+      ],
+    };
+
+    const t0 = makeTargetFromRow(phase8, rowFn0, srcRel, srcAbs, bFn0, { model: subModel, translationUnitId: tuId });
+    const t1 = makeTargetFromRow(phase8, rowFn1, srcRel, srcAbs, bFn1, { model: subModel, translationUnitId: tuId });
+    const tExt = makeTargetFromRow(phase8, rowExt, extRel, extAbs, bExt, { model: subModel });
+
+    // Negative controls on bssContract bind invariants
+    {
+      // 1. Overlapping static & common BSS inside the same TU
+      const overlapReg = tuLib.registry({
+        schemaVersion: 2,
+        profile: 'us-rev0',
+        units: [{
+          id: tuId,
+          source: srcRel,
+          members: [{ symbol: 'bss_helper', local: true }, 'bss_entry'],
+          bssContract: {
+            ...rawBssContract,
+            commonSymbols: [{ symbol: 'g_comm_x', vram: p7.hex(staticBssBase + 4), align: 4, bytes: 4 }],
+          },
+        }],
+      }, 'us-rev0', phase8.compilerProfiles);
+      assert.throws(() => tuLib.bind(overlapReg, [t0, t1], { model: subModel, baserom: rom, compilationGroups: [] }), /overlapping TU BSS VRAM intervals/);
+
+      // 2. BSS interval colliding with same-scope accepted code/data slice
+      const sliceCollideReg = tuLib.registry({
+        schemaVersion: 2,
+        profile: 'us-rev0',
+        units: [{
+          id: tuId,
+          source: srcRel,
+          members: [{ symbol: 'bss_helper', local: true }, 'bss_entry'],
+          bssContract: { commonSymbols: [{ symbol: 'g_comm_x', vram: p7.hex(dataVram), align: 4, bytes: 4 }] },
+        }],
+      }, 'us-rev0', phase8.compilerProfiles);
+      assert.throws(() => tuLib.bind(sliceCollideReg, [t0, t1], { model: subModel, baserom: rom, compilationGroups: [] }), /collides with accepted slice/);
+
+      // 3. Overlay TU BSS outside overlay bss_start..bss_end_exclusive
+      const ovlRow0 = makeScratchRow(out, rom, 9911, baseTextRom + fn0.value, bFn0.length, baseTextVram + fn0.value, true, 'ovl_bss_0');
+      const ovlRow1 = makeScratchRow(out, rom, 9912, baseTextRom + fn1.value, bFn1.length, baseTextVram + fn1.value, true, 'ovl_bss_1');
+      for (const r of [ovlRow0, ovlRow1]) {
+        r.slices[0].placementKind = 'overlay';
+        r.slices[0].overlayDescriptorId = 99;
+        r.slices[0].overlaySection = 'text';
+        r.slices[0].loadSlabId = null;
+      }
+      const ovlT0 = makeTargetFromRow(phase8, ovlRow0, srcRel, srcAbs, bFn0, { model: subModel, translationUnitId: 'tu_ovl_bss_bad' });
+      const ovlT1 = makeTargetFromRow(phase8, ovlRow1, srcRel, srcAbs, bFn1, { model: subModel, translationUnitId: 'tu_ovl_bss_bad' });
+      ovlT0.overlayDescriptorId = 99;
+      ovlT1.overlayDescriptorId = 99;
+      const ovlBadReg = tuLib.registry({
+        schemaVersion: 2,
+        profile: 'us-rev0',
+        units: [{
+          id: 'tu_ovl_bss_bad',
+          source: srcRel,
+          members: ['ovl_bss_0', 'ovl_bss_1'],
+          bssContract: { commonSymbols: [{ symbol: 'g_comm_x', vram: '0x80096000', align: 4, bytes: 4 }] },
+        }],
+      }, 'us-rev0', phase8.compilerProfiles);
+      assert.throws(() => tuLib.bind(ovlBadReg, [ovlT0, ovlT1], { model: subModel, baserom: rom, compilationGroups: [] }), /outside overlay BSS bounds/);
+    }
+
+    const reg = tuLib.registry({
+      schemaVersion: 2,
+      profile: 'us-rev0',
+      units: [{
+        id: tuId,
+        source: srcRel,
+        members: [{ symbol: 'bss_helper', local: true }, 'bss_entry'],
+        dataOwners: [9903],
+        dataSymbols: dataSyms,
+        bssContract: rawBssContract,
+      }],
+    }, 'us-rev0', phase8.compilerProfiles);
+
+    const firstBind = tuLib.bind(reg, [t0, t1, tExt], { model: subModel, baserom: rom, compilationGroups: [] });
+    const dataRels = require('../tools/lib/phase8/relocations').tuDataRelocationRecords(splitElf, firstBind[0], 'data');
+    assert.deepStrictEqual(dataRels, [{ offset: '0x00000000', type: 'R_MIPS_32', symbol: '.bss', addend: '0x00000000', section: '.rel.data' }]);
+    const finalElfProbe = p7.parseElfFile(path.join(probeDir, 'tu.final.o'));
+    // Projected final .o must normalize identically to unprojected source-object .o!
+    assert.deepStrictEqual(require('../tools/lib/phase8/relocations').tuDataRelocationRecords(finalElfProbe, firstBind[0], 'data'), dataRels);
+
+    for (const t of [t0, t1]) {
+      delete t.translationUnit;
+      delete t.tuMemberIndex;
+      delete t.tuOffset;
+      delete t.isLocalFunction;
+      t.compilerTextFunctions[0].binding = 'GLOBAL';
+    }
+    const unitLinkage = new Map([[tuId, { dataRelocations: dataRels }]]);
+    const boundTus = tuLib.bind(reg, [t0, t1, tExt], { model: subModel, baserom: rom, compilationGroups: [], unitLinkage });
+    t0.expectedRelocations = p8.relocationRecords(splitElf, t0);
+    t1.expectedRelocations = p8.relocationRecords(splitElf, t1);
+    tExt.expectedRelocations = p8.relocationRecords(extElf, tExt);
+    assert(t0.expectedRelocations.some((r) => r.symbol === '.bss'));
+    assert(t1.expectedRelocations.some((r) => r.symbol === 'g_comm_x'));
+    assert.deepStrictEqual(p8.relocationRecords(finalElfProbe, t0), t0.expectedRelocations);
+    assert.deepStrictEqual(p8.relocationRecords(finalElfProbe, t1), t1.expectedRelocations);
+
+    // Negative control: unretired ABS alias shadowing GLOBAL SHN_COMMON symbol rejected
+    assert.throws(() => activeTargets.validateNoActiveLinkSymbolShadows([t0, t1, tExt], { g_comm_x: p7.hex(commXVram) }, null, boundTus), /shadows active TU data symbol/);
+    activeTargets.validateNoActiveLinkSymbolShadows([t0, t1, tExt], {}, null, boundTus);
+
+    const subPhase8 = { ...phase8, model: subModel, targets: [t0, t1, tExt], compilationGroups: [], translationUnits: boundTus };
+    const classified = policy.classifyTargetSources([t0, t1, tExt]);
+    const clBySym = new Map(classified.targets.map((r) => [r.symbol, r]));
+    const syncOut = path.join(out, 'kmc-t2-bss-sync');
+    const asyncOut = path.join(out, 'kmc-t2-bss-async');
+    fs.mkdirSync(syncOut);
+    fs.mkdirSync(asyncOut);
+    const syncCompiled = new Map();
+    for (const t of [t0, t1, tExt]) {
+      syncCompiled.set(t.symbol, p8.compileTarget(subPhase8, t, syncOut, local.compiler, tc.assemblerAbs, tc.objcopyAbs, { classification: clBySym.get(t.symbol) }));
+    }
+    const asyncCompiled = await p8.compileTargetsParallel(subPhase8, asyncOut, local.compiler, tc.assemblerAbs, tc.objcopyAbs, clBySym);
+    for (const t of [t0, t1, tExt]) {
+      assert.equal(syncCompiled.get(t.symbol).objectSha256, asyncCompiled.get(t.symbol).objectSha256);
+    }
+
+    // Exercise diff_object_cache miss -> hit with strip-intermediate.o for BSS TU!
+    const bssCacheRoot = path.join(out, 'cache-kmc-t2-bss');
+    const bssCacheOpts = {
+      phase8: subPhase8,
+      compiler: local.compiler,
+      verifiedCompiler,
+      assembler: assemblerInfo,
+      objcopy: objcopyInfo,
+      assemblerPath: tc.assemblerAbs,
+      objcopyPath: tc.objcopyAbs,
+      preprocessor: classified.preprocessor,
+      classificationBySymbol: clBySym,
+      cacheRoot: bssCacheRoot,
+    };
+    const missDir = path.join(out, 'kmc-t2-bss-cache-miss');
+    const hitDir = path.join(out, 'kmc-t2-bss-cache-hit');
+    fs.mkdirSync(missDir);
+    fs.mkdirSync(hitDir);
+    const missRun = diffCache.compileDiffTargets({ ...bssCacheOpts, requestedTargets: [tExt], output: missDir });
+    assert.equal(missRun.cache.misses, 1);
+    const hitRun = diffCache.compileDiffTargets({ ...bssCacheOpts, requestedTargets: [tExt], output: hitDir });
+    assert.equal(hitRun.cache.hits, 1);
+    assert.equal(hitRun.compiled.get('bss_entry').objectSha256, syncCompiled.get('bss_entry').objectSha256);
+
+    // Link with GNU ld 2.6 and verify zero .bss PT_LOAD, exact ROM bytes, exact SHN_ABS BSS symbols!
+    const tuObjRel = tuLib.objectPath(t0);
+    const extObjRel = 'objects/c/t2_bss_ext.o';
+    fs.writeFileSync(path.join(syncOut, 'link.ld'), [
+      'OUTPUT_ARCH(mips)',
+      'SECTIONS {',
+      `  .ob64.r9901 ${p7.hex(baseTextVram + fn0.value)} : AT(${p7.hex(baseTextRom + fn0.value)}) { ${tuObjRel}(.ob64.r9901) }`,
+      `  .ob64.r9902 ${p7.hex(baseTextVram + fn1.value)} : AT(${p7.hex(baseTextRom + fn1.value)}) { ${tuObjRel}(.ob64.r9902) }`,
+      `  .ob64.r9903 ${p7.hex(dataVram)} : AT(${p7.hex(dataRom)}) { ${tuObjRel}(.ob64.r9903) }`,
+      `  .ob64.r9904 ${p7.hex(extVram)} : AT(${p7.hex(extRom)}) { ${extObjRel}(.ob64.r9904) }`,
+      '  /DISCARD/ : { *(.reginfo) *(.pdr) *(.comment) *(.note) }',
+      '}',
+      '',
+    ].join('\n'));
+    realTc.runTool(tc.toolsAbs.linker, [...tc.linkerFlags, '-T', 'link.ld', '-Map=phase8.map', '-o', 'phase8.elf', tuObjRel, extObjRel], { cwd: syncOut });
+    const linkedElf = p7.parseElfFile(path.join(syncOut, 'phase8.elf'));
+    const mapText = fs.readFileSync(path.join(syncOut, 'phase8.map'), 'utf8');
+    // Zero .bss PT_LOAD segments (exact 4 PT_LOAD headers for the 4 slices)!
+    assert.equal(linkedElf.programHeaders.filter((h) => h.type === 1).length, 4);
+
+    tuLib.withTuEvidence(() => {
+      for (const t of [t0, t1]) {
+        const proofRes = p8.deriveSourceObjectProof(subPhase8, t, syncOut, clBySym.get(t.symbol), linkedElf, rom);
+        assert.equal(proofRes.proof.finalTarget.rawBytesExact, true);
+        tuLib.validateProof(proofRes.proof);
+        p8.verifyTargetMapOwner(t, mapText, [t0, t1, tExt]);
+      }
+      verifyTuDataOwnership(subPhase8, syncOut, linkedElf, rom, mapText, null, null);
+    });
+
+    // Negative control: wrong staticSymbols offset/size or tampered final .o rejected by loadSharedTuEvidence
+    {
+      const badBssTu = {
+        ...boundTus[0],
+        bssContract: {
+          ...boundTus[0].bssContract,
+          staticSymbols: boundTus[0].bssContract.staticSymbols.map((s) => (s.symbol === 's_bss_a' ? { ...s, bytes: 8 } : s)),
+        },
+      };
+      assert.throws(() => tuLib.loadSharedTuEvidence({ ...t0, translationUnit: badBssTu }, syncOut), /static symbol drift/);
+
+      const finalPath = path.join(syncOut, ...tuObjRel.split('/'));
+      const origFinal = fs.readFileSync(finalPath);
+      const tampered = Buffer.from(origFinal);
+      tampered[tampered.length - 1] ^= 0x01;
+      fs.writeFileSync(finalPath, tampered);
+      assert.throws(() => tuLib.loadSharedTuEvidence(t0, syncOut), /BSS projection is not independently reproducible/);
+      fs.writeFileSync(finalPath, origFinal);
+    }
+  }
+  pass('kmc-tu-tier2-bss-common-e2e');
+
   console.log(JSON.stringify({ status: 'pass', checksCount: checks.length, checks, out }, null, 2));
 }
 

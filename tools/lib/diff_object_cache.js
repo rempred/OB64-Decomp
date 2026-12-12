@@ -544,6 +544,7 @@ function artifactSpecifications(target) {
   if (compilationGroups.readonlyProducer(target.compilationGroup)) specs.push({ name: 'text-projected.o', destination: `objects/c/${symbol}.text-projected.o` });
   if(target.retainedLiteralReferences||target.compilationGroup?.retainedLiteralReferences)specs.push({name:'literal-projected.o',destination:`objects/c/${symbol}.literal-projected.o`},{name:'strip-intermediate.o',destination:`objects/c/${symbol}.strip-intermediate.o`});
   if(compilationGroups.mixedMode(target.compilationGroup))specs.push({name:'mixed-projected.o',destination:`objects/c/${symbol}.mixed-projected.o`},{name:'strip-intermediate.o',destination:`objects/c/${symbol}.strip-intermediate.o`});
+  if (target.translationUnit?.bssContract) specs.push({ name: 'strip-intermediate.o', destination: `objects/c/${symbol}.strip-intermediate.o` });
   specs.push({ name: 'final.o', destination: `objects/c/${symbol}.o` });
   return specs;
 }

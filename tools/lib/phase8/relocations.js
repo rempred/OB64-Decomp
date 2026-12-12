@@ -70,6 +70,8 @@ function relocationRecords(elf, target) {
   let tuFirstSectionIndex = null;
   let tuFirstRodataIndex = null;
   let tuFirstDataIndex = null;
+  let tuBssIndex = null;
+  let tuBssStaticBase = null;
   if (target.translationUnit) {
     const tu = target.translationUnit;
     const tuFirstName = tu.owners[0].sectionName;
@@ -85,6 +87,11 @@ function relocationRecords(elf, target) {
       const dataMatches = elf.sections.filter((section) => section.name === tu.dataOwners[0].sectionName);
       if (dataMatches.length !== 1) fail('TU first data section drift: ' + target.symbol);
       tuFirstDataIndex = dataMatches[0].index;
+    }
+    if (tu.bssContract && tu.bssContract.staticBaseNumber !== null) {
+      tuBssStaticBase = tu.bssContract.staticBaseNumber;
+      const bssMatches = elf.sections.filter((section) => section.name === '.bss' && section.size > 0);
+      if (bssMatches.length === 1) tuBssIndex = bssMatches[0].index;
     }
   }
   const compilerTextFunctions = Array.isArray(target.compilerTextFunctions)
@@ -137,6 +144,16 @@ function relocationRecords(elf, target) {
           && tuFirstDataIndex !== null
           && record.symbolSectionIndex === tuFirstDataIndex) {
         symbol = '.data';
+      } else if ((record.symbolType === 3
+            && record.symbolValue === 0
+            && tuBssIndex !== null
+            && record.symbolSectionIndex === tuBssIndex)
+          || (tuBssStaticBase !== null
+            && record.symbol === ''
+            && record.symbolType === 0
+            && record.symbolSectionIndex === 0xfff1
+            && record.symbolValue === tuBssStaticBase)) {
+        symbol = '.bss';
       } else if (record.symbolType === 3
           && record.symbolValue === 0
           && auxiliaryBySectionIndex.has(record.symbolSectionIndex)) {
@@ -216,6 +233,9 @@ function tuDataRelocationRecords(elf, tu, kind) {
   const firstTextIdx = sectionIdxOf(tu.owners[0].sectionName, 'text').index;
   const firstRodataIdx = (tu.rodataOwners || []).length > 0 ? sectionIdxOf(tu.rodataOwners[0].sectionName, 'rodata').index : null;
   const firstDataIdx = (tu.dataOwners || []).length > 0 ? sectionIdxOf(tu.dataOwners[0].sectionName, 'data').index : null;
+  const bssStaticBase = tu.bssContract && tu.bssContract.staticBaseNumber !== null ? tu.bssContract.staticBaseNumber : null;
+  const bssMatches = bssStaticBase !== null ? elf.sections.filter((section) => section.name === '.bss' && section.size > 0) : [];
+  const bssIdx = bssMatches.length === 1 ? bssMatches[0].index : null;
   const ownerByRelSection = new Map();
   for (const owner of owners) {
     const sec = sectionIdxOf(owner.sectionName, kind);
@@ -235,7 +255,12 @@ function tuDataRelocationRecords(elf, tu, kind) {
         if (record.symbolSectionIndex === firstTextIdx) symbol = '.text';
         else if (firstRodataIdx !== null && record.symbolSectionIndex === firstRodataIdx) symbol = '.rodata';
         else if (firstDataIdx !== null && record.symbolSectionIndex === firstDataIdx) symbol = '.data';
+        else if (bssIdx !== null && record.symbolSectionIndex === bssIdx) symbol = '.bss';
         else fail(`TU ${kind} relocation references uncontracted section: ${tu.id} ${owner.sectionName}`);
+        addend = hex(bytes.readUInt32BE(relOffset));
+      } else if (bssStaticBase !== null && record.symbol === '' && record.symbolType === 0
+          && record.symbolSectionIndex === 0xfff1 && record.symbolValue === bssStaticBase) {
+        symbol = '.bss';
         addend = hex(bytes.readUInt32BE(relOffset));
       }
       return {

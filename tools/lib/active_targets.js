@@ -897,7 +897,7 @@ function validateNoActiveLinkSymbolShadows(targets, linkSymbols, assemblySource 
     }
   }
   for (const tu of translationUnits || []) {
-    for (const sym of [...(tu.rodataSymbols || []), ...(tu.dataSymbols || [])]) {
+    for (const sym of [...(tu.rodataSymbols || []), ...(tu.dataSymbols || []), ...(tu.bssContract?.commonSymbols || [])]) {
       if (sym.local) continue;
       if (defined.has(sym.symbol)) fail('duplicate active GLOBAL definition: ' + sym.symbol);
       defined.set(sym.symbol, tu);
@@ -2632,6 +2632,23 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     }
     for (const owner of [...(tu.rodataOwners || []), ...(tu.dataOwners || [])]) {
       activeTuDataRanges.push({ tuId: tu.id, vramStart: owner.vramStartNumber, vramEndExclusive: owner.vramEndNumber });
+    }
+    if (tu.bssContract) {
+      if (tu.bssContract.staticBaseNumber !== null) {
+        activeTuDataRanges.push({
+          tuId: tu.id,
+          vramStart: tu.bssContract.staticBaseNumber,
+          vramEndExclusive: tu.bssContract.staticBaseNumber + tu.bssContract.staticBytes,
+        });
+      }
+      for (const spec of tu.bssContract.commonSymbols || []) {
+        activeTuDataBySymbol.set(spec.symbol, spec.vramNumber);
+        activeTuDataRanges.push({
+          tuId: tu.id,
+          vramStart: spec.vramNumber,
+          vramEndExclusive: spec.vramNumber + spec.bytes,
+        });
+      }
     }
   }
   for (const legacyTarget of legacy.targets) {

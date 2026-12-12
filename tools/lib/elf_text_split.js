@@ -14,6 +14,8 @@ const STB_GLOBAL = 1;
 const STT_OBJECT = 1;
 const STT_FUNC = 2;
 const STT_SECTION = 3;
+const SHN_ABS = 0xfff1;
+const SHN_COMMON = 0xfff2;
 const SHN_LORESERVE = 0xff00;
 const R_MIPS_32 = 2;
 const R_MIPS_HI16 = 5;
@@ -590,6 +592,7 @@ module.exports = {
   splitRelocatableTextSection,
   splitTranslationUnitTextSection,
   splitTuDataSection,
+  projectTuBss,
   projectNativeTextOwners,
 };
 
@@ -1006,6 +1009,116 @@ function splitTuDataSection(input, sourceSectionName, requestedOwners, expectedS
         entries: relocationGroups.get(owner.sectionName).length / REL_BYTES,
       }))
       : [],
+  };
+}
+
+function projectTuBss(input, bssContract) {
+  if (!bssContract || typeof bssContract !== 'object') fail('projectTuBss requires a bssContract');
+  const parsed = parseRelocatable(input);
+  const symtabs = parsed.sections.filter((section) => section.type === SHT_SYMTAB);
+  if (symtabs.length !== 1) fail('projectTuBss symbol table census');
+  const symtab = symtabs[0];
+  const strtab = parsed.sections[symtab.link];
+  if (!strtab || strtab.type !== SHT_STRTAB) fail('projectTuBss string table is missing');
+  const symbols = symbolRecords(
+    { ...symtab, data: sectionBytes(input, symtab) },
+    { ...strtab, data: sectionBytes(input, strtab) },
+  );
+  const output = Buffer.from(input);
+  const bssSections = parsed.sections.filter((section) => section.name === '.bss');
+  const hasStatic = bssContract.staticBaseNumber !== null && bssContract.staticBaseNumber !== undefined;
+  let staticAnchorSymbolIndex = null;
+  let projectedStaticCount = 0;
+  if (hasStatic) {
+    if (bssSections.length !== 1) fail('projectTuBss .bss section does not resolve uniquely');
+    const bss = bssSections[0];
+    if (bss.type !== SHT_NOBITS || bss.flags !== 3 || bss.alignment !== 16
+        || bss.size !== bssContract.staticBytes || bss.address !== 0) {
+      fail('projectTuBss .bss section shape drift');
+    }
+    const inBss = symbols.filter((sym) => sym.sectionIndex === bss.index);
+    const objects = [];
+    for (const sym of inBss) {
+      const symIdx = sym.offset / SYMBOL_BYTES;
+      const fileOff = symtab.offset + sym.offset;
+      if (sym.type === STT_SECTION) {
+        if (sym.name !== '' || sym.binding !== 0 || sym.value !== 0 || sym.size !== 0 || sym.visibility !== 0
+            || staticAnchorSymbolIndex !== null) {
+          fail('projectTuBss .bss STT_SECTION anchor drift');
+        }
+        staticAnchorSymbolIndex = symIdx;
+        output.writeUInt32BE(bssContract.staticBaseNumber >>> 0, fileOff + 4);
+        output[fileOff + 12] = 0; // STB_LOCAL | STT_NOTYPE
+        output.writeUInt16BE(SHN_ABS, fileOff + 14);
+        continue;
+      }
+      if (sym.type !== STT_OBJECT || sym.binding !== 0 || sym.visibility !== 0) {
+        fail(`projectTuBss unexpected .bss symbol: ${sym.name}`);
+      }
+      objects.push(sym);
+    }
+    const expectedStatic = bssContract.staticSymbols || [];
+    if (staticAnchorSymbolIndex === null || objects.length !== expectedStatic.length) {
+      fail(`projectTuBss .bss symbol census drift (expected ${expectedStatic.length}, got ${objects.length})`);
+    }
+    for (const spec of expectedStatic) {
+      const matches = objects.filter((sym) => sym.name === spec.symbol);
+      if (matches.length !== 1 || matches[0].value !== spec.offset || matches[0].size !== spec.bytes) {
+        fail(`projectTuBss static symbol contract drift: ${spec.symbol}`);
+      }
+      const fileOff = symtab.offset + matches[0].offset;
+      output.writeUInt32BE((bssContract.staticBaseNumber + spec.offset) >>> 0, fileOff + 4);
+      output.writeUInt16BE(SHN_ABS, fileOff + 14);
+      projectedStaticCount += 1;
+    }
+    const shOff = parsed.sectionOffset + bss.index * SECTION_HEADER_BYTES;
+    output.fill(0, shOff, shOff + SECTION_HEADER_BYTES);
+  } else if (bssSections.some((sec) => sec.size !== 0)) {
+    fail('projectTuBss encountered uncontracted .bss bytes');
+  }
+
+  const forbiddenCommons = symbols.filter((sym) => [0xff00, 0xff03].includes(sym.sectionIndex) && sym.size !== 0);
+  if (forbiddenCommons.length > 0) {
+    fail(`projectTuBss unsupported processor-specific COMMON symbol: ${forbiddenCommons[0].name}`);
+  }
+  const actualCommons = symbols.filter((sym) => sym.sectionIndex === SHN_COMMON);
+  const expectedCommons = bssContract.commonSymbols || [];
+  if (actualCommons.length !== expectedCommons.length) {
+    fail(`projectTuBss SHN_COMMON census drift (expected ${expectedCommons.length}, got ${actualCommons.length})`);
+  }
+  let projectedCommonCount = 0;
+  for (const spec of expectedCommons) {
+    const matches = actualCommons.filter((sym) => sym.name === spec.symbol);
+    const allByName = symbols.filter((sym) => sym.name === spec.symbol);
+    if (matches.length !== 1 || allByName.length !== 1
+        || matches[0].binding !== STB_GLOBAL || matches[0].type !== STT_OBJECT
+        || matches[0].value !== spec.align || matches[0].size !== spec.bytes || matches[0].visibility !== 0) {
+      fail(`projectTuBss COMMON symbol contract drift: ${spec.symbol}`);
+    }
+    const fileOff = symtab.offset + matches[0].offset;
+    output.writeUInt32BE(spec.vramNumber >>> 0, fileOff + 4);
+    output.writeUInt16BE(SHN_ABS, fileOff + 14);
+    projectedCommonCount += 1;
+  }
+
+  const reparsed = parseRelocatable(output);
+  if (reparsed.sections.some((sec) => sec.name === '.bss' && sec.size !== 0)) {
+    fail('projectTuBss failed to clear .bss section');
+  }
+  const reparsedSymtab = reparsed.sections.find((sec) => sec.type === SHT_SYMTAB);
+  const reparsedStrtab = reparsed.sections[reparsedSymtab.link];
+  const reparsedSyms = symbolRecords(
+    { ...reparsedSymtab, data: sectionBytes(output, reparsedSymtab) },
+    { ...reparsedStrtab, data: sectionBytes(output, reparsedStrtab) },
+  );
+  if (reparsedSyms.some((sym) => [SHN_COMMON, 0xff00, 0xff03].includes(sym.sectionIndex))) {
+    fail('projectTuBss failed to project all COMMON symbols');
+  }
+  return {
+    buffer: output,
+    staticAnchorSymbolIndex,
+    projectedStaticCount,
+    projectedCommonCount,
   };
 }
 

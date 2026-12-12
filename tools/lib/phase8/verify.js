@@ -1522,7 +1522,7 @@ function verifyTuDataOwnership(phase8, output, elf, canonicalBaserom, mapView, r
       ['rodata', tu.rodataOwners || [], tu.rodataSymbols || [], 2],
       ['data', tu.dataOwners || [], tu.dataSymbols || [], 3],
     ].filter(([, owners]) => owners.length > 0);
-    if (groups.length === 0) continue;
+    if (groups.length === 0 && !tu.bssContract) continue;
     const expectedOwner = compilationGroups.objectPath(target);
     const cElf = parseObj(path.join(output, expectedOwner));
     for (const [kind, owners, symbols, expectedFlags] of groups) {
@@ -1583,6 +1583,34 @@ function verifyTuDataOwnership(phase8, output, elf, canonicalBaserom, mapView, r
             || matches[0].symbolType !== 1
             || matches[0].sectionIndex !== linkedSec.index) {
           fail(`linked TU ${kind} symbol placement drift: ${tu.id} ${spec.symbol}`);
+        }
+      }
+    }
+    if (tu.bssContract) {
+      if (cElf.sections.some((s) => s.name === '.bss' && s.size !== 0)
+          || cElf.symbols.some((s) => [0xfff2, 0xff00, 0xff03].includes(s.sectionIndex))) {
+        fail(`recorded C TU final object retained unprojected BSS/COMMON: ${tu.id}`);
+      }
+      if (tu.bssContract.staticBaseNumber !== null) {
+        for (const spec of tu.bssContract.staticSymbols) {
+          const expectedVram = (tu.bssContract.staticBaseNumber + spec.offset) >>> 0;
+          const matches = (elfIdx.symbolsByName.get(spec.symbol) || []).filter((sym) => (
+            sym.sectionIndex === 0xfff1 && sym.binding === 0 && sym.symbolType === 1
+            && sym.value === expectedVram && sym.size === spec.bytes
+          ));
+          if (matches.length !== 1) {
+            fail(`linked TU static BSS symbol placement drift: ${tu.id} ${spec.symbol}`);
+          }
+        }
+      }
+      for (const spec of tu.bssContract.commonSymbols) {
+        const matches = (elfIdx.symbolsByName.get(spec.symbol) || []).filter((sym) => (
+          sym.sectionIndex !== 0
+        ));
+        if (matches.length !== 1 || matches[0].sectionIndex !== 0xfff1
+            || matches[0].binding !== 1 || matches[0].symbolType !== 1
+            || matches[0].value !== spec.vramNumber || matches[0].size !== spec.bytes) {
+          fail(`linked TU COMMON BSS symbol placement drift: ${tu.id} ${spec.symbol}`);
         }
       }
     }
