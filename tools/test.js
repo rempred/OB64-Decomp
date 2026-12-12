@@ -83,6 +83,7 @@ const ROUTINE_TESTS = [
   ['matching-workbench', 'tests/matching_workbench.js'],
   ['scratch-cop1', 'tests/scratch_cop1.js'],
   ['pipeline-ergonomics', 'tests/pipeline_ergonomics.js'],
+  ['wave-preflight', 'tests/wave_preflight.js'],
 ];
 
 function usage() {

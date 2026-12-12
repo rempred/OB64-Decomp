@@ -24,8 +24,9 @@ complete ROM.
 
 An exact match does not prove a semantic name or comment, and `HYBRID_C` never counts toward
 matching-C totals. `BASELINE` is the accepted ASM/data build; `CURRENT` adds active C owners.
-Full-ROM verification (`tools/verify.js`) runs **once per complete wave** (integrator-owned), never
-per function.
+At complete-wave integration, the integrator runs fast preflight (`tools/wave_preflight.js --require-pure`)
+before running full-ROM verification (`tools/verify.js`) **once per complete wave**, never per
+function (see [Verify the complete wave](INTEGRATION.md#verify-the-complete-wave)).
 
 ## Unified matching loop
 

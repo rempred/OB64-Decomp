@@ -18,6 +18,7 @@ Start with these commands for day-to-day matching, progress reporting, and verif
 | `node tools/build.js` | Build the accepted baseline plus active replacements and require an exact complete ROM. |
 | `node tools/verify.js [--target <symbol>] [--require-pure] [--profile]` | Run the canonical tool, source, ownership, placement, relocation, target-byte, C-interface, and complete-ROM gate. |
 | `node tools/diff.js <symbol>` | Compile and link one active target; show instruction diagnostics and linked-byte equality. |
+| `node tools/wave_preflight.js [--require-pure] [<symbol> ...]` | Fast pre-verify integration gate: wave-only `compileTarget()` smoke pass, symbol/padding relocation scan, and scoped Clang C-interface check. |
 | `node tools/match.js <subcommand>` | Optional scratch candidate-generation, diffing, sweeping, and compiler-probe workbench (`--help` for subcommands). |
 | `node tools/progress.js [--update-readme \| --write <file>]` | Generate zero-baserom per-module decompilation progress tables and sync the `README.md` chart. |
 | `node tools/audit.js [--profile]` | Run heavyweight structural verification; required for boundary, overlay, linker, or tooling/verification changes. |

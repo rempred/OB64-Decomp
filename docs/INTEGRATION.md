@@ -32,8 +32,9 @@ matching workers (following the maintainer's model and staffing instructions for
   2. Worker iterates privately (`match.js watch`/`probe`) through Stages 0–4 without stopping to ask
      the maintainer for matching tactics, preserving `best` and distinct controls.
   3. On complete-wave handoff, the integrator stages the wave (`tools/stage_wave.js`), reconciles
-     C interfaces, checks linked diffs (`tools/diff.js --batch ...`), and runs **one fresh
-     `tools/verify.js`** on the combined wave.
+     C interfaces, checks linked diffs (`tools/diff.js --batch ...`), runs the fast pre-verify gate
+     (`tools/wave_preflight.js --require-pure`), and then runs **one fresh `tools/verify.js`** on
+     the combined wave.
   4. Director confirms `PURE_C`, sole ownership, relocations, C-interface pass, and exact full ROM,
      then releases wave ownership.
 - **No per-function full-ROM builds:** never run `build.js` or `verify.js --target` after each
@@ -135,7 +136,28 @@ the complete wave passes final verification.
 
 <a id="6-verify-the-complete-wave"></a>
 
-Once every assigned target in the wave is staged and reconciled, run the complete verifier **once**:
+Before launching the full-ROM verifier, run the fast read-only wave preflight (~20 to 35s) on the
+staged wave targets (auto-detected from `git status`, or passed explicitly):
+
+```powershell
+& $node tools/wave_preflight.js --require-pure
+```
+
+`tools/wave_preflight.js` runs three checks against the active wave before paying for a full
+10 to 18 minute verification build:
+1. **Wave-only `compileTarget()` smoke pass:** compiles only the wave targets (and their
+   compilation-group siblings) through the real Phase 8 split, projection, source-policy, and
+   relocation pipeline.
+2. **Whole-ROM symbol and padding relocation scan:** catches renamed external symbols, calls to
+   leading zero-padding or non-executable prefix labels, invalid `R_MIPS_26` calls to `atomicText`
+   continuation markers, and undefined or case-mismatched symbols.
+3. **Scoped bidirectional Clang C-interface gate:** parses the wave producers plus all outgoing
+   callees/declarations (including fixed-address `ABS` and physical-interface aliases) and incoming
+   callers (including transitive header-mediated declarations) using `tools/lib/c_interfaces.js` to
+   catch signature conflicts, implicit declarations, and unbaselined builtin attributes upfront.
+
+Wave preflight is diagnostic only and never replaces canonical verification. Once preflight passes,
+run the complete verifier **once**:
 
 ```powershell
 & $node tools/verify.js --fresh --profile
