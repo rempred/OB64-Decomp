@@ -3,6 +3,801 @@
   "profile": "us-rev0",
   "units": [
     {
+      "id": "tu_00001060",
+      "source": "src/boot/tu_00001060.c",
+      "members": [
+        "resource_arena_init",
+        "resource_arena_register",
+        "resource_alloc",
+        "resource_alloc_alt_scan",
+        "resource_alloc_mode1_wrapper",
+        "resource_free",
+        "resource_largest_free_block",
+        "resource_ptr_validate",
+        "resource_realloc",
+        {
+          "symbol": "resource_tree_insert_find",
+          "local": true
+        },
+        {
+          "symbol": "resource_rebuild_free_trees",
+          "local": true
+        },
+        {
+          "symbol": "resource_find_arena_index",
+          "local": true
+        },
+        "resource_alloc_tree_scan"
+      ]
+    },
+    {
+      "id": "tu_00002798",
+      "source": "src/boot/tu_00002798.c",
+      "members": [
+        "boot_state_service_loop",
+        "boot_mode_message_select",
+        "boot_flag_table_reset",
+        "boot_status_flag_set",
+        "boot_status_flag_clear",
+        "boot_status_flag_test",
+        "boot_table_mask_reconcile",
+        "boot_mode_message_accumulator_update",
+        "boot_resource_buffer_reset_flags",
+        "func_00003798",
+        {
+          "symbol": "boot_resource_display_list_update",
+          "local": true
+        },
+        "boot_display_list_state_emit",
+        {
+          "symbol": "boot_display_list_finalize_flip",
+          "local": true
+        },
+        {
+          "symbol": "boot_display_list_sync_modes",
+          "local": true
+        },
+        {
+          "symbol": "boot_display_list_counter_step",
+          "local": true
+        },
+        {
+          "symbol": "boot_display_list_counter_packet_emit",
+          "local": true
+        },
+        {
+          "symbol": "boot_resource_window_cache_update",
+          "local": true
+        },
+        "boot_bitstream_cursor_helpers",
+        "boot_bitstream_descriptor_decode",
+        "boot_bitstream_descriptor_encode"
+      ]
+    },
+    {
+      "id": "tu_00004ac8",
+      "source": "src/boot/tu_00004ac8.c",
+      "members": [
+        "boot_resource_probe_init",
+        "boot_resource_probe_finalize",
+        "boot_resource_probe_dispatch_prepare",
+        "boot_resource_probe_dispatch_apply",
+        "boot_resource_probe_dispatch_result_build",
+        {
+          "symbol": "boot_resource_probe_global_cleanup",
+          "local": true
+        },
+        {
+          "symbol": "boot_resource_probe_chunk_callback_walk",
+          "local": true
+        },
+        "boot_resource_probe_global_buffer_copy",
+        {
+          "symbol": "boot_resource_probe_global_buffer_signature_check",
+          "local": true
+        },
+        "boot_resource_probe_id_materialize",
+        {
+          "symbol": "boot_resource_probe_dual_callback_materialize",
+          "local": true
+        },
+        {
+          "symbol": "boot_resource_probe_global_buffer_dual_callback_apply",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00005fc0",
+      "source": "src/boot/tu_00005fc0.c",
+      "members": [
+        "boot_state_dispatch_loop_init",
+        "boot_mode_message_accumulator_seed_wrapper"
+      ]
+    },
+    {
+      "id": "tu_000068e0",
+      "source": "src/boot/tu_000068e0.c",
+      "members": [
+        "boot_state_global_reset",
+        "boot_state_slot_callback_dispatch",
+        "boot_state_slot_render_callback_walk",
+        "func_000071C8",
+        "boot_resource_global_handle_release",
+        "boot_resource_global_handle_slot_record_prepare",
+        "boot_state_slot_current_peer_record_flag_mark",
+        "func_00007600",
+        "func_00007688",
+        "func_00007768",
+        {
+          "symbol": "boot_state_slot_queue_record_step",
+          "local": true
+        },
+        {
+          "symbol": "boot_state_slot_queue_f000_record_step",
+          "local": true
+        },
+        {
+          "symbol": "boot_state_slot_noop_return_tail",
+          "local": true
+        },
+        {
+          "symbol": "boot_state_slot_record_release_recursive",
+          "local": true
+        },
+        {
+          "symbol": "boot_state_slot_payload_alloc_copy",
+          "local": true
+        },
+        "func_00008564",
+        {
+          "symbol": "boot_state_slot_queue_rebuild_priority_order",
+          "local": true
+        },
+        {
+          "symbol": "boot_state_slot_render_noop_tail",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00008700",
+      "source": "src/boot/tu_00008700.c",
+      "members": [
+        "boot_state_record_copy_58_leaf",
+        "boot_display_list_transform_record_emit",
+        "boot_display_list_transform_wrapper_clamped_rect_emit",
+        "boot_display_list_flagged_rect_packet_emit",
+        "boot_display_list_color_rect_packet_emit"
+      ]
+    },
+    {
+      "id": "tu_0000978c",
+      "source": "src/boot/tu_0000978c.c",
+      "members": [
+        "boot_command_stream_dispatch",
+        "boot_command_stream_resource_node_dispatch",
+        "boot_resource_node_payload_materialize",
+        "boot_resource_node_insert_find",
+        "boot_resource_node_context_materialize",
+        "func_00009EFC",
+        "boot_resource_node_overlay_context_materialize",
+        "boot_resource_node_recursive_insert_slot_search",
+        "boot_resource_node_recursive_cleanup_free",
+        "func_0000A1F8"
+      ]
+    },
+    {
+      "id": "tu_0000a370",
+      "source": "src/boot/tu_0000a370.c",
+      "members": [
+        "boot_byte_copy_aligned_leaf",
+        "boot_byte_fill_aligned_leaf"
+      ]
+    },
+    {
+      "id": "tu_0000a510",
+      "source": "src/boot/tu_0000a510.c",
+      "members": [
+        "boot_lzss_decompress",
+        "boot_resource_record_mark_ready",
+        "boot_resource_loader_callback_register",
+        "func_0000B030"
+      ]
+    },
+    {
+      "id": "tu_0000b0b0",
+      "source": "src/boot/tu_0000b0b0.c",
+      "members": [
+        "boot_resource_archive_load_many",
+        "func_0000B29C",
+        {
+          "symbol": "func_0000B33C",
+          "local": true
+        },
+        {
+          "symbol": "boot_resource_tag_record_decode",
+          "local": true
+        },
+        {
+          "symbol": "func_0000BC8C",
+          "local": true
+        },
+        {
+          "symbol": "boot_resource_op_dispatch",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_0000f850",
+      "source": "src/boot/tu_0000f850.c",
+      "members": [
+        "strcpy",
+        "strcmp",
+        "memset",
+        "boot_io_open_stream",
+        "boot_io_fread",
+        "boot_io_fwrite",
+        "ui_set_scroll_window"
+      ]
+    },
+    {
+      "id": "tu_0000fc80",
+      "source": "src/boot/tu_0000fc80.c",
+      "compilerProfile": "kmc-o0",
+      "members": [
+        "func_0000FC80",
+        "boot_subsystem_init_and_dispatch"
+      ]
+    },
+    {
+      "id": "tu_0000fdc0",
+      "source": "src/boot/tu_0000fdc0.c",
+      "members": [
+        "func_0000FDC0",
+        "fade_channel_init_3ch"
+      ]
+    },
+    {
+      "id": "tu_00010680",
+      "source": "src/boot/tu_00010680.c",
+      "members": [
+        "set_dl_cursor",
+        "text_render_begin",
+        "text_render_begin_at",
+        {
+          "symbol": "text_draw_string",
+          "local": true
+        },
+        "text_draw_string_xy",
+        "text_draw_string_flagged"
+      ]
+    },
+    {
+      "id": "tu_00010d70",
+      "source": "src/boot/tu_00010d70.c",
+      "members": [
+        "memcpy_bytewise",
+        "memcpy_aligned"
+      ]
+    },
+    {
+      "id": "tu_00010e70",
+      "source": "src/boot/tu_00010e70.c",
+      "members": [
+        "euler_to_matrix3",
+        "euler_to_matrix_full"
+      ]
+    },
+    {
+      "id": "tu_00011170",
+      "source": "src/boot/tu_00011170.c",
+      "members": [
+        "func_00011170",
+        "func_000111c0",
+        "func_00011284",
+        "func_000112e8",
+        "func_00011378"
+      ]
+    },
+    {
+      "id": "tu_000114f0",
+      "source": "src/boot/tu_000114f0.c",
+      "members": [
+        "func_000114f0",
+        "func_0001163c",
+        "func_000118c4",
+        "func_000118f0",
+        "func_00011920",
+        "func_00011b70",
+        "func_00011bf0",
+        "func_00011d08",
+        "func_00011dd4",
+        "func_00011e54",
+        "func_00011f08",
+        "func_00011f60",
+        "func_00011fc0",
+        "func_00012030",
+        "func_000120a0",
+        "func_0001212c",
+        "func_000121b4",
+        "func_000121f0",
+        "func_00012218",
+        "func_0001223c",
+        "func_00012248",
+        "func_000122a4",
+        {
+          "symbol": "func_000122c8",
+          "local": true
+        },
+        "func_000122f0",
+        "func_00012320",
+        "func_0001237c",
+        "func_00012400",
+        "func_00012408",
+        "func_00012414",
+        "func_00012420",
+        "func_0001242c",
+        "func_00012434",
+        "func_0001243c",
+        "func_00012448",
+        "func_000124ac",
+        "func_00012524"
+      ]
+    },
+    {
+      "id": "tu_00012530",
+      "source": "src/boot/tu_00012530.c",
+      "members": [
+        "func_00012530",
+        {
+          "symbol": "func_00012594",
+          "local": true
+        },
+        "func_00012614",
+        "func_000126ac",
+        {
+          "symbol": "func_0001299c",
+          "local": true
+        },
+        {
+          "symbol": "func_00012ee8",
+          "local": true
+        },
+        {
+          "symbol": "func_00012f64",
+          "local": true
+        },
+        {
+          "symbol": "func_000130b8",
+          "local": true
+        },
+        {
+          "symbol": "func_000131c4",
+          "local": true
+        },
+        {
+          "symbol": "func_00013234",
+          "local": true
+        },
+        {
+          "symbol": "func_00013410",
+          "local": true
+        },
+        {
+          "symbol": "func_0001342c",
+          "local": true
+        },
+        {
+          "symbol": "func_000134e4",
+          "local": true
+        },
+        {
+          "symbol": "func_0001353c",
+          "local": true
+        },
+        "func_000135a0",
+        "func_00013664",
+        {
+          "symbol": "sin_cos_approx",
+          "local": true
+        },
+        "func_0001390c",
+        "func_00013aa4",
+        "func_00013b38",
+        {
+          "symbol": "func_00013c74",
+          "local": true
+        },
+        {
+          "symbol": "func_00013e3c",
+          "local": true
+        },
+        "func_00013e74",
+        "func_00013f24",
+        "func_000140cc",
+        {
+          "symbol": "func_00014338",
+          "local": true
+        },
+        "func_0001438c",
+        "func_000143ac",
+        "func_000143dc",
+        "func_000143fc",
+        "func_00014408"
+      ]
+    },
+    {
+      "id": "tu_00014530",
+      "source": "src/boot/tu_00014530.c",
+      "members": [
+        "func_00014530",
+        "func_00014614",
+        "func_00014628",
+        "func_0001464c",
+        "func_000146bc",
+        "func_00014730",
+        "func_00014740",
+        "func_00014770",
+        "func_00014780",
+        "func_00014790",
+        "func_000147a0",
+        "func_000147f8",
+        "func_00014808",
+        "func_00014814",
+        "func_00014824",
+        "func_00014830",
+        "func_0001489c",
+        "func_00014938",
+        "func_00014960",
+        "func_0001496c",
+        "func_0001497c",
+        "func_00014988",
+        "func_0001499c",
+        "func_000149b0",
+        "func_000149b8",
+        "func_00014a00",
+        "func_00014a0c",
+        "func_00014a14",
+        "func_00014a84",
+        "func_00014a94",
+        "func_00014ae4",
+        "func_00014b34",
+        "func_00014b84",
+        "func_00014b94",
+        "func_00014c64",
+        "func_00014ca0",
+        "func_00014cb0",
+        "func_00014cf4",
+        "func_00014d64"
+      ]
+    },
+    {
+      "id": "tu_000155c0",
+      "source": "src/boot/tu_000155c0.c",
+      "members": [
+        "func_000155c0",
+        "func_00015734",
+        "func_00015804",
+        "func_00015810",
+        {
+          "symbol": "func_0001587c",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00015a20",
+      "source": "src/boot/tu_00015a20.c",
+      "members": [
+        "func_00015a20",
+        "func_00015a2c",
+        "func_00015a90",
+        "func_00015af0"
+      ]
+    },
+    {
+      "id": "tu_00015bd0",
+      "source": "src/boot/tu_00015bd0.c",
+      "members": [
+        "func_00015bd0",
+        "func_00015d08"
+      ]
+    },
+    {
+      "id": "tu_00015e90",
+      "source": "src/boot/tu_00015e90.c",
+      "members": [
+        "func_00015e90",
+        "func_00015edc",
+        "func_00015f0c",
+        "func_00015f24",
+        "func_00015f30",
+        "memmove"
+      ]
+    },
+    {
+      "id": "tu_00017090",
+      "source": "src/boot/tu_00017090.c",
+      "members": [
+        "func_00017090",
+        "func_000174d8",
+        {
+          "symbol": "func_00017664",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_000177b0",
+      "source": "src/boot/tu_000177b0.c",
+      "members": [
+        "func_000177b0",
+        "func_0001796c"
+      ]
+    },
+    {
+      "id": "tu_00017990",
+      "source": "src/boot/tu_00017990.c",
+      "members": [
+        "func_00017990",
+        "func_00017ca0",
+        {
+          "symbol": "func_00017e90",
+          "local": true
+        },
+        {
+          "symbol": "func_000180a0",
+          "local": true
+        },
+        {
+          "symbol": "func_000181c8",
+          "local": true
+        },
+        {
+          "symbol": "func_000182e0",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00018380",
+      "source": "src/boot/tu_00018380.c",
+      "members": [
+        "func_00018380",
+        "func_000183c4"
+      ]
+    },
+    {
+      "id": "tu_00018450",
+      "source": "src/boot/tu_00018450.c",
+      "members": [
+        "func_00018450",
+        {
+          "symbol": "func_00018568",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00018630",
+      "source": "src/boot/tu_00018630.c",
+      "members": [
+        "func_00018630",
+        "func_00018640"
+      ]
+    },
+    {
+      "id": "tu_000189d0",
+      "source": "src/boot/tu_000189d0.c",
+      "members": [
+        "func_000189d0",
+        "func_00018c40",
+        "func_00018da8",
+        "func_00018dd4",
+        {
+          "symbol": "func_00018dec",
+          "local": true
+        },
+        "func_00018e4c",
+        {
+          "symbol": "func_00018e84",
+          "local": true
+        },
+        "func_00018ed4"
+      ]
+    },
+    {
+      "id": "tu_00018f80",
+      "source": "src/boot/tu_00018f80.c",
+      "members": [
+        "func_00018f80",
+        "func_00018fd0"
+      ]
+    },
+    {
+      "id": "tu_00019050",
+      "source": "src/boot/tu_00019050.c",
+      "members": [
+        "func_00019050",
+        "func_000192f0",
+        "func_000192fc",
+        "func_00019308",
+        "func_00019454",
+        "func_000194e4",
+        "func_00019524",
+        {
+          "symbol": "func_000195a0",
+          "local": true
+        },
+        "func_00019600",
+        "func_00019758",
+        "func_000197c0",
+        {
+          "symbol": "func_0001989c",
+          "local": true
+        },
+        "set_byte_800f918d",
+        "get_byte_800f918c"
+      ]
+    },
+    {
+      "id": "tu_00019940",
+      "source": "src/boot/tu_00019940.c",
+      "members": [
+        "func_00019940",
+        "func_00019a60",
+        "func_00019c04",
+        "func_00019d90"
+      ]
+    },
+    {
+      "id": "tu_00019fc0",
+      "source": "src/boot/tu_00019fc0.c",
+      "members": [
+        "func_00019fc0",
+        "func_00019fe4"
+      ]
+    },
+    {
+      "id": "tu_0001a060",
+      "source": "src/boot/tu_0001a060.c",
+      "members": [
+        "func_0001a060",
+        "func_0001a0f8",
+        "func_0001a15c",
+        "func_0001a17c",
+        "func_0001a19c"
+      ]
+    },
+    {
+      "id": "tu_0001a340",
+      "source": "src/boot/tu_0001a340.c",
+      "members": [
+        "func_0001a340",
+        "func_0001a380",
+        "func_0001a440"
+      ]
+    },
+    {
+      "id": "tu_0001a660",
+      "source": "src/boot/tu_0001a660.c",
+      "members": [
+        "func_0001a660",
+        "func_0001a734",
+        "func_0001a754",
+        "func_0001a77c",
+        {
+          "symbol": "func_0001a7a4",
+          "local": true
+        },
+        "func_0001a82c",
+        "func_0001a87c",
+        "func_0001a908",
+        "func_0001a928"
+      ]
+    },
+    {
+      "id": "tu_0001a9a0",
+      "source": "src/boot/tu_0001a9a0.c",
+      "members": [
+        "func_0001a9a0",
+        "func_0001a9d0"
+      ]
+    },
+    {
+      "id": "tu_0001aa00",
+      "source": "src/boot/tu_0001aa00.c",
+      "members": [
+        "func_0001aa00",
+        "func_0001aa40",
+        "func_0001aa60"
+      ]
+    },
+    {
+      "id": "tu_0001aaa0",
+      "source": "src/boot/tu_0001aaa0.c",
+      "members": [
+        "func_0001aaa0",
+        "func_0001aac0"
+      ]
+    },
+    {
+      "id": "tu_0001aae0",
+      "source": "src/boot/tu_0001aae0.c",
+      "members": [
+        "func_0001aae0",
+        "func_0001ab30",
+        "func_0001ab58",
+        "func_0001ab98",
+        "func_0001ac50",
+        "func_0001ac90",
+        "func_0001acbc",
+        "func_0001ace8"
+      ]
+    },
+    {
+      "id": "tu_0001ad10",
+      "source": "src/boot/tu_0001ad10.c",
+      "members": [
+        "encode_ascii_to_glyph",
+        "decode_glyph_to_ascii"
+      ]
+    },
+    {
+      "id": "tu_0001b070",
+      "source": "src/boot/tu_0001b070.c",
+      "members": [
+        "func_0001b070",
+        "func_0001b0a0"
+      ]
+    },
+    {
+      "id": "tu_0001b3e0",
+      "source": "src/boot/tu_0001b3e0.c",
+      "members": [
+        "func_0001b3e0",
+        "func_0001b4b0"
+      ]
+    },
+    {
+      "id": "tu_0001b530",
+      "source": "src/boot/tu_0001b530.c",
+      "members": [
+        "func_0001b530",
+        "func_0001b5d0"
+      ]
+    },
+    {
+      "id": "tu_0001bcc0",
+      "source": "src/boot/tu_0001bcc0.c",
+      "members": [
+        "func_0001bcc0",
+        "func_0001be50"
+      ]
+    },
+    {
+      "id": "tu_00029b60",
+      "source": "src/boot/tu_00029b60.c",
+      "members": [
+        "osSetGlobalIntMask",
+        "osResetGlobalIntMask"
+      ]
+    },
+    {
+      "id": "tu_0002de50",
+      "source": "src/boot/tu_0002de50.c",
+      "members": [
+        "func_0002de50",
+        "resource_read_header_size",
+        "resource_dma_read",
+        "resource_load_decompressed",
+        "func_0002e240",
+        "func_0002e348"
+      ]
+    },
+    {
       "id": "tu_0003f1b0",
       "source": "src/boot/loader_0003f1b0/tu_0003f1b0.c",
       "members": [
@@ -95,6 +890,20 @@
         "func_00042c3c",
         "func_00042c50",
         "func_00042c5c"
+      ]
+    },
+    {
+      "id": "tu_00042c90",
+      "source": "src/engine/tu_00042c90.c",
+      "members": [
+        "func_00042c90",
+        "func_00042ccc",
+        "func_00042cf4",
+        "func_00042d40",
+        "func_00042dc4",
+        "save_encode_player_roster",
+        "save_decode_scenario_roster",
+        "func_00043000"
       ]
     },
     {
@@ -227,6 +1036,18 @@
       ]
     },
     {
+      "id": "tu_00045cb0",
+      "source": "src/engine/tu_00045cb0.c",
+      "members": [
+        "chaos_frame_adjust",
+        "func_00045cfc",
+        "event_flag_set",
+        "event_flag_test",
+        "class_ids_are_equivalent",
+        "army_clear_scenario_records"
+      ]
+    },
+    {
       "id": "tu_00046090",
       "source": "src/engine/tu_00046090.c",
       "members": [
@@ -299,6 +1120,381 @@
         "func_00046854",
         "func_00047a94",
         "func_00047dd8"
+      ]
+    },
+    {
+      "id": "tu_00047ee0",
+      "source": "src/engine/tu_00047ee0.c",
+      "members": [
+        "func_00047ee0",
+        "func_00048024",
+        "func_0004813C",
+        "func_0004820c",
+        "func_00048268",
+        "func_00048294",
+        "func_000484b4",
+        "func_000484c0",
+        {
+          "symbol": "army_remove_character_from_squads",
+          "local": true
+        },
+        "inventory_add_equipment",
+        "func_000487ec",
+        "func_0004883c",
+        "func_0004888c",
+        "func_000488cc",
+        "func_00048928",
+        "func_00048a10",
+        "func_00048a68",
+        "func_00048abc",
+        "func_00048af0",
+        {
+          "symbol": "character_replace_default_equipment",
+          "local": true
+        },
+        "character_promote_matching_class",
+        "func_000490ec",
+        "func_000491e0",
+        "func_000492a0",
+        "func_00049390",
+        "func_000493d4"
+      ]
+    },
+    {
+      "id": "tu_00049510",
+      "source": "src/engine/tu_00049510.c",
+      "members": [
+        "func_00049510",
+        "func_00049574"
+      ]
+    },
+    {
+      "id": "tu_000495e0",
+      "source": "src/engine/tu_000495e0.c",
+      "members": [
+        "func_000495e0",
+        "func_00049604",
+        "func_000496ac",
+        "func_000496b4",
+        "func_000496d0",
+        "func_00049730",
+        "func_0004973c",
+        "func_000497ac",
+        "func_000497b4",
+        "func_000497bc"
+      ]
+    },
+    {
+      "id": "tu_00049820",
+      "source": "src/engine/tu_00049820.c",
+      "members": [
+        "func_00049820",
+        "func_0004982c",
+        "func_00049918",
+        "func_000499cc"
+      ]
+    },
+    {
+      "id": "tu_00049a30",
+      "source": "src/engine/tu_00049a30.c",
+      "members": [
+        "func_00049a30",
+        "func_00049a40",
+        "func_00049a50",
+        "func_00049a60",
+        "func_00049aa0",
+        "func_00049ae0",
+        "func_00049b54",
+        "func_00049c14",
+        "func_00049c4c",
+        "func_00049c84",
+        "func_00049cbc",
+        "func_0004a038",
+        "func_0004a150",
+        "func_0004b7c0",
+        "func_0004c7d4",
+        "func_0004c848",
+        "func_0004cb6c",
+        "func_0004ce90",
+        "func_0004d1c0"
+      ]
+    },
+    {
+      "id": "tu_0004d5c0",
+      "source": "src/engine/tu_0004d5c0.c",
+      "members": [
+        "func_0004d5c0",
+        "func_0004d5cc",
+        "func_0004d5f4",
+        "func_0004d600",
+        "func_0004d628",
+        "func_0004d634",
+        "func_0004d88c",
+        "func_0004d8b0",
+        "func_0004d8dc",
+        "func_0004d8f8",
+        "func_0004d91c",
+        "func_0004d938",
+        "func_0004da40",
+        "func_0004da5c",
+        "func_0004da78",
+        "func_0004da84",
+        "func_0004dbc0",
+        "func_0004dc04",
+        "func_0004dc20",
+        "func_0004dc74",
+        "func_0004dc80",
+        "func_0004dcac",
+        "func_0004dce8",
+        "func_0004dd20",
+        "func_0004dd4c",
+        "func_0004dd58",
+        "func_0004dd74",
+        "func_0004dda0",
+        "func_0004ddbc",
+        "func_0004ddd8",
+        "func_0004dde4",
+        "func_0004de00",
+        "func_0004de1c",
+        "func_0004de38",
+        "func_0004de54",
+        "func_0004de60",
+        "func_0004de7c",
+        "func_0004deb4",
+        "func_0004ded0",
+        "func_0004df14",
+        "func_0004df38",
+        "func_0004df54"
+      ]
+    },
+    {
+      "id": "tu_0004df60",
+      "source": "src/engine/tu_0004df60.c",
+      "members": [
+        "func_0004df60",
+        "func_0004df6c",
+        "func_0004df9c",
+        "func_0004dfcc",
+        "func_0004dfe8",
+        "func_0004e004",
+        "func_0004e010",
+        "func_0004e150",
+        "func_0004e180",
+        "func_0004e19c",
+        "func_0004e1b8",
+        "func_0004e1c4",
+        "func_0004e2a8",
+        "func_0004e2d8",
+        "func_0004e2f4",
+        "func_0004e310",
+        "func_0004e344"
+      ]
+    },
+    {
+      "id": "tu_0004e360",
+      "source": "src/engine/tu_0004e360.c",
+      "members": [
+        "func_0004e360",
+        "func_0004e36c",
+        "func_0004e3bc",
+        "func_0004e40c",
+        "func_0004e434",
+        "func_0004e448",
+        "func_0004e798",
+        "func_0004e800",
+        "func_0004e82c",
+        "func_0004e834",
+        "func_0004ea20",
+        "func_0004ea5c",
+        "func_0004eaf4",
+        "func_0004eb64",
+        "func_0004eb90",
+        {
+          "symbol": "func_0004ebcc",
+          "local": true
+        },
+        "func_0004ec10",
+        {
+          "symbol": "func_0004ec3c",
+          "local": true
+        },
+        "func_0004ecfc",
+        "func_0004ed30",
+        "func_0004ed60"
+      ]
+    },
+    {
+      "id": "tu_0004ef10",
+      "source": "src/engine/tu_0004ef10.c",
+      "members": [
+        "func_0004ef10",
+        "func_0004ef18",
+        "func_0004ef34",
+        "func_0004ef50",
+        "func_0004ef58",
+        "func_0004ef60",
+        {
+          "symbol": "func_0004ef7c",
+          "local": true
+        },
+        "func_0004f1bc",
+        "func_0004f1e8",
+        "func_0004f228",
+        {
+          "symbol": "func_0004f254",
+          "local": true
+        },
+        "func_0004f2ac",
+        "func_0004f2e4",
+        "func_0004f3c8",
+        "func_0004f86c",
+        "func_0004fe04",
+        "func_00050604",
+        "func_00050614",
+        "func_00050620",
+        "func_000507e8",
+        "func_0005084c",
+        "func_000508b0",
+        "func_00050918",
+        "func_000509f4",
+        {
+          "symbol": "func_00050b08",
+          "local": true
+        },
+        {
+          "symbol": "func_00050c3c",
+          "local": true
+        },
+        {
+          "symbol": "func_00050ce8",
+          "local": true
+        },
+        {
+          "symbol": "func_00050d20",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_00051400",
+      "source": "src/engine/tu_00051400.c",
+      "members": [
+        "func_00051400",
+        "func_00051450",
+        "func_0005148c"
+      ]
+    },
+    {
+      "id": "tu_000514b0",
+      "source": "src/engine/tu_000514b0.c",
+      "members": [
+        "func_000514b0",
+        "func_000514bc",
+        "func_000514e0",
+        "func_000514ec",
+        "func_000515b0",
+        "func_00051674",
+        "func_00051738",
+        "func_000518a8",
+        "func_0005192c",
+        "func_00051934",
+        "func_00051940",
+        "func_00051a08",
+        "func_00051a34"
+      ]
+    },
+    {
+      "id": "tu_00051a50",
+      "source": "src/engine/tu_00051a50.c",
+      "members": [
+        "func_00051a50",
+        "func_00051c48",
+        "func_00051cc0",
+        "panel_destroy_all",
+        "func_00051e10",
+        "func_00051eb0",
+        "panel_create",
+        "func_0005214c",
+        "func_0005219c",
+        "panel_destroy",
+        "func_00052284",
+        "func_000523b4",
+        "func_00052484",
+        "func_00052ae8",
+        "func_000535d0",
+        "func_00054164",
+        "func_0005470c",
+        "func_000549e8",
+        "func_00054b84",
+        "func_00054d64",
+        "func_00054e24",
+        "func_00054f10",
+        "func_00055014",
+        "func_00055114",
+        "panel_find_by_id",
+        "func_0005526c",
+        "panel_list_get_tail",
+        "func_00055308"
+      ]
+    },
+    {
+      "id": "tu_00055390",
+      "source": "src/engine/tu_00055390.c",
+      "members": [
+        "func_00055390",
+        {
+          "symbol": "func_00055454",
+          "local": true
+        },
+        {
+          "symbol": "func_000559f8",
+          "local": true
+        },
+        "func_00055b28",
+        "func_000564b4",
+        {
+          "symbol": "func_000564d0",
+          "local": true
+        },
+        "func_000566f4",
+        "func_00056a1c",
+        "panel_list_draw",
+        "func_00057398",
+        "func_000573ac",
+        "func_00057404",
+        "func_000577a0",
+        "func_00057b2c",
+        {
+          "symbol": "func_00058478",
+          "local": true
+        },
+        "func_0005a030",
+        "func_0005a0f4"
+      ]
+    },
+    {
+      "id": "tu_0005aff0",
+      "source": "src/engine/tu_0005aff0.c",
+      "members": [
+        "func_0005aff0",
+        "func_0005aff8",
+        "func_0005b000",
+        "mission_suspend_restore_payload",
+        "func_0005b864"
+      ]
+    },
+    {
+      "id": "tu_0005c060",
+      "source": "src/engine/tu_0005c060.c",
+      "members": [
+        "func_0005c060",
+        "func_0005c078",
+        "func_0005c090",
+        "func_0005c110",
+        "func_0005c140",
+        "func_0005c184",
+        "func_0005c190",
+        "func_0005c1a8"
       ]
     },
     {
@@ -623,6 +1819,679 @@
         "func_000851d0",
         "func_00085450",
         "func_00085684"
+      ]
+    },
+    {
+      "id": "tu_00087200",
+      "source": "src/ui/dma_00087200/tu_00087200.c",
+      "members": [
+        "func_00087200",
+        "func_000873a0",
+        "func_0008754c",
+        "func_000876e4",
+        "func_00087908",
+        "func_00087b30",
+        "func_00087dec",
+        "func_00088024",
+        "func_00088160",
+        "func_00088174",
+        "func_000881dc",
+        "func_00088304",
+        "func_000885a8",
+        "func_00088b10",
+        "func_00088dd8",
+        "func_00088fe0",
+        "func_000891d8",
+        "func_000893d0",
+        "func_00089544",
+        "func_00089f34",
+        {
+          "symbol": "func_0008a3e0",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_0008acf0",
+      "source": "src/ui/dma_00087200/tu_0008acf0.c",
+      "members": [
+        "func_0008acf0",
+        "func_0008b234",
+        "func_0008b5e4",
+        "func_0008b768",
+        "func_0008b910",
+        "func_0008bc4c",
+        "func_0008c19c",
+        "func_0008c474",
+        "func_0008c930",
+        "func_0008d454",
+        "func_0008d66c",
+        "func_0008d8ec",
+        "func_0008db5c",
+        "func_0008e3a4",
+        "func_0008e728",
+        "func_0008ecd0",
+        "func_0008f0d8",
+        "func_0008fa7c",
+        "func_0009046c",
+        "func_00090afc"
+      ]
+    },
+    {
+      "id": "tu_000912f4",
+      "source": "src/ui/dma_00087200/tu_000912f4.c",
+      "members": [
+        "func_000912f4",
+        "func_000914fc",
+        "func_0009181c",
+        "func_00091fe0",
+        "func_000934b0",
+        "func_00093e74"
+      ]
+    },
+    {
+      "id": "tu_000943a0",
+      "source": "src/ui/dma_00087200/tu_000943a0.c",
+      "members": [
+        "func_000943a0",
+        "func_00095258",
+        "func_00096b74",
+        "func_00096d18",
+        "func_00096eb4",
+        "func_000978b0",
+        "func_000983ac",
+        "func_00098e08",
+        "func_000994cc",
+        "func_00099b1c",
+        "func_00099f84",
+        "func_0009a8bc"
+      ]
+    },
+    {
+      "id": "tu_0009b0f0",
+      "source": "src/ui/dma_00087200/tu_0009b0f0.c",
+      "members": [
+        "func_0009b0f0",
+        "func_0009bc80",
+        "func_0009c90c",
+        "func_0009db5c",
+        "func_0009e084",
+        "func_0009e35c",
+        "func_0009e580",
+        "func_0009ea40",
+        "func_0009ed1c",
+        "func_0009f1bc",
+        "func_0009fa70"
+      ]
+    },
+    {
+      "id": "tu_000a00f0",
+      "source": "src/ui/dma_00087200/tu_000a00f0.c",
+      "members": [
+        "func_000a00f0",
+        "func_000a02f8",
+        "func_000a0560"
+      ]
+    },
+    {
+      "id": "tu_000a118c",
+      "source": "src/ui/dma_00087200/tu_000a118c.c",
+      "members": [
+        "func_000a118c",
+        "func_000a1554",
+        "func_000a21dc",
+        "func_000a2df4",
+        "func_000a3f2c",
+        "func_000a49b0"
+      ]
+    },
+    {
+      "id": "tu_000a4a00",
+      "source": "src/ui/dma_00087200/tu_000a4a00.c",
+      "members": [
+        "func_000a4a00",
+        {
+          "symbol": "func_000a71c8",
+          "local": true
+        },
+        {
+          "symbol": "func_000a723c",
+          "local": true
+        },
+        {
+          "symbol": "func_000a7360",
+          "local": true
+        },
+        {
+          "symbol": "func_000a7658",
+          "local": true
+        },
+        {
+          "symbol": "func_000a7d7c",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_000a8370",
+      "source": "src/ui/dma_00087200/tu_000a8370.c",
+      "members": [
+        "func_000a8370",
+        "func_000a9fec",
+        "func_000aa0d8",
+        "func_000aa2ec",
+        "func_000aaf74",
+        {
+          "symbol": "func_000ab040",
+          "local": true
+        },
+        "func_000ab0fc"
+      ]
+    },
+    {
+      "id": "tu_000ab330",
+      "source": "src/ui/dma_00087200/tu_000ab330.c",
+      "members": [
+        "func_000ab330",
+        "func_000ab5ec",
+        "func_000ab6d8",
+        "func_000ad1f8",
+        "func_000ad6a0",
+        "func_000ad6e0",
+        "func_000ada30",
+        "func_000ada74"
+      ]
+    },
+    {
+      "id": "tu_000ae2a0",
+      "source": "src/ui/dma_00087200/tu_000ae2a0.c",
+      "members": [
+        "func_000AE2A0",
+        "func_000ae30c",
+        "func_000ae384"
+      ]
+    },
+    {
+      "id": "tu_000ae3f0",
+      "source": "src/ui/dma_00087200/tu_000ae3f0.c",
+      "members": [
+        "func_000ae3f0",
+        {
+          "symbol": "func_000ae908",
+          "local": true
+        },
+        "func_000aeb8c"
+      ]
+    },
+    {
+      "id": "tu_000b1f00",
+      "source": "src/ui/dma_00087200/tu_000b1f00.c",
+      "members": [
+        "func_000b1f00",
+        "func_000b1f24",
+        "func_000b1f4c",
+        "func_000b22e0",
+        "func_000b246c",
+        "func_000b24bc",
+        "func_000b31c0",
+        "func_000b3210",
+        "func_000b3438",
+        "func_000b3448",
+        "func_000b34a0",
+        "func_000b34c4",
+        "func_000b3588",
+        "func_000b362c",
+        {
+          "symbol": "func_000b3704",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_000b3830",
+      "source": "src/ui/dma_00087200/tu_000b3830.c",
+      "members": [
+        "func_000b3830",
+        "func_000b3a7c",
+        "func_000b3b00",
+        "func_000b3f38",
+        "func_000b4084",
+        "func_000b41fc",
+        "func_000b42a0",
+        "func_000b43a4",
+        "func_000b4428",
+        "func_000b4650",
+        "func_000b46ac",
+        "func_000b4700",
+        "func_000b47d8",
+        "func_000b47fc"
+      ]
+    },
+    {
+      "id": "tu_000b48f0",
+      "source": "src/ui/dma_00087200/tu_000b48f0.c",
+      "members": [
+        "func_000b48f0",
+        "func_000b4a50",
+        "func_000b4a70",
+        "func_000b4ab0",
+        "func_000b4b08",
+        "func_000b4bb8",
+        "func_000b4f1c",
+        "func_000b6200",
+        "func_000b6288",
+        "func_000b67ac",
+        "func_000b69a4",
+        {
+          "symbol": "func_000b6a90",
+          "local": true
+        }
+      ]
+    },
+    {
+      "id": "tu_000b6b70",
+      "source": "src/ui/dma_00087200/tu_000b6b70.c",
+      "members": [
+        "func_000b6b70",
+        "func_000b6ba8",
+        "func_000b6d88",
+        "func_000b6eac",
+        "func_000b6fe8",
+        "func_000b7164",
+        "func_000b726c",
+        "func_000b7360",
+        "func_000b745c",
+        "func_000b74c4",
+        "army_org_commit_squad",
+        {
+          "symbol": "func_000b77f0",
+          "local": true
+        },
+        "func_000b78ac",
+        "func_000b7910",
+        "func_000b7978",
+        "func_000b7b5c",
+        "func_000b7c7c",
+        "army_org_refresh_squad",
+        "func_000b848c",
+        "func_000b84d4",
+        "func_000b851c",
+        "func_000b85b4",
+        {
+          "symbol": "func_000b8600",
+          "local": true
+        },
+        {
+          "symbol": "func_000b8634",
+          "local": true
+        },
+        {
+          "symbol": "func_000b86c4",
+          "local": true
+        },
+        "func_000b86f8",
+        "func_000b876c",
+        "func_000b8794",
+        "func_000b8868",
+        "func_000b893c",
+        "func_000b8980",
+        "func_000b89ec",
+        "func_000b8a94",
+        "func_000b8aec",
+        "func_000b8b60",
+        "func_000b8bf0",
+        "func_000b8c4c",
+        "func_000b8d70"
+      ]
+    },
+    {
+      "id": "tu_000b8de0",
+      "source": "src/ui/dma_00087200/tu_000b8de0.c",
+      "members": [
+        "func_000B8DE0",
+        "func_000b8e18",
+        "func_000b8e70",
+        "func_000b8ec4",
+        "func_000b8f00",
+        "func_000b8f6c",
+        "func_000b9014",
+        "func_000b904c",
+        "func_000b90e4",
+        "func_000b9134",
+        "func_000b918c",
+        "func_000b91e4",
+        "func_000b9234",
+        {
+          "symbol": "func_000b92ac",
+          "local": true
+        },
+        "func_000b93d4",
+        "func_000b94b0",
+        {
+          "symbol": "func_000b9768",
+          "local": true
+        },
+        "func_000b982c"
+      ]
+    },
+    {
+      "id": "tu_000ba2c0",
+      "source": "src/ui/dma_00087200/tu_000ba2c0.c",
+      "members": [
+        "func_000BA2C0",
+        "func_000ba790",
+        "func_000ba8a8",
+        "army_org_find_squad_legion",
+        "func_000ba984",
+        "func_000baad4",
+        "func_000bab6c",
+        "func_000babf0",
+        "func_000bac44",
+        "func_000bac98",
+        "func_000bacec",
+        "func_000bad68",
+        "func_000badd4",
+        "func_000bae38"
+      ]
+    },
+    {
+      "id": "tu_000bafa0",
+      "source": "src/ui/dma_00087200/tu_000bafa0.c",
+      "members": [
+        "army_org_compact_squad_order",
+        "army_org_compact_legion_order",
+        "func_000bb1ec",
+        "func_000bb2f4",
+        "army_org_get_default_equipment_slot",
+        "func_000bb3d8",
+        "army_org_get_character_equipment",
+        "func_000bb584",
+        "func_000bb694",
+        "army_org_get_squad_slot_cost",
+        "func_000bb9e4",
+        "func_000bb9f4",
+        "func_000bba9c",
+        "func_000bbad0",
+        "func_000bbadc",
+        "army_org_count_squad_soldier_slots",
+        "func_000bbb9c",
+        "army_org_replenish_soldiers_from_reserve"
+      ]
+    },
+    {
+      "id": "tu_000bbd50",
+      "source": "src/ui/dma_00087200/tu_000bbd50.c",
+      "members": [
+        "func_000bbd50",
+        "func_000bbd80",
+        "func_000bbdac",
+        "func_000bc0bc",
+        "func_000bc258",
+        "func_000bc3b8",
+        "func_000bc464",
+        "func_000bc684",
+        "func_000bc718",
+        "func_000bc7e4",
+        "func_000bc828",
+        "func_000bc86c",
+        "func_000bc8b0",
+        "func_000bc984",
+        "func_000bcb90",
+        "func_000bcc28",
+        "func_000bcd40",
+        "army_org_get_squad_item_capacity",
+        "func_000bceb0",
+        "army_org_update_squad_item_capacity",
+        "func_000bd0d8",
+        "army_org_get_squad_movement_type",
+        "func_000bd26c",
+        "func_000bd318",
+        "func_000bd36c"
+      ]
+    },
+    {
+      "id": "tu_000bd3d0",
+      "source": "src/ui/dma_00087200/tu_000bd3d0.c",
+      "members": [
+        "func_000bd3d0",
+        "func_000bd43c",
+        "army_org_sum_class_equipment_stat_bonus",
+        "army_org_sum_preview_stat_bonus",
+        "army_org_sum_preview_resistance_bonus",
+        "func_000bdb74",
+        "func_000bddcc",
+        "func_000be024",
+        "func_000be27c",
+        "func_000be494",
+        "func_000be6ac"
+      ]
+    },
+    {
+      "id": "tu_000be820",
+      "source": "src/ui/dma_00087200/tu_000be820.c",
+      "members": [
+        "func_000be820",
+        "army_org_is_legion_commander_squad",
+        "army_org_is_squad_leader",
+        "func_000bea34",
+        "func_000bea90",
+        "func_000beb18",
+        {
+          "symbol": "func_000bec90",
+          "local": true
+        },
+        "func_000bedb8",
+        "func_000bf228",
+        "army_org_build_class_change_list",
+        "army_org_count_class_change_availability",
+        "army_org_build_purchasable_class_list",
+        "func_000bf728",
+        "func_000bf788",
+        {
+          "symbol": "func_000bf88c",
+          "local": true
+        },
+        "army_org_get_class_equipment_set_price",
+        "army_org_calc_class_change_equipment_cost",
+        "func_000bfc68",
+        "func_000bfd90",
+        "func_000bfebc",
+        "func_000bfeec",
+        "func_000c01dc",
+        "func_000c0a30",
+        "func_000c0c68"
+      ]
+    },
+    {
+      "id": "tu_000c132c",
+      "source": "src/ui/dma_00087200/tu_000c132c.c",
+      "members": [
+        "func_000c132c",
+        "func_000c1578"
+      ]
+    },
+    {
+      "id": "tu_000c15f0",
+      "source": "src/ui/dma_00087200/tu_000c15f0.c",
+      "members": [
+        "army_org_unpack_workspace",
+        "func_000c1d68"
+      ]
+    },
+    {
+      "id": "tu_000c2330",
+      "source": "src/ui/dma_00087200/tu_000c2330.c",
+      "members": [
+        "func_000c2330",
+        "func_000c23dc",
+        "func_000c248c",
+        "func_000c2530",
+        "func_000c2650",
+        "func_000c2770",
+        "func_000c27bc",
+        "army_org_validate_member_move",
+        "func_000c37ec",
+        {
+          "symbol": "func_000c3900",
+          "local": true
+        },
+        "func_000c3dac"
+      ]
+    },
+    {
+      "id": "tu_000c3f50",
+      "source": "src/ui/dma_00087200/tu_000c3f50.c",
+      "members": [
+        "func_000c3f50",
+        "func_000c4058",
+        "func_000c415c",
+        "func_000c4250",
+        "func_000c4324",
+        "func_000c4380",
+        "func_000c43d8",
+        "func_000c444c",
+        "func_000c454c",
+        "func_000c4650"
+      ]
+    },
+    {
+      "id": "tu_000c54c0",
+      "source": "src/ui/dma_00087200/tu_000c54c0.c",
+      "members": [
+        "army_org_play_sound_effect",
+        "func_000c5518"
+      ]
+    },
+    {
+      "id": "tu_000c5540",
+      "source": "src/ui/dma_00087200/tu_000c5540.c",
+      "members": [
+        "func_000c5540",
+        "func_000c55b8",
+        "func_000c5630",
+        "func_000c58b0",
+        {
+          "symbol": "func_000c5c30",
+          "local": true
+        },
+        "func_000c5de4",
+        "func_000c6678",
+        "army_org_load_class_sprite",
+        "func_000c6e38",
+        "func_000c6fe8"
+      ]
+    },
+    {
+      "id": "tu_000c7d00",
+      "source": "src/ui/dma_00087200/tu_000c7d00.c",
+      "members": [
+        "func_000c7d00",
+        {
+          "symbol": "func_000c7d6c",
+          "local": true
+        },
+        "func_000c8438",
+        "func_000c8490",
+        "func_000c850c",
+        "func_000c8858",
+        {
+          "symbol": "func_000c890c",
+          "local": true
+        },
+        "func_000c8afc"
+      ]
+    },
+    {
+      "id": "tu_000c8c60",
+      "source": "src/ui/dma_00087200/tu_000c8c60.c",
+      "members": [
+        "func_000c8c60",
+        "func_000c8d28",
+        "func_000c8e48",
+        "func_000c8f04",
+        "func_000c905c",
+        "func_000c91a0",
+        "func_000c9324",
+        "func_000c9708",
+        "func_000c977c",
+        "func_000c9850",
+        "func_000ca7e8",
+        "func_000cac4c",
+        "func_000caff8",
+        "func_000cb92c",
+        "func_000cc2ac"
+      ]
+    },
+    {
+      "id": "tu_000cf62c",
+      "source": "src/ui/dma_00087200/tu_000cf62c.c",
+      "members": [
+        "func_000cf62c",
+        "func_000d0150"
+      ]
+    },
+    {
+      "id": "tu_000d110c",
+      "source": "src/ui/dma_00087200/tu_000d110c.c",
+      "members": [
+        "func_000d110c",
+        {
+          "symbol": "func_000d1564",
+          "local": true
+        },
+        "func_000d16d0"
+      ]
+    },
+    {
+      "id": "tu_000d21c0",
+      "source": "src/ui/dma_00087200/tu_000d21c0.c",
+      "members": [
+        "func_000d21c0",
+        "func_000d31d0",
+        "func_000d43d4"
+      ]
+    },
+    {
+      "id": "tu_000d7a90",
+      "source": "src/ui/dma_00087200/tu_000d7a90.c",
+      "members": [
+        "func_000d7a90",
+        "func_000d830c",
+        "func_000d8de4",
+        "func_000d9408",
+        "func_000d98fc",
+        {
+          "symbol": "army_org_commit_legion",
+          "local": true
+        },
+        {
+          "symbol": "func_000da66c",
+          "local": true
+        },
+        {
+          "symbol": "func_000da69c",
+          "local": true
+        },
+        {
+          "symbol": "func_000da730",
+          "local": true
+        },
+        {
+          "symbol": "func_000da77c",
+          "local": true
+        },
+        {
+          "symbol": "army_org_assign_squad_to_legion_slot",
+          "local": true
+        },
+        {
+          "symbol": "func_000da964",
+          "local": true
+        },
+        {
+          "symbol": "func_000daa84",
+          "local": true
+        }
       ]
     },
     {
@@ -1040,6 +2909,16 @@
       ]
     },
     {
+      "id": "tu_00112c00",
+      "source": "src/overlays/descriptor_07/tu_00112c00.c",
+      "members": [
+        "func_00112C00",
+        "func_00113410",
+        "func_00113694",
+        "func_00113A30"
+      ]
+    },
+    {
       "id": "tu_001172b0",
       "source": "src/overlays/descriptor_07/tu_001172b0.c",
       "members": [
@@ -1328,6 +3207,36 @@
       ]
     },
     {
+      "id": "tu_00132d30",
+      "source": "src/overlays/descriptor_07/tu_00132d30.c",
+      "members": [
+        "stage_unit_has_fatigue_at_least_10",
+        "stage_unit_is_at_liberated_site",
+        "stage_unit_fatigue_below_90",
+        "stage_update_units_fatigue_and_recovery",
+        {
+          "symbol": "stage_unit_apply_fatigue_state",
+          "local": true
+        },
+        {
+          "symbol": "stage_unit_tick_rest_recovery",
+          "local": true
+        },
+        {
+          "symbol": "stage_unit_tick_fatigue",
+          "local": true
+        },
+        {
+          "symbol": "stage_unit_increment_fatigue",
+          "local": true
+        },
+        {
+          "symbol": "stage_unit_recover_fatigue_and_hp",
+          "local": true
+        }
+      ]
+    },
+    {
       "id": "tu_00133ea0",
       "source": "src/overlays/descriptor_07/tu_00133ea0.c",
       "members": [
@@ -1340,6 +3249,25 @@
         "func_00134690",
         "func_001346C0",
         "func_001346F0"
+      ]
+    },
+    {
+      "id": "tu_00134830",
+      "source": "src/overlays/descriptor_07/tu_00134830.c",
+      "members": [
+        "func_00134830",
+        "func_001349BC",
+        "func_00134CD4",
+        "func_00134FA8",
+        "func_0013511C",
+        {
+          "symbol": "func_001354FC",
+          "local": true
+        },
+        {
+          "symbol": "func_00135670",
+          "local": true
+        }
       ]
     },
     {
@@ -1382,6 +3310,14 @@
           "symbol": "func_00139D74",
           "local": true
         }
+      ]
+    },
+    {
+      "id": "tu_00145210",
+      "source": "src/overlays/descriptor_08/tu_00145210.c",
+      "members": [
+        "func_00145210",
+        "func_00145280"
       ]
     },
     {
@@ -1455,6 +3391,17 @@
         "func_00148E20",
         "func_001495D4",
         "func_001496F0"
+      ]
+    },
+    {
+      "id": "tu_001497d0",
+      "source": "src/overlays/descriptor_08/tu_001497d0.c",
+      "members": [
+        "func_001497D0",
+        "func_001497D8",
+        "func_00149888",
+        "func_00149954",
+        "func_00149A10"
       ]
     },
     {
@@ -3049,6 +4996,15 @@
       ]
     },
     {
+      "id": "tu_00208d80",
+      "source": "src/overlays/descriptor_10/tu_00208d80.c",
+      "members": [
+        "func_00208D80",
+        "func_00208DC8",
+        "func_00208EB0"
+      ]
+    },
+    {
       "id": "tu_00208f90",
       "source": "src/overlays/descriptor_10/tu_00208f90.c",
       "members": [
@@ -3634,6 +5590,25 @@
       ]
     },
     {
+      "id": "tu_0023b680",
+      "source": "src/lib/loader_0023b220/tu_0023b680.c",
+      "members": [
+        "func_0023B680",
+        "func_0023B6C4",
+        "func_0023BA34",
+        {
+          "symbol": "func_0023BE34",
+          "local": true
+        },
+        {
+          "symbol": "func_0023BFE4",
+          "local": true
+        },
+        "func_0023C114",
+        "func_0023D050"
+      ]
+    },
+    {
       "id": "tu_0023d090",
       "source": "src/lib/loader_0023b220/tu_0023d090.c",
       "members": [
@@ -4108,6 +6083,24 @@
       ]
     },
     {
+      "id": "tu_0025ee90",
+      "source": "src/overlays/descriptor_12/tu_0025ee90.c",
+      "members": [
+        "func_0025EE90",
+        "func_0025EEF8",
+        "func_0025EF78",
+        "func_0025EFC8",
+        "func_0025F058",
+        "func_0025F080",
+        "func_0025F150",
+        "func_0025F178",
+        "func_0025F350",
+        "func_0025F438",
+        "func_0025F530",
+        "func_0025F620"
+      ]
+    },
+    {
       "id": "tu_0025f6c0",
       "source": "src/overlays/descriptor_12/tu_0025f6c0.c",
       "members": [
@@ -4208,6 +6201,18 @@
       ]
     },
     {
+      "id": "tu_00261c90",
+      "source": "src/overlays/descriptor_12/tu_00261c90.c",
+      "members": [
+        "func_00261C90",
+        "func_00261D00",
+        "func_00261D24",
+        "func_00261D7C",
+        "func_00261DA8",
+        "func_00261E30"
+      ]
+    },
+    {
       "id": "tu_00261e90",
       "source": "src/overlays/descriptor_12/tu_00261e90.c",
       "members": [
@@ -4252,6 +6257,20 @@
       ]
     },
     {
+      "id": "tu_00262cc0",
+      "source": "src/overlays/descriptor_12/tu_00262cc0.c",
+      "members": [
+        "func_00262CC0",
+        "func_00262DA4",
+        "func_00262DD4",
+        "func_00262F50",
+        "func_00263050",
+        "func_00263074",
+        "func_002630CC",
+        "func_00263120"
+      ]
+    },
+    {
       "id": "tu_00263190",
       "source": "src/overlays/descriptor_12/tu_00263190.c",
       "members": [
@@ -4268,6 +6287,25 @@
         "func_00263708",
         "func_0026372C",
         "func_002637DC"
+      ]
+    },
+    {
+      "id": "tu_002639e0",
+      "source": "src/overlays/descriptor_12/tu_002639e0.c",
+      "members": [
+        "func_002639E0",
+        "func_00263AF0",
+        "func_00263CE4",
+        "func_00263E10"
+      ]
+    },
+    {
+      "id": "tu_00264770",
+      "source": "src/overlays/descriptor_12/tu_00264770.c",
+      "members": [
+        "func_00264770",
+        "func_00264b1c",
+        "func_00264b50"
       ]
     },
     {
@@ -4388,6 +6426,18 @@
       ]
     },
     {
+      "id": "tu_00269f00",
+      "source": "src/overlays/descriptor_12/tu_00269f00.c",
+      "members": [
+        "func_00269F00",
+        "func_0026a078",
+        "func_0026a204",
+        "func_0026a45c",
+        "func_0026a494",
+        "func_0026a4d0"
+      ]
+    },
+    {
       "id": "tu_0026a510",
       "source": "src/overlays/descriptor_12/tu_0026a510.c",
       "members": [
@@ -4421,6 +6471,16 @@
         "func_0026BCCC",
         "func_0026BD40",
         "func_0026BDFC"
+      ]
+    },
+    {
+      "id": "tu_0026be30",
+      "source": "src/overlays/descriptor_12/tu_0026be30.c",
+      "members": [
+        "func_0026BE30",
+        "func_0026BF74",
+        "func_0026BFB8",
+        "func_0026C010"
       ]
     },
     {
@@ -4550,6 +6610,26 @@
       ]
     },
     {
+      "id": "tu_00275850",
+      "source": "src/overlays/descriptor_13/tu_00275850.c",
+      "members": [
+        "func_00275850",
+        "func_00275AF8",
+        "func_00275C98",
+        "func_00275D8C",
+        "func_00275DA0",
+        "func_00275DBC",
+        "func_00275DC4",
+        "func_00275E3C",
+        "func_00275E4C",
+        "func_00275E5C",
+        "func_00275E68",
+        "func_00275EB0",
+        "func_00275ED8",
+        "func_00275EE0"
+      ]
+    },
+    {
       "id": "tu_00275ff0",
       "source": "src/overlays/descriptor_13/tu_00275ff0.c",
       "members": [
@@ -4588,6 +6668,17 @@
         "func_00278560",
         "func_00278B00",
         "func_00278D5C"
+      ]
+    },
+    {
+      "id": "tu_00278fc0",
+      "source": "src/overlays/descriptor_13/tu_00278fc0.c",
+      "members": [
+        "func_00278FC0",
+        "func_00279154",
+        "func_00279290",
+        "func_00279460",
+        "func_00279810"
       ]
     },
     {
@@ -4939,6 +7030,40 @@
       ]
     },
     {
+      "id": "tu_00294850",
+      "source": "src/lib/dispatcher_00286bd0/tu_00294850.c",
+      "members": [
+        "func_00294850",
+        "func_00294940",
+        "func_00294B8C",
+        "func_00294C54",
+        "func_00294E04",
+        "func_00294FAC",
+        "func_00294FEC",
+        "func_002950A0",
+        "func_002952D4",
+        "func_002953E0",
+        "func_002954B0",
+        "func_00295574",
+        "func_00295630",
+        "func_002956F8",
+        "func_00295A54",
+        "func_00295B9C",
+        "func_00295D70",
+        "func_00295E20",
+        {
+          "symbol": "func_002962D8",
+          "local": true
+        },
+        "func_0029636C",
+        "cutscene_panel_load_content",
+        "cutscene_panel_load_section",
+        "func_002969B0",
+        "func_00296AB4",
+        "cutscene_panel_alloc_content"
+      ]
+    },
+    {
       "id": "tu_00296ce0",
       "source": "src/lib/dispatcher_00286bd0/tu_00296ce0.c",
       "members": [
@@ -5075,6 +7200,49 @@
       ]
     },
     {
+      "id": "tu_0029eab0",
+      "source": "src/lib/loader_0029a4c0/tu_0029eab0.c",
+      "members": [
+        "func_0029EAB0",
+        "func_0029EAFC",
+        "func_0029F5E8",
+        "func_0029FF74",
+        "func_002A0088",
+        "cutscene_dialogue_query_window",
+        "cutscene_dialogue_resume_window",
+        {
+          "symbol": "func_002A0390",
+          "local": true
+        },
+        "func_002A053C",
+        "cutscene_dialogue_close_window",
+        "func_002A05DC",
+        "cutscene_actor_free",
+        "func_002A0680",
+        {
+          "symbol": "cutscene_actor_update_all",
+          "local": true
+        },
+        "func_002A08C0",
+        "func_002A0A68",
+        "cutscene_start_actor_motion",
+        "func_002A0E2C",
+        {
+          "symbol": "func_002A0EF0",
+          "local": true
+        },
+        "cutscene_actor_set_motion_paused",
+        "cutscene_actor_clear_motion",
+        "cutscene_actor_get_motion_remaining",
+        "func_002A13EC",
+        "cutscene_camera_project_point_fixed",
+        "func_002A1610",
+        "cutscene_actor_set_scale",
+        "cutscene_actor_set_alpha",
+        "func_002A17E0"
+      ]
+    },
+    {
       "id": "tu_002a1860",
       "source": "src/lib/loader_0029a4c0/tu_002a1860.c",
       "members": [
@@ -5089,11 +7257,46 @@
       ]
     },
     {
+      "id": "tu_002a21e0",
+      "source": "src/lib/loader_0029a4c0/tu_002a21e0.c",
+      "members": [
+        "func_002A21E0",
+        "func_002A2210",
+        "func_002A2350",
+        {
+          "symbol": "func_002A2458",
+          "local": true
+        },
+        "func_002A2610",
+        "cutscene_resolve_pose_program_table",
+        "func_002A26D8",
+        "func_002A2718",
+        "func_002A2964",
+        "func_002A2AD0",
+        "func_002A2BC8",
+        "func_002A2C78",
+        "func_002A2DB0"
+      ]
+    },
+    {
       "id": "tu_002a3150",
       "source": "src/lib/loader_0029a4c0/tu_002a3150.c",
       "members": [
         "func_002A3150",
         "func_002a3198"
+      ]
+    },
+    {
+      "id": "tu_002a3f20",
+      "source": "src/lib/loader_0029a4c0/tu_002a3f20.c",
+      "members": [
+        "func_002a3f20",
+        "func_002a3fa0",
+        "func_002a4044",
+        "func_002A4410",
+        "func_002A4434",
+        "func_002A44EC",
+        "func_002A4680"
       ]
     },
     {
@@ -5391,6 +7594,30 @@
         "func_002B6CD0",
         "func_002B6E30",
         "func_002B6EDC"
+      ]
+    },
+    {
+      "id": "tu_002b6f40",
+      "source": "src/lib/dispatcher_002ae3c0/tu_002b6f40.c",
+      "members": [
+        "func_002B6F40",
+        "func_002B6FE4",
+        "func_002B7098",
+        "func_002B730C",
+        "func_002B7424",
+        "func_002B7950",
+        "func_002B7B40",
+        "func_002B7D28",
+        {
+          "symbol": "func_002B7D50",
+          "local": true
+        },
+        "func_002B7EDC",
+        "func_002B8290",
+        "func_002B82E4",
+        "func_002B8394",
+        "func_002B85B8",
+        "func_002B8600"
       ]
     },
     {

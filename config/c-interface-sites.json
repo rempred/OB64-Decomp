@@ -187,7 +187,7 @@
       },
       "target": {
         "name": "func_00011dd4",
-        "source": "src/lib/func_00011dd4.c",
+        "source": "src/boot/tu_000114f0.c",
         "section": ".ob64.r0194",
         "address": 2148014548
       },

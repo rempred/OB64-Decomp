@@ -243,11 +243,18 @@ function check(root, output, buildReport, units, linked, {
     relationships.push(row);
   }
   // A baseline edit cannot erase an evidenced target while its invocation remains.
+  // Compare physical target identity (name, section, address) because lines 121-127
+  // and 197-205 already authenticate replacement.target.source ownership of that section,
+  // allowing source-file consolidation into merged translation units without erasing the target.
+  const samePhysicalTarget = (left, right) => Boolean(left && right)
+    && left.name === right.name
+    && left.section === right.section
+    && left.address === right.address;
   for (const old of prior?.relationships || []) {
     if (old.kind === 'known-assembly-return-use') {
       const replacement = relationships.find(r => r.id === old.id);
-      if (!replacement || replacement.kind !== old.kind || JSON.stringify(replacement.target) !== JSON
-        .stringify(old.target) || replacement.source.path !== old.source.path) fail(
+      if (!replacement || replacement.kind !== old.kind || !samePhysicalTarget(replacement.target, old.target)
+          || replacement.source.path !== old.source.path) fail(
         'removed or replaced reviewed assembly relationship: ' + old.id);
       continue;
     }
@@ -264,8 +271,8 @@ function check(root, output, buildReport, units, linked, {
     })();
     const replacement = relationships.find(r => r.id === old.id);
     if (retained && (!replacement || replacement.kind !== 'known-callback' || replacement.invocation
-        .section !== site.section || replacement.invocation.offset !== site.offset || JSON.stringify(
-          replacement.target) !== JSON.stringify(old.target))) fail(
+        .section !== site.section || replacement.invocation.offset !== site.offset
+        || !samePhysicalTarget(replacement.target, old.target))) fail(
       'removed or replaced known callback at retained linked invocation: ' + old.id);
   }
 

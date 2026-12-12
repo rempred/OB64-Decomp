@@ -12,7 +12,7 @@ To request a match, describe the game or Editor behavior it would unlock, how to
 
 ## Try the workflow from a fresh checkout
 
-For a worked example, compare the [original assembly](asm/original/rev0/lib/func_000135a0.s) and [accepted C](src/lib/func_000135a0.c) for `func_000135a0`. Its 196 bytes begin at ROM offset `0x000135A0` and run at `0x800831A0`. The [matching notes](docs/dossiers/func-000135a0.md) explain which source edits changed the loop and register choices. For a new target, the [assembly manifest](asm/original/rev0/manifest.json) identifies the original source file and byte range. Search the tracked [dossiers](docs/dossiers) for earlier work.
+For a worked example, compare the [original assembly](asm/original/rev0/lib/func_000135a0.s) and [accepted C](src/boot/tu_00012530.c) for `func_000135a0`. Its 196 bytes begin at ROM offset `0x000135A0` and run at `0x800831A0`. The [matching notes](docs/dossiers/func-000135a0.md) explain which source edits changed the loop and register choices. For a new target, the [assembly manifest](asm/original/rev0/manifest.json) identifies the original source file and byte range. Search the tracked [dossiers](docs/dossiers) for earlier work.
 
 With Node.js 24 and your own US Rev 0 ROM, you can also check the target configuration before installing the compiler. From the repository root, replace the example ROM path with yours.
 
