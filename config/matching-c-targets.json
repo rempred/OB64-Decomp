@@ -19303,6 +19303,22 @@
     {
       "symbol": "func_00009428",
       "source": "src/boot/func_00009428.c"
+    },
+    {
+      "symbol": "func_002B48DC",
+      "source": "src/lib/func_002B48DC.c"
+    },
+    {
+      "symbol": "func_002B22A4",
+      "source": "src/lib/func_002B22A4.c"
+    },
+    {
+      "symbol": "func_002B7EDC",
+      "source": "src/lib/func_002B7EDC.c"
+    },
+    {
+      "symbol": "func_0028C2A0",
+      "source": "src/lib/func_0028C2A0.c"
     }
   ]
 }
