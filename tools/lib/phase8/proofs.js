@@ -362,7 +362,9 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
       permittedAdjustment: target.translationUnit
         ? (directObject
           ? 'direct compiler ELF object for translation unit; remove .mdebug and rename .text to the TU text section; split accepted member text owners; remove .reginfo and .options for linkage'
-          : 'assign translation-unit .text (and contracted .rodata switch tables) to TU sections; split accepted member text owners without rewriting instructions')
+          : target.translationUnit.trailingNativeTextTail
+            ? 'preserve native .text for trailing alignment (and assign contracted pure .rodata switch tables); split accepted member text owners without rewriting instructions'
+            : 'assign translation-unit .text (and contracted .rodata switch tables) to TU sections; split accepted member text owners without rewriting instructions')
         : directObject ? 'direct compiler ELF object; remove .mdebug and rename .text to the accepted target section; remove .reginfo and .options for linkage'
         : auxiliaryProjection.contiguousSplitMode(target.auxiliaryProjection) ? 'assign native .text to the accepted target section; project one untouched native .rodata across contiguous accepted auxiliary owners'
         : auxiliaryProjection.occurrenceMode(target.auxiliaryProjection) ? 'assign native sections; project exact readonly occurrences with derived local anchors and paired symbol retargeting; preserve instruction and addend bytes'
@@ -459,7 +461,7 @@ function writeSourceObjectProofs(phase8, options) {
   const proofs = new Map();
   const nativeContext = options.linkContext || textContract.linkContext(output, canonicalBaserom, linkedElf);
   const proofOptions = { verifiedPass };
-  for (const target of phase8.targets.filter(value => value.nativeTextTail)) {
+  for (const target of phase8.targets.filter(value => value.nativeTextTail && !value.translationUnit)) {
     textContract.recordsForTarget(target, output, nativeContext);
   }
   for (const target of phase8.targets) {

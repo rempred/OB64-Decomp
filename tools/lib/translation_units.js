@@ -71,6 +71,12 @@ function tuIdentity(tu) {
     tuTextSection: tu.tuTextSection,
     bytes: tu.bytes,
     trailingZeroBytes: tu.trailingZeroBytes,
+    ...(tu.trailingNativeTextTail ? {
+      trailingNativeTextTail: {
+        functionBytes: tu.trailingNativeTextTail.functionBytes,
+        tail: tu.trailingNativeTextTail.tail,
+      },
+    } : {}),
     members: tu.members.map((member) => ({
       symbol: member.symbol,
       local: member.local,
@@ -225,8 +231,8 @@ function registry(config, profile, profileRegistry = null) {
   });
 }
 
-function ownerAlignmentForTu(tuOffset, directObject) {
-  if (!directObject) return 4;
+function ownerAlignmentForTu(tuOffset, allowReducedAlignment) {
+  if (!allowReducedAlignment) return 4;
   let alignment = 16;
   while (alignment > 4 && tuOffset % alignment !== 0) alignment /= 2;
   return alignment;
@@ -256,10 +262,21 @@ function bind(units, targets, context = {}) {
       const matches = targets.filter((target) => target.symbol === memberSpec.symbol && target.translationUnitId === unit.id);
       if (matches.length !== 1) fail(`indivisible member activation failed: ${unit.id}/${memberSpec.symbol}`);
       const target = matches[0];
+      const memberAuxContracts = context.rawAuxiliaryContracts?.has(target)
+        ? context.rawAuxiliaryContracts.get(target)
+        : (target.auxiliarySections || []);
+      const nativeTailAllowed = Boolean(target.nativeTextTail)
+        && memberIndex === unit.members.length - 1
+        && unit.compilerProfileId === compilerProfiles.DEFAULT_PROFILE_ID
+        && target.nativeTextTail.schemaVersion === 2
+        && !target.multiOwner && target.textOwners.length === 1
+        && !target.row?.retainedPadding
+        && memberAuxContracts.length === 0;
       if (target.source !== unit.source
           || compilerProfiles.targetCompilerProfileId(target) !== unit.compilerProfileId
           || target.compilationGroup || target.compilationGroupId
-          || target.atomicText || target.auxiliaryProjection || target.nativeTextTail
+          || target.atomicText || target.auxiliaryProjection
+          || (target.nativeTextTail && !nativeTailAllowed)
           || target.retainedLiteralReferences || target.reviewedPhysicalEntryOffset
           || logical.physicalInterface(target)
           || (target.multiOwner && !target.atomicText && target.textOwners?.[0]?.ownerSymbolInSlice !== false
@@ -274,9 +291,6 @@ function bind(units, targets, context = {}) {
           || (padEdge === 'terminal' && memberIndex !== unit.members.length - 1)) {
         fail(`retainedPadding cut is forbidden inside TU boundary: ${unit.id}/${target.symbol}`);
       }
-      const memberAuxContracts = context.rawAuxiliaryContracts?.has(target)
-        ? context.rawAuxiliaryContracts.get(target)
-        : (target.auxiliarySections || []);
       if (memberAuxContracts.length > 1) {
         fail(`TU member cannot own multiple auxiliary sections: ${unit.id}/${target.symbol}`);
       }
@@ -284,7 +298,16 @@ function bind(units, targets, context = {}) {
     });
 
     const firstTarget = selected[0].target;
+    const finalTarget = selected[selected.length - 1].target;
     const directObject = compilerProfiles.isDirectObjectProfile(firstTarget.compilerProfile);
+    const trailingNativeTextTail = finalTarget.nativeTextTail || null;
+    if (trailingNativeTextTail) {
+      if (directObject) fail(`direct-object TU does not support nativeTextTail: ${unit.id}`);
+      if (firstTarget.romStartNumber % 16 !== 0 || firstTarget.vramStartNumber % 16 !== 0) {
+        fail(`nativeTextTail TU base must be 16-byte aligned: ${unit.id}`);
+      }
+    }
+    const allowReducedAlignment = directObject || Boolean(trailingNativeTextTail);
     const firstSlice = firstTarget.row.slices.find((s) => s.sectionName === firstTarget.sectionName);
     const placementOf = (ownerRow, ownerSectionName) => {
       const slice = ownerRow.slices.find((s) => s.sectionName === ownerSectionName);
@@ -349,7 +372,7 @@ function bind(units, targets, context = {}) {
           expectedTextSha256: owner.expectedTextSha256,
           tuOffset: tuCursor,
           tuEnd: tuCursor + owner.bytes,
-          alignment: ownerAlignmentForTu(tuCursor, directObject),
+          alignment: ownerAlignmentForTu(tuCursor, allowReducedAlignment),
           ...(continuationSymbol ? { continuationSymbol } : {}),
         });
         tuCursor += owner.bytes;
@@ -392,10 +415,34 @@ function bind(units, targets, context = {}) {
       assigned.add(target.symbol);
     }
 
-    const finalTarget = selected[selected.length - 1].target;
-    const trailingZeroBytes = finalTarget.compilerTextTrailingZeroBytes || 0;
+    const finalMember = boundMembers[boundMembers.length - 1];
+    const trailingZeroBytes = trailingNativeTextTail
+      ? trailingNativeTextTail.tail.bytes
+      : (finalTarget.compilerTextTrailingZeroBytes || 0);
     if (directObject && tuCursor % 16 !== 0) {
       fail(`IDO direct-object TU total text size must be 16-byte aligned: ${unit.id} (${tuCursor} B)`);
+    }
+    if (trailingNativeTextTail) {
+      if (![4, 8, 12].includes(trailingZeroBytes)
+          || finalMember.tuOffset % 16 !== 0
+          || tuCursor % 16 !== 0
+          || finalTarget.bytes !== trailingNativeTextTail.functionBytes + trailingZeroBytes
+          || trailingNativeTextTail.tail.offset !== trailingNativeTextTail.functionBytes
+          || trailingNativeTextTail.ownerRowIndex !== finalTarget.rowIndex
+          || trailingNativeTextTail.outputSection !== finalTarget.sectionName) {
+        fail(`nativeTextTail TU alignment or extent contract drift: ${unit.id}/${finalTarget.symbol}`);
+      }
+      if (context.baserom) {
+        const retailTail = context.baserom.subarray(
+          finalTarget.romStartNumber + trailingNativeTextTail.functionBytes,
+          finalTarget.romEndNumber,
+        );
+        if (retailTail.length !== trailingZeroBytes
+            || !retailTail.equals(Buffer.alloc(trailingZeroBytes))
+            || sha256Buffer(retailTail) !== trailingNativeTextTail.tail.sha256) {
+          fail(`nativeTextTail TU retail zero-tail mismatch: ${unit.id}/${finalTarget.symbol}`);
+        }
+      }
     }
     for (const sym of seenContinuationSymbols) {
       if (seenFnSymbols.has(sym)) fail(`TU function collides with continuation boundary symbol: ${unit.id}/${sym}`);
@@ -426,13 +473,14 @@ function bind(units, targets, context = {}) {
       id: unit.id,
       source: unit.source,
       compilerProfileId: unit.compilerProfileId,
-      tuTextSection: unit.tuTextSection,
+      tuTextSection: trailingNativeTextTail ? '.text' : unit.tuTextSection,
       romStart: firstTarget.romStartNumber,
       romEndExclusive: firstTarget.romStartNumber + tuCursor,
       vramStart: firstTarget.vramStartNumber,
       vramEndExclusive: firstTarget.vramStartNumber + tuCursor,
       bytes: tuCursor,
       trailingZeroBytes,
+      trailingNativeTextTail: trailingNativeTextTail ? { ...trailingNativeTextTail } : null,
       directObject,
       members: boundMembers,
       owners,
@@ -553,7 +601,8 @@ function splitTuTextObject(inputBuffer, tu) {
     tu.functions,
     {
       trailingZeroBytes: tu.trailingZeroBytes,
-      allowReducedOwnerAlignment: tu.directObject,
+      allowReducedOwnerAlignment: Boolean(tu.directObject || tu.trailingNativeTextTail),
+      allowNativeTextSection: Boolean(tu.trailingNativeTextTail),
     },
   );
 }
@@ -748,6 +797,115 @@ function artifactRecords(target, root, files = null) {
   };
 }
 
+function verifyTuNativeTextTail(unsplitElf, rawElf, strippedElf, tu) {
+  const ntt = tu.trailingNativeTextTail;
+  if (!ntt) return;
+  const tailBytes = ntt.tail.bytes;
+  const codeEnd = tu.bytes - tailBytes;
+  const texts = unsplitElf.sections.filter((sec) => sec.name === '.text');
+  if (texts.length !== 1) fail(`TU nativeTextTail .text census drift: ${tu.id}`);
+  const textSec = texts[0];
+  if (textSec.type !== 1 || textSec.flags !== 6 || textSec.alignment !== 16
+      || textSec.size !== tu.bytes || textSec.address !== 0) {
+    fail(`TU nativeTextTail .text shape drift: ${tu.id}`);
+  }
+  let markers = 0;
+  for (const sym of unsplitElf.symbols.filter((s) => s.sectionIndex === textSec.index)) {
+    if (sym.symbolType === 2) continue;
+    const isMarker = sym.name === 'gcc2_compiled.' && sym.symbolType === 1
+      && sym.binding === 0 && sym.value === 0 && sym.size === 0 && sym.visibility === 0;
+    if (isMarker) { markers += 1; continue; }
+    if (sym.symbolType !== 3 || sym.name !== '' || sym.binding !== 0
+        || sym.value !== 0 || sym.size !== 0 || sym.visibility !== 0) {
+      fail(`TU nativeTextTail unexpected .text symbol: ${tu.id} ${sym.name}`);
+    }
+  }
+  if (markers !== 1 || unsplitElf.symbols.filter((s) => s.name === 'gcc2_compiled.').length !== 1) {
+    fail(`TU nativeTextTail compiler marker drift: ${tu.id}`);
+  }
+  const textBytes = Buffer.from(elfSectionBytes(unsplitElf, textSec));
+  const zeroBuf = Buffer.alloc(tailBytes);
+  const unsplitTail = textBytes.subarray(codeEnd);
+  if (unsplitTail.length !== tailBytes || !unsplitTail.equals(zeroBuf)
+      || sha256Buffer(unsplitTail) !== ntt.tail.sha256) {
+    fail(`TU nativeTextTail unsplit tail bytes drift: ${tu.id}`);
+  }
+  const lastOwner = tu.owners[tu.owners.length - 1];
+  for (const [label, elf] of [['source object', rawElf], ['final object', strippedElf]]) {
+    const sec = elf.sections.find((s) => s.name === lastOwner.sectionName);
+    if (!sec) fail(`TU nativeTextTail missing final owner section in ${label}: ${tu.id}`);
+    const sliceTail = Buffer.from(elfSectionBytes(elf, sec)).subarray(lastOwner.bytes - tailBytes);
+    if (sliceTail.length !== tailBytes || !sliceTail.equals(zeroBuf)
+        || sha256Buffer(sliceTail) !== ntt.tail.sha256) {
+      fail(`TU nativeTextTail split tail bytes drift in ${label}: ${tu.id}`);
+    }
+    const relSec = elf.sections.find((s) => s.name === `.rel${lastOwner.sectionName}`);
+    if (relSec) {
+      for (let i = 0; i < relSec.size; i += 8) {
+        const off = elf.buffer.readUInt32BE(relSec.offset + i);
+        if (off + 4 > lastOwner.bytes - tailBytes) {
+          fail(`TU nativeTextTail split relocation enters tail in ${label}: ${tu.id}`);
+        }
+      }
+    }
+  }
+  const pending = new Map();
+  for (const r of unsplitElf.sections.filter((s) => s.type === 9 || s.type === 4)) {
+    if (r.type !== 9 || r.entrySize !== 8 || r.size % 8 !== 0) {
+      fail(`TU nativeTextTail REL section shape drift: ${tu.id} ${r.name}`);
+    }
+    for (let i = 0; i < r.size; i += 8) {
+      const off = unsplitElf.buffer.readUInt32BE(r.offset + i);
+      const info = unsplitElf.buffer.readUInt32BE(r.offset + i + 4);
+      const type = info & 255;
+      const symIdx = info >>> 8;
+      const sym = unsplitElf.symbols.find((s) => s.symbolTableIndex === r.link && s.symbolIndex === symIdx);
+      const owner = unsplitElf.sections[r.info];
+      if (!sym || !owner || off % 4 !== 0 || off + 4 > owner.size) {
+        fail(`TU nativeTextTail REL bounds drift: ${tu.id} ${r.name}`);
+      }
+      if (owner.index === textSec.index && off + 4 > codeEnd) {
+        fail(`TU nativeTextTail relocation inside tail: ${tu.id}`);
+      }
+      if (sym.sectionIndex !== textSec.index) continue;
+      const word = unsplitElf.buffer.readUInt32BE(owner.offset + off);
+      const key = `${r.index}:${symIdx}`;
+      const checkDest = (addend) => {
+        const dest = (sym.value + addend) >>> 0;
+        if (dest % 4 !== 0 || dest + 4 > codeEnd) {
+          fail(`TU nativeTextTail text reference enters tail or exits code: ${tu.id}`);
+        }
+      };
+      if (type === 4) checkDest((word & 0x03ffffff) * 4);
+      else if (type === 2) checkDest(word);
+      else if (type === 5) {
+        if (!pending.has(key)) pending.set(key, []);
+        pending.get(key).push(word);
+      } else if (type === 6) {
+        if (!pending.has(key)) fail(`TU nativeTextTail unpaired text LO16: ${tu.id}`);
+        for (const hi of pending.get(key)) {
+          checkDest((((hi & 65535) << 16) + ((word << 16) >> 16)) >>> 0);
+        }
+        pending.delete(key);
+      } else {
+        fail(`TU nativeTextTail unsupported text relocation type ${type}: ${tu.id}`);
+      }
+    }
+  }
+  if (pending.size !== 0) fail(`TU nativeTextTail unpaired text HI16: ${tu.id}`);
+  for (let off = lastOwner.tuOffset; off < codeEnd; off += 4) {
+    const word = textBytes.readUInt32BE(off);
+    const op = word >>> 26;
+    if ([1, 4, 5, 6, 7, 20, 21, 22, 23].includes(op)
+        || ([16, 17, 18].includes(op) && ((word >>> 21) & 31) === 8)) {
+      const dest = off + 4 + ((word << 16) >> 16) * 4;
+      if (dest < lastOwner.tuOffset || dest + 4 > codeEnd) {
+        fail(`TU nativeTextTail final function branch escapes code into tail: ${tu.id}`);
+      }
+    }
+  }
+}
+
 function loadSharedTuEvidence(target, root, files = null) {
   const tu = target.translationUnit;
   const directObject = Boolean(tu.directObject);
@@ -786,6 +944,9 @@ function loadSharedTuEvidence(target, root, files = null) {
     }
     const rawElf = parseElf32BigEndian(rawBytes);
     const strippedElf = parseElf32BigEndian(strippedBytes);
+    if (tu.trailingNativeTextTail) {
+      verifyTuNativeTextTail(parseElf32BigEndian(unsplitBytes), rawElf, strippedElf, tu);
+    }
     validateTuAllocatedSections(rawElf, tu, true, 'TU source object');
     validateTuCompleteFunctions(rawElf, tu, 'TU source object');
     if (directObject) {
@@ -846,6 +1007,7 @@ function contract(target) {
       tuTextSection: tu.tuTextSection,
       bytes: tu.bytes,
       trailingZeroBytes: tu.trailingZeroBytes,
+      ...(tu.trailingNativeTextTail ? { trailingNativeTextTail: true } : {}),
       memberCount: tu.members.length,
       memberIndex: target.tuMemberIndex,
       tuOffset: target.tuOffset,
@@ -885,7 +1047,7 @@ function contract(target) {
       symbolType: 2,
       visibility: 0,
     })),
-    tail: null,
+    tail: target.nativeTextTail ? { ...target.nativeTextTail.tail } : null,
   };
 }
 
@@ -919,6 +1081,11 @@ function evidence(target, root, files = null) {
     if (!same(directTrailingZero, strippedTrailingZero)) {
       fail(`ancillary removal changed IDO TU trailing zero alignment: ${target.symbol}`);
     }
+  }
+  const rawTail = tc.tailEvidence(memberContract, rawOwners, normalizedRelocations);
+  const strippedTail = tc.tailEvidence(memberContract, strippedOwners, normalizedRelocations);
+  if (!same(rawTail, strippedTail)) {
+    fail(`ancillary removal changed TU member tail evidence: ${target.symbol}`);
   }
   const memberLoadSections = new Set([
     ...memberContract.owners.map((owner) => `.rel${owner.inputSection}`),
@@ -954,7 +1121,7 @@ function evidence(target, root, files = null) {
     rawRelocations: allRawRelocations.filter((r) => memberLoadSections.has(r.section)),
     normalizedRelocations,
     discardedAncillaryRelocations: allRawRelocations.filter((r) => !tuAllLoadSections.has(r.section)),
-    tail: null,
+    tail: rawTail,
     assemblyMode: tu.directObject ? 'translation-unit-direct-object-split' : 'translation-unit-split',
     compilerAssemblyRewritten: false,
   };

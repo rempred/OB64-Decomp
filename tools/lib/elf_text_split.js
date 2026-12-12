@@ -746,18 +746,24 @@ function verifyTuSplitFunctions(input, parsed, source, owners, tuFunctions, proj
 }
 
 function splitTranslationUnitTextSection(input, sourceSectionName, requestedOwners, tuFunctions, options = {}) {
-  if (typeof sourceSectionName !== 'string' || !TU_TEXT_SECTION.test(sourceSectionName)) {
+  const allowNativeTextSection = options.allowNativeTextSection === true;
+  const trailingZeroBytes = options.trailingZeroBytes || 0;
+  const isNativeText = allowNativeTextSection && sourceSectionName === '.text';
+  if (typeof sourceSectionName !== 'string' || (!isNativeText && !TU_TEXT_SECTION.test(sourceSectionName))) {
     fail('translation-unit source section name is malformed');
   }
-  const trailingZeroBytes = options.trailingZeroBytes || 0;
-  const allowReducedOwnerAlignment = options.allowReducedOwnerAlignment === true;
+  if (isNativeText && ![4, 8, 12].includes(trailingZeroBytes)) {
+    fail('translation-unit native .text split requires 4, 8, or 12 trailing zero bytes');
+  }
+  const allowReducedOwnerAlignment = options.allowReducedOwnerAlignment === true || isNativeText;
   const parsed = parseRelocatable(input);
   const sourceMatches = parsed.sections.filter((section) => section.name === sourceSectionName);
   if (sourceMatches.length !== 1) fail('translation-unit source text section does not resolve uniquely');
   const source = sourceMatches[0];
   if (source.type !== SHT_PROGBITS || (source.flags & 6) !== 6 || source.address !== 0
       || source.size <= 0 || source.size % 4 !== 0
-      || source.alignment < 4 || (source.alignment & (source.alignment - 1)) !== 0) {
+      || source.alignment < 4 || (source.alignment & (source.alignment - 1)) !== 0
+      || (isNativeText && (source.flags !== 6 || source.alignment !== 16 || source.size % 16 !== 0))) {
     fail('translation-unit source text section shape is malformed');
   }
   const owners = normalizeTuOwners(requestedOwners, source.size);

@@ -485,7 +485,7 @@ function createCacheKeyMaterial(options) {
         stripFinalSections: ['.reginfo', '.options'],
       } : {
         mode: target.translationUnit
-          ? 'translation-unit-section-assigned'
+          ? (target.translationUnit.trailingNativeTextTail ? 'translation-unit-native-text-tail' : 'translation-unit-section-assigned')
           : (target.nativeTextTail || target.compilationGroup ? 'untouched-native-text' : 'section-assigned'),
         allowAuxiliaryReadOnlySections: false,
         auxiliarySections: target.auxiliarySections || [],
@@ -494,7 +494,7 @@ function createCacheKeyMaterial(options) {
       assembler: directObject ? null : {
         executable: executableIdentity(assembler, 'assembler'),
         flags: [...assemblerFlags],
-        input: target.nativeTextTail || target.compilationGroup ? 'untouched-compiler-assembly' : 'adjusted-assembly',
+        input: (!target.translationUnit && target.nativeTextTail) || target.compilationGroup ? 'untouched-compiler-assembly' : 'adjusted-assembly',
         output: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.compilationGroup || target.translationUnit || targetTextOwners(target).length > 1 ? 'assembler-object' : 'source-object',
       },
       textSplit: Boolean(target.translationUnit) || (!directObject && (Boolean(target.compilationGroup) || targetTextOwners(target).length > 1)),

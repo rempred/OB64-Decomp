@@ -322,11 +322,11 @@ function bindWorkbenchTarget(session, target) {
     compilerTextFunctions: accepted.compilerTextFunctions, auxiliarySections: accepted.auxiliarySections };
 }
 function inputTarget(target) {
-  if (!target.nativeTextTail) return target;
+  if (!target.nativeTextTail || target.translationUnit) return target;
   resolveTextContract(target);
   return { ...target, sectionName: '.text', textOwners: textOwners(target).map((owner) => ({ ...owner, sectionName: '.text' })) };
 }
-function inputSection(target, outputSection) { return target.nativeTextTail ? '.text' : outputSection; }
+function inputSection(target, outputSection) { return target.nativeTextTail && !target.translationUnit ? '.text' : outputSection; }
 function assemblerInput(compilerBytes, target, adjust, options = {}) {
   assertProductionTarget(target);
   if (target.auxiliaryProjection) {
@@ -343,7 +343,7 @@ function assemblerInput(compilerBytes, target, adjust, options = {}) {
     adjust(compilerBytes, target.sectionName, {});
     return Buffer.from(compilerBytes);
   }
-  if (!target.nativeTextTail) return adjust(compilerBytes, target.sectionName, options);
+  if (!target.nativeTextTail || target.translationUnit) return adjust(compilerBytes, target.sectionName, options);
   resolveTextContract(target);
   if (options.allowAuxiliaryReadOnlySections || options.legalizeCop1BinaryInstructions || (options.auxiliarySections || []).length) {
     fail('native mode cannot use scratch or auxiliary assembly allowances');
@@ -665,7 +665,7 @@ function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvid
   const contract = resolveTextContract(target), elf = context.elf;
   const records = ownerEvidence(elf, contract, true);
   const mapText = context.mapView || context.mapText;
-  const allocation = target.nativeTextTail || target.compilationGroup ? nativeLinkedAllocationEvidence(target, elf, mapText) : null;
+  const allocation = (target.nativeTextTail && !target.translationUnit) || target.compilationGroup ? nativeLinkedAllocationEvidence(target, elf, mapText) : null;
   const allTargets = activeTargets || require('./active_targets').activeTargetsForModel(target?.model);
   require('./phase8_matching_c').verifyTargetMapOwner(target, mapText, allTargets);
   const objectPath = require('./compilation_groups').objectPath(target);
@@ -699,7 +699,7 @@ function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvid
   auxiliaryProjection.validateOccurrenceObject(elf,target,true);
   const functions = functionCensus(elf, records.map((record) => record.section), true);
   if(physicalInterface(target) || multiOwnerPhysicalInterface(target)) require('./phase8_matching_c').verifyCompilerTextFunctions(elf,target,records[0].section,true);
-  if ((target.nativeTextTail || target.compilationGroup) && !same(functions, contract.compilerTextFunctions)) fail('linked native function census');
+  if (((target.nativeTextTail && !target.translationUnit) || target.compilationGroup) && !same(functions, contract.compilerTextFunctions)) fail('linked native function census');
   if (target.translationUnit && (!same(functions, objectEvidence.strippedFunctions)
       || (target.textOwners.length === 1 && !same(functions, contract.compilerTextFunctions)))) fail('linked translation-unit function census');
   const tail = tailEvidence(contract, records, objectEvidence.normalizedRelocations);
@@ -731,7 +731,7 @@ function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvid
     return { ...record, rawWord: rawBytes.readUInt32BE(offset), linkedWord: linkedBytes.readUInt32BE(offset),
       expectedWord: retailBytes.readUInt32BE(offset), linkedWordExact: linkedBytes.readUInt32BE(offset) === retailBytes.readUInt32BE(offset) };
   });
-  const result = { schemaVersion: target.nativeTextTail ? 2 : 1,
+  const result = { schemaVersion: (target.nativeTextTail && !target.translationUnit) ? 2 : 1,
     ...(auxiliaryProjection.mixedMode(target.compilationGroup)?{mixedReadonly:literals.mixedLinkedEvidence(target,root,context,objectEvidence)}:{}),
     ...(target.retainedLiteralReferences || target.compilationGroup?.retainedLiteralReferences ? {retainedLiteralReferences:literals.linkedEvidence(target.compilationGroup?literals.groupTarget(target.compilationGroup):target,root,context,objectEvidence)} : {}),
     ...(target.atomicText ? { atomicPhysicalOwners: require('./atomic_owner_union').physicalEvidence(target,elf,true),

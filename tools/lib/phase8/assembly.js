@@ -197,8 +197,11 @@ function adjustSectionAssembly(compilerAssembly, sectionName, options = {}) {
 
 function adjustTuAssembly(compilerAssembly, tu) {
   if (!Buffer.isBuffer(compilerAssembly)) fail('TU compiler assembly is not a byte buffer');
+  const preserveNativeText = Boolean(tu && tu.trailingNativeTextTail);
   const tuTextSection = tu && tu.tuTextSection;
-  if (typeof tuTextSection !== 'string' || !/^\.ob64\.tu\.[a-z][a-z0-9_]{0,63}$/.test(tuTextSection)) {
+  if (preserveNativeText) {
+    if (tuTextSection !== '.text') fail('TU nativeTextTail requires .text section');
+  } else if (typeof tuTextSection !== 'string' || !/^\.ob64\.tu\.[a-z][a-z0-9_]{0,63}$/.test(tuTextSection)) {
     fail('TU text section name is malformed');
   }
   const text = compilerAssembly.toString('utf8');
@@ -217,6 +220,7 @@ function adjustTuAssembly(compilerAssembly, tu) {
         || explicitSectionLines.length !== 0) {
       fail('TU compiler assembly section grammar drift: ' + tu.id);
     }
+    if (preserveNativeText) return Buffer.from(compilerAssembly);
     const adjusted = text.replace(
       /^[ \t]*\.text[ \t]*(\r?)$/m,
       (_, carriageReturn) => `.section ${tuTextSection},"ax",@progbits${carriageReturn}`,
@@ -286,6 +290,7 @@ function adjustTuAssembly(compilerAssembly, tu) {
       }
       occurrenceCursor = occurrence.endOffsetNumber;
     }
+    if (preserveNativeText) return Buffer.from(compilerAssembly);
     const adjusted = text.replace(
       /^[ \t]*\.text[ \t]*(\r?)$/gm,
       (_, carriageReturn) => `.section ${tuTextSection},"ax",@progbits${carriageReturn}`,
@@ -401,10 +406,12 @@ function adjustTuAssembly(compilerAssembly, tu) {
       return `.section ${targetSection},"a",@progbits${carriageReturn}`;
     },
   );
-  adjusted = adjusted.replace(
-    /^[ \t]*\.text[ \t]*(\r?)$/gm,
-    (_, carriageReturn) => `.section ${tuTextSection},"ax",@progbits${carriageReturn}`,
-  );
+  if (!preserveNativeText) {
+    adjusted = adjusted.replace(
+      /^[ \t]*\.text[ \t]*(\r?)$/gm,
+      (_, carriageReturn) => `.section ${tuTextSection},"ax",@progbits${carriageReturn}`,
+    );
+  }
   return Buffer.from(adjusted, 'utf8');
 }
 

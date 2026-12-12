@@ -2524,7 +2524,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   require('./atomic_owner_union').assertCensus(targets);
   require('./atomic_owner_union').outputModel(model, targets);
   if (compilationGroups.length) {
-    const paths = [...new Set(targets.filter(target => target.nativeTextTail || target.compilationGroup).map(target => groupSupport.objectPath(target)))];
+    const paths = [...new Set(targets.filter(target => (target.nativeTextTail && !target.translationUnit) || target.compilationGroup).map(target => groupSupport.objectPath(target)))];
     for (const target of targets) target.nativeEmptyBssObjects = paths;
   }
 

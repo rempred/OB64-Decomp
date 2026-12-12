@@ -107,6 +107,7 @@ function makeTargetFromRow(phase8, row, sourceRel, sourceAbs, textBytes, options
     compilerProfileId: profileId === 'kmc-o2' ? null : profileId,
     compilerProfile: profile,
     compilerTextTrailingZeroBytes: options.compilerTextTrailingZeroBytes || 0,
+    nativeTextTail: options.nativeTextTail || null,
     compilerTextFunctions: options.compilerTextFunctions || [{
       symbol: sym,
       offset: '0x00000000',
@@ -115,7 +116,7 @@ function makeTargetFromRow(phase8, row, sourceRel, sourceAbs, textBytes, options
       binding: 'GLOBAL',
       entryEvidence: 'owner',
     }],
-    compilerTextFunctionsExplicit: false,
+    compilerTextFunctionsExplicit: Boolean(options.nativeTextTail),
     auxiliarySections: options.auxiliarySections || [],
     legacyAncillaryRelocations: [],
     expectedRelocations: options.expectedRelocations || [],
@@ -1526,6 +1527,292 @@ async function main() {
     });
   }
   pass('ido-tu-terminal-retained-padding-rodata-e2e');
+
+  // 7. Tier 1.5: KMC TU with static helper + switch-table auxiliary + nativeTextTail final member (+ negative controls)
+  {
+    const tuId = 'tu_kmc_ntt_e2e';
+    const srcAbs = path.join(out, `${tuId}.c`);
+    const srcRel = path.relative(p7.ROOT, srcAbs).replace(/\\/g, '/');
+    // Pick function bodies so member0 + member1 sum is a multiple of 16 bytes, and member2 ends off a 16-byte boundary
+    // so GNU as 2.6 appends 4, 8, or 12 trailing zero bytes inside native .text!
+    const srcCode = [
+      'static int ntt_helper(int x) {',
+      '    return ((x * 5) + 3) ^ 1;',
+      '}',
+      '',
+      'int ntt_switch(int a, int b) {',
+      '    int v = ntt_helper(a);',
+      '    switch (b) {',
+      '        case 0: return v + 1;',
+      '        case 1: return v + 2;',
+      '        case 2: return v + 3;',
+      '        case 3: return v + 4;',
+      '        case 4: return v + 5;',
+      '        case 5: return v + 6;',
+      '        default: return v + 7;',
+      '    }',
+      '}',
+      '',
+      'int ntt_tail_fn(int x) {',
+      '    int r = ntt_switch(x, x & 3);',
+      '    return (r ^ 0x55) + 9;',
+      '}',
+      '',
+    ].join('\r\n');
+    fs.writeFileSync(srcAbs, srcCode);
+
+    const probeDir = path.join(out, 'kmc-ntt-probe');
+    fs.mkdirSync(probeDir, { recursive: true });
+    const rawCl = policy.classifyTargetSources([{ symbol: 'ntt_helper', source: srcRel, bytes: 4 }]).targets[0];
+    assert.equal(rawCl.class, 'PURE_C');
+    fs.writeFileSync(path.join(probeDir, 'in.c'), policy.compilationInputBytes(rawCl));
+    realTc.runTool(local.compiler, [...kmcO2.compileFlags, '-o', 'tu.compiler.s', 'in.c'], { cwd: probeDir });
+    const probeTuSpec = {
+      id: tuId,
+      tuTextSection: '.text',
+      trailingNativeTextTail: true,
+      auxiliaries: [
+        { inputSection: tuLib.tuAuxiliarySectionName(tuId, 0), isEdgePadding: false, auxiliary: { kind: 'switch-table', compilerSection: '.rodata' } },
+      ],
+    };
+    const probeAdj = adjustTuAssembly(fs.readFileSync(path.join(probeDir, 'tu.compiler.s')), probeTuSpec);
+    assert(probeAdj.toString('utf8').includes('\t.text'), 'expected .text preserved for trailingNativeTextTail TU');
+    assert(probeAdj.toString('utf8').includes(probeTuSpec.auxiliaries[0].inputSection), 'expected switch-table .rodata renamed');
+    fs.writeFileSync(path.join(probeDir, 'tu.adj.s'), probeAdj);
+    realTc.runTool(tc.assemblerAbs, [...tc.compilerAssemblerFlags, '-o', 'tu.asm.o', 'tu.adj.s'], { cwd: probeDir });
+    const asmElf = p7.parseElfFile(path.join(probeDir, 'tu.asm.o'));
+    const textSec = asmElf.sections.find((s) => s.name === '.text');
+    assert(textSec && textSec.alignment === 16 && textSec.size % 16 === 0);
+    const fn0 = asmElf.symbols.find((s) => s.name === 'ntt_helper' && s.symbolType === 2);
+    const fn1 = asmElf.symbols.find((s) => s.name === 'ntt_switch' && s.symbolType === 2);
+    const fn2 = asmElf.symbols.find((s) => s.name === 'ntt_tail_fn' && s.symbolType === 2);
+    assert(fn0 && fn1 && fn2);
+    // Adjust helper padding if needed so fn2.value % 16 === 0 and tailBytes in {4, 8, 12}
+    const tailBytes = textSec.size - (fn2.value + fn2.size);
+    assert.equal(fn2.value % 16, 0, `expected fn2.value % 16 === 0, got 0x${fn2.value.toString(16)}`);
+    assert([4, 8, 12].includes(tailBytes), `expected tailBytes in {4,8,12}, got ${tailBytes}`);
+    const fn2Span = fn2.size + tailBytes;
+
+    const splitProbe = require('../tools/lib/elf_text_split').splitTranslationUnitTextSection(
+      fs.readFileSync(path.join(probeDir, 'tu.asm.o')),
+      '.text',
+      [
+        { sectionName: '.ob64.r9701', bytes: fn0.size },
+        { sectionName: '.ob64.r9702', bytes: fn1.size },
+        { sectionName: '.ob64.r9703', bytes: fn2Span },
+      ],
+      [
+        { symbol: 'ntt_helper', offsetNumber: fn0.value, bytes: fn0.size, binding: 'LOCAL' },
+        { symbol: 'ntt_switch', offsetNumber: fn1.value, bytes: fn1.size, binding: 'GLOBAL' },
+        { symbol: 'ntt_tail_fn', offsetNumber: fn2.value, bytes: fn2.size, binding: 'GLOBAL' },
+      ],
+      { allowNativeTextSection: true, allowReducedOwnerAlignment: true, trailingZeroBytes: tailBytes },
+    );
+    fs.writeFileSync(path.join(probeDir, 'tu.split.o'), splitProbe.buffer);
+    const splitElf = p7.parseElfFile(path.join(probeDir, 'tu.split.o'));
+    const roSec = splitElf.sections.find((s) => s.name === probeTuSpec.auxiliaries[0].inputSection);
+    const rawRo = Buffer.from(p7.elfSectionBytes(splitElf, roSec));
+
+    const baseRom = 0x200;
+    const baseVram = 0x80070000;
+    const roRom = 0x900;
+    const roVram = 0x80071000;
+    fs.writeFileSync(path.join(probeDir, 'pre.ld'), [
+      'OUTPUT_ARCH(mips)',
+      'SECTIONS {',
+      `  .ob64.r9701 ${p7.hex(baseVram + fn0.value)} : AT(${p7.hex(baseRom + fn0.value)}) { tu.split.o(.ob64.r9701) }`,
+      `  .ob64.r9702 ${p7.hex(baseVram + fn1.value)} : AT(${p7.hex(baseRom + fn1.value)}) { tu.split.o(.ob64.r9702) }`,
+      `  .ob64.r9703 ${p7.hex(baseVram + fn2.value)} : AT(${p7.hex(baseRom + fn2.value)}) { tu.split.o(.ob64.r9703) }`,
+      `  .ob64.r9700 ${p7.hex(roVram)} : AT(${p7.hex(roRom)}) { tu.split.o(${probeTuSpec.auxiliaries[0].inputSection}) }`,
+      '  /DISCARD/ : { *(.reginfo) *(.pdr) *(.comment) *(.note) }',
+      '}',
+      '',
+    ].join('\n'));
+    realTc.runTool(tc.toolsAbs.linker, [...tc.linkerFlags, '-T', 'pre.ld', '-o', 'pre.elf', 'tu.split.o'], { cwd: probeDir });
+    const preElf = p7.parseElfFile(path.join(probeDir, 'pre.elf'));
+    const b0 = Buffer.from(p7.elfSectionBytes(preElf, preElf.sections.find((s) => s.name === '.ob64.r9701')));
+    const b1 = Buffer.from(p7.elfSectionBytes(preElf, preElf.sections.find((s) => s.name === '.ob64.r9702')));
+    const b2 = Buffer.from(p7.elfSectionBytes(preElf, preElf.sections.find((s) => s.name === '.ob64.r9703')));
+    const bRo = Buffer.from(p7.elfSectionBytes(preElf, preElf.sections.find((s) => s.name === '.ob64.r9700')));
+    const rom = Buffer.alloc(0x1000);
+    b0.copy(rom, baseRom + fn0.value);
+    b1.copy(rom, baseRom + fn1.value);
+    b2.copy(rom, baseRom + fn2.value);
+    bRo.copy(rom, roRom);
+
+    const rowRo = makeScratchRow(out, rom, 9700, roRom, bRo.length, roVram, false, 'D_80071000');
+    const row0 = makeScratchRow(out, rom, 9701, baseRom + fn0.value, b0.length, baseVram + fn0.value, true, 'ntt_helper');
+    const row1 = makeScratchRow(out, rom, 9702, baseRom + fn1.value, b1.length, baseVram + fn1.value, true, 'ntt_switch');
+    const row2 = makeScratchRow(out, rom, 9703, baseRom + fn2.value, b2.length, baseVram + fn2.value, true, 'ntt_tail_fn');
+    const subModel = {
+      ...phase8.model,
+      rows: [rowRo, row0, row1, row2],
+      slices: [rowRo, row0, row1, row2].flatMap((r) => r.slices),
+      nonDescriptorLoadSlabs: [
+        ...phase8.model.nonDescriptorLoadSlabs,
+        { id: 'tu-test-slab', kind: 'loader-dma', romStart: 0, romEndExclusive: 0x2000, vramStart: 0x8006FE00, vramEndExclusive: 0x80072000 },
+      ],
+    };
+
+    const nttContract = textContract.normalizeNativeTextTail({
+      schemaVersion: 2,
+      ownerRowIndex: 9703,
+      inputSection: '.text',
+      outputSection: '.ob64.r9703',
+      inputShape: { type: 1, flags: 6, alignment: 16, bytes: fn2Span },
+      outputShape: { type: 1, flags: 6, alignment: 16, bytes: fn2Span },
+      functionBytes: fn2.size,
+      tail: { ownerRowIndex: 9703, offset: fn2.size, bytes: tailBytes, fillByte: 0, sha256: p7.sha256Buffer(Buffer.alloc(tailBytes)), origin: 'native-assembler-section-alignment' },
+    }, 'ntt_tail_fn');
+    const t0 = makeTargetFromRow(phase8, row0, srcRel, srcAbs, b0, { model: subModel, translationUnitId: tuId });
+    const t1 = makeTargetFromRow(phase8, row1, srcRel, srcAbs, b1, { model: subModel, translationUnitId: tuId });
+    const t2 = makeTargetFromRow(phase8, row2, srcRel, srcAbs, b2, {
+      model: subModel,
+      translationUnitId: tuId,
+      nativeTextTail: nttContract,
+      compilerTextFunctions: [{ symbol: 'ntt_tail_fn', offset: '0x00000000', offsetNumber: 0, bytes: fn2.size, binding: 'GLOBAL', entryEvidence: 'owner' }],
+    });
+
+    const reg = tuLib.registry({
+      schemaVersion: 1,
+      profile: 'us-rev0',
+      units: [{ id: tuId, source: srcRel, members: [{ symbol: 'ntt_helper', local: true }, 'ntt_switch', 'ntt_tail_fn'] }],
+    }, 'us-rev0', phase8.compilerProfiles);
+
+    // Negative control: nativeTextTail on non-final member is rejected
+    {
+      const badReg = tuLib.registry({
+        schemaVersion: 1,
+        profile: 'us-rev0',
+        units: [{ id: tuId, source: srcRel, members: [{ symbol: 'ntt_helper', local: true }, 'ntt_tail_fn', 'ntt_switch'] }],
+      }, 'us-rev0', phase8.compilerProfiles);
+      assert.throws(() => tuLib.bind(badReg, [t0, t1, t2], { model: subModel, baserom: rom, compilationGroups: [] }), /incompatible producer mode/);
+    }
+
+    // Bind cleanly, extract relocations, and re-bind with rawAuxiliaryContracts so resolveAuxiliarySectionContracts runs
+    tuLib.bind(reg, [t0, t1, t2], { model: subModel, baserom: rom, compilationGroups: [] });
+    t0.expectedRelocations = p8.relocationRecords(splitElf, t0);
+    t1.expectedRelocations = p8.relocationRecords(splitElf, t1);
+    t2.expectedRelocations = p8.relocationRecords(splitElf, t2);
+    const aux1Relocs = p8.auxiliaryRelocationRecords(splitElf, t1, {
+      kind: 'switch-table',
+      compilerSection: '.rodata',
+      tuInputSection: probeTuSpec.auxiliaries[0].inputSection,
+      outputSection: '.ob64.r9700',
+      entryBytes: bRo.length,
+    });
+    const aux1Raw = activeTargets.normalizeAuxiliarySectionContracts([{
+      kind: 'switch-table',
+      compilerSection: '.rodata',
+      outputSection: '.ob64.r9700',
+      sectionType: 'SHT_PROGBITS',
+      sectionFlags: ['SHF_ALLOC'],
+      alignment: roSec.alignment,
+      romStart: p7.hex(roRom),
+      romEndExclusive: p7.hex(roRom + bRo.length),
+      vramStart: p7.hex(roVram),
+      vramEndExclusive: p7.hex(roVram + bRo.length),
+      bytes: bRo.length,
+      entries: bRo.length / 4,
+      expectedObjectSha256: p7.sha256Buffer(rawRo),
+      expectedLinkedSha256: p7.sha256Buffer(bRo),
+      preservedTail: null,
+      expectedRelocations: aux1Relocs,
+    }], 'ntt_switch', 'ntt-aux')[0];
+    for (const t of [t0, t1, t2]) {
+      delete t.translationUnit;
+      delete t.tuMemberIndex;
+      delete t.tuOffset;
+      delete t.isLocalFunction;
+      t.compilerTextFunctions[0].binding = 'GLOBAL';
+      t.auxiliarySections = [];
+    }
+    const rawAuxMap = new Map([[t0, []], [t1, [aux1Raw]], [t2, []]]);
+    const boundTus = tuLib.bind(reg, [t0, t1, t2], { model: subModel, baserom: rom, compilationGroups: [], rawAuxiliaryContracts: rawAuxMap });
+    t1.expectedRelocations = p8.relocationRecords(splitElf, t1);
+    assert.equal(boundTus[0].tuTextSection, '.text');
+    assert.equal(boundTus[0].trailingZeroBytes, tailBytes);
+    assert(boundTus[0].trailingNativeTextTail);
+
+    const subPhase8 = { ...phase8, model: subModel, targets: [t0, t1, t2], compilationGroups: [], translationUnits: boundTus };
+    const classified = policy.classifyTargetSources([t0, t1, t2]);
+    const clBySym = new Map(classified.targets.map((r) => [r.symbol, r]));
+    const syncOut = path.join(out, 'kmc-ntt-sync');
+    fs.mkdirSync(syncOut);
+    for (const t of [t0, t1, t2]) {
+      p8.compileTarget(subPhase8, t, syncOut, local.compiler, tc.assemblerAbs, tc.objcopyAbs, { classification: clBySym.get(t.symbol) });
+    }
+    const objRel = tuLib.objectPath(t0);
+    fs.writeFileSync(path.join(syncOut, 'link.ld'), [
+      'OUTPUT_ARCH(mips)',
+      'SECTIONS {',
+      `  .ob64.r9701 ${p7.hex(baseVram + fn0.value)} : AT(${p7.hex(baseRom + fn0.value)}) { ${objRel}(.ob64.r9701) }`,
+      `  .ob64.r9702 ${p7.hex(baseVram + fn1.value)} : AT(${p7.hex(baseRom + fn1.value)}) { ${objRel}(.ob64.r9702) }`,
+      `  .ob64.r9703 ${p7.hex(baseVram + fn2.value)} : AT(${p7.hex(baseRom + fn2.value)}) { ${objRel}(.ob64.r9703) }`,
+      `  .ob64.r9700 ${p7.hex(roVram)} : AT(${p7.hex(roRom)}) { D_80071000 = .; ${objRel}(${probeTuSpec.auxiliaries[0].inputSection}) }`,
+      '  /DISCARD/ : { *(.reginfo) *(.pdr) *(.comment) *(.note) }',
+      '}',
+      '',
+    ].join('\n'));
+    realTc.runTool(tc.toolsAbs.linker, [...tc.linkerFlags, '-T', 'link.ld', '-Map=phase8.map', '-o', 'phase8.elf', objRel], { cwd: syncOut });
+    const linkedElf = p7.parseElfFile(path.join(syncOut, 'phase8.elf'));
+    const mapText = fs.readFileSync(path.join(syncOut, 'phase8.map'), 'utf8');
+    tuLib.withTuEvidence(() => {
+      for (const t of [t0, t1, t2]) {
+        const proofRes = p8.deriveSourceObjectProof(subPhase8, t, syncOut, clBySym.get(t.symbol), linkedElf, rom);
+        assert.equal(proofRes.proof.finalTarget.rawBytesExact, true);
+        if (t === t2) {
+          assert.equal(proofRes.proof.textContract.tail.bytes, tailBytes);
+          assert.equal(proofRes.proof.objectEvidence.tail.bytes, tailBytes);
+        }
+        tuLib.validateProof(proofRes.proof);
+        p8.verifyTargetMapOwner(t, mapText, [t0, t1, t2]);
+      }
+    });
+
+    // Negative control: corrupting a trailing zero byte in unsplit .text is rejected by loadSharedTuEvidence
+    {
+      const asmPath = path.join(syncOut, ...tuLib.objectPath(t0, '.assembler-object.o').split('/'));
+      const origAsm = fs.readFileSync(asmPath);
+      const parsedAsm = p7.parseElf32BigEndian(origAsm);
+      const sec = parsedAsm.sections.find((s) => s.name === '.text');
+      const tampered = Buffer.from(origAsm);
+      tampered[sec.offset + sec.size - 1] = 0xFF;
+      fs.writeFileSync(asmPath, tampered);
+      assert.throws(() => tuLib.evidence(t2, syncOut), /reproducible|tail bytes drift/);
+      fs.writeFileSync(asmPath, origAsm);
+    }
+
+    // Negative control: misaligned finalMember.tuOffset % 16 !== 0 is rejected in bind()
+    {
+      const badRow0 = makeScratchRow(out, rom, 9711, baseRom, 0x0C, baseVram, true, 'ntt_bad0');
+      const badRow1 = makeScratchRow(out, rom, 9712, baseRom + 0x0C, 0x10, baseVram + 0x0C, true, 'ntt_bad1');
+      const badSubModel = { ...subModel, rows: [badRow0, badRow1], slices: [...badRow0.slices, ...badRow1.slices] };
+      const bt0 = makeTargetFromRow(phase8, badRow0, srcRel, srcAbs, Buffer.alloc(0x0C), { model: badSubModel, translationUnitId: 'tu_ntt_misalign' });
+      const bt1 = makeTargetFromRow(phase8, badRow1, srcRel, srcAbs, Buffer.alloc(0x10), {
+        model: badSubModel,
+        translationUnitId: 'tu_ntt_misalign',
+        nativeTextTail: textContract.normalizeNativeTextTail({
+          schemaVersion: 2,
+          ownerRowIndex: 9712,
+          inputSection: '.text',
+          outputSection: '.ob64.r9712',
+          inputShape: { type: 1, flags: 6, alignment: 16, bytes: 0x10 },
+          outputShape: { type: 1, flags: 6, alignment: 16, bytes: 0x10 },
+          functionBytes: 0x0C,
+          tail: { ownerRowIndex: 9712, offset: 0x0C, bytes: 4, fillByte: 0, sha256: p7.sha256Buffer(Buffer.alloc(4)), origin: 'native-assembler-section-alignment' },
+        }, 'ntt_bad1'),
+        compilerTextFunctions: [{ symbol: 'ntt_bad1', offset: '0x00000000', offsetNumber: 0, bytes: 0x0C, binding: 'GLOBAL', entryEvidence: 'owner' }],
+      });
+      const badReg = tuLib.registry({
+        schemaVersion: 1,
+        profile: 'us-rev0',
+        units: [{ id: 'tu_ntt_misalign', source: srcRel, members: ['ntt_bad0', 'ntt_bad1'] }],
+      }, 'us-rev0', phase8.compilerProfiles);
+      assert.throws(() => tuLib.bind(badReg, [bt0, bt1], { model: badSubModel, compilationGroups: [] }), /alignment or extent contract drift/);
+    }
+  }
+  pass('kmc-tu-native-text-tail-e2e');
 
   console.log(JSON.stringify({ status: 'pass', checksCount: checks.length, checks, out }, null, 2));
 }

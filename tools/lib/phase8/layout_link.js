@@ -200,7 +200,7 @@ function verifyRecordedSharedAuxiliaryScript(phase8, output) {
 }
 
 function writeObjectManifest(output, linkedObjects, phase8, replacements, compiledBySymbol) {
-  for (const target of phase8.targets.filter(value => value.nativeTextTail)) {
+  for (const target of phase8.targets.filter(value => value.nativeTextTail && !value.translationUnit)) {
     textContract.validateRecords(compiledBySymbol.get(target.symbol), textContract.recordsForTarget(target, output), 'native manifest');
   }
   const objects = [];
@@ -801,7 +801,7 @@ function renderPhase8LinkerScript(phase8, objectManifest) {
     if (linkerText.split(selector).length !== 2) fail('atomic output selector census');
     linkerText = linkerText.replace(selector, '    ' + compilationGroups.objectPath(target) + '(' + target.sectionName + ')');
   }
-  for (const target of phase8.targets.filter((entry) => entry.nativeTextTail)) {
+  for (const target of phase8.targets.filter((entry) => entry.nativeTextTail && !entry.translationUnit)) {
     textContract.resolveTextContract(target);
     const selector = '    *(' + target.sectionName + ')';
     if (linkerText.split(selector).length !== 2) fail('native input selector is ambiguous');
@@ -821,10 +821,10 @@ function renderPhase8LinkerScript(phase8, objectManifest) {
       linkerText = linkerText.replace(selector, '    ' + compilationGroups.objectPath(target) + '(' + owner.sectionName + ')');
     }
   }
-  if (phase8.targets.some(target => target.nativeTextTail || target.compilationGroup)) {
+  if (phase8.targets.some(target => (target.nativeTextTail && !target.translationUnit) || target.compilationGroup)) {
     // GNU 2.6 otherwise places the empty native BSS orphan after the final overlay BSS.
     // Native object validation requires this input to contain no bytes.
-    const emptyBss = [...new Set(phase8.targets.filter(target => target.nativeTextTail || target.compilationGroup)
+    const emptyBss = [...new Set(phase8.targets.filter(target => (target.nativeTextTail && !target.translationUnit) || target.compilationGroup)
       .map(target => '    ' + compilationGroups.objectPath(target) + '(.bss)'))].join('\n');
     linkerText = linkerText.replace('  /DISCARD/ :', '  .bss 0 (NOLOAD) : {\n' + emptyBss + '\n  }\n  /DISCARD/ :');
   }
