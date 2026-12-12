@@ -1,3 +1,18 @@
+/*
+ * Stage map input, command menus and order editing. D_801F0DE0 selects the handler,
+ * D_801F0DE8 its substate. D_801F3658 indexes the selected MapUnit. In D_801F365D, mask
+ * 1 marks modal work and mask 2 pauses the ordinary unit loop. Input numbers below
+ * index the masks in D_801F0CA0.
+ *
+ * For command availability, start with map_unit_get_command_menu_mode, then follow the
+ * table filters and the MenuEntry callback. For travel rules, check both the cursor and
+ * list paths. They share waypoint storage but apply different checks before appending a
+ * point.
+ *
+ * The editor keeps three cell indices starting at D_801F36C4. Each point also needs an
+ * XYZ triple at unit +0x28, a committed cell at +0x58 and a tag byte at +0xBD. Changing
+ * the point limit requires updating all four layouts and the consumers of field_20.
+ */
 #include "common/bcopy.h"
 #include "common/syncprintf.h"
 #include "common/types.h"
@@ -33,6 +48,10 @@ typedef struct { f32 value; } CoordinateWord;
 
 typedef void (*MenuAction)(void);
 
+/*
+ * A 0x24 byte menu row includes the action at +0x18. The menu rebuild assigns displayed
+ * indices after filtering.
+ */
 typedef struct {
     s32 index, kind, field08, field0C, field10, field14;
     MenuAction select;
@@ -81,6 +100,10 @@ typedef struct {
 
 #define UNIT_WAYPOINTS(u) (((UnitWaypoints *)(u))->points)
 
+/*
+ * Two signed result slots let the editor wait for a route reply or a separate list
+ * choice.
+ */
 typedef struct { signed short primary : 8, secondary : 8; } States;
 
 extern MapZoom *D_801AB850;
@@ -223,13 +246,13 @@ extern States D_801F0E12[];
 extern s8 D_801F0E13;
 extern u16 *D_800E8108;
 
-extern void func_00131050(void);
+extern void stage_map_clear_all_unit_paths(void);
 extern void stage_update_units_fatigue_and_recovery(void);
 extern void func_0015DF10(u32);
 extern void func_00105CC0(s32);
 extern s32 func_00156F38(void *, s32 *, s32);
 extern s32 func_00156E90(u8);
-extern void func_0013109C(s32);
+extern void stage_site_dispatch_with_owner_faction(s32);
 extern void os_inval_icache(void *, s32);
 extern void os_inval_dcache(void *, s32);
 extern void func_0002de50(u32, u8 *, u32);
@@ -238,7 +261,7 @@ extern void func_0013A3D8(Q7Unit *, s32);
 extern int func_801DD280(u32);
 extern int func_801DD208(void);
 extern f32 hypotf(f32, f32);
-extern s32 func_00130794(void);
+extern s32 stage_is_id_3f_to_42(void);
 extern s32 func_0005c110(s32);
 extern s32 func_801DD244(void);
 extern void func_0005c090(s32, s32);
@@ -246,33 +269,48 @@ extern void func_00155290(u8, s32 *, u8, u8);
 extern s32 func_00131660(void);
 extern void func_00106F34(RuntimeUnit *);
 extern void func_00109C04(void);
-extern void func_00127E98(void *);
-extern void func_0012896C(void *);
-extern int func_0012E950(int);
+extern void map_unit_init_pursuit_mode(void *);
+extern void map_unit_init_avoidance_mode(void *);
+extern int map_unit_index_below_limit_or_minus_one(int);
 extern int stage_map_check_cell_passable(float, float, int);
 extern void func_00019e10(void);
 extern void func_001495D4(void);
-extern void func_00118D0C(struct RuntimeUnit *);
+extern void map_unit_clear_opposing_pursuit_and_event_slot(struct RuntimeUnit *);
 extern void *resource_free(void *);
 extern void stage_prepare_battle_clash(s32, s32);
 extern s32 func_0004813c(s32);
 extern void func_80214F80(void);
 extern s32 func_000f7e5c(s32, u8);
-extern void func_0010D2B0(void);
+extern void stage_map_open_deployment_list(void);
 extern s32 func_00108AA0(f32, f32, s32);
 
-void func_0011D8D4(s32 copyByte92);
+void stage_map_clear_selected_unit_route(s32 copyByte92);
 
-void func_0011B430(void)
+/* === Idle input and map selection === */
+/*
+ * Dispatch requests before reading input. A request that takes over the map ends this
+ * call. Otherwise process controls and run unit steps if the final pause and lock
+ * checks permit.
+ *
+ * The map loop checks func_001390F0 first. Defeat modes 1 and 2 test HQ and
+ * protagonist. Mode 2 also loses at or past the deadline. Protagonist failure overrides
+ * HQ loss, which overrides timeout. Defeat precedes victory mode 1 (boss) or 2 (zero
+ * active nonplayer count). Flag 0x11 or stage 0x3F suppresses this victory path.
+ */
+void stage_map_update_idle_input_and_units(void)
 {
     /* Retail reserves eight bytes above the outgoing argument area. */
     u32 frame_space[2];
     s32 index;
     MapLocation *site;
     if (!(D_801F365D & 2) && !D_801F3610) {
-        func_001172B0();
+        stage_map_dispatch_pending_unit_requests();
         if (D_801F0DFC || D_801F0DE0[0]) return;
     }
+    /*
+     * Input 15 toggles the HUD ahead of input 3 for pause. The next input block is
+     * independent.
+     */
     if (*D_800C4BDC & D_801F0CA0[15]) {
         D_801F105F[0] ^= 1;
         func_0015DF10(6);
@@ -281,6 +319,7 @@ void func_0011B430(void)
         else D_801F365D |= 2;
         func_0015DF10(0x2d6);
     }
+    /* Require zoom speed zero and no lock for menu, cursor and list actions. */
     if (D_801AB850->speed == 0.0f && !D_801F3610) {
         if (*D_800C4BDC & D_801F0CA0[11]) {
             D_801F0DE0[0] = 3;
@@ -289,8 +328,8 @@ void func_0011B430(void)
             func_0015DF10(6);
         } else if (*D_800C4BDC & D_801F0CA0[0]) {
             if (*D_801F0BB0[0] != -1 || D_801F0BA8[0] != -1) {
-                func_00131050();
-                D_801F0BB0[0] = func_0012DC0C(D_801F0BB0[0], 1);
+                stage_map_clear_all_unit_paths();
+                D_801F0BB0[0] = stage_map_expand_and_sort_unit_list(D_801F0BB0[0], 1);
                 D_801F0DE0[0] = 7;
                 D_801F0DF0 = 0;
                 D_801F365D |= 1;
@@ -300,19 +339,24 @@ void func_0011B430(void)
                         ++index;
                     } while (D_801F0BB0[0][index] != -1);
                 }
+                /* The unit list ends at -1. A site contributes one more choice. */
                 index += D_801F0BA8[0] != -1;
                 D_801F0DF8[0] = index;
                 site = D_801F0BA8[0] == -1 ? 0 : &D_801951B0[D_801F0BA8[0]];
+                /*
+                 * Multiple hits open the chooser. For a single hit, camera action 2
+                 * distinguishes units from sites encoded as 100 plus the site index.
+                 */
                 if (D_801F0DF8[0] >= 2) {
-                    func_00131050();
+                    stage_map_clear_all_unit_paths();
                     func_00156F38(site, D_801F0BB0[0], -1);
                 } else if (*D_801F0BB0[0] != -1) {
                     D_801F3658 = *D_801F0BB0[0];
-                    func_0010D484(D_801F0BB4[0], D_801F0BB4[1], D_801F0BB4[2], D_8018F58C, 2);
+                    stage_map_begin_camera_action(D_801F0BB4[0], D_801F0BB4[1], D_801F0BB4[2], D_8018F58C, 2);
                     D_801F3A30 = D_801F3658;
                 } else {
                     D_801F3658 = -1;
-                    func_0010D484(D_801F0BB4[0], D_801F0BB4[1], D_801F0BB4[2], D_8018F58C, 2);
+                    stage_map_begin_camera_action(D_801F0BB4[0], D_801F0BB4[1], D_801F0BB4[2], D_8018F58C, 2);
                     D_801F3A30 = D_801F0BA8[0] + 100;
                 }
                 func_0015DF10(6);
@@ -320,25 +364,60 @@ void func_0011B430(void)
         } else if (*D_800C4BDC & (D_801F0CA0[10] | D_801F0CA0[2])) {
             D_801F0DE0[0] = 14;
             D_801F365D |= 1;
-            func_00131050();
+            stage_map_clear_all_unit_paths();
             func_00156E90(0);
         }
     }
+    /*
+     * Recheck pause after input. Opening a menu alone does not skip the D_800E9C13 + 1
+     * steps. Nonzero D_801F105A limits fatigue and recovery to the first iteration
+     * while unit updates continue.
+     */
     if (!(D_801F365D & 2) && !D_801F3610) {
         s32 steps = D_800E9C13 + 1;
         if (!steps) steps = 1;
         index = 0;
         if (steps != 0) {
             do {
+                /*
+                 * In state zero, stage_unit_tick_fatigue adds 2 to +0xB6 for eligible
+                 * movement, or 3 for solo type 1. Item 0x1A halves the integer step.
+                 * Above 180 it subtracts 180 and increments eligible character fatigue.
+                 * Night (before 6 or from 18) adds a separate 1 and tests again.
+                 *
+                 * Without a gain event, stage_unit_tick_rest_recovery checks
+                 * inactivity, camp and site conditions. Stationary legion members can
+                 * use their stationary lead's site with flag 0x02 for players or 0x04
+                 * otherwise. Rest subtracts 3 (6 with item 0x1B) and another 2 at
+                 * night. Underflow resets to 180 and lets eligible characters lose 2
+                 * fatigue and regain 1 HP within their limits.
+                 */
                 if (!D_801F105A) stage_update_units_fatigue_and_recovery();
                 else if (!index) stage_update_units_fatigue_and_recovery();
+                /*
+                 * In func_00105CC0, a wake request takes priority for wakeable squads
+                 * from index 30 without displacement. An ESET gate result of 0 leaves
+                 * the node unchanged, 0xFF removes the unit and other positive results
+                 * select a new node.
+                 *
+                 * For AI edits, eset_resolve_section2_gate evaluates conditions. Nodes
+                 * 4 through 19 use Section 2 rows. Kind 2 checks room under 15 active
+                 * units, including the legion size. In eset_apply_section2_node, kind 0
+                 * sets movement bytes, kind 1 publishes up to three points and kind 2
+                 * clears active and deployed flags.
+                 */
                 func_00105CC0(D_800E7AB9);
             } while (++index < steps);
         }
     }
 }
 
-void func_0011B83C(void)
+/*
+ * Handle state 7. For multiple hits, wait for the result byte, refocus on a unit or
+ * site, ignore type 2 and cancel on 0xFF. The direct branches load the site or unit
+ * overlay as needed.
+ */
+void stage_map_handle_unit_or_site_selection(void)
 {
     float point[3];
     MapUnit *unit;
@@ -353,15 +432,19 @@ void func_0011B83C(void)
                 D_801F365D &= ~1;
                 break;
             case 1:
+                /*
+                 * This site choice uses the current cursor site. Unit choices use the
+                 * returned index.
+                 */
                 D_801F3658 = -1;
                 func_0012EA80(D_801F0BA8[0], point);
-                func_0010D484(point[0], point[1], point[2], D_8018F58C, 2);
+                stage_map_begin_camera_action(point[0], point[1], point[2], D_8018F58C, 2);
                 D_801F3A30 = D_801F0BA8[0] + 100;
                 break;
             case 0:
                 D_801F3658 = D_80213782;
                 unit = g_map_unit_ptrs[D_801F3658];
-                func_0010D484(unit->pos[0], unit->pos[1], unit->pos[2], D_8018F58C, 2);
+                stage_map_begin_camera_action(unit->pos[0], unit->pos[1], unit->pos[2], D_8018F58C, 2);
                 D_801F3A30 = D_801F3658;
                 break;
             case 2:
@@ -369,13 +452,17 @@ void func_0011B83C(void)
             }
         }
     } else if (D_801F0BA8[0] != -1) {
+        /*
+         * Refresh the code and data ranges and clear overlay BSS before dispatching the
+         * site's owner and faction.
+         */
         os_inval_icache(overlay_a_icache_text_start, overlay_a_icache_data_start - overlay_a_icache_text_start);
         os_inval_dcache(overlay_a_dcache_data_start, overlay_a_dcache_bss_start - overlay_a_dcache_data_start);
         func_0002de50((u32)overlay_a_dma_rom_start, overlay_a_dma_text_start,
             (u32)overlay_a_dma_rom_end - (u32)overlay_a_dma_rom_start);
         if (&overlay_a_bss_start[0] != &overlay_a_bss_end[0])
             memset_00023780(overlay_a_bss_start, overlay_a_bss_end - overlay_a_bss_start);
-        func_0013109C((u16)D_801F0BA8[0]);
+        stage_site_dispatch_with_owner_faction((u16)D_801F0BA8[0]);
         D_801F0DF0 = 0;
         D_801F0DE0[0] = 10;
         D_801F365D |= 1;
@@ -393,10 +480,14 @@ void func_0011B83C(void)
         }
         {
             s32 index = D_801F3658;
+            /*
+             * This write also follows the state 20 write for indices at least 30.
+             * Camera action 2 has its own path that can retain state 20.
+             */
             D_801F0DE0[0] = 4;
             /* KMC barrier: preserves state store scheduling ahead of unit lookup. */
             do {} while (0);
-            D_801F0FE1[0] = func_0012F530(g_map_unit_ptrs[index]);
+            D_801F0FE1[0] = map_unit_get_command_menu_mode(g_map_unit_ptrs[index]);
         }
         D_801F0FE0 = 0;
         D_801F0FDF[0] = 0;
@@ -408,7 +499,13 @@ void func_0011B83C(void)
 
 #define FIELD(p, type, offset) (*(type *)((u32)(p) + (offset)))
 
-void func_0011BB4C(void)
+/* === Route targets under the cursor === */
+/*
+ * Resolve camera action 0x18 using the saved hit count. Zero returns to editing. One
+ * resolves a site in mode 0 or the first listed unit. Other counts resume state 8 for
+ * the chooser.
+ */
+void stage_map_resolve_route_target_after_camera(void)
 {
     s32 state = D_801F0DF8[0];
     MapUnit *unit;
@@ -438,15 +535,27 @@ void func_0011BB4C(void)
         u32 point_index, byte_index;
         selected = first_index;
         func_0012EA80_row(first_index, point);
+        /*
+         * Choosing the occupied site as the first point clears the order. A legion also
+         * saves the selected slot and row.
+         */
         if (unit->field_20 == 0 && unit->location == selected) {
             if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER))
                 goto reset_unit;
             goto legion_follower;
         }
+        /*
+         * Flatten the projected cell as 64 * row + column after truncating each
+         * coordinate.
+         */
         scaled0 = (point[2] - D_801F0D9C[0]) * 64.0f / (D_801F0DA4 - D_801F0D9C[0]);
         scaled1 = (point[0] - D_801F0D98.min_x) * 64.0f / (D_801F0DA0 - D_801F0D98.min_x);
         D_801F36C4[unit->field_20] = ((s32)scaled0 << 6) + (s32)scaled1;
         byte_index = unit->field_20;
+        /*
+         * Site tags store the low byte of site - 128. The site flag 0x200 replaces unit
+         * target bit 4.
+         */
         unit->bytes_bb[2 + byte_index] = selected - 128;
         point_index = unit->field_20;
         UNIT_WAYPOINTS(unit)[point_index].x = point[0];
@@ -473,23 +582,35 @@ void func_0011BB4C(void)
         goto append_other;
     if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)
         goto legion_follower;
+    /*
+     * Selecting the same solo unit can yield a timed region action. Zero just clears
+     * its route.
+     */
     selected = (u8)func_801E5730(unit);
     if (selected == 0)
         goto reset_unit;
-    func_0011D8D4(0);
+    /*
+     * This camera path clears the route before either dialog. Mode 2 uses channel zero
+     * in state 45, mode 1 uses state 9. Both defer registration to action 14.
+     */
+    stage_map_clear_selected_unit_route(0);
     if (D_800E9C16 == 2) {
         u32 source_byte;
         D_801F0DE0[0] = 45;
         D_801F0DE8[0] = 0;
         D_801F36D0 = 366;
-        D_8018F500 = func_0012E7E8(unit);
+        D_8018F500 = map_unit_get_squad_leader_or_first_member(unit);
         D_801F3680 = 14;
         D_801F365D |= 1;
         source_byte = unit->squad_index;
         D_801F0E04 = selected;
         D_801F0E00.slot = source_byte;
-        func_00131050();
+        stage_map_clear_all_unit_paths();
         word_work = func_801DCF90(unit);
+        /*
+         * Use the squad's first member ID from a 25 byte row to select a byte in a 56
+         * byte character row.
+         */
         func_000ec838(0, (u16)((u16)D_801F36D0 + word_work), 160, 120, 160, 50,
                      D_80193BD1[D_801971F2[unit->squad_index * 25] * 56], 0, 0);
         return;
@@ -499,7 +620,7 @@ void func_0011BB4C(void)
         D_801F0DE0[0] = 9;
         D_801F0DE8[0] = 0;
         D_801F36D0 = 44;
-        D_8018F500 = func_0012E7E8(unit);
+        D_8018F500 = map_unit_get_squad_leader_or_first_member(unit);
         D_801F3680 = 14;
         D_801F3674 = 2;
         D_801F365D |= 1;
@@ -508,6 +629,10 @@ void func_0011BB4C(void)
         D_801F0E00.slot = source_byte;
         return;
     }
+    /*
+     * Immediate registration reads the low byte of the unit argument at +0x7C. The
+     * dialogs instead save the returned code in D_801F0E04.
+     */
     func_0013A3D8((Q7Unit *)unit, ((u8 *)&unit->words_7c[0])[3]);
     func_001072B8(unit);
     unit->bytes_90[0] = 0;
@@ -519,15 +644,19 @@ void func_0011BB4C(void)
     return;
 
 reset_unit:
-    func_0011D8D4(0);
+    stage_map_clear_selected_unit_route(0);
     return;
 
 legion_follower:
+    /*
+     * Preserve the unit index and legion row before route clearing drops the current
+     * selection.
+     */
     unit->bytes_b4[1] = 0xFF;
     D_801F365D |= 1;
     D_801F0E00.slot = D_801F3658;
     D_801F0E04 = func_0012E968(unit);
-    func_0011D8D4(0);
+    stage_map_clear_selected_unit_route(0);
     return;
 
 append_other:
@@ -546,6 +675,10 @@ append_other:
         point_index = unit->field_20;
         UNIT_WAYPOINTS(unit)[point_index].z = point[2];
         byte_index = unit->field_20;
+        /*
+         * A unit waypoint stores 0x40 plus the index as a tag and the unmodified index
+         * at +0x80.
+         */
         unit->bytes_bb[2 + byte_index] = *D_801F0BB0[0] + 64;
         ++unit->field_20;
         byte_state = D_801F365D;
@@ -562,7 +695,12 @@ append_other:
 /* The camera call passes the third coordinate in an integer argument register. */
 #define CURSOR_COMPONENT(symbol) (((CoordinateWord *)&(symbol))->value)
 
-void func_0011C114(void)
+/*
+ * Handle state 8. Append ground immediately for zero hits and defer one hit to camera
+ * action 24. With several hits, only a ready type 0 choice selects a unit. Type 255
+ * resumes editing.
+ */
+void stage_map_handle_route_cursor_selection(void)
 {
     MapUnit *unit = g_map_unit_ptrs[D_801F3658];
     MapUnit *other;
@@ -579,8 +717,12 @@ void func_0011C114(void)
         u8 **layers, *primary, *alternate, *cell, *terrain;
 
         D_801F0DE8[0] = 3;
-        func_0010D484(CURSOR_COMPONENT(D_801F0DC8), CURSOR_COMPONENT(D_801F0DCC),
+        stage_map_begin_camera_action(CURSOR_COMPONENT(D_801F0DC8), CURSOR_COMPONENT(D_801F0DCC),
                       CURSOR_COMPONENT(D_801F0DD0), D_8018F58C, 24);
+        /*
+         * Keep the passability result as the editor cell and store XYZ at a stride of
+         * 12 bytes.
+         */
         D_801F36C4[unit->field_20] = D_801F0DF4;
         point_offset = unit->field_20 * 12;
         FIELD(unit, f32, 0x28 + point_offset) = (*(float *)0x801F0DC8u);
@@ -588,6 +730,10 @@ void func_0011C114(void)
         FIELD(unit, f32, 0x30 + point_offset) = (*(float *)0x801F0DD0u);
         point_offset = unit->field_20 * 12;
         FIELD(unit, f32, 0x2C + point_offset) = (*(float *)0x801F0DCCu);
+        /*
+         * Project XZ again on the 256 grid. The resource selectors at +0x32 and +0x33
+         * pick the fine and coarse tile maps.
+         */
         row = GRID(D_801F0DD0, D_801F0D9C[0], D_801F0DA4, 256.0f);
         column = GRID(D_801F0DC8, D_801F0D98.min_x, D_801F0DA0, 256.0f);
         indices = D_800E7AC2;
@@ -598,9 +744,17 @@ void func_0011C114(void)
         alternate = layers[second];
         cell = primary + (((u32)(s32)row << 8) + (s32)column);
         terrain = (u8 *)unit + unit->field_20 + 0xBD;
+        /*
+         * func_801DD280 selects the coarse cell for fine tiles 0, 2, 8, 16 through 19
+         * and 23. Otherwise keep the fine tile.
+         */
         *terrain = func_801DD280(*cell) ? alternate[D_801F0DF4] : *cell;
         if (D_801F0BA8[0] != -1) {
             func_0012EA80_row(D_801F0BA8[0], location);
+            /*
+             * A site strictly within one quarter of D_801F3A38 forces tag 15. Only the
+             * no site path substitutes 11 or 3 for 15.
+             */
             if (hypotf(D_801F0DC8 - location[0], D_801F0DD0 - location[2]) <
                 D_801F3A38 * D_801EE410)
                 TERRAIN = 15;
@@ -608,6 +762,7 @@ void func_0011C114(void)
             TERRAIN = func_801DD208() ? 11 : 3;
         }
         ++unit->field_20;
+        /* A ground point clears both target flags even when its terrain tag is 15. */
         unit->flags &= ~4;
         unit->flags &= ~0x200;
         D_801F1077[unit->field_20] = 0;
@@ -616,7 +771,11 @@ void func_0011C114(void)
 
     D_801F365D |= 1;
     if (D_801F0DF8[0] == 1) {
-        func_0010D484(CURSOR_COMPONENT(D_801F0DC8), CURSOR_COMPONENT(D_801F0DCC),
+        /*
+         * The single hit is resolved after camera movement by
+         * stage_map_resolve_route_target_after_camera.
+         */
+        stage_map_begin_camera_action(CURSOR_COMPONENT(D_801F0DC8), CURSOR_COMPONENT(D_801F0DCC),
                       CURSOR_COMPONENT(D_801F0DD0), D_8018F58C, 24);
         return;
     }
@@ -640,6 +799,11 @@ void func_0011C114(void)
         goto append_other;
     if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)
         goto legion_follower;
+    /*
+     * For self selection from the chooser, a valid timed action goes directly to
+     * presentation or registration. Zero and legion selections use the route reset
+     * paths.
+     */
     selected = (u8)func_801E5730(unit);
     if (selected == 0)
         goto reset_unit;
@@ -648,13 +812,13 @@ void func_0011C114(void)
         D_801F0DE0[0] = 45;
         D_801F0DE8[0] = 0;
         D_801F36D0 = 366;
-        D_8018F500 = func_0012E7E8(unit);
+        D_8018F500 = map_unit_get_squad_leader_or_first_member(unit);
         D_801F3680 = 14;
         D_801F365D |= 1;
         source_byte = unit->squad_index;
         D_801F0E04 = selected;
         D_801F0E00.slot = source_byte;
-        func_00131050();
+        stage_map_clear_all_unit_paths();
         dialog_offset = func_801DCF90(unit);
         func_000ec838(0, (u16)((u16)D_801F36D0 + dialog_offset), 160, 120, 160, 50,
                      D_80193BD1[D_801971F2[unit->squad_index * 25] * 56], 0, 0);
@@ -665,7 +829,7 @@ void func_0011C114(void)
         D_801F0DE0[0] = 9;
         D_801F0DE8[0] = 0;
         D_801F36D0 = 44;
-        D_8018F500 = func_0012E7E8(unit);
+        D_8018F500 = map_unit_get_squad_leader_or_first_member(unit);
         D_801F3680 = 14;
         D_801F3674 = 2;
         D_801F365D |= 1;
@@ -674,6 +838,10 @@ void func_0011C114(void)
         D_801F0E00.slot = source_byte;
         return;
     }
+    /*
+     * Read the stored request argument for the immediate action, then clear path data
+     * and both target indices.
+     */
     func_0013A3D8((Q7Unit *)unit, ((u8 *)&unit->words_7c[0])[3]);
     func_001072B8(unit);
     unit->bytes_90[0] = 0;
@@ -685,7 +853,7 @@ void func_0011C114(void)
     return;
 
 reset_unit:
-    func_0011D8D4(0);
+    stage_map_clear_selected_unit_route(0);
     return;
 
 legion_follower:
@@ -693,7 +861,7 @@ legion_follower:
     D_801F365D |= 1;
     D_801F0E00.slot = D_801F3658;
     D_801F0E04 = func_0012E968(unit);
-    func_0011D8D4(0);
+    stage_map_clear_selected_unit_route(0);
     return;
 
 append_other:
@@ -702,6 +870,10 @@ append_other:
         s32 picked;
         u32 coordinate_offset, byte_index;
 
+        /*
+         * A different unit supplies both the coarse cell and a snapshot of its
+         * position.
+         */
         grid_row = GRID(other->pos[2], D_801F0D9C[0], D_801F0DA4, 64.0f);
         grid_column = GRID(other->pos[0], D_801F0D98.min_x, D_801F0DA0, 64.0f);
         D_801F36C4[unit->field_20] = ((u32)(s32)grid_row << 6) + (s32)grid_column;
@@ -712,6 +884,10 @@ append_other:
         coordinate_offset = unit->field_20 * 12;
         FIELD(unit, f32, 0x30 + coordinate_offset) = point[2];
         byte_index = unit->field_20;
+        /*
+         * Set explicit targeting and focus the new endpoint. Reset the hit count before
+         * the camera callback so it does not append again.
+         */
         unit->bytes_bb[2 + byte_index] = ((struct { u8 id; } *)&D_80213782)->id + 64;
         ++unit->field_20;
         picked = D_80213782;
@@ -728,7 +904,7 @@ append_other:
         D_801F0DE8[0] = 3;
         {
             u32 last_point_offset = (unit->field_20 - 1) * 12;
-            func_0010D484(FIELD(unit, f32, 0x28 + last_point_offset),
+            stage_map_begin_camera_action(FIELD(unit, f32, 0x28 + last_point_offset),
                           FIELD(unit, f32, 0x2C + last_point_offset),
                           FIELD(unit, f32, 0x30 + last_point_offset), camera, 24);
         }
@@ -738,7 +914,12 @@ append_other:
     D_801F1077[unit->field_20] = 0;
 }
 
-s32 func_0011C874(u32 *u) {
+/* === Command menus === */
+/*
+ * Return whether u represents squad zero. For a legion, test its first squad instead of
+ * the selected member. Command 11 applies this same exclusion.
+ */
+s32 map_unit_effective_squad_is_zero(u32 *u) {
     u8 v;
     if (!(*u & 0x40)) {
         v = ((u8 *)u)[4];
@@ -748,6 +929,10 @@ s32 func_0011C874(u32 *u) {
     return v == 0;
 }
 
+/*
+ * MEMBER_NUMBER addresses squads[0] of an 11 byte legion row. Adjustment tracks
+ * inserted rows minus skipped rows as the input index advances.
+ */
 #define MEMBER_NUMBER(unit) D_801969B0[func_0012E968(unit)].unit_number
 #define MEMBER_UNIT(unit) g_map_unit_ptrs[MEMBER_NUMBER(unit)]
 #define ENTRY D_801F3A70[input_index + adjustment]
@@ -759,7 +944,12 @@ s32 func_0011C874(u32 *u) {
 } while (0)
 #define LOCATION_FLAGS D_801951B0[location].flags
 
-s32 func_0011C8C8(void)
+/*
+ * Build and poll the selected unit's menu in state 4. Mode determines the source list,
+ * then route, camp and site tests filter or expand it. Return 2 if mode 8 and choice 1
+ * hold after the callback, otherwise zero.
+ */
+s32 stage_map_update_unit_command_menu(void)
 {
     /* The return value is the word at sp+0x14 in the retail 0x58-byte frame. */
     struct { s32 reserved0, value, reserved8[3]; } reply;
@@ -778,6 +968,11 @@ s32 func_0011C8C8(void)
     reply.value = 0;
     D_801F365D |= 1;
     unit = g_map_unit_ptrs[D_801F3658];
+    /*
+     * map_unit_get_command_menu_mode normally gives solo units 1, campers 2 and
+     * unavailable first characters 9. Legions normally use 3, switching to 4 if any
+     * squad camps. HQ variants 5 and 6 require a first member ID other than 1.
+     */
     switch (*D_801F0FE1) {
     case 2: commands = D_801E8CD0; break;
     case 3: commands = D_801E8D14; break;
@@ -786,7 +981,11 @@ s32 func_0011C8C8(void)
     case 6: commands = D_801E8DFC; break;
     case 9: commands = D_801E8CF4; break;
     case 8:
-        if (func_00130794()) commands = D_801E8FC8;
+        /*
+         * Mode 8 uses the main menu list selection. Mode 7 substitutes a fixed table
+         * after the build.
+         */
+        if (stage_is_id_3f_to_42()) commands = D_801E8FC8;
         else if (func_0005c110(17)) commands = D_801E8FEC;
         else commands = D_801E8FA4;
         break;
@@ -800,6 +999,10 @@ s32 func_0011C8C8(void)
     adjustment = 0;
     for (; commands[input_index] != -1; ++input_index) {
         if (commands[input_index] == 10) {
+            /*
+             * Command 10 inserts a solo row and retains the ordinary route entry for a
+             * populated route. A legion tests its lead's route and skips the solo row.
+             */
             if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
                 COPY_ENTRY(D_801E8C78);
                 ENTRY.index = input_index + adjustment;
@@ -822,6 +1025,13 @@ s32 func_0011C8C8(void)
                 else skip = MEMBER_NUMBER(unit) == 0;
                 if (skip) { --adjustment; continue; }
             }
+            /*
+             * Suppress 18 in camp and omit 12 and 13. For manual camp,
+             * stage_map_cmd_enter_camp rejects tiles 8 and 16 through 18, or a
+             * stationary squad or lead at a liberated site. The maximum fatigue of
+             * living characters in the squad or legion must reach 10 to enter and fall
+             * below 90 for stage_map_cmd_exit_camp.
+             */
             if (commands[input_index] == 18 && (unit->flags & MAP_UNIT_FLAG_CLASH_ALT)) {
                 --adjustment;
                 continue;
@@ -833,6 +1043,11 @@ s32 func_0011C8C8(void)
             COPY_ENTRY(&D_801E8690[commands[input_index]]);
         }
 
+        /*
+         * Template index 39 marks the insertion point. A first character with HP and no
+         * petrification can expose site commands while unrouted. For a legion the lead
+         * must also be unrouted and supplies the site.
+         */
         if ((ENTRY.index == 39) & (location == -1)) {
             if (!(unit->flags & 2) && func_0012DA10(unit) && !func_0012DA9C(unit)) {
                 if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) location = unit->location;
@@ -842,6 +1057,11 @@ s32 func_0011C8C8(void)
                 }
             }
             if (location != -1 && !(unit->flags & MAP_UNIT_FLAG_CLASH_ALT)) {
+                /*
+                 * When func_801DD244 succeeds, a site lacking both ownership bits 2 and
+                 * 4 gets a disabled row. Missing a companion below uses the same row
+                 * and sets flag 30.
+                 */
                 if (func_801DD244() && !(LOCATION_FLAGS & 6)) {
 disabled_entry:
                     COPY_ENTRY(D_801E89F0);
@@ -854,6 +1074,11 @@ disabled_entry:
                 } else {
                     s32 i;
                     command_flags = 0;
+                    /*
+                     * Search slots 0 through 29 for another active, wakeable, unrouted
+                     * squad at the same effective site. Legion members use their lead's
+                     * location.
+                     */
                     for (i = 0; i < 30; ++i) {
                         other = g_map_unit_ptrs[i];
                         if (unit->squad_index != i && (other->flags & 1) && (other->flags & 0x12) == 0x10) {
@@ -861,6 +1086,11 @@ disabled_entry:
                             if (!(other->flags & 0x40)) other_location = other->location;
                             else other_location = MEMBER_UNIT(other)->location;
                             if (other_location != location) continue;
+                            /*
+                             * Mask 1 adds two companion rows. Mask 4 adds a third for
+                             * an anchor paired with a solo squad or a member of its own
+                             * legion.
+                             */
                             command_flags |= 1;
                             if ((unit->flags & MAP_UNIT_FLAG_LEGION_ANCHOR) &&
                                 (!(other->flags & 0x40) || func_0012E968(other) == func_0012E968(unit))) {
@@ -872,6 +1102,10 @@ disabled_entry:
                         func_0005c090(30, 1);
                         goto disabled_entry;
                     } else {
+                        /*
+                         * Rows 0 and 2 are common. Row 1 depends on the stage test,
+                         * then site bit 0x100 takes priority over 0x200.
+                         */
                         APPEND_ENTRY(standard);
                         if (!func_801DD244()) APPEND_ENTRY(&standard[1]);
                         COPY_ENTRY(&standard[2]);
@@ -897,6 +1131,11 @@ disabled_entry:
                 --input_index;
                 continue;
             }
+            /*
+             * Outside the site branch, insert a camp dependent row for a ready first
+             * character. A nonnegative location prevents repeated insertion when
+             * revisiting the same command.
+             */
             if (func_0012DA10(unit) && !func_0012DA9C(unit)) {
                 if (unit->flags & MAP_UNIT_FLAG_CLASH_ALT) COPY_ENTRY(D_801E8864);
                 else COPY_ENTRY(D_801E8840);
@@ -912,8 +1151,12 @@ disabled_entry:
     }
     entries = D_801F3A70;
     if (*D_801F0FE1 == 7) entries = D_801E8E60;
+    /*
+     * Open once, then poll the result byte. Cancel on 0xFF, wait on other high bit
+     * values and dispatch the chosen row for an ordinary index.
+     */
     if (!D_801F0E0E) {
-        func_00131050();
+        stage_map_clear_all_unit_paths();
         func_00155290(1, (s32 *)entries, D_801F0FE0, D_801F0FDF[0]);
         D_801F0E0E = 1;
     } else {
@@ -939,7 +1182,11 @@ disabled_entry:
     return reply.value;
 }
 
-s32 func_0011D3B8(void)
+/*
+ * Open the main menu on phase zero, then poll until cancel or a valid choice. After
+ * dispatch, forward 2 or -1 from D_80186FF0 and return zero otherwise.
+ */
+s32 stage_map_update_main_command_menu(void)
 {
     s32 result = 0;
     s8 *phase;
@@ -947,7 +1194,8 @@ s32 func_0011D3B8(void)
     if (*phase == 0) {
         s32 *list;
         s32 count;
-        if (func_00130794())
+        /* Stages 0x3F through 0x42 take precedence over the flag 17 list. */
+        if (stage_is_id_3f_to_42())
             list = D_801E8FC8;
         else if (func_0005c110(17))
             list = D_801E8FEC;
@@ -958,6 +1206,11 @@ s32 func_0011D3B8(void)
         if (*list != -1) {
             s32 pos = 0;
             do {
+                /*
+                 * Command 0x29 needs at least one event flag from 5 through 10. This
+                 * project's memcpy takes the source first. Copy only admitted rows and
+                 * preserve the -1 marker.
+                 */
                 if (list[pos] != 0x29 || func_00131660()) {
                     memcpy(&D_801E8690[list[pos]], &D_801F3A70[count], sizeof(MenuEntry));
                     D_801F3A70[count].index = count;
@@ -968,7 +1221,7 @@ s32 func_0011D3B8(void)
                 ++pos;
             } while (list[pos] != -1);
         }
-        func_00131050();
+        stage_map_clear_all_unit_paths();
         func_00155290(1, (s32 *)D_801F3A70, D_801F0FE0, 0);
         *phase = 1;
     } else {
@@ -990,12 +1243,17 @@ s32 func_0011D3B8(void)
     return result;
 }
 
+/* === Committing and clearing orders === */
 /* The retail code addresses all four map bounds from the z minimum. */
 #define MIN_X (*(float *)((u32)D_801F0D9C - sizeof(float)))
 #define MIN_Z D_801F0D9C[0]
 #define MAX_X D_801F0D9C[1]
 #define MAX_Z D_801F0D9C[2]
 
+/*
+ * Strip site mode 0x200 at commit. Keep explicit target +0x80 only if unit target flag
+ * 4 remains set.
+ */
 static __inline__ void clear_route_flags(MapUnit *unit)
 {
     u32 flags, masked;
@@ -1017,7 +1275,12 @@ static __inline__ void clear_route_flags(MapUnit *unit)
     }
 }
 
-void func_0011D5EC(s32 restore)
+/*
+ * Publish the selected unit's edited points, start at waypoint 1 and return to idle. A
+ * nonzero restore copies all three saved order bytes before pursuit or avoidance
+ * initialization. Committing also cancels the first matching timed action.
+ */
+void stage_map_commit_selected_unit_route(s32 restore)
 {
     MapUnit *unit = g_map_unit_ptrs[D_801F3658];
     s32 i;
@@ -1027,9 +1290,17 @@ void func_0011D5EC(s32 restore)
     u8 previous;
     u32 masked;
     u8 mode_flags;
+    /*
+     * Both commit and clear remove flag 0x800 from slots 30 through 49, then release
+     * the selected unit's path resources.
+     */
     func_00109C04();
     func_001072B8(unit);
     flags = unit->flags;
+    /*
+     * Unwind 0x2000 by restoring mode +0x91 from +0x98 and dropping the acquired
+     * target.
+     */
     if (flags & 0x2000) {
         masked = ~0x2000;
         masked &= flags;
@@ -1041,6 +1312,10 @@ void func_0011D5EC(s32 restore)
         unit->bytes_90[1] = previous;
         unit->float_9c = -1.0f;
     }
+    /*
+     * Discard the editor cells. Recompute committed cells from the actual XYZ points
+     * with a 12 byte input stride and a 4 byte output stride.
+     */
     D_801F36C4[0] = D_801F36C8 = D_801F36CC = -1;
     unit->word_24 = 1;
     for (i = 0; i < unit->field_20; i++) {
@@ -1051,6 +1326,11 @@ void func_0011D5EC(s32 restore)
         s32 col = (s32)((*(float *)(point + 0x28) - MIN_X) * 64.0f / (MAX_X - MIN_X));
         *(s32 *)(cell + 0x58) = row * 64 + col;
     }
+    /*
+     * func_00106F34 checks all three slots. For cost 0xFFFF it tries flat offsets -65,
+     * -64, -63, -1, +1, +63, +64, +65 in order, with index bounds but no separate
+     * column check.
+     */
     func_00106F34((RuntimeUnit *)unit);
     {
         u32 route_flags;
@@ -1058,6 +1338,10 @@ void func_0011D5EC(s32 restore)
         D_801F0DE8[0] = 0;
         D_801F0DE0[0] = 0;
         route_flags = unit->flags;
+        /*
+         * Set route state +0x6C to 1 and enable route mask 0x02 while releasing the
+         * modal bit.
+         */
         unit->word_6c = 1;
         D_801F365D = mode_flags & ~1;
         unit->flags = route_flags | 2;
@@ -1071,14 +1355,22 @@ void func_0011D5EC(s32 restore)
     D_801F3658 = -1;
     D_801F1074 = -1;
     unit->float_9c = -1.0f;
+    /*
+     * Pursuit resets +0x84. Avoidance initializes +0x88 to 90, which the anchor case
+     * immediately clears.
+     */
     if (unit->bytes_90[1] == 1)
-        func_00127E98(unit);
+        map_unit_init_pursuit_mode(unit);
     else if (unit->bytes_90[1] == 2)
-        func_0012896C(unit);
+        map_unit_init_avoidance_mode(unit);
     if (unit->flags & MAP_UNIT_FLAG_LEGION_ANCHOR)
         unit->words_7c[3] = 0;
     clear_route_flags(unit);
     D_80210219 = 0x11;
+    /*
+     * An explicit order can survive commit, but any acquired pursuit and stored
+     * destination are discarded.
+     */
     unit->words_7c[2] = -1;
     unit->flags &= ~0x800000;
     for (i = 0; i < 8; ++i)
@@ -1091,12 +1383,18 @@ void func_0011D5EC(s32 restore)
     }
 }
 
+/* Return value with the requested mask removed. */
 static __inline__ u32 clear_flag(u32 value, u32 flag)
 {
     return value & ~flag;
 }
 
-void func_0011D8D4(s32 copyByte92)
+/*
+ * Release path storage, reset the point count and route state, and return to idle. A
+ * nonzero copyByte92 restores only +0x92 from the dialog. The separate 0x2000 path
+ * still restores +0x91 from +0x98.
+ */
+void stage_map_clear_selected_unit_route(s32 copyByte92)
 {
     MapUnit *unit = g_map_unit_ptrs[D_801F3658];
     u32 previous;
@@ -1147,11 +1445,19 @@ void func_0011D8D4(s32 copyByte92)
     D_801F1074 = reset_value;
     (*(s32 *)&unit->word_6c) = 0;
     D_801F365D = state & 0xFE;
+    /*
+     * Clear the route, unit and site flags. The explicit target word itself is left
+     * untouched.
+     */
     flags = clear_flag(clear_flag(clear_flag(previous, 2), 4), 0x200);
     unit->field_20 = 0;
     (*(u8 *)&unit->byte_98) = 0;
     unit->float_9c = negative;
     (*(u32 *)&unit->flags) = flags;
+    /*
+     * At a site with +0x92 clear, store the current position and cell as a destination.
+     * Legion members also require +0x91 clear.
+     */
     if (location != reset_value && (*(u8 *)&unit->bytes_90[2]) == 0 &&
         (!(previous & 0x40) || (*(u8 *)&unit->bytes_90[1]) == 0)) {
         /* Keep the three float reads before the word read. With ordinary
@@ -1169,13 +1475,19 @@ void func_0011D8D4(s32 copyByte92)
     D_80210219 = 0x11;
 }
 
+/* === Deferred editor replies and list targets === */
+/*
+ * Consume the primary editor state in place. Reply 1 commits pending state 1 or clears
+ * state 2 with restoration enabled. Reply 2 resumes editing. Other responses leave the
+ * request pending.
+ */
 static void func_0011DA44(s32 *state)
 {
     s32 restore = 0;
 
     if (*state == 1) {
         if (D_80214A60 == 1) {
-            func_0011D5EC(1);
+            stage_map_commit_selected_unit_route(1);
             *state = 0;
         } else if (D_80214A60 == 2) {
             D_801F0DE0[0] = 1;
@@ -1185,7 +1497,7 @@ static void func_0011DA44(s32 *state)
         }
     } else if (*state == 2) {
         if (D_80214A60 == 1) {
-            func_0011D8D4(1);
+            stage_map_clear_selected_unit_route(1);
             *state = 0;
         } else if (D_80214A60 == 2) {
             D_801F0DE0[0] = 1;
@@ -1195,6 +1507,9 @@ static void func_0011DA44(s32 *state)
         }
     }
 
+    /*
+     * Only a return to editing with a saved cell set restores the three cached indices.
+     */
     if (restore && D_801EACC4) {
         D_801EACC4 = 0;
         D_801F36C4[0] = D_801F0B10;
@@ -1203,9 +1518,13 @@ static void func_0011DA44(s32 *state)
     }
 }
 
+/*
+ * The selection word is shared by map handlers. A type 2 list entry uses the low seven
+ * bits to look up the first squad of the legion.
+ */
 #define MAP_SELECTED_SLOT_ADDRESS ((s32 *)0x801F0E00u)
 #define UNIT_ID(arg) D_801969BA[(arg) & 0x7F][0]
-#define SELECT_UNIT(id) g_map_unit_ptrs[func_0012E950(id)]
+#define SELECT_UNIT(id) g_map_unit_ptrs[map_unit_index_below_limit_or_minus_one(id)]
 #define PROJECT(scale) { \
     row = z; \
     column = x; \
@@ -1217,9 +1536,14 @@ static void func_0011DA44(s32 *state)
     column /= D_801F0D98.max_x - D_801F0D98.min_x; \
 }
 #define CELL_INDEX(bits) (((u32)(s32)row << (bits)) + (s32)column)
-#define POSITION_CAMERA(unit) func_0010D484((unit)->pos[0], (unit)->pos[1], (unit)->pos[2], D_8018F58C, 25)
+#define POSITION_CAMERA(unit) stage_map_begin_camera_action((unit)->pos[0], (unit)->pos[1], (unit)->pos[2], D_8018F58C, 25)
 
-void func_0011DB44(s32 *pending)
+/*
+ * Wait for a list result, then clear *pending and resolve a unit, site or legion lead.
+ * A rejected append can still move the camera. Cancel releases the modal bit and leaves
+ * a full route in confirmation mode.
+ */
+void stage_map_apply_route_list_selection(s32 *pending)
 {
     MapUnit *unit, *other;
     u8 *request;
@@ -1241,7 +1565,7 @@ void func_0011DB44(s32 *pending)
     *pending = 0;
     switch (D_80213781) {
     case 0:
-        slot = func_0012E950(D_80213782);
+        slot = map_unit_index_below_limit_or_minus_one(D_80213782);
         unit = g_map_unit_ptrs[slot];
         D_801F0E00.slot = slot;
         x = unit->pos[0];
@@ -1253,10 +1577,11 @@ void func_0011DB44(s32 *pending)
         x = position[0];
         y = position[1];
         z = position[2];
+        /* Use -1 to distinguish a direct site selection from a resolved unit slot. */
         D_801F0E00.slot = -1;
         break;
     case 2:
-        slot = func_0012E950(UNIT_ID(D_80213782));
+        slot = map_unit_index_below_limit_or_minus_one(UNIT_ID(D_80213782));
         unit = g_map_unit_ptrs[slot];
         D_801F0E00.slot = slot;
         x = unit->pos[0];
@@ -1270,6 +1595,10 @@ void func_0011DB44(s32 *pending)
         return;
     }
     unit = g_map_unit_ptrs[D_801F3658];
+    /*
+     * List entries require a passable cell, room among the three points and no final
+     * explicit unit target. The cursor's exception for a -1 cell does not apply here.
+     */
     if (stage_map_check_cell_passable(x, z, D_801F3658) >= 0 && unit->field_20 < 3 &&
         (unit->flags & 0x204) != 4) {
         PROJECT(64.0f);
@@ -1280,6 +1609,10 @@ void func_0011DB44(s32 *pending)
         layers = (u8 **)indices;
         primary = layers[first];
         alternate = layers[second];
+        /*
+         * Save the coarse cell before projecting again at fine resolution for terrain
+         * tags.
+         */
         D_801F36C4[unit->field_20] = CELL_INDEX(6);
         point_offset = unit->field_20 * 12;
         *(float *)((u32)unit + point_offset + 0x28) = x;
@@ -1287,6 +1620,10 @@ void func_0011DB44(s32 *pending)
         *(float *)((u32)unit + point_offset + 0x2C) = y;
         point_offset = unit->field_20 * 12;
         *(float *)((u32)unit + point_offset + 0x30) = z;
+        /*
+         * Start with the resolved slot in D_801F0E00. The same local becomes a terrain
+         * or target tag.
+         */
         terrain = *MAP_SELECTED_SLOT_ADDRESS;
         if (terrain >= 0) {
             int use_location_flag = 0;
@@ -1295,6 +1632,10 @@ void func_0011DB44(s32 *pending)
             if (!(other->flags & 8)) {
                 int use_location = 0;
                 selected_unit = other;
+                /*
+                 * Only a nonplayer chosen in mode 1 becomes an explicit unit order via
+                 * this list.
+                 */
                 if (D_801F105E[0] == 1) {
                     unit->flags = (unit->flags | 4) & ~0x200;
                     terrain += 0x40;
@@ -1304,6 +1645,10 @@ void func_0011DB44(s32 *pending)
                     PROJECT(256.0f);
                     cell = primary + CELL_INDEX(8);
                     terrain = func_801DD280(*cell) ? alternate[D_801F36C4[unit->field_20]] : *cell;
+                    /*
+                     * In other modes an occupied site overrides the tile. Mode 0
+                     * encodes the site ID, while the other case uses 15.
+                     */
                     if (selected_unit->location != -1) {
                         terrain = 15;
                         if (!D_801F105E[0]) {
@@ -1318,6 +1663,10 @@ void func_0011DB44(s32 *pending)
             } else {
                 float column, row;
                 selected_unit = other;
+                /*
+                 * Player selections always start with a terrain lookup. Clear old
+                 * target flags before optionally restoring site mode.
+                 */
                 PROJECT(256.0f);
                 unit_cell = primary + CELL_INDEX(8);
                 unit->bytes_bb[2 + (unit->field_20)] = func_801DD280(*unit_cell)
@@ -1336,6 +1685,10 @@ void func_0011DB44(s32 *pending)
                     unit->flags |= 0x200;
             }
         } else {
+            /*
+             * A direct site sets flag 0x200 even when the stored tag is 15 instead of
+             * an encoded site.
+             */
             terrain = 15;
             if (!D_801F105E[0])
                 terrain = request[2] - 0x80;
@@ -1352,6 +1705,10 @@ void func_0011DB44(s32 *pending)
         D_801F0DE8[0] = 3;
         D_801F365D &= ~1;
     }
+    /*
+     * Action 25 focuses the choice after either append or rejection and returns to the
+     * editor.
+     */
     switch (request[1]) {
     case 0:
         id = request[2];
@@ -1360,7 +1717,7 @@ void func_0011DB44(s32 *pending)
         break;
     case 1:
         func_0012EA80(request[2], position);
-        func_0010D484(position[0], position[1], position[2], D_8018F58C, 25);
+        stage_map_begin_camera_action(position[0], position[1], position[2], D_8018F58C, 25);
         break;
     case 2:
         id = UNIT_ID(request[2]);
@@ -1370,26 +1727,38 @@ void func_0011DB44(s32 *pending)
     }
 }
 
-void func_0011E1E4(void)
+/* === Leaving the map and preparing a clash === */
+/*
+ * Prepare the map for a scene change. Normalize deployment state, release transient
+ * lists, snapshot the unit bank, map, scan bound and camera, then clear the live
+ * copies. Set D_80186FF0 to 1 and clear flag 0x24.
+ */
+void stage_map_save_and_clear_runtime_state(void)
 {
     s32 i;
     func_00019e10();
     for (i = 0; i < g_map_unit_active_count; i++) {
         MapUnit *unit = g_map_unit_ptrs[i];
+        /*
+         * Units without WAKEABLE lose ACTIVE. For active, wakeable players missing bit
+         * 0x20, also drop opposing pursuit and timed references and clear deployment
+         * records.
+         */
         if (!(unit->flags & 0x10)) {
             unit->flags &= ~1;
             func_001072B8(unit);
         } else if ((unit->flags & 0x39) == 0x19) {
-            func_00118D0C((void *)unit);
+            map_unit_clear_opposing_pursuit_and_event_slot((void *)unit);
             unit->flags &= ~1;
             unit->flags |= 0x20;
-            func_00129918(unit);
+            map_unit_clear_squad_deployed_flag(unit);
             unit->flags &= ~0x200000;
             if (unit->flags & MAP_UNIT_FLAG_LEGION_ANCHOR)
                 D_801969B9[func_0012E968(unit)][0] &= ~4;
         } else {
             func_001072B8(unit);
         }
+        /* Remove the nearby list at +0xA8 before copying the unit bank. */
         if (unit->runtime_a0[2]) {
             resource_free((void *)unit->runtime_a0[2]);
             unit->runtime_a0[2] = 0;
@@ -1401,6 +1770,7 @@ void func_0011E1E4(void)
         resource_free(D_801F0BB0[0]);
         D_801F0BB0[0] = 0;
     }
+    /* D_801951C8 addresses the allocation field at +0x18 of each 0x24 byte site row. */
     for (i = 0; i < D_801F1070; i++) {
         if (D_801951C8[i].allocation) {
             resource_free(D_801951C8[i].allocation);
@@ -1412,6 +1782,10 @@ void func_0011E1E4(void)
     memset_00023780(&D_801936E8, sizeof(D_801936E8));
     memset_00023780(&D_801951A8, sizeof(D_801951A8));
     memset_00023780(&D_80193B60, sizeof(D_80193B60));
+    /*
+     * Save 0x2580 bytes for all 50 units, 0x2E0 for map state and 0x58 for the camera.
+     * The active scan bound is a separate word.
+     */
     D_801910F0 = g_map_unit_pool;
     D_801936E8 = D_801F0D90;
     D_801951A8 = g_map_unit_active_count;
@@ -1424,7 +1798,12 @@ void func_0011E1E4(void)
     func_0005c090(0x24, 0);
 }
 
-s32 func_0011E514(void)
+/*
+ * Poll the clash introduction in state 0x11. Rebuild the descriptor on every call.
+ * Return 0 while waiting, 1 on ordinary completion or 3 when story request 8 succeeds.
+ * The map loop carries the nonzero result into state 0x13.
+ */
+s32 stage_map_update_clash_dialog(void)
 {
     MapUnit *unit;
     u8 *state = &D_801F0E10;
@@ -1432,6 +1811,7 @@ s32 func_0011E514(void)
     s32 result;
     stage_prepare_battle_clash(D_801F0E00.slot, D_801F0E04);
     unit = g_map_unit_ptrs[D_801F0E00.slot];
+    /* A missing dialog ID is a diagnostic stop here. */
     if (D_801F36D0 == -1) {
         func_00023940(D_801EE460);
         for (;;) {
@@ -1440,6 +1820,10 @@ s32 func_0011E514(void)
     first = D_8018F500;
     second = D_8018F504;
     third = D_8018F508;
+    /*
+     * Special camera action 0x2E in mode 2 with a ready first member waits for text
+     * channel zero. Other 0x2E cases use the message dialog below.
+     */
     if (D_801F0CA4 == 0x2E && D_800E9C16 == 2 && func_0012DA10(unit) && !func_0012DA9C(unit)) {
         result = 0;
         if (func_000ec9ec(0) & 1) {
@@ -1455,8 +1839,12 @@ s32 func_0011E514(void)
     } else if (func_801DD2B0(unit) || D_801F0CA4 == 0x2E || !func_0012DA10(unit) ||
                func_0012DA9C(unit)) {
         u8 choice;
-        choice = func_00134830(D_801F36D0, first, second, third, 2, -1);
+        choice = stage_map_update_message_dialog(D_801F36D0, first, second, third, 2, -1);
         result = 0;
+        /*
+         * Both completed message responses advance the clash. The value 3 returned by
+         * this handler depends on the subsequent story check.
+         */
         if ((choice == 1) | (choice == 3)) {
             *state = 0;
             result = 1;
@@ -1470,6 +1858,10 @@ s32 func_0011E514(void)
         }
     } else {
         result = 0;
+        /*
+         * The remaining path updates the loaded overlay before polling the same
+         * channel.
+         */
         func_80214F80();
         if (func_000ec9ec(0) & 1) {
             result = 1;
@@ -1486,6 +1878,7 @@ s32 func_0011E514(void)
     return result;
 }
 
+/* === Command dialog actions === */
 #define DIALOG_FIELDS(unit) ((UnitDialogFields *)(unit))
 #define FLAGS(u) ((u)->flags)
 #define LINKS(u) ((u)->word_78)
@@ -1501,6 +1894,10 @@ s32 func_0011E514(void)
     }
 #define DIALOG_FINISHED ((response == 1) | (response == 3))
 #define MENU_UNIT() g_map_unit_ptrs[D_801F3658]
+/*
+ * Recompute the unit menu mode here. Each action restores its own page and cursor
+ * afterwards.
+ */
 #define RESTORE_MENU() \
     { \
         MapUnit *selected; \
@@ -1509,7 +1906,7 @@ s32 func_0011E514(void)
         selected = MENU_UNIT(); \
         D_801F36D0 = -1; \
         D_801F3680 = -1; \
-        D_801F0FE1[0] = func_0012F530(selected); \
+        D_801F0FE1[0] = map_unit_get_command_menu_mode(selected); \
     }
 #define FOLLOW_MEMBER() \
     { \
@@ -1519,6 +1916,10 @@ s32 func_0011E514(void)
             D_801F1074 = -1; \
         } \
     }
+/*
+ * A pending encounter uses +0x7C as the opposite unit index. Release both ends
+ * together.
+ */
 #define CLEAR_UNIT_LINK(u) \
     { \
         if (LINKS(u) & 16) { \
@@ -1527,7 +1928,13 @@ s32 func_0011E514(void)
         } \
     }
 
-s32 func_0011E750(void)
+/*
+ * Poll state 9 and dispatch the signed action in D_801F3680. The dialog ID chooses the
+ * panel. Response 2 waits, 1 confirms and 3 cancels. A confirmed choice panel records
+ * the selected option separately in D_8019EE40. This handler always returns zero and
+ * communicates transitions through map state.
+ */
+s32 stage_map_handle_command_dialog_response(void)
 {
     void *dialog_arg0 = D_8018F500, *dialog_arg1 = D_8018F504;
     s32 dialog_id = D_801F36D0;
@@ -1539,6 +1946,10 @@ s32 func_0011E750(void)
 
     float position[8];
 
+    /*
+     * Only these IDs open the second panel for choices. Both panel types share the
+     * three arguments.
+     */
     switch (dialog_id) {
     case 0x1d:
     case 0x1e:
@@ -1548,13 +1959,17 @@ s32 func_0011E750(void)
     case 0x7c:
     case 0x7d:
     case 0x80:
-        response = func_001349BC(D_801F36D0, dialog_arg0, dialog_arg1, dialog_arg2, 0, D_801F3674, -1);
+        response = stage_map_update_choice_dialog(D_801F36D0, dialog_arg0, dialog_arg1, dialog_arg2, 0, D_801F3674, -1);
         break;
     default:
-        response = func_00134830(D_801F36D0, dialog_arg0, dialog_arg1, dialog_arg2, D_801F3674, -1);
+        response = stage_map_update_message_dialog(D_801F36D0, dialog_arg0, dialog_arg1, dialog_arg2, D_801F3674, -1);
         break;
     }
     if (D_801F3680 < 0) {
+        /*
+         * Action -4 clears unit flag 0x20 for the selected squad or legion only on
+         * confirmation of option zero.
+         */
         if (D_801F3680 == -4) {
             if (response == 1) {
                 if (D_8019EE40 == 0) {
@@ -1572,10 +1987,14 @@ s32 func_0011E750(void)
                         s32 group = func_0012E968(unit);
                         s32 slot;
                         u8 *entries = D_801969BA[group];
+                        /*
+                         * Legion rows have five squad slots. Skip the 0xFF holes before
+                         * converting to unit indices.
+                         */
                         for (slot = 0; slot < 5; slot++) {
                             s32 entry = entries[slot];
                             if (entry != 255)
-                                FLAGS(g_map_unit_ptrs[func_0012E950(entry)]) &= ~0x20;
+                                FLAGS(g_map_unit_ptrs[map_unit_index_below_limit_or_minus_one(entry)]) &= ~0x20;
                         }
                     }
                 } else if (D_8019EE40 == 1) {
@@ -1602,6 +2021,10 @@ s32 func_0011E750(void)
             D_801F3658 = -1;
             INITIAL_SELECTION(state) = 0;
             D_801F365D &= ~1;
+            /*
+             * Dialog 0x33 releases the active request. IDs 8 and 9 reopen the main menu
+             * after deployment list failures.
+             */
             if (D_801F36D0 == 0x33)
                 D_801F0DFC = 0;
             if ((u16)(D_801F36D0 - 8) < 2U) {
@@ -1615,6 +2038,10 @@ s32 func_0011E750(void)
     } else {
         switch (D_801F3680) {
         case 1:
+            /*
+             * Consume the arrival request on either completion. Only confirmed option
+             * zero focuses the unit via camera action 1.
+             */
             if (DIALOG_FINISHED) {
                 MapUnit *unit;
                 unit = g_map_unit_ptrs[D_801F0E00.slot];
@@ -1627,9 +2054,14 @@ s32 func_0011E750(void)
                 ((DialogStateWord *)&D_801F0DFC)->value = 0;
                 if (response == 1 && D_8019EE40 == 0) {
                     D_801F3658 = D_801F0E00.slot;
-                    func_0010D484(unit->pos[0], unit->pos[1], unit->pos[2], D_8018F58C, 1);
+                    stage_map_begin_camera_action(unit->pos[0], unit->pos[1], unit->pos[2], D_8018F58C, 1);
                 } else if (response == 3 || (response == 1 && D_8019EE40 == 1))
                     D_801F365D &= ~1;
+                /*
+                 * Mask 0x00FFFF00 tests bytes +0x91 and +0x92 together. At a site with
+                 * both clear, save the current destination regardless of the focus
+                 * choice.
+                 */
                 if (unit->location != -1 && !(DIALOG_FIELDS(unit)->state_bits & 0xFFFF00)) {
                     FLAGS(unit) |= 0x800000;
                     unit->dest_pos[0] = unit->pos[0];
@@ -1640,19 +2072,28 @@ s32 func_0011E750(void)
             }
             break;
         case 2:
+            /*
+             * Confirm deployment with option zero. Site -1 supplies HQ and camera
+             * action 0x15 places the selected squad and any followers there. Other
+             * completed replies reopen the list.
+             */
             if (DIALOG_FINISHED) {
                 CLOSE_DIALOG();
                 if (response == 1 && D_8019EE40 == 0) {
                     func_0012EA80(-1, position);
-                    func_0010D484(position[0], position[1], position[2], D_8018F58C, 0x15);
+                    stage_map_begin_camera_action(position[0], position[1], position[2], D_8018F58C, 0x15);
                 } else
-                    func_0010D2B0();
+                    stage_map_open_deployment_list();
             }
             break;
         case 3:
+            /*
+             * Actions 3 and 4 commit or clear on response 1. Response 3 returns to
+             * editing without applying either change.
+             */
             if (response == 1) {
                 CLOSE_DIALOG();
-                func_0011D5EC(0);
+                stage_map_commit_selected_unit_route(0);
             } else if (response == 3) {
                 CLOSE_DIALOG();
                 D_801F0DE0[0] = 1;
@@ -1662,7 +2103,7 @@ s32 func_0011E750(void)
         case 4:
             if (response == 1) {
                 CLOSE_DIALOG();
-                func_0011D8D4(0);
+                stage_map_clear_selected_unit_route(0);
             } else if (response == 3) {
                 CLOSE_DIALOG();
                 D_801F0DE0[0] = 1;
@@ -1671,6 +2112,10 @@ s32 func_0011E750(void)
             break;
         case 5:
             if (DIALOG_FINISHED) {
+                /*
+                 * Either completion clears the selected unit's 0x20 bit and releases
+                 * the selection.
+                 */
                 unit = MENU_UNIT();
                 func_0015DF10(0x17c);
                 {
@@ -1690,6 +2135,11 @@ s32 func_0011E750(void)
             if (DIALOG_FINISHED) {
                 MapUnit *unit;
                 MapUnit **units;
+                /*
+                 * For action 7, confirmed option zero cancels paired encounters, resets
+                 * routes and clears 0x20 for the solo squad or each occupied legion
+                 * slot.
+                 */
                 if (response == 1 && D_8019EE40 == 0) {
                     func_0015DF10(0x17c);
                     D_801F0DE0[0] = 0;
@@ -1721,8 +2171,13 @@ s32 func_0011E750(void)
                 } else {
                     units = g_map_unit_ptrs;
                     unit = MENU_UNIT();
+                    /*
+                     * Otherwise reopen page 1. Start at cursor 3 for a solo unit or 2
+                     * for a legion, adding one for a populated route on the unit or
+                     * lead.
+                     */
                     D_801F0DE0[0] = 4;
-                    D_801F0FE1[0] = func_0012F530(unit);
+                    D_801F0FE1[0] = map_unit_get_command_menu_mode(unit);
                     if (!(FLAGS(unit) & 0x40)) {
                         if (FLAGS(unit) & 2) {
                             if (unit->field_20)
@@ -1745,6 +2200,11 @@ s32 func_0011E750(void)
                 }
             }
             break;
+        /*
+         * Actions 8 through 12 restore the unit menu. Page is D_801F0FDF and cursor is
+         * D_801F0FE0. Actions 9 and 10 can restore a saved legion member via
+         * D_801F1074.
+         */
         case 8:
             if (DIALOG_FINISHED) {
                 RESTORE_MENU();
@@ -1765,7 +2225,7 @@ s32 func_0011E750(void)
                 D_801F36D0 = -1;
                 D_801F3680 = -1;
                 FOLLOW_MEMBER();
-                D_801F0FE1[0] = func_0012F530(unit);
+                D_801F0FE1[0] = map_unit_get_command_menu_mode(unit);
                 D_801F0FDF[0] = 1;
             }
             break;
@@ -1779,7 +2239,11 @@ s32 func_0011E750(void)
                 D_801F0DE0[0] = 4;
                 D_801F3680 = -1;
                 FOLLOW_MEMBER();
-                D_801F0FE1[0] = func_0012F530(unit);
+                D_801F0FE1[0] = map_unit_get_command_menu_mode(unit);
+                /*
+                 * Read the dialog ID before clearing it. Only 0x78 selects cursor 1
+                 * here.
+                 */
                 if (D_801F36D0 == 0x78)
                     D_801F0FE0 = 1;
                 else
@@ -1811,6 +2275,11 @@ s32 func_0011E750(void)
                 *dialog_active = 0;
                 D_801F3658 = -1;
                 D_801F365D &= ~1;
+                /*
+                 * Confirmed option zero sets flag 0x21, combines the transition result
+                 * with 0x400 and enters state 0x63. This path does not run the mission
+                 * outcome predicates.
+                 */
                 if (response == 1 && D_8019EE40 == 0) {
                     func_0005c090(0x21, 1);
                     {
@@ -1823,6 +2292,10 @@ s32 func_0011E750(void)
                     D_801F0DE0[0] = 3;
                     D_801F3658 = -1;
                     D_801F0DE8[0] = 0;
+                    /*
+                     * Rebuild the main menu cursor around its stage list and the
+                     * conditional 0x29 entry.
+                     */
                     D_801F0FE0 = 5;
                     D_801F365D |= 1;
                     if (func_0005c110(0x11))
@@ -1834,6 +2307,12 @@ s32 func_0011E750(void)
             break;
         case 14:
             if (DIALOG_FINISHED) {
+                /*
+                 * Action 14 reads the saved argument byte at D_801F0E07 on either
+                 * completion. A free slot gets 300 ticks, or 600 for a nonzero high
+                 * nibble. Clear path, movement modes and target data even if no slot
+                 * was claimed.
+                 */
                 unit = g_map_unit_ptrs[D_801F0E00.slot];
                 D_801F3658 = -1;
                 *dialog_active = 0;
@@ -1867,11 +2346,18 @@ s32 func_0011E750(void)
     return 0;
 }
 
+/* === Route editor input === */
 /* KMC folds base + 1 into a separate absolute store. Subtracting the byte
  * offset from the unsigned negative address keeps the pair in one base register. */
 #define SECOND_STATE(pair) (*(s8 *)(-(-(u32)(pair) - 1U)))
 
-void func_0011F6A8(void)
+/*
+ * Update the selected unit's draft route in state 1. Finish pending replies before new
+ * input. Substate 1 allows a new point, 2 signals rejection and 3 handles confirmation.
+ * Input 1 backs out, 0 selects, 10 or 2 opens a list, 11 cycles target mode and 15
+ * toggles the HUD.
+ */
+void stage_map_update_route_editor(void)
 {
     s32 primary_state, secondary_state;
     States *states = D_801F0E12;
@@ -1881,6 +2367,10 @@ void func_0011F6A8(void)
     void *record;
     primary_state = states->primary;
     secondary_state = states->secondary;
+    /*
+     * The primary reply wins if both signed bytes are set. Preserve the other byte
+     * across the handler.
+     */
     if (primary_state) {
         func_0011DA44(&primary_state);
         states->primary = primary_state;
@@ -1888,31 +2378,54 @@ void func_0011F6A8(void)
         return;
     }
     if (secondary_state) {
-        func_0011DB44(&secondary_state);
+        stage_map_apply_route_list_selection(&secondary_state);
         states->primary = primary_state;
         SECOND_STATE(states) = secondary_state;
         return;
     }
+    /*
+     * stage_map_check_cell_passable excludes the map edges, cost 0xFFFF and tiles 2, 10
+     * and 0x17. Type 1 uses cost row 2 and skips region checks. With a region map,
+     * other types get -2 from region 10 onward on 0x27 and 0x33, or 19 onward on 0x2F,
+     * 0x30, 0x3C and 0x3D.
+     */
     hit = stage_map_check_cell_passable(D_801F0DC8, D_801F0DD0, D_801F3658);
     if (hit >= 0) {
         D_801F0DE8[0] = 1;
     } else if (D_801F105E[0] == 1 && ((**D_801F0BB0 != -1) & (hit == -1))) {
+        /*
+         * Mode 1 can accept -1 with a unit under the cursor. This exception excludes
+         * -2.
+         */
         D_801F0DE8[0] = D_801F105E[0];
     } else {
         D_801F0DE8[0] = 2;
     }
+    /*
+     * Project the last occupied waypoint. Mode 1 accepts screen distance up to 25. The
+     * helper exits early for an empty set and replaces 99 with the selected index on
+     * success, although this caller still tests 99.
+     */
     target = func_00108AA0(D_801AB850->field_08, D_801AB850->field_0C, 1);
     if ((target != -1) & (target != 99)) {
         D_801F0DE8[0] = 3;
     } else if (target == 99 && D_801F105E[0] == 1) {
         D_801F0DE8[0] = 1;
     } else if (D_801F36CC != -1 || ((*(u32 *)&g_map_unit_ptrs[D_801F3658]->flags) & 0x204) == 4) {
+        /*
+         * A full third cell or a unit target without site mode also forces
+         * confirmation.
+         */
         D_801F0DE8[0] = 3;
     }
 
     unit = g_map_unit_ptrs[D_801F3658];
     if (*D_800C4BDC & D_801F0CA0[1]) {
         if (unit->field_20) {
+            /*
+             * D_801F36C0 is one word before the first cached cell. Indexing by the old
+             * count removes the last point.
+             */
             if ((unit->flags & 0x204) == 4) unit->flags &= ~4;
             unit->flags &= ~0x200;
             D_801F36C0[unit->field_20] = -1;
@@ -1921,6 +2434,10 @@ void func_0011F6A8(void)
         } else {
             D_801F36C4[0] = D_801F36C8 = D_801F36CC = -1;
             D_801F365D |= 1;
+            /*
+             * Restore the saved unit snapshot while preserving the current nearby list.
+             * For a legion, switch back to the saved member before moving the camera.
+             */
             func_00105C78((Unit105 *)unit);
             if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
                 unit = g_map_unit_ptrs[D_801F1074];
@@ -1928,7 +2445,7 @@ void func_0011F6A8(void)
                 D_801F1074 = -1;
             }
             D_801F0DE8[0] = 0;
-            func_0010D484(unit->pos[0], unit->pos[1], (*(f32 *)&unit->pos[2]), D_8018F58C, 0);
+            stage_map_begin_camera_action(unit->pos[0], unit->pos[1], (*(f32 *)&unit->pos[2]), D_8018F58C, 0);
         }
         func_0015DF10(1);
     } else if (*D_800C4BDC & D_801F0CA0[0]) {
@@ -1937,48 +2454,62 @@ void func_0011F6A8(void)
             func_0015DF10(6);
             if (target != 99) {
                 D_801F365D |= 1;
+                /*
+                 * Flag 31 plus held input 11 copies the final waypoint straight into
+                 * position. Recompute the cell, commit, then reset the route and
+                 * discard pending arrival.
+                 */
                 if (func_0005c110(31) && (*D_800E8108 & D_801F0CA0[11])) {
                     unit->pos[0] = UNIT_WAYPOINTS(unit)[unit->field_20 - 1].x;
                     unit->pos[1] = UNIT_WAYPOINTS(unit)[unit->field_20 - 1].y;
                     (*(f32 *)&unit->pos[2]) = UNIT_WAYPOINTS(unit)[unit->field_20 - 1].z;
                     unit->map_cell = ((s32)(((*(f32 *)&unit->pos[2]) - D_801F0D9C[0]) * 64.0f / (D_801F0DA4 - D_801F0D9C[0])) << 6)
                                          + (s32)((unit->pos[0] - D_801F0D98.min_x) * 64.0f / (D_801F0DA0 - D_801F0D98.min_x));
-                    func_0011D5EC(0);
+                    stage_map_commit_selected_unit_route(0);
                     func_0010746C(unit);
                     unit->flags &= ~0x800000;
                     unit->word_78 &= ~1;
                 } else if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
-                    func_0011D5EC(0);
+                    stage_map_commit_selected_unit_route(0);
                     unit->word_78 &= ~1;
                     return;
                 } else {
+                    /*
+                     * Legion confirmation saves the selected slot and row before commit
+                     * clears the selection.
+                     */
                     unit->bytes_b4[1] = 255;
                     D_801F365D |= 1;
                     D_801F0E00.slot = D_801F3658;
                     D_801F0E04 = func_0012E968(unit);
-                    func_0011D5EC(0);
+                    stage_map_commit_selected_unit_route(0);
                     unit->word_78 &= ~1;
                 }
             } else if (!(unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
+                /*
+                 * The 99 branch checks a solo unit for a timed region action. Dialog
+                 * paths store selection_code while immediate registration reads the low
+                 * byte at +0x7C.
+                 */
                 selection_code = (u8)func_801E5730(unit);
                 if (selection_code) {
                     if (D_800E9C16 == 2) {
                         D_801F0DE0[0] = 45;
                         D_801F0DE8[0] = 0;
                         D_801F36D0 = 366;
-                        D_8018F500 = func_0012E7E8(unit);
+                        D_8018F500 = map_unit_get_squad_leader_or_first_member(unit);
                         D_801F3680 = 14;
                         D_801F365D |= 1;
                         D_801F0E00.slot = unit->squad_index;
                         D_801F0E04 = selection_code;
-                        func_00131050();
+                        stage_map_clear_all_unit_paths();
                         func_000ec838(0, (u16)((u16)D_801F36D0 + func_801DCF90(unit)), 160, 120, 160, 50,
                                      D_80193BD1[D_801971F2[unit->squad_index * 25] * 56], 0, 0);
                     } else if (D_800E9C16 == 1) {
                         D_801F0DE0[0] = 9;
                         D_801F0DE8[0] = 0;
                         D_801F36D0 = 44;
-                        D_8018F500 = func_0012E7E8(unit);
+                        D_8018F500 = map_unit_get_squad_leader_or_first_member(unit);
                         D_801F3680 = 14;
                         D_801F3674 = 2;
                         D_801F365D |= 1;
@@ -1994,7 +2525,7 @@ void func_0011F6A8(void)
                         unit->flags &= ~0x800000;
                     }
                 } else if (func_0012DA10(unit)) {
-                    func_0011D8D4(0);
+                    stage_map_clear_selected_unit_route(0);
                 } else {
                     /* Retail writes only bytes 2 and 3 before passing all six by value. */
                     Arg167 request;
@@ -2003,6 +2534,10 @@ void func_0011F6A8(void)
                     func_0016B3BC(request, 0);
                     {
                         u32 flags = unit->flags;
+                        /*
+                         * A later primary reply will decide whether to commit or resume
+                         * editing.
+                         */
                         primary_state = 1;
                         unit->flags = flags & ~0x800000;
                     }
@@ -2012,12 +2547,16 @@ void func_0011F6A8(void)
                 D_801F365D |= 1;
                 D_801F0E00.slot = D_801F3658;
                 D_801F0E04 = func_0012E968(unit);
-                func_0011D8D4(0);
+                stage_map_clear_selected_unit_route(0);
             }
         } else if (D_801F0DE8[0] == 1) {
             D_801F0DE0[0] = 8;
             D_801F0DF0 = 0;
             D_801F365D |= 1;
+            /*
+             * Mode 1 counts only nonplayer hits. Mode 0 counts a site if present. Mode
+             * 2 leaves the count at zero for the ground path.
+             */
             if (D_801F105E[0] == 1) {
                 s32 i;
                 count = 0;
@@ -2035,25 +2574,33 @@ void func_0011F6A8(void)
                 D_801F1078[unit->field_20] = 1;
             }
             D_801F0DF8[0] = count;
+            /*
+             * A zero count carries the cursor cell into state 8. Multiple hits start
+             * the chooser before that state consumes the result.
+             */
             if (!count) D_801F0DF4 = hit;
             record = 0;
             if (D_801F105E[0] == 0 && D_801F0BA8[0] != -1) record = &D_801951B0[D_801F0BA8[0]];
             if (D_801F0DF8[0] >= 2) {
-                *D_801F0BB0 = func_0012DC0C(*D_801F0BB0, 1);
-                func_00131050();
+                *D_801F0BB0 = stage_map_expand_and_sort_unit_list(*D_801F0BB0, 1);
+                stage_map_clear_all_unit_paths();
                 func_00156F38(record, *D_801F0BB0, -1);
             }
             func_0015DF10(6);
         } else func_0015DF10(9);
     } else if (*D_800C4BDC & (D_801F0CA0[10] | D_801F0CA0[2])) {
         s32 next_mode = 1;
+        /*
+         * Request list mode 2 only for target mode 1. Both other target modes open list
+         * mode 1.
+         */
         switch (D_801F105E[0]) {
         case 0: break;
         case 1: next_mode = 2; break;
         }
         secondary_state = 1;
         D_801F365D |= 1;
-        func_00131050();
+        stage_map_clear_all_unit_paths();
         func_00156E90(next_mode);
     } else if (*D_800C4BDC & D_801F0CA0[11]) {
         if (++D_801F105E[0] >= 3) D_801F105E[0] = 0;

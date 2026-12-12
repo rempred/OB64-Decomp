@@ -1,3 +1,14 @@
+/*
+ * Local avoidance and idle pursuit both scan the MapUnit list at +0xA8. Avoidance
+ * blends headings in list order and tests three possible steps. Idle pursuit picks one
+ * unit and saves a return waypoint. Route pursuit uses a different search in
+ * stage_site_records_and_unit_pursuit.c.
+ *
+ * To tune range, check both the list supplied to the unit and the scale factors on
+ * D_801F3A38 below. The per unit path counter at +0x88 and the shared steering counter
+ * D_801EACD0 control different updates.
+ */
+
 #include "game/map_unit.h"
 #include "game/ovl03_terrain_height.h"
 #include "game/ovl18_map_lookup.h"
@@ -32,6 +43,12 @@ extern f32 func_8009CE20(f32 value);
 extern void func_00106CE0(f32 *angle, f32 *field94, f32 step);
 extern void D_801B2B78(void *unit);
 
+/* === Choosing an avoidance heading === */
+
+/*
+ * Return the midpoint of first and second in turns, wrapped into [0, 1). Above the
+ * D_801EE800 separation threshold, add one turn to the sum before halving.
+ */
 float func_00127F60(float first, float second)
 {
     float difference = first - second;
@@ -54,6 +71,11 @@ float func_00127F60(float first, float second)
     return midpoint;
 }
 
+/*
+ * Compute a steering heading for record, or return -1.0f if no entry qualifies. Combine
+ * each accepted heading with the running midpoint, then blend once with the unit's
+ * current facing. Changing list order can change the result.
+ */
 f32 func_00128050(RuntimeUnit *record)
 {
     MapUnit *unit = (MapUnit *)record;
@@ -70,6 +92,10 @@ f32 func_00128050(RuntimeUnit *record)
             for (index = 0; ((s32 *)unit->runtime_a0[2])[index] != -1; index++) {
                 MapUnit *target = g_map_unit_ptrs[((s32 *)unit->runtime_a0[2])[index]];
 
+                /*
+                 * Require both active and wakeable. The lookup returns MapEntry.bB or
+                 * zero on a miss. The cutoff here is inclusive.
+                 */
                 if ((target->flags & 0x11) == 0x11 &&
                     func_00147D44((s32)target) >= 200) {
                     f32 dx = target->pos[0] - unit->pos[0];
@@ -77,6 +103,10 @@ f32 func_00128050(RuntimeUnit *record)
                     f32 radius;
                     f32 angle;
 
+                    /*
+                     * Player units use the larger multiplier. The signed Z term favors
+                     * targets with greater map Z at equal X separation.
+                     */
                     if (!(unit->flags & 8))
                         radius = D_801F3A38 * 1.5f;
                     else
@@ -85,6 +115,10 @@ f32 func_00128050(RuntimeUnit *record)
                     /* Preserve the two observed additions of dz. The retail
                        filter does not square this operand. */
                     if (!(radius * radius < (dx * dx + dz) + dz)) {
+                        /*
+                         * Use quarter turns for axis bearings. At coincidence start
+                         * from the unit's own angle.
+                         */
                         if (dx == 0.0f) {
                             if (dz > 0.0f)
                                 angle = 0.25f;
@@ -102,12 +136,20 @@ f32 func_00128050(RuntimeUnit *record)
                         } else {
                             angle = (f32)((f64)func_8009CFE0(dz, dx) / D_801EE810);
                         }
+                        /*
+                         * D_801EE808 supplies both this offset and the later wrap
+                         * threshold for combining candidates.
+                         */
                         angle = (f32)((f64)angle + half);
                         while (angle < 0.0f)
                             angle += 1.0f;
                         while (angle >= 1.0f)
                             angle -= 1.0f;
 
+                        /*
+                         * The first accepted heading seeds the result. Each later
+                         * heading gets half the weight at its own step.
+                         */
                         if (result == -1.0f) {
                             result = angle;
                         } else {
@@ -128,6 +170,7 @@ f32 func_00128050(RuntimeUnit *record)
                         }
                     }
                 }
+                /* Count every entry visited, including rejected targets. */
                 count++;
             }
         }
@@ -141,6 +184,7 @@ f32 func_00128050(RuntimeUnit *record)
 
             if (!(difference > 0.0f))
                 difference = -difference;
+            /* This final midpoint with the current facing has its own threshold. */
             if ((f64)difference <= D_801EE818)
                 mean = (result + prior) / 2.0f;
             else
@@ -155,9 +199,16 @@ f32 func_00128050(RuntimeUnit *record)
     return result;
 }
 
+/* === Avoidance step and passability === */
+
 /* Flat views express the observed strides without imposing a column domain
    or a capacity on either byte map. */
 
+/*
+ * Try offsets (x, -z), (z, x), then (-z, -x) using the components computed below. Write
+ * the first valid XZ pair to the outputs and return 1. On failure copy the unit's
+ * current XZ and return 0. The caller commits movement and samples height.
+ */
 static s32 func_001284C4(MapUnit *unit, f32 *output_x, f32 *output_z)
 {
     s32 adjustment = !(unit->flags & 8) ? 5 : 0;
@@ -176,14 +227,24 @@ static s32 func_001284C4(MapUnit *unit, f32 *output_x, f32 *output_z)
     u32 selector_address;
     u8 *lookup;
 
+    /* Use the stored steering heading at +0x94 even while the unit is still turning. */
     wide = (f64)(unit->float_94 + unit->float_94);
     wide *= D_801EE820;
     angle = (f32)wide;
     sine_x = func_800907F0(angle);
     /* These real values both use F4 in retail. The scale is finished
        before the cosine call; no old value is kept across that call. */
+    /*
+     * Scale by (19 minus the current position query) / 256, then divide by 17 for a
+     * player unit or 22 otherwise. This factor affects step size. The terrain and
+     * transition checks below can still reject the step.
+     */
     numeric_value = 0.00390625f;
     step_x = sine_x * ((19.0f - query) * numeric_value / (f32)(adjustment + 17));
+    /*
+     * The second component multiplies the already scaled X step, including its angle
+     * factor.
+     */
     step_z = func_8009CE20(angle) * step_x;
     outside = 1;
     {
@@ -195,6 +256,10 @@ static s32 func_001284C4(MapUnit *unit, f32 *output_x, f32 *output_z)
         raw_z = unit->pos[2];
         candidate_z = raw_z - step_z;
 
+        /*
+         * Only this first probe also requires strict world bounds. All three check the
+         * truncated row and column against 0 through 63.
+         */
         if (numeric_value < candidate_x && candidate_x < D_801F0DA0 &&
             D_801F0D9C < candidate_z && candidate_z < D_801F0DA4)
             outside = 0;
@@ -213,6 +278,10 @@ static s32 func_001284C4(MapUnit *unit, f32 *output_x, f32 *output_z)
         row = 0;
         column = 0;
     }
+    /*
+     * The selector byte indexes four byte pointers in the bank starting 0x33 bytes
+     * earlier.
+     */
     selector_address = (u32)&D_800E7AC3;
     /* The byte scale is -1020..0; subtracting it keeps the real base
        operand first through the pinned compiler's combining pass. */
@@ -221,6 +290,10 @@ static s32 func_001284C4(MapUnit *unit, f32 *output_x, f32 *output_z)
     if (outside == 0) {
         s32 inside = (((u32)column < 64) & (row >= 0)) && row < 64;
         if (inside != 0) {
+        /*
+         * Each movement kind has 32 halfword costs. Reject cost 0xFFFF, then require a
+         * zero byte at [current terrain][candidate terrain] in the transition table.
+         */
         u32 row_index = (u32)unit->unit_kind;
         u32 row_base = (u32)D_801F36D8;
         u16 *row_data = (u16 *)(row_base + (row_index << 6));
@@ -236,6 +309,10 @@ static s32 func_001284C4(MapUnit *unit, f32 *output_x, f32 *output_z)
         }
     }
 
+    /*
+     * First side probe. From here outside holds the result of the in range test, so a
+     * nonzero value allows the terrain lookup.
+     */
     test_x = unit->pos[0] + step_z;
     {
         f32 grid_x = (test_x - D_801F0D98) * 64.0f / (D_801F0DA0 - D_801F0D98);
@@ -261,6 +338,7 @@ static s32 func_001284C4(MapUnit *unit, f32 *output_x, f32 *output_z)
         }
     }
 
+    /* Try the opposite side. step_z now holds the candidate X coordinate. */
     step_z = unit->pos[0] - step_z;
     {
         f32 grid_x = (step_z - D_801F0D98) * 64.0f / (D_801F0DA0 - D_801F0D98);
@@ -290,7 +368,10 @@ static s32 func_001284C4(MapUnit *unit, f32 *output_x, f32 *output_z)
     return 0;
 }
 
-void func_0012896C(void *record)
+/* === Route timer and steering updates === */
+
+/* Set record to route mode 2 and start the per unit avoidance counter at 90. */
+void map_unit_init_avoidance_mode(void *record)
 {
     MapUnit *unit = record;
 
@@ -298,7 +379,11 @@ void func_0012896C(void *record)
     unit->words_7c[3] = 0x5A;
 }
 
-void func_00128980(void *record)
+/*
+ * Drop record's path and reload 90 only after the signed counter goes negative. Zero is
+ * still valid on this route path.
+ */
+void map_unit_reset_expired_avoidance_path(void *record)
 {
     MapUnit *unit = record;
 
@@ -308,6 +393,11 @@ void func_00128980(void *record)
     }
 }
 
+/*
+ * Steer record for one attempt. A route with a marked start cell and an idle unit
+ * avoiding nearby targets can both reach this routine. It updates facing and effect
+ * state even when no step succeeds.
+ */
 void func_001289BC(RuntimeUnit *record)
 {
     f32 output_x;
@@ -319,6 +409,10 @@ void func_001289BC(RuntimeUnit *record)
     /* Branch-local counter publications give the pinned compiler the retail
        store order before the helper argument setup. Unsigned subtraction
        preserves the observed 32-bit decrement wrap. */
+    /*
+     * Accept a new heading only with a negative shared counter. All other calls
+     * decrement it, including those with no candidate.
+     */
     if (query != -1.0f) {
         next = D_801EACD0;
         if (next < 0) {
@@ -330,6 +424,10 @@ void func_001289BC(RuntimeUnit *record)
     } else {
         D_801EACD0 = (s32)((u32)D_801EACD0 - 1);
     }
+    /*
+     * Turn toward +0x94 and copy the resulting facing to target_angle. A successful
+     * probe changes XYZ here but leaves map_cell untouched.
+     */
     func_00106CE0(&unit->angle, &unit->float_94, 1.0f);
     unit->target_angle = unit->angle;
     if (func_001284C4(unit, &output_x, &output_z) != 0) {
@@ -345,13 +443,24 @@ void func_001289BC(RuntimeUnit *record)
             unit->pos[1] = func_000F315C(D_800E7AB9, output_x, output_z);
         }
     }
+    /*
+     * Keep the low nibble if the high nibble already matches. Otherwise replace the
+     * whole byte. Always reload +0xB9, even if all probes failed.
+     */
     if ((unit->bytes_b8[0] & 0xF0) != 0x30) {
         unit->bytes_b8[0] = 0x30;
     }
     unit->bytes_b8[1] = 2;
 }
 
-s32 func_00128AD0(RuntimeUnit *record)
+/* === Idle pursuit and return point === */
+
+/*
+ * Return an index into g_map_unit_ptrs or -1. Unlike the route search, this checks
+ * active and wakeable alone on each listed target. It does not test terrain or require
+ * bit 0x20.
+ */
+s32 map_unit_find_nearest_idle_pursuit_target(RuntimeUnit *record)
 {
     MapUnit *unit = (MapUnit *)record;
     f32 position[3];
@@ -364,9 +473,17 @@ s32 func_00128AD0(RuntimeUnit *record)
     if (((s32 *)unit->runtime_a0[2]) == 0)
         return -1;
 
+    /*
+     * Start with a squared limit of 4050. Apply the scaled radius to the closest
+     * surviving distance after the scan.
+     */
     minimum = 4050.0f;
     radius = D_801F3A38 * 1.8f;
     best = -1;
+    /*
+     * During a temporary response, measure from waypoint zero so retargeting stays
+     * relative to the original idle position.
+     */
     if (unit->flags & 0x2000) {
         position[0] = unit->waypoint_pos[0];
         position[1] = unit->waypoint_pos[1];
@@ -386,6 +503,7 @@ s32 func_00128AD0(RuntimeUnit *record)
             f32 dz = position[2] - target->pos[2];
             f32 distance = dx * dx + dz * dz;
 
+            /* Equality replaces the previous choice, favoring the later list entry. */
             if (distance <= minimum) {
                 minimum = distance;
                 best = index;
@@ -393,12 +511,18 @@ s32 func_00128AD0(RuntimeUnit *record)
         }
         cursor++;
     }
+    /* The radius itself is strict. A target on its boundary is out of range. */
     if (minimum < radius * radius)
         return best;
     return -1;
 }
 
-void func_00128BF4(RuntimeUnit *record, s32 index, s32 mode)
+/*
+ * Begin or redirect record's temporary pursuit of unit index. Mode zero saves the
+ * original route mode, angle, XYZ and cell. A nonzero mode keeps that return state
+ * while changing the target and dropping the old path.
+ */
+void map_unit_set_idle_pursuit_target(RuntimeUnit *record, s32 index, s32 mode)
 {
     MapUnit *unit = (MapUnit *)record;
     u32 flags;
@@ -417,6 +541,10 @@ void func_00128BF4(RuntimeUnit *record, s32 index, s32 mode)
     /* Keep this assignment before the byte/word literals: its shorter
        compiler lifetime restores the retail saved-register allocation.
        The pinned scheduler emits the store in its retail instruction position. */
+    /*
+     * +0x84 holds the acquired index. Route mode 1 and a single waypoint use cursor 1.
+     * Clear the two explicit tracking bits.
+     */
     unit->words_7c[2] = index;
     unit->bytes_90[1] = 1;
     unit->field_20 = 1;
@@ -437,12 +565,17 @@ void func_00128BF4(RuntimeUnit *record, s32 index, s32 mode)
         unit->words_58[0] = cell;
     }
 
+    /*
+     * Keep the target snapshot in dest_pos and home_tile so waypoint zero remains the
+     * way back if the target is lost.
+     */
     unit->dest_pos[0] = g_map_unit_ptrs[((s32)unit->words_7c[2])]->pos[0];
     unit->dest_pos[1] = g_map_unit_ptrs[((s32)unit->words_7c[2])]->pos[1];
     unit->dest_pos[2] = g_map_unit_ptrs[((s32)unit->words_7c[2])]->pos[2];
     unit->home_tile = g_map_unit_ptrs[((s32)unit->words_7c[2])]->map_cell;
 }
 
+/* Call D_801B2B78 on the unit and clear its temporary response bit in the flags word. */
 void func_00128D18(u32 *u) {
     D_801B2B78(u);
     *u &= ~0x2000;

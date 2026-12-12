@@ -804,7 +804,7 @@ draw_cursor:
             SELECTION_STATE->mode == (s8)panel->field23 &&
             func_0005526c(0x1100U) == 0) {
             func_001524F4(0, PANEL_RECT(panel, 1), 0x140, PANEL_RECT(panel, 3));
-            func_000577a0(left + cursor_x, top + cursor_y);
+            panel_draw_selection_cursor(left + cursor_x, top + cursor_y);
         }
     }
 }

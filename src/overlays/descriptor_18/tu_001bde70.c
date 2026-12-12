@@ -88,7 +88,7 @@ void *func_000016C4(void *p);
 unsigned int D_8009DAF4(unsigned int id);
 void *D_8009DBB8(void *dst, unsigned int id);
 void func_0004ef34(void *, s32, s32);
-void func_000577a0(s32, s32);
+void panel_draw_selection_cursor(s32, s32);
 s32 D_8017B550(u8 c);
 void func_001BA074(u16, u8);
 void func_00052284(Panel *);
@@ -288,7 +288,7 @@ void func_001BF2E0(Panel *panel, s32 index)
                 break;
             }
         }
-        func_000577a0(panel->field2C, panel->field30 + resource->selection * 20 + 4);
+        panel_draw_selection_cursor(panel->field2C, panel->field30 + resource->selection * 20 + 4);
     }
 }
 

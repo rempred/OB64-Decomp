@@ -125,8 +125,8 @@ void func_00154694(s32, s32, u8);
 void func_00154F0C(s32, s32, s32);
 void func_0015E380(u8);
 void func_00052284(Panel *panel);
-s32 func_0012F530(void *unit);
-s32 func_00130794(void);
+s32 map_unit_get_command_menu_mode(void *unit);
+s32 stage_is_id_3f_to_42(void);
 void func_0015DF10(u32 sound);
 void func_0015DF7C(void);
 void func_0015E02C(u8 index);
@@ -1895,7 +1895,7 @@ void func_0018BAB4(void)
     s32 result, i;
     u8 index;
     if (D_8021B4A6) {
-        result = func_001349BC(0x73, D_8018F500, D_8018F504, D_8018F508, 0, 2, 90);
+        result = stage_map_update_choice_dialog(0x73, D_8018F500, D_8018F504, D_8018F508, 0, 2, 90);
         if (result == 1 && D_8019EE40 == 0) {
             D_8021B4A6 = 0;
             close_panels();
@@ -1924,7 +1924,7 @@ void func_0018BAB4(void)
             func_0015DFFC();
             if (D_801F3658 < 30) {
                 D_801F0DE0 = 4;
-                D_801F0FE1 = func_0012F530(*(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * 4));
+                D_801F0FE1 = map_unit_get_command_menu_mode(*(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * 4));
                 D_801F0FDF = 0;
                 switch (D_801F0FE1) {
                 case 3: case 6: D_801F0FE0 = 4; break;
@@ -1978,7 +1978,7 @@ void func_0018BAB4(void)
     func_00188CDC();
     if (!D_8021B56D && !D_8021B56E) {
         if (*D_800C4BDC & D_801F0CA0[0]) {
-            if (func_00130794() && D_80197AE6 == 4 && D_801F3658 < 30) {
+            if (stage_is_id_3f_to_42() && D_80197AE6 == 4 && D_801F3658 < 30) {
                 D_8021B4A6 = 1;
             } else {
                 close_panels();
@@ -1986,7 +1986,7 @@ void func_0018BAB4(void)
             }
             func_0015DF10(1);
         } else if (*D_800C4BDC & D_801F0CA0[1]) {
-            if (func_00130794() && D_80197AE6 == 4 && D_801F3658 < 30) {
+            if (stage_is_id_3f_to_42() && D_80197AE6 == 4 && D_801F3658 < 30) {
                 D_8021B4A6 = 1;
             } else {
                 close_panels();

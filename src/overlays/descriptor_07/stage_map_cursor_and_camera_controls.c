@@ -1,3 +1,15 @@
+/*
+ * Stage map input and camera controls. D_801AB850 points to the Cursor
+ * with signed input bytes, screen position, zoom level and angular speed.
+ * D_8018F58C points to the CamF63 view. D_801F3610 reports activity to the
+ * controller and gates both the idle clock step and unit updates.
+ *
+ * Tune screen motion and world panning separately. func_00102FA0 passes
+ * 32.0 for cursor speed and a table value times 8.5 for pan speed. It
+ * also derives the XZ limits from the stage bounds in units of 1/256 of
+ * each span. Stage 0x27 uses 37 and 218 for the X limits.
+ */
+
 #include "common/types.h"
 #include "game/boot_euler_matrix.h"
 #include "game/stage_map_display.h"
@@ -49,7 +61,14 @@ int func_0005c110(int);
 void func_000f6b10(void *, float *, float *, float *);
 s32 func_00131984(void);
 
+/* === Cursor input and bounds === */
+
+/* HELD takes an index into the input mask table, independent of button layout. */
 #define HELD(i) (*D_800E8108 & D_801F0CA0[i])
+/*
+ * The unsigned byte test leaves signed inputs from -4 through 4 in
+ * the dead zone. A stick value outside it resets the shared ramp.
+ */
 #define READ_AXIS(stick, axis, pos, neg) { \
     if ((u8)((stick) + 4) >= 9) { \
         D_801AB850->axis = stick; \
@@ -66,7 +85,13 @@ s32 func_00131984(void);
     } \
 }
 
-void func_00112C00(float speed)
+/*
+ * Move the screen cursor by (dx, negative dy) times speed / 128.
+ * Retain input for panning if projection or clamping changes the
+ * attempted point. A hidden or locked cursor restores the old point
+ * on the ordinary movement path.
+ */
+void stage_map_update_cursor_input(float speed)
 {
     float point[3], projected_x, projected_y;
     float old_x, old_y, next_x, next_y;
@@ -82,17 +107,28 @@ void func_00112C00(float speed)
     }
     digital = 0;
     D_801F0D88 = 0;
+    /* The positive and negative mask indices are 7 and 6 for X, 4 and 5 for Y. */
     READ_AXIS(D_80196AEE[0], dx, 7, 6);
     READ_AXIS(D_801971E4[0], dy, 4, 5);
+    /* Either digital axis advances the same ramp once, up to ten. */
     if (digital) {
         if (D_801E91C4 < 10) D_801E91C4++;
     } else if (D_801E91C4 != 0) {
         D_801E91C4--;
     }
+    /*
+     * Held directions override even analog values on the same axis.
+     * Integer division replaces the provisional 26 with up to 53.
+     */
     if (HELD(7)) D_801AB850->dx = D_801E91C4 * 80 / 15;
     else if (HELD(6)) D_801AB850->dx = -(D_801E91C4 * 80 / 15);
     if (HELD(4)) D_801AB850->dy = D_801E91C4 * 80 / 15;
     else if (HELD(5)) D_801AB850->dy = -(D_801E91C4 * 80 / 15);
+    /*
+     * With flag 0x24 clear, states 0, 1 and 42 allow centering. Move
+     * one third of the remaining distance to (160, 120) and return
+     * before the projection and cursor lock checks.
+     */
     if (HELD(14)) {
         if (!func_0005c110(0x24) && ((unsigned)D_801F0DE0 < 2 || D_801F0DE0 == 42)) {
             D_801F3610 = 1;
@@ -102,6 +138,7 @@ void func_00112C00(float speed)
             return;
         }
     } else if (D_801E91C0 != -2) {
+        /* On release restore the saved cursor state once. -2 means none. */
         D_801F0DE8 = D_801E91C0;
         D_801E91C0 = -2;
     }
@@ -111,6 +148,10 @@ void func_00112C00(float speed)
     D_801AB850->y += (float)-D_801AB850->dy / 128.0f * speed;
     next_x = D_801AB850->x;
     next_y = D_801AB850->y;
+    /*
+     * The map projection retries at the previous point on failure,
+     * except on stage 0x27 when the returned Z is at least 8.68.
+     */
     if (!use_map) {
         func_000f7b70(D_8018F58C, next_x, next_y, point);
     } else if (!D_801AA8A4(g_scenario_resource_containers[0x29], D_8018F58C, D_801AB850->x, D_801AB850->y, point)
@@ -136,14 +177,20 @@ void func_00112C00(float speed)
             point[2] = D_801F0DC4;
             clipped_y = 1;
         }
+        /* Only replace screen components whose world axes were clipped. */
         func_000f6b10(D_8018F58C, point, &projected_x, &projected_y);
         if (clipped_x) D_801AB850->x = projected_x;
         if (clipped_y) D_801AB850->y = projected_y;
     }
+    /* Keep the cursor inside a 40 pixel horizontal and 30 pixel vertical margin. */
     if (D_801AB850->x < 40.0f) D_801AB850->x = 40.0f;
     else if (D_801AB850->x > 280.0f) D_801AB850->x = 280.0f;
     if (D_801AB850->y < 30.0f) D_801AB850->y = 30.0f;
     else if (D_801AB850->y > 210.0f) D_801AB850->y = 210.0f;
+    /*
+     * Compare with the attempted position, even if it was rolled back.
+     * One constrained axis is enough to retain both input deltas.
+     */
     if (D_801AB850->x != next_x) changed |= 1;
     if (D_801AB850->y != next_y) changed |= 2;
     if (!changed) {
@@ -153,6 +200,7 @@ void func_00112C00(float speed)
         D_801F3610 = 1;
     }
     if (D_801F0DE8 == -1 || (D_801F365D & 1)) {
+        /* The lock cancels both deltas without resetting D_801F3610 here. */
         D_801AB850->x = old_x;
         D_801AB850->y = old_y;
         D_801AB850->dx = D_801AB850->dy = 0;
@@ -163,7 +211,14 @@ void func_00112C00(float speed)
 #undef HELD
 #undef READ_AXIS
 
-void func_00113410(f32 speed) {
+/* === Camera panning === */
+
+/*
+ * Pan an active view outside scripted state 2. Scale the remaining
+ * input by speed / 128 in world units. Move eye and focus together,
+ * preserving their separation and both Y coordinates.
+ */
+void stage_map_pan_camera_from_cursor(f32 speed) {
     f32 point[3];
     f32 dx;
     f32 dz;
@@ -178,6 +233,11 @@ void func_00113410(f32 speed) {
         } else {
             D_801AA8A4(g_scenario_resource_containers[0x29], D_8018F58C, D_801AB850->x, D_801AB850->y, point);
         }
+        /*
+         * Test the projected cursor plus the proposed step against world
+         * limits. On overflow use only the distance left and clear that
+         * axis so the other can continue along the boundary.
+         */
         x = point[0] + dx;
         z = point[2] + dz;
         if (D_801F0DB8 <= x && x <= D_801F0DC0) {
@@ -209,7 +269,14 @@ void func_00113410(f32 speed) {
     }
 }
 
-void func_00113694(void)
+/* === Zoom and centering === */
+
+/*
+ * Advance the selected zoom angle and recompute field of view and eye
+ * position. States 0, 1, 31 and 42 allow updates. State 1 skips them
+ * when D_801F0E13 is 1. State 31 keeps the current level.
+ */
+void stage_map_update_camera_zoom(void)
 {
     s32 state = D_801F0DE0;
     float target, radians, radius, horizontal_radius;
@@ -220,6 +287,7 @@ void func_00113694(void)
     if (state == 1 && D_801F0E13 == 1)
         return;
     if (state != 31) {
+        /* Test increase before decrease. Both inputs can act in one update. */
         if ((D_800E8100 & D_801F0CA0[12]) && D_801AB850->level < 2)
             ++D_801AB850->level;
         if ((D_800E8100 & D_801F0CA0[13]) && D_801AB850->level != 0)
@@ -231,6 +299,7 @@ void func_00113694(void)
     D_801F0D94 = D_801AB850->angle;
     switch (D_801AB850->level) {
     case 1:
+        /* The middle target is 60 percent of the sum of the two endpoints. */
         target = (D_801E91C8[0] + D_801E91C8[1]) * 0.6f;
         break;
     case 2:
@@ -241,6 +310,11 @@ void func_00113694(void)
         target = D_801E91C8[0];
         break;
     }
+    /*
+     * Change angular speed by 0.18 per update toward the target.
+     * Limit it to 2.5 in that direction. Crossing the target resets
+     * speed, but landing exactly on it leaves speed unchanged.
+     */
     if (D_801AB850->angle < target) {
         D_801F3610 = 1;
         D_801AB850->speed += 0.18f;
@@ -260,6 +334,7 @@ void func_00113694(void)
             D_801AB850->speed = 0;
         }
     }
+    /* Also limit the angle itself, including when reversing direction. */
     if (D_801AB850->angle < D_801E91C8[0]) {
         D_801AB850->angle = D_801E91C8[0];
         D_801AB850->speed = 0;
@@ -274,9 +349,14 @@ void func_00113694(void)
         /* KMC retains the separate angle and lower-bound reads in this order. */
         float angle = *(volatile float *)&D_801AB850->angle;
         float lower = *(volatile float *)&D_801E91C8[0];
+        /* Interpolate FOV by angle. The two angle limits must differ. */
         camera->fov = D_8018F584 + (D_8018F588 - D_8018F584) *
             (angle - lower) / (D_801E91C8[1] - lower);
     }
+    /*
+     * Convert degrees to radians. Only the Y displacement gets the
+     * extra scale D_8018F580. Eye X stays unchanged.
+     */
     radians = D_801AB850->angle / 360.0f * 6.2831855f;
     {
         float cosine = func_00020bf0(radians);
@@ -288,7 +368,12 @@ void func_00113694(void)
     camera->eye[1] = camera->at[1] + horizontal_radius * sinf(radians);
 }
 
-void func_00113A30(void) {
+/*
+ * Raise the center counter to four while cursor flag 1 is set, then
+ * let it fall toward zero on release. Only the step from three to four
+ * clears the byte at +0x20 that the controller increments before this call.
+ */
+void stage_map_update_cursor_center_counter(void) {
     Cursor *cursor = D_801AB850;
     if (cursor->flags & 1) {
         if (cursor->counter < 4 && ++cursor->counter == 4) {

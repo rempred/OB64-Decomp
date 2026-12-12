@@ -474,7 +474,7 @@ u8 func_001977E0(void)
 
     case 7:
     case 8: {
-        u8 result = func_001349BC(D_80219F00.prompt_code,
+        u8 result = stage_map_update_choice_dialog(D_80219F00.prompt_code,
                                   D_80219F00.arg_10,
                                   D_80219F00.arg_14, 0, 0, 2, 0x64);
         if (result == 1) {
@@ -584,7 +584,7 @@ u8 func_001977E0(void)
     case 10:
     case 11:
     case 12: {
-        s32 result = func_00134830(D_80219F00.prompt_code,
+        s32 result = stage_map_update_message_dialog(D_80219F00.prompt_code,
                                   D_80219F00.arg_10, 0, 0,
                                   D_80219F00.prompt_variant, 0x70);
         if (result != 2) {

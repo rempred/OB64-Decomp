@@ -69,7 +69,7 @@ void *resource_alloc(u32 bytes);
 s32 strlen(const s8 *text);
 void func_000523b4(s32 alpha);
 void func_0004f2ac(u8 *text, s32 x, s32 y);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 void *resource_load_decompressed(u32 key);
 void * func_00001330(unsigned int);
 void *D_8009DD38(u32 handle);
@@ -83,7 +83,7 @@ void func_00054b84(Panel *, s32);
 void func_00052284(Panel *panel);
 void D_8017C384(struct Panel *);
 void func_00055014(Panel *panel);
-s32 func_00055390(void);
+s32 panel_list_update_input(void);
 Panel *func_00055308(void);
 
 void func_002A46D0(u8 *destination, s32 selected)
@@ -412,7 +412,7 @@ void func_002A51F0(Panel *panel, s32 index)
             line_y = row * 16 + 6;
             func_0004f2ac(content->rows[row], x + 24, y + (s32)line_y);
         }
-        func_000577a0(x + 4, y + offset);
+        panel_draw_selection_cursor(x + 4, y + offset);
     }
 }
 
@@ -431,7 +431,7 @@ void func_002A52B0(Panel *panel, s32 index)
             line_y = row * 16 + 6;
             func_0004f2ac(content->rows[row], x + 24, y + (s32)line_y);
         }
-        func_000577a0(x + 4, y + offset);
+        panel_draw_selection_cursor(x + 4, y + offset);
     }
 }
 
@@ -959,7 +959,7 @@ void func_002A6E50(void)
             if (panel->content->key != slot->key) continue;
             switch (slot->key & 0xFF) {
             case 0:
-                slot->status = func_00055390();
+                slot->status = panel_list_update_input();
                 break;
             case 25: case 26: case 27: case 28: case 29: case 30: case 32:
                 slot->status = func_002A68C0(panel, slot);

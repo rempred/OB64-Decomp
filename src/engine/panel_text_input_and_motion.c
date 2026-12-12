@@ -1,3 +1,22 @@
+/*
+ * Panel input, text expansion, drawing and transitions
+ *
+ * g_panel_list points to a PanelList head. Its first Panel is at link04,
+ * its tick at +0xD0 and its last input result at +0xD4. An inhibit byte
+ * at +0xD2 stops the input state machine, drawing and motion. List order
+ * matters because drawing starts at the head and input starts at the tail.
+ *
+ * PanelContent +0x5F0 controls paging and selection. Panel +0x28 controls
+ * motion and callback changes. To edit a choice, check the text key and
+ * row markers in panel_init_text_content, then the signed selection and
+ * cancel values in func_00055454. To change reveal speed, keep the tick
+ * divisor nonzero and check the partial row buffer in panel_copy_text_row_pairs.
+ *
+ * Movement uses four independent edges. Adjust the move and fade counters
+ * together in func_0005a0f4, including the tests that start a move partway
+ * through a fade.
+ */
+
 #include "common/bcopy.h"
 #include "common/types.h"
 #include "game/army_org.h"
@@ -10,6 +29,8 @@
 #include "game/indexed_record_lookup.h"
 #include "game/sound_channel_services.h"
 
+/* === Panel views and text sources === */
+
 typedef struct TextRecordSelection {
     u8 pool;
     u8 index;
@@ -17,12 +38,17 @@ typedef struct TextRecordSelection {
 
 typedef struct TextBanks { s32 key[21]; } TextBanks;
 
+/* The shared sheet pointers occupy list offsets 0xC8 and 0xCC. */
 typedef struct { u8 pad[0xC8]; u8 *image, *palette; } PanelSheet;
 
 typedef struct {
     s32 left, top, right, bottom;
 } ClipRect;
 
+/*
+ * Overlay the callback and motion fields of Panel. The float edges start
+ * at +0x5C, their increments at +0x6C and the clip rectangle at +0x7C.
+ */
 typedef struct {
     u8 pad00[8];
     PanelCallback draw, pending, alternate;
@@ -45,6 +71,7 @@ extern u8 D_801939D5;
 extern u8 D_801939D6;
 extern u8 D_801939D8;
 
+/* Substitutions 01 to 03 save a row selector here for substitution 10. */
 u8 D_801939E8;
 
 extern s32 D_8019391C[];
@@ -52,6 +79,10 @@ extern s32 D_801939E4;
 extern u16 D_801939DE;
 extern u8 D_80193A90[];
 
+/*
+ * Packed keys address banks 0 to 15. Slots 16 through 19 are zero.
+ * The kind 1 path can select bank 20 explicitly.
+ */
 static TextBanks D_80190E4C = {{
     0x01DE0090, 0x01DE267E, 0x01DE5EDC, 0x01DE31CA,
     0x01DE39DA, 0x01DE45D4, 0x01DE7414, 0x01DE80EC,
@@ -98,6 +129,9 @@ static void func_00058478(u16 selector, s32 left, s32 top, s32 right, s32 bottom
 #define SHEET ((PanelSheet *)g_panel_list)
 #define SYNC() COMBAT_DRAW_PAIR(0xE7000000, 0)
 
+/* === Input target selection === */
+
+/* Follow next links to the last panel, returning null for an absent or empty list. */
 static inline Panel *panel_list_tail(void) {
     Panel *n;
     if (g_panel_list == 0) {
@@ -112,6 +146,10 @@ static inline Panel *panel_list_tail(void) {
     return n;
 }
 
+/*
+ * Walk back from the tail past panels with flag 0x10. A single first
+ * panel can qualify when examined as the tail.
+ */
 static inline Panel *func_00055308(void) {
     Panel *n;
     if (g_panel_list == 0) {
@@ -126,6 +164,10 @@ static inline Panel *func_00055308(void) {
             return n;
         }
         n = n->link00;
+        /*
+         * Reaching the first panel by stepping back ends the search
+         * without testing that panel again.
+         */
         if (n == g_panel_list->link04) {
             n = 0;
         }
@@ -133,13 +175,21 @@ static inline Panel *func_00055308(void) {
     return n;
 }
 
-int func_00055390(void) {
+/*
+ * Run the optional D_80221354 call before checking list availability
+ * or inhibition. Return the selected panel's input result.
+ */
+int panel_list_update_input(void) {
     if (D_801936E0 && (D_80196AEC & 0x80)) {
         D_80221354();
     }
     return func_00055454(func_00055308());
 }
 
+/*
+ * Return the last matching panel or null. For kinds 4 and 0x100 the high
+ * byte takes precedence over the low byte whenever it is nonzero.
+ */
 static __inline__ Panel *last_panel_of_kind(u16 kind)
 {
     Panel *panel;
@@ -161,6 +211,18 @@ static __inline__ Panel *last_panel_of_kind(u16 kind)
     return found;
 }
 
+/* === Paging, scrollback and choices === */
+
+/*
+ * Step the input state on the text owner. Return -1 for no result, -2
+ * for a plain dismissal, or the signed choice byte on confirm or cancel.
+ * The normal exit also writes PanelList.fieldD4. Early returns leave
+ * the previous stored result intact.
+ *
+ * D_800E8100 gives new presses and D_800E79B0 gives held buttons.
+ * D_800C4B28 supplies the scrollback press. D_800E8700 includes
+ * directional repeats for scrolling and cursor movement.
+ */
 static s32 func_00055454(Panel *panel)
 {
     PanelContent *content;
@@ -176,6 +238,11 @@ static s32 func_00055454(Panel *panel)
     if (g_panel_list->fieldD2) {
         return -1;
     }
+    /*
+     * Mask 0x04 in the kind selects linked input. The last 0x100 panel
+     * owns the page state and the last kind 4 panel holds the choice.
+     * Keep both present since only the owner gets a null check below.
+     */
     if (panel->field16 & 4) {
         panel = last_panel_of_kind(0x100);
         selection = last_panel_of_kind(4);
@@ -193,7 +260,12 @@ static s32 func_00055454(Panel *panel)
     }
 
     switch (content->field5F0) {
+    /* State 0 reveals the current page and handles advancing or closing. */
     case 0:
+        /*
+         * Panel flag 0x04 enables partial rows. Count one byte pair
+         * on each divisible tick and move to the next row at the threshold.
+         */
         if ((panel->flags & 4) && content->field5FC < content->field5F4) {
             if (g_panel_list->fieldD0 % content->field5FE == 0) {
                 content->field5FD++;
@@ -203,18 +275,30 @@ static s32 func_00055454(Panel *panel)
                 content->field5FC++;
             }
         }
+        /* Scrollback takes priority over advancing, even on the last page. */
         if (content->field5F1 && (D_800C4B28 & 0x10)) {
             content->field5F0 = 1;
         } else if (content->field5F1 + content->field5F4 < content->field5F5) {
+            /*
+             * At least one row remains beyond this page. Only a new
+             * 0x8000 press advances by the full visible row count.
+             */
             if (D_800E8100 & 0x8000) {
                 func_0003fb94(&D_800EB1F0, 3);
                 content->field5F1 += content->field5F4;
+                /* Reset the reveal row but retain the partial pair count. */
                 content->field5FC = 0;
             }
         } else if (content->field5F7) {
+            /* The choice marker opens a separate box on the next input step. */
             content->field5F0 = 5;
         } else if (D_800E8100 & 0xc000) {
             u8 busy = 0;
+            /*
+             * Either press in 0xC000 can dismiss the last page.
+             * Check for motion on tags 0x100, 0x200 and 0x1000.
+             * The high byte mask makes the literal case 4 unreachable.
+             */
             switch (panel->field16 & 0xff00) {
             case 4: case 0x100: case 0x200: case 0x1000:
                 if (*(u16 *)&panel->field28) busy++;
@@ -226,10 +310,15 @@ static s32 func_00055454(Panel *panel)
                 result = -2;
             }
         }
+        /* Remember the furthest page start as the scrollback limit. */
         if (content->field5F2 < content->field5F1) {
             content->field5F2 = content->field5F1;
         }
         break;
+    /*
+     * State 1 scrolls one row while 0x10 is held. Clamp to the visited
+     * range and give 0x800 priority when both directions are present.
+     */
     case 1:
         if (D_800E79B0 & 0x10) {
             u8 previous = content->field5F1;
@@ -245,6 +334,10 @@ static s32 func_00055454(Panel *panel)
             content->field5F0 = 2;
         }
         break;
+    /*
+     * State 2 returns one row per odd list tick. A fresh 0x10 press
+     * interrupts the return and gives control back to the reader.
+     */
     case 2:
         if (D_800C4B28 & 0x10) {
             content->field5F0 = 1;
@@ -257,17 +350,33 @@ static s32 func_00055454(Panel *panel)
             content->field5F0 = 0;
         }
         break;
+    /*
+     * State 3 starts closing motion and advances to 4. State 4 has
+     * no input case, so the motion pass can finish the close.
+     */
     case 3:
         func_00052284(panel);
         content->field5F0++;
         break;
+    /*
+     * State 5 creates a two choice box with the owner's index and
+     * cancel value 1. A kind 2 text key starts directly in state 6.
+     */
     case 5:
         func_00055014(panel);
         content->field5F0++;
         break;
+    /*
+     * State 6 waits for the text owner's transition, then checks
+     * confirm, cancel, scrollback and directions in that order.
+     */
     case 6:
         if (*(u16 *)&panel->field28) break;
         if (D_800E8100 & 0x8000) {
+            /*
+             * Sound 1 requires a linked, nonzero selection. All other
+             * confirmed choices use sound 6.
+             */
             if (linked && *(s8 *)&selection->field22) {
                 func_0003fb94(&D_800EB1F0, 1);
             } else {
@@ -277,6 +386,10 @@ static s32 func_00055454(Panel *panel)
             result = *(s8 *)&selection->field22;
             content->field5F0 = 3;
         } else if (D_800E8100 & 0x4000) {
+            /*
+             * Cancel value -1 disables cancellation. This press still
+             * takes precedence over scrollback and movement.
+             */
             if (selection->field24 != -1) {
                 func_0003fb94(&D_800EB1F0, 1);
                 result = (s8)(selection->field22 = selection->field24);
@@ -284,6 +397,10 @@ static s32 func_00055454(Panel *panel)
                 content->field5F0 = 3;
             }
         } else if (content->field5F1 && (D_800C4B28 & 0x10)) {
+            /*
+             * Save the index on the owner before closing the choice box.
+             * The next linked box copies it back when the reader returns.
+             */
             panel->field22 = selection->field22;
             func_00052284(selection);
             content->field5F0 = 1;
@@ -292,6 +409,7 @@ static s32 func_00055454(Panel *panel)
             u16 buttons = D_800E8700;
             s8 value;
 
+            /* Valid selections stop at either end. Neither direction wraps. */
             if (buttons & 0x800) {
                 s32 index = *(s8 *)&selection->field22;
                 previous = (s8)index;
@@ -300,6 +418,10 @@ static s32 func_00055454(Panel *panel)
                 previous = (u8)previous;
             } else if (buttons & 0x400) {
                 s32 index = *(s8 *)&selection->field22;
+                /*
+                 * Reuse linked for the signed choice count. Add one only
+                 * if the proposed next index is still below that count.
+                 */
                 linked = (s8)selection->field25;
                 previous = (s8)index;
                 index = *(s8 *)&selection->field22 + 1;
@@ -318,6 +440,13 @@ static s32 func_00055454(Panel *panel)
     return g_panel_list->fieldD4 = result;
 }
 
+/* === Text bank records === */
+
+/*
+ * Decompress the resource at text_table_offset and copy entry into
+ * destination, counting from zero by CRLF boundaries. Return the address
+ * of the output CRLF so another fragment can overwrite it.
+ */
 static u8 *func_000559f8(u8 *destination, s32 text_table_offset, s32 entry)
 {
     u8 *table = resource_load_decompressed(text_table_offset);
@@ -326,10 +455,15 @@ static u8 *func_000559f8(u8 *destination, s32 text_table_offset, s32 entry)
     u8 *cursor = table;
 
     remaining = entry;
+    /* Skip complete lines. A zero byte does not terminate a record. */
     while (remaining != 0) {
         s32 lead = cursor[0];
         u8 next = cursor[1];
         u32 first = (u16)lead;
+        /*
+         * Single bytes span 0x00 to 0x80, 0xA0 to 0xDF and 0xFD to 0xFF.
+         * Other leads consume the following byte as part of the same unit.
+         */
         if (first <= 0x80 || (((u32)(lead - 0xa0) < 0x40) | (first >= 0xfd))) {
             if ((first == '\r') & (next == '\n')) {
                 remaining--;
@@ -364,9 +498,11 @@ static u8 *func_000559f8(u8 *destination, s32 text_table_offset, s32 entry)
     return output;
 }
 
+/* === Embedded text controls === */
+
 /* Expand embedded substitutions in a text line, returning the substitution count. */
 
-s32 func_00055b28(u8 *source, u8 *destination, const u8 *supplied_text)
+s32 panel_expand_text_substitutions(u8 *source, u8 *destination, const u8 *supplied_text)
 {
     CharacterRecord *record;
     u8 *input;
@@ -377,6 +513,10 @@ s32 func_00055b28(u8 *source, u8 *destination, const u8 *supplied_text)
     u32 selected_index = *selection--;
     u8 pool = *selection;
 
+    /*
+     * Keep indices below 100 and map all others to record zero.
+     * Pool zero selects player records, any other pool selects scenario.
+     */
     selected_index &= -(selected_index < 100);
     if (pool == 0) {
         record = &g_player_character_records[selected_index].record;
@@ -384,6 +524,11 @@ s32 func_00055b28(u8 *source, u8 *destination, const u8 *supplied_text)
         record = &g_scenario_character_records[(u8)selected_index];
     }
 
+    /*
+     * Read source through CRLF and finish destination with CRLF. Only
+     * 0x8196 tokens count toward a further expansion pass. Code 18 needs
+     * a valid supplied_text pointer.
+     */
     input = source;
     output = destination;
 
@@ -408,6 +553,10 @@ s32 func_00055b28(u8 *source, u8 *destination, const u8 *supplied_text)
             continue;
         }
         control = second | (lead << 8);
+        /*
+         * 0x8194 consumes two argument bytes. Only the first indexes
+         * D_8019391C. Numeric output does not request a further pass.
+         */
         if (control == 0x8194) {
             s32 started = 0;
             s32 value;
@@ -418,11 +567,13 @@ s32 func_00055b28(u8 *source, u8 *destination, const u8 *supplied_text)
             divisor = 10000;
             if (value < 0) {
                 *output++ = '-';
+                /* The most negative s32 remains negative when cast back. */
                 value = (s32)(0u - (u32)value);
             }
             if (value > 99999) {
                 value = 99999;
             }
+            /* Start at ten thousands and always emit the units digit. */
             do {
                 if (!started) {
                     if (divisor == 1 || value / divisor > 0) {
@@ -440,11 +591,20 @@ s32 func_00055b28(u8 *source, u8 *destination, const u8 *supplied_text)
             } while (divisor > 0);
         } else if (control == 0x8196) {
             s32 code;
+            /*
+             * Count even an unknown code or one that emits no text.
+             * The next two ASCII bytes form the code, high byte first.
+             */
             ++substitutions;
             input += 2;
             code = input[1] | (input[0] << 8);
             input += 2;
             switch (code) {
+            /*
+             * 01 to 03 save selectors 0 to 2. Bank 15 uses the action
+             * byte written through the pointer after class, element
+             * and all four equipment slots have been considered.
+             */
             case 0x3031: {
                 D_801939E8 = 0;
                 action_id = class_get_front_row_attack_id(record->primary_class_id, record->secondary_class_id);
@@ -472,11 +632,13 @@ s32 func_00055b28(u8 *source, u8 *destination, const u8 *supplied_text)
                 output = func_000559f8(output, 0x01DE67C2, action);
                 break;
             }
+            /* 04 emits nothing. 05 indexes bank 2 from the element. */
             case 0x3034:
                 break;
             case 0x3035:
                 output = func_000559f8(output, 0x01DE5EDC, record->element + 19);
                 break;
+            /* 06 tests player record 1 regardless of the selected pool. */
             case 0x3036:
                 if (D_8016DEC4(g_player_character_records[1].record.primary_class_id,
                                g_player_character_records[1].record.secondary_class_id) == 2) {
@@ -484,6 +646,11 @@ s32 func_00055b28(u8 *source, u8 *destination, const u8 *supplied_text)
                     break;
                 }
                 break;
+            /*
+             * 07 to 09 index bank 2 from army organization rows.
+             * The shifted base makes squads[0] refer to squad D_801939D5
+             * and legions[0] to legion D_801939D6 in their respective paths.
+             */
             case 0x3037: {
                 u8 *menu = g_army_org_workspace;
                 ArmyOrgWorkspace *menu_row = (ArmyOrgWorkspace *)(menu + D_801939D5 * (s32)sizeof(ArmyOrgSquad));
@@ -502,12 +669,20 @@ s32 func_00055b28(u8 *source, u8 *destination, const u8 *supplied_text)
                 output = func_000559f8(output, 0x01DE5EDC, menu_row->legions[0].field_0A - 1);
                 break;
             }
+            /*
+             * 10 reuses the last row selector. Put the intended 01, 02
+             * or 03 before it to choose that row explicitly.
+             */
             case 0x3130: {
                 s32 slot;
                 u16 *item;
                 EquipmentSelector *fallback;
 
                 action_id = D_8016E230(record->primary_class_id, record->secondary_class_id, D_801939E8);
+                /*
+                 * Fill empty slots in a local copy with class defaults.
+                 * The character's equipped items remain unchanged.
+                 */
                 equipment[0] = record->equipment_slot_0;
                 equipment[1] = record->equipment_slot_1;
                 equipment[2] = record->equipment_slot_2;
@@ -529,10 +704,15 @@ next_equipment_slot:
                 }
                 D_8016E50C(&action, record->primary_class_id, record->secondary_class_id, (u8)action_id,
                            record->element, equipment[0], equipment[1], equipment[2], equipment[3]);
+                /*
+                 * Apply the second lookup to the resolved action and
+                 * the same four slots. Its bank 2 range starts at 24.
+                 */
                 output = func_000559f8(output, 0x01DE5EDC,
                                      D_8016E470(action, equipment[0], equipment[1], equipment[2], equipment[3]) + 24);
                 break;
             }
+            /* 11 to 14 select entries 0 to 3 of bank 6. */
             case 0x3131:
                 output = func_000559f8(output, 0x01DE7414, 0);
                 break;
@@ -545,14 +725,20 @@ next_equipment_slot:
             case 0x3134:
                 output = func_000559f8(output, 0x01DE7414, 3);
                 break;
+            /*
+             * 15 uses the raw player index, bypassing the pool and
+             * index check at the start of this pass.
+             */
             case 0x3135:
                 text = g_player_character_records[D_801939D4].record.name;
                 func_8009C550(output, text);
                 output += func_80093460((const s8 *)text);
                 break;
+            /* 16 selects a bank 2 entry using workspace byte +0x9D. */
             case 0x3136:
                 output = func_000559f8(output, 0x01DE5EDC, g_army_org_workspace[0x9D] + 83);
                 break;
+            /* 17 uses player record 1. 18 copies the caller's string. */
             case 0x3137:
                 text = g_player_character_records[1].record.name;
                 goto append_text;
@@ -561,19 +747,26 @@ next_equipment_slot:
                 output += func_80093460((const s8 *)supplied_text);
                 break;
             case 0x3139: {
+                /* 19 reads a class ID from workspace halfword +0x5E8. */
                 u16 class_id = *(u16 *)(g_army_org_workspace + 0x5E8);
                 text = g_class_records[class_id].name_ptr;
                 goto append_text;
             }
+            /* 20 copies the string at D_80193A90. */
             case 0x3230:
                 text = D_80193A90;
                 goto append_text;
+            /*
+             * 21 and 24 append strings selected by D_801939DE. Codes
+             * 22 and 25 use that same halfword to form bank 4 indices.
+             */
             case 0x3231:
                 text = (const u8 *)func_8016F4E0(D_801939DE);
                 goto append_text;
             case 0x3232:
                 output = func_000559f8(output, 0x01DE39DA, func_8016F500(D_801939DE) + 103);
                 break;
+            /* 23 and 26 use the same word index in banks 3 and 0. */
             case 0x3233:
                 output = func_000559f8(output, 0x01DE31CA, D_801939DC[0]);
                 break;
@@ -589,27 +782,36 @@ append_text:
             case 0x3236:
                 output = func_000559f8(output, 0x01DE0090, D_801939DC[0]);
                 break;
+            /* 27 uses D_801939E4 directly as the bank 4 index. */
             case 0x3237:
                 output = func_000559f8(output, 0x01DE39DA, D_801939E4);
                 break;
+            /* 28 consumes two extra bytes even when D_801939D8 is zero. */
             case 0x3238: {
                 s32 high = input[0];
                 s32 low = input[1];
                 s32 digits = low + (high << 8);
                 input += 2;
                 if (D_801939D8 != 0) {
+                    /*
+                     * Only the high byte loses '0'. With ASCII digits
+                     * the low byte adds 48, giving bank 5 entry 200
+                     * plus the two digit number.
+                     */
                     output = func_000559f8(output, 0x01DE45D4,
                                          ((((u32)(digits & 0xFF00) >> 8) - '0') * 10 + 152) + (digits & 0xFF));
                     break;
                 }
                 break;
             }
+            /* 29 adds 15 to the first parameter for a bank 2 lookup. */
             case 0x3239:
                 output = func_000559f8(output, 0x01DE5EDC, D_801939DC[0] + 15);
                 break;
             }
         } else {
             ++input;
+            /* Copy other two byte sequences intact, including row markers. */
             *output++ = byte;
             *output++ = *input++;
         }
@@ -621,11 +823,23 @@ append_text:
     return substitutions;
 }
 
-void func_000564b4(u8 *buffer, s32 mode, s32 item)
+/* === Expansion, wrapping and row layout === */
+
+/*
+ * Load zero based item from bank mode into buffer. This entry passes
+ * no string for substitution 18.
+ */
+void panel_load_text_bank_entry(u8 *buffer, s32 mode, s32 item)
 {
     func_000564d0(buffer, mode, item, 0);
 }
 
+/*
+ * Expand one bank entry, then wrap it into a zero terminated destination.
+ * The option word supplies the string pointer for token 18. Keep each
+ * pass within 0x500 bytes and avoid cyclic references. Neither the number
+ * of passes nor the number of bytes emitted is checked here.
+ */
 static void func_000564d0(u8 *destination, s32 bank, s32 entry, s32 option)
 {
     TextBanks banks = D_80190E4C;
@@ -640,8 +854,10 @@ static void func_000564d0(u8 *destination, s32 bank, s32 entry, s32 option)
     expanded = scratch;
     func_000559f8(original, banks.key[bank], entry);
     cursor = original;
+    /* An inserted bank entry can itself contain substitutions. */
     do {
-        replacements = func_00055b28(cursor, expanded, (u8 *)option);
+        replacements = panel_expand_text_substitutions(cursor, expanded, (u8 *)option);
+        /* This project's memcpy takes the source first. Copy scratch back. */
         memcpy(expanded, cursor, 0x500);
     } while (replacements);
     resource_free(scratch);
@@ -656,8 +872,13 @@ static void func_000564d0(u8 *destination, s32 bank, s32 entry, s32 option)
         if ((first == '\r') & (next == '\n')) {
             break;
         }
+        /* Each single byte or multibyte unit counts as one column. */
         if (first <= 0x80 || (((u32)(lead - 0xa0) < 0x40) | (first >= 0xfd))) {
             if ((first == '@') & (next == 'n')) {
+                /*
+                 * Reset on '@'. The following 'n' is counted on the next pass
+                 * through the loop, unlike the single unit 0x8197 below.
+                 */
                 column = -1;
             }
             *output++ = *cursor++;
@@ -671,6 +892,10 @@ static void func_000564d0(u8 *destination, s32 bank, s32 entry, s32 option)
         lead = cursor[0];
         column++;
         next = cursor[1];
+        /*
+         * At 128 columns, insert a row break unless CRLF or a binary
+         * row break already follows. The ASCII marker is not tested here.
+         */
         if (column >= 128) {
             pair = next | (lead << 8);
             if ((pair != 0x0d0a) & (pair != 0x8197)) {
@@ -684,7 +909,13 @@ static void func_000564d0(u8 *destination, s32 bank, s32 entry, s32 option)
     resource_free(original);
 }
 
-void func_000566f4(Panel *panel, u32 key)
+/*
+ * Allocate content and split the text for panel into at most 48 rows.
+ * The key packs kind in the high halfword, bank in bits 12 to 15 and
+ * entry in bits 0 to 11. For example, 0x52057 selects kind 5, bank 2
+ * and entry 0x57. Some kinds override the encoded bank.
+ */
+void panel_init_text_content(Panel *panel, u32 key)
 {
     u8 buffer[0x500];
     u32 bank = (key >> 12) & 15;
@@ -701,12 +932,22 @@ void func_000566f4(Panel *panel, u32 key)
     content = panel->content;
     content->key = key;
     content->field5F0 = 0;
+    /*
+     * Default to a threshold of 128 pairs, three visible rows (two
+     * for bank 11), row spacing 15 and one pair every two ticks.
+     * A caller using partial rows must also check its copy capacity.
+     */
     content->field5F3 = 128;
     content->field5F4 = bank != 11 ? 3 : 2;
     content->field5F6 = 15;
     content->field5FE = 2;
+    /* Clear the signed horizontal and vertical text offsets. */
     *(s16 *)(content->pad5F8) = 0;
     *(s16 *)(content->pad5F8 + 2) = 0;
+    /*
+     * Save three parameter words at +0xD4. The fourth word at +0xE0
+     * is a separate string pointer used by kinds 3, 4 and 5.
+     */
     for (rows = 0; rows < 3; rows++) {
         ((s32 *)panel->padD4)[rows] = D_801939DC[rows];
     }
@@ -716,6 +957,10 @@ void func_000566f4(Panel *panel, u32 key)
     case 0x50000:
         func_000564d0(buffer, bank, entry, *(s32 *)(panel->padD4 + 12));
         break;
+    /*
+     * Kind 1 leaves entry 0 blank and formats 1 and 2 locally.
+     * Entries 3 to 99 use bank 20. Entry 100 starts bank 7 at zero.
+     */
     case 0x10000:
         switch (entry) {
         case 0:
@@ -735,6 +980,10 @@ void func_000566f4(Panel *panel, u32 key)
             break;
         }
         break;
+    /*
+     * Kind 2 uses bank 9 and goes straight to selection. Its row
+     * spacing is 16 and all parsed choices are visible together.
+     */
     case 0x20000:
         func_000564d0(buffer, 9, entry, 0);
         content->field5F0 = 6;
@@ -742,6 +991,7 @@ void func_000566f4(Panel *panel, u32 key)
         break;
     }
 
+    /* Copy the full padded buffer into the first field of PanelContent. */
     memcpy(buffer, content, sizeof(buffer));
     cursor = content->text;
     rows = 1;
@@ -750,6 +1000,10 @@ void func_000566f4(Panel *panel, u32 key)
     content->field5F7 = 0;
     panel->field25 = 1;
 
+    /*
+     * Scan through zero padding. Both row break encodings terminate
+     * the current row and start another. Stop after installing row 48.
+     */
     while (consumed < 0x500) {
         s32 second = cursor[1];
         s32 lead = cursor[0];
@@ -767,6 +1021,10 @@ void func_000566f4(Panel *panel, u32 key)
                     consumed = 0x500;
                 }
             } else if ((first == '@') & ((u16)second == 0x5c)) {
+                /*
+                 * The pair 0x405C ends the string and marks a choice.
+                 * It resets selection without adding another row pointer.
+                 */
                 *cursor = 0;
                 cursor += 2;
                 consumed += 2;
@@ -778,6 +1036,7 @@ void func_000566f4(Panel *panel, u32 key)
             }
         } else {
             switch (second | (lead << 8)) {
+            /* Binary equivalent of the two ASCII bytes in @n. */
             case 0x8197:
                 *cursor = 0;
                 cursor += 2;
@@ -789,6 +1048,7 @@ void func_000566f4(Panel *panel, u32 key)
                     consumed = 0x500;
                 }
                 break;
+            /* Binary choice marker, handled like 0x405C. */
             case 0x818f:
                 *cursor = 0;
                 cursor += 2;
@@ -807,13 +1067,17 @@ void func_000566f4(Panel *panel, u32 key)
         content->field5F4 = panel->field25;
     }
     content->field5F5 = rows;
+    /* Start on the first page with no partial row and no scrollback. */
     content->field5F1 = 0;
     content->field5FC = 0;
     content->field5FD = 0;
     content->field5F2 = 0;
 }
 
-void func_00056a1c(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1) {
+/* === Panel drawing === */
+
+/* Build four vertices about (160, 120) with texture extents scaled by 64. */
+void panel_set_rect_vertices(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1) {
     s32 cx = 160;
     s32 cy = 120;
     s16 sw = (x1 - x0 > 0 ? x1 - x0 : x0 - x1) - 1;
@@ -855,6 +1119,7 @@ void func_00056a1c(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1) {
     SYNC(); \
 }
 
+/* Load the shared sheet palette and synchronize the draw commands. */
 static __inline__ void load_panel_palette(u8 *palette)
 {
     COMBAT_DRAW_PAIR(0xFD100000, (u32)palette);
@@ -865,6 +1130,11 @@ static __inline__ void load_panel_palette(u8 *palette)
     SYNC();
 }
 
+/*
+ * Draw enabled panels in list order. Flag 0x80 permits drawing, 0x08
+ * selects the combine command, 0x02 omits the sheet and 0x01 omits
+ * the border. A panel can still draw its content without either layer.
+ */
 void panel_list_draw(void)
 {
     Panel *panel;
@@ -917,6 +1187,10 @@ void panel_list_draw(void)
         if (!(panel->flags & 1)) {
             func_00058478(panel->field16, panel->field2C, panel->field30, panel->field34, panel->field38);
         }
+        /*
+         * Clip callbacks to the panel. Interior edges use a one pixel
+         * inset at left and top and two pixels at right and bottom.
+         */
         if (PANEL_MOTION(panel)->draw) {
             SET_EDGE(left, panel->field2C, 320, 1);
             SET_EDGE(right, panel->field34, 320, -2);
@@ -924,6 +1198,7 @@ void panel_list_draw(void)
             SET_EDGE(bottom, panel->field38, 240, -2);
             if (g_high_res_mode) { PANEL_SCISSOR(2); }
             else { PANEL_SCISSOR(1); }
+            /* Only a primary callback can be followed by the alternate pass. */
             PANEL_MOTION(panel)->draw(panel, 0);
             if (PANEL_MOTION(panel)->alternate) {
                 PANEL_MOTION(panel)->alternate(panel, 1);
@@ -934,13 +1209,26 @@ void panel_list_draw(void)
     }
 }
 
-s32 func_00057398(u8 *record, s32 row) {
+/* === Full and partial text rows === */
+
+/*
+ * Return the selected row pointer as a signed word. The caller supplies
+ * a panel with content and an existing zero based row.
+ */
+s32 panel_get_text_row_address(u8 *record, s32 row) {
     Panel *panel = (Panel *)record;
 
     return (s32)panel->content->rows[row];
 }
 
-void func_000573ac(u8 *record, s32 row, u8 *dst, u8 count) {
+/*
+ * Copy exactly 2 * count bytes from row into dst and append a zero.
+ * This does not measure the source or stop at a row terminator. The
+ * partial row caller uses PanelContent.pad500, whose 0x30 bytes hold
+ * at most 23 pairs and a terminator. Check both lengths when setting
+ * the reveal threshold.
+ */
+void panel_copy_text_row_pairs(u8 *record, s32 row, u8 *dst, u8 count) {
     Panel *panel = (Panel *)record;
     u8 *src = panel->content->rows[row];
     s32 i;
@@ -951,6 +1239,8 @@ void func_000573ac(u8 *record, s32 row, u8 *dst, u8 count) {
     }
     *dst = 0;
 }
+
+/* === Panel decorations and option controls === */
 
 #define TITLE_POS(q) ((s16)(q) > 0 ? (s16)(q) : 0)
 #define TITLE_SAMPLE(q, d) (((s16)(q) * (s16)(d)) >> 7)
@@ -975,7 +1265,8 @@ void func_000573ac(u8 *record, s32 row, u8 *dst, u8 count) {
     COMBAT_DRAW_PAIR(0xE7000000, 0); \
 }
 
-void func_00057404(s32 x, s32 y, s32 x1) {
+/* Draw a strip from x to x1 starting at y with a height of eight pixels. */
+void panel_draw_horizontal_strip(s32 x, s32 y, s32 x1) {
     s32 step = 10;
     s32 shift = (g_high_res_mode ? 3 : 0) | 2;
     if (g_high_res_mode) {
@@ -992,7 +1283,8 @@ void func_00057404(s32 x, s32 y, s32 x1) {
     COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
-void func_000577a0(s32 x, s32 y) {
+/* Draw the 16 by 12 selection cursor three pixels to the right of x. */
+void panel_draw_selection_cursor(s32 x, s32 y) {
     s32 step = 10;
     s32 shift = (g_high_res_mode ? 3 : 0) | 2;
     if (g_high_res_mode) {
@@ -1024,7 +1316,8 @@ void func_000577a0(s32 x, s32 y) {
     SYNC(); \
 }
 
-void func_00057b2c(s32 left, s32 y, s32 right, s32 selected, s32 count)
+/* Draw count ticks and a six pixel marker at zero based index selected. */
+void panel_draw_discrete_slider(s32 left, s32 y, s32 right, s32 selected, s32 count)
 {
     s32 shift = 2;
     s32 stepShift = 10;
@@ -1038,6 +1331,11 @@ void func_00057b2c(s32 left, s32 y, s32 right, s32 selected, s32 count)
     func_00051a50(SHEET->image + 0x14A0, 16, 12, 2, 0, 4, 0);
     RECT(left, y + 4, right - 1, y + 9, 12 * 32);
     RECT(right - 2, y + 4, right, y + 9, 9 * 32);
+    /*
+     * Use at least two values. Integer division splits the available
+     * width into count minus one gaps. Each tick starts two pixels
+     * to the right of the corresponding marker origin.
+     */
     spacing = (right - left - 5) / (count - 1);
     for (index = 0; index < count; index++) {
         offset = index * spacing + 2;
@@ -1082,6 +1380,7 @@ void func_00057b2c(s32 left, s32 y, s32 right, s32 selected, s32 count)
     SYNC(); \
 }
 
+/* Select a sheet region by panel kind and draw one of two border layouts. */
 static void func_00058478(u16 selector, s32 left, s32 top, s32 right, s32 bottom)
 {
     u8 *image;
@@ -1166,14 +1465,23 @@ static void func_00058478(u16 selector, s32 left, s32 top, s32 right, s32 bottom
     SYNC();
 }
 
-void func_0005a030(void *state) {
+/* === Rectangle interpolation and panel lifetime === */
+
+/*
+ * Initialize the motion fields of a panel at state. Supply a nonzero
+ * duration at +0x1E. Each edge moves by (target - current) / duration
+ * per step. No position or countdown advances in this setup call.
+ */
+void panel_init_rect_motion(void *state) {
     unsigned char *base = (unsigned char *)state;
     float duration = (float)*(unsigned short *)(base + 0x1E);
 
+    /* Copy the current integer rectangle at +0x2C to float edges at +0x5C. */
     *(float *)(base + 0x5C) = (float)*(int *)(base + 0x2C);
     *(float *)(base + 0x60) = (float)*(int *)(base + 0x30);
     *(float *)(base + 0x64) = (float)*(int *)(base + 0x34);
     *(float *)(base + 0x68) = (float)*(int *)(base + 0x38);
+    /* The target starts at +0x3C and the four deltas at +0x6C. */
     *(float *)(base + 0x6C) = (float)(*(int *)(base + 0x3C) - *(int *)(base + 0x2C)) / duration;
     *(float *)(base + 0x70) = (float)(*(int *)(base + 0x40) - *(int *)(base + 0x30)) / duration;
     *(float *)(base + 0x74) = (float)(*(int *)(base + 0x44) - *(int *)(base + 0x34)) / duration;
@@ -1182,6 +1490,7 @@ void func_0005a030(void *state) {
 
 #define MOTION PANEL_MOTION(panel)
 
+/* Return the increased alpha capped at 255. */
 static __inline__ s16 increaseAlpha(s16 level, s16 step)
 {
     if (level + step <= 255) {
@@ -1190,6 +1499,7 @@ static __inline__ s16 increaseAlpha(s16 level, s16 step)
     return 255;
 }
 
+/* Return the decreased alpha with a floor of zero. */
 static __inline__ s16 decreaseAlpha(s16 level, s16 step)
 {
     if (level - step >= 0) {
@@ -1198,6 +1508,7 @@ static __inline__ s16 decreaseAlpha(s16 level, s16 step)
     return 0;
 }
 
+/* Seed the same four float edges and deltas as panel_init_rect_motion. */
 static __inline__ void beginMotion(Panel *panel)
 {
     float frames = MOTION->move_time;
@@ -1211,6 +1522,7 @@ static __inline__ void beginMotion(Panel *panel)
     MOTION->dy1 = (panel->field48 - panel->field38) / frames;
 }
 
+/* Rebuild the four panel vertices from the current integer edges. */
 static __inline__ void updateVertices(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1) {
     s32 cx = 160;
     s32 cy = 120;
@@ -1234,6 +1546,10 @@ static __inline__ void updateVertices(Panel *panel, s16 x0, s16 y0, s16 x1, s16 
     panel->vertices[3].v = (u32)(s32)sh << 6;
 }
 
+/*
+ * Free the content, repair both links and the list head, then decrement
+ * the count and release the node. Callers must save the next link first.
+ */
 static __inline__ void removePanel(Panel *n) {
     Panel *next;
     Panel *prev;
@@ -1258,6 +1574,14 @@ static __inline__ void removePanel(Panel *n) {
     }
 }
 
+/* === Transition timing and removal === */
+
+/*
+ * Advance each panel once, then increment the list tick used by input.
+ * A missing or inhibited list skips the tick too. field28 selects the
+ * transition and mask 0x8000 in field26 initializes its counters. The
+ * switch runs before edge motion, so a newly set move bit applies now.
+ */
 void func_0005a0f4(void)
 {
     Panel *panel, *next;
@@ -1266,8 +1590,13 @@ void func_0005a0f4(void)
     }
     panel = g_panel_list->link04;
     while (panel) {
+        /* The current node may be unlinked and freed before the next iteration. */
         next = panel->link04;
         switch ((u16)panel->field28) {
+        /*
+         * 1 moves immediately. Fade the primary alpha in once fewer
+         * than four move counts remain, then finish at 255.
+         */
         case 1:
             if (panel->field26 & 0x8000) {
                 MOTION->move_time = 8;
@@ -1288,6 +1617,10 @@ void func_0005a0f4(void)
             }
             break;
 
+        /*
+         * 2 fades out first. At fade count 4, start moving and request
+         * removal together. This branch keeps the current move counter.
+         */
         case 2:
             if (panel->field26 & 0x8000) {
                 MOTION->move_time = 8;
@@ -1304,9 +1637,14 @@ void func_0005a0f4(void)
             } else {
                 panel->field18 = 0;
             }
+            /* The unsigned fade counter also decrements on the zero path. */
             MOTION->fade_time--;
             break;
 
+        /*
+         * 3 lowers primary alpha. At fade count 10, restart movement
+         * with a count of 8 and begin raising the alternate alpha.
+         */
         case 3:
             if (panel->field26 & 0x8000) {
                 MOTION->move_time = 8;
@@ -1326,6 +1664,7 @@ void func_0005a0f4(void)
                     MOTION->second_alpha = increaseAlpha(MOTION->second_alpha, MOTION->alpha_step);
                 }
             } else {
+                /* At zero the alternate becomes the primary draw callback. */
                 MOTION->draw = MOTION->alternate;
                 MOTION->alternate = 0;
                 panel->field18 = 255;
@@ -1334,6 +1673,10 @@ void func_0005a0f4(void)
             MOTION->fade_time--;
             break;
 
+        /*
+         * 4 moves immediately and raises the secondary alpha once
+         * move_time falls below 4. At zero install pending as draw.
+         */
         case 4:
             if (panel->field26 & 0x8000) {
                 MOTION->move_time = 8;
@@ -1357,6 +1700,10 @@ void func_0005a0f4(void)
             }
             break;
 
+        /*
+         * 5 keeps primary alpha at 255, lowers the secondary alpha
+         * and starts moving at fade count 10. Drop the alternate at zero.
+         */
         case 5:
             if (panel->field26 & 0x8000) {
                 MOTION->move_time = 8;
@@ -1379,6 +1726,10 @@ void func_0005a0f4(void)
             MOTION->fade_time--;
             break;
 
+        /*
+         * 6 starts with only the secondary alpha at 255. Movement
+         * begins at count 10 and the primary fade starts later.
+         */
         case 6:
             if (panel->field26 & 0x8000) {
                 MOTION->move_time = 8;
@@ -1394,6 +1745,10 @@ void func_0005a0f4(void)
                     panel->field26 |= 1;
                 }
                 MOTION->second_alpha = decreaseAlpha(MOTION->second_alpha, MOTION->alpha_step);
+                /*
+                 * Only counts 7 through 1 add 32. From zero that reaches
+                 * 224 and the completion path does not force 255.
+                 */
                 if (MOTION->fade_time < 8) {
                     panel->field18 = increaseAlpha(panel->field18, MOTION->alpha_step);
                 }
@@ -1407,17 +1762,23 @@ void func_0005a0f4(void)
         }
 
         if (panel->field26) {
+            /* Move mask 0x01 takes priority over a single refresh (0x04). */
             if (panel->field26 & 1) {
                 if (MOTION->move_time) {
                     MOTION->left += MOTION->dx0;
                     MOTION->top += MOTION->dy0;
                     MOTION->right += MOTION->dx1;
                     MOTION->bottom += MOTION->dy1;
+                    /* Truncate for display while retaining fractional progress. */
                     panel->field2C = MOTION->left;
                     panel->field30 = MOTION->top;
                     panel->field34 = MOTION->right;
                     panel->field38 = MOTION->bottom;
                 } else {
+                    /*
+                     * A zero count snaps all edges to their targets, clearing
+                     * the move bit before the removal test below.
+                     */
                     panel->field2C = panel->field3C;
                     panel->field30 = panel->field40;
                     panel->field34 = panel->field44;
@@ -1429,12 +1790,21 @@ void func_0005a0f4(void)
                 updateVertices(panel, panel->field2C, panel->field30, panel->field34, panel->field38);
                 panel->field26 &= ~4;
             }
+            /* Consume the initialization bit even if movement has yet to start. */
             if (panel->field26 & 0x8000) {
                 panel->field26 &= ~0x8000;
             }
+            /*
+             * Any nonzero field26 on entry to this block allows a
+             * countdown step, even if the move bit was clear.
+             */
             if (MOTION->move_time) {
                 MOTION->move_time--;
             }
+            /*
+             * Removal requires exactly 0x4000. Any other remaining bit
+             * keeps the node linked for now.
+             */
             if (panel->field26 == 0x4000) {
                 removePanel(panel);
             }

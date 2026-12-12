@@ -1977,7 +1977,7 @@
     },
     {
       "id": "tu_00045ae0",
-      "source": "src/engine/tu_00045ae0.c",
+      "source": "src/engine/class_sprite_loader.c",
       "members": [
         "class_load_sprite",
         "func_00045bec"
@@ -2213,50 +2213,50 @@
     },
     {
       "id": "tu_0004d5c0",
-      "source": "src/engine/tu_0004d5c0.c",
+      "source": "src/engine/boot_scene_getters_and_transitions.c",
       "members": [
-        "func_0004d5c0",
-        "func_0004d5cc",
-        "func_0004d5f4",
-        "func_0004d600",
-        "func_0004d628",
-        "func_0004d634",
+        "boot_scene_get_state_1",
+        "boot_scene_request_state_14",
+        "boot_scene_get_state_21",
+        "boot_scene_request_state_20",
+        "boot_scene_get_state_14",
+        "battle_load_clash_overlays",
         "func_0004d88c",
         "func_0004d8b0",
         "func_0004d8dc",
-        "func_0004d8f8",
+        "boot_scene_get_state_4",
         "func_0004d91c",
-        "func_0004d938",
+        "boot_scene_route_story_and_state_requests",
         "func_0004da40",
         "func_0004da5c",
-        "func_0004da78",
-        "func_0004da84",
-        "func_0004dbc0",
+        "boot_scene_get_state_12",
+        "boot_scene_load_overlay_pair_213b10_23b220",
+        "boot_scene_pop_on_result_1_or_2",
         "func_0004dc04",
-        "func_0004dc20",
-        "func_0004dc74",
+        "boot_scene_advance_three_way_selector",
+        "boot_scene_get_state_9",
         "func_0004dc80",
-        "func_0004dcac",
+        "boot_scene_check_state_10_request",
         "func_0004dce8",
         "func_0004dd20",
-        "func_0004dd4c",
+        "boot_scene_get_state_10",
         "func_0004dd58",
-        "func_0004dd74",
+        "boot_scene_check_state_4_request",
         "func_0004dda0",
         "func_0004ddbc",
-        "func_0004ddd8",
+        "boot_scene_get_state_16",
         "func_0004dde4",
         "func_0004de00",
         "func_0004de1c",
         "func_0004de38",
-        "func_0004de54",
+        "boot_scene_get_state_17",
         "func_0004de60",
-        "func_0004de7c",
+        "boot_scene_pop_on_negative_one",
         "func_0004deb4",
-        "func_0004ded0",
+        "boot_scene_restart_story_dispatch",
         "func_0004df14",
         "func_0004df38",
-        "func_0004df54"
+        "boot_scene_get_state_18"
       ]
     },
     {
@@ -2284,35 +2284,35 @@
     },
     {
       "id": "tu_0004e360",
-      "source": "src/engine/tu_0004e360.c",
+      "source": "src/engine/battle_and_cutscene_launch.c",
       "members": [
-        "func_0004e360",
-        "func_0004e36c",
-        "func_0004e3bc",
-        "func_0004e40c",
-        "func_0004e434",
-        "func_0004e448",
-        "func_0004e798",
-        "func_0004e800",
+        "boot_scene_get_state_13",
+        "boot_scene_get_state_2",
+        "boot_scene_get_state_8",
+        "boot_scene_replace_state_13_with_2",
+        "cutscene_restore_dialogue_tick_step",
+        "cutscene_prepare_battle_or_script_launch",
+        "cutscene_prepare_paired_buffers",
+        "boot_scene_request_state_13",
         "func_0004e82c",
-        "func_0004e834",
+        "cutscene_update_input_and_battle_dispatch",
         "func_0004ea20",
-        "func_0004ea5c",
-        "func_0004eaf4",
-        "func_0004eb64",
-        "func_0004eb90",
+        "battle_and_cutscene_release_launch_resources",
+        "cutscene_cleanup_and_enable_panels",
+        "cutscene_is_state_2_mode_zero",
+        "story_event_resume_and_request_scene",
         {
           "symbol": "func_0004ebcc",
           "local": true
         },
-        "func_0004ec10",
+        "cutscene_prepare_text_and_panels",
         {
           "symbol": "func_0004ec3c",
           "local": true
         },
-        "func_0004ecfc",
-        "func_0004ed30",
-        "func_0004ed60"
+        "cutscene_init_descriptor_12_once",
+        "cutscene_release_descriptor_12_if_active",
+        "cutscene_read_launch_config"
       ],
       "bssContract": {
         "staticBase": "0x80190F30",
@@ -2389,20 +2389,20 @@
     },
     {
       "id": "tu_000514b0",
-      "source": "src/engine/tu_000514b0.c",
+      "source": "src/engine/boot_menu_overlay_dispatch.c",
       "members": [
-        "func_000514b0",
-        "func_000514bc",
-        "func_000514e0",
-        "func_000514ec",
-        "func_000515b0",
-        "func_00051674",
-        "func_00051738",
-        "func_000518a8",
+        "boot_scene_get_state_5",
+        "boot_scene_get_state_6",
+        "boot_scene_get_state_7",
+        "boot_menu_load_overlay_079730",
+        "army_org_load_menu_overlay",
+        "boot_menu_load_name_and_date_entry",
+        "boot_menu_update_scene_requests",
+        "boot_menu_dispatch_frame",
         "func_0005192c",
-        "func_00051934",
-        "func_00051940",
-        "func_00051a08",
+        "boot_scene_get_state_24",
+        "boot_menu_load_pak_overlay",
+        "boot_menu_check_state_9_request",
         "func_00051a34"
       ],
       "bssContract": {
@@ -2452,9 +2452,9 @@
     },
     {
       "id": "tu_00055390",
-      "source": "src/engine/tu_00055390.c",
+      "source": "src/engine/panel_text_input_and_motion.c",
       "members": [
-        "func_00055390",
+        "panel_list_update_input",
         {
           "symbol": "func_00055454",
           "local": true
@@ -2463,25 +2463,25 @@
           "symbol": "func_000559f8",
           "local": true
         },
-        "func_00055b28",
-        "func_000564b4",
+        "panel_expand_text_substitutions",
+        "panel_load_text_bank_entry",
         {
           "symbol": "func_000564d0",
           "local": true
         },
-        "func_000566f4",
-        "func_00056a1c",
+        "panel_init_text_content",
+        "panel_set_rect_vertices",
         "panel_list_draw",
-        "func_00057398",
-        "func_000573ac",
-        "func_00057404",
-        "func_000577a0",
-        "func_00057b2c",
+        "panel_get_text_row_address",
+        "panel_copy_text_row_pairs",
+        "panel_draw_horizontal_strip",
+        "panel_draw_selection_cursor",
+        "panel_draw_discrete_slider",
         {
           "symbol": "func_00058478",
           "local": true
         },
-        "func_0005a030",
+        "panel_init_rect_motion",
         "func_0005a0f4"
       ],
       "dataOwners": [
@@ -4084,9 +4084,9 @@
     },
     {
       "id": "tu_00105c20",
-      "source": "src/overlays/descriptor_07/tu_00105c20.c",
+      "source": "src/overlays/descriptor_07/stage_map_unit_snapshot.c",
       "members": [
-        "func_00105C20",
+        "stage_map_save_unit_for_waypoint_edit",
         "func_00105C78"
       ],
       "bssContract": {
@@ -4102,59 +4102,59 @@
     },
     {
       "id": "tu_00108500",
-      "source": "src/overlays/descriptor_07/tu_00108500.c",
+      "source": "src/overlays/descriptor_07/stage_map_hit_tests_and_passability.c",
       "members": [
         "func_00108500",
-        "func_001086D8",
+        "stage_map_hit_test_unit",
         "stage_map_check_cell_passable"
       ]
     },
     {
       "id": "tu_0010b040",
-      "source": "src/overlays/descriptor_07/tu_0010b040.c",
+      "source": "src/overlays/descriptor_07/stage_map_command_handlers.c",
       "members": [
-        "func_0010B040",
-        "func_0010B18C",
-        "func_0010B330",
-        "func_0010B46C",
-        "func_0010B528",
-        "func_0010B598",
-        "func_0010B6A4",
-        "func_0010B8E0",
-        "func_0010BA0C",
-        "func_0010BB2C",
-        "func_0010BC4C",
-        "func_0010BD08",
-        "func_0010BDB8",
-        "func_0010BE64",
-        "func_0010BF20",
-        "func_0010BFDC",
-        "func_0010C0E0",
-        "func_0010C184",
-        "func_0010C1A8",
-        "func_0010C24C",
+        "stage_map_cmd_open_unit_order_settings",
+        "stage_map_cmd_view_remaining_waypoints",
+        "stage_map_cmd_request_site_event",
+        "stage_map_cmd_open_six_slot_timer_panel",
+        "stage_map_cmd_request_unit_exit_5",
+        "stage_map_cmd_open_site_member_exchange",
+        "stage_map_cmd_open_site_legion_editor",
+        "stage_map_cmd_open_unit_site_panel",
+        "stage_map_cmd_open_site_item_exchange",
+        "stage_map_cmd_open_site_shop",
+        "stage_map_cmd_open_squad_leader_selection",
+        "stage_map_cmd_prompt_unit_withdrawal",
+        "stage_map_cmd_open_legion_slot_order",
+        "stage_map_cmd_open_squad_member_panels",
+        "stage_map_cmd_open_squad_formation_editor",
+        "stage_map_cmd_select_legion_formation",
+        "stage_map_cmd_open_squad_strategy_menu",
+        "stage_map_cmd_start_deployment_selection",
+        "stage_map_cmd_open_squad_items",
+        "stage_map_cmd_open_inventory_items",
         "stage_map_cmd_enter_camp",
         "stage_map_cmd_exit_camp",
-        "func_0010C73C",
-        "func_0010C790",
-        "func_0010CAB4",
-        "func_0010CD0C",
-        "func_0010CDA4",
-        "func_0010CE60",
+        "stage_map_cmd_request_exit_2",
+        "stage_map_cmd_begin_waypoint_edit",
+        "stage_map_cmd_begin_facing_selection",
+        "stage_map_cmd_start_site_overview",
+        "stage_map_cmd_open_options_panel",
+        "stage_map_cmd_prompt_stage_exit",
         {
           "symbol": "func_0010CEC0",
           "local": true
         },
-        "func_0010D1E8",
-        "func_0010D2B0"
+        "stage_map_count_free_deployment_slots",
+        "stage_map_open_deployment_list"
       ]
     },
     {
       "id": "tu_0010d450",
-      "source": "src/overlays/descriptor_07/tu_0010d450.c",
+      "source": "src/overlays/descriptor_07/stage_map_camera_actions.c",
       "members": [
-        "func_0010D450",
-        "func_0010D484",
+        "stage_map_get_waypoint_camera_action",
+        "stage_map_begin_camera_action",
         "func_0010DDB4"
       ],
       "rodataOwners": [
@@ -4235,7 +4235,7 @@
     },
     {
       "id": "tu_00110160",
-      "source": "src/overlays/descriptor_07/tu_00110160.c",
+      "source": "src/overlays/descriptor_07/stage_map_cursor_clock_and_waypoints.c",
       "members": [
         "func_00110160",
         "stage_map_draw_clock_hud",
@@ -4255,12 +4255,12 @@
     },
     {
       "id": "tu_00112c00",
-      "source": "src/overlays/descriptor_07/tu_00112c00.c",
+      "source": "src/overlays/descriptor_07/stage_map_cursor_and_camera_controls.c",
       "members": [
-        "func_00112C00",
-        "func_00113410",
-        "func_00113694",
-        "func_00113A30"
+        "stage_map_update_cursor_input",
+        "stage_map_pan_camera_from_cursor",
+        "stage_map_update_camera_zoom",
+        "stage_map_update_cursor_center_counter"
       ],
       "bssContract": {
         "commonSymbols": [
@@ -4275,23 +4275,23 @@
     },
     {
       "id": "tu_001172b0",
-      "source": "src/overlays/descriptor_07/tu_001172b0.c",
+      "source": "src/overlays/descriptor_07/stage_map_requests_and_battle_clashes.c",
       "members": [
-        "func_001172B0",
-        "func_00118500",
+        "stage_map_dispatch_pending_unit_requests",
+        "map_unit_relative_heading_to_unit",
         "func_00118644",
         "stage_prepare_battle_clash",
-        "func_00118D0C",
+        "map_unit_clear_opposing_pursuit_and_event_slot",
         {
           "symbol": "func_00118E44",
           "local": true
         },
-        "func_00118FBC",
-        "func_00118FE8",
-        "func_0011903C",
-        "func_00119068",
-        "func_00119094",
-        "func_00119120",
+        "stage_begin_clash_pushback_side1",
+        "stage_defeat_clash_unit",
+        "stage_begin_clash_pushback_side0",
+        "stage_begin_clash_pushback_both_sides",
+        "stage_defeat_both_clash_units",
+        "stage_clash_first_member_zero_hp_with_side_flag_2",
         {
           "symbol": "func_001191CC",
           "local": true
@@ -4301,48 +4301,48 @@
     },
     {
       "id": "tu_0011a540",
-      "source": "src/overlays/descriptor_07/tu_0011a540.c",
+      "source": "src/overlays/descriptor_07/stage_map_route_splines.c",
       "members": [
         {
           "symbol": "func_0011A540",
           "local": true
         },
-        "func_0011A778",
-        "func_0011A850",
-        "func_0011A9B8",
+        "stage_map_sample_spline_coordinate",
+        "stage_map_build_xz_spline",
+        "stage_map_sample_xz_spline",
         "func_0011AB74",
         {
           "symbol": "func_0011ABD4",
           "local": true
         },
-        "func_0011AD7C",
-        "func_0011AE34",
+        "stage_map_route_base_parameter_step",
+        "stage_map_route_parameter_per_distance",
         "func_0011AECC",
         "func_0011B344"
       ]
     },
     {
       "id": "tu_0011b430",
-      "source": "src/overlays/descriptor_07/tu_0011b430.c",
+      "source": "src/overlays/descriptor_07/stage_map_commands_and_routes.c",
       "members": [
-        "func_0011B430",
-        "func_0011B83C",
-        "func_0011BB4C",
-        "func_0011C114",
-        "func_0011C874",
-        "func_0011C8C8",
-        "func_0011D3B8",
-        "func_0011D5EC",
-        "func_0011D8D4",
+        "stage_map_update_idle_input_and_units",
+        "stage_map_handle_unit_or_site_selection",
+        "stage_map_resolve_route_target_after_camera",
+        "stage_map_handle_route_cursor_selection",
+        "map_unit_effective_squad_is_zero",
+        "stage_map_update_unit_command_menu",
+        "stage_map_update_main_command_menu",
+        "stage_map_commit_selected_unit_route",
+        "stage_map_clear_selected_unit_route",
         {
           "symbol": "func_0011DA44",
           "local": true
         },
-        "func_0011DB44",
-        "func_0011E1E4",
-        "func_0011E514",
-        "func_0011E750",
-        "func_0011F6A8"
+        "stage_map_apply_route_list_selection",
+        "stage_map_save_and_clear_runtime_state",
+        "stage_map_update_clash_dialog",
+        "stage_map_handle_command_dialog_response",
+        "stage_map_update_route_editor"
       ],
       "rodataOwners": [
         2564,
@@ -4386,16 +4386,16 @@
     },
     {
       "id": "tu_00120080",
-      "source": "src/overlays/descriptor_07/tu_00120080.c",
+      "source": "src/overlays/descriptor_07/stage_map_selection_and_event_handlers.c",
       "members": [
-        "func_00120080",
-        "func_00120280",
-        "func_00120308",
-        "func_00120408",
-        "func_00120558",
-        "func_00120798",
-        "func_001208C0",
-        "func_00120994"
+        "stage_map_handle_deployment_selection",
+        "stage_map_set_legion_formation_and_reopen_menu",
+        "stage_map_handle_route_formation_selection",
+        "stage_map_focus_on_list_selection",
+        "stage_map_shift_units_on_tile_0x17",
+        "stage_map_finish_text_dialog",
+        "stage_map_update_unit_pushback",
+        "stage_map_update_hq_event_dialog"
       ],
       "bssContract": {
         "commonSymbols": [
@@ -4410,21 +4410,21 @@
     },
     {
       "id": "tu_00120bc0",
-      "source": "src/overlays/descriptor_07/tu_00120bc0.c",
+      "source": "src/overlays/descriptor_07/eset_unit_orders_and_supplies.c",
       "members": [
         "func_00120BC0",
-        "func_00120CF0",
-        "func_00120E10",
+        "map_unit_set_single_waypoint",
+        "map_unit_set_two_waypoints",
         "func_00120FC4",
-        "func_001211F8",
-        "func_00121320",
-        "func_001214E0",
-        "func_00121724",
-        "func_00121858",
-        "func_00121A1C",
-        "func_00121C68",
-        "func_00121CCC",
-        "func_00121D38",
+        "map_unit_set_single_pursuit_waypoint",
+        "map_unit_set_two_pursuit_waypoints",
+        "map_unit_set_three_pursuit_waypoints",
+        "map_unit_set_single_avoidance_waypoint",
+        "map_unit_set_two_avoidance_waypoints",
+        "map_unit_set_three_avoidance_waypoints",
+        "map_unit_set_target_angle",
+        "map_unit_set_idle_pursuit",
+        "map_unit_set_idle_avoidance",
         "func_00121DA8",
         {
           "symbol": "eset_apply_section2_node",
@@ -4477,7 +4477,7 @@
     },
     {
       "id": "tu_00124fc0",
-      "source": "src/overlays/descriptor_07/tu_00124fc0.c",
+      "source": "src/overlays/descriptor_07/map_unit_avoidance_grid.c",
       "members": [
         {
           "symbol": "func_00124FC0",
@@ -4499,25 +4499,25 @@
     },
     {
       "id": "tu_00126770",
-      "source": "src/overlays/descriptor_07/tu_00126770.c",
+      "source": "src/overlays/descriptor_07/map_unit_displacement.c",
       "members": [
         {
           "symbol": "func_00126770",
           "local": true
         },
-        "func_00126D24",
+        "map_unit_step_displacement",
         "func_00127154"
       ]
     },
     {
       "id": "tu_00127830",
-      "source": "src/overlays/descriptor_07/tu_00127830.c",
+      "source": "src/overlays/descriptor_07/stage_site_records_and_unit_pursuit.c",
       "members": [
-        "func_00127830",
+        "stage_site_load_records_or_refresh_occupants",
         "stage_site_sum_liberated_base",
         "stage_site_calc_bonus_soldiers",
         "map_unit_find_nearest_reachable_target",
-        "func_00127E98",
+        "map_unit_init_pursuit_mode",
         "map_unit_acquire_pursuit_target"
       ],
       "rodataOwners": [
@@ -4534,7 +4534,7 @@
     },
     {
       "id": "tu_00127f60",
-      "source": "src/overlays/descriptor_07/tu_00127f60.c",
+      "source": "src/overlays/descriptor_07/map_unit_avoidance_and_idle_pursuit.c",
       "members": [
         "func_00127F60",
         "func_00128050",
@@ -4542,28 +4542,28 @@
           "symbol": "func_001284C4",
           "local": true
         },
-        "func_0012896C",
-        "func_00128980",
+        "map_unit_init_avoidance_mode",
+        "map_unit_reset_expired_avoidance_path",
         "func_001289BC",
-        "func_00128AD0",
-        "func_00128BF4",
+        "map_unit_find_nearest_idle_pursuit_target",
+        "map_unit_set_idle_pursuit_target",
         "func_00128D18"
       ]
     },
     {
       "id": "tu_00128d50",
-      "source": "src/overlays/descriptor_07/tu_00128d50.c",
+      "source": "src/overlays/descriptor_07/map_unit_idle_avoidance.c",
       "members": [
-        "func_00128D50",
-        "func_00128DDC",
+        "map_unit_try_start_idle_avoidance",
+        "map_unit_update_idle_avoidance",
         "func_00128E78"
       ]
     },
     {
       "id": "tu_00128e80",
-      "source": "src/overlays/descriptor_07/tu_00128e80.c",
+      "source": "src/overlays/descriptor_07/map_unit_lifecycle.c",
       "members": [
-        "func_00128E80",
+        "stage_rebuild_character_recovery_exclusions",
         "stage_squad_get_movement_type",
         "stage_legion_get_movement_type",
         {
@@ -4571,22 +4571,22 @@
           "local": true
         },
         "map_unit_init_from_squad",
-        "func_00129918",
+        "map_unit_clear_squad_deployed_flag",
         "map_unit_set_squad_deployed_flag",
         "stage_init_or_restore_map_units",
         "stage_cleanup_runtime_units_and_enemies",
         "stage_cleanup_post_stage_player_army",
-        "func_0012A574",
+        "map_unit_detach_from_legion_on_undeploy",
         "stage_clear_scenario_squad",
         "map_unit_defeat_and_cleanup"
       ]
     },
     {
       "id": "tu_0012ae10",
-      "source": "src/overlays/descriptor_07/tu_0012ae10.c",
+      "source": "src/overlays/descriptor_07/map_unit_legion_movement.c",
       "members": [
         "func_0012AE10",
-        "func_0012AEBC",
+        "map_unit_get_normalized_formation_error",
         {
           "symbol": "func_0012B1C4",
           "local": true
@@ -4600,7 +4600,7 @@
           "symbol": "func_0012C788",
           "local": true
         },
-        "func_0012D170",
+        "map_unit_update_legion_anchor_movement",
         {
           "symbol": "func_0012D6FC",
           "local": true
@@ -4609,47 +4609,47 @@
     },
     {
       "id": "tu_0012da10",
-      "source": "src/overlays/descriptor_07/tu_0012da10.c",
+      "source": "src/overlays/descriptor_07/map_unit_queries_and_legion_support.c",
       "members": [
         "func_0012DA10",
         "func_0012DA9C",
-        "func_0012DB2C",
-        "func_0012DBB4",
-        "func_0012DC0C",
+        "map_unit_legion_has_camped_squad",
+        "stage_map_format_two_digit_count",
+        "stage_map_expand_and_sort_unit_list",
         "stage_check_active_legion_support",
-        "func_0012E7E8",
-        "func_0012E8EC",
-        "func_0012E950",
+        "map_unit_get_squad_leader_or_first_member",
+        "map_unit_count_legion_squads",
+        "map_unit_index_below_limit_or_minus_one",
         "func_0012E968",
         "map_unit_find_legion_slot",
         "func_0012EA80",
         "stage_map_grid_to_world_pos",
         "stage_site_is_unit_near_hq",
         "stage_squad_has_living_member",
-        "func_0012F010"
+        "stage_squad_all_living_members_petrified"
       ]
     },
     {
       "id": "tu_0012f140",
-      "source": "src/overlays/descriptor_07/tu_0012f140.c",
+      "source": "src/overlays/descriptor_07/stage_unit_and_site_services.c",
       "members": [
         "map_unit_leave_or_disband_legion",
-        "func_0012F530",
+        "map_unit_get_command_menu_mode",
         "map_unit_trim_legion_to_soldier_capacity",
-        "func_0012FB64",
+        "map_unit_is_valid_listed_target",
         "func_0012FBB8",
         "stage_site_penalize_chaos_frame",
         "stage_update_day_night_class_forms",
-        "func_001305B4",
-        "func_00130794",
+        "map_unit_reset_to_node_1_if_first_member_unavailable",
+        "stage_is_id_3f_to_42",
         "stage_deploy_initial_player_units",
-        "func_00130C2C",
+        "stage_site_find_boss_location",
         "stage_site_get_owner_faction",
         "func_00130E60",
-        "func_00131050",
-        "func_0013109C",
+        "stage_map_clear_all_unit_paths",
+        "stage_site_dispatch_with_owner_faction",
         "stage_squad_compact_items",
-        "func_00131404",
+        "stage_tick_battle_attack_option_timers",
         "map_unit_squad_has_item",
         "map_unit_squad_has_equipment",
         "func_00131624"
@@ -4675,13 +4675,13 @@
     },
     {
       "id": "tu_00131c70",
-      "source": "src/overlays/descriptor_07/tu_00131c70.c",
+      "source": "src/overlays/descriptor_07/stage_map_timed_indicator_and_item_panel.c",
       "members": [
-        "func_00131C70",
-        "func_00131CC4",
-        "func_001324E8",
-        "func_00132538",
-        "func_00132B80",
+        "stage_map_release_timed_indicator",
+        "stage_map_update_and_draw_timed_indicator",
+        "stage_map_close_item_panels",
+        "stage_map_draw_item_panel",
+        "stage_map_open_item_panel",
         "func_00132CBC"
       ],
       "bssContract": {
@@ -4697,7 +4697,7 @@
     },
     {
       "id": "tu_00132d30",
-      "source": "src/overlays/descriptor_07/tu_00132d30.c",
+      "source": "src/overlays/descriptor_07/stage_unit_fatigue_and_recovery.c",
       "members": [
         "stage_unit_has_fatigue_at_least_10",
         "stage_unit_is_at_liberated_site",
@@ -4727,28 +4727,28 @@
     },
     {
       "id": "tu_00133ea0",
-      "source": "src/overlays/descriptor_07/tu_00133ea0.c",
+      "source": "src/overlays/descriptor_07/stage_map_textures_and_framebuffer.c",
       "members": [
-        "func_00133EA0",
-        "func_001344D4",
+        "stage_map_load_texture",
+        "stage_map_setup_texture_palette",
         {
           "symbol": "func_0013466C",
           "local": true
         },
-        "func_00134690",
-        "func_001346C0",
+        "stage_map_copy_framebuffer",
+        "stage_map_free_framebuffer_copy",
         "func_001346F0"
       ]
     },
     {
       "id": "tu_00134830",
-      "source": "src/overlays/descriptor_07/tu_00134830.c",
+      "source": "src/overlays/descriptor_07/stage_map_dialogs.c",
       "members": [
-        "func_00134830",
-        "func_001349BC",
-        "func_00134CD4",
-        "func_00134FA8",
-        "func_0013511C",
+        "stage_map_update_message_dialog",
+        "stage_map_update_choice_dialog",
+        "stage_map_draw_dialog_text",
+        "stage_map_draw_dialog_choices",
+        "stage_map_layout_dialog",
         {
           "symbol": "func_001354FC",
           "local": true
@@ -4788,7 +4788,7 @@
     },
     {
       "id": "tu_001356a0",
-      "source": "src/overlays/descriptor_07/tu_001356a0.c",
+      "source": "src/overlays/descriptor_07/stage_map_squad_display.c",
       "members": [
         {
           "symbol": "func_001356A0",
@@ -4798,7 +4798,7 @@
           "symbol": "func_0013581C",
           "local": true
         },
-        "func_00135E34",
+        "stage_map_free_squad_display",
         {
           "symbol": "func_00135EE4",
           "local": true
@@ -4808,7 +4808,7 @@
           "symbol": "func_00136970",
           "local": true
         },
-        "func_00136C38"
+        "stage_map_draw_squad_formations"
       ],
       "bssContract": {
         "commonSymbols": [
@@ -4829,7 +4829,7 @@
     },
     {
       "id": "tu_001390f0",
-      "source": "src/overlays/descriptor_07/tu_001390f0.c",
+      "source": "src/overlays/descriptor_07/stage_map_events_and_outcomes.c",
       "members": [
         "func_001390F0",
         "stage_is_boss_defeated",

@@ -1,3 +1,18 @@
+/*
+ * Stage map request priority, stronghold transfers and the two sides of a battle.
+ * RequestUnit views the same unit as MapUnit. Its pending mask at +0x78 is separate
+ * from flags at +0x00. The argument at +0x7C can name another unit, a site or a timed
+ * action. D_801F0DE0.request preserves the selection across camera actions.
+ *
+ * To tune contact, start with func_0010A128. To tune a stronghold contest, follow
+ * requests 0x40 and 0x10000 here. The score bands live in func_0012FBB8. Camera action
+ * 0x11 repeats the transfer in func_0010DDB4. Both liberation and capture set site flag
+ * 0x02, which the victory reward helpers count.
+ *
+ * BattleClashDescriptor carries terrain, hour and two BattleSideSource records into
+ * battle. The separate result bytes D_80193672 and D_80193673 drive pushback and first
+ * member checks on return.
+ */
 #include "common/types.h"
 #include "game/army_records.h"
 #include "game/battle_clash.h"
@@ -19,6 +34,10 @@ struct DeploymentUnit;
 
 typedef float f32;
 
+/*
+ * Current site (+0x74) can differ from the pending target. Fields +0x80 and +0x84 track
+ * the explicit order and acquired pursuit target respectively.
+ */
 typedef struct Q7Unit {
     u32 flags;
     u8 source_index;
@@ -102,7 +121,7 @@ extern void map_unit_leave_or_disband_legion(struct DeploymentUnit *);
 extern void map_unit_trim_legion_to_soldier_capacity(struct DeploymentUnit *);
 extern s32 func_0012FBB8(s32, s32);
 extern void stage_site_penalize_chaos_frame(s32);
-extern void func_00131050(void);
+extern void stage_map_clear_all_unit_paths(void);
 extern void func_0013A3D8(RequestUnit *, s32);
 extern void func_0015DF10(u32);
 extern float func_0002d3e0(float, float);
@@ -123,20 +142,30 @@ extern void func_80186190(s32, s32);
 extern s32 func_80186210(s32);
 extern void func_801F69FC(RuntimeUnit *);
 extern s32 stage_squad_has_living_member(s32);
-extern s32 func_0012F010(s32);
+extern s32 stage_squad_all_living_members_petrified(s32);
 extern void func_00127154(s32, s32, s32);
-extern s32 func_001305B4(RuntimeUnit *);
+extern s32 map_unit_reset_to_node_1_if_first_member_unavailable(RuntimeUnit *);
 extern int stage_squad_get_movement_type(u8 *);
 extern u8 stage_legion_get_movement_type(u8 *);
 
 void func_00118644(u8 source_index, s32 location);
 
+/*
+ * SHOW_REQUEST takes a camera action code. State 9 instead uses D_801F36D0 for the
+ * dialog ID and D_801F3680 for the action on reply.
+ */
 #define MAP_MODE D_800E9C16[0]
 #define START_REQUEST(index) (D_801F0DE0.request.active = 1, D_801F0DE0.request.unit_index = (index))
-#define SHOW_REQUEST(subject, id) func_0010D484((subject)->x, (subject)->y, (subject)->z, D_8018F58C, (id))
+#define SHOW_REQUEST(subject, id) stage_map_begin_camera_action((subject)->x, (subject)->y, (subject)->z, D_8018F58C, (id))
 #define SQUARE(n) ((n) * (n))
 #define DISTANCE_SQ(unit, x0, z0) (SQUARE((unit)->x - (x0)) + SQUARE((unit)->z - (z0)))
 
+/* === Pending unit requests === */
+/*
+ * Consume the request on this unit. Set the same bit in the status word if the first
+ * member fails the HP test or is petrified. A ready member leaves the prior status bit
+ * alone.
+ */
 /* Keep the completion in each mode path. KMC then annuls the mask load
  * in the delay slot when the mode-1 updates run. */
 static inline void finish_pending_02000000(RequestUnit *unit)
@@ -147,7 +176,16 @@ static inline void finish_pending_02000000(RequestUnit *unit)
     }
 }
 
-void func_001172B0(void)
+/*
+ * Check player units in pointer order and requests in branch order. A handled request
+ * ends the first pass. Rejected requests can be dropped while scanning continues. Only
+ * an idle map with no active or handled request enters the opposing site pass.
+ *
+ * Mode 2 often defers work to a camera callback. Mode 1 often opens a dialog and mode 0
+ * applies the change directly. The individual guards matter, especially for encounters
+ * and site events.
+ */
+void stage_map_dispatch_pending_unit_requests(void)
 {
     s32 nearby_index;
     s32 unit_index, other_index, handled = 0;
@@ -161,6 +199,10 @@ void func_001172B0(void)
         if (!(unit->flags & 8)) {
             continue;
         }
+        /*
+         * Dropping either ACTIVE or WAKEABLE discards the queue. Missing 0x20 alone
+         * preserves it.
+         */
         if ((unit->flags & 0x11) != 0x11) {
             unit->pending = 0;
             continue;
@@ -168,14 +210,22 @@ void func_001172B0(void)
         if (!(unit->flags & 0x20)) {
             continue;
         }
+        /*
+         * Status 0x200000 with 0x20 and without displacement takes priority even when
+         * the pending mask is empty.
+         */
         if ((unit->flags & 0x201020) == 0x200020 && !D_801F0DE0.request.active) {
             if (MAP_MODE == 1 || MAP_MODE == 2) {
                 D_801F0DE0.state = 9;
                 D_801F365D |= 1;
-                D_8018F500.primary = func_0012E7E8(unit);
+                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                 D_801F3680 = 5;
                 D_801F36D0 = 0x1A;
                 D_801F3674 = 2;
+                /*
+                 * The speaker comes from this scan entry but selection comes from the
+                 * stored request.
+                 */
                 D_801F3658 = D_801F0DE0.request.unit_index;
             } else {
                 func_0015DF10(0x17C);
@@ -189,6 +239,10 @@ void func_001172B0(void)
             if (D_801F0DE0.request.active) {
                 continue;
             }
+            /*
+             * 0x8000 takes priority over capacity loss. Action 0x22 defers the
+             * membership change.
+             */
             if (MAP_MODE == 2) {
                 START_REQUEST(unit_index);
                 SHOW_REQUEST(unit, 0x22);
@@ -196,6 +250,11 @@ void func_001172B0(void)
                 if (MAP_MODE == 1) {
                     D_801F0DE0.state = 9;
                     D_801F365D |= 1;
+                    /*
+                     * For an anchor, petrification selects 0x7B in place of 0x17. Other
+                     * members get 0x1F. All three use the legion lead for the speaker
+                     * lookup.
+                     */
                     if (unit->flags & 0x80) {
                         if (func_0012DA9C(unit) == 0)
                             D_801F36D0 = 0x17;
@@ -204,11 +263,15 @@ void func_001172B0(void)
                     } else {
                         D_801F36D0 = 0x1F;
                     }
-                    D_8018F500.primary = func_0012E7E8(g_map_unit_ptrs[g_legion_records[func_0012E968(unit)].squads[0]]);
+                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(g_map_unit_ptrs[g_legion_records[func_0012E968(unit)].squads[0]]);
                     D_801F3674 = 2;
                     D_801F3680 = -1;
                 }
                 unit->pending &= ~0x8000;
+                /*
+                 * An anchor disbands the row and resets all occupied squads. A follower
+                 * leaves alone and later slots shift left.
+                 */
                 map_unit_leave_or_disband_legion((struct DeploymentUnit *)unit);
             }
             handled = 1;
@@ -217,6 +280,10 @@ void func_001172B0(void)
             if (D_801F0DE0.request.active) {
                 continue;
             }
+            /*
+             * 0x40000 trims excess followers starting at slot 4, skipping empty slots.
+             * Mode 2 delegates to action 0x25.
+             */
             if (MAP_MODE == 2) {
                 START_REQUEST(unit_index);
                 SHOW_REQUEST(unit, 0x25);
@@ -225,7 +292,7 @@ void func_001172B0(void)
                     D_801F0DE0.state = 9;
                     D_801F36D0 = 0x1F;
                     D_801F365D |= 1;
-                    D_8018F500.primary = func_0012E7E8(unit);
+                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                     D_801F3674 = 2;
                     D_801F3680 = -1;
                 }
@@ -238,6 +305,10 @@ void func_001172B0(void)
             if (D_801F0DE0.request.active) {
                 continue;
             }
+            /*
+             * Prepare the site form before testing story request 2. The target here is
+             * a site index.
+             */
             func_00118644(unit->source_index, unit->target);
             if ((unit->flags & 8) && func_0004813C(2)) {
                 START_REQUEST(unit_index);
@@ -252,6 +323,10 @@ void func_001172B0(void)
             if (D_801F0DE0.request.active) {
                 continue;
             }
+            /*
+             * stage_update_day_night_class_forms can queue 0x80000 and 0x02000000. Both
+             * camera paths require first member HP.
+             */
             if (MAP_MODE == 2 && func_0012DA10(unit)) {
                 START_REQUEST(unit_index);
                 SHOW_REQUEST(unit, 0x26);
@@ -262,7 +337,7 @@ void func_001172B0(void)
                     D_801F0DE0.state = 9;
                     D_801F3680 = -1;
                     D_801F365D |= 1;
-                    D_8018F500.primary = func_0012E7E8(unit);
+                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                 }
                 unit->pending &= ~0x80000;
             }
@@ -281,7 +356,7 @@ void func_001172B0(void)
                 D_801F0DE0.state = 9;
                 D_801F3680 = -1;
                 D_801F365D |= 1;
-                D_8018F500.primary = func_0012E7E8(unit);
+                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                 finish_pending_02000000(unit);
             } else {
                 finish_pending_02000000(unit);
@@ -292,6 +367,10 @@ void func_001172B0(void)
             if (D_801F0DE0.request.active) {
                 continue;
             }
+            /*
+             * Mode zero resets the route and clears the eligibility bit without
+             * starting a camera action.
+             */
             if (MAP_MODE == 0) {
                 func_0010746C(unit);
                 unit->flags &= ~0x20;
@@ -302,11 +381,21 @@ void func_001172B0(void)
             handled = 1;
             break;
         } else if (func_0005c110(0x24)) {
+            /*
+             * Flag 0x24 suppresses all lower priority branches for this unit, including
+             * contact.
+             */
             continue;
         } else if (unit->pending & 0x10) {
             if (D_801F0DE0.request.active) {
                 continue;
             }
+            /*
+             * func_0010A128 sets 0x10 on both units. The opponent must be inside the
+             * outer search disk and strictly within D_801F3A38 / 2 of the player. Both
+             * exclude displacement and 0x200000. The player's queue and map state must
+             * be clear. Camera 0x0F receives the paired indices.
+             */
             START_REQUEST(unit_index);
             D_801F0DE0.request.target = unit->target;
             SHOW_REQUEST(unit, 0xF);
@@ -318,6 +407,10 @@ void func_001172B0(void)
             }
             D_801F0DE0.request.unit_index = unit_index;
             D_801F0DE0.request.target = unit->target;
+            /*
+             * Timed action 0x200000 passes the same stored argument through camera 0x2B
+             * or dialog action 14.
+             */
             if (MAP_MODE == 2) {
                 START_REQUEST(unit_index);
                 D_801F0DE0.request.target = unit->target;
@@ -328,10 +421,15 @@ void func_001172B0(void)
                     D_801F0DE0.state = 9;
                     D_801F36D0 = 0x2C;
                     D_801F365D |= 1;
-                    D_8018F500.primary = func_0012E7E8(unit);
+                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                     D_801F3680 = 0xE;
                     D_801F3674 = 2;
                 } else {
+                    /*
+                     * The low nibble selects the slot. A free slot gets 300 ticks, or
+                     * 600 with a nonzero high nibble. Drop the path, movement modes and
+                     * both targets afterwards.
+                     */
                     func_0013A3D8(unit, (u8)unit->target);
                     func_001072B8(unit);
                     unit->field84 = -1;
@@ -348,6 +446,10 @@ void func_001172B0(void)
             if (D_801F0DE0.request.active) {
                 continue;
             }
+            /*
+             * Arrival bit 1 can start camera 0x0B, open dialog 0x1C or simply be
+             * consumed.
+             */
             if (MAP_MODE == 2) {
                 START_REQUEST(unit_index);
                 SHOW_REQUEST(unit, 0xB);
@@ -357,7 +459,7 @@ void func_001172B0(void)
                 D_801F36D0 = 0x1C;
                 D_801F0DE0.state = 9;
                 D_801F3674 = 2;
-                D_8018F500.primary = func_0012E7E8(unit);
+                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                 D_801F365D |= 1;
             } else {
                 unit->pending &= ~1;
@@ -368,23 +470,31 @@ void func_001172B0(void)
             if (D_801F0DE0.request.active) {
                 continue;
             }
+            /*
+             * Automatic camp entry can be queued at fatigue 100. The fatigue producer
+             * checks terrain and legion state before this branch.
+             */
             if (MAP_MODE == 2) {
                 START_REQUEST(unit_index);
                 SHOW_REQUEST(unit, 0x1E);
             } else {
                 unit->pending &= ~0x2000;
-                func_00131050();
+                stage_map_clear_all_unit_paths();
                 if (!(unit->flags & 0x40)) {
                     unit->flags |= 0x20000;
-                    D_8018F500.primary = func_0012E7E8(unit);
+                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                 } else {
                     LegionRecord *row = &g_legion_records[func_0012E968(unit)];
                     s32 slot;
+                    /*
+                     * Set camp on every occupied slot including the lead. The row uses
+                     * 0xFF for a hole.
+                     */
                     for (slot = 0; slot < 5; slot++) {
                         if (row->squads[slot] != 0xFF)
                             g_map_unit_ptrs[row->squads[slot]]->flags |= 0x20000;
                     }
-                    D_8018F500.primary = func_0012E7E8(g_map_unit_ptrs[row->squads[0]]);
+                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(g_map_unit_ptrs[row->squads[0]]);
                 }
                 if (MAP_MODE == 1) {
                     D_801F0DE0.state = 9;
@@ -404,9 +514,13 @@ void func_001172B0(void)
                 START_REQUEST(unit_index);
                 SHOW_REQUEST(unit, 0x1F);
             } else {
+                /*
+                 * Recovery to zero can queue exit. This immediate path clears camp only
+                 * on the requesting squad.
+                 */
                 unit->pending &= ~0x4000;
-                D_8018F500.primary = func_0012E7E8(unit);
-                func_00131050();
+                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                stage_map_clear_all_unit_paths();
                 unit->flags &= ~0x20000;
                 if (MAP_MODE == 1) {
                     D_801F36D0 = 0x12;
@@ -419,11 +533,20 @@ void func_001172B0(void)
             handled = 1;
             break;
         } else if (unit->pending & 0x40) {
+            /*
+             * A liberated current site cancels the request before the target site's
+             * coordinates are read.
+             */
             if (unit->current_site != -1 && (D_801951B0[unit->current_site].flags & 2)) {
                 unit->pending &= ~0x40;
                 continue;
             }
             func_0012EA80(unit->target, point);
+            /*
+             * A nonplayer in slots 30 through 49 with both ACTIVE and WAKEABLE contests
+             * the target. Equality at the radius is allowed. D_801EE3A0 scales this
+             * check independently of the loss radius.
+             */
             for (nearby_index = 30; nearby_index < 50; nearby_index++) {
                 other = (RequestUnit *)g_map_unit_ptrs[nearby_index];
                 if ((other->flags & 0x19) == 0x11 &&
@@ -439,26 +562,57 @@ void func_001172B0(void)
                 continue;
             }
             func_0003fb94(&D_800EB1F0, 0x24F);
+            /*
+             * Mode 2 with a false func_801DD2B0 test defers scoring and ownership to
+             * camera 0x11. Its message bases are 0x10 and 0x29. Other paths resolve
+             * here.
+             */
             if (MAP_MODE == 2 && !func_801DD2B0(unit)) {
                 START_REQUEST(unit_index);
                 D_801F0DE0.request.target = unit->target;
                 SHOW_REQUEST(unit, 0x11);
             } else if (!MAP_MODE) {
+                /*
+                 * Silent transfers still score. For rate 0xFF or squad indices at least
+                 * 30 the scorer returns zero without changing Chaos Frame.
+                 */
                 func_0012FBB8(unit_index, unit->target);
                 unit->pending &= ~0x40;
                 D_801951B0[unit->target].flags &= ~4;
                 D_801951B0[unit->target].flags |= 2;
             } else {
                 unit->pending &= ~0x40;
-                D_8018F500.primary = func_0012E7E8(unit);
+                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                 D_8018F500.secondary = &D_801951B0[unit->target];
+                /*
+                 * Direct dialog 0 requires old site flag 0x04 and a zero return from
+                 * func_0012FBB8. The alternate dialog is 0x20. Both write the same
+                 * ownership flags.
+                 */
                 if (D_801951B0[unit->target].flags & 4)
                     D_801F36D0 = 0;
                 else
                     D_801F36D0 = 0x20;
+                /*
+                 * For scored sites use the integer mean alignment of member IDs 1
+                 * through 98 (default 50). Add a roll from 0 to 7 to the absolute gap
+                 * from rate & 0x7F, plus 40 for rate bit 0x80. The helper returns true
+                 * at 31 and above, where penalties begin.
+                 *
+                 * At scores 0, 6, 16, 31, 51, 81, 111 and 141 the respective deltas
+                 * become +2, +1, 0, -1, -2, -3, -4 and -5. The result is clamped to 0
+                 * through 100.
+                 */
                 if (func_0012FBB8(unit_index, unit->target))
                     D_801F36D0 = 0x20;
                 D_801F0DE0.state = 9;
+                /*
+                 * With site flag 0x02 set, stage_site_calc_bonus_soldiers uses p = 50
+                 * for rate 0xFF or the low seven bits otherwise. It truncates (base *
+                 * (p / 100.0f)) * 0.01 per site, replacing zero with one. func_001390F0
+                 * applies a separate 200 soldier cap to the byte result. Stage 0x36
+                 * skips credit.
+                 */
                 D_801951B0[unit->target].flags &= ~4;
                 D_801951B0[unit->target].flags |= 2;
                 D_801F3680 = -1;
@@ -472,6 +626,10 @@ void func_001172B0(void)
                 unit->pending &= ~2;
                 continue;
             }
+            /*
+             * Pending 2 checks proximity to the unit itself. Unlike the site contest,
+             * this scan does not exclude player flagged slots.
+             */
             radius = D_801F3A38 / 2.0f;
             for (other_index = 30; other_index < 50; other_index++) {
                 other = (RequestUnit *)g_map_unit_ptrs[other_index];
@@ -496,7 +654,7 @@ void func_001172B0(void)
                 D_801F36D0 = 2;
                 unit->pending &= ~2;
                 D_801F0DE0.state = 9;
-                D_8018F500.primary = func_0012E7E8(unit);
+                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                 D_801F365D |= 1;
             } else {
                 unit->pending &= ~2;
@@ -504,6 +662,10 @@ void func_001172B0(void)
             handled = 1;
             break;
         } else if (unit->pending & 0x80) {
+            /*
+             * Final waypoint target loss can queue 0x80. Require a living first
+             * character without petrification before presenting it.
+             */
             if (!func_0012DA10(unit) || func_0012DA9C(unit)) {
                 unit->pending &= ~0x80;
                 continue;
@@ -520,7 +682,7 @@ void func_001172B0(void)
                 D_801F3674 = 2;
                 unit->pending &= ~0x80;
                 D_801F0DE0.state = 9;
-                D_8018F500.primary = func_0012E7E8(unit);
+                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                 D_801F365D |= 1;
             } else {
                 unit->pending &= ~0x80;
@@ -549,7 +711,7 @@ void func_001172B0(void)
                     D_801F3680 = -1;
                     D_801F0DE0.state = 9;
                     D_801F3674 = 2;
-                    D_8018F500.primary = func_0012E7E8(unit);
+                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                     D_801F365D |= 1;
                 }
             }
@@ -569,7 +731,7 @@ void func_001172B0(void)
                     D_801F3680 = -1;
                     D_801F0DE0.state = 9;
                     D_801F3674 = 2;
-                    D_8018F500.primary = func_0012E7E8(unit);
+                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
                     D_801F365D |= 1;
                 }
             }
@@ -579,6 +741,9 @@ void func_001172B0(void)
             if (D_801F0DE0.request.active) {
                 continue;
             }
+            /*
+             * Save the argument and consume the pending bit before action 0x2D starts.
+             */
             START_REQUEST(unit_index);
             D_801F0DE0.request.target = unit->target;
             unit->pending &= ~0x400000;
@@ -587,6 +752,10 @@ void func_001172B0(void)
             break;
         }
     }
+    /*
+     * Opposing transfers start at slot 30. This pass has no break after a successful
+     * transfer.
+     */
     if (D_801F0DE0.state == 0 && D_801F0DE0.request.active == 0 && handled == 0) {
         for (unit_index = 30; unit_index < 50; unit_index++) {
             unit = (RequestUnit *)g_map_unit_ptrs[unit_index];
@@ -604,6 +773,10 @@ void func_001172B0(void)
                 dz = unit->z;
                 dz -= point[2];
                 distance_sq = dx * dx + dz * dz;
+                /*
+                 * The claimant must be strictly inside this site's disk. A slot below
+                 * 30 with both 0x11 bits inside the same disk blocks the claim.
+                 */
                 if (distance_sq < SQUARE(D_801F3A38 * D_801EE3A8)) {
                     /* Retail reuses the outer index for this search. */
                     for (unit_index = 0; unit_index < 30; unit_index++) {
@@ -619,6 +792,10 @@ void func_001172B0(void)
                             }
                         }
                     }
+                    /*
+                     * The inner search also changes where the outer scan resumes.
+                     * Exhausting it leaves 30, so the next iteration starts at 31.
+                     */
                     if (unit_index != 30) {
                         unit->pending &= ~0x10000;
                         continue;
@@ -631,6 +808,11 @@ void func_001172B0(void)
                 D_801F0DE0.state = 9;
                 D_8018F500.primary = &D_801951B0[unit->target];
                 unit->pending &= ~0x10000;
+                /*
+                 * Losing the stronghold clears the reward bit and sets flag 0x04. Loss
+                 * uses a fixed Chaos Frame deduction of 2 clamped to 0 through 100,
+                 * skipped for rate 0xFF.
+                 */
                 D_801951B0[unit->target].flags &= ~2;
                 D_801951B0[unit->target].flags |= 4;
                 D_801F3680 = -1;
@@ -643,7 +825,13 @@ void func_001172B0(void)
     }
 }
 
-float func_00118500(void *origin, void *destination)
+/* === Clash heading and terrain === */
+/*
+ * Return the bearing to destination relative to origin's facing, wrapped into [0,1)
+ * turns. Positive X is zero and negative Z is a quarter turn. Coincident positions take
+ * the quarter turn branch before subtracting the facing.
+ */
+float map_unit_relative_heading_to_unit(void *origin, void *destination)
 {
     MapUnit *from = origin;
     MapUnit *to = destination;
@@ -666,6 +854,11 @@ float func_00118500(void *origin, void *destination)
     return heading;
 }
 
+/*
+ * Prepare the site descriptor with source_index and the low byte of location in the
+ * squad fields. Set the hour, clear terrain and zero both sides' flags, angles and
+ * distances.
+ */
 void func_00118644(u8 source_index, s32 location)
 {
     u16 hours = g_stage_clock_hour;
@@ -681,9 +874,14 @@ void func_00118644(u8 source_index, s32 location)
     D_801976EC = 0;
     D_801976F0 = 0;
     D_801976DA = hours;
+    /* The four byte reset includes the result bytes at +2 and +3. */
     func_80093380(&D_80193670, 4);
 }
 
+/*
+ * Write the bearing from current to other relative to current's facing. Use the
+ * supplied divisor off the axes and wrap the result in turns.
+ */
 static inline void set_clash_side_angle(BattleSideSource *side, MapUnit *other, MapUnit *current, const double *divisor)
 {
     float dx = other->pos[0] - current->pos[0];
@@ -709,8 +907,18 @@ static inline void set_clash_side_angle(BattleSideSource *side, MapUnit *other, 
     side->angle = heading;
 }
 
+/*
+ * Refresh support, camp and displacement bits on side while preserving terrain flag
+ * 0x08. On success distance_buf supplies the formation error normalized by 0.8. Failure
+ * clears support and distance.
+ */
 static inline void set_clash_side_flags(BattleSideSource *side, MapUnit *current, float *distance_buf)
 {
+    /*
+     * stage_check_active_legion_support requires a nonzero formation and excludes the
+     * lead itself. Slots 1 and 2 must be within 1.04 of the lead. Slots 3 and 4 must
+     * meet the same limit along both links via 1 and 2 respectively.
+     */
     if (stage_check_active_legion_support(current, distance_buf)) {
         side->flags |= 1;
         side->distance = *distance_buf;
@@ -718,6 +926,7 @@ static inline void set_clash_side_flags(BattleSideSource *side, MapUnit *current
         side->distance = 0.0f;
         side->flags &= ~1;
     }
+    /* Mirror unit masks 0x20000 and 0x1000 into side masks 0x02 and 0x04. */
     if (current->flags & MAP_UNIT_FLAG_CLASH_ALT) {
         side->flags |= 2;
     } else {
@@ -730,6 +939,10 @@ static inline void set_clash_side_flags(BattleSideSource *side, MapUnit *current
     }
 }
 
+/*
+ * Set both clash marks on the second unit. ESET Section 3 kind 21 consumes the high
+ * bit. Kind 26 consumes 0x01000000 when func_801DD2B0 succeeds.
+ */
 static inline void mark_second_unit(MapUnit *unit)
 {
     u32 flags = unit->flags;
@@ -739,6 +952,11 @@ static inline void mark_second_unit(MapUnit *unit)
     unit->flags = flags;
 }
 
+/*
+ * Pack the encounter selected by first_index and second_index. A second value at least
+ * 0x100 encodes a special encounter by its low byte. Only the first side then supplies
+ * map position and support. Clear the prior results after writing the descriptor.
+ */
 void stage_prepare_battle_clash(s32 first_index, s32 second_index)
 {
     float distance;
@@ -758,6 +976,12 @@ void stage_prepare_battle_clash(s32 first_index, s32 second_index)
     u8 *terrain_selector;
 
     second = D_801F0D28;
+    /*
+     * For the rolled path in func_0013C060, random % 72000 must be at most 10, or 50
+     * with flag 0x11. Candidate squads need ACTIVE, WAKEABLE and MOVING with camp clear
+     * and no pending requests. Equipment 0xF2 doubles the tile weight for the next
+     * roll. A nonzero encounter byte is passed with 0x100 added.
+     */
     special = second_index >= 256;
     first = g_map_unit_ptrs[first_index];
     use_second = 0;
@@ -775,6 +999,10 @@ void stage_prepare_battle_clash(s32 first_index, s32 second_index)
             location = first->location;
         }
     }
+    /*
+     * This mark uses the squad ID even when the second argument encodes a special
+     * encounter.
+     */
     if (first->squad_index >= 30) {
         first->flags |= MAP_UNIT_FLAG_CLASH_MARK_LO;
     }
@@ -791,8 +1019,17 @@ void stage_prepare_battle_clash(s32 first_index, s32 second_index)
     terrain_selector = &D_800E7AC3;
     terrain_selector -= (s32)*terrain_selector * -4;
     map = *(u8 **)(terrain_selector - 0x33);
+    /*
+     * Always use the first squad's movement type for passability, even on the other
+     * squad's tile.
+     */
     terrain_row = D_801F36D8[first->unit_kind];
     if (!special) {
+        /*
+         * Prefer the second side without a route or points, then the first in that
+         * condition. OR the defense flag into that side. Two populated routes select
+         * the second tile without adding a flag. This code leaves any prior 0x08 set.
+         */
         if (!(second->flags & 2) || !second->field_20) {
             tile = map[second->map_cell];
             D_801976E9 |= 8;
@@ -809,17 +1046,31 @@ void stage_prepare_battle_clash(s32 first_index, s32 second_index)
     }
 
     tile_index = tile;
+    /*
+     * Cost 0xFFFF bypasses both region and site encoding and falls back to terrain 11
+     * or 3. Otherwise the first unit's special region check takes priority over either
+     * location.
+     */
     if (terrain_row[tile_index] != 0xffff) {
         if (func_0013A268(first->pos[0], first->pos[2])) {
             clash->terrain = 100;
         } else if (use_second) {
             if (second->location == -1) {
+                /*
+                 * Without a site, tiles 15 and 19 also use the fallback. Keep both
+                 * sides' substitutions in sync.
+                 */
                 if (tile_index != 15 && tile_index != 19) {
                     clash->terrain = tile;
                 } else {
                     clash->terrain = func_801DD208() ? 11 : 3;
                 }
             } else {
+                /*
+                 * Site indices carry 0x80. Battle defense treats them as terrain 15 and
+                 * checks side flag 0x08 for the separate +3 term on effective terrain
+                 * 15 or 19.
+                 */
                 clash->terrain = second->location | 128;
             }
         } else {
@@ -843,6 +1094,10 @@ void stage_prepare_battle_clash(s32 first_index, s32 second_index)
         set_clash_side_angle(second_side, first, second, &D_801EE3B8);
         set_clash_side_flags(second_side, second, &distance);
     } else {
+        /*
+         * Only the ID byte is assigned for this side. No second angle or support is
+         * computed.
+         */
         second_side->squad_index = second_index;
     }
     first_side->squad_index = first_index;
@@ -855,7 +1110,13 @@ void stage_prepare_battle_clash(s32 first_index, s32 second_index)
     func_80093380(&D_80193670, 4);
 }
 
-void func_00118D0C(RuntimeUnit *unit)
+/* === Pursuit cleanup and displacement === */
+/*
+ * Drop acquired targets pointing to unit and release those paths. A player unit
+ * searches nonplayer slots 30 through 49. Other units search all player slots. Cancel
+ * only the first matching timed event.
+ */
+void map_unit_clear_opposing_pursuit_and_event_slot(RuntimeUnit *unit)
 {
     s32 first = 0;
     s32 index;
@@ -876,6 +1137,10 @@ void func_00118D0C(RuntimeUnit *unit)
         } else if (!(other->flags & MAP_UNIT_FLAG_PLAYER)) {
             continue;
         }
+        /*
+         * Compare the acquired target at +0x84, leaving the explicit order at +0x80
+         * intact.
+         */
         if ((s32)other->words_7c[2] == ((MapUnit *)unit)->squad_index) {
             other->words_7c[2] = -1;
             func_001072B8(other);
@@ -888,12 +1153,20 @@ void func_00118D0C(RuntimeUnit *unit)
             break;
     }
     if (index != 8) {
+        /*
+         * Free the owner slot, set the timer to 0xFFFF and clear the saved region byte.
+         */
         D_801F1039[index] = -1;
         D_801F1042[index] = 0xFFFF;
         D_801F1052[index] = 0;
     }
 }
 
+/*
+ * Handle a surviving first unit and defeated second unit. Clear the paired pending bit
+ * if first still holds it. Test the survivor's final order on its legion lead when
+ * grouped.
+ */
 static void func_00118E44(RuntimeUnit *first, RuntimeUnit *second)
 {
     MapUnit *selected;
@@ -910,6 +1183,10 @@ static void func_00118E44(RuntimeUnit *first, RuntimeUnit *second)
         ((MapUnit *)second)->word_78 &= mask;
     }
     if (!(((MapUnit *)first)->flags & 0x40)) {
+        /*
+         * Mask 0x204 selects a unit target without the site flag. Reaching the last
+         * point for this opponent queues 0x80 and resets the route.
+         */
         if ((((MapUnit *)first)->flags & 0x204) == 4 &&
             (s32)((MapUnit *)first)->word_24 == ((MapUnit *)first)->field_20 &&
             (s32)((MapUnit *)first)->words_7c[1] == D_801F0E04) {
@@ -917,6 +1194,10 @@ static void func_00118E44(RuntimeUnit *first, RuntimeUnit *second)
             func_801B2D2C(first);
         }
         else if (((MapUnit *)first)->bytes_90[1] == 1) {
+            /*
+             * A solo pursuit in mode 1 drops the acquired target when the explicit
+             * order test fails.
+             */
             func_801B2B78(first);
             ((MapUnit *)first)->words_7c[2] = -1;
         }
@@ -931,44 +1212,58 @@ static void func_00118E44(RuntimeUnit *first, RuntimeUnit *second)
     }
 }
 
-void func_00118FBC(void)
+/* Start one sided pushback of side 1. Mode zero displaces the second argument. */
+void stage_begin_clash_pushback_side1(void)
 {
     D_801D2A14(D_801F0E00, D_801F0E04, 0);
 }
 
-void func_00118FE8(struct RuntimeUnit *u)
+/*
+ * Reset u's route, clear wakeability and remove opposing references before defeat
+ * cleanup.
+ */
+void stage_defeat_clash_unit(struct RuntimeUnit *u)
 {
     D_801B2D2C(u);
     *(u32 *)u &= ~0x10;
     D_800EA604(&D_800EB1F0, 0x289);
-    func_00118D0C(u);
+    map_unit_clear_opposing_pursuit_and_event_slot(u);
     map_unit_defeat_and_cleanup(u);
 }
 
-void func_0011903C(void)
+/* Reverse the stored indices to displace side 0 alone. */
+void stage_begin_clash_pushback_side0(void)
 {
     D_801D2A14(D_801F0E04, D_801F0E00, 0);
 }
 
-void func_00119068(void)
+/* Use mode 1 to split the pushback distance between both sides. */
+void stage_begin_clash_pushback_both_sides(void)
 {
     D_801D2A14(D_801F0E00, D_801F0E04, 1);
 }
 
-void func_00119094(struct RuntimeUnit *a, struct RuntimeUnit *b)
+/* Remove a then b with the same reference cleanup and one sound request for the pair. */
+void stage_defeat_both_clash_units(struct RuntimeUnit *a, struct RuntimeUnit *b)
 {
     D_801B2D2C(a);
     *(u32 *)a &= ~0x10;
-    func_00118D0C(a);
+    map_unit_clear_opposing_pursuit_and_event_slot(a);
     map_unit_defeat_and_cleanup(a);
     D_801B2D2C(b);
     *(u32 *)b &= ~0x10;
     D_800EA604(&D_800EB1F0, 0x289);
-    func_00118D0C(b);
+    map_unit_clear_opposing_pursuit_and_event_slot(b);
     map_unit_defeat_and_cleanup(b);
 }
 
-s32 func_00119120(s32 id, u8 side)
+/* === Roster and legion consequences === */
+/*
+ * Return true only when squad id's first member has zero HP and the selected result
+ * byte has mask 2. A nonzero side selects D_80193673. This lookup assumes a character
+ * ID and uses the scenario table for squads from 30 onward.
+ */
+s32 stage_clash_first_member_zero_hp_with_side_flag_2(s32 id, u8 side)
 {
     s32 c = D_801971F2[id][0];
     s32 r;
@@ -989,12 +1284,18 @@ s32 func_00119120(s32 id, u8 side)
     return r;
 }
 
+/*
+ * Remove dead soldier IDs from source_index, reconcile the anchor's follower capacity
+ * and discard excess items. Squad flag 0x80 selects the scenario pool and skips player
+ * inventory decrements.
+ */
 static void func_001191CC(s32 source_index)
 {
     /* A named base retains the native base-before-scaled-index construction. */
     MapUnit **owners = g_map_unit_ptrs;
     MapUnit **owner = (MapUnit **)(source_index * 4 + (u32)owners);
     u8 *rows = (u8 *)D_801969BA;
+    /* D_801971F2 points at members[0] within the first 25 byte SquadRecord. */
     s32 source_offset = source_index * 25;
     u8 *members = (u8 *)D_801971F2 + source_offset;
     u8 *cursor;
@@ -1016,6 +1317,10 @@ static void func_001191CC(s32 source_index)
                     table = &g_scenario_soldier_pool;
                 /* Retain a named scale for the native add operand order. */
                 scaled_member = member * 2;
+                /*
+                 * Pool HP starts at +4. The offset 2 * member - 0xC4 is 4 + 2 * (member
+                 * - 100).
+                 */
                 if (*(u16 *)((u32)table + scaled_member - 0xC4) == 0) {
                     *cursor = 0;
                     unit = *owner;
@@ -1026,6 +1331,11 @@ static void func_001191CC(s32 source_index)
                         u8 *other = members + 1;
                         u8 *slot = (u8 *)(row * 11 + (u32)rows) + 1;
                         u8 *limit = members + 5;
+                        /*
+                         * After each loss, compare occupied legion slots 1 through 4
+                         * with soldier IDs in member slots 1 through 4. Later dead
+                         * soldiers can still be present on this pass.
+                         */
                         do {
                             present += *slot != 0xFF;
                             high_members += *other >= 100;
@@ -1033,6 +1343,10 @@ static void func_001191CC(s32 source_index)
                             ++slot;
                         } while ((s32)other < (s32)limit);
                         if (high_members < present) {
+                            /*
+                             * A player queues a trim unless leave or disband is already
+                             * pending. Nonplayer anchors trim immediately.
+                             */
                             if (((MapUnit *)unit)->flags & 8) {
                                 u32 flags = ((MapUnit *)unit)->word_78;
                                 if (!(flags & 0x8000))
@@ -1050,6 +1364,10 @@ static void func_001191CC(s32 source_index)
     {
         s32 offset = source_index * 25;
         if (!(D_801971F1[offset] & 0x80)) {
+            /*
+             * Capacity is the first item slot to discard. The ten slots begin at squad
+             * offset +0x0D.
+             */
             s32 count = (u16)func_0014F300((u8)source_index);
             if (count < 10) {
                 u8 *base = D_801971FD + offset;
@@ -1061,6 +1379,10 @@ next_item:
                 {
                     u32 id = *item;
                     if (id != 0) {
+                        /*
+                         * A nonempty excess item decrements the inventory count byte
+                         * without a zero check.
+                         */
                         u16 index = func_8016B738(id);
                         /* Existing aliases name byte02 of one four-byte row.
                          * Separate spellings retain native load/store addresses. */
@@ -1086,6 +1408,10 @@ next_item:
     }
 }
 
+/*
+ * End camp for unit or every occupied squad in its legion, regardless of which member
+ * participated.
+ */
 static __inline__ void clear_field_20000(RuntimeUnit *unit)
 {
     if (((MapUnit *)unit)->flags & 0x40) {
@@ -1110,6 +1436,10 @@ static __inline__ void clear_field_20000(RuntimeUnit *unit)
     }
 }
 
+/*
+ * Refresh unit movement from its squad and update the legion movement row when grouped.
+ * Store 11 minus the occupied squad count in its final byte.
+ */
 static __inline__ void refresh_metadata(RuntimeUnit *unit)
 {
     u8 value = stage_squad_get_movement_type((u8 *)&g_squad_records[((MapUnit *)unit)->squad_index]);
@@ -1119,10 +1449,21 @@ static __inline__ void refresh_metadata(RuntimeUnit *unit)
     if (((MapUnit *)unit)->flags & 0x40) {
         s32 row = func_0012E968(unit);
         D_801969C1[row][0] = stage_legion_get_movement_type((u8 *)&g_legion_records[row]);
-        D_801969C2[row][0] = 11 - func_0012E8EC(unit);
+        /*
+         * Legion movement in mode zero scales cost by 10 / (11 - count) before capping
+         * it at 30.
+         */
+        D_801969C2[row][0] = 11 - map_unit_count_legion_squads(unit);
     }
 }
 
+/* === Return from battle === */
+/*
+ * Apply the descriptor and both result bytes to the map. Resolve survival before
+ * pushback, then process first member events, soldier capacity, movement and stage
+ * overrides. Return one for additional first side handling by the caller, which resets
+ * the route and can show a dialog. Mission checks run separately in func_001390F0.
+ */
 s32 func_00119454(void)
 {
     s32 primary_result = 0;
@@ -1140,6 +1481,7 @@ s32 func_00119454(void)
     u32 timer_fill = 0xA8;
     u16 *timers = D_801F1060;
     s32 bits = D_801939CC;
+    /* Seed a zero timer with 168 only when the corresponding bit is clear. */
     for (; index < 6; ++index) {
         if (!((bits >> index) & 1)) {
             if (*timers == 0)
@@ -1154,6 +1496,10 @@ s32 func_00119454(void)
         if (mode_flags->flags & 0x40)
             separate_mode = 1;
     } while (0);
+    /*
+     * Consume descriptor bit 0x20 into stage flag 0x24. Its absence also releases
+     * pause.
+     */
     if (mode_flags->flags & 0x20) {
         func_80186190(0x24, 1);
         mode_flags->flags &= 0xDF;
@@ -1170,6 +1516,10 @@ s32 func_00119454(void)
     first_unit = (RuntimeUnit *)g_map_unit_ptrs[first_index];
     if (!separate_mode)
         second_unit = g_map_unit_ptrs[second_index];
+    /*
+     * These four stages can report source 30 for a clash started against 31. Retire
+     * slot 31, redirect its explicit attackers and activate 30 at ESET node 1.
+     */
     if (D_8018F481 == 0x27 || ((D_8018F481 == 0x2F) | (D_8018F481 == 0x3C)) ||
         D_8018F481 == 0x36)
         primary_result = 1;
@@ -1184,9 +1534,13 @@ s32 func_00119454(void)
             func_0010746C(D_801F0D2C);
             *(u32 *)D_801F0D2C &= ~1U;
             func_801F69FC(D_801F0D2C);
-            func_00118D0C(D_801F0D2C);
+            map_unit_clear_opposing_pursuit_and_event_slot(D_801F0D2C);
             for (index = 0; index < 30; ++index) {
                 RuntimeUnit *unit = (RuntimeUnit *)g_map_unit_ptrs[index];
+                /*
+                 * Require active, wakeable and explicitly targeted with no site bit.
+                 * Tags at +0xBD through +0xBF encode 0x40 plus the target index.
+                 */
                 if ((((MapUnit *)unit)->flags & 0x215) == 0x15) {
                     if ((s32)((MapUnit *)unit)->words_7c[1] == 0x1F) {
                         s32 byte_index;
@@ -1205,6 +1559,10 @@ s32 func_00119454(void)
                 *flags |= 4;
             }
             ((MapUnit *)second_unit)->eset_node_id = 1;
+            /*
+             * Rebuild the low result bits from the replacement squad's first HP before
+             * taking the snapshots below.
+             */
             if (D_80195578[D_801971F2[second_index][0]][0]) {
                 u8 *state = &D_80193672;
                 *(u32 *)second_unit |= 0x01000000;
@@ -1221,6 +1579,10 @@ s32 func_00119454(void)
     first_state = D_80193672;
     second_state = D_80193673;
     primary_result = stage_squad_has_living_member(first_index);
+    /*
+     * Stage 0x3F overrides a failed first side survival check and restores the first
+     * character.
+     */
     if (primary_result == 0 && D_8018F481 == 0x3F) {
         u32 first = D_801971F2[first_index][0];
         primary_result = 1;
@@ -1230,6 +1592,10 @@ s32 func_00119454(void)
     secondary_result = 0;
     if (!separate_mode) {
         secondary_result = stage_squad_has_living_member(second_index);
+        /*
+         * On 0x3B, squads 31 through 34 lose every remaining member if the first has
+         * zero HP and side 1 result mask 2 is set.
+         */
         if (secondary_result && D_8018F481 == 0x3B && (u32)(second_index - 31) < 4) {
             u32 first = D_801971F2[second_index][0];
             s32 missing;
@@ -1258,17 +1624,26 @@ s32 func_00119454(void)
             }
         }
     }
+    /*
+     * Charge 90 to the fatigue accumulator of each mapped participant. Camp ends across
+     * each group. Character fatigue is updated separately by stage_unit_tick_fatigue.
+     */
     ((MapUnit *)first_unit)->half_b6 += 90;
     clear_field_20000(first_unit);
     if (!separate_mode) {
         ((MapUnit *)second_unit)->half_b6 += 90;
         clear_field_20000(second_unit);
     }
-    primary_filter = func_0012F010(first_index);
+    primary_filter = stage_squad_all_living_members_petrified(first_index);
     if (!separate_mode)
-        secondary_filter = func_0012F010(second_index);
+        secondary_filter = stage_squad_all_living_members_petrified(second_index);
     else
         secondary_filter = 0;
+    /*
+     * The filter also succeeds for an empty squad. Below 30, side 0 keeps its survival
+     * result and nonzero slots gain 0x200000. Higher slots and side 1 lose survival
+     * when filtered.
+     */
     if (primary_filter) {
         if (first_index < 30) {
             if (first_index != 0)
@@ -1279,18 +1654,25 @@ s32 func_00119454(void)
         }
     }
     secondary_result &= -(secondary_filter == 0);
+    /* Descriptor bit 0x40 leaves no ordinary second squad to defeat or push back. */
     if (separate_mode) {
         if (primary_result == 0) {
             func_0010746C(first_unit);
             ((MapUnit *)first_unit)->flags &= ~0x10U;
             func_800EA604(&D_800EB1F0, 0x289);
-            func_00118D0C(first_unit);
+            map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
             map_unit_defeat_and_cleanup(first_unit);
         } else if (primary_filter) {
             if (first_index != 0)
                 ((MapUnit *)first_unit)->flags |= 0x00200000;
         }
     } else {
+        /*
+         * With two survivors, equal low result bits split a distance of 1.5 *
+         * D_801F3A38. If only one bit is set, the opposite side takes the full
+         * distance. With fewer survivors the same defeat cases recur for each bit
+         * combination.
+         */
         if (first_state & 1) {
             if (second_state & 1) {
                 if ((primary_result != 0) & (secondary_result != 0))
@@ -1301,7 +1683,7 @@ s32 func_00119454(void)
                     func_0010746C(first_unit);
             ((MapUnit *)first_unit)->flags &= ~0x10U;
             func_800EA604(&D_800EB1F0, 0x289);
-            func_00118D0C(first_unit);
+            map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
                     map_unit_defeat_and_cleanup(first_unit);
             goto after_actions;
                 }
@@ -1319,7 +1701,7 @@ s32 func_00119454(void)
                     func_0010746C(first_unit);
             ((MapUnit *)first_unit)->flags &= ~0x10U;
             func_800EA604(&D_800EB1F0, 0x289);
-            func_00118D0C(first_unit);
+            map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
                     map_unit_defeat_and_cleanup(first_unit);
             goto after_actions;
                 }
@@ -1336,7 +1718,7 @@ s32 func_00119454(void)
                 func_0010746C(first_unit);
             ((MapUnit *)first_unit)->flags &= ~0x10U;
             func_800EA604(&D_800EB1F0, 0x289);
-            func_00118D0C(first_unit);
+            map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
                 map_unit_defeat_and_cleanup(first_unit);
             goto after_actions;
             }
@@ -1356,7 +1738,7 @@ transfer_pair:
                 func_0010746C(first_unit);
             ((MapUnit *)first_unit)->flags &= ~0x10U;
             func_800EA604(&D_800EB1F0, 0x289);
-            func_00118D0C(first_unit);
+            map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
                 map_unit_defeat_and_cleanup(first_unit);
             goto after_actions;
             }
@@ -1365,17 +1747,21 @@ reset_both:
                 u32 mask = ~0x10U;
                 func_0010746C(first_unit);
                 ((MapUnit *)first_unit)->flags &= mask;
-                func_00118D0C(first_unit);
+                map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
                 map_unit_defeat_and_cleanup(first_unit);
                 func_0010746C(second_unit);
                 *(u32 *)second_unit &= mask;
                 func_800EA604(&D_800EB1F0, 0x289);
-                func_00118D0C(second_unit);
+                map_unit_clear_opposing_pursuit_and_event_slot(second_unit);
                 map_unit_defeat_and_cleanup(second_unit);
             }
         }
     }
 after_actions:
+    /*
+     * First side followup requires survival and a clear filter. Zero first HP needs
+     * result mask 2. The petrification branch below needs mask 4 instead.
+     */
     if ((primary_result != 0) & (primary_filter == 0)) {
         u32 first = D_801971F2[first_index][0];
         s32 missing;
@@ -1387,6 +1773,11 @@ after_actions:
             missing &= -((D_80193672 & 2) != 0);
             if (missing) {
                 result = 1;
+                /*
+                 * Legion members queue leave or disband. Solo squad zero suppresses the
+                 * return, and stage 4 has an additional unit check. Each path cancels
+                 * the first matching timed event.
+                 */
                 if (((MapUnit *)first_unit)->flags & 0x40) {
                     result = 0;
                     ((MapUnit *)first_unit)->word_78 |= 0x8000;
@@ -1436,6 +1827,11 @@ after_actions:
                 owner = (RuntimeUnit **)(owner_offset + (u32)owner_base);
             }
             if (func_0012DA10(*owner)) {
+                /*
+                 * With a living first character free of petrification, result bit 8
+                 * resets orders and saves the present position and cell as the
+                 * destination.
+                 */
                 if (!func_0012DA9C(*owner) && (first_state & 8)) {
                     RuntimeUnit *unit = *owner;
                     u32 flags;
@@ -1470,10 +1866,14 @@ after_primary_adjustment:
             missing = D_80193BD8[first][0] == 0;
         if (missing)
             missing &= -((D_80193673 & 2) != 0);
+        /*
+         * Side 1 leaves or disbands immediately. Petrification alone suffices here. The
+         * node reset is skipped while pushback bit 0x1000 is set.
+         */
         if (missing || func_0012DA9C(second_unit)) {
             map_unit_leave_or_disband_legion(second_unit);
             if (!(*(u32 *)second_unit & 0x1000))
-                func_001305B4(second_unit);
+                map_unit_reset_to_node_1_if_first_member_unavailable(second_unit);
         }
     }
     {
@@ -1486,11 +1886,16 @@ after_primary_adjustment:
         if (missing) {
             missing &= -((D_80193672 & 2) != 0);
             if (missing) {
+                /* First member loss with mask 2 releases pause for squad zero. */
                 if (first_index == 0)
                     D_801F365D &= 0xFD;
             }
         }
     }
+    /*
+     * Reconcile each mapped roster even after defeat. Only active, wakeable units
+     * refresh movement metadata.
+     */
     func_001191CC(first_index);
     if (!separate_mode)
         func_001191CC(second_index);
@@ -1503,6 +1908,11 @@ after_primary_adjustment:
                 refresh_metadata(second_unit);
         }
     }
+    /*
+     * On stages 0x2D and 0x2E, losing wakeability on second squad 30 selects site 5
+     * only if 31 is neither active nor wakeable. Reverse the squads for site 6. The
+     * mission boss check separately tests wakeability on both.
+     */
     if ((u32)(D_8018F481 - 45) < 2) {
         s32 selector = 0;
         if (!separate_mode && !(*(u32 *)second_unit & 0x10) &&
@@ -1517,6 +1927,10 @@ after_primary_adjustment:
             u16 flags;
             D_801F365D &= 0xFD;
             flags = g_stage_site_records[selector].flags;
+            /*
+             * This transfer updates ownership before scoring with the first squad
+             * index. It bypasses the ordinary contest radius.
+             */
             g_stage_site_records[selector].flags = (flags & 0xFFFB) | 2;
             func_0012FBB8(first_index, selector);
         }
@@ -1526,6 +1940,10 @@ after_primary_adjustment:
     }
     /* KMC barrier: preserves register allocation weight for separate_mode. */
     do {
+    /*
+     * On stage 0x0D a marked second squad 0x24 can set flags 0x26 and 0x25 once while
+     * 0x26 is clear.
+     */
     if (!func_80186210(0x26)) {
         s32 mode_matches = separate_mode == 0;
         s32 context_matches = D_8018F481 == 0xD;

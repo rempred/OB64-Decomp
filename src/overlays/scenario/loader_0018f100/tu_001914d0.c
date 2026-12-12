@@ -38,7 +38,7 @@ void D_8017C384(Panel *);
 void D_8020CDA0(s32 se);
 void memset_00023780(void *buffer, int bytes);
 void func_001551C0(s32 fade);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 void D_80200A38(int x, int y);
 s32 D_801DADF0(void *unit_slot);
 
@@ -130,7 +130,7 @@ void func_0019173C(Panel *panel, s32 page)
     scissor->second = ((PANEL_RECT(panel, 2) == 320 ? 319 * 4 : RECT_COORD(PANEL_RECT(panel, 2))) << 12)
                     | (PANEL_RECT(panel, 3) == 240 ? 239 * 4 : RECT_COORD(PANEL_RECT(panel, 3)));
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    func_000577a0(x + (D_8021B1E4 & 15) - 9, label_y + D_8021B2C4 * 15 + 2);
+    panel_draw_selection_cursor(x + (D_8021B1E4 & 15) - 9, label_y + D_8021B2C4 * 15 + 2);
     if (D_8021B1E4 & 0xF0) {
         ++D_8021B1E4;
         if ((D_8021B1E4 & 15) >= 5) D_8021B1E4 &= 15;

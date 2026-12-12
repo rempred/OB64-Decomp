@@ -117,7 +117,7 @@ s32 func_0005c110(s32 flag);
 void func_001BAC6C(void);
 s32 func_000f7e5c(s32 slot, u8 flags);
 void func_001BA5E8(void);
-void func_00118D0C(struct RuntimeUnit *);
+void map_unit_clear_opposing_pursuit_and_event_slot(struct RuntimeUnit *);
 void map_unit_defeat_and_cleanup(struct RuntimeUnit *);
 void func_001BA074(u16 id, u8 value);
 void func_001BA860(ScriptCtx *script);
@@ -193,7 +193,7 @@ s32 func_001C3584(TableScript *script)
 {
     float *position = script->operand.position;
 
-    func_0010D484(position[0], position[1], position[2], D_8018F58C,
+    stage_map_begin_camera_action(position[0], position[1], position[2], D_8018F58C,
                   (u16)COMMAND_OPERAND(script));
     D_801F0DF8 = 0;
     script->cursor.fetched += 4;
@@ -276,7 +276,7 @@ s32 func_001C3864(TableScript *script)
     switch (script->state) {
     case 0: {
         MapUnit *unit = g_map_unit_ptrs[script->cursor.fetched[1]];
-        func_0010D484(unit->pos[0], unit->pos[1], unit->pos[2], D_8018F58C, 48);
+        stage_map_begin_camera_action(unit->pos[0], unit->pos[1], unit->pos[2], D_8018F58C, 48);
         D_801F0DF8 = 0;
         script->state++;
         break;
@@ -292,7 +292,7 @@ s32 func_001C3864(TableScript *script)
             for (;;) {
             }
         }
-        D_8018F500 = func_0012E7E8(unit);
+        D_8018F500 = map_unit_get_squad_leader_or_first_member(unit);
         func_000ec838(99, *(u16 *)(script->cursor.fetched + 4), 160, 120, 160, 50, class_id,
                       script->cursor.fetched[2], script->cursor.fetched[3]);
         first = D_8022A830;
@@ -354,7 +354,7 @@ s32 func_001C3A5C(TableScript *script)
                 break;
             }
             func_0010746C(unit);
-            func_00118D0C((struct RuntimeUnit *)unit);
+            map_unit_clear_opposing_pursuit_and_event_slot((struct RuntimeUnit *)unit);
             map_unit_defeat_and_cleanup((struct RuntimeUnit *)unit);
             unit->eset_node_id = 0;
             unit->word_78 &= ~0x10;
@@ -478,7 +478,7 @@ static inline void update_selection_panel(u32 index)
             panel = panel_create(0x5600, 0x10, func_00052484, x, y, width, height);
         }
         *(void **)(panel->padD4 + 12) = data;
-        func_000566f4(panel, 0x52057);
+        panel_init_text_content(panel, 0x52057);
         D_802305C6.index = index;
     }
 }
@@ -525,7 +525,7 @@ void func_001C3EBC(u32 index)
     case 4:
         panel = func_00051eb0(0x107, 0, func_00052484, 160, 18, 160, 18, 28, 18, 292, 70);
         *(void **)(panel->padD4 + 12) = D_8022CD08;
-        func_000566f4(panel, 0x52057);
+        panel_init_text_content(panel, 0x52057);
         panel->content->field5F4 = 2;
         {
             u8 *state = &D_802305C4;
@@ -589,7 +589,7 @@ void func_001C4298(void)
             Panel *panel = func_00051eb0(0x102, 0, func_00052484, x, y, width, height, x, y,
                                          width, height);
             *(void **)(panel->padD4 + 12) = data;
-            func_000566f4(panel, 0x52057);
+            panel_init_text_content(panel, 0x52057);
             panel->content->field5F4 = 2;
             func_001BA074(0x102, 1);
         }
@@ -688,7 +688,7 @@ void func_001C44B4(void)
     case 6:
         panel = func_00051eb0(0x106, 0, func_00052484, 160, 18, 160, 18, 28, 18, 292, 60);
         *(void **)(panel->padD4 + 12) = D_8022CF58;
-        func_000566f4(panel, 0x52057);
+        panel_init_text_content(panel, 0x52057);
         panel->content->field5F4 = 2;
         {
             u8 *state = &D_802305C4;

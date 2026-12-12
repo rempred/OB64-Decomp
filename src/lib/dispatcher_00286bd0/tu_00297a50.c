@@ -62,7 +62,7 @@ void func_00052284(struct Panel *);
 void func_800EA604(SoundChannel *, s32);
 s32 func_00295574(s32);
 void func_00286544(void);
-s32 func_00055390(void);
+s32 panel_list_update_input(void);
 s32 func_00283DF0(void);
 void func_00291854(Panel *);
 
@@ -1219,7 +1219,7 @@ void cutscene_panel_update_active(void)
             case 24:
                 break;
             default:
-                result = func_00055390();
+                result = panel_list_update_input();
             storeStatus:
                 record->status = result;
                 break;

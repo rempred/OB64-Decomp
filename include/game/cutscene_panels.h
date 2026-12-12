@@ -134,7 +134,7 @@ void func_000535d0(void *window, u8 firstRow, u8 visibleRows, u8 lastRow,
                    s32 x, s32 top, s32 bottom);
 void panel_list_draw(void);
 void func_0005a0f4(void);
-void func_00056a1c(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1);
+void panel_set_rect_vertices(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1);
 void D_80180B1C(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1);
 
 void cutscene_panel_open(s32 slot, s32 preset);

@@ -49,7 +49,7 @@ extern u8 D_801BA6E1;
 
 u8 func_00042c30(void);
 s32 sprintf(char *destination, const char *format, ...);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 u16 func_0004f3c8(s8 *text);
 void func_0004f2ac(u8 *text, s32 x, s32 y);
 void func_00050604(void);
@@ -193,7 +193,7 @@ void func_001DAECC(Panel *panel, s32 index)
             delta = 0;
             track->frame = 0;
         }
-        func_000577a0(x + delta, y);
+        panel_draw_selection_cursor(x + delta, y);
     }
     {
         CursorTrack *track = CURSOR_TRACK;

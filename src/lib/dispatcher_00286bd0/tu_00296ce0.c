@@ -18,7 +18,7 @@ PanelContent *func_002952D4(PanelContent *, s32);
 void D_8017CBE8(Panel *, PanelContent *);
 PanelContent *func_00295A54(PanelContent *, int);
 void func_0004f2ac(u8 *text, s32 x, s32 y);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 int event_flag_test(s16 flag);
 void func_002935F8(s16 x, s16 y, u8 a);
 void func_002918F4(u8, s32, s32, s32, s32);
@@ -185,7 +185,7 @@ void func_002971B4(Panel *panel, s32 index)
             func_0004f2ac(panel->content->rows[row], x, y + row * content->field5F6);
         }
     }
-    func_000577a0(cursor_x, y + selected * content->field5F6);
+    panel_draw_selection_cursor(cursor_x, y + selected * content->field5F6);
     if (kind == 11) {
         s32 flag = event_flag_test(1) == 1;
         if (g_cutscene_panel_params->field18 != flag + 1) {
@@ -350,7 +350,7 @@ void func_002978F4(Panel *panel, s32 index)
                 func_0004f2ac(text, x + 22, y + distance);
             }
         }
-        func_000577a0(x, (y + indicator_offset) + 2);
+        panel_draw_selection_cursor(x, (y + indicator_offset) + 2);
         if (panel == panel_list_get_tail()) {
             panel->flags |= 8;
         } else {

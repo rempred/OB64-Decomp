@@ -39,8 +39,8 @@ void *resource_free(void *memory);
 void func_0015DF10(u32 value);
 void func_8020DDD0(ScenarioCursor *cursor);
 void func_00052284(Panel *panel);
-void func_00057b2c(s32 left, s32 y, s32 right, s32 selected, s32 count);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_discrete_slider(s32 left, s32 y, s32 right, s32 selected, s32 count);
+void panel_draw_selection_cursor(s32 x, s32 y);
 void *func_000016C4(void *ptr);
 void D_8017C584(Panel *, s32);
 struct Panel *D_8017F36C(unsigned short id);
@@ -288,7 +288,7 @@ void func_001A5388(Panel *panel, s32 index)
         row_y = y + offset;
         func_0004ef34(row->text, x + 18, row_y);
         if (row->flags & 0x80) {
-            func_00057b2c(x + 152, row_y, x + 190, row->saved - row->first, row->last - row->first + 1);
+            panel_draw_discrete_slider(x + 152, row_y, x + 190, row->saved - row->first, row->last - row->first + 1);
             text_x = x + 194;
         } else
             text_x = x + 152;
@@ -307,7 +307,7 @@ void func_001A5388(Panel *panel, s32 index)
         {
             s32 cursor_x = phase - 4;
             s32 cursor_y = (D_80219634.field00 - D_80219636) * 16 + 8;
-            func_000577a0(x + cursor_x, y + cursor_y);
+            panel_draw_selection_cursor(x + cursor_x, y + cursor_y);
         }
     }
     func_001520E0(D_80219640 + 0x80, D_80219640 + 0x340, 48, 16, 0);

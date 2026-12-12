@@ -42,7 +42,7 @@ void *func_00001330(unsigned int size);
 void *func_000016C4(void *ptr);
 u32 D_8009DAF4(u32 handle);
 void *D_8009DBB8(void *dst, u32 handle);
-void func_0004ec10(void);
+void cutscene_prepare_text_and_panels(void);
 
 s32 func_00067570(u32 format, u8 *data)
 {
@@ -318,7 +318,7 @@ s32 func_00067fa8(void)
     D_8018FC14 = 0;
     selector &= 0x3FFF;
     if ((request_flags & 0x8000) == 0) {
-        func_0004ed60(selector, &launch.record);
+        cutscene_read_launch_config(selector, &launch.record);
         environment = launch.record.environment;
         terminal_class = launch.record.terminal_class;
         if (environment >= -1) {
@@ -341,6 +341,6 @@ s32 func_00067fa8(void)
         D_80196AED = func_80198360(D_801976D9) - 1;
         func_801988A8();
     }
-    func_0004ec10();
+    cutscene_prepare_text_and_panels();
     return 0;
 }

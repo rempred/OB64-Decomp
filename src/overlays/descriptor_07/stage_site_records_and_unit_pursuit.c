@@ -1,3 +1,15 @@
+/*
+ * Stronghold records, victory rewards and route pursuit on the stage map. SiteEntry
+ * covers a full 0x24 byte row at D_801951B0. The g_stage_site_records view starts at
+ * its flags (+0x1C), so metadata and size are the reward rate and base. D_801F1070
+ * bounds both reward scans.
+ *
+ * To change soldier yield, tune the per site calculation below. For a different
+ * reaction to capture, see func_0012FBB8 in stage_unit_and_site_services.c. Pursuit
+ * uses the moving MapUnit's waypoint cursor and terrain row. Idle pursuit has a
+ * separate range test in map_unit_avoidance_and_idle_pursuit.c.
+ */
+
 #include "common/syncprintf.h"
 #include "common/types.h"
 #include "game/boot_command_stream.h"
@@ -48,7 +60,14 @@ extern void func_001070F4(RuntimeUnit *unit);
 #define SITE_MEMBERS(offset) (((volatile SiteEntry *)SITE_AT(offset))->members)
 #define SITE_FROM_TAIL(tail) ((SiteEntry *)((tail) - 0x20))
 
-void func_00127830(s32 refresh)
+/* === Stronghold records and occupants === */
+
+/*
+ * Read the site count on both paths. A zero refresh loads stage descriptors and site
+ * data. A nonzero refresh replaces only the occupant lists and counts using the current
+ * MapUnit locations.
+ */
+void stage_site_load_records_or_refresh_occupants(s32 refresh)
 {
     u8 members[80];
     s32 index;
@@ -85,6 +104,10 @@ void func_00127830(s32 refresh)
     context_offset <<= 2;
     context_offset = -context_offset;
     context = (u8 *)((u32)context - context_offset);
+    /*
+     * The selected resource holds its site count at +0x18. Six stages override that
+     * word.
+     */
     D_801F1070 = *(s32 *)(*(u8 **)(context - 0x35) + 0x18);
     scenario = D_8018F481;
     if ((scenario & 0xFF) == 0x27) {
@@ -96,11 +119,16 @@ void func_00127830(s32 refresh)
     }
 
     if (!refresh) {
+        /*
+         * The first byte of each 12 byte stage row selects a descriptor. Selector zero
+         * supplies the common bank of 28 byte records.
+         */
         special = D_801E7E15[D_8018F481 * 12];
         descriptor_resource = boot_command_stream_dispatch(0x021AF9F8, 2, -3, special);
         index = 0;
         destination = (u8 *)D_801951B0;
         records = boot_command_stream_dispatch(0x021AF9F8, 2, -3, 0);
+        /* Skip one leading byte before the four byte entries. */
         descriptor_resource++;
 
         if (D_801F1070 > 0) {
@@ -112,6 +140,10 @@ void func_00127830(s32 refresh)
 record_loop:
                 /* The high-byte qualifiers and ordinary low-byte reads keep
                  * KMC's retail load widening and addition forms. */
+                /*
+                 * Read two big endian halfwords. The first is a one based record ID,
+                 * the second an addend for that record's flags.
+                 */
                 hi = descriptor[0];
                 lo = ((u8 *)descriptor)[1];
                 add_hi = descriptor[2];
@@ -124,12 +156,17 @@ record_loop:
                 addend = add_hi + add_lo;
                 strncpy((char *)destination,
                         (const char *)(records + (record_offset + 1)), 21);
+                /*
+                 * Preserve existing flags when D_801F1038 is set. Otherwise add the
+                 * descriptor value to bytes 25 and 26 before testing flag 0x11.
+                 */
                 if (!D_801F1038 &&
                     (record1 = (u8 *)(record_offset + (u32)records),
                      high = record1[25],
                      SITE_FROM_TAIL(tail)->flags = high,
                      SITE_FROM_TAIL(tail)->flags = record1[26] + (high << 8) + addend,
                      func_0005c110(0x11))) {
+                    /* Clear both side bits and give this site bit 0x02. */
                     *flags = (*flags & 0xFFF9) | 2;
                 }
                 destination += sizeof(SiteEntry);
@@ -138,10 +175,21 @@ record_loop:
                     record2 = (u8 *)(((record_id & 0xFFFF) * 28) + (u32)records);
                     SITE_FROM_TAIL(tail)->count = 0;
                     SITE_FROM_TAIL(tail)->members = 0;
+                    /*
+                     * Read the raw rate from byte 24. For a rate other than 0xFF and a
+                     * squad index below 30, func_0012FBB8 compares the low seven bits
+                     * with the integer mean alignment of member IDs 1 through 98,
+                     * defaulting to 50. The score adds a remainder from 0 through 7 and
+                     * the high bit adjustment to the absolute gap.
+                     */
                     metadata = record2[24];
                     descriptor += 4;
                     index++;
                     SITE_FROM_TAIL(tail)->metadata = metadata;
+                    /*
+                     * Bytes 22 and 23 form the unsigned base used by both reward
+                     * functions.
+                     */
                     field_value = record2[23] | (record2[22] << 8);
                     limit = D_801F1070;
                     SITE_FROM_TAIL(tail)->size = field_value;
@@ -167,6 +215,10 @@ site_loop:
             {
                 unit_index = 0;
                 count = 0;
+                /*
+                 * Collect unit table indices in ascending order. Location alone selects
+                 * each entry within the scan bound.
+                 */
                 if (g_map_unit_active_count > 0) {
                     units = unit_table;
                     scan = buffer_start;
@@ -187,11 +239,16 @@ site_loop:
                     resource_free(old);
                     SITE_MEMBERS(offset) = 0;
                 }
+                /*
+                 * Empty sites keep a null pointer. Nonempty lists need an extra byte
+                 * for the 0xFF terminator, excluded from the stored count.
+                 */
                 if (count) {
                     SITE_AT(offset)->count = count;
                     allocation = resource_alloc(count + 1);
                     SITE_MEMBERS(offset) = allocation;
                     if (!allocation) {
+                        /* The diagnostic does not skip the subsequent writes. */
                         func_00023940((const char *)D_801EE7D0);
                     }
                     /* A separate pointer keeps the terminator's lifetime out
@@ -201,6 +258,7 @@ site_loop:
                     copy = (u8 *)((u32)count + (u32)buffer_last);
                     terminator_slot += count;
                     *terminator_slot = 0xFF;
+                    /* Both cursors move backward, preserving the original order. */
                     do {
                         member = *copy;
                         copy = (u8 *)((u32)copy - 1);
@@ -226,10 +284,25 @@ site_next:
     }
 }
 
+/* === Liberation and victory rewards === */
+
+/*
+ * Return the sum of unsigned bases for sites with bit 0x02 set. The victory code in
+ * stage_map_events_and_outcomes.c multiplies this sum by the absolute gap between Chaos
+ * Frame and 50. It divides the product by 25 below 50 or by 50 otherwise, then adds the
+ * stage amount.
+ */
 s32 stage_site_sum_liberated_base(void) {
     s32 i;
     s32 sum = 0;
     for (i = 0; i < D_801F1070; i++) {
+        /*
+         * Both player takeover results set 0x02. In func_0012FBB8 a score of 31 or more
+         * costs Chaos Frame. The penalty rises from 1 to 2, 3, 4 and 5 at scores 51,
+         * 81, 111 and 141. Recapture clears 0x02 and calls
+         * stage_site_penalize_chaos_frame for a separate loss of 2 unless rate is 0xFF.
+         * Both adjustments clamp to 0 through 100.
+         */
         if (((SiteEntry *)D_801951B0)[i].flags & 2) {
             sum += ((SiteEntry *)D_801951B0)[i].size;
         }
@@ -237,6 +310,12 @@ s32 stage_site_sum_liberated_base(void) {
     return sum;
 }
 
+/*
+ * Return the low byte of the soldier total. Each site with 0x02 contributes at least
+ * one, even with zero base or rate. No qualifying sites gives zero. Victory sets 0x02
+ * on a found boss site before both sums and applies the pool limit of 200 later. Stage
+ * 0x36 skips the grant.
+ */
 u8 stage_site_calc_bonus_soldiers(void)
 {
     s32 site;
@@ -249,13 +328,26 @@ u8 stage_site_calc_bonus_soldiers(void)
 
             base = g_stage_site_records[site].base;
             rate = g_stage_site_records[site].rate;
+            /*
+             * A raw 0xFF selects 50 here and bypasses capture scoring in func_0012FBB8.
+             * Other rates use all seven low bits, including values above 100. The high
+             * bit adds 40 to the capture score but has no weight in this reward.
+             */
             if (rate == 0xFF) {
                 fraction = 50.0f;
             } else {
                 fraction = rate & 0x7F;
             }
+            /*
+             * Keep the float percentage step before multiplying by the double 0.01 and
+             * truncating. A base of 600 at the default 50 gives 3.
+             */
             fraction = base * (fraction / 100.0f);
             amount = (s32)(fraction * D_801EE7F0);
+            /*
+             * Apply the minimum per site before summing. The final byte conversion can
+             * still wrap.
+             */
             if (amount == 0) {
                 amount = 1;
             }
@@ -265,6 +357,13 @@ u8 stage_site_calc_bonus_soldiers(void)
     return total;
 }
 
+/* === Pursuit during a route === */
+
+/*
+ * Search record's list at +0xA8, terminated by a signed index of -1. Return a list
+ * position or -1. The terrain test covers the candidate's cell only. Path construction
+ * happens separately.
+ */
 s32 map_unit_find_nearest_reachable_target(RuntimeUnit *record)
 {
     MapUnit *unit = (MapUnit *)record;
@@ -283,6 +382,10 @@ s32 map_unit_find_nearest_reachable_target(RuntimeUnit *record)
     s32 position;
     s32 index;
 
+    /*
+     * Before the final waypoint, bound the search by squared XZ distance to the current
+     * point. The cursor is one based and each XYZ spans 12 bytes.
+     */
     if (field24 != byte20) {
         u32 offset = ((u32)field24 - 1) * 12;
         f32 dx = *(f32 *)((u32)unit + offset + 0x28) - unit->pos[0];
@@ -290,6 +393,7 @@ s32 map_unit_find_nearest_reachable_target(RuntimeUnit *record)
 
         minimum = dx * dx + dz * dz;
     } else {
+        /* This is already a squared distance. */
         minimum = 4050.0f;
     }
 
@@ -301,12 +405,20 @@ s32 map_unit_find_nearest_reachable_target(RuntimeUnit *record)
     for (index = list[position]; index != -1; index = list[position]) {
         MapUnit *target = g_map_unit_ptrs[index];
 
+        /*
+         * With 0x04 set and 0x200 clear, skip the explicit target until the final
+         * point. There it wins immediately, bypassing all ordinary filters.
+         */
         if ((unit->flags & 0x204) == 4 && ((s32)unit->words_7c[1]) == index) {
             if (unit->field_20 == ((s32)unit->word_24)) {
                 best = position;
                 break;
             }
         } else if ((target->flags & 0x31) == 0x31) {
+            /*
+             * Active, wakeable and bit 0x20 are required here. Index the pursuer's 32
+             * entry cost row by the terrain under the target.
+             */
             u32 column = lookup[target->map_cell];
             u16 *row = D_801F36D8 + ((u32)unit->unit_kind << 5);
             u16 value = row[column];
@@ -316,6 +428,7 @@ s32 map_unit_find_nearest_reachable_target(RuntimeUnit *record)
                 f32 dz = unit->pos[2] - target->pos[2];
                 f32 distance = dx * dx + dz * dz;
 
+                /* Later candidates win equal distances, including the initial bound. */
                 if (distance <= minimum) {
                     minimum = distance;
                     best = position;
@@ -327,7 +440,11 @@ s32 map_unit_find_nearest_reachable_target(RuntimeUnit *record)
     return best;
 }
 
-void func_00127E98(void *record)
+/*
+ * Select route mode 1 on record and clear the acquired index at +0x84. The explicit
+ * index at +0x80 is independent.
+ */
+void map_unit_init_pursuit_mode(void *record)
 {
     MapUnit *unit = record;
 
@@ -335,6 +452,10 @@ void func_00127E98(void *record)
     unit->words_7c[2] = -1;
 }
 
+/*
+ * Acquire only if record has a list and no current pursuit target. On success discard
+ * the old path and snapshot the selected unit's position and cell.
+ */
 void map_unit_acquire_pursuit_target(RuntimeUnit *record)
 {
     MapUnit *unit = (MapUnit *)record;
@@ -347,6 +468,7 @@ void map_unit_acquire_pursuit_target(RuntimeUnit *record)
         if (position != prior_index) {
             MapUnit *target;
 
+            /* Convert the list position to an index into g_map_unit_ptrs. */
             unit->words_7c[2] = ((s32 *)unit->runtime_a0[2])[position];
             func_001072B8(unit);
             target = g_map_unit_ptrs[((s32)unit->words_7c[2])];
@@ -354,6 +476,7 @@ void map_unit_acquire_pursuit_target(RuntimeUnit *record)
             unit->dest_pos[2] = target->pos[2];
             unit->dest_pos[1] = target->pos[1];
             unit->home_tile = target->map_cell;
+            /* A blocked home tile may move to a passable neighbor without changing XYZ. */
             func_001070F4(record);
         }
     }

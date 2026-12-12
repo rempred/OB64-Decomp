@@ -83,16 +83,16 @@ extern u8 D_801974E0;
 extern u8 D_801974F9;
 extern u8 g_scenario_character_records[][0x34];
 
-s32 func_00130794(void);
+s32 stage_is_id_3f_to_42(void);
 s32 func_0005c110(s32 flag);
 void stage_update_day_night_class_forms(s32 mode);
-void func_0013109C(s32 site);
+void stage_site_dispatch_with_owner_faction(s32 site);
 void func_00052284(Panel *panel);
 void func_0005c090(s32 flag, s32 value);
 void func_0015DF10(u32 value);
 s32 func_00131660(void);
 Panel *func_00054f10(void *, u16, s16, s16, s16, s16, s16, s16, s16, s16);
-int func_00130C2C(void);
+int stage_site_find_boss_location(void);
 struct Panel *D_8017F36C(unsigned short id);
 
 #define COLOR_STEP(step, target, current, frames) { \
@@ -111,7 +111,7 @@ void func_00173D50(void)
     CamF63 *camera;
     s32 index, site;
 
-    if (func_00130794() && D_80197AE6 != 1) {
+    if (stage_is_id_3f_to_42() && D_80197AE6 != 1) {
         s32 current = D_80197AE6;
         if (current == 2) site = 1;
         else if (current == 3) site = 1;
@@ -246,7 +246,7 @@ void func_001742D0(int mode)
     args[0] = (first); \
     args[1] = D_8018F504; \
     args[2] = D_8018F508; \
-    func_00134830(id, args[0], args[1], args[2], count, width); \
+    stage_map_update_message_dialog(id, args[0], args[1], args[2], count, width); \
 }
 #define ADVANCE(current, step, target) { \
     current += step; \
@@ -272,7 +272,7 @@ void func_0017456C(void)
         if (func_00175B5C() == 2) {
             ++D_80214F64;
             func_00175B9C(position);
-            func_0010D484(position[0], position[1], position[2], D_8018F58C, 40);
+            stage_map_begin_camera_action(position[0], position[1], position[2], D_8018F58C, 40);
         }
         break;
     case 1:
@@ -286,7 +286,7 @@ void func_0017456C(void)
         if (D_8021AC2C) {
             if (func_00175B5C() == 1) {
                 func_0012EA80(-1, position);
-                func_0010D484(position[0], position[1], position[2], D_8018F58C, 40);
+                stage_map_begin_camera_action(position[0], position[1], position[2], D_8018F58C, 40);
                 D_8021AC2C = 0;
                 ++D_80214F64;
             }
@@ -304,7 +304,7 @@ void func_0017456C(void)
         for (site = 0; site < D_801F1070; ++site) {
             if (g_stage_site_records[site].flags & 16) break;
         }
-        func_0013109C((u16)site);
+        stage_site_dispatch_with_owner_faction((u16)site);
         SHOW(40, D_80193BF8, 2, 23);
         ++D_80214F64;
         break;
@@ -388,7 +388,7 @@ void func_0017456C(void)
             *state = 0;
             D_801F0DE8 = 0;
             D_801F365D &= ~1;
-            if (!func_0005c110(34) && !func_00130794()) {
+            if (!func_0005c110(34) && !stage_is_id_3f_to_42()) {
                 *state = 47;
                 D_801F365D |= 1;
                 D_8021AC20 = func_00054f10(D_8021AC24, 0x100, 152, 82, 168, 98, 39, 70, 281, 140);
@@ -406,7 +406,7 @@ void func_0017456C(void)
             }
             if (D_8018F481 == 2 && func_0005c110(0) && !D_8021AFEB) {
                 func_0012EA80(7, position);
-                func_0010D484(position[0], position[1], position[2], D_8018F58C, 40);
+                stage_map_begin_camera_action(position[0], position[1], position[2], D_8018F58C, 40);
                 D_80214F64 = 10;
             }
         }
@@ -591,7 +591,7 @@ void func_00175B9C(float *position)
         func_0012EA80(7, position);
         break;
     default:
-        func_0012EA80(func_00130C2C(), position);
+        func_0012EA80(stage_site_find_boss_location(), position);
         break;
     }
 }
@@ -607,14 +607,14 @@ void func_00175C44(void)
             args[0] = D_8018F500;
             args[1] = D_8018F504;
             args[2] = D_8018F508;
-            func_00134830(0x2a, args[0], args[1], args[2], 2, 100);
+            stage_map_update_message_dialog(0x2a, args[0], args[1], args[2], 2, 100);
             D_8021AFE9 = 1;
         } else {
-            func_0013109C((u16)func_00130C2C());
+            stage_site_dispatch_with_owner_faction((u16)stage_site_find_boss_location());
             args[0] = D_8018F500;
             args[1] = D_8018F504;
             args[2] = D_8018F508;
-            func_00134830(0x27, args[0], args[1], args[2], 2, 37);
+            stage_map_update_message_dialog(0x27, args[0], args[1], args[2], 2, 37);
         }
         break;
     case 0x27:
@@ -623,7 +623,7 @@ void func_00175C44(void)
     case 0x33:
     case 0x3c:
     case 0x3d:
-        func_0013109C((u16)func_00130C2C());
+        stage_site_dispatch_with_owner_faction((u16)stage_site_find_boss_location());
         if (((D_8018F481 == 0x27) | (D_8018F481 == 0x30)) ||
             ((D_8018F481 == 0x3D) | (D_8018F481 == 0x33)) || func_0005c110(0))
             goto primary;
@@ -634,22 +634,22 @@ void func_00175C44(void)
     selected:
         args[1] = D_8018F504;
         args[2] = D_8018F508;
-        func_00134830(0x2b, args[0], args[1], args[2], 2, 37);
+        stage_map_update_message_dialog(0x2b, args[0], args[1], args[2], 2, 37);
         break;
     case 0x2d:
     case 0x2e:
-        func_0013109C(7);
+        stage_site_dispatch_with_owner_faction(7);
         args[0] = D_8018F500;
         args[1] = D_8018F504;
         args[2] = D_8018F508;
-        func_00134830(0x2e, args[0], args[1], args[2], 2, 37);
+        stage_map_update_message_dialog(0x2e, args[0], args[1], args[2], 2, 37);
         break;
     default:
-        func_0013109C((u16)func_00130C2C());
+        stage_site_dispatch_with_owner_faction((u16)stage_site_find_boss_location());
         args[0] = D_8018F500;
         args[1] = D_8018F504;
         args[2] = D_8018F508;
-        func_00134830(D_8018F481 == 0x25 || D_8018F481 == 0x26 || D_8018F481 == 0x32 ? 0x7e : 0x27,
+        stage_map_update_message_dialog(D_8018F481 == 0x25 || D_8018F481 == 0x26 || D_8018F481 == 0x32 ? 0x7e : 0x27,
                        args[0], args[1], args[2], 2, 37);
         break;
     }

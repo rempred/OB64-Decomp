@@ -178,8 +178,8 @@ int func_000238B0(char *, const char *, ...);
 u8 func_0004f2e4(u8, s32);
 void func_000523b4(int);
 void func_0004ef34(void *, s32, s32);
-void func_00057404(s32, s32, s32);
-void func_000577a0(s32, s32);
+void panel_draw_horizontal_strip(s32, s32, s32);
+void panel_draw_selection_cursor(s32, s32);
 void decode_glyph_to_ascii(const u8 *glyphs, u8 *output, u32 length);
 void D_80181504(s32, s32, s32);
 s32 func_000745c0(s32, void *, void *);
@@ -383,7 +383,7 @@ static inline void draw_animated_cursor(s32 x, s32 y, u8 active)
             frame_offset = 0;
         }
     }
-    func_000577a0(x + frame_offset, y);
+    panel_draw_selection_cursor(x + frame_offset, y);
 }
 
 void func_000762d8(Panel *panel, s32 slot)
@@ -446,7 +446,7 @@ void func_000762d8(Panel *panel, s32 slot)
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xED000000, 0x4FC3BC);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    func_00057404(x - 3, y + 24, panel->field34 + 2);
+    panel_draw_horizontal_strip(x - 3, y + 24, panel->field34 + 2);
     if (NAME_MENU->tab == 2 && NAME_MENU->phase == 2) {
         COMBAT_DRAW_PAIR(0xFD100000, (u32)NAME_MENU->texture + 0x20);
         COMBAT_DRAW_PAIR(0xE8000000, 0);
@@ -662,9 +662,9 @@ void func_00076cdc(Panel *panel, s32 slot)
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xED000000, 0x004FC3BC);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    func_00057404(x - 3, y + 16, panel->field34 + 2);
-    func_00057404(x - 3, y + 30, panel->field34 + 2);
-    func_00057404(x - 3, y + 92, panel->field34 + 2);
+    panel_draw_horizontal_strip(x - 3, y + 16, panel->field34 + 2);
+    panel_draw_horizontal_strip(x - 3, y + 30, panel->field34 + 2);
+    panel_draw_horizontal_strip(x - 3, y + 92, panel->field34 + 2);
     switch (DIRECTORY_MENU->mode) {
     case 1:
         func_0007819c(x + positions.x[DIRECTORY_MENU->column] - 4, y + 4,

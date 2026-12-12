@@ -126,7 +126,7 @@ u8 *army_org_find_window(s32 id);
 u8 func_000c1578(u16 squad, u16 slot);
 extern void *resource_alloc(u32 bytes);
 extern void memset_00023780(void *destination, s32 count);
-extern void func_000564b4(u8 *destination, s32 bank, s32 entry);
+extern void panel_load_text_bank_entry(u8 *destination, s32 bank, s32 entry);
 extern int sprintf(char *destination, const char *format, ...);
 void *resource_free(void *pointer);
 u32 resource_read_header_size(u32 key);
@@ -428,54 +428,54 @@ void army_org_prepare_window_text(s32 index, s32 key)
         sprintf((char *)buffer, D_801EFA24, D_8019A380);
         break;
     case 0x150000:
-        func_000564b4(buffer, 4, entry);
+        panel_load_text_bank_entry(buffer, 4, entry);
         break;
     case 0x100000:
     case 0x130000:
-        func_000564b4(buffer, 0, entry);
+        panel_load_text_bank_entry(buffer, 0, entry);
         break;
     case 0x140000:
     case 0x1b0000:
-        func_000564b4(buffer, 3, entry);
+        panel_load_text_bank_entry(buffer, 3, entry);
         break;
     case 0x110000:
-        func_000564b4(buffer, 1, entry);
+        panel_load_text_bank_entry(buffer, 1, entry);
         break;
     /* Bank 2 has several entry bases. Selector 0x12 adds 7 and 0x18 adds 15. */
     case 0x120000:
-        func_000564b4(buffer, 2, entry + 7);
+        panel_load_text_bank_entry(buffer, 2, entry + 7);
         break;
     case 0x160000:
-        func_000564b4(buffer, 5, entry);
+        panel_load_text_bank_entry(buffer, 5, entry);
         break;
     case 0x170000:
-        func_000564b4(buffer, 2, entry);
+        panel_load_text_bank_entry(buffer, 2, entry);
         break;
     case 0x180000:
-        func_000564b4(buffer, 2, entry + 15);
+        panel_load_text_bank_entry(buffer, 2, entry + 15);
         break;
     case 0x60000:
-        func_000564b4(buffer, 6, entry);
+        panel_load_text_bank_entry(buffer, 6, entry);
         break;
     /* Selectors 4 and 6 share bank 6. Only 4 plays sound 9 here. */
     case 0x40000:
         army_org_play_sound_effect(9);
-        func_000564b4(buffer, 6, entry);
+        panel_load_text_bank_entry(buffer, 6, entry);
         break;
     case 0x190000:
-        func_000564b4(buffer, 2, entry);
+        panel_load_text_bank_entry(buffer, 2, entry);
         break;
     case 0x50000:
-        func_000564b4(buffer, 7, entry);
+        panel_load_text_bank_entry(buffer, 7, entry);
         break;
     case 0x1c0000:
-        func_000564b4(buffer, 10, entry);
+        panel_load_text_bank_entry(buffer, 10, entry);
         break;
     case 0x1d0000:
-        func_000564b4(buffer, 13, entry);
+        panel_load_text_bank_entry(buffer, 13, entry);
         break;
     case 0x1e0000:
-        func_000564b4(buffer, 14, entry);
+        panel_load_text_bank_entry(buffer, 14, entry);
         break;
     default:
         memcpy(D_8019A380, buffer, sizeof(buffer));

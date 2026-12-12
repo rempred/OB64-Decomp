@@ -141,7 +141,7 @@ void func_001A7D74(void)
     if (D_80219658 == 0)
         return;
     if (D_80219649) {
-        if (func_00134830(D_80219620, 0, 0, 0, 1, 120) != 2) {
+        if (stage_map_update_message_dialog(D_80219620, 0, 0, 0, 1, 120) != 2) {
             D_80219649 = 0;
             D_80219658 = 0;
         }

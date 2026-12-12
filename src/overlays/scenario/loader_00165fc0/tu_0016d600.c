@@ -89,7 +89,7 @@ void func_000225d0(void *matrix, float left, float right, float bottom, float to
                    float near_plane, float far_plane, float scale);
 float func_0002d3e0(float y, float x);
 void func_000f6b10(void *camera, float *point, float *screen_x, float *screen_y);
-void func_0011D8D4(s32 value);
+void stage_map_clear_selected_unit_route(s32 value);
 
 void func_0016D600(void *value, u8 selection)
 {
@@ -485,7 +485,7 @@ void func_0016E868(void)
                 if (func_0012DA10(unit) && unit->unit_kind != 7) {
                     func_0010746C(unit);
                     unit->flags &= ~MAP_UNIT_FLAG_HAS_DEST;
-                    func_0011D8D4(0);
+                    stage_map_clear_selected_unit_route(0);
                     {
                         u32 flag_word;
                         u8 selection;
@@ -531,7 +531,7 @@ clear_flags:
                 D_801F1074 = -1;
                 D_801F3658 = selected;
             }
-            D_801F0FE1 = func_0012F530(g_map_unit_ptrs[D_801F3658]);
+            D_801F0FE1 = map_unit_get_command_menu_mode(g_map_unit_ptrs[D_801F3658]);
             D_801F0FDF = 1;
             D_801F0FE0 = 1;
         }

@@ -1,3 +1,16 @@
+/*
+ * Stage map squad formations, selection markers and HP display.
+ *
+ * SquadScreenState at D_801ED5C0 holds two SquadRecord pointers, the
+ * formation masks, animation data and shared images. func_001361FC
+ * updates that cache. stage_map_draw_squad_formations uses it to draw
+ * each side, including the member in slot zero and the selected cell.
+ *
+ * To change HP visibility, check both the input toggle for stage flag
+ * 39 and the corresponding 0x27 test in the draw pass. Sprite and HP
+ * lookups use different bank selectors. For layout changes, keep cell,
+ * sprite, HP and marker projections aligned.
+ */
 #include "common/types.h"
 #include "game/army_records.h"
 #include "game/chapter_card.h"
@@ -85,11 +98,14 @@ extern int func_0005c110(int);
 extern void func_00023780(void *destination, u32 bytes);
 extern s32 class_get_icon_index(s32 primary_class_id, s32 secondary_class_id);
 
+/* === Images and palettes === */
+/* Emit one clipped rectangle at the supplied screen and texture coordinates. */
 static void func_001356A0(s32 x0, s32 y0, s32 x1, s32 y1, s32 s, s32 t)
 {
     PANEL_RECT(x0, y0, x1, y1, s, t);
 }
 
+/* Halve the three five bit channels independently, leaving bit zero clear. */
 static inline unsigned half_rgb(unsigned color)
 {
     return (((color & 0xF800) / 2) & 0xF800) |
@@ -97,12 +113,14 @@ static inline unsigned half_rgb(unsigned color)
            (((color & 0x003E) / 2) & 0x003E);
 }
 
+/* Use the integer mean of the three channels for each grayscale component. */
 static inline unsigned gray_rgb(unsigned color)
 {
     int gray = (int)((color >> 11) + ((color & 0x7C0) >> 6) + ((color & 0x3E) >> 1)) / 3;
     return (gray << 11) + (gray << 6) + (gray << 1);
 }
 
+/* Each derived bank preserves the source low bit and stores 512 colors high byte first. */
 #define DIM_TEXTURE(field, start) { \
     source = D_801ED5C0->field; \
     for (i = (start); i < (start) + 512; i++) { \
@@ -125,6 +143,11 @@ static inline unsigned gray_rgb(unsigned color)
     } \
 }
 
+/*
+ * Allocate the screen, load five images and prepare the two sets
+ * of motion data. Generate dim and grayscale palettes once for both
+ * sides to use when drawing character status.
+ */
 static void func_0013581C(void)
 {
     int i;
@@ -137,6 +160,10 @@ static void func_0013581C(void)
     D_801ED5C0->alternate_texture_base = resource_load_decompressed(0x01DC3320);
     D_801ED5C0->texture_address = resource_load_decompressed(0x01DB3672);
     D_801ED5C0->value_texture_address = resource_load_decompressed(0x01DC3064);
+    /*
+     * Each side has 24 vertical offsets. Start at origin Y plus 92
+     * and choose an independent step of 10, 13 or 16 for every entry.
+     */
     for (i = 0; i < 24; i++) {
         D_801ED5C0->first_vertical_offsets[i] = D_801F0B98 + 92;
         D_801ED5C0->second_vertical_offsets[i] = D_801F0B7C + 92;
@@ -145,6 +172,10 @@ static void func_0013581C(void)
     }
     D_801ED5C0->first_offset_direction = 0;
     D_801ED5C0->second_offset_direction = 0;
+    /*
+     * Leave the first entry in each of three dim banks clear.
+     * The last 16 colors are grayscale copies of the first bank.
+     */
     for (i = 0; i < 48; i++) {
         if ((i & 15) == 0)
             D_801F39B0[i] = 0;
@@ -156,6 +187,7 @@ static void func_0013581C(void)
         if (D_801F39B0[i] != 0)
             D_801F39B0[i] |= 1;
     }
+    /* Three sets of 512 halfwords occupy 0xC00 bytes per buffer. */
     D_801ED5B8 = resource_alloc(3072);
     DIM_TEXTURE(texture_base, 0);
     DIM_TEXTURE(alternate_texture_base, 512);
@@ -171,7 +203,11 @@ static void func_0013581C(void)
     D_801F0D7C = -1;
 }
 
-void func_00135E34(void) {
+/*
+ * Release the five images, both derived palettes and the screen object.
+ * Clear the screen and palette pointers and D_8018F53C if allocated.
+ */
+void stage_map_free_squad_display(void) {
     if (D_801ED5C0 != ((void *)0)) {
         func_000016C4(D_801ED5C0->texture_base);
         func_000016C4(D_801ED5C0->icon_texture_base);
@@ -188,6 +224,12 @@ void func_00135E34(void) {
     }
 }
 
+/* === Formation masks and motion === */
+/*
+ * Cache squad k on the first side if side is zero, otherwise the second.
+ * Indices at least 50 leave a null squad. Build the cell shapes used by
+ * the renderer without changing the positions in the squad record.
+ */
 static void func_00135EE4(s32 k, s32 side) {
     u8 *w = (u8 *)D_801ED5C0;
     SquadRecord *sq;
@@ -198,6 +240,7 @@ static void func_00135EE4(s32 k, s32 side) {
     } else {
         sq = ((void *)0);
     }
+    /* The two pointers are at +0x0C and +0x10. Their masks start at +0x14 and +0x23. */
     if (side == 0) {
         (*(SquadRecord * *)((u8 *)(w) + (0xC))) = sq;
         g = w + 0x14;
@@ -205,6 +248,7 @@ static void func_00135EE4(s32 k, s32 side) {
         (*(SquadRecord * *)((u8 *)(w) + (0x10))) = sq;
         g = w + 0x23;
     }
+    /* Start with nine full cells and six empty entries for partial shapes. */
     for (i = 0; i < 15; i++) {
         if (i < 9) {
             g[i] = 0xF;
@@ -216,11 +260,16 @@ static void func_00135EE4(s32 k, s32 side) {
         return;
     }
     for (i = 0; i < 5; i++) {
+        /* SquadRecord has five member IDs at +2 and five matching positions at +7. */
         u8 id = ((u8 *)sq + i)[2];
         s32 pos = ((u8 *)sq + i)[7];
         u8 cls;
         u8 base;
         u8 *c;
+        /*
+         * Skip soldiers. This size check uses the squad number for
+         * the bank split at 31. The sprite pass uses the index at 30.
+         */
         if (id >= 100) {
             base = 0;
             cls = 0;
@@ -238,9 +287,17 @@ static void func_00135EE4(s32 k, s32 side) {
         if (D_8016DE1C(cls, base) != 2) {
             continue;
         }
+        /*
+         * For size 2 the full cell write always uses +0x14, even on
+         * the second side. Neighbor edits use the selected side's g.
+         */
         (w + pos)[0x14] = 0xF;
         if (pos < 6) {
             c = (u8 *)(pos + (s32)g);
+            /*
+             * Positions 0 to 5 can add a partial cell nine entries later.
+             * Use the column to limit edits to existing neighbors.
+             */
             c[9] |= 3;
             switch (pos % 3) {
                 case 0:
@@ -264,6 +321,7 @@ static void func_00135EE4(s32 k, s32 side) {
         }
         {
             u8 *d = (u8 *)(pos + (s32)g);
+            /* For rows after the first, mask the cell above and its neighbors. */
             d[-3] &= 3;
             switch (pos % 3) {
                 case 0:
@@ -283,6 +341,12 @@ static void func_00135EE4(s32 k, s32 side) {
 
 #define FADE_OUT(opacity) { if ((opacity) >= 25) (opacity) -= 25; else (opacity) = 0; }
 
+/*
+ * Update the display for squad indices first and second. A first value
+ * of -1 starts closing both displayed sides. A second value of -1 can
+ * close just that side. Closing reduces opacity by up to 25 on entry
+ * to this function. The screen persists until the first index clears.
+ */
 void func_001361FC(int first, int second)
 {
     int slot;
@@ -302,6 +366,7 @@ void func_001361FC(int first, int second)
         FADE_OUT(D_801F3684)
     }
     D_8018F53C = 1;
+    /* Any of these three input masks toggles the shared HP setting once. */
     if (D_800E8100 & D_801F0CA0[11] || D_800E8100 & D_801F0CA0[10] || D_800E8100 & D_801F0CA0[2]) {
         if (func_0005c110(39)) func_0005c090(39, 0);
         else func_0005c090(39, 1);
@@ -319,6 +384,10 @@ void func_001361FC(int first, int second)
 update_second:
     if (second != -1) {
         func_00135EE4(second, 1);
+        /*
+         * Only initialize the second index and restart its offsets
+         * when its cached index was -1.
+         */
         if (D_801ED5C8 == -1) {
             D_801ED5C8 = second;
             D_801ED5C0->second_offset_direction = 0;
@@ -328,6 +397,7 @@ update_second:
             }
         }
     }
+    /* The first index controls the lifetime of all shared images. */
     if (D_801ED5C4 == -1) {
         if (D_801ED5C0 != 0) {
             resource_free(D_801ED5C0->texture_base);
@@ -353,6 +423,10 @@ update_second:
 next_side:
         {
             int moving = 0;
+            /*
+             * Test before moving. If all offsets start at zero the side
+             * gains 10 opacity up to 255, even on the first closing step.
+             */
             for (slot = 0; slot < 24; slot++) moving += offsets[slot] != 0;
             if (!moving) {
                 if (*opacity < 246) *opacity += 10;
@@ -365,12 +439,14 @@ next_side:
                 }
             } else {
                 for (slot = 0; slot < 24; slot++) {
+                    /* Once a step would pass Y 260, snap to Y 280. */
                     if (offsets[slot] > 260 - origin->y - speeds[slot]) offsets[slot] = 280 - origin->y;
                     else offsets[slot] += speeds[slot];
                 }
                 for (slot = 0; slot < 24; slot++) {
                     if (offsets[slot] != 280 - origin->y) break;
                 }
+                /* Retire the side only after all 24 entries reach the target. */
                 if (slot == 24) {
                     if (squad == screen->first_squad) D_801ED5C4 = -1;
                     else D_801ED5C8 = -1;
@@ -386,23 +462,27 @@ next_side:
             goto next_side;
         }
 pulse:
+        /* Bit 0x80 reverses the marker motion. The low nibble cycles from 0 to 5 and back. */
         if (D_801F3A48 & 128) {
             if (!(--D_801F3A48 & 15)) D_801F3A48 &= 127;
         } else if ((++D_801F3A48 & 15) >= 5) D_801F3A48 |= 128;
     }
 }
 
+/* === HP bars and digits === */
 /* Clip the rectangle in signed 10.2 screen coordinates before packing its words. */
 #define QUARTER(v) ((s16)((u32)(v) * 4))
 #define CLIPPED(v) ((u32)(QUARTER(v) > 0 ? QUARTER(v) : 0) & 0xFFF)
 #define NEGATIVE_PART(v) ((v) < 0 ? (v) : 0)
 
+/* Draw HP at (x, y). Test full (frame 0) before empty (frame 11). */
 static void func_00136738(int x, int y, int value, int limit)
 {
     int frame, s, t;
     if (value == limit) frame = 0;
     else if (value == 0) frame = 11;
     else {
+        /* Partial bars divide by the truncated tenth, so limit must be at least 10. */
         frame = 9 - value / (limit / 10);
         frame = frame >= 0 ? frame + 1 : 0;
     }
@@ -424,6 +504,7 @@ static void func_00136738(int x, int y, int value, int limit)
 /* A partially clipped glyph advances its texture coordinate by the clipped distance. */
 #define NEGATIVE(v) ((v) < 0 ? (v) : 0)
 
+/* Draw a six pixel wide digit from a column of four glyphs. */
 static __inline__ void draw_digit(s32 digit_x, s32 y, s32 digit)
 {
     s32 s, t;
@@ -442,6 +523,7 @@ static __inline__ void draw_digit(s32 digit_x, s32 y, s32 digit)
     COMBAT_DRAW_PAIR(0xE7000000, 0);
 }
 
+/* Draw right to left. A zero width fits up to three digits. Negative widths hide leading zeroes. */
 static void func_00136970(s32 x, s32 y, s32 value, s32 digits)
 {
     s32 suppress_zero = 0;
@@ -487,6 +569,7 @@ static __inline__ void emit_special_member_palette(SquadScreenState *screen,
     union { s32 selected; CombatDrawCommand *packet; } phase;
     s32 address;
     phase.selected = 0;
+    /* Soldier status mask 4 selects grayscale in the bank chosen by variant. */
     if (variant != 0) {
         phase.selected = (D_80195480[member_id] >> 2) & 1;
     } else if (D_80191010[member_id] & 4) {
@@ -531,12 +614,14 @@ static __inline__ void emit_special_member_palette(SquadScreenState *screen,
 }
 
 /* Project one marker top, including its observed vertical adjustment. */
+/* Project the left edge from the column, row and layer. */
 static __inline__ s32 selection_marker_left(s32 origin_x, s32 column,
         s32 row, s32 layer_pixels)
 {
     return origin_x - column * 19 + row * 10 + layer_pixels;
 }
 
+/* Subtract the marker pulse from its projected top edge. */
 static __inline__ s32 selection_marker_top(s32 origin_y, s32 column,
         s32 row, s32 layer_pixels)
 {
@@ -561,8 +646,13 @@ static __inline__ s32 selection_position_in_layer(s32 position)
     return position % 9;
 }
 
+/* === Formation rendering === */
+/*
+ * Both input indices are unused. Read the sides cached by func_001361FC.
+ * Draw selection markers last so they share one texture setup.
+ */
 /* Draw the selected squads, their formation cells, and member values. */
-void func_00136C38(s32 first_squad_index, s32 second_squad_index)
+void stage_map_draw_squad_formations(s32 first_squad_index, s32 second_squad_index)
 {
     FormationPositionOrder position_order;
     SquadScreenState *screen;
@@ -708,6 +798,7 @@ void func_00136C38(s32 first_squad_index, s32 second_squad_index)
     (void)first_squad_index;
     (void)second_squad_index;
     initial_screen = D_801ED5C0;
+    /* A missing screen invalidates both cached indices. */
     if (initial_screen == 0) {
         D_801ED5C8 = -1;
         D_801ED5C4 = -1;
@@ -729,6 +820,10 @@ draw_side:
         side_setup->first = 0xDE000000;
         side_setup->second = (u32)D_801ED650;
         gTitleCardDisplayListCursor = (CombatDrawCommand *)(side_setup + 1);
+        /*
+         * Mode 0x28 uses two groups of nine occupancy bytes.
+         * Pointer equality with the second squad selects the second group.
+         */
         formation_pool_offset = squad == screen->second_squad ? 9 : 0;
         if (squad != 0) {
             squad_variant = squad->flags >> 7;
@@ -787,6 +882,7 @@ draw_side:
         grid_origin_x += 0x24;
         marker_work.origin_y += 0xA;
         }
+        /* The first three offsets control the leading row. */
         for (slot_index = 0; slot_index < 3; ++slot_index, ++leading_offset) {
             s32 column_y;
             s32 column_group;
@@ -826,6 +922,7 @@ draw_side:
             leading_marker_palette->second = (s32) (((slot_index & 1) * leading_palette_width * 2) + (u32)D_801F39B0);
             func_001356A0(leading_marker_x + 1, leading_marker_y + 1, leading_marker_x + 0x20, leading_marker_y + 0x16, 0, 0);
         }
+        /* Offsets 3 through 8 animate six base rectangles. */
         vertical_offset_index = 3;
         slot_index = 0;
         do {
@@ -851,6 +948,10 @@ draw_side:
             } else {
                 base_marker_y += *base_offset;
             }
+            /*
+             * Mode 0x28 can highlight cells from D_8021B4F0 on either
+             * side. Mode 0x18 consults D_8021B330 when comparing slots.
+             */
             base_selector_mode = D_801F0DE0;
             base_palette_state = 1;
             if (base_selector_mode == 0x28) {
@@ -902,6 +1003,7 @@ draw_side:
                 }
             }
 select_base_palette:
+            /* Use the dim palette for 0, the original for 1 and D_801F3A10 for 2. */
             switch (base_palette_state) {
             case 0:
                 palette_bank = slot_index & 1;
@@ -946,6 +1048,7 @@ select_base_palette:
         } while (1);
         slot_index = 0;
         leading_palette_width = (squad_variant * 0x10) + 0x10;
+        /* Offsets 9 through 23 cover the 15 shape masks for this side. */
         for (; slot_index < 15; ++slot_index, ++vertical_offset_index) {
             s32 column_group;
             s32 layer_group;
@@ -967,6 +1070,10 @@ select_base_palette:
             } else {
                 formation_marker_y += vertical_offsets[vertical_offset_index];
             }
+            /*
+             * Extra shapes 9 through 14 share selection colors with
+             * cells 3 through 8. Restore the raw index for the mask.
+             */
             raw_formation_slot = slot_index;
             if (slot_index >= 9) {
                 slot_index -= 6;
@@ -1051,6 +1158,10 @@ select_base_palette:
             ((volatile CombatDrawCommand *)formation_marker_palette)[3].second = 0;
             formation_marker_palette[4].second = (background_rgba_command = 0x0703C000);
             formation_marker_palette[5].second = 0;
+            /*
+             * Cells 6 through 8 always draw full. Elsewhere the mask
+             * selects a piece of the texture, with 15 for a full cell.
+             */
             if ((u32)(slot_index - 6) >= 3U) {
                 switch (formation_flags[slot_index]) {
                 case 11:
@@ -1094,6 +1205,12 @@ draw_full_cell:
         texture_disable->first = 0xD7000000;
         texture_disable->second = 0x80008000;
         if (squad != 0) {
+            /* === Member draw order === */
+            /*
+             * Map occupied positions to their ranks in D_801F02B8. Each
+             * position must occur in its nine entries. A miss writes at 9,
+             * outside the range collected below. Duplicate ranks overwrite.
+             */
             position_order = D_801F02B8;
             func_00023780(D_801F0B84, 9);
             func_00023780(D_801F3998, 5);
@@ -1109,9 +1226,11 @@ draw_full_cell:
                         ++position;
                     } while (position < 9);
 record_position_order:
+                    /* Store one plus the member slot to reserve zero for empty. */
                     D_801F0B84[position] = slot_index + 1;
                 }
             }
+            /* Compact the ranks into five zero based slots, padding with 0xFF. */
             ordered_member_count = 0;
             slot_index = 0;
             ordered_member_output = D_801F3998;
@@ -1146,6 +1265,11 @@ record_position_order:
                 if (member_id == 0) {
                     continue;
                 }
+                /*
+                 * For position p use column p % 3, row (p % 9) / 3 and
+                 * layer p / 9. Each column shifts (X,Y) by (-19,6), each
+                 * row by (10,15) and each layer by (10,10).
+                 */
                 position = squad->positions[sorted_member_slot];
                 position_column_group = position / 3;
                 {
@@ -1163,6 +1287,10 @@ record_position_order:
                     }
                     sprite_y = (sprite_y + position_column * 6) + position_row * 0xF + layer_offset;
                     if (member_id >= 0x64U) {
+                        /*
+                         * Soldiers use HP thirds from func_00040FF4.
+                         * Zero skips the sprite. Counts 1 to 3 select images 0 to 2.
+                         */
                         special_sprite_count = func_00040FF4(*squad_index >= 30, member_id);
                         if (special_sprite_count != 0) {
                             u32 special_tile_size;
@@ -1217,6 +1345,7 @@ record_position_order:
                                 EMIT_TEXTURE_COMMAND(special_sprite_texture, 6, 0xF5480400, 0x80200);
                                 EMIT_TEXTURE_COMMAND(special_sprite_texture, 7, 0xF2000000, 0x3C05C);
                             }
+                            /* Each 16 by 24 image occupies 0x180 bytes after the palettes. */
                             special_sprite_texture_offset = (special_sprite_index & 0xFF) * 0x180;
                             special_sprite_texture_offset += 0x400;
                             special_sprite_texture[1].second = (s32)(special_sprite_texture_address + special_sprite_texture_offset);
@@ -1227,6 +1356,7 @@ record_position_order:
                     }
                     {
                         s32 member_palette_bit;
+                        /* Character sprites choose the bank by squad index alone. */
                         if (*squad_index >= 0x1E) {
                             primary_class_id = g_scenario_character_records[member_id].primary_class_id;
                             secondary_class_id = g_scenario_character_records[member_id].secondary_class_id;
@@ -1256,6 +1386,10 @@ record_position_order:
                         u32 texture_load_sync;
                         u32 unit_color;
                         u32 palette_image_sync;
+                        /*
+                         * Size 1 with primary class 0x5D and squad flag
+                         * 0x80 substitutes 0x72 for both class arguments.
+                         */
                         if (primary_class_argument == 0x5D) {
                             use_variant_class = 1;
                         } else {
@@ -1268,6 +1402,10 @@ record_position_order:
                         }
                         primary_class_id = g_class_records[primary_class_id & 0xFF].related_class_id
                             == secondary_class_id ? primary_class_id : secondary_class_id;
+                        /*
+                         * Zero HP takes priority over petrification.
+                         * Class table mask 0x80 selects the alternate image set.
+                         */
                         if (current_hp == 0) {
                             unit_atlas_address = (const u8 *)D_801ED5B8;
                             alternate_texture_flag = D_8018ECE4[primary_class_id][0] & 0x80;
@@ -1326,6 +1464,7 @@ record_position_order:
                         unit_palette_commands[8].first = palette_load_opcode;
                         unit_palette_commands[9].first = 0xE7000000;
                         unit_palette_commands[9].second = 0;
+                        /* Only the palette changes for status. Reload the original pixels. */
                         if (D_8018ECE4[primary_class_id][0] & 0x80) {
                             unit_atlas_address = (const u8 *)screen->alternate_texture_base;
                         } else {
@@ -1366,6 +1505,7 @@ record_position_order:
                         u32 palette_input_or_render_header;
                         u32 palette_condition_or_extent;
                         palette_condition_or_extent = (u32)status_flags;
+                        /* Size 2 uses the third palette block at +0x800. */
                         if (current_hp == 0) {
                             icon_palette_address = (s32)(u32)((u8 *)D_801ED5B8 + 0x800);
                         } else if (palette_condition_or_extent != 0) {
@@ -1425,6 +1565,7 @@ record_position_order:
                         icon_texture_setup.screen = screen;
                         icon_texture_base = (const u8 *)*(void *volatile *)&icon_texture_setup.screen->icon_texture_base;
                         ((CombatDrawCommand *)unit_icon_commands)[11].first = 0xF5500000;
+                        /* Each 32 by 28 icon takes 0x380 bytes after the palette area. */
                         texture_offset = (sprite_class & 0xFF) * 0x380 + 0x400;
                         icon_texture_setup.word = 0x07000000;
                         unit_icon_commands[11].second = icon_texture_setup.word;
@@ -1443,6 +1584,12 @@ record_position_order:
                 }
             }
             }
+            /* === HP visibility and source records === */
+            /*
+             * Stage flag 0x27 hides all bars and digits. With it clear,
+             * squads below 30 always reach the HP pass. Higher indices
+             * need either PLAYER (0x08) or CLASH_MARK_LO (0x01000000).
+             */
             if (func_0005c110(0x27) == 0) {
                 display_squad_index = *squad_index;
                 display_pool_flag = 0;
@@ -1466,6 +1613,11 @@ draw_member_values:
                     u32 value_sync_word = 0xE7000000;
                     value_overlay_commands = gTitleCardDisplayListCursor;
                     status_flags = display_pool_flag;
+                    /*
+                     * Use scenario HP for squad flag 0x80 or a player unit
+                     * at index 30 or above. The clash mark alone grants
+                     * visibility without forcing the scenario bank.
+                     */
                     display_pool_variant = squad_variant | status_flags;
                     value_screen = D_801ED5C0;
                     value_overlay_commands->first = value_sync_word;
@@ -1519,6 +1671,7 @@ draw_member_values:
                     formation_y = value_origin->y + 0xC;
                     small_pool_values = g_player_soldier_hp_table;
                     }
+                    /* Reuse the sprite order so each bar follows the same member position. */
                     for (; slot_index < 5; ++slot_index) {
                     value_member_slot = D_801F3998[slot_index];
                     draw_member_value = 1;
@@ -1530,6 +1683,10 @@ draw_member_values:
                         if (value_member_id != 0) {
                             position = squad->positions[value_member_slot];
                             if (value_member_id >= 0x64U) {
+                                /*
+                                 * Soldier limits come from the pool maximum.
+                                 * Player table index 99 precedes the first soldier.
+                                 */
                                 if (display_pool_variant != 0) {
                                     display_value = D_8019532C[value_member_id];
                                     display_limit = D_801953F2;
@@ -1539,6 +1696,7 @@ draw_member_values:
                                     display_limit = small_pool_values[99];
                                     has_display_value = display_value != 0;
                                 }
+                                /* Zero soldier HP suppresses the entire overlay. */
                                 draw_member_value &= -has_display_value;
                             } else if (display_pool_variant != 0) {
                                 display_value = g_scenario_character_records[value_member_id].hp;
@@ -1562,6 +1720,10 @@ draw_member_values:
                             value_y = formation_y + (value_column * 6) + (value_row * 0xF) + value_layer_offset;
                             if (draw_member_value & 0xFFFF) {
                                 member_value = display_value & 0xFFFF;
+                                /*
+                                 * Characters keep the bar at zero. Only nonzero HP
+                                 * gets a number, up to three digits without padding.
+                                 */
                                 func_00136738(value_x, value_y - 6, member_value, display_limit);
                                 if (member_value != 0) {
                                     func_00136970(value_x, value_y - 9, member_value, -3);
@@ -1572,6 +1734,8 @@ draw_member_values:
                     }
                 }
             }
+            /* === Leader and selection markers === */
+            /* Mark member slot zero independently of the HP display setting. */
             if (squad->members[0] != 0) {
                 s32 leader_layer;
                 s32 leader_projection_work;
@@ -1635,6 +1799,7 @@ draw_member_values:
                 leader_column_x = leader_marker_column * 0x13 - 0x2C;
                 leader_marker_x = (leader_origin_x - leader_column_x) + (leader_marker_row * 0xA) + leader_marker_layer_offset;
                 leader_marker_left = leader_marker_x + 0xC;
+                /* A legion anchor uses the wider marker at texture X = 8. */
                 if (g_map_unit_ptrs[*squad_index]->flags & 0x80) {
                     func_001356A0(leader_marker_left, marker_top,
                                   leader_marker_x + 0x16, leader_marker_y - 0xD, 8, 0);
@@ -1651,6 +1816,7 @@ draw_member_values:
                 position_marker_restore[1].second = 0x8000;
             }
         }
+        /* Repeat the same passes with the second side's origin, offsets and selection. */
         second_squad = screen->second_squad;
         if (squad != second_squad && D_801ED5C8 != -1) {
             formation_origin = (const FormationOrigin *)&D_801F0B78;
@@ -1664,6 +1830,7 @@ draw_member_values:
             side_alpha = &D_801F3684;
             goto draw_side;
         }
+        /* Draw a pulsing marker for each nonnegative selection using that side's opacity. */
         slot_index = D_801ED5B0;
         if ((slot_index >= 0) || (D_801ED5B4 >= 0)) {
             u32 initial_texture_mode = 0xE3000C00;

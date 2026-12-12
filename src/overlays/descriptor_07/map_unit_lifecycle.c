@@ -1,3 +1,15 @@
+/*
+ * Build the stage MapUnit pool from squad records, restore saved units and
+ * reconcile the rosters after defeats or stage exit. A squad index selects
+ * both g_squad_records and a unit in g_map_unit_pool. A LegionRecord holds
+ * five such indices, with the anchor at slot zero and 0xFF for a vacancy.
+ *
+ * For movement edits, check the squad number overrides before changing the
+ * shared class priority table. For roster edits, compare the in-stage slot
+ * replacements with the separate HP and capacity checks at stage exit.
+ * Squad deployment, unit activity and eligibility for recovery are separate.
+ */
+
 #include "common/types.h"
 #include "game/army_records.h"
 #include "game/character_record.h"
@@ -71,14 +83,22 @@ extern void D_801B2D2C(u32 *o);
 extern s32 map_unit_find_legion_slot(void *unit);
 extern u32 func_0014F300(s32 source_word);
 
+/* === Background recovery === */
+
 /* Rebuild character marks for empty, zero-HP and assigned rows. */
-void func_00128E80(void)
+void stage_rebuild_character_recovery_exclusions(void)
 {
     int character_index;
     int member_slot;
     int member_index;
     int source_index;
 
+    /*
+     * The first 100 marks belong to player characters. D_801F0C3C starts
+     * the second set of 100. Reserve index zero in each set. A zero mark
+     * allows stage_update_units_fatigue_and_recovery to restore up to 4 HP
+     * and remove up to 4 fatigue when its rotating scan reaches the row.
+     */
     func_80093380(D_801F0BD8, 200);
     D_801F0BD8[0] |= 1;
     D_801F0C3C |= 1;
@@ -95,6 +115,10 @@ void func_00128E80(void)
         if (g_scenario_character_records[character_index].hp == 0)
             (*(u8 *)((unsigned int)&D_801F0C3C + character_index)) |= 1;
     }
+    /*
+     * Assignment to any enabled squad blocks that recovery, even before
+     * deployment. Soldier IDs start at 100 and have no character mark.
+     */
     for (source_index = 0; source_index < 50; source_index++) {
         if (g_squad_records[source_index].flags & 1) {
             if (source_index < 30) {
@@ -115,6 +139,8 @@ void func_00128E80(void)
     }
 }
 
+/* === Squad and legion movement types === */
+
 /* Combine movement types for the members of a source record. */
 int stage_squad_get_movement_type(u8 *source_record)
 {
@@ -122,6 +148,11 @@ int stage_squad_get_movement_type(u8 *source_record)
     int member_slot;
     unsigned int member_or_class_id;
 
+    /*
+     * The override uses the squad number at byte zero. Force type 7
+     * for number 31 outside stage 8 and for number 32 on the five stages
+     * below. Other cases still go through the shared priority scan.
+     */
     if (source_record[0] == 0x1F && D_8018F481 != 8) {
         return 7;
     }
@@ -136,6 +167,10 @@ int stage_squad_get_movement_type(u8 *source_record)
         }
         break;
     }
+    /*
+     * Read the five IDs at +2. Empty slots supply 0, soldiers supply 2,
+     * and characters use the secondary class regardless of current HP.
+     */
     for (member_slot = 0; member_slot < 5; member_slot++) {
         /* This address form keeps the retail base/index order in addu. */
         member_or_class_id = *(u8 *)((u32)source_record + member_slot + 2);
@@ -144,6 +179,7 @@ int stage_squad_get_movement_type(u8 *source_record)
         } else if (member_or_class_id >= 100) {
             movement_types[member_slot] = 2;
         } else {
+            /* Squad numbers 31 and above select scenario character records. */
             if (source_record[0] >= 0x1F) {
                 member_or_class_id = g_scenario_character_records[member_or_class_id].secondary_class_id;
             } else {
@@ -152,9 +188,15 @@ int stage_squad_get_movement_type(u8 *source_record)
             movement_types[member_slot] = g_class_records[member_or_class_id].movement_type;
         }
     }
+    /* The first match in the seven entry priority table wins. The fallback is 7. */
     return (u8)army_resolve_squad_movement_type(movement_types[0], movement_types[1], movement_types[2], movement_types[3], movement_types[4]);
 }
 
+/*
+ * Return the legion's movement type by applying the same priority scan
+ * to its five squad types. A vacant slot contributes zero. Occupied slots
+ * are resolved from the current roster, bypassing the squad's cached byte.
+ */
 u8 stage_legion_get_movement_type(u8 *record)
 {
     u8 values[5];
@@ -172,6 +214,12 @@ u8 stage_legion_get_movement_type(u8 *record)
     return army_resolve_squad_movement_type(values[0], values[1], values[2], values[3], values[4]);
 }
 
+/* === Rebuilding membership and deployment === */
+
+/*
+ * Refresh enabled legions after the unit pointers are rebuilt. Match each
+ * squad by side and index, then copy the anchor's deployment to the legion.
+ */
 static void func_00129268(void)
 {
     s32 row_index;
@@ -179,6 +227,10 @@ static void func_00129268(void)
     for (row_index = 0; row_index < g_map_unit_active_count; row_index++) {
         MapUnit *unit = g_map_unit_ptrs[row_index];
         UnitFlagBits *bits = (UnitFlagBits *)&unit->flags;
+        /*
+         * Clear stale membership and anchor bits on wakeable, inactive units.
+         * D_801971F1 indexes the flags byte of each 25 byte squad record.
+         */
         if (bits->b4) {
             if (!bits->b0) {
                 bits->b6 = 0;
@@ -210,6 +262,7 @@ static void func_00129268(void)
             row->move_type = army_resolve_squad_movement_type(values[0], values[1], values[2],
                                            values[3], values[4]);
 
+            /* Legion flag 0x80 clear selects units with the player bit (0x08). */
             if (!(row->flags & 0x80)) {
                 register s32 scan_slot;
                 for (scan_slot = 0; scan_slot < 5; scan_slot++) {
@@ -223,6 +276,10 @@ static void func_00129268(void)
                         if (!(flags & 8) || unit->squad_index != member_id) {
                             continue;
                         }
+                        /*
+                         * All members get 0x40. Only slot zero also gets
+                         * 0x80 and the squad anchor flag 0x02.
+                         */
                         unit->flags = flags | 0x40;
                         if (scan_slot == 0) {
                             unit->flags = flags | 0xC0;
@@ -248,6 +305,7 @@ static void func_00129268(void)
                     for (unit_index = 0; unit_index < g_map_unit_active_count; unit_index++) {
                         MapUnit *unit = g_map_unit_ptrs[unit_index];
                         u32 flags = unit->flags;
+                        /* The other side uses the opposite player bit test. */
                         if ((flags & 8) || unit->squad_index != member_id) {
                             continue;
                         }
@@ -272,6 +330,8 @@ static void func_00129268(void)
     } while (row_index < 10);
 }
 
+/* === Unit initialization and saved state === */
+
 /* Seed a runtime unit from its source record and check its members' HP. */
 void map_unit_init_from_squad(int squad_source_index)
 {
@@ -286,17 +346,23 @@ void map_unit_init_from_squad(int squad_source_index)
     int member_hp;
 
     source_record = &g_squad_records[squad_source_index];
+    /* Clear squad deployment even if the source is disabled. */
     source_record->flags &= 0xFB;
     object = &g_map_unit_pool.units[squad_source_index];
     func_80093380(object, sizeof(*object));
     has_member_with_hp = 0;
     first_member_unavailable = 0;
+    /* The source index selects the HP tables independently of the side flag. */
     uses_scenario_roster = squad_source_index >= 30;
     if (source_record->flags & 1) {
         for (member_slot = 0; member_slot < 5; member_slot++) {
             u8 *member_entry = (u8 *)source_record + member_slot;
             member_index = member_entry[2];
             if (member_index != 0) {
+                /*
+                 * Soldier HP tables accept the full member ID. Remove a
+                 * dead soldier from the squad but retain dead character IDs.
+                 */
                 if (member_index >= 100) {
                     if (uses_scenario_roster)
                         member_hp = D_8019532C[member_index];
@@ -314,11 +380,19 @@ void map_unit_init_from_squad(int squad_source_index)
                     if (member_hp != 0)
                         has_member_with_hp = 1;
                 }
+                /*
+                 * An empty first slot skips this test. Only a present first
+                 * member with zero HP suppresses 0x100, even if others live.
+                 */
                 if ((member_slot == 0) && (has_member_with_hp == 0))
                     first_member_unavailable = 1;
             }
         }
     }
+    /*
+     * Any HP makes the unit wakeable. Seed moving and 0x20 but leave
+     * active clear. Squad flag 0x80 suppresses both player and 0x20.
+     */
     if (has_member_with_hp)
         flags |= 0x10;
     if (!first_member_unavailable)
@@ -358,6 +432,7 @@ void map_unit_init_from_squad(int squad_source_index)
     object->runtime_68 = 0;
     object->word_6c = 0;
     object->unit_kind = stage_squad_get_movement_type((u8 *)source_record);
+    /* Start off site with no requests, request target, tracked unit or pursuit. */
     object->location = -1;
     object->word_78 = 0;
     object->words_7c[0] = -1;
@@ -377,6 +452,7 @@ void map_unit_init_from_squad(int squad_source_index)
     object->floats_ac[0] = 0;
     object->floats_ac[1] = 0;
     object->bytes_b4[0] = 0;
+    /* No final facing order (0xFF). The halfword at +0xB6 tracks fatigue ticks. */
     object->bytes_b4[1] = 0xFF;
     object->half_b6 = 0;
     object->bytes_b8[0] = 0;
@@ -389,30 +465,38 @@ void map_unit_init_from_squad(int squad_source_index)
     object->bytes_bb[4] = 0;
 }
 
-void func_00129918(void *unit) {
+/* Clear deployment on the unit's source squad. Unit activity is unchanged. */
+void map_unit_clear_squad_deployed_flag(void *unit) {
     MapUnit *mapUnit = unit;
     SquadRecord *s = &g_squad_records[mapUnit->squad_index];
     s->flags &= ~4;
 }
 
+/* Mark the source squad deployed independently of the unit's active bit. */
 void map_unit_set_squad_deployed_flag(const void *unit) {
     const MapUnit *mapUnit = unit;
     SquadRecord *s = &g_squad_records[mapUnit->squad_index];
     s->flags |= 4;
 }
 
+/* Restore the 50 unit records and the accompanying 0x2E0 byte block. */
 static __inline__ void restore_first_blocks(void)
 {
     g_map_unit_pool = D_801910F0;
     D_801F0D90 = D_801936E8;
 }
 
+/* Restore the iteration bound and the additional 0x58 byte block. */
 static __inline__ void restore_last_block(void)
 {
     g_map_unit_active_count = D_801951A8;
     *D_8018F58C = D_80193B60;
 }
 
+/*
+ * Reseed undeployed player slots. For indices 30 to 49 preserve saved
+ * units with either active or wakeable set, even if undeployed.
+ */
 static __inline__ void select_records(void)
 {
     s32 index = 0;
@@ -428,6 +512,7 @@ static __inline__ void select_records(void)
     }
 }
 
+/* Mirror the result of test 18 into bit 0x02 without disturbing other bits. */
 static __inline__ void update_flag(void)
 {
     if (func_80186210(18))
@@ -436,6 +521,11 @@ static __inline__ void update_flag(void)
         D_801F365D &= 0xFD;
 }
 
+/*
+ * Mode 0 initializes all 50 units. Modes 1, 2, 3, 5 and -1 restore saved
+ * state and refresh undeployed slots. Modes 2, 3 and 5 also update bit 0x02.
+ * Other modes go straight to pointer, membership and class finalization.
+ */
 void stage_init_or_restore_map_units(s32 mode)
 {
     s32 index;
@@ -459,28 +549,30 @@ void stage_init_or_restore_map_units(s32 mode)
         restore_first_blocks();
         restore_last_block();
         select_records();
-        func_00128E80();
+        stage_rebuild_character_recovery_exclusions();
         update_flag();
         goto finalize;
     } else if (mode == 3) {
         restore_first_blocks();
         restore_last_block();
         select_records();
-        func_00128E80();
+        stage_rebuild_character_recovery_exclusions();
         update_flag();
         goto finalize;
     } else if (mode == -1) {
         restore_first_blocks();
         g_map_unit_active_count = D_801951A8;
+        /* Only this restore mode can leave the 0x58 byte block in place. */
         if (D_801F1038 == 0)
             *D_8018F58C = D_80193B60;
         select_records();
     } else {
         goto finalize;
     }
-    func_00128E80();
+    stage_rebuild_character_recovery_exclusions();
 
 finalize:
+    /* The iteration bound includes inactive records. Each MapUnit spans 0xC0 bytes. */
     count = g_map_unit_active_count;
     index = 0;
     if (count > 0) {
@@ -492,6 +584,10 @@ finalize:
             ++index;
         } while (index < count);
     }
+    /*
+     * Map enabled sources 30 to 49 with flag 0x80 clear to consecutive
+     * values starting at 30. Leave zero for the second pass to fill.
+     */
     index = 30;
     count = 0;
     mapping = D_801977F6;
@@ -518,6 +614,7 @@ finalize:
         /* This scan has a separate pointer lifetime from the first map pass. */
         u8 *remaining = D_801977F6;
         for (; index < 50; ++index) {
+            /* Offset each remaining original index by the first pass count. */
             if (*remaining == 0)
                 *remaining = index + count;
             ++remaining;
@@ -527,6 +624,13 @@ finalize:
     stage_update_day_night_class_forms(2);
 }
 
+/* === Stage exit === */
+
+/*
+ * Release movement data and the list at +0xA8 on each runtime unit.
+ * Clear scenario characters 1 through 98, 120 soldier HP entries, the
+ * 20 upper squad rows and every legion marked with side bit 0x80.
+ */
 void stage_cleanup_runtime_units_and_enemies(void)
 {
     s32 index;
@@ -563,6 +667,7 @@ void stage_cleanup_runtime_units_and_enemies(void)
         status_flags += 0x34;
     }
 
+    /* D_801953F4 starts at the first soldier HP entry, indexed here from zero. */
     for (index = 119; index >= 0; index--) {
         D_801953F4[index] = 0;
     }
@@ -591,6 +696,12 @@ void stage_cleanup_runtime_units_and_enemies(void)
 #define SQUADS g_squad_records
 #define CHARACTERS g_player_character_records
 
+/*
+ * Release the saved units and clear deployment. For enabled player legions,
+ * use the first character's HP to decide which squads survive, then limit
+ * followers to living soldiers in the anchor. Finally clear petrification
+ * and fatigue on player records 0 through 98 and heal only survivors.
+ */
 void stage_cleanup_post_stage_player_army(void)
 {
     int empty;
@@ -624,6 +735,7 @@ void stage_cleanup_post_stage_player_army(void)
          offset_plus_two += 11, index++, offset_plus_one += 11) {
         int slot;
         if (!(((LegionRecord *)((u8 *)LEGIONS + row_offset))->flags & 1)) continue;
+        /* Deployment is cleared before the side test, including on nonplayer rows. */
         ((LegionRecord *)((u8 *)LEGIONS + row_offset))->flags &= ~4;
         if (((LegionRecord *)((u8 *)LEGIONS + row_offset))->flags & 0x80) continue;
         slot = 0;
@@ -640,12 +752,17 @@ void stage_cleanup_post_stage_player_army(void)
             for (; slot < 5; slot++) {
                 u8 member = members[slot];
                 if (member != empty && !CHARACTERS[SQUADS[member].members[0]].record.hp) {
+                    /* Losing the anchor clears its squad marker and the entire legion row. */
                     if (slot == 0) {
                         SQUADS[member].flags &= ~2;
                         legion_base = squad_slot_zero - 2;
                         func_80093380((u8 *)((u32)legion_offset + (u32)legion_base), sizeof(LegionRecord));
                         break;
                     }
+                    /*
+                     * Slot 1 pulls the whole suffix forward. Slots 2 and 3
+                     * pull only the next entry. Recheck each changed slot.
+                     */
                     switch (slot) {
                     case 1:
                         members[slot] = *next1;
@@ -672,12 +789,20 @@ void stage_cleanup_post_stage_player_army(void)
                 }
             }
         }
+        /*
+         * The second test checks only for 0xFF in slot zero. It does
+         * not recheck the enable bit after the possible row clear.
+         */
         if (((LegionRecord *)((u8 *)LEGIONS + row_offset))->squads[0] != empty) {
             u8 *cursor, *end, *followers_cursor, *member_end;
             int capacity = 0, followers;
             u16 *counts = g_player_soldier_hp_table;
             commander = SQUADS[((LegionRecord *)((u8 *)LEGIONS + row_offset))->squads[0]].members;
             member_end = commander + 5;
+            /*
+             * Count living soldier IDs in all five anchor slots. The
+             * in-stage capacity trim instead reads IDs in slots 1 to 4.
+             */
             do {
                 int id = *commander++;
                 if (id >= 100) capacity += counts[id] != 0;
@@ -688,6 +813,7 @@ void stage_cleanup_post_stage_player_army(void)
             do {
                 followers += *followers_cursor++ != 255;
             } while ((s32)followers_cursor < (s32)end);
+            /* Remove excess followers from slot 4 downward, skipping vacancies. */
             if (capacity < followers) {
                 slot = 4;
                 cursor = squads + 4;
@@ -713,13 +839,21 @@ void stage_cleanup_post_stage_player_army(void)
             *status &= ~4;
             CHARACTERS[index].record.fatigue = 0;
             if (*hp) *hp = CHARACTERS[index].record.max_hp;
+            /* A 56 byte player record advances the HP cursor by 28 halfwords. */
             hp += 28;
             status += 56;
         }
     }
 }
 
-void func_0012A574(u32 *u) {
+/* === Undeployment and defeat === */
+
+/*
+ * Detach the unit at u if it belongs to a legion. Removing the anchor
+ * clears the legion's enable and deployment bits and detaches the group.
+ * For a follower, repair its side of the formation and refresh movement.
+ */
+void map_unit_detach_from_legion_on_undeploy(u32 *u) {
     u8 cls[5];
     s32 lg;
     s32 pos;
@@ -747,6 +881,7 @@ void func_0012A574(u32 *u) {
         }
     } else {
         u8 t;
+        /* Only slot 3 can replace 1 and only slot 4 can replace 2. */
         switch (pos) {
             case 1:
                 t = l->squads[3];
@@ -779,7 +914,11 @@ void func_0012A574(u32 *u) {
         }
         l->move_type = (unsigned char)D_8016B088((unsigned char)(cls[0]),(unsigned char)(cls[1]),(unsigned char)(cls[2]),(unsigned char)(cls[3]),(unsigned char)(cls[4]));
     }
-    l->field_0A = 11 - func_0012E8EC(g_map_unit_ptrs[l->squads[0]]);
+    /*
+     * Count via a fresh anchor lookup even on the disband path. That path
+     * has already cleared the enable bit used by func_0012E968.
+     */
+    l->field_0A = 11 - map_unit_count_legion_squads(g_map_unit_ptrs[l->squads[0]]);
 }
 
 /* Clear a source's 0x34-byte characters and reset its runtime unit. */
@@ -793,6 +932,7 @@ void stage_clear_scenario_squad(s32 source_index)
         for (slot = 0; slot < 5; slot++) {
             s32 member_index = source_record->members[slot];
             if (member_index != 0) {
+                /* Soldiers have separate HP and status arrays indexed by ID. */
                 if (member_index >= 100) {
                     D_8019532C[member_index] = 0;
                     D_80195480[member_index] = 0;
@@ -803,6 +943,7 @@ void stage_clear_scenario_squad(s32 source_index)
         }
         func_80093380(source_record, sizeof(*source_record));
     }
+    /* Even a disabled source gets this flag reset. Clear active, wakeable and player. */
     source_record->flags = 0x80;
     func_0010746C(unit);
     unit->flags &= ~1;
@@ -810,6 +951,11 @@ void stage_clear_scenario_squad(s32 source_index)
     unit->flags &= ~8;
 }
 
+/*
+ * Clear the unit's camp flag and squad deployment, zero member HP and
+ * remove soldier IDs. Reconcile player items, split or repair the legion
+ * as needed and rebuild recovery exclusions. The caller manages wakeability.
+ */
 void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
 {
     u8 values[5];
@@ -834,6 +980,11 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
             else
                 g_player_soldier_hp_table[value] = 0;
         } else {
+            /*
+             * Both HP fields are at +0x18. Scenario records start at
+             * 0x80195560 with stride 52, player records at 0x80193BC0
+             * with stride 56.
+             */
             if (((MapUnit *)unit)->squad_index >= 30) {
                 u8 *class_row = (u8 *)0x80190000 + value * 52;
                 *(u16 *)(class_row + 0x5578) = 0;
@@ -844,6 +995,10 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
         }
     }
     if (((MapUnit *)unit)->squad_index < 30) {
+        /*
+         * Compute item capacity after removing soldiers. Only the resulting
+         * prefix of the squad's item array is visited.
+         */
         s32 count = (u16)func_0014F300(((MapUnit *)unit)->squad_index);
         for (slot = 0; slot < count; ++slot) {
             s32 item = source_record->items[slot];
@@ -853,6 +1008,10 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
                 /* Keep the copied byte value before the pointer setup, then
                  * the offset before the end: this preserves the retail schedule. */
                 value = item;
+                /*
+                 * Search 40 four byte rows by ID at +0. Decrease +2
+                 * only if positive. The squad slot clears even on a miss.
+                 */
                 inventory = g_item_inventory + 2;
                 offset = 0;
                 end = inventory + 160;
@@ -873,6 +1032,7 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
         s32 row_index = func_0012E968(unit);
         s32 selector = map_unit_find_legion_slot(unit);
         LegionRecord *row = &g_legion_records[row_index];
+        /* The 0x40 membership test includes the anchor, which also has 0x80. */
         if ((((MapUnit *)unit)->flags & MAP_UNIT_FLAG_LEGION_ANCHOR) != 0) {
             row->flags &= ~5;
             g_squad_records[((MapUnit *)unit)->squad_index].flags &= ~2;
@@ -887,6 +1047,10 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
                 other->flags &= ~0x4000U;
                 other->flags &= ~0x8000U;
                 other->flags &= ~0x10000U;
+                /*
+                 * Request a wake for nonplayer followers. Player members
+                 * cancel travel and keep their own position as destination.
+                 */
                 if ((other->flags & 8) == 0) {
                     if (slot != 0)
                         other->flags |= 0x20000000;
@@ -900,6 +1064,7 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
                 }
             }
         } else {
+            /* Use the same paired replacements as undeployment, then recount the row. */
             switch (selector) {
             case 1:
                 row->squads[1] = row->squads[3];
@@ -929,14 +1094,15 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
                     values[slot] = stage_squad_get_movement_type((u8 *)&g_squad_records[source]);
             }
             row->move_type = army_resolve_squad_movement_type(values[0], values[1], values[2], values[3], values[4]);
-            row->field_0A = 11 - func_0012E8EC(g_map_unit_ptrs[row->squads[0]]);
+            row->field_0A = 11 - map_unit_count_legion_squads(g_map_unit_ptrs[row->squads[0]]);
         }
     } else {
+        /* Solo cleanup also clears the order bytes at +0x91 and +0x92. */
         ((MapUnit *)unit)->bytes_90[1] = 0;
         ((MapUnit *)unit)->bytes_90[2] = 0;
         ((MapUnit *)unit)->bytes_90[0] = 0;
         ((MapUnit *)unit)->byte_98 = 0;
         ((MapUnit *)unit)->float_9c = -1.0f;
     }
-    func_00128E80();
+    stage_rebuild_character_recovery_exclusions();
 }

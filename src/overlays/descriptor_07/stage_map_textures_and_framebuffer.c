@@ -1,3 +1,14 @@
+/*
+ * Stage map texture loading and framebuffer snapshots.
+ *
+ * TextureHeader precedes the pixels. For indexed images, the palette
+ * can follow the pixel data. Keep the size code, row packing and palette
+ * offset in agreement when replacing a texture. D_8018F480 tracks the
+ * palette mode used when emitting display list commands.
+ *
+ * The separate snapshot at D_801F3620 uses a fixed 320 by 240 image.
+ * Match its allocation and copy size if changing the dimensions.
+ */
 #include "common/bcopy.h"
 #include "common/types.h"
 #include "game/boot_command_stream.h"
@@ -30,11 +41,14 @@ extern void func_0004b7c0(CombatDrawCommand **, const void *, u32, u32, u32, u32
 
 static int func_0013466C(const TextureHeader *image);
 
+/* === Texture transfer and palette commands === */
 #define FIELD COMBAT_DRAW_FIELD
+/* DXT rounds 2048 / words up with a divisor of at least one. Clamp the last index to 2047. */
 #define MAX_ONE(n) ((n) < 1 ? 1 : (n))
 #define DXT(n) ((2048 + MAX_ONE(n) - 1) / MAX_ONE(n))
 #define LAST_TEXEL(n) ((n) < 2047 ? (n) : 2047)
 #define TILE_MASKS(tile) ((tile) | FIELD(wrap_t, 18, 2) | FIELD(mask_t, 14, 4) | FIELD(wrap_s, 8, 2) | FIELD(mask_s, 4, 4))
+/* Round the render stride up to eight byte units and encode tile bounds in quarter pixels. */
 #define LOAD_TEXTURE(load_size, render_size, words, last, line_bytes) { \
     COMBAT_DRAW_PAIR(0xFD000000 | FIELD(format, 21, 3) | ((load_size) << 19), (u32)pixels); \
     COMBAT_DRAW_PAIR(0xF5000000 | FIELD(format, 21, 3) | ((load_size) << 19) | 0x40, \
@@ -48,7 +62,8 @@ static int func_0013466C(const TextureHeader *image);
                      FIELD((height - 1) * 4, 0, 12)); \
 }
 
-void func_00133EA0(u32 key, s32 group, s32 index)
+/* Fetch the image by key, group and index, then emit its tile and palette commands. */
+void stage_map_load_texture(u32 key, s32 group, s32 index)
 {
     TextureHeader *image = boot_command_stream_dispatch(key, group, -3, index);
     u32 width;
@@ -61,9 +76,11 @@ void func_00133EA0(u32 key, s32 group, s32 index)
     s32 wrap_s, wrap_t;
 
     width = image->width;
+    /* Translate the header format through the command format table. */
     format = D_801EEB90[image->format];
     height = image->height;
     pixels = (u8 *)(image + 1);
+    /* Count doublings to cover each dimension for the S and T masks. */
     mask_s = 0;
     extent = 1;
     while (extent < width) {
@@ -78,6 +95,10 @@ void func_00133EA0(u32 key, s32 group, s32 index)
     }
     wrap_s = 0;
     wrap_t = 0;
+    /*
+     * Size codes 0 through 3 represent 4, 8, 16 and 32 bits per pixel.
+     * The first two pack four or two pixels into each 16 bit load unit.
+     */
     switch (image->size) {
     case 0:
         LOAD_TEXTURE(2, 0, width / 16, ((width * height + 3) >> 2) - 1, width >> 1);
@@ -92,10 +113,11 @@ void func_00133EA0(u32 key, s32 group, s32 index)
         LOAD_TEXTURE(3, 3, width / 2, width * height - 1, width * 2);
         break;
     }
-    func_001344D4((u8 *)image);
+    stage_map_setup_texture_palette((u8 *)image);
 }
 
-void func_001344D4(u8 *img)
+/* Select palette lookup for header format 2 and load a palette only for nonzero img[1]. */
+void stage_map_setup_texture_palette(u8 *img)
 {
     if (((TextureHeader *)img)->format == 2) {
         if (D_8018F480 < 2) {
@@ -105,6 +127,7 @@ void func_001344D4(u8 *img)
         if (img[1] != 0) {
             CombatDrawCommand *g = g_display_list_cursor++;
             g->first = 0xFD100000;
+            /* Skip the eight byte header and the packed rows to reach the palette. */
             g->second = (u32)(img + (func_0013466C((TextureHeader *)img) + 8));
             COMBAT_DRAW_PAIR(0xE8000000, 0);
             COMBAT_DRAW_PAIR(0xF5000100, 0x7000000);
@@ -118,17 +141,21 @@ void func_001344D4(u8 *img)
     }
 }
 
+/* Return pixel bytes, truncating each row before multiplication by height. */
 static int func_0013466C(const TextureHeader *image)
 {
     return (((u32)image->width << image->size) >> 1) * image->height;
 }
 
-void func_00134690(void)
+/* === Framebuffer snapshots === */
+/* Copy 320 * 240 * 2 bytes from the current framebuffer into the existing allocation. */
+void stage_map_copy_framebuffer(void)
 {
     bcopy(D_800C4BB8, D_801F3620, 0x25800);
 }
 
-void func_001346C0(void)
+/* Free the snapshot if present and clear the shared pointer. */
+void stage_map_free_framebuffer_copy(void)
 {
     if (D_801F3620 != 0) {
         func_000016C4(D_801F3620);
@@ -136,6 +163,7 @@ void func_001346C0(void)
     }
 }
 
+/* Draw the supplied 320 by 240 image between the two fixed display lists. */
 void func_001346F0(void *image)
 {
     CombatDrawCommand *cmd;

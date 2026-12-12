@@ -570,7 +570,7 @@ void func_001911E8(void)
         } while (0);
         D_801F3618 = -1;
         D_80210219 = 17;
-        D_801F0FE1 = func_0012F530(unit);
+        D_801F0FE1 = map_unit_get_command_menu_mode(unit);
         D_801F0FDF = 2;
         D_801F0FE0 = 1;
         return;
@@ -622,7 +622,7 @@ void func_001911E8(void)
             D_8021B2A4 = -1;
         }
     } else {
-        s32 result = func_00134830(D_8021B2B8, 0, 0, 0, 1, -1);
+        s32 result = stage_map_update_message_dialog(D_8021B2B8, 0, 0, 0, 1, -1);
         if ((result == 1) | (result == 3)) {
             D_8021B2B8 = 0;
         }

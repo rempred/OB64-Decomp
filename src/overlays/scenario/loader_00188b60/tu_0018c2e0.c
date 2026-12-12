@@ -120,7 +120,7 @@ void func_0015239C(u32 palette);
 void func_001551C0(s32 fade);
 void func_00050604(void);
 void func_00050614(void);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 void func_0015EF40(struct ShopCategoryRow *row);
 
 static void func_0018D06C(void);
@@ -257,7 +257,7 @@ void func_0018C4CC(void)
     }
     if (!D_8021B5A0) return;
     if (D_8021B5B9) {
-        if (func_00134830(D_8021B580, 0, 0, 0, 1, 120) != 2) {
+        if (stage_map_update_message_dialog(D_8021B580, 0, 0, 0, 1, 120) != 2) {
             D_8021B5B9 = 0;
             D_8021B5A0 = 0;
         }
@@ -407,7 +407,7 @@ void func_0018CB54(void)
         D_8021B598[slot] = D_801969BA[D_8021B5B4][slot];
     }
     g_legion_records[D_8021B5B4].move_type = stage_legion_get_movement_type((u8 *)&g_legion_records[D_8021B5B4]);
-    g_legion_records[D_8021B5B4].field_0A = 11 - func_0012E8EC(g_map_unit_ptrs[D_801969BA[D_8021B5B4][0]]);
+    g_legion_records[D_8021B5B4].field_0A = 11 - map_unit_count_legion_squads(g_map_unit_ptrs[D_801969BA[D_8021B5B4][0]]);
 }
 
 static void func_0018D06C(void) {
@@ -780,7 +780,7 @@ void func_0018E61C(Panel *panel, s32 slot)
                     step = phase >= 4 ? 7 - phase : phase;
                     func_001524F4(panel->field2C - 16, PANEL_RECT(panel, 1),
                                   panel->field34, PANEL_RECT(panel, 3));
-                    func_000577a0(x + step - 12, y + cursor_y + 4);
+                    panel_draw_selection_cursor(x + step - 12, y + cursor_y + 4);
                 }
                 cursor_y += 15;
             }
@@ -807,7 +807,7 @@ void func_0018EBB8(void)
     s32 slot, previous;
     if (D_8021B5A0 == -100) {
         D_801F0DE0 = 4;
-        D_801F0FE1 = func_0012F530(*(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * sizeof(MapUnit *)));
+        D_801F0FE1 = map_unit_get_command_menu_mode(*(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * sizeof(MapUnit *)));
         D_801F0FDF = 5;
         D_801F0FE0 = 4;
         unit = *(MapUnit **)((u32)g_map_unit_ptrs + D_801F3658 * sizeof(MapUnit *));

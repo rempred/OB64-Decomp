@@ -9,7 +9,7 @@
       "caller": {
         "source": "src/overlays/scenario/loader_00171ea0/tu_00173d50.c",
         "owner": "func_00173D50",
-        "functionFingerprint": "84D9A9602F271856816AF7CE3D99AE905E5E28A7CA29A6E588F188C5172B3BBD",
+        "functionFingerprint": "5A415110B9DBABBA782AF19276F7F9658542AA953364CA4C4D84E223DBE03D88",
         "anchor": "4863189272A7E6D7D192CE8C3CA32ACA1076C54803585B096C9D67474829B5DE",
         "occurrence": 1
       },

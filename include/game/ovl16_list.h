@@ -27,7 +27,7 @@ extern u8 D_8022CB2C;
 extern s16 D_8022CB30[];
 u8 class_get_unit_size(int primary_class_id, int secondary_class_id);
 void func_0004ef34(void *text, s32 x, s32 y);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 const u8 *func_0027A06C(s16 slot);
 void func_0027D930(s32 x, s32 y, s32 mode);
 void func_0027DB44(s32 x, s32 y, s16 icon);
@@ -77,7 +77,7 @@ static inline void ovl16_draw_cursor(s16 x, s16 y, s16 mode)
     OVL16_GFX(0xDE000000, (u32)D_8022CAB8);
     OVL16_GFX(0xE7000000, 0);
     OVL16_GFX(0xE200001C, 0x504240);
-    func_000577a0(x, y);
+    panel_draw_selection_cursor(x, y);
     OVL16_GFX(0xE7000000, 0);
 }
 

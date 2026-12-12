@@ -38,7 +38,7 @@ void func_0016F990(void)
             unit = (MapUnit *)D_801F0CB0[D_801F1074];
             D_801F3658 = D_801F1074;
         }
-        func_0010D484(unit->pos[0], unit->pos[1], unit->pos[2], D_8018F58C, 0x2F);
+        stage_map_begin_camera_action(unit->pos[0], unit->pos[1], unit->pos[2], D_8018F58C, 0x2F);
         D_801F0DE8 = 0;
         func_00167C30();
         D_80210219 = 0x11;

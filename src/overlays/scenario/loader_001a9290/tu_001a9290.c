@@ -264,12 +264,12 @@ void *func_000016C4(void *ptr);
 void * func_00001330(unsigned int);
 void *resource_alloc(unsigned int size);
 void memset_00023780(void *buffer, s32 size);
-void func_000564b4(u8 *buffer, s32 mode, s32 item);
+void panel_load_text_bank_entry(u8 *buffer, s32 mode, s32 item);
 void func_001551C0(s32 alpha);
 void func_00050604(void);
 void func_00050614(void);
 void func_0015239C(u32);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 s32 inventory_find_item_index(s32);
 u8 item_get_category(s32 item);
 s32 func_0005148c(void *text);
@@ -293,7 +293,7 @@ void func_0015DF10(u32 id);
 u8 class_get_item_capacity(int primary_class_id, int secondary_class_id);
 u16 D_801794C8(signed char *s);
 void func_00052284(Panel *panel);
-void func_00128E80(void);
+void stage_rebuild_character_recovery_exclusions(void);
 int stage_squad_get_movement_type(u8 *source_record);
 u8 stage_legion_get_movement_type(u8 *record);
 void inventory_add_and_equip_equipment(u16 item_id);
@@ -307,12 +307,12 @@ u32 func_00022e60(void);
 s32 inventory_find_equipment_index(s32);
 void func_00132CBC(void);
 void func_001466E4(u32);
-void func_0011A850(float *, float *, float *, float *, float *, s32);
-void func_00132B80(s32);
+void stage_map_build_xz_spline(float *, float *, float *, float *, float *, s32);
+void stage_map_open_item_panel(s32);
 u16 func_0004f3c8(s8 *);
-void func_001324E8(void);
-void func_00118D0C(RuntimeUnit *);
-void func_00129918(void *);
+void stage_map_close_item_panels(void);
+void map_unit_clear_opposing_pursuit_and_event_slot(RuntimeUnit *);
+void map_unit_clear_squad_deployed_flag(void *);
 void func_00147BDC(void *);
 s32 func_00147DA0(s32 id);
 void stage_squad_compact_items(void *record);
@@ -1035,7 +1035,7 @@ void func_001AB7DC(Panel *window, s32 item)
     window->content = resource_alloc(0x604);
     memset_00023780(buffer, 0x500);
     if (item_half != 0) {
-        func_000564b4(buffer, 3, item_half);
+        panel_load_text_bank_entry(buffer, 3, item_half);
     } else {
         bcopy(D_8021DF60, buffer, 0x500);
     }
@@ -1245,7 +1245,7 @@ void func_001AB958(Panel *panel, s32 page)
                         s32 offset = D_8021E194 == 1 ? (D_80214F4C >= 4 ? 7 - D_80214F4C : D_80214F4C) : 0;
                         func_001524F4(panel->field2C - 16, PANEL_RECT(panel, 1), panel->field34 - 1, PANEL_RECT(panel, 3));
                         negative_origin_y = -(u32)y;
-                        func_000577a0(x + offset - 12, (arrow_y - negative_origin_y) + 23);
+                        panel_draw_selection_cursor(x + offset - 12, (arrow_y - negative_origin_y) + 23);
                     }
                 }
             }
@@ -1476,7 +1476,7 @@ void func_001ACB98(Panel *panel, s32 page)
                             step = blink < 4 ? blink : 7 - blink;
                         } else step = 0;
                         func_001524F4(panel->field2C - 16, PANEL_RECT(panel, 1), panel->field34, PANEL_RECT(panel, 3));
-                        func_000577a0(x + step - 12, (s32)((u32)y + arrow_y) + 4);
+                        panel_draw_selection_cursor(x + step - 12, (s32)((u32)y + arrow_y) + 4);
                     }
                 }
             }
@@ -2230,7 +2230,7 @@ void func_001AE25C(void)
                 if (unit->flags & 0x40) {
                     LegionRecord *record = &g_legion_records[func_0012E968(unit)];
                     record->move_type = stage_legion_get_movement_type((u8 *)record);
-                    record->field_0A = 11 - func_0012E8EC(g_map_unit_ptrs[record->squads[0]]);
+                    record->field_0A = 11 - map_unit_count_legion_squads(g_map_unit_ptrs[record->squads[0]]);
                 }
                 class_id = g_scenario_character_records[member_id].primary_class_id;
                 inventory_add_and_equip_equipment(g_class_records[class_id].default_equipment_slot_0);
@@ -2250,7 +2250,7 @@ void func_001AE25C(void)
                 destination->field_36 = 0;
                 destination->field_37 = 0;
                 destination->field_34 = destination_status;
-                func_00128E80();
+                stage_rebuild_character_recovery_exclusions();
             }
             D_8021E1DA = 255;
             D_8021E1E0 = 1;
@@ -2529,7 +2529,7 @@ void func_001AFB74(s8 slot)
         D_801F3628[4] = D_801F0DB8[0] + 1.0f + RANDOM_MOD((s32)(D_801F0DC0 - D_801F0DB8[0] - 2.0f));
         D_801F368C[3] = D_801F0DBC + 1.0f + RANDOM_MOD((s32)(D_801F0DC4 - D_801F0DBC - 2.0f));
     }
-    func_0011A850(D_801F3640, D_801F3628, D_801F3688, D_801F36A8, D_801F3A50, 5);
+    stage_map_build_xz_spline(D_801F3640, D_801F3628, D_801F3688, D_801F36A8, D_801F3A50, 5);
     func_001466E4(2);
 }
 
@@ -2573,7 +2573,7 @@ void func_001B044C(void)
             u16 item;
             func_001466E4(0);
             item = D_801F0B50;
-            if (item) func_00132B80(item);
+            if (item) stage_map_open_item_panel(item);
             else {
                 s32 width = func_0004f3c8(D_801ED42C);
                 s32 half_width = width >> 1;
@@ -2599,7 +2599,7 @@ void func_001B044C(void)
     if (D_8021E03C[D_8021E1E2][0] == 255) {
         D_8021E1E3 = 0;
         if (D_8021E1E6 == 0 && D_801F0BD1 == 0) {
-            func_001324E8();
+            stage_map_close_item_panels();
             D_8021E1E2 = 0;
             D_8021E1E3 = 0;
             D_8021E1E4 = 0;
@@ -2645,9 +2645,9 @@ static __inline__ void unlink_unit(MapUnit *unit, s32 single)
 
 static __inline__ void finish_unit(MapUnit *unit)
 {
-    func_00118D0C((RuntimeUnit *)unit);
+    map_unit_clear_opposing_pursuit_and_event_slot((RuntimeUnit *)unit);
     unit->flags = (unit->flags & ~1) | 0x20;
-    func_00129918(unit);
+    map_unit_clear_squad_deployed_flag(unit);
     func_00147BDC(unit);
 }
 
@@ -2731,7 +2731,7 @@ void func_001B0F78(void)
                 MapUnit **unit_slot;
                 D_801F0DE0 = 4;
                 unit_slot = &g_map_unit_ptrs[D_801F3658];
-                D_801F0FE1 = func_0012F530(*unit_slot);
+                D_801F0FE1 = map_unit_get_command_menu_mode(*unit_slot);
                 D_801F0FDF = 2;
                 D_801F0FE0 = 2;
             } else {
@@ -2790,7 +2790,7 @@ void func_001B1070(void)
         if (D_801F4020 < 176U && D_801F0BD1 == 0) {
             float dx, dz, sample_x, sample_z;
             ScenarioCamera *camera;
-            func_0011A9B8(D_801F4020 / 175.0f, outputs, outputs + 1, D_801F3640,
+            stage_map_sample_xz_spline(D_801F4020 / 175.0f, outputs, outputs + 1, D_801F3640,
                           D_801F3628, D_801F3688, D_801F36A8, D_801F3A50, 5);
             camera = D_8018F58C;
             sample_z = outputs[1];

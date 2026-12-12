@@ -32,7 +32,7 @@ extern u8 D_80191010[];
 
 void D_8017C584(Panel *panel, s32 index);
 void *resource_free(void *buffer);
-void func_000566f4(Panel *panel, u32 key);
+void panel_init_text_content(Panel *panel, u32 key);
 int __builtin_abs(int);
 void memset_00023780(void *dest, s32 size);
 void *resource_alloc(u32 bytes);
@@ -91,7 +91,7 @@ void func_0007d3a4(u32 key)
         panel = panel_find_by_id(5);
         resource_free(panel->content);
     }
-    func_000566f4(panel, key);
+    panel_init_text_content(panel, key);
 }
 
 void func_0007d450(u8 start, u8 end, u8 *route)

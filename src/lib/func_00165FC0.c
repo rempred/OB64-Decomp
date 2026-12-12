@@ -200,7 +200,7 @@ void func_00165FC0(void)
                             !(referenced_unit->flags & MAP_UNIT_FLAG_CLASH_MARK_LO)) {
                             *label_text = (s8 *)D_801E8564;
                         } else {
-                            *label_text = func_0012E7E8(
+                            *label_text = map_unit_get_squad_leader_or_first_member(
                                 g_map_unit_ptrs[selected_unit->bytes_bb[index + 2] & 0x3F]);
                         }
                         *label_kind = 0x20;

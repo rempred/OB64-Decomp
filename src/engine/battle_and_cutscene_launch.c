@@ -1,3 +1,20 @@
+/*
+ * Battle and cutscene launch, input routing and resource lifetime
+ *
+ * Story opcode 0x10 writes adjacent halfwords. D_8018F1A0 holds the scene
+ * operand with any flag adjustments and D_8018F1A2 holds boot request
+ * 0x8002. When adding scenes, check both the 14 bit index used to fill
+ * Func0004ED60Launch and the 12 bit index passed to the script loader.
+ *
+ * For stage contact, func_0010A128 tests both an outer search circle and
+ * a strict distance below D_801F3A38 / 2 from the player unit before it
+ * can set pending mask 0x10 on both units. Change contact range there.
+ * stage_map_update_clash_dialog calls stage_prepare_battle_clash before
+ * checking for dialog completion. That builder records terrain, hour and
+ * per side data, including the result of stage_check_active_legion_support.
+ * The optional overlay here depends on descriptor flags and D_80197B60.
+ */
+
 #include "common/types.h"
 #include "game/battle_clash.h"
 #include "game/boot_mode_message_fields.h"
@@ -115,11 +132,12 @@ void *resource_free(void *pointer);
 u32 func_8007A7E0(const u8 *source);
 u32 boot_lzss_decompress(u8 *destination, const u8 *source);
 
-void func_0004eb90(void);
+void story_event_resume_and_request_scene(void);
 static void func_0004ebcc(s32 flags);
 static void func_0004ec3c(void);
-void func_0004ed30(void);
+void cutscene_release_descriptor_12_if_active(void);
 
+/* Invalidate both cache ranges before DMA and clear the loaded overlay's BSS. */
 #define LOAD_OVERLAY(name) { \
     os_inval_icache(name##_icache_text_start, name##_icache_data_start - name##_icache_text_start); \
     os_inval_dcache(name##_dcache_data_start, name##_dcache_bss_start - name##_dcache_data_start); \
@@ -130,20 +148,29 @@ void func_0004ed30(void);
     } \
 }
 
-void *func_0004e360(void) {
+/* === Scene records and current slot === */
+
+/* Return the state 13 record without resetting the resource arena. */
+void *boot_scene_get_state_13(void) {
     return D_8018FC1C;
 }
 
-void *func_0004e36c(void) {
+/*
+ * Release shared resources and reset the fade pointer and arena before
+ * returning the state 2 scene record.
+ */
+void *boot_scene_get_state_2(void) {
     g_cutscene_fade_state = 0;
     func_0004ebcc(1);
     func_00001314();
+    /* The arena extends from D_80243DB0 up to the exclusive end 0x80400000. */
     resource_arena_init(D_80243DB0, 0x80400000U - (u32)D_80243DB0);
     D_8009DAEC();
     return D_8018FC30;
 }
 
-void *func_0004e3bc(void) {
+/* Apply the same resource setup as state 2 and return the state 8 record. */
+void *boot_scene_get_state_8(void) {
     g_cutscene_fade_state = 0;
     func_0004ebcc(1);
     func_00001314();
@@ -152,31 +179,50 @@ void *func_0004e3bc(void) {
     return D_8018FC44;
 }
 
-void func_0004e40c(void) {
+/* Change an existing state 13 slot in place. This does not push a child. */
+void boot_scene_replace_state_13_with_2(void) {
     if (D_800C4BBC != 0 && D_800C4BBC->state == 13) {
         D_800C4BBC->state = 2;
     }
 }
 
-void func_0004e434(void) {
+/* Restore the saved halfword used for dialogue tick and delay calculations. */
+void cutscene_restore_dialogue_tick_step(void) {
     *(u16 *)0x800E9C0C = *(u16 *)0x80190F30;
 }
 
-void func_0004e448(void)
+/* === Launch selection === */
+
+/*
+ * Save the dialogue step, resolve optional clash setup and read launch
+ * overrides for either route. A zero request or bit 0x8000 loads the
+ * battle pair. All other requests go to the script loader.
+ */
+void cutscene_prepare_battle_or_script_launch(void)
 {
     Func0004ED60Launch launch;
     u16 *request;
     D_8022A999 = 0;
     D_80190F30 = D_800E9C0C;
+    /*
+     * Story selectors 0xFB and 0xE6 can write the descriptor flags and
+     * D_80197B60 respectively. Either test here takes priority over 0x40.
+     * In battle_build_side_one_squad_from_template a nonzero D_80197B60
+     * overrides the record index with its low 15 bits, so even 0x8000
+     * takes this branch and selects index zero in that builder.
+     */
     if ((g_battle_clash_descriptor.flags & 8) || D_80197B60 != 0) {
         LOAD_OVERLAY(cold_23a3a0);
         func_801D0A8C();
     } else if (g_battle_clash_descriptor.flags & 0x40) {
+        /* The stage builder sets this bit for a second index of at least 256. */
         LOAD_OVERLAY(cold_23a3a0);
         func_801D14E8();
     }
+    /* Scan on both routes. Only terminal_class always replaces its default. */
     launch = D_80190C80;
-    func_0004ed60(D_8018F1A0 & 0x3FFF, &launch);
+    cutscene_read_launch_config(D_8018F1A0 & 0x3FFF, &launch);
+    /* The optional buffer holds two consecutive 0x12C00 byte copies. */
     if (launch.field_6 == 1) D_80197AF0 = resource_alloc(0x25800);
     else D_80197AF0 = 0;
     battle_install_default_callbacks();
@@ -185,18 +231,29 @@ void func_0004e448(void)
         D_8018FC19 = 2;
         LOAD_OVERLAY(cold_213b10);
         LOAD_OVERLAY(cold_22a280);
+        /* Consume the scene operand only after loading both overlays. */
         *request = 0;
         func_801D0840();
         func_801AFC0C(0);
+        /* Absolute frame counts end with 0x800 slot 4 entries and 0x1900 commands. */
         func_80073164(0, 16, 16, 0x200, 16, 0x800, 0x1900);
+        /* The update loop uses 0xFF to select the battle callback. */
         D_8022A980 = 0xFF;
     } else {
         func_80073164(0, 8, 8, 0x400, 8, 0x800, 0x2400);
+        /*
+         * func_00282F58 tests bit 0x4000 separately and passes only
+         * the low 12 bits to func_002827EC.
+         */
         func_00282F58();
     }
 }
 
-void func_0004e798(void) {
+/*
+ * Clear the request before rebuilding both buffers. D_8022681C receives
+ * -5 and the low 12 bits read back after resource and frame setup.
+ */
+void cutscene_prepare_paired_buffers(void) {
     u16 *request = &D_8018F1A0;
     *request = 0;
     func_0004ec3c();
@@ -204,33 +261,57 @@ void func_0004e798(void) {
     D_8022681C(-5, *request & 0xFFF);
 }
 
-void func_0004e800(void)
+/*
+ * Clear the descriptor 12 latch, call func_80198D08 and write the
+ * replacement code for state 13. This path skips the explicit call
+ * to cutscene_release_descriptor_12_if_active.
+ */
+void boot_scene_request_state_13(void)
 {
     D_8018FC18 = 0;
     func_80198D08();
     D_800C4C26 = 0x800D;
 }
 
+/* Empty scene hook. */
 void func_0004e82c(void)
 {
 }
 
-void func_0004e834(void)
+/* === Input checks and callback results === */
+
+/*
+ * Update audio first, test script input, then dispatch by the byte at
+ * 0x8022A980. func_00283DF0 returns zero only with a current stream and
+ * no saved stream. Each accepted input calls func_00286524, which loads
+ * script selector 2 with argument 1.
+ */
+void cutscene_update_input_and_battle_dispatch(void)
 {
     s32 state;
     cutscene_audio_envelope_update();
+    /* Only a new 0x1000 press with event 0xB3 set can set event 0xB4 here. */
     if (event_flag_test(0xB3) == 1 && (u8)func_00283DF0() != 1 &&
         (D_800E8100 & 0x1000) && D_8022A998 != 1) {
         func_00286524();
         D_8022A999 = 1;
         event_flag_set(0xB4, 1);
     }
+    /*
+     * Recheck the stream independently after the first input path.
+     * A saved panel and cursor pointer enables the 0x4000 press test.
+     */
     if (D_8018F1A4) {
         if ((u8)func_00283DF0() != 1 && (D_800E8100 & 0x4000) && D_8022A998 != 1) {
             func_00286524();
             D_8022A999 = 1;
         }
     } else if ((u8)func_00283DF0() != 1) {
+        /*
+         * With no saved panel pointer, require all four held low bits and
+         * cached ROM bit 0x40. This path skips the D_8022A998 test and
+         * makes no explicit write to D_8022A999 or event 0xB4.
+         */
         if (D_800E79B0 & 8) {
             if (D_800E79B0 & 4) {
                 if (D_800E79B0 & 2) {
@@ -241,15 +322,20 @@ void func_0004e834(void)
             }
         }
     }
+    /* Only the 0xFF path interprets battle_call_callback_f0 results. */
     if (func_002836BC() == 0xFF) {
         func_8007337C();
         state = battle_call_callback_f0();
+        /*
+         * Zero leaves the request alone. Codes 6 and 2 request replacements,
+         * 5 resumes the story and other nonzero codes invoke the script loader.
+         */
         if (state != 0) {
             if (state == 6) D_800C4C26 = 0x8006;
             else if (state != 5) {
                 if (state == 2) D_800C4C26 = 0x8002;
                 else func_00282F58();
-            } else func_0004eb90();
+            } else story_event_resume_and_request_scene();
         }
     } else {
         func_00208EB0();
@@ -257,20 +343,30 @@ void func_0004e834(void)
     }
 }
 
+/* Forward arg to D_801C889C only when D_802276EC returns 0xFF. */
 void func_0004ea20(s32 arg) {
     if (D_802276EC(arg) == 0xFF) {
         D_801C889C(arg);
     }
 }
 
-void func_0004ea5c(void) {
+/* === Launch cleanup and story continuation === */
+
+/*
+ * Release the launch buffer, restore dialogue timing and retire any active
+ * descriptor 12. Convert a current state 13 slot to 2 and free any fade
+ * state. The pointer to the freed fade state is left unchanged here.
+ */
+void battle_and_cutscene_release_launch_resources(void) {
     func_000016C4(D_80197AF0);
+    /* Index 1 addresses the saved step's destination at 0x800E9C0C. */
     D_800E9C0A[1] = D_80190F30;
     D_80227348();
+    /* The battle pair sets D_8018FC19 to 2. Any nonzero mode takes this call. */
     if (D_8018FC19 != 0) {
         D_801B00B0();
     }
-    func_0004ed30();
+    cutscene_release_descriptor_12_if_active();
     if (D_800C4BBC != 0 && D_800C4BBC->state == 13) {
         D_800C4BBC->state = 2;
     }
@@ -280,10 +376,15 @@ void func_0004ea5c(void) {
     }
 }
 
-void func_0004eaf4(void) {
+/*
+ * Run the alternate cleanup, reenable the existing panel list and apply
+ * the same slot correction and conditional fade release.
+ */
+void cutscene_cleanup_and_enable_panels(void) {
     D_80227348();
     func_00019e10();
     D_8022F264();
+    /* Clearing +0xD2 lets input, drawing and the motion tick proceed. */
     g_panel_list->fieldD2 = 0;
     if (D_800C4BBC != 0 && D_800C4BBC->state == 13) {
         D_800C4BBC->state = 2;
@@ -293,7 +394,8 @@ void func_0004eaf4(void) {
     }
 }
 
-int func_0004eb64(void)
+/* Return 1 only for state 2 with mode zero. The current slot must exist. */
+int cutscene_is_state_2_mode_zero(void)
 {
     if (D_800C4BBC->state == 2 && !D_8018FC19) {
         return 1;
@@ -301,13 +403,21 @@ int func_0004eb64(void)
     return 0;
 }
 
-void func_0004eb90(void) {
+/*
+ * Reload and resume the saved story position. Resume advances past a
+ * pending instruction once. Publish the resulting scene request after
+ * freeing the programs, ignoring the dispatch return value.
+ */
+void story_event_resume_and_request_scene(void) {
     story_event_reload_programs();
     story_event_resume_dispatch();
     story_event_free_programs();
     g_state_slot_status = D_8018F1A2;
 }
 
+/* === Shared text resources and paired buffers === */
+
+/* Release the boot handle, text pool and panels. Bit 0 also calls func_00003798. */
 static void func_0004ebcc(s32 flags) {
     boot_resource_global_handle_release();
     func_0004f1bc();
@@ -317,12 +427,17 @@ static void func_0004ebcc(s32 flags) {
     }
 }
 
-void func_0004ec10(void) {
+/* Prepare the 0x100 node text pool, boot handle slot and shared panel list. */
+void cutscene_prepare_text_and_panels(void) {
     func_0004ef60();
     boot_resource_global_handle_slot_record_prepare();
     func_00051cc0();
 }
 
+/*
+ * Drop the shared resources, allocate two blocks and rebuild text and panels.
+ * D_8018FC08[0] and D_8018FC0C retain the original allocation addresses.
+ */
 static void func_0004ec3c(void)
 {
     u16 *first, *second;
@@ -330,6 +445,7 @@ static void func_0004ec3c(void)
     boot_resource_global_handle_release();
     func_0004f1bc();
     func_00051e10();
+    /* Allow 0x40 bytes of padding in each block for the adjustment below. */
     D_8018FC08[0] = resource_alloc(0x96040);
     second = resource_alloc(0x96040);
     D_8018FC0C = second;
@@ -337,6 +453,10 @@ static void func_0004ec3c(void)
     /* Both the allocation and its aligned address are written to each active slot. */
     D_8018FC04 = second;
     *(void *volatile *)&D_8018FC00[0] = first;
+    /*
+     * Advance to the next 64 byte boundary, even for an aligned base.
+     * Divide the byte adjustment by two because both pointers index u16.
+     */
     offset = (u32)first & 63;
     *(void *volatile *)&D_8018FC00[0] = first + ((64 - offset) / 2);
     offset = (u32)second & 63;
@@ -346,7 +466,10 @@ static void func_0004ec3c(void)
     func_00051cc0();
 }
 
-void func_0004ecfc(void)
+/* === Descriptor 12 lifetime === */
+
+/* Initialize on a clear latch and leave it set across repeated calls. */
+void cutscene_init_descriptor_12_once(void)
 {
     if (D_8018FC18 == 0) {
         func_0025FBE0();
@@ -354,7 +477,8 @@ void func_0004ecfc(void)
     D_8018FC18 = 1;
 }
 
-void func_0004ed30(void)
+/* Release only when latched and clear the latch on either path. */
+void cutscene_release_descriptor_12_if_active(void)
 {
     if (D_8018FC18 != 0) {
         func_0025FC48();
@@ -362,7 +486,15 @@ void func_0004ed30(void)
     D_8018FC18 = 0;
 }
 
-s32 func_0004ed60(s32 selector, Func0004ED60Launch *launch)
+/* === Launch resource decoding === */
+
+/*
+ * Use selector as a word index in resource 0x019A8804. Update the caller's
+ * four signed halfwords from the decoded trailer and command stream.
+ * Read results through launch. The return is the cast result of freeing
+ * the decoded buffer.
+ */
+s32 cutscene_read_launch_config(s32 selector, Func0004ED60Launch *launch)
 {
     u32 *buffer;
     u32 flags;
@@ -374,6 +506,7 @@ s32 func_0004ed60(s32 selector, Func0004ED60Launch *launch)
     flags = 0;
     buffer = resource_alloc_tree_scan(resource_read_header_size(0x019A8804));
     resource_dma_read(buffer, 0x019A8804);
+    /* Scale the index once to form a byte address in the resource directory. */
     selector *= sizeof(*buffer);
     selector += (u32)buffer;
     resource = *(u32 *)selector;
@@ -381,11 +514,17 @@ s32 func_0004ed60(s32 selector, Func0004ED60Launch *launch)
 
     buffer = resource_alloc_tree_scan(resource_read_header_size(resource));
     resource_dma_read(buffer, resource);
+    /* Reuse selector for the decoded byte count, then for word values and indices. */
     selector = (s32)func_8007A7E0((const u8 *)buffer);
     decoded = resource_alloc_tree_scan(selector);
     boot_lzss_decompress((u8 *)decoded, (const u8 *)buffer);
     resource_free(buffer);
 
+    /*
+     * Supply at least one complete word. The trailer is read before
+     * the loop's positive count check. Only a high byte of 0xFF keeps
+     * the low byte as terminal_class. All other trailers give zero.
+     */
     word_count = selector / 4;
     selector = decoded[word_count - 1];
     if ((selector & 0xFF000000) == 0xFF000000) {
@@ -398,10 +537,15 @@ s32 func_0004ed60(s32 selector, Func0004ED60Launch *launch)
     selector = 0;
     if (word_count > 0) {
         do {
+            /* Command 8 enables the optional 0x25800 byte allocation. */
             if (decoded[selector] == 0x80000008) {
                 flags |= 4;
                 launch->field_6 = 1;
             }
+            /*
+             * Commands 7 and 6 each require a following word. Assignment
+             * keeps its low halfword in field_4 or environment.
+             */
             if (decoded[selector] == 0x80000007) {
                 flags |= 2;
                 launch->field_4 = decoded[selector + 1];
@@ -410,9 +554,14 @@ s32 func_0004ed60(s32 selector, Func0004ED60Launch *launch)
                 flags |= 1;
                 launch->environment = decoded[selector + 1];
             }
+            /*
+             * Equality matters. Command 8 stops the scan only if neither
+             * 6 nor 7 has been seen. Command 1 always stops it.
+             */
             if ((flags == 4) || (decoded[selector] == 0x80000001)) {
                 break;
             }
+            /* Advance one word, so even a parameter can match a command. */
             selector++;
         } while (selector < word_count);
     }

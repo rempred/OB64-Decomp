@@ -41,7 +41,7 @@ extern u16 gCardMatrixCount;
 void func_00051cc0(void);
 void func_00051e10(void);
 void func_00054d64(s32 a, u16 b, s16 c, s16 d, s16 e, s16 f);
-int func_00055390(void);
+int panel_list_update_input(void);
 void D_80197B70(void);
 void func_000225d0(void *m, f32 l, f32 r, f32 b, f32 t, f32 n, f32 f, f32 scale);
 void guMtxIdent(void *m);
@@ -102,7 +102,7 @@ void func_00049b54(void *list, u16 a, u8 b, PanelCallback c, s16 x0, s16 y0, s16
 void func_00049c14(void *list) {
     void *old = g_panel_list;
     g_panel_list = list;
-    func_00055390();
+    panel_list_update_input();
     g_panel_list = old;
 }
 

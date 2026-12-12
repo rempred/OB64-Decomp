@@ -36,9 +36,9 @@ extern u8 D_801A7814[];
 extern u32 g_player_goth;
 
 s32 sprintf(char *buffer, const char *format, ...);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 void func_00081474(s32 x, s32 y, s32 value, s32 digits);
-void func_00057b2c(s32 left, s32 y, s32 right, s32 selected, s32 count);
+void panel_draw_discrete_slider(s32 left, s32 y, s32 right, s32 selected, s32 count);
 s32 event_flag_test(s16 flag);
 char *attack_get_name(s32 classId);
 
@@ -95,7 +95,7 @@ static inline void draw_save_cursor(s16 cursor, s32 x, s32 y)
 {
     s32 offset = cursor * 38;
     offset += 10;
-    func_000577a0(x - 2, y + offset);
+    panel_draw_selection_cursor(x - 2, y + offset);
 }
 
 void func_0007e94c(Panel *panel, s32 index)
@@ -306,7 +306,7 @@ void func_0007f53c(Panel *panel, s32 index)
         rowY = y + offset;
         func_0004ef34(row->text, x + 18, rowY);
         if (row->flags & 0x80) {
-            func_00057b2c(x + 152, rowY, x + 190, row->saved - row->first, row->last - row->first + 1);
+            panel_draw_discrete_slider(x + 152, rowY, x + 190, row->saved - row->first, row->last - row->first + 1);
             textX = x + 194;
         } else textX = x + 152;
         func_0004ef34(D_801A7798[(row->flags & 0x7F) + row->saved - row->first], textX, y + offset);
@@ -317,7 +317,7 @@ void func_0007f53c(Panel *panel, s32 index)
     {
         s32 offset = (D_80197AF8->cursor - (u16)D_80197AF8->first) * 16;
         offset += 8;
-        func_000577a0(x - 2, y + offset);
+        panel_draw_selection_cursor(x - 2, y + offset);
     }
     func_0007e4f0(D_80197AF8->buffer04 + 0x80, D_80197AF8->buffer04 + 0x340, 48, 16, 0);
     func_0007e7ac(x + 88, y - 3, 4);
@@ -417,7 +417,7 @@ void func_0007fb98(Panel *panel, s32 index)
         {
             s32 offset = (D_80197AF8->field31A - (u16)D_80197AF8->field31C) * 16;
             offset += 8;
-            func_000577a0(x - 2, y + offset);
+            panel_draw_selection_cursor(x - 2, y + offset);
         }
         COMBAT_DRAW_PAIR(0xFD100000, (u32)((u8 *)D_80197AF8->buffer10 + 0x4E0));
         COMBAT_DRAW_PAIR(0xE8000000, 0);

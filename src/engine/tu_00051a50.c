@@ -37,10 +37,10 @@ void func_000210c0(void *m, f32 xEye, f32 yEye, f32 zEye, f32 xAt, f32 yAt, f32 
 void func_000225d0(void *m, f32 l, f32 r, f32 b, f32 t, f32 n, f32 f, f32 scale);
 void *func_000016C4(void *ptr);
 void *resource_alloc(u32 bytes);
-s32 func_00057398(u8 *, s32);
-void func_000573ac(u8 *, s32, u8 *, u8);
-void func_000577a0(s32 x, s32 y);
-void func_000566f4(Panel *n, u32 a);
+s32 panel_get_text_row_address(u8 *, s32);
+void panel_copy_text_row_pairs(u8 *, s32, u8 *, u8);
+void panel_draw_selection_cursor(s32 x, s32 y);
+void panel_init_text_content(Panel *n, u32 a);
 
 void func_00052ae8(Panel *w, PanelContent *o);
 void func_00054164(void *w, u8 cur, u8 max, s32 x, s32 y0, s32 y1);
@@ -207,7 +207,7 @@ Panel *panel_create(u16 kind, u8 flags, PanelCallback callback,
     panel->vertices[3].field_0C[1] = 0xe0;
     panel->vertices[3].field_0C[2] = 0xe0;
     panel->vertices[3].field_0C[3] = 0xff;
-    func_00056a1c(panel, x0, y0, x1, y1);
+    panel_set_rect_vertices(panel, x0, y0, x1, y1);
     head = g_panel_list;
     panel->content = 0;
     *(void **)&panel->padD4[0xC] = 0;
@@ -386,15 +386,15 @@ void func_00052484(Panel *panel, s32 index)
             if (panel->flags & 4) {
                 if (row == content->field5FC) {
                     text = content->pad500;
-                    func_000573ac((u8 *)panel, line, text, content->field5FD);
+                    panel_copy_text_row_pairs((u8 *)panel, line, text, content->field5FD);
                 } else if (row >= content->field5FC) {
                     text = content->pad500;
                     *text = 0;
                 } else {
-                    text = (u8 *)func_00057398((u8 *)panel, line);
+                    text = (u8 *)panel_get_text_row_address((u8 *)panel, line);
                 }
             } else {
-                text = (u8 *)func_00057398((u8 *)panel, line);
+                text = (u8 *)panel_get_text_row_address((u8 *)panel, line);
             }
             {
                 s32 baseline = row * content->field5F6;
@@ -624,7 +624,7 @@ void func_000549e8(Panel *n, s32 k) {
         g_display_list_cursor++;
         D_8018FE18[g_high_res_mode](D_8018FE10, x + 0x15, y + 2);
         D_8018FE18[g_high_res_mode](D_8018FE14, x + 0x15, y + 0xE);
-        func_000577a0(x + 1, y + dy);
+        panel_draw_selection_cursor(x + 1, y + dy);
     }
 }
 
@@ -651,11 +651,11 @@ void func_00054b84(Panel *n, s32 k) {
         COMBAT_DRAW_PAIR(0xFC119623, 0xFF2FFFFF);
         for (i = 0; i < s->field5F4; i++) {
             if (s->field5F1 + i < s->field5F5) {
-                D_8018FE18[g_high_res_mode]((u8 *)func_00057398((u8 *)n, s->field5F1 + i), x + 0x18,
+                D_8018FE18[g_high_res_mode]((u8 *)panel_get_text_row_address((u8 *)n, s->field5F1 + i), x + 0x18,
                                                              (y + 4) + i * s->field5F6);
             }
         }
-        func_000577a0(x + 3, y + dy);
+        panel_draw_selection_cursor(x + 3, y + dy);
         func_00052ae8(n, s);
     }
 }
@@ -669,7 +669,7 @@ void func_00054d64(s32 a, u16 kind, s16 x, s16 y, s16 w, s16 h) {
     n->field44 = w;
     n->field48 = h;
     n->field26 = 0x8000;
-    func_000566f4(n, a);
+    panel_init_text_content(n, a);
 }
 
 void func_00054e24(s32 a, u16 kind, s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, s16 w2, s16 h2) {
@@ -681,7 +681,7 @@ void func_00054e24(s32 a, u16 kind, s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, 
     n->field48 = h2;
     n->field28 = 1;
     n->field26 = 0x8000;
-    func_000566f4(n, a);
+    panel_init_text_content(n, a);
 }
 
 Panel *func_00054f10(void *data, u16 kind, s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, s16 w2, s16 h2) {
@@ -694,7 +694,7 @@ Panel *func_00054f10(void *data, u16 kind, s16 x, s16 y, s16 w, s16 h, s16 x2, s
     n->field28 = 1;
     n->field26 = 0x8000;
     *(void **)&n->padD4[0xC] = data;
-    func_000566f4(n, 0x52057);
+    panel_init_text_content(n, 0x52057);
     return n;
 }
 
@@ -724,7 +724,7 @@ void func_00055014(Panel *o) {
 Panel *func_00055114(s32 a, u16 kind, s32 c, s32 d, s16 x, s16 y, s16 w, s16 h, s16 x2, s16 y2, s16 w2,
                               s16 h2) {
     Panel *n = create_panel_box(kind | 0x1000, func_00054b84, x, y, w, h, x2, y2, w2, h2);
-    func_000566f4(n, a | 0x20000);
+    panel_init_text_content(n, a | 0x20000);
     n->field23 = c;
     n->field22 = c;
     n->field24 = d;

@@ -66,7 +66,7 @@ s32 event_flag_test(s16);
 void story_event_free_programs(void);
 s32 story_event_resume_dispatch(void);
 void story_event_reload_programs(void);
-void func_0004ecfc(void);
+void cutscene_init_descriptor_12_once(void);
 s32 func_0026285C(void *, u16);
 void cutscene_sound_handle_request(s32, s32, s32);
 void func_002831E0(s32, s32);
@@ -1446,7 +1446,7 @@ s32 func_00284288(void) {
             break;
         case 0x80000009:
             if (D_801CFC70 == -1) {
-                func_0004ecfc();
+                cutscene_init_descriptor_12_once();
             }
             args_80000009 = SCRIPT_WORDS(stream, cursor);
             cursor += 4;
@@ -1460,7 +1460,7 @@ s32 func_00284288(void) {
             break;
         case 0x8000000A:
             if (D_801CFC70 == -1) {
-                func_0004ecfc();
+                cutscene_init_descriptor_12_once();
             }
             func_0029BEF4(*(s32 *)(cursor * 4 + (s32)stream + 4),
             (u8 *)stream + (cursor * 4 + 8));

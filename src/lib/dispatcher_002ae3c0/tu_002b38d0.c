@@ -688,7 +688,7 @@ void func_002B506C(void)
     u16 width, height;
     u8 *input;
     state.prefix = D_80243CF8;
-    func_0004ed60(D_8018F1A0 & 0x3FFF, &state.launch);
+    cutscene_read_launch_config(D_8018F1A0 & 0x3FFF, &state.launch);
     field_value = state.launch.field_4;
     value = field_value;
     entry = value;

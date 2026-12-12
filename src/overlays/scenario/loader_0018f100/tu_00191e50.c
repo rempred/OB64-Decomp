@@ -92,7 +92,7 @@ void func_0015239C(u32 palette);
 s32 class_get_icon_index(s32 primary, s32 secondary);
 void func_0004cb6c(s32, s32, s32, s32, s32, s32, s32);
 void func_001551C0(s32 fade);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 void func_00050604(void);
 void func_00050614(void);
 void *D_8009DD38(u32 handle);
@@ -749,7 +749,7 @@ void func_001942F0(Panel *panel, s32 page)
         if (D_8021B318[0] == entry) {
             offset = D_80214F4C < 4 ? D_80214F4C : 7 - D_80214F4C;
             func_001524F4(panel->field2C - 16, PANEL_RECT(panel, 1), panel->field34, PANEL_RECT(panel, 3));
-            func_000577a0(x + offset - 12, row_top(y, 37, row) + 4);
+            panel_draw_selection_cursor(x + offset - 12, row_top(y, 37, row) + 4);
         }
     }
     func_001524F4(0, 0, 320, 240);

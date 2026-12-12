@@ -1,3 +1,15 @@
+/*
+ * Move a legion on the stage map. The anchor follows waypoints while
+ * followers seek positions relative to other slots or along its spline.
+ * MapUnit keeps the cell list at +0x68, MovementAux at +0xA0 and an optional
+ * RouteRecord at +0xA4. LegionRecord supplies formation and movement type.
+ *
+ * For speed edits, compare both paths in func_0012C788 with the independent
+ * 0.005 follower step and the turn check. For spacing edits, keep the 0.8
+ * scale in formation placement, fallback distances and error measurements
+ * consistent with stage_check_active_legion_support.
+ */
+
 #include "common/types.h"
 #include "game/army_records.h"
 #include "game/boot_euler_matrix.h"
@@ -13,6 +25,7 @@ typedef double f64;
 
 typedef struct { u32 flags; u8 pad[4]; f32 x, y, z, field14, angle; } Unit;
 
+/* The reference is a formation slot. Its heading rotates both local offsets. */
 typedef struct { u8 reference; u8 pad[3]; f32 forward, sideways; } FormationEntry;
 
 typedef struct RuntimeUnit RuntimeUnit;
@@ -58,13 +71,13 @@ extern u8 *D_801F0DB0;
 extern u16 *D_801F0DB4;
 
 extern f32 hypotf(f32, f32);
-extern int func_0012E950(int);
+extern int map_unit_index_below_limit_or_minus_one(int);
 extern f32 func_8009CFE0(f32 first, f32 second);
 extern void func_00106CE0(f32 *first, f32 *second, f32 step);
 extern f32 func_0002CB80(f32 dx, f32 dz);
 extern f32 func_800907F0(f32 value);
 extern f32 func_80092DB0(f32 value);
-extern void func_00126D24(RuntimeUnit *unit);
+extern void map_unit_step_displacement(RuntimeUnit *unit);
 extern void map_unit_set_squad_deployed_flag(const void *unit);
 extern void func_0011AB74(f32 value, RuntimeUnit *unit, f32 *x, f32 *z);
 extern f32 func_00106E48(RuntimeUnit *unit, f32 x, f32 z);
@@ -72,7 +85,7 @@ extern void *func_000016C4(void *pointer);
 extern void func_0011B344(RuntimeUnit *unit);
 extern void func_00106F34(RuntimeUnit *unit);
 extern void func_00131828(RuntimeUnit *unit);
-extern s32 func_0012FB64(RuntimeUnit *unit, s32 index);
+extern s32 map_unit_is_valid_listed_target(RuntimeUnit *unit, s32 index);
 extern void *resource_alloc(u32 bytes);
 extern void *resource_free(void *object);
 extern s32 func_00107E38(MovementAux *aux);
@@ -81,6 +94,14 @@ extern void func_0011AECC(RuntimeUnit *unit);
 
 static void func_0012D6FC(RuntimeUnit *unit, u8 selector, s32 *state);
 
+/* === Formation slots and spacing === */
+
+/*
+ * Write five squad indices to slots from the legion bytes at +2 through +6.
+ * Formations 1 to 8 preserve order. Pattern 0 fills empty slots 2 and 3 from
+ * 1 and 4 respectively, marking the vacated copies 0xFF. Other selectors
+ * leave the output untouched.
+ */
 void func_0012AE10(u8 *slots, u8 *legion, u8 formation)
 {
     switch (formation) {
@@ -112,12 +133,18 @@ void func_0012AE10(u8 *slots, u8 *legion, u8 formation)
     }
 }
 
+/* Scale the reference heading in turns for the projection below. */
 static inline f32 reference_angle(MapUnit *unit, f64 factor)
 {
     return (unit->angle + unit->angle) * factor;
 }
 
-f32 func_0012AEBC(Unit *unit)
+/*
+ * Return the follower's XZ distance from its projected position in units
+ * of 0.8. Anchors and units outside a legion return zero. This query uses
+ * the stored formation even when movement temporarily forces pattern 0.
+ */
+f32 map_unit_get_normalized_formation_error(Unit *unit)
 {
     int indices[5];
     u8 members[5];
@@ -155,13 +182,19 @@ f32 func_0012AEBC(Unit *unit)
         } else members[4] = group->squads[4];
         break;
     }
+    /* Convert squad IDs to unit indices and locate the caller by pointer. */
     for (slot = 0; slot < 5; slot++) {
         if (members[slot] == 255) indices[slot] = -1;
         else {
-            indices[slot] = func_0012E950(members[slot]);
+            indices[slot] = map_unit_index_below_limit_or_minus_one(members[slot]);
             if ((void *)unit == (void *)g_map_unit_ptrs[indices[slot]]) position = slot;
         }
     }
+    /*
+     * The table chooses the reference slot, which can itself be a follower.
+     * For scaled offsets F and L, the XZ shift is (C*F - S*L, -S*F - C*L),
+     * where C and S are the two angle samples below.
+     */
     entry = &D_801EACE0[group->formation][position];
     reference = g_map_unit_ptrs[indices[entry->reference]];
     factor = D_801EE830;
@@ -179,6 +212,13 @@ f32 func_0012AEBC(Unit *unit)
 /* The scalar stores during allocation preserve the order of the size loads. */
 #define FIELD(p, type, offset) (*(type *)((u8 *)(p) + (offset)))
 
+/* === Follower facing and terrain checks === */
+
+/*
+ * Turn unit toward the anchor's heading. If owner has either 0xC000 bit or
+ * unit has 0x10000, use displacement from the previous point when available.
+ * The +0x88 countdown can retain the previous target while turning continues.
+ */
 /* The current direct caller passes four words. The second word is unused
  * by this complete body; its pointee/meaning remains outside this view. */
 static void func_0012B1C4(RuntimeUnit *owner, void *unused, RuntimeUnit *unit, f32 *point)
@@ -191,6 +231,7 @@ static void func_0012B1C4(RuntimeUnit *owner, void *unused, RuntimeUnit *unit, f
         (MAP_UNIT(unit)->flags & 0x00010000) != 0) {
         dx = MAP_UNIT(unit)->pos[0] - point[0];
         dz = MAP_UNIT(unit)->pos[2] - point[2];
+        /* Headings are in turns. Positive X is zero and negative Z is a quarter turn. */
         if (dx == 0.0f) {
             if (dz > 0.0f)
                 MAP_UNIT(unit)->target_angle = 0.75f;
@@ -227,6 +268,10 @@ static void func_0012B1C4(RuntimeUnit *owner, void *unused, RuntimeUnit *unit, f
             MAP_UNIT(unit)->target_angle = MAP_UNIT(owner)->angle;
 
         step = 1.0f;
+        /*
+         * Only a zero counter accepts the new heading. Reload 5 then,
+         * or if a decremented nonzero counter falls outside 0 through 5.
+         */
         if (MAP_UNIT(unit)->words_7c[3] != 0) {
             s32 remaining = (s32)MAP_UNIT(unit)->words_7c[3] - 1;
             MAP_UNIT(unit)->target_angle = previous;
@@ -249,6 +294,15 @@ interpolate:
     func_00106CE0(&MAP_UNIT(unit)->angle, &MAP_UNIT(unit)->target_angle, step);
 }
 
+/*
+ * Move current toward requested using the legion movement type in selector.
+ * Try the reference unit (second), then the anchor (first) on rejection.
+ * A nonzero bypass skips tile tests while retaining the bounds checks.
+ *
+ * Return 1 for a partial direct step, 2 on direct arrival, -1 for a
+ * fallback step, -2 for holding position or 0 if the final point fails.
+ * Only an accepted point replaces the three coordinates in current.
+ */
 /* The direct consumer supplies two unit pointers, a byte-valued selector,
  * two three-float points and a full word. It consumes signed status values.
  * Keep the selector as a word: this body performs no entry narrowing. */
@@ -274,6 +328,10 @@ static s32 map_unit_step_toward_target(RuntimeUnit *first, RuntimeUnit *second, 
     f32 highX = D_801F0DA0;
     f32 spanX = highX - lowX;
     f32 gridX = deltaX * factor / spanX;
+    /*
+     * Scale each axis to 64 cells, truncate, then combine row and column.
+     * The bounds checks accept the high edge, which can map to 64 here.
+     */
     s32 origin = ((s32)gridZ << 6) + (s32)gridX;
     f32 point[3];
     f32 x = ((f32 *)inputCursor)[0];
@@ -296,18 +354,27 @@ static s32 map_unit_step_toward_target(RuntimeUnit *first, RuntimeUnit *second, 
     if (bypass == 0) {
         f32 cellZ = (z - lowZ) * 64.0f / (workZ - lowZ);
         f32 cellX = (x - lowX) * 64.0f / (highX - lowX);
+        /*
+         * Bank selector +0x33 picks the tile map. Each movement type
+         * has 32 halfword costs, hence the 64 byte row stride.
+         */
         u32 bankIndex = g_scenario_resource_containers[0x33];
         u8 *map = *(u8 **)(g_scenario_resource_containers + (bankIndex * 4));
         s32 index = ((s32)cellZ << 6) + (s32)cellX;
         s32 rowOffset = selector << 6;
         u8 cell = map[index];
         u16 *row = (u16 *)((u32)D_801F36D8 + rowOffset);
+        /* Reject a blocked tile or a forbidden transition from the original tile. */
         if (row[cell] == 0xFFFF)
             goto second_path;
         if (D_801EB520[map[origin]][cell] != 0)
             goto second_path;
     }
 
+    /*
+     * Cap XZ displacement at 0.005 and resample height after stepping.
+     * Within that distance copy the requested XYZ, including its height.
+     */
     primaryDistance = func_0002CB80(x - originalX, z - originalZ);
     status = 2;
     if (0.005f < primaryDistance) {
@@ -329,6 +396,7 @@ static s32 map_unit_step_toward_target(RuntimeUnit *first, RuntimeUnit *second, 
         point[1] = ((f32 *)inputCursor)[1];
         point[2] = ((f32 *)inputCursor)[2];
     }
+    /* Test the actual step too. It may land on a different tile from the goal. */
     {
     f32 pointLowX, pointHighX, pointLowZ, pointHighZ;
     f32 boundPointX, boundPointZ;
@@ -369,6 +437,10 @@ static s32 map_unit_step_toward_target(RuntimeUnit *first, RuntimeUnit *second, 
 second_path:
     {
     f32 secondaryDistance, pointDistance;
+    /*
+     * Within 0.8 of the reference, try holding still. Farther away,
+     * aim for an offset point and apply the same 0.005 step cap.
+     */
     secondaryDistance = func_0002CB80(MAP_UNIT(second)->pos[0] - current[0],
                             MAP_UNIT(second)->pos[2] - current[2]);
     status = -2;
@@ -378,6 +450,7 @@ second_path:
         f64 shifted = value - D_801EE848;
         f64 chosen;
         f32 turn;
+        /* Subtract the angle offset only for a strictly positive result. */
         if (0.0 < shifted)
             chosen = shifted;
         else
@@ -431,6 +504,7 @@ second_path:
     if (boundPointZ < pointLowZ) goto first_path;
     pointHighZ = D_801F0DA4;
     if (pointHighZ < boundPointZ) goto first_path;
+    /* Test this fallback from the original tile as well. */
     if (bypass == 0) {
         f32 cellZ = (boundPointZ - pointLowZ) * 64.0f / (pointHighZ - pointLowZ);
         f32 cellX = (boundPointX - pointLowX) * 64.0f / (pointHighX - pointLowX);
@@ -457,6 +531,10 @@ second_path:
 first_path:
     {
     f32 firstDistance;
+    /*
+     * Last resort uses the anchor itself beyond 0.8 and holds otherwise.
+     * Only the map bounds can reject this candidate.
+     */
     firstDistance = func_0002CB80(MAP_UNIT(first)->pos[0] - current[0],
                             MAP_UNIT(first)->pos[2] - current[2]);
     status = -2;
@@ -503,12 +581,19 @@ return_result:
     return result;
 }
 
+/* === Formation update === */
+
+/* Double the heading before applying the angle factor for each pass. */
 static inline f32 member_angle(MapUnit *unit, f64 factor)
 {
     f32 value = unit->angle;
     return (f32)((f64)(value + value) * factor);
 }
 
+/*
+ * Project the reference slot's forward and lateral offsets in XZ, then
+ * query the map for Y. Both passes use 0.8 as one spacing unit.
+ */
 /* Both passes retain four separate trig calls and the real record reload
  * between the two weights. The later pass's point is still published to
  * its local buffer and its height callback remains observable. */
@@ -552,6 +637,7 @@ static inline f32 member_angle(MapUnit *unit, f64 factor)
     (point)[1] = func_801A63FC((heightSource)[0], (point)[0], (point)[2]); \
 } while (0)
 
+/* Return the 64 column cell index. The bounds pointer starts at low Z. */
 static inline s32 point_index(f32 x, f32 z, u8 *bounds)
 {
     f32 lowZ = ((f32 *)bounds)[0];
@@ -575,6 +661,12 @@ static inline s32 tail_point_index(f32 x, f32 z, u8 *bounds, f32 scale)
     return ((s32)gridZ << 6) + (s32)gridX;
 }
 
+/*
+ * Place the anchor at initialPoint and update occupied followers in group.
+ * A zero initialized argument first puts every occupied unit at that point.
+ * Followers with their own waypoint share the anchor's search gate in state.
+ * The normal update also activates units and marks squad and legion deployed.
+ */
 /* The current caller passes a point, an eleven-byte group record, a state
  * pointer and an initialization word. Numeric fields and observed five-
  * entry strides preserve the existing group/formation interfaces. */
@@ -612,7 +704,11 @@ void map_unit_update_legion_movement(f32 *initialPoint, u8 *group, s32 *state, s
     s32 *firstIndices, *secondIndices;
     union { FormationEntry *formation; MapUnit **units; } entryOrUnits;
 
-    initialFlags = (s32)g_map_unit_ptrs[func_0012E950(group[2])]->flags;
+    /*
+     * Read the anchor through slot zero at +2. Flag 0x4000 overrides the
+     * formation at +8 for the first pass without changing the stored byte.
+     */
+    initialFlags = (s32)g_map_unit_ptrs[map_unit_index_below_limit_or_minus_one(group[2])]->flags;
     initialFlags &= 0x4000;
     special = initialFlags != 0;
     if (special == 0)
@@ -653,7 +749,7 @@ void map_unit_update_legion_movement(f32 *initialPoint, u8 *group, s32 *state, s
         if (members[fillIndex] == 0xFF) {
             indices[fillIndex] = -1;
         } else {
-            indices[fillIndex] = func_0012E950(members[fillIndex]);
+            indices[fillIndex] = map_unit_index_below_limit_or_minus_one(members[fillIndex]);
             if (initialized == 0) {
                 g_map_unit_ptrs[indices[fillIndex]]->pos[0] = initialPoint[0];
                 g_map_unit_ptrs[indices[fillIndex]]->pos[1] = initialPoint[1];
@@ -668,6 +764,7 @@ void map_unit_update_legion_movement(f32 *initialPoint, u8 *group, s32 *state, s
     firstIndices = indices;
     firstBounds = (u8 *)&D_801F0D9C;
     do {
+        /* Visit order and relative offsets come from separate tables. */
         s32 position = D_801EB118[firstMode][pass];
         MapUnit *unit;
         u32 flags;
@@ -689,19 +786,22 @@ void map_unit_update_legion_movement(f32 *initialPoint, u8 *group, s32 *state, s
             leader->pos[1] = coordinate;
             coordinate = initialPoint[2];
             leader->pos[2] = coordinate;
+            /* Convert 0.8 world units to an increment of spline progress. */
             if (record != 0)
-                step = func_0011AE34(record) * 0.8f;
+                step = stage_map_route_parameter_per_distance(record) * 0.8f;
             goto update_member;
         }
+        /* Inherit movement from the entry's reference before testing this unit's orders. */
         other = g_map_unit_ptrs[firstIndices[entryOrUnits.formation->reference]];
         if (other->flags & 0x40000)
             unit->flags |= 0x40000;
         else
             unit->flags &= ~0x40000U;
         flags = unit->flags;
+        /* Displacement takes priority over both waypoint travel and formation steps. */
         if (flags & 0x1000) {
             unit->flags = flags | 0x40000;
-            func_00126D24((RuntimeUnit *)unit);
+            map_unit_step_displacement((RuntimeUnit *)unit);
             goto next_member;
         }
         previous[0] = unit->pos[0];
@@ -712,6 +812,10 @@ void map_unit_update_legion_movement(f32 *initialPoint, u8 *group, s32 *state, s
             goto deferred_movement;
         if (special != 0 && ((RouteRecord *)leader->runtime_a0[1]) != 0) {
             RouteRecord *record;
+            /*
+             * Space slots 1 to 4 at +2, +1, -1 and -2 increments from
+             * the anchor. Fall back to the rotated offsets outside [0, 1).
+             */
             switch (position) {
             case 1: progress = ((RouteRecord *)leader->runtime_a0[1])->field1C + (step + step); break;
             case 2: progress = ((RouteRecord *)leader->runtime_a0[1])->field1C + step; break;
@@ -720,17 +824,22 @@ void map_unit_update_legion_movement(f32 *initialPoint, u8 *group, s32 *state, s
             }
             if ((rangeZero <= progress) & (progress < 1.0f)) {
                 record = ((RouteRecord *)leader->runtime_a0[1]);
-                func_0011A9B8(progress, &point[0], &point[2], record->field08,
+                stage_map_sample_xz_spline(progress, &point[0], &point[2], record->field08,
                     record->field00,
                     ((RouteRecord *)leader->runtime_a0[1])->field04,
                     ((RouteRecord *)leader->runtime_a0[1])->field0C,
                     ((RouteRecord *)leader->runtime_a0[1])->field10,
                     ((RouteRecord *)leader->runtime_a0[1])->field14);
                 point[1] = func_801A63FC(D_800E7AB9, point[0], point[2]);
+                /*
+                 * With both bits set, compare the old waypoint to the
+                 * current position before queuing the new spline sample.
+                 */
                 if ((leader->flags & 0xC000) == 0xC000) {
                     if (unit->waypoint_pos[0] != unit->pos[0] ||
                         unit->waypoint_pos[1] != unit->pos[1] ||
                         unit->waypoint_pos[2] != unit->pos[2]) {
+                        /* One waypoint, cursor 1. Defer travel until a later pass. */
                         unit->field_20 = 1;
                         unit->word_24 = 1;
                         unit->flags |= 2;
@@ -741,6 +850,7 @@ void map_unit_update_legion_movement(f32 *initialPoint, u8 *group, s32 *state, s
                         goto next_member;
                     }
                 } else {
+                    /* Use the spline point without tile rejection in this branch. */
                     bypass = 1;
                 }
                 goto apply_point;
@@ -750,8 +860,14 @@ void map_unit_update_legion_movement(f32 *initialPoint, u8 *group, s32 *state, s
                         formationX, formationZ, formationWeight, &D_800E7AB9);
 apply_point:
         {
+            /* Group byte +9 selects the terrain row for the whole formation. */
             s32 result = map_unit_step_toward_target((RuntimeUnit *)g_map_unit_ptrs[indices[0]], (RuntimeUnit *)other, group[9],
                                       unit->pos, point, bypass);
+            /*
+             * Direct and fallback steps set moving. Direct arrival clears
+             * 0x10000 but preserves the inherited moving bit. Holds and
+             * rejected attempts clear moving.
+             */
             if (result > 0) {
                 if (result == 1)
                     unit->flags |= 0x40000;
@@ -772,6 +888,10 @@ deferred_movement:
         unit->flags = flags | 0x40000;
         func_0012D6FC((RuntimeUnit *)unit, group[9], state);
 movement_done:
+        /*
+         * While 0x8000 is set, count only followers without pending travel.
+         * Even a full 0.005 direct step is below this strict threshold.
+         */
         if ((leader->flags & 0x8000) && !(unit->flags & 2)) {
             if (func_0002CB80(unit->pos[0] - previous[0],
                               unit->pos[2] - previous[2]) < 0.010986328125f)
@@ -779,6 +899,12 @@ movement_done:
         }
 update_member:
         unit->map_cell = point_index(unit->pos[0], unit->pos[2], firstBounds);
+        /*
+         * On activation of a nonanchor, read the 18 byte ESET row at
+         * node ID minus 4. IDs below 20 require kind 2 at byte 1.
+         * Higher IDs skip that test. Both paths read successor byte 17
+         * without evaluating conditions here. There is no lower bound check.
+         */
         if (!(unit->flags & 0x81)) {
             u32 value = unit->eset_node_id;
             u32 row;
@@ -794,6 +920,7 @@ update_member:
 member_state_done:
             ;
         }
+        /* Displacement and newly queued spline waypoints skip these writes. */
         comparison = unit->flags;
         comparison |= 1;
         unit->flags = comparison;
@@ -803,6 +930,11 @@ next_member:
         ++pass;
     } while (pass < 5);
 
+    /*
+     * Count occupied slots using the stored formation's visit order with
+     * the first pass indices. The second projection uses D_801EAEFC and
+     * resamples height without writing another unit position.
+     */
     occupied = 0;
     pass = 0;
     secondIndices = indices;
@@ -840,6 +972,7 @@ next_member:
     } while (pass < 5);
     {
         u32 flags = leader->flags;
+        /* With 0x8000 and 0x1000 both clear, decrement +0x88 down to zero. */
         if (!(flags & 0x8000)) {
             if (!(flags & 0x1000)) {
                 s32 remaining = (s32)leader->words_7c[3] - 1;
@@ -848,11 +981,15 @@ next_member:
                     leader->words_7c[3] = 0;
             }
         } else if (stationary == occupied - 1) {
+            /* All occupied slots except the anchor passed the stationary test. */
             leader->flags = flags & ~0x8000U;
         }
     }
 }
 
+/* === Route progress and order completion === */
+
+/* Recover the saved floating point value from its original bits. */
 static inline f32 float_word(u32 word)
 {
     union { u32 word; f32 value; } bits;
@@ -860,11 +997,16 @@ static inline f32 float_word(u32 word)
     return bits.value;
 }
 
+/*
+ * Index XYZ triples starting at +0x28. Indices 0 to 2 are waypoints.
+ * Index 3 reaches dest_pos at +0x4C through the same address calculation.
+ */
 static inline MapUnit *goal_view(RuntimeUnit *unit, s32 index)
 {
     return (MapUnit *)((u8 *)unit + index * 12);
 }
 
+/* Convert a refreshed goal to a cell using the supplied scale of 64. */
 static inline s32 scaled_point_index(f32 x, f32 z, u8 *bounds, f32 scale)
 {
     f32 lowZ = ((f32 *)bounds)[0];
@@ -874,9 +1016,16 @@ static inline s32 scaled_point_index(f32 x, f32 z, u8 *bounds, f32 scale)
     return ((s32)gridZ << 6) + (s32)gridX;
 }
 
-/* D6FC and D170 supply four words. The first word goes directly to the
- * height callback; its byte-valued current callers do not prove a narrow
- * formal parameter. No residual interpolation/cleanup registers are inputs. */
+/*
+ * Advance one leg using selector for height. In anchor mode (0), context
+ * is the occupied squad count N. Scale the terrain sample by 10 / (11 - N)
+ * and cap the result at 30. Deferred followers substitute fixed amounts.
+ * Both paths multiply their base advance by (35 - amount) / 100.
+ * A turn can undo the advance. Arrival releases the path and handles orders.
+ */
+/* func_0012D6FC and map_unit_update_legion_anchor_movement pass four words.
+ * Their byte selectors reach the height callback but do not establish a
+ * narrow parameter. No residual interpolation or cleanup registers are inputs. */
 static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode)
 {
     f32 point[2];
@@ -890,6 +1039,10 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
     f32 amount;
 
     if (record != 0) {
+        /*
+         * Sample the old progress first. Completion uses the incremented
+         * value, so crossing 1 does not force a new sample at the endpoint.
+         */
         oldProgress = FIELD(record, u32, 0x1C);
         func_0011AB74(float_word(oldProgress), unit, &point[0], &point[1]);
         {
@@ -897,16 +1050,25 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
             f32 x = point[0];
             f32 z = point[1];
             MAP_UNIT(unit)->pos[1] = height;
+            /*
+             * func_00106E48 indexes the unit's own movement row. Costs
+             * 1 to 15 give twice D_801E862C[cost], otherwise 4.0.
+             */
             amount = func_00106E48(unit,
                 MAP_UNIT(unit)->pos[0] = x,
                 MAP_UNIT(unit)->pos[2] = z);
         }
+        /* Use the live count here. LegionRecord.field_0A is not read. */
         if (mode == 0)
             amount *= 10.0f / (11.0f - (f32)context);
         else
             amount = 0.9f;
         if (30.0f < amount)
             amount = 30.0f;
+        /*
+         * The route builder sets field18 to (0.01 / d) * 45 / 3840,
+         * where d is the XZ distance from the start to the 0.01 sample.
+         */
         record->field1C += record->field18 * (35.0f - amount) / 100.0f;
         if (1.0f <= record->field1C)
             finished = 1;
@@ -914,9 +1076,15 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
         f32 distance;
         f32 minimumStep;
         union { u32 word; f32 value; } nextZ;
+        /* No spline. Convert the one based cursor at +0x24 to a waypoint index. */
         dx = goal_view(unit, (s32)MAP_UNIT(unit)->word_24 - 1)->waypoint_pos[0] - oldX;
         dz = goal_view(unit, (s32)MAP_UNIT(unit)->word_24 - 1)->waypoint_pos[2] - oldZ;
         distance = func_0002CB80(dx, dz);
+        /*
+         * The full 3/256 is the arrival radius. Only steps outside that
+         * radius use the speed multiplier. Followers use 0.7 here and
+         * 0.9 on the spline path.
+         */
         minimumStep = 0.01171875f;
         amount = func_00106E48(unit, MAP_UNIT(unit)->pos[0], MAP_UNIT(unit)->pos[2]);
         if (mode == 0)
@@ -941,6 +1109,7 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
             finished = 1;
         }
     }
+    /* Derive a heading from actual XZ displacement and wrap it to one turn. */
     dx = MAP_UNIT(unit)->pos[0] - oldX;
     dz = MAP_UNIT(unit)->pos[2] - oldZ;
     if (dx == 0.0f) {
@@ -960,11 +1129,16 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
         while (1.0f <= MAP_UNIT(unit)->target_angle)
             MAP_UNIT(unit)->target_angle -= 1.0f;
     }
+    /*
+     * The turn helper scales its step by 0.033333335. More occupied
+     * squads reduce the anchor's step. Followers pass a fixed 0.5.
+     */
     if (mode == 0)
         func_00106CE0(&MAP_UNIT(unit)->angle, &MAP_UNIT(unit)->target_angle,
             (f32)(6 - context) * 0.1f);
     else
         func_00106CE0(&MAP_UNIT(unit)->angle, &MAP_UNIT(unit)->target_angle, 0.5f);
+    /* Keep the turn but roll back XYZ, progress and completion until aligned. */
     if (MAP_UNIT(unit)->angle != MAP_UNIT(unit)->target_angle) {
         MAP_UNIT(unit)->pos[0] = oldX;
         MAP_UNIT(unit)->pos[2] = oldZ;
@@ -979,6 +1153,10 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
         func_000016C4((void *)MAP_UNIT(unit)->runtime_a0[0]);
         MAP_UNIT(unit)->runtime_a0[0] = 0;
         func_0011B344(unit);
+        /*
+         * With 0x04 set and 0x200 clear, revalidate the tracked index at
+         * +0x80 against the list at +0xA8 before completing this leg.
+         */
         if ((MAP_UNIT(unit)->flags & 0x204) == 4) {
             s32 *list = (s32 *)MAP_UNIT(unit)->runtime_a0[2];
             MapUnit *target = g_map_unit_ptrs[(s32)MAP_UNIT(unit)->words_7c[1]];
@@ -992,10 +1170,12 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
                 /* Keep the real byte offset first in address formation. */
                 do {
                     if (*(s32 *)((u32)offset + (u32)list) == (s32)MAP_UNIT(unit)->words_7c[1]) {
+                        /* Require active, wakeable and the additional 0x20 bit. */
                         if ((target->flags & 0x31) == 0x31) {
                             s32 last;
                             MapUnit *goal;
                             u8 *pointBase;
+                            /* Refresh the last goal even when finishing an earlier leg. */
                             goal_view(unit, MAP_UNIT(unit)->field_20 - 1)->waypoint_pos[0] = target->pos[0];
                             goal_view(unit, MAP_UNIT(unit)->field_20 - 1)->waypoint_pos[2] = target->pos[2];
                             goal_view(unit, MAP_UNIT(unit)->field_20 - 1)->waypoint_pos[1] = target->pos[1];
@@ -1026,6 +1206,10 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
                 failedFlags = MAP_UNIT(unit)->flags;
             else
                 failedFlags = MAP_UNIT(unit)->flags;
+            /*
+             * Signal a lost target to the player. End travel immediately
+             * on the last leg, otherwise drop the final tracked waypoint.
+             */
             if (failedFlags & 8)
                 MAP_UNIT(unit)->word_78 |= 2;
             MAP_UNIT(unit)->flags &= ~4U;
@@ -1045,6 +1229,7 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
             }
             --MAP_UNIT(unit)->field_20;
         }
+        /* Intermediate arrival moves the cursor forward and leaves travel pending. */
         if ((s32)MAP_UNIT(unit)->word_24 != MAP_UNIT(unit)->field_20) {
             ++MAP_UNIT(unit)->word_24;
             MAP_UNIT(unit)->word_6c = 1;
@@ -1069,12 +1254,18 @@ static void func_0012C788(s32 selector, RuntimeUnit *unit, s32 context, s32 mode
             if (MAP_UNIT(unit)->word_78 & 2)
                 goto recheck_completion_flags;
             {
+                /*
+                 * A player anchor without a lost target request can
+                 * consume one final facing in eighths of a turn. Reuse
+                 * 0x02 to turn in place after the waypoint count reaches zero.
+                 */
                 u8 value = MAP_UNIT(unit)->bytes_b4[1];
                 if (value != 0xFF) {
                     MAP_UNIT(unit)->bytes_b4[1] = 0xFF;
                     MAP_UNIT(unit)->flags |= 2;
                     MAP_UNIT(unit)->target_angle = (f32)value / 8.0f;
                 }
+                /* A stored destination suppresses the usual arrival request. */
                 MAP_UNIT(unit)->word_78 |= 1;
                 if (MAP_UNIT(unit)->flags & 0x800000)
                     MAP_UNIT(unit)->word_78 &= ~1U;
@@ -1086,6 +1277,7 @@ recheck_completion_flags:
 clear_completion_fields:
                 if (MAP_UNIT(unit)->bytes_90[1] != 0)
                     MAP_UNIT(unit)->bytes_90[1] = 0;
+                /* When both order bytes are clear, save this point as the destination. */
                 if (!(FIELD(unit, u32, 0x90) & 0x00FFFF00)) {
                     MAP_UNIT(unit)->flags |= 0x800000;
                     MAP_UNIT(unit)->dest_pos[0] = MAP_UNIT(unit)->pos[0];
@@ -1096,9 +1288,14 @@ clear_completion_fields:
 completion_flags_done:
             ;
         }
+        /* A nearby eligible site can replace arrival request 0x01 with 0x40. */
         func_00131828(unit);
     } else if (((MAP_UNIT(unit)->flags & 0x204) == 4 && (s32)MAP_UNIT(unit)->word_24 == MAP_UNIT(unit)->field_20) ||
                (MAP_UNIT(unit)->bytes_90[1] == 1 && (s32)MAP_UNIT(unit)->words_7c[2] != -1)) {
+        /*
+         * Refresh a tracked final goal or an active pursuit on underflow.
+         * A reload of 90 takes 91 decrements. Larger values clamp first.
+         */
         u32 value = MAP_UNIT(unit)->words_7c[4];
         if (value >= 0x5B) {
             MAP_UNIT(unit)->words_7c[4] = 0x5A;
@@ -1111,6 +1308,10 @@ completion_flags_done:
                 func_001072B8(unit);
                 /* The height selector is dead here; this later phase uses
                  * the same local word for its actual goal slot. */
+                /*
+                 * Pursuit writes destination and home cell via index 3.
+                 * Final waypoint tracking takes precedence and uses +0x80.
+                 */
                 selector = 3;
                 if ((MAP_UNIT(unit)->flags & 0x204) == 4 && (s32)MAP_UNIT(unit)->word_24 == MAP_UNIT(unit)->field_20) {
                     index = (s32)MAP_UNIT(unit)->words_7c[1];
@@ -1118,13 +1319,14 @@ completion_flags_done:
                 } else {
                     index = (s32)MAP_UNIT(unit)->words_7c[2];
                 }
-                if (func_0012FB64(unit, index)) {
+                if (map_unit_is_valid_listed_target(unit, index)) {
                     MapUnit *goal = goal_view(unit, selector);
                     goal->waypoint_pos[0] = g_map_unit_ptrs[index]->pos[0];
                     goal->waypoint_pos[1] = g_map_unit_ptrs[index]->pos[1];
                     goal->waypoint_pos[2] = g_map_unit_ptrs[index]->pos[2];
                     MAP_UNIT(unit)->words_58[selector] = g_map_unit_ptrs[index]->map_cell;
                 } else if ((MAP_UNIT(unit)->flags & 0x204) != 4 || (s32)MAP_UNIT(unit)->word_24 != MAP_UNIT(unit)->field_20) {
+                    /* Drop the pursuit index when its target leaves the valid list. */
                     MAP_UNIT(unit)->words_7c[2] = (u32)-1;
                 }
             }
@@ -1132,6 +1334,12 @@ completion_flags_done:
     }
 }
 
+/* === Path search for anchors and followers === */
+
+/*
+ * Return the pursuit home cell for order 1 with a target at +0x84.
+ * Otherwise the one based cursor selects a cell starting at +0x58.
+ */
 static inline s32 current_goal(RuntimeUnit *unit)
 {
     if (MAP_UNIT(unit)->bytes_90[1] == 1 && (s32)MAP_UNIT(unit)->words_7c[2] != -1)
@@ -1139,9 +1347,15 @@ static inline s32 current_goal(RuntimeUnit *unit)
     return *(s32 *)((u32)unit + ((s32)MAP_UNIT(unit)->word_24 << 2) + 0x54);
 }
 
+/*
+ * Update an anchor with the legion's movement type in selector and its
+ * occupied count in context. A search can start or resume only when *state
+ * is zero. Dispatch sets it to one and returns. An existing cell list can
+ * advance independently of that gate.
+ */
 /* Numeric views retain the observed 64-byte auxiliary allocation, its four
  * child buffers, and the existing bank/row strides without capacity claims. */
-void func_0012D170(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
+void map_unit_update_legion_anchor_movement(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
 {
     u32 clearMask = ~0x40000U;
     u32 originalFlags = MAP_UNIT(unit)->flags;
@@ -1152,14 +1366,18 @@ void func_0012D170(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
 
     if (originalFlags & 0x1000) {
         MAP_UNIT(unit)->flags = clearedFlags | 0x40000;
-        func_00126D24(unit);
+        map_unit_step_displacement(unit);
         return;
     }
+    /*
+     * With no waypoints, turn in place using the reciprocal of the
+     * current count. Clear moving and 0x02 together after alignment.
+     */
     if (MAP_UNIT(unit)->field_20 == 0) {
         u32 flags;
         MAP_UNIT(unit)->flags = clearedFlags | 0x40000;
         func_00106CE0(&MAP_UNIT(unit)->angle, &MAP_UNIT(unit)->target_angle,
-                     1.0f / (f32)func_0012E8EC(unit));
+                     1.0f / (f32)map_unit_count_legion_squads(unit));
         if (MAP_UNIT(unit)->angle == MAP_UNIT(unit)->target_angle) {
             flags = MAP_UNIT(unit)->flags;
             flags &= clearMask;
@@ -1168,6 +1386,7 @@ void func_0012D170(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
         }
         return;
     }
+    /* The high nibble 0x10 delays travel while the following byte is nonzero. */
     if ((MAP_UNIT(unit)->bytes_b8[0] & 0xF0) == 0x10 &&
         MAP_UNIT(unit)->bytes_b8[1] != 0)
         return;
@@ -1181,11 +1400,16 @@ void func_0012D170(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
         if (aux != 0) {
             FIELD(aux, s32, 0x00) = MAP_UNIT(unit)->map_cell;
             FIELD(aux, s32, 0x04) = current_goal(unit);
+            /* The search includes rows and columns 0 through 63. */
             FIELD(aux, s32, 0x10) = 0x3F;
             FIELD(aux, s32, 0x14) = 0x3F;
             FIELD(aux, s32, 0x08) = 0;
             FIELD(aux, s32, 0x0C) = 0;
             FIELD(aux, void *, 0x18) = &D_801F0D98;
+            /*
+             * Allocate visited flags, costs, predecessors and queue
+             * entries at 1, 4, 4 and 12 bytes per cell respectively.
+             */
             FIELD(aux, void *, 0x1C) = resource_alloc(D_801F0DA8 * D_801F0DAC);
             FIELD(aux, void *, 0x20) = resource_alloc(D_801F0DA8 * (D_801F0DAC << 2));
             FIELD(aux, void *, 0x24) = resource_alloc(D_801F0DA8 * (D_801F0DAC << 2));
@@ -1202,6 +1426,11 @@ void func_0012D170(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
         {
             u32 row = selector;
             u32 bank;
+            /*
+             * Publish the legion cost row and tile map for func_00107E38.
+             * Its ordinary neighbor checks reject 0xFFFF and nonzero
+             * transitions. The goal bypasses those two tests with base cost 1.
+             */
             row <<= 6;
             bank = g_scenario_resource_containers[0x33];
             D_801F0DB4 = (u16 *)((u32)D_801F36D8 + row);
@@ -1216,6 +1445,7 @@ void func_0012D170(RuntimeUnit *unit, u8 selector, s32 *state, s32 context)
                 goto allocation_ready;
         }
 allocation_failed:
+        /* Release any partial allocation before clearing the unit's +0xA0 pointer. */
         if (aux != 0) {
             if (aux->cells != 0) {
                 resource_free(aux->cells);
@@ -1244,6 +1474,10 @@ allocation_ready:
         current = (MovementAux *)MAP_UNIT(unit)->runtime_a0[0];
         goto dispatch;
     }
+    /*
+     * A nonzero +0x28 resumes a search. Both reaching the goal and
+     * exhausting the queue clear it, so a finished search can still miss.
+     */
     if (current->field28 != 0) {
         if (*state != 0)
             return;
@@ -1258,6 +1492,11 @@ dispatch:
     }
 
     aux = current;
+    /*
+     * An unvisited pursuit goal can drop the pursuit index. An unvisited
+     * tracked final waypoint instead copies the target's latest position.
+     * Both retries discard the old path and set the delay byte to 2.
+     */
     if (MAP_UNIT(unit)->bytes_90[1] == 1 && (s32)MAP_UNIT(unit)->words_7c[2] != -1) {
         if (aux->cells[MAP_UNIT(unit)->home_tile] == 0) {
             if ((MAP_UNIT(unit)->bytes_b8[0] & 0xF0) != 0x10) {
@@ -1296,6 +1535,11 @@ dispatch:
         MAP_UNIT(unit)->bytes_b8[1] != 0)
         return;
     {
+        /*
+         * Walk predecessors to build the cell list at +0x68. Release the four
+         * work buffers only on success. func_0011AECC needs at least three
+         * cells to build a spline, so short paths use the direct step.
+         */
         s32 *list;
         if (MAP_UNIT(unit)->bytes_90[1] == 1 && (s32)MAP_UNIT(unit)->words_7c[2] != -1)
             list = func_00107D60(MAP_UNIT(unit)->map_cell, MAP_UNIT(unit)->home_tile,
@@ -1322,6 +1566,11 @@ dispatch:
 
 }
 
+/*
+ * Advance a follower's deferred waypoint with the legion terrain selector.
+ * Use the same search gate and scratch layout as the anchor. The goal is
+ * always the indexed waypoint cell here, with no pursuit home override.
+ */
 static void func_0012D6FC(RuntimeUnit *unit, u8 selector, s32 *state)
 {
     /* This pointer is shared by allocation and completed-route cleanup,
@@ -1404,10 +1653,12 @@ allocation_ready:
     } else if (current->field28 != 0) {
         if (*state == 0) {
 dispatch:
+            /* Consume the shared search opportunity even if the search finishes now. */
             func_00107E38(current);
             *state = 1;
         }
     } else if ((void *)MAP_UNIT(unit)->runtime_68 != 0) {
+        /* Mode 1 selects fixed travel amounts and turn step regardless of context. */
         func_0012C788(D_800E7AB9, unit, 5, 1);
     } else {
         s32 *result;
@@ -1416,6 +1667,7 @@ dispatch:
                                   *(s32 *)((u32)unit + ((s32)MAP_UNIT(unit)->word_24 << 2) + 0x54),
                                   aux->buffer24);
         if (result != 0) {
+            /* Keep the cell list and release the work buffers before building a route. */
             MAP_UNIT(unit)->runtime_68 = (u32)result;
             resource_free(aux->cells);
             aux->cells = 0;

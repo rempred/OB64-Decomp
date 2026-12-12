@@ -16,7 +16,7 @@ extern char *D_801D7AB0[];
 extern char D_801D7CDC[], D_801D78D8[], D_801D7CE0[], D_801D7CF0[], D_801D78DC[];
 s32 sprintf(char *buffer, const char *format, ...);
 void func_0004ef34(void *text, s32 x, s32 y);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 extern LoaderSaveRow *D_801D7D40[2];
 extern u8 *D_801D7D48;
 extern int D_801D7D4C;
@@ -57,7 +57,7 @@ static inline void draw_save_cursor(s32 cursor, s32 x, s32 y)
 {
     s32 offset = cursor * 38;
     offset += 10;
-    func_000577a0(x - 2, y + offset);
+    panel_draw_selection_cursor(x - 2, y + offset);
 }
 
 void func_0024A7D8(Panel *panel, s32 index)

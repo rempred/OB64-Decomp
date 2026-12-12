@@ -141,7 +141,7 @@ void func_00153A14(s32, s32, u16, u16);
 void func_00153ADC(s32, s32, s32);
 void func_00154F0C(s32, s32, s32);
 void func_001551C0(s32 fade);
-void func_000577a0(s32 x, s32 y);
+void panel_draw_selection_cursor(s32 x, s32 y);
 void func_00050604(void);
 void func_00050614(void);
 int class_get_icon_index(int primary, int secondary);
@@ -291,7 +291,7 @@ u8 func_0019C760(void *entries)
     case 1:
         if (D_8021B440 == 0) {
             D_8021B448[2] = func_00051eb0(0x400, 0, func_0019F830, 84, 124, 92, 132, 32, 84, 144, 172);
-            func_00134830(0x3C, 0, 0, 0, 2, 30);
+            stage_map_update_message_dialog(0x3C, 0, 0, 0, 2, 30);
         } else if (D_8021B440 >= 9) {
             D_80210219 = 0x22;
             D_8021B448[0] = 0;
@@ -302,7 +302,7 @@ u8 func_0019C760(void *entries)
         D_8021B440++;
         break;
     case 2:
-        answer = func_00134830(0x3C, 0, 0, 0, 2, 30);
+        answer = stage_map_update_message_dialog(0x3C, 0, 0, 0, 2, 30);
         if (answer == 1) {
             Panel **window_slot = &D_8021B448[2];
             func_00052284(*window_slot);
@@ -462,13 +462,13 @@ u8 func_0019C760(void *entries)
         }
         break;
     case 12:
-        if (func_00134830(D_8021B441, 0, 0, 0, 1, 112) != 2) {
+        if (stage_map_update_message_dialog(D_8021B441, 0, 0, 0, 1, 112) != 2) {
             D_8021B39F = 10;
             func_0015DF10(6);
         }
         break;
     case 11:
-        if (func_00134830(0x3D, 0, 0, 0, 2, 112) != 2) {
+        if (stage_map_update_message_dialog(0x3D, 0, 0, 0, 2, 112) != 2) {
             func_001A1F84(D_8021B4D8);
             finish_formation();
             func_0015DF10(6);
@@ -905,7 +905,7 @@ void func_0019F830(Panel *panel, s32 page)
         if (D_8021B4E0[0] == entry) {
             offset = D_80214F4C < 4 ? D_80214F4C : 7 - D_80214F4C;
             func_001524F4(panel->field2C - 16, PANEL_RECT(panel, 1), panel->field34, PANEL_RECT(panel, 3));
-            func_000577a0(x + offset - 12, row_top(y, 7, row) + 4);
+            panel_draw_selection_cursor(x + offset - 12, row_top(y, 7, row) + 4);
         }
     }
     func_001524F4(panel->field2C - 8, panel->field30 - 8, panel->field34 + 4, panel->field38 + 4);

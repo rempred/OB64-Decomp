@@ -17,7 +17,7 @@
 extern int event_flag_test(s16);
 extern void func_000523b4(int), func_0015239C(u32), func_00152448(u32);
 extern void func_0004ef34(void *, s32, s32);
-extern void func_000577a0(s32, s32);
+extern void panel_draw_selection_cursor(s32, s32);
 extern u8 D_80219F00[], D_8021BFD8[], D_8021C1E0[], D_8021C4E8[], D_8021C510[];
 extern u8 D_8021C718[], D_8021C980[], D_8021C8A0[], D_8021CA38[], D_8021CA40[], D_8021CA48[];
 extern u8 D_80219EE8, D_80218D90, D_8021C9A4, *D_801F3614;
@@ -142,7 +142,7 @@ void func_0017A660(Panel *panel, s32 page) {
         offset = 7 - D_8021C9A0;
     }
     cursor_offset_x = -10;
-    func_000577a0(left + (cursor_offset_x + offset), top + (s16)(D_80219EE8 * 17 + 27));
+    panel_draw_selection_cursor(left + (cursor_offset_x + offset), top + (s16)(D_80219EE8 * 17 + 27));
     if (++D_8021C9A4 >= 49) {
         D_8021C9A4 = 0;
     }

@@ -1,3 +1,14 @@
+/*
+ * Stage map cursor, clock and waypoint drawing. D_801F0DE8 selects the
+ * cursor animation, while D_801F0DE0 selects the route view. The clock
+ * reads two hour and minute pairs from gStageMapClock and a separate
+ * day counter from D_801F106C. Drawing leaves these time values intact.
+ *
+ * For clock speed see func_00105A6C. For a longer route, check PointUnit,
+ * the three preview cells, marker ordinals and the point limit in
+ * stage_map_commands_and_routes.c together.
+ */
+
 #include "common/types.h"
 #include "game/combat_draw_commands.h"
 #include "game/map_unit.h"
@@ -15,6 +26,7 @@ typedef struct { s32 value; } ScreenCoordinate;
 
 typedef struct { u8 value; } ClockByte;
 
+/* MapUnit route view with count at +0x20, first point at +0x24 and XYZ at +0x28. */
 typedef struct {
     unsigned char pad[0x20];
     unsigned char point_count;
@@ -37,6 +49,7 @@ extern s32 D_801E915C[];
 extern s32 D_801E9028[];
 extern s32 D_801E9068[];
 
+/* A nonnull transition entry points to a count followed by frame IDs. */
 static FrameList *D_801E90E4[] = {
     0, (FrameList *)0x801E9014, 0, (FrameList *)0x801E9038, (FrameList *)D_801E9028,
     (FrameList *)0x801E9054, 0, 0, (FrameList *)0x801E90B8, (FrameList *)D_801E9068,
@@ -71,6 +84,8 @@ extern s32 func_801DD244(void);
 extern void func_000f6b10(void *, float *, float *, float *);
 extern int func_8007913C(float, float, float);
 
+/* === Cursor animation === */
+
 #define SYNC() COMBAT_DRAW_PAIR(0xE7000000, 0)
 #define SELECT_MARKER_TILE(n) func_000E4BE0(0x0218E9B4, 0, (n))
 #define DRAW(s, t) func_0004cb6c(left, top, right, bottom, (s), (t), 0)
@@ -81,6 +96,7 @@ extern int func_8007913C(float, float, float);
         right = (r); \
         bottom = (b); \
     }
+/* Bit 0x80 selects the rising half of the pulse. The low bits hold the offset. */
 #define PULSE(counter, limit) \
     { \
         if ((counter) & 0x80) { \
@@ -93,6 +109,7 @@ extern int func_8007913C(float, float, float);
                 (counter) = (counter) | 0x80; \
         } \
     }
+/* Cap expansion at eight and cycle the fade over 18 steps per direction. */
 #define DRAW_FADE_FRAME() \
     { \
         if (*depth > 8) \
@@ -112,6 +129,10 @@ extern int func_8007913C(float, float, float);
         func_000E4DC8(0x0218E9B4, 0, 0x1a); \
     }
 
+/*
+ * Draw the cursor at screen (x, y) and advance its animation counters.
+ * Hidden state -1 resets expansion and transition progress before returning.
+ */
 void func_00110160(float x, float y)
 {
     s32 frame = 0;
@@ -137,10 +158,12 @@ void func_00110160(float x, float y)
         D_801E917C = 1;
         D_801E9010 = 0;
         D_801E9180 = 1;
+        /* Entering state 1 skips the transition sequence. */
         if (D_801F0DE8[0] == 1)
             D_801E917C = 0;
     }
     if (D_801E917C == 1) {
+        /* Index by previous state times five plus current state. */
         FrameList *sequence = D_801E90E4[D_801E9174 * 5 + D_801E9178];
         if (sequence) {
             frame = sequence->frames[(s32)D_801E9010];
@@ -165,6 +188,7 @@ void func_00110160(float x, float y)
     case 0:
         if (D_801E917C == 0) {
             s32 *depth = &D_801F0BAC;
+            /* Depths 1 to 3 select tiles. Larger depths draw four fading pieces. */
             if (*depth) {
                 if (*depth < 4) {
                     SELECT_MARKER_TILE(D_801E9028[D_801F0BAC]);
@@ -206,6 +230,7 @@ void func_00110160(float x, float y)
             }
         }
         DRAW(0, 0);
+        /* Scroll the second layer only for the unexpanded state zero marker. */
         if (draw_second_layer) {
             SYNC();
             SYNC();
@@ -215,7 +240,7 @@ void func_00110160(float x, float y)
             COMBAT_DRAW_PAIR(0xFCFF9BFF, 0xFFFD7E38);
             COMBAT_DRAW_PAIR(0xFB000000, 255);
             SELECT_MARKER_TILE(0x2a);
-            func_00133EA0(0x0218E9B4, 0, 0x2b);
+            stage_map_load_texture(0x0218E9B4, 0, 0x2b);
             COMBAT_DRAW_PAIR(0xF2000000 | ((D_801E918A & 0xfff) << 12) | (D_801E918A & 0xfff),
                              0x01000000 | (((D_801E918A + 16) & 0xfff) << 12) |
                                  ((D_801E918A + 16) & 0xfff));
@@ -277,6 +302,7 @@ void func_00110160(float x, float y)
                 }
                 DRAW(0, 0);
             } else {
+                /* The first word counts the texture offsets that follow it. */
                 s32 *idle_frames = D_801E915C;
                 if (D_801E9184 >= (u32)*idle_frames)
                     D_801E9184 = 0;
@@ -296,6 +322,7 @@ void func_00110160(float x, float y)
             }
             DRAW(0, 0);
         }
+        /* State 2 adds a small offset layer to the shared route marker. */
         if (D_801E9178 == 2 && D_801F0BAC == 0) {
             SELECT_MARKER_TILE(0x26);
             func_0004cb6c(left + 2, top + 2, right + 2, bottom + 2, 0, 0, 0);
@@ -304,6 +331,7 @@ void func_00110160(float x, float y)
     case 3:
         if (D_801E917C == 0) {
             SELECT_MARKER_TILE(0x1b);
+            /* Mask away direction and center the six step pulse about zero. */
             PULSE(D_801E9188, 6);
             SET_RECT(x - 18 + 10, y - 23 + (D_801E9188 & 127) - 3, x + 31 - 18 + 10,
                      y + 23 - 23 + (D_801E9188 & 127) - 3);
@@ -320,6 +348,7 @@ void func_00110160(float x, float y)
         DRAW(0, 0);
         break;
     case 4:
+        /* Center the 16 pixel marker on the supplied point. */
         SELECT_MARKER_TILE(0x24);
         func_0004cb6c(x - 8, y - 8, x + 15 - 8, y + 15 - 8, 0, 0, 0);
         break;
@@ -329,12 +358,15 @@ void func_00110160(float x, float y)
     COMBAT_DRAW_PAIR(0xFB000000, 255);
 }
 
+/* === Clock panel and digits === */
+
 /* Passing a coordinate or clock byte by value preserves KMC's load at each draw. */
 static __inline__ s32 position_value(ScreenCoordinate coordinate)
 {
     return coordinate.value;
 }
 
+/* Read one of the four HUD bytes for a digit lookup. */
 static __inline__ u8 clock_value(ClockByte field)
 {
     return field.value;
@@ -343,6 +375,7 @@ static __inline__ u8 clock_value(ClockByte field)
 /* Read the same byte again for the ones digit after emitting the tens digit. */
 #define COUNTER_VALUE (((ClockByte *)&D_801F106C)->value)
 #define CLOCK_RESOURCE 0x0218E9B4U
+/* Pack screen positions in 12 bits at four units per pixel. */
 #define QUARTER_PIXEL(n) (((u32)(n) * 4) & 0xFFF)
 #define DRAW_RECT(x0, y0, x1, y1, texture_x) { \
     u32 right = (x1), bottom = (y1), left = (x0), top = (y0); \
@@ -380,6 +413,18 @@ static __inline__ u8 clock_value(ClockByte field)
     DRAW_RECT(x, y, x + 6, y + 8, draw_value); \
 }
 
+/*
+ * Draw the day count, current time, optional second time and hour images
+ * relative to gStageMapClockOrigin. The four HUD bytes form two pairs.
+ * The simulation's Clock420 has a 16 bit hour, minutes and seconds.
+ *
+ * func_00105A6C normally makes 20 calendar_step_stage_clock calls per
+ * speed step with a threshold of one tick per second. When func_801DD244
+ * is true it makes two calls per step with a threshold of four. The step
+ * count is D_800E9C13 + 1. A nonzero D_801F105A halves the call count.
+ * Hour changes tick the battle option timers. A day change increments
+ * the stage counter up to 99.
+ */
 void stage_map_draw_clock_hud(void)
 {
     s32 x, y, draw_value;
@@ -391,6 +436,7 @@ void stage_map_draw_clock_hud(void)
     COMBAT_DRAW_PAIR(0xFCFFFFFF, 0xFFFCF279);
     COMBAT_DRAW_PAIR(0xFB000000, 255);
     SYNC();
+    /* Stack two 64 by 32 images and add the optional backing at Y offset 53. */
     func_000E4FE4(CLOCK_RESOURCE, 2, 0, 0, 32);
     SYNC();
     DRAW_IMAGE(0, 0, 64, 32);
@@ -408,16 +454,26 @@ void stage_map_draw_clock_hud(void)
 
     func_000E4BE0(CLOCK_RESOURCE, 2, 9);
     SYNC();
+    /*
+     * The day texture places zero in column 9. Rotate each digit
+     * independently without changing the stored count.
+     */
     DRAW_DIGIT(8, 46, 7, 9, ((TENS(COUNTER_VALUE) + 9) % 10) * 7);
     DRAW_DIGIT(15, 46, 7, 9, ((ONES(COUNTER_VALUE) + 9) % 10) * 7);
     SYNC();
 
     func_000E4BE0(CLOCK_RESOURCE, 2, 10);
     SYNC();
+    /* Clock glyphs start six pixels apart in the texture. */
     DRAW_DIGIT(28, 46, 6, 8, TENS(clock_value(gStageMapClock.hour)) * 6);
     DRAW_DIGIT(33, 46, 6, 8, ONES(clock_value(gStageMapClock.hour)) * 6);
     DRAW_DIGIT(40, 46, 6, 8, TENS(clock_value(gStageMapClock.minute)) * 6);
     DRAW_DIGIT(45, 46, 6, 8, ONES(clock_value(gStageMapClock.minute)) * 6);
+    /*
+     * An hour of 0xFF selects column 10 for all four extra digits.
+     * The mission time test in func_00139D74 compares hours and minutes
+     * separately from this display. Reaching the limit fails that test.
+     */
     if (func_801DD244()) {
         DRAW_OTHER_DIGIT(28, TENS(gStageMapClock.other_hour.value));
         DRAW_OTHER_DIGIT(33, ONES(gStageMapClock.other_hour.value));
@@ -426,12 +482,14 @@ void stage_map_draw_clock_hud(void)
     }
 
     SYNC();
+    /* Each of 24 hours supplies the two image IDs for the same rectangle. */
     func_000E4BE0(CLOCK_RESOURCE, 2, data_0013D880.images[gStageMapClock.hour.value][0]);
     SYNC();
     DRAW_IMAGE(24, 10, 16, 16);
     SYNC();
 
     /* Alpha advances across the three-hour interval between the two images. */
+    /* Elapsed minutes run from 0 to 179, so integer alpha tops out at 253. */
     draw_value = (gStageMapClock.minute.value +
                   (u8)(gStageMapClock.hour.value % 3U) * 60) * 255 / 180;
     func_000E4BE0(CLOCK_RESOURCE, 2, data_0013D880.images[gStageMapClock.hour.value][1]);
@@ -443,6 +501,9 @@ void stage_map_draw_clock_hud(void)
     SYNC();
 }
 
+/* === Waypoint markers === */
+
+/* Draw one animated marker and pick the ordinal overlay at row 0, 7 or 15. */
 #define DRAW_MARKER(ordinal) { \
     frame = D_801E9010; \
     bounded = frame < D_801E9148 ? D_801E9010 : 0; \
@@ -461,6 +522,11 @@ void stage_map_draw_clock_hud(void)
     func_0004cb6c(x + 8.0f, y - 16.0f, x + 7.0f + 8.0f, y + 7.0f - 16.0f, 0, tile, 0); \
 }
 
+/*
+ * Project the selected unit's route using D_8018F58C. unused_selector
+ * is ignored. At height 25 or above the marker uses a fixed depth word.
+ * Below 25 it samples the point with Z increased by 0.5.
+ */
 void func_00112650(int unused_selector, float height)
 {
     int tile;
@@ -474,9 +540,14 @@ void func_00112650(int unused_selector, float height)
     COMBAT_DRAW_PAIR(0xE2001D00, 4);
     unit = (PointUnit *)g_map_unit_ptrs[D_801F3658];
     if (D_801F0DE0 != 42) {
+        /* Preview slots keep their original ordinals even across a gap. */
         for (index = 0; index < 3; index++) {
             if (D_801F36C4[index] == -1)
                 continue;
+            /*
+             * During a pending camera move only the last point can follow
+             * the saved world cursor in D_801F3664.
+             */
             if (D_801F3600 && unit->point_count == index + 1) {
                 point[0] = D_801F3664[0];
                 point[1] = D_801F3664[1];
@@ -490,6 +561,10 @@ void func_00112650(int unused_selector, float height)
             DRAW_MARKER(index);
         }
     } else {
+        /*
+         * Remaining route view (0x2A) uses a one based first point.
+         * Renumber the visible suffix from zero for the marker texture.
+         */
         ordinal = 0;
         for (index = unit->first_point - 1; index < unit->point_count; index++) {
             point[0] = unit->points[index][0];

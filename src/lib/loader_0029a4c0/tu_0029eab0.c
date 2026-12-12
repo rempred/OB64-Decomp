@@ -186,7 +186,7 @@ extern u8 class_get_unit_size(int, int);
 extern void guScale(void *matrix, float x, float y, float z);
 void *D_8009DBB8(void *dst, u32 handle);
 void *func_000016C4(void *ptr);
-void func_0004e434(void);
+void cutscene_restore_dialogue_tick_step(void);
 void bzero(void *buffer, s32 count);
 void *cutscene_find_character_by_class(s32 id);
 s8 *cutscene_actor_format_name(s32 slot);
@@ -210,7 +210,7 @@ void cutscene_camera_update_transform(void);
 void func_002AD224(void);
 void cutscene_actor_update_paths(void);
 int func_002a3fa0(void);
-void func_0004ed30(void);
+void cutscene_release_descriptor_12_if_active(void);
 void func_8022E9E8(void *actor);
 void *func_0002CD70(void *destination, int value, unsigned int count);
 u8 func_0029E218(struct PoseActor *actor);
@@ -606,7 +606,7 @@ void func_002A0088(s32 id, s32 value, s32 x, s32 y, s32 flag, s32 slot, u8 bits,
     s16 index;
     s16 *entry;
     cell = 0;
-    func_0004e434();
+    cutscene_restore_dialogue_tick_step();
     bzero(D_8019EE40, 8);
     *primary = cutscene_find_character_by_class(0x51);
     if (!*primary) {
@@ -789,7 +789,7 @@ void func_002A0680(void)
     if (D_801CFC70 >= 10) {
         D_801CFC70++;
         if (D_801CFC70 >= 41) {
-            func_0004ed30();
+            cutscene_release_descriptor_12_if_active();
             D_801CFC70 = -1;
         }
     }

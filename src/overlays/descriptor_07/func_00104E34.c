@@ -26,7 +26,7 @@ extern s32 D_801F3618, D_801F3660, D_801EB2AC, D_801EB290;
 extern u8 D_800E7AB9, D_801F3600, D_801F365D, D_80214A68, D_80214F68, D_801EACC0;
 extern void *D_8018F58C;
 
-int func_0010D450(void);
+int stage_map_get_waypoint_camera_action(void);
 void func_00112650(int, float);
 void func_00110160(float, float);
 void func_00114CE4(void);
@@ -34,9 +34,9 @@ void func_8021DC60(void);
 void func_001151E4(void);
 void func_0018DC84(void);
 void func_0017FF4C(void);
-void func_00136C38(int, int);
+void stage_map_draw_squad_formations(int, int);
 void func_0015D964(void);
-void func_00131CC4(void);
+void stage_map_update_and_draw_timed_indicator(void);
 void func_001AE25C(void);
 void func_0015F694(int, int);
 
@@ -58,7 +58,7 @@ void func_00104E34(void) {
         func_001752A8();
     switch (D_801F0DE0[0]) {
     case 2:
-        status = func_0010D450();
+        status = stage_map_get_waypoint_camera_action();
         if (!status)
             break;
         /* fall through */
@@ -121,7 +121,7 @@ void func_00104E34(void) {
     }
     switch (D_801F0DE0[0]) {
     case 2:
-        if (!func_0010D450())
+        if (!stage_map_get_waypoint_camera_action())
             break;
         /* fall through */
     case 1: case 8: case 13: case 42:
@@ -131,7 +131,7 @@ void func_00104E34(void) {
     func_00114CE4();
     switch (D_801F0DE0[0]) {
     case 2:
-        if (!func_0010D450())
+        if (!stage_map_get_waypoint_camera_action())
             break;
         /* fall through */
     case 1: case 8: case 13: case 42:
@@ -141,10 +141,10 @@ void func_00104E34(void) {
     if (D_801F0DE0[0] == 25) func_001A6D5C();
     if (D_801F0DE0[0] == 39) func_0018DC84();
     if (D_80214A68) func_0017FF4C();
-    func_00136C38(D_801F3618, D_801F3660);
+    stage_map_draw_squad_formations(D_801F3618, D_801F3660);
     if (D_801F0DE0[0] == 12) func_0015D964();
     stage_map_draw_clock_hud();
-    func_00131CC4();
+    stage_map_update_and_draw_timed_indicator();
     if (D_801EB2AC) func_001B044C();
     if (D_801EB290) func_001AE25C();
     if (D_80214F68) func_001B1518();

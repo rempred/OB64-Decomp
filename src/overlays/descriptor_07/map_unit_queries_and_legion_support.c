@@ -1,3 +1,14 @@
+/*
+ * Stage map queries for selection, legion support, locations and survival.
+ * A unit's source index at +4 selects a SquadRecord. Its five member IDs
+ * index characters or soldiers. LegionRecord.squads holds squad indices,
+ * with 0xFF for an empty slot and slot zero reserved for the anchor.
+ *
+ * To change support range, review all five 1.04 comparisons and the
+ * separate battle check on normalized error. For post-clash rules, read
+ * both survival queries below. The HP query can change the roster.
+ */
+
 #include "common/bcopy.h"
 #include "common/types.h"
 #include "game/army_records.h"
@@ -49,19 +60,27 @@ extern float sinf(float);
 extern float hypotf(float, float);
 extern f32 D_801A63FC(s32 slot, f32 x, f32 z);
 
-int func_0012E950(int index);
+int map_unit_index_below_limit_or_minus_one(int index);
 s32 map_unit_find_legion_slot(void *unit);
+
+/* === First member and camp checks === */
 
 /* Check the first member's HP in the selected persistent table. */
 s32 func_0012DA10(void *unit)
 {
     u32 source_index = ((const RuntimeUnitSource *)unit)->source_index;
+    /* D_801971F2 starts at members[0] and advances by 25 bytes per squad. */
     s32 member_index = D_801971F2[source_index][0];
     s32 result;
 
+    /*
+     * Only IDs 1 through 99 can pass. The ESET gate path uses this HP test
+     * without checking for a leader marker or consulting other members.
+     */
     if ((member_index == 0) | (member_index >= 100)) {
         return 0;
     }
+    /* The HP views have strides of 28 and 26 halfwords respectively. */
     if (source_index < 30) {
         result = D_80193BD8[member_index][0] != 0;
     } else {
@@ -75,6 +94,7 @@ inline s32 func_0012DA9C(void *unit) {
     u8 source_index = ((const RuntimeUnitSource *)unit)->source_index;
     s32 member_index = g_squad_records[source_index].members[0];
     u8 status_bit;
+    /* Return zero for empty or soldier slots. Otherwise report petrification even at zero HP. */
     if (member_index == 0 || member_index >= 100) {
         return 0;
     }
@@ -86,7 +106,12 @@ inline s32 func_0012DA9C(void *unit) {
     return status_bit != 0;
 }
 
-s32 func_0012DB2C(void *unit)
+/*
+ * Given a unit in an enabled legion, return 1 if any occupied slot,
+ * including the anchor, has the camp bit 0x20000. The movement dispatcher
+ * uses this result to skip normal legion travel. Return 0 otherwise.
+ */
+s32 map_unit_legion_has_camped_squad(void *unit)
 {
     LegionRecord *row = &g_legion_records[func_0012E968(unit)];
     s32 slot;
@@ -102,7 +127,13 @@ s32 func_0012DB2C(void *unit)
     return 0;
 }
 
-void func_0012DBB4(s32 value, signed char *digits) {
+/* === Selection counts and unit order === */
+
+/*
+ * Write two characters and a terminator to digits. A zero tens digit
+ * becomes a space. The caller supplies a count in the range 0 to 99.
+ */
+void stage_map_format_two_digit_count(s32 value, signed char *digits) {
     s32 tens = value / 10;
     s32 ones = value % 10;
     if (tens) {
@@ -115,7 +146,13 @@ void func_0012DBB4(s32 value, signed char *digits) {
     digits[1] = 0;
 }
 
-int *func_0012DC0C(int *list, int include_members)
+/*
+ * Expand a list of unit indices ending in -1. With include_members set,
+ * add missing legion members carrying 0x20. Otherwise add missing anchors
+ * for followers. Return the empty list unchanged. For a nonempty list,
+ * free the input and return a newly allocated, ordered list ending in -1.
+ */
+int *stage_map_expand_and_sort_unit_list(int *list, int include_members)
 {
     int expanded_count, length, index, other_index;
     int *cursor, *scan;
@@ -139,6 +176,11 @@ restart:
                     for (length = 0, scan = list; *scan != -1; length++, scan++)
                         if (*scan == group)
                             break;
+                    /*
+                     * Append only missing entries. This project's memcpy
+                     * takes the source first. Restart after replacing list
+                     * so no cursor into the freed allocation is reused.
+                     */
                     if (*scan == -1 && (g_map_unit_ptrs[group]->flags & 0x20)) {
                         ordered = resource_alloc((length + 2) * sizeof(int));
                         memcpy(list, ordered, (length + 1) * sizeof(int));
@@ -151,6 +193,7 @@ restart:
                 }
             }
         } else if ((unit->flags & 0xC0) == 0x40) {
+            /* Only a follower without the anchor bit needs this expansion. */
             group = D_801969BA[func_0012E968(unit)][0];
             for (count = 0, scan = list; *scan != -1; count++, scan++)
                 if (*scan == group)
@@ -168,12 +211,17 @@ restart:
     }
     for (expanded_count = 0; list[expanded_count] != -1; expanded_count++) {}
     ordered = resource_alloc((expanded_count + 1) * sizeof(int));
+    /*
+     * Use -2 for consumed entries so later scans can still reach -1.
+     * The lowest squad order wins. Strict comparison preserves ties.
+     */
     for (count = 0; ; count++) {
         best = 30000;
         for (index = 0; (unit_index = list[index]) != -1; index++) {
             if (unit_index == -2)
                 continue;
             unit = g_map_unit_ptrs[unit_index];
+            /* Defer a follower while its own anchor is still waiting. */
             if ((unit->flags & 0xC0) == 0x40) {
                 for (other_index = 0; list[other_index] != -1; other_index++) {
                     MapUnit *other;
@@ -197,6 +245,7 @@ restart:
         ordered[count] = list[selected];
         list[selected] = -2;
         unit = g_map_unit_ptrs[ordered[count]];
+        /* Emit the rest of this legion together before considering another group. */
         if (unit->flags & 0x80) {
             group = func_0012E968(unit);
             for (;;) {
@@ -225,11 +274,24 @@ restart:
     return ordered;
 }
 
+/* === Legion support at a clash === */
+
+/* Measure the horizontal link only. Height differences do not enter the range test. */
 static inline float unit_distance_xz(MapUnit *first, MapUnit *second)
 {
     return hypotf(first->pos[0] - second->pos[0], first->pos[2] - second->pos[2]);
 }
 
+/*
+ * Return 1 for a supported follower and write its formation error to
+ * separation. On rejection return 0 and leave the output alone. The clash
+ * caller sets side flag 0x01 and copies the error only on success.
+ *
+ * Each required link may span up to 1.04 in XZ. Project a point 0.8 from
+ * the tested unit using formation and facing. Divide its distance from
+ * the immediate reference by 0.8. battle_count_legion_support_soldiers
+ * separately requires the absolute error to be below D_801F6CD0.
+ */
 int stage_check_active_legion_support(MapUnit *unit, float *separation)
 {
     float angle;
@@ -246,15 +308,23 @@ int stage_check_active_legion_support(MapUnit *unit, float *separation)
     }
     legion = &g_legion_records[func_0012E968(unit)];
     slot = map_unit_find_legion_slot(unit);
+    /*
+     * The slot lookup must succeed. The anchor and any intermediate
+     * slot used by the selected branch must have valid unit pointers.
+     */
     for (i = 0; i < 5; i++) {
         u8 squad = legion->squads[i];
 
         if (squad == 255) {
             members[i] = 0;
         } else {
-            members[i] = g_map_unit_ptrs[func_0012E950(squad)];
+            members[i] = g_map_unit_ptrs[map_unit_index_below_limit_or_minus_one(squad)];
         }
     }
+    /*
+     * Either anchor bit in 0xC000 blocks support. The tested unit must
+     * also be clear of 0x1000, and formation zero supplies no support.
+     */
     if (members[0]->flags & 0xC000) {
         return 0;
     }
@@ -266,16 +336,19 @@ int stage_check_active_legion_support(MapUnit *unit, float *separation)
     }
 
     switch (slot) {
+    /* The anchor participates in the legion but cannot receive its own support. */
     case 0:
         return 0;
     case 1:
     case 2:
+        /* Slots 1 and 2 link directly to the anchor. Equality at 1.04 passes. */
         if (unit_distance_xz(members[0], unit) > 1.04f) {
             return 0;
         }
         if (slot == 1) {
             int pattern = legion->formation;
 
+            /* Formation 1 through 8 offsets in eighths of a turn are 0, 5, 7, 6, 1, 7, 7, 1. */
             if (pattern == 1) angle = 0.000f;
             else if (pattern == 5) angle = 0.125f;
             else if (pattern == 7) angle = 0.875f;
@@ -286,6 +359,7 @@ int stage_check_active_legion_support(MapUnit *unit, float *separation)
             else if (pattern == 6) angle = 0.875f;
             else angle = 0.0f;
 
+            /* Add the unit heading and subtract a quarter turn before scaling. */
             angle -= 0.25f - unit->angle;
             angle = (angle + angle) * D_801EE898;
             x = unit->pos[0] + func_00020bf0(angle) * 0.8f;
@@ -296,6 +370,7 @@ int stage_check_active_legion_support(MapUnit *unit, float *separation)
         } else {
             int pattern = legion->formation;
 
+            /* Slot 2 uses offsets 4, 1, 3, 2, 3, 5, 5, 3 in formation order. */
             if (pattern == 1) angle = 0.500f;
             else if (pattern == 5) angle = 0.375f;
             else if (pattern == 7) angle = 0.625f;
@@ -316,6 +391,10 @@ int stage_check_active_legion_support(MapUnit *unit, float *separation)
         }
         break;
     case 3:
+        /*
+         * Slot 3 requires both links through slot 1. Only the second link
+         * enters the error calculation. Slot 1 must also be clear of 0x1000.
+         */
         if (members[1]->flags & MAP_UNIT_FLAG_NO_DORMANT) {
             return 0;
         }
@@ -328,6 +407,7 @@ int stage_check_active_legion_support(MapUnit *unit, float *separation)
         {
             int pattern = legion->formation;
 
+            /* Slot 3 uses 0, 5, 7, 6, 1, 1, 7, 7 eighths for formations 1 to 8. */
             if (pattern == 1) angle = 0.000f;
             else if (pattern == 5) angle = 0.125f;
             else if (pattern == 7) angle = 0.875f;
@@ -348,6 +428,10 @@ int stage_check_active_legion_support(MapUnit *unit, float *separation)
         }
         break;
     case 4:
+        /*
+         * Slot 4 mirrors slot 3 through slot 2. There is no direct range
+         * test between this rear slot and the anchor.
+         */
         if (members[2]->flags & MAP_UNIT_FLAG_NO_DORMANT) {
             return 0;
         }
@@ -360,6 +444,7 @@ int stage_check_active_legion_support(MapUnit *unit, float *separation)
         {
             int pattern = legion->formation;
 
+            /* Slot 4 uses 4, 1, 3, 2, 3, 3, 5, 5 eighths for formations 1 to 8. */
             if (pattern == 1) angle = 0.500f;
             else if (pattern == 5) angle = 0.375f;
             else if (pattern == 7) angle = 0.625f;
@@ -383,8 +468,10 @@ int stage_check_active_legion_support(MapUnit *unit, float *separation)
     return 1;
 }
 
+/* === Roster and legion lookup === */
+
 /* Return the first member with status bit 1 set, falling back to member slot zero. */
-void *func_0012E7E8(void *unitView)
+void *map_unit_get_squad_leader_or_first_member(void *unitView)
 {
     RuntimeUnitSource *unit = unitView;
     s32 slot;
@@ -392,6 +479,7 @@ void *func_0012E7E8(void *unitView)
     for (slot = 0; slot < 5; slot++) {
         u32 member_index = source->members[slot];
         CharacterRecord *character;
+        /* Skip soldiers. The search still reads record zero and does not test HP. */
         if (member_index >= 100) {
             continue;
         }
@@ -404,6 +492,7 @@ void *func_0012E7E8(void *unitView)
             break;
         }
     }
+    /* The slot zero fallback has no further ID or status check. */
     slot = slot < 5 ? slot : 0;
     if (unit->source_index >= 30) {
         return &g_scenario_character_records[source->members[slot]];
@@ -411,7 +500,12 @@ void *func_0012E7E8(void *unitView)
     return &g_player_character_records[source->members[slot]];
 }
 
-s32 func_0012E8EC(void *unit)
+/*
+ * Count all nonempty slots, including the anchor. Callers must supply
+ * a unit whose legion can be found. The count sets the anchor's travel
+ * scale and the space required by the ESET kind 2 check against 15 units.
+ */
+s32 map_unit_count_legion_squads(void *unit)
 {
     s32 row_index = func_0012E968(unit);
     s32 count = 0;
@@ -424,13 +518,18 @@ s32 func_0012E8EC(void *unit)
     return count;
 }
 
-int func_0012E950(int index) {
+/* Return -1 for indices at least 50. All smaller inputs, including negatives, pass through. */
+int map_unit_index_below_limit_or_minus_one(int index) {
     if (index >= 0x32) {
         return -1;
     }
     return index;
 }
 
+/*
+ * Return the first enabled legion row containing the unit's squad on
+ * the matching side, or -1. The unit need not have an active flag.
+ */
 s32 func_0012E968(void *unit)
 {
     const RuntimeUnitSource *record = unit;
@@ -443,6 +542,7 @@ s32 func_0012E968(void *unit)
         if (!(flags & 1)) {
             continue;
         }
+        /* Player units require row bit 0x80 clear. Other units require it set. */
         if (record->flags & MAP_UNIT_FLAG_PLAYER) {
             if (flags & 0x80) {
                 continue;
@@ -459,6 +559,10 @@ s32 func_0012E968(void *unit)
     return -1;
 }
 
+/*
+ * Apply the same side and enable tests as func_0012E968 and return the
+ * first matching slot from 0 to 4, or -1 when no row contains the squad.
+ */
 s32 map_unit_find_legion_slot(void *unit)
 {
     u32 source_index = ((const RuntimeUnitSource *)unit)->source_index;
@@ -486,6 +590,13 @@ s32 map_unit_find_legion_slot(void *unit)
     return -1;
 }
 
+/* === Site coordinates and HQ distance === */
+
+/*
+ * Write a site's XYZ position to out, sampling height at its XZ pair.
+ * A selector of -1 uses the first HQ (0x10) and assumes one exists.
+ * Only an explicit site zero can take the stage overrides below.
+ */
 void func_0012EA80(s32 site, float *out)
 {
     s32 index;
@@ -501,6 +612,7 @@ void func_0012EA80(s32 site, float *out)
     } else {
         index = site;
     }
+    /* Select a pointer by bank byte and skip seven floats before the XZ pairs. */
     context = &D_800E7AC5;
     displacement = -((u32)*context << 2);
     context = (u8 *)((u32)context - displacement);
@@ -508,6 +620,10 @@ void func_0012EA80(s32 site, float *out)
     x = coordinates[index * 2];
     z = coordinates[index * 2 + 1];
     stage = D_8018F481;
+    /*
+     * On stages 0x27, 0x2F, 0x30, 0x33, 0x3C and 0x3D, site zero
+     * follows unit 30. Its +0x08 and +0x10 supply X and Z only.
+     */
     if (((stage & 0xFF) == 0x27 && site == 0) ||
         (((stage >= 0x2F && stage <= 0x30) || (stage >= 0x3C && stage <= 0x3D))
              ? site == 0 : ((stage & 0xFF) == 0x33 && site == 0))) {
@@ -519,6 +635,11 @@ void func_0012EA80(s32 site, float *out)
     *out = z;
 }
 
+/*
+ * Convert grid coordinates to XYZ in out. Each axis spans 256 steps
+ * from the lower bound, with no clamping or half cell offset. The
+ * height query uses the resource selector at +0x29.
+ */
 void stage_map_grid_to_world_pos(s32 gx, s32 gz, f32 *out) {
     f32 position[3];
     position[0] = D_801F0D98 + (D_801F0DA0 - D_801F0D98) * gx / 256.0f;
@@ -535,12 +656,20 @@ s32 stage_site_is_unit_near_hq(MapUnit *unit) {
 
     func_0012EA80(-1, site_position);
     within_radius = 0;
+    /* The radius is exclusive. Site ownership and current location are not tested. */
     if (hypotf(site_position[0] - unit->pos[0], site_position[2] - unit->pos[2]) < D_801EE8B8) {
         within_radius = 1;
     }
     return within_radius;
 }
 
+/* === Post clash survival === */
+
+/*
+ * Return 1 if a member has HP after the special first member checks.
+ * On designated squads, a dead or petrified first scenario character
+ * zeroes HP for the whole squad and returns 0 before the usual cleanup.
+ */
 /* Check for nonzero member HP and clear status bit 2 on zero-HP entries. */
 s32 stage_squad_has_living_member(s32 squad_source_index)
 {
@@ -554,9 +683,11 @@ s32 stage_squad_has_living_member(s32 squad_source_index)
     u8 *end;
 
     /* Pointer limits below retain the retail signed 32-bit comparisons. */
+    /* Outside stages 0x2D and 0x2E only source 30 gets this special test. */
     if ((u32)(D_8018F481 - 45) >= 2) {
         result = 0;
         if (squad_source_index == 30) {
+            /* D_801974E0 starts at the first member of squad 30. */
             first_member_index = D_801974E0[0];
             if (D_80195578[first_member_index][0] == 0 || (D_80195593[first_member_index][0] & 4)) {
                 u8 *clear_cursor;
@@ -580,6 +711,7 @@ s32 stage_squad_has_living_member(s32 squad_source_index)
             }
         }
     } else {
+        /* On these two stages the same rule covers both sources 30 and 31. */
         if ((u32)(squad_source_index - 30) < 2) {
             s32 squad_byte_offset = squad_source_index * 25;
             first_member_index = *(u8 *)((u32)D_801971F2 + squad_byte_offset);
@@ -606,6 +738,10 @@ s32 stage_squad_has_living_member(s32 squad_source_index)
         result = 0;
     }
 
+    /*
+     * The regular scan counts petrified survivors as living. Continue
+     * past the first survivor to clear petrification on dead entries.
+     */
     uses_army_roster = squad_source_index < 30;
     {
         u16 *army_special_member_hp = g_player_soldier_hp_table;
@@ -617,6 +753,7 @@ s32 stage_squad_has_living_member(s32 squad_source_index)
         do {
             s32 member_index = *cursor;
             if (member_index != 0) {
+                /* Soldier HP and status views here take the full ID, starting at 100. */
                 if (member_index >= 100) {
                     if (uses_army_roster) {
                         if (army_special_member_hp[member_index] != 0) {
@@ -642,6 +779,10 @@ s32 stage_squad_has_living_member(s32 squad_source_index)
                         result = 1;
                     } else {
                         D_80195593[member_index][0] &= ~4;
+                        /*
+                         * With squad flag 0x80 clear, a dead first
+                         * scenario character ends the scan immediately.
+                         */
                         if (cursor == start && !(*(u8 *)((u32)D_801971F1 + squad_byte_offset) & 0x80)) {
                             return 0;
                         }
@@ -654,8 +795,13 @@ s32 stage_squad_has_living_member(s32 squad_source_index)
     }
 }
 
+/*
+ * Return 0 on the first living, unpetrified member, including soldiers.
+ * An empty or entirely dead squad therefore returns 1 as well. The clash
+ * caller checks survival independently with stage_squad_has_living_member.
+ */
 /* Check status bit 2 for each occupied member with nonzero HP. */
-s32 func_0012F010(s32 squad_source_index)
+s32 stage_squad_all_living_members_petrified(s32 squad_source_index)
 {
     s32 uses_army_roster = squad_source_index < 30;
     u8 *member_slots = g_squad_records[squad_source_index].members;

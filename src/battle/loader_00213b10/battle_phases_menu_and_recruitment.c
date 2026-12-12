@@ -184,7 +184,7 @@ int func_000238B0(char *buffer, const char *format, ...);
 void *battle_scene_get_cached_resource(s32);
 void func_001F913C(Size1F *, s32, s32);
 void func_0004ef34(void *, s32, s32);
-void func_000577a0(s32, s32);
+void panel_draw_selection_cursor(s32, s32);
 void func_0020019C(void);
 s32 func_0020BFE4(void);
 
@@ -2192,7 +2192,7 @@ static void func_00216A38(void)
     for (slot = 0; (u32)slot < 6; slot++) {
         if (ACTIVE(slot)) {
             if (SELECTED_57DC == slot) {
-                func_000577a0(x - 10, y + 3);
+                panel_draw_selection_cursor(x - 10, y + 3);
                 break;
             }
             y += 17;

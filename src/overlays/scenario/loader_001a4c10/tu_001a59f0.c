@@ -165,7 +165,7 @@ void func_001A5BCC(void)
     if (D_8021966C == 0)
         return;
     if (D_80219668) {
-        if (func_00134830(D_80219610, 0, 0, 0, 1, 120) != 2) {
+        if (stage_map_update_message_dialog(D_80219610, 0, 0, 0, 1, 120) != 2) {
             D_80219668 = 0;
             D_8021966C = 0;
         }
