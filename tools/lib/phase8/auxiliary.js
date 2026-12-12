@@ -201,6 +201,10 @@ function verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target) {
   const auxiliary = retainedAuxiliaryContract(target);
   if (!auxiliary) return;
   if (isDirectObjectProfile(target.compilerProfile) && isRodataLiteralsAuxiliary(auxiliary)) return;
+  if (target.translationUnit) {
+    require('./assembly').adjustTuAssembly(compilerBytes, target.translationUnit);
+    return;
+  }
   if (!Buffer.isBuffer(compilerBytes)) fail('retained auxiliary compiler buffer');
   const text = compilerBytes.toString('utf8');
   if (!Buffer.from(text, 'utf8').equals(compilerBytes)) fail('retained auxiliary compiler encoding');

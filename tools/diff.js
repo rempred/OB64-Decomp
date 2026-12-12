@@ -84,11 +84,27 @@ function prepareContextOptions(symbol, profiler = null) {
 }
 
 function batchSelection(phase8, requested) {
-  const groups = [...new Map(phase8.targets.filter(t => t.compilationGroup).map(t =>
-    [t.compilationGroup.id, t.compilationGroup.members.map(m => m.symbol)])).values()];
-  const claimed = new Set(requested.flatMap(t => t.compilationGroup ? t.compilationGroup.members.map(m => m.symbol) : [t.symbol]));
-  const producers = [...new Map(requested.map(t => [t.compilationGroup?.id || t.symbol,
-    t.compilationGroup ? phase8.targets.find(v => v.symbol === t.compilationGroup.members[0].symbol) : t])).values()];
+  const groups = [
+    ...new Map(phase8.targets.filter(t => t.compilationGroup).map(t =>
+      [`group:${t.compilationGroup.id}`, t.compilationGroup.members.map(m => m.symbol)])).values(),
+    ...new Map(phase8.targets.filter(t => t.translationUnit).map(t =>
+      [`tu:${t.translationUnit.id}`, t.translationUnit.members.map(m => m.symbol)])).values(),
+  ];
+  const claimed = new Set(requested.flatMap(t => (
+    t.compilationGroup
+      ? t.compilationGroup.members.map(m => m.symbol)
+      : t.translationUnit
+        ? t.translationUnit.members.map(m => m.symbol)
+        : [t.symbol]
+  )));
+  const producers = [...new Map(requested.map(t => [
+    t.compilationGroup ? `group:${t.compilationGroup.id}` : t.translationUnit ? `tu:${t.translationUnit.id}` : `target:${t.symbol}`,
+    t.compilationGroup
+      ? phase8.targets.find(v => v.symbol === t.compilationGroup.members[0].symbol)
+      : t.translationUnit
+        ? phase8.targets.find(v => v.symbol === t.translationUnit.members[0].symbol)
+        : t,
+  ])).values()];
   if (producers.some(t => !t)) throw new Error('missing requested producer');
   return { groups, claimed: [...claimed], producers };
 }
@@ -344,7 +360,10 @@ function runDiff(argv) {
       for (const [index, producer] of selection.producers.entries()) {
         const classification = classificationBySymbol.get(producer.symbol);
         batchSources.push(scratchRetention.captureBatchSource(scratch, ROOT, classification,
-          compilationInputBytes(classification), index, producer.compilationGroup?.members.map(m => m.symbol) || [producer.symbol]));
+          compilationInputBytes(classification), index,
+          producer.compilationGroup?.members.map(m => m.symbol)
+            || producer.translationUnit?.members.map(m => m.symbol)
+            || [producer.symbol]));
       }
     } else capturedSource = scratchRetention.captureSource(scratch, ROOT,
       classificationBySymbol.get(target.symbol), compilationInputBytes(classificationBySymbol.get(target.symbol)));
@@ -613,7 +632,10 @@ async function runDiffAsync(argv) {
       for (const [index, producer] of selection.producers.entries()) {
         const classification = classificationBySymbol.get(producer.symbol);
         batchSources.push(scratchRetention.captureBatchSource(scratch, ROOT, classification,
-          compilationInputBytes(classification), index, producer.compilationGroup?.members.map(m => m.symbol) || [producer.symbol]));
+          compilationInputBytes(classification), index,
+          producer.compilationGroup?.members.map(m => m.symbol)
+            || producer.translationUnit?.members.map(m => m.symbol)
+            || [producer.symbol]));
       }
     } else capturedSource = scratchRetention.captureSource(scratch, ROOT,
       classificationBySymbol.get(target.symbol), compilationInputBytes(classificationBySymbol.get(target.symbol)));

@@ -6,6 +6,7 @@ const { isDeepStrictEqual } = require('util');
 const textContract = require('../text_contract');
 const preparedLink = require('../prepared_link_view');
 const compilationGroups = require('../compilation_groups');
+const translationUnits = require('../translation_units');
 const atomic = require('../atomic_owner_union');
 const {
   projectInterior,
@@ -123,7 +124,7 @@ function verifyTargetMapOwner(target, mapText, allTargets = null) {
         || block.some((line) => line.includes(forbiddenOwner))) {
       fail('target linker-map owner is not the sole matching C object: ' + target.symbol + ' ' + owner.sectionName);
     }
-    if (ownerIndex === 0
+    if (ownerIndex === 0 && !target.isLocalFunction
         && !block.some((line) => symbolPattern.test(line))) {
       fail('target linker-map symbol is missing: ' + target.symbol);
     }
@@ -516,11 +517,11 @@ function phase8VerificationModel(phase8) {
 }
 
 function verifyPhase8Output(phase8, options) {
-  return textContract.withEvidenceProfile(options.profile, () => compilationGroups.withProducerEvidence(() => verifyPhase8OutputProfiled(phase8, options)));
+  return textContract.withEvidenceProfile(options.profile, () => compilationGroups.withProducerEvidence(() => translationUnits.withTuEvidence(() => verifyPhase8OutputProfiled(phase8, options))));
 }
 
 async function verifyPhase8OutputAsync(phase8, options) {
-  return textContract.withEvidenceProfile(options.profile, () => compilationGroups.withProducerEvidence(async () => {
+  return textContract.withEvidenceProfile(options.profile, () => compilationGroups.withProducerEvidence(() => translationUnits.withTuEvidence(async () => {
     const sourcePolicyPromise = options.sourcePolicy
       ? Promise.resolve(options.sourcePolicy)
       : measureAsync(options.profile, 'verify-classification', () => (
@@ -549,7 +550,7 @@ async function verifyPhase8OutputAsync(phase8, options) {
     return require('../current_workflow').withCanonicalRoot(prelude.output, () => (
       finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence)
     ));
-  }));
+  })));
 }
 // Bind the actual linked file payload to the extracted image. Hashing an image
 // alone cannot establish which ELF supplied it. Existing owner checks remain.
@@ -742,17 +743,22 @@ function finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence
     if (!rawComparison.rawBytesExact) fail('linked target bytes differ from the accepted ROM reference: ' + target.symbol);
     const linkedText = rawComparison.linkedBytes;
     const elfIdx = getElfIndex(elf);
+    const linkedTextSection = (elfIdx.sectionsByName.get(target.sectionName) || [])[0];
     const linkedTextFunctions = verifyCompilerTextFunctions(
       elf,
       target,
-      (elfIdx.sectionsByName.get(target.sectionName) || [])[0],
+      linkedTextSection,
       true,
     );
-    const linkedSymbols = (elfIdx.symbolsByName.get(target.symbol) || []).filter((symbol) => symbol.sectionIndex !== 0);
+    const expectedBinding = target.isLocalFunction ? 0 : 1;
+    const linkedSymbols = (elfIdx.symbolsByName.get(target.symbol) || []).filter((symbol) => (
+      symbol.sectionIndex !== 0
+      && (!target.isLocalFunction || (linkedTextSection && symbol.sectionIndex === linkedTextSection.index))
+    ));
     if (linkedSymbols.length !== 1
         || linkedSymbols[0].value !== target.vramStartNumber
         || linkedSymbols[0].size !== primaryCompilerFunctionBytes(target)
-        || linkedSymbols[0].binding !== 1 || linkedSymbols[0].symbolType !== 2
+        || linkedSymbols[0].binding !== expectedBinding || linkedSymbols[0].symbolType !== 2
         || !elf.sections[linkedSymbols[0].sectionIndex]
         || elf.sections[linkedSymbols[0].sectionIndex].name !== target.sectionName) {
       fail('linked target symbol placement drift: ' + target.symbol);
@@ -769,9 +775,10 @@ function finishVerifyPhase8Output(phase8, options, prelude, sourceObjectEvidence
       }
     }
 
-    const cElf = parseElfFile(cObject);
+    const cElf = target.translationUnit ? chunkElfCache.parse(cObject) : parseElfFile(cObject);
     verifyFinalIdoAncillarySectionsRemoved(cElf, target);
-    const sourceObjectElf = parseElfFile(path.join(output, compilationGroups.objectPath(target, '.source-object.o')));
+    const sourceObjectPath = path.join(output, compilationGroups.objectPath(target, '.source-object.o'));
+    const sourceObjectElf = target.translationUnit ? chunkElfCache.parse(sourceObjectPath) : parseElfFile(sourceObjectPath);
     const cSection = cElf.sections.find((section) => section.name === textContract.inputSection(target, target.sectionName));
     if (!cSection) fail('recorded C object target section is missing: ' + target.symbol);
     verifyCompilerTextFunctions(cElf, target, cSection);
@@ -1156,6 +1163,7 @@ function validateRecordedPhase8BuildProfiled(phase8, options) {
   const buildReport = options.buildReport;
   if (!sameJson(buildReport?.acceptedInputs?.logicalFunctionConfig, phase8.logicalFunctionConfigIdentity)) fail('recorded logical function registry drift');
   if (!sameJson(buildReport?.acceptedInputs?.compilationGroupConfig, phase8.groupConfigIdentity)) fail('recorded compilation group registry drift');
+  if (!sameJson(buildReport?.acceptedInputs?.translationUnitsConfig, phase8.translationUnitsConfigIdentity)) fail('recorded translation units registry drift');
   const verification = options.verification;
   const construction = buildReport?.schemaVersion === 8 && buildReport.status === 'constructed';
   if (!(construction || buildReport?.schemaVersion === 7 && buildReport.status === 'pass'

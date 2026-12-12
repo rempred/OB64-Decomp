@@ -73,7 +73,7 @@ async function main(profile) {
   const args = parseArgs();
   assertBuildLocations(args.output, args.phase7Output);
   const phase8 = measure(profile, 'build-load-model', () => loadPhase8Model());
-  return textContract.withEvidenceProfile(profile, () => require('./lib/compilation_groups').withProducerEvidence(() => construct(phase8, args, profile)));
+  return textContract.withEvidenceProfile(profile, () => require('./lib/compilation_groups').withProducerEvidence(() => require('./lib/translation_units').withTuEvidence(() => construct(phase8, args, profile))));
 }
 async function construct(phase8, args, profile) {
   const runtime = measure(profile, 'build-runtime', () => verifyRuntimeTools(phase8.model, args));
@@ -228,6 +228,7 @@ async function construct(phase8, args, profile) {
     acceptedInputs: {
       logicalFunctionConfig: phase8.logicalFunctionConfigIdentity,
       compilationGroupConfig: phase8.groupConfigIdentity,
+      translationUnitsConfig: phase8.translationUnitsConfigIdentity,
       compilerProfilesConfig: phase8.compilerProfilesConfigIdentity,
       compilerProfileManifests: phase8.compilerProfileManifestIdentities,
       phase7Model: phase8.model.inputFiles,

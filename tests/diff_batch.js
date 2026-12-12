@@ -75,9 +75,9 @@ function driver(failAt = null, exact = false) {
     './lib/source_policy':{compilationInputBytes:()=>bytes},
     './lib/text_contract':{withObjectEvidenceMemo:cb=>cb(),recordsForTarget:()=>({}),linkContext:()=>({canonicalBaserom:Buffer.alloc(4)}),finishLinkContext:()=>phase('seal-link')},
     './lib/current_workflow':{prepareContext:()=>context,ensureBaseline:()=>({phase7Output:root})},
-    './lib/diff_object_cache':{IMPLEMENTATION_FILES:[],projectTargetContract:t=>t,compileDiffTargets({output,requestedTargets}){phase('compile');assert.equal(requestedTargets.length,2);fs.mkdirSync(path.join(output,'src'));return{compiled:new Map(targets.map(t=>{fs.writeFileSync(path.join(output,t.source),bytes);return[t.symbol,{relocations:[],compilationInput:{path:t.source,...identity(bytes)}}];})),cache:{}};}},
+    './lib/diff_object_cache':{IMPLEMENTATION_FILES:[],loadVerifiedCurrentSeed:()=>null,projectTargetContract:t=>t,compileDiffTargets({output,requestedTargets}){phase('compile');assert.equal(requestedTargets.length,2);fs.mkdirSync(path.join(output,'src'));return{compiled:new Map(targets.map(t=>{fs.writeFileSync(path.join(output,t.source),bytes);return[t.symbol,{relocations:[],compilationInput:{path:t.source,...identity(bytes)}}];})),cache:{}};}},
     './lib/diff_profile':{},
-    './lib/phase8_matching_c':{ROOT:root,assertBuildOutputLocation(){},assertBuildPathSeparation(){},verifyRuntimeTools:()=>runtime,verifyCompiler:()=>({}),verifyPhase7Input:()=>({}),
+    './lib/phase8_matching_c':{ROOT:root,assertBuildOutputLocation(){},assertBuildPathSeparation(){},verifyRuntimeTools:()=>runtime,verifyCompiler:()=>({}),verifyCompilerProfiles:()=>({}),verifyPhase7Input:()=>({}),
       copyPhase7Objects:()=>{phase('copy');return{linkedObjects:[],replacements:[]};},writeObjectManifest:()=>({}),linkPhase8:()=>phase('link'),writeLayout(){},loadCanonicalBaserom:()=>Buffer.alloc(4),
       runTargetAsmDiffer:(_p,t)=>{phase('compare-'+t.symbol);return{exact:exact||t.symbol==='a',asmDifferPairwiseExact:exact||t.symbol==='a',rawBytesExact:exact||t.symbol==='a'};}}
   };

@@ -195,7 +195,221 @@ function adjustSectionAssembly(compilerAssembly, sectionName, options = {}) {
     : adjusted, 'utf8');
 }
 
+function adjustTuAssembly(compilerAssembly, tu) {
+  if (!Buffer.isBuffer(compilerAssembly)) fail('TU compiler assembly is not a byte buffer');
+  const tuTextSection = tu && tu.tuTextSection;
+  if (typeof tuTextSection !== 'string' || !/^\.ob64\.tu\.[a-z][a-z0-9_]{0,63}$/.test(tuTextSection)) {
+    fail('TU text section name is malformed');
+  }
+  const text = compilerAssembly.toString('utf8');
+  if (!Buffer.from(text, 'utf8').equals(compilerAssembly)) fail('TU compiler assembly is not exact UTF-8');
+  const textMatches = [...text.matchAll(/^[ \t]*\.text[ \t]*(\r?)$/gm)];
+  const broadTextMatches = text.match(/^[ \t]*\.text\b[^\r\n]*$/gm) || [];
+  const explicitSectionLines = [...text.matchAll(/^[ \t]*\.section\b([^\r\n]*)(\r?)$/gm)];
+  const shorthandDataSections = text.match(/^[ \t]*\.(?:data|bss|rdata|sdata|sbss)\b[^\r\n]*$/gm) || [];
+  if (shorthandDataSections.length !== 0) {
+    fail('TU compiler assembly owns a shorthand data section: ' + tu.id);
+  }
+  const tuAuxiliaries = Array.isArray(tu.auxiliaries) ? tu.auxiliaries : [];
+  if (tuAuxiliaries.length === 0) {
+    if (textMatches.length !== 1
+        || broadTextMatches.length !== textMatches.length
+        || explicitSectionLines.length !== 0) {
+      fail('TU compiler assembly section grammar drift: ' + tu.id);
+    }
+    const adjusted = text.replace(
+      /^[ \t]*\.text[ \t]*(\r?)$/m,
+      (_, carriageReturn) => `.section ${tuTextSection},"ax",@progbits${carriageReturn}`,
+    );
+    return Buffer.from(adjusted, 'utf8');
+  }
+  const hasMixed = tuAuxiliaries.some((entry) => isMixedAuxiliary(entry.auxiliary));
+  if (hasMixed) {
+    if (tuAuxiliaries.length !== 1) fail('TU mixed auxiliary cannot combine multiple auxiliary sections: ' + tu.id);
+    const aux = tuAuxiliaries[0].auxiliary;
+    const compilerOccurrences = aux.compilerOccurrences;
+    const hasSourceObjectPrefix = Boolean(aux.sourceObjectPrefix);
+    if (!Array.isArray(compilerOccurrences) || compilerOccurrences.length < 1) {
+      fail('TU mixed auxiliary compilerOccurrences missing: ' + tu.id);
+    }
+    const occurrenceCount = compilerOccurrences.length;
+    if (aux.compilerSection !== '.rodata'
+        || textMatches.length !== occurrenceCount + 1
+        || broadTextMatches.length !== textMatches.length
+        || explicitSectionLines.length !== occurrenceCount) {
+      fail('TU mixed auxiliary grammar drift: ' + tu.id);
+    }
+    if (hasSourceObjectPrefix && sameJson(aux.sourceObjectPrefix.sectionFlags, ['SHF_WRITE'])) {
+      const beforeFirstRodata = text.slice(0, explicitSectionLines[0].index);
+      if (!/^[ \t]+li\.[ds]\b/m.test(beforeFirstRodata)) {
+        fail('TU mixed auxiliary SHF_WRITE requires li.d/li.s before first .section .rodata: ' + tu.id);
+      }
+    }
+    let occurrenceCursor = 0;
+    for (const [occurrenceIndex, explicit] of explicitSectionLines.entries()) {
+      const exactSection = /^[ \t]+(\.[A-Za-z0-9_.]+)[ \t]*$/.exec(explicit[1]);
+      if (!exactSection || exactSection[1] !== '.rodata'
+          || !(textMatches[occurrenceIndex].index < explicit.index
+            && explicit.index < textMatches[occurrenceIndex + 1].index)) {
+        fail('TU mixed auxiliary section ordering drift: ' + tu.id);
+      }
+      const occurrence = compilerOccurrences[occurrenceIndex];
+      if (!occurrence || typeof occurrence.label !== 'string' || !/^\.L[0-9]+$/.test(occurrence.label)
+          || !Array.isArray(occurrence.alignmentDirectives)
+          || !Number.isInteger(occurrence.entries) || occurrence.entries <= 0
+          || occurrence.bytes !== occurrence.entries * 4
+          || Object.prototype.hasOwnProperty.call(occurrence, 'paddingBefore')
+          || !Number.isInteger(occurrence.offsetNumber) || !Number.isInteger(occurrence.endOffsetNumber)
+          || occurrence.endOffsetNumber !== occurrence.offsetNumber + occurrence.bytes
+          || occurrence.offsetNumber < occurrenceCursor || occurrence.endOffsetNumber > aux.bytes) {
+        fail('TU mixed auxiliary occurrence drift: ' + tu.id);
+      }
+      const block = text.slice(explicit.index + explicit[0].length, textMatches[occurrenceIndex + 1].index);
+      const meaningfulLines = block.split(/\r?\n/).map((line) => line.trim())
+        .filter((line) => line.length > 0 && !line.startsWith('#'));
+      const labelLine = occurrence.label + ':';
+      const labelIndex = meaningfulLines.indexOf(labelLine);
+      const declarationMatches = text.match(new RegExp(
+        '^[ \\t]*' + occurrence.label.replace('.', '\\.') + ':[ \\t]*(?:\\r)?$',
+        'gm',
+      )) || [];
+      const alignmentDirectives = meaningfulLines.slice(0, labelIndex).map((line) => {
+        const match = /^\.align[ \t]+([0-9]+)$/.exec(line);
+        return match ? Number.parseInt(match[1], 10) : null;
+      });
+      const words = meaningfulLines.slice(labelIndex + 1);
+      if (labelIndex < 0 || declarationMatches.length !== 1
+          || !sameJson(alignmentDirectives, occurrence.alignmentDirectives)
+          || words.length !== occurrence.entries
+          || words.some((line) => !/^\.word[ \t]+\.L[0-9]+$/.test(line))) {
+        fail('TU mixed auxiliary occurrence grammar drift: ' + tu.id + ' ' + occurrence.label);
+      }
+      occurrenceCursor = occurrence.endOffsetNumber;
+    }
+    const adjusted = text.replace(
+      /^[ \t]*\.text[ \t]*(\r?)$/gm,
+      (_, carriageReturn) => `.section ${tuTextSection},"ax",@progbits${carriageReturn}`,
+    );
+    return Buffer.from(adjusted, 'utf8');
+  }
+
+  // Pure switch-table auxiliaries across one or more TU members.
+  const flattened = [];
+  for (const entry of tuAuxiliaries) {
+    const aux = entry.auxiliary;
+    if (aux.kind !== 'switch-table' || aux.compilerSection !== '.rodata'
+        || typeof entry.inputSection !== 'string' || !/^\.ob64\.tu\.[a-z][a-z0-9_]{0,63}\.ro[0-9]+$/.test(entry.inputSection)) {
+      fail('TU auxiliary contract is malformed: ' + tu.id);
+    }
+    const occs = aux.compilerOccurrences;
+    const hasPrefix = Boolean(aux.sourceObjectPrefix);
+    if (hasPrefix && (occs === undefined || occs === null)) {
+      fail('TU source-object prefix auxiliary requires compilerOccurrences: ' + tu.id);
+    }
+    if (occs !== undefined && occs !== null) {
+      const minOcc = hasPrefix ? 1 : 2;
+      if (!Array.isArray(occs) || occs.length < minOcc) {
+        fail('TU auxiliary compilerOccurrences count drift: ' + tu.id);
+      }
+      let cursor = 0;
+      for (const occ of occs) {
+        const padBytes = compilerOccurrencePaddingBytes(occ, cursor, tu.id);
+        cursor += padBytes + occ.bytes;
+        flattened.push({ entry, aux, occurrence: occ, inputSection: entry.inputSection });
+      }
+      if (cursor + (aux.trailingPaddingBytes || 0) !== aux.bytes) {
+        fail('TU auxiliary occurrence extent drift: ' + tu.id);
+      }
+    } else {
+      flattened.push({ entry, aux, occurrence: null, inputSection: entry.inputSection });
+    }
+  }
+  if (textMatches.length !== flattened.length + 1
+      || broadTextMatches.length !== textMatches.length
+      || explicitSectionLines.length !== flattened.length) {
+    fail('TU switch-table section grammar drift: ' + tu.id);
+  }
+  const definitions = [...text.matchAll(/^[ \t]*(\.L[0-9]+):[ \t]*(?:\r?)$/gm)];
+  const roRanges = explicitSectionLines.map((explicit, idx) => [explicit.index, textMatches[idx + 1].index]);
+  for (const [idx, explicit] of explicitSectionLines.entries()) {
+    const exactSection = /^[ \t]+(\.[A-Za-z0-9_.]+)[ \t]*$/.exec(explicit[1]);
+    if (!exactSection || exactSection[1] !== '.rodata'
+        || !(textMatches[idx].index < explicit.index && explicit.index < textMatches[idx + 1].index)) {
+      fail('TU switch-table section ordering drift: ' + tu.id);
+    }
+    const { occurrence, aux, entry } = flattened[idx];
+    const block = text.slice(explicit.index + explicit[0].length, textMatches[idx + 1].index);
+    const meaningfulLines = block.split(/\r?\n/).map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith('#'));
+    if (occurrence !== null) {
+      if (!occurrence || typeof occurrence.label !== 'string' || !/^\.L[0-9]+$/.test(occurrence.label)
+          || !Array.isArray(occurrence.alignmentDirectives)
+          || !Number.isInteger(occurrence.entries) || occurrence.entries <= 0
+          || occurrence.bytes !== occurrence.entries * 4) {
+        fail('TU switch-table occurrence contract drift: ' + tu.id);
+      }
+      const labelLine = occurrence.label + ':';
+      const labelIndex = meaningfulLines.indexOf(labelLine);
+      const declarationMatches = definitions.filter((m) => m[1] === occurrence.label);
+      const alignmentDirectives = meaningfulLines.slice(0, labelIndex).map((line) => {
+        const match = /^\.align[ \t]+([0-9]+)$/.exec(line);
+        return match ? Number.parseInt(match[1], 10) : null;
+      });
+      const words = meaningfulLines.slice(labelIndex + 1);
+      if (labelIndex < 0 || declarationMatches.length !== 1
+          || !sameJson(alignmentDirectives, occurrence.alignmentDirectives)
+          || words.length !== occurrence.entries
+          || words.some((line) => !/^\.word[ \t]+\.L[0-9]+$/.test(line))) {
+        fail('TU switch-table occurrence grammar drift: ' + tu.id + ' ' + occurrence.label);
+      }
+      if (entry.isEdgePadding) {
+        for (const word of words) {
+          const dest = definitions.filter((m) => m[1] === word.split(/\s+/)[1]);
+          if (dest.length !== 1 || dest[0].index < textMatches[0].index
+              || roRanges.some(([roStart, roEnd]) => dest[0].index >= roStart && dest[0].index < roEnd)) {
+            fail('TU retained auxiliary destination label drift: ' + tu.id);
+          }
+        }
+      }
+    } else if (entry.isEdgePadding) {
+      let cursor = 0;
+      let alignment = 1;
+      while (cursor < meaningfulLines.length && /^\.align[ \t]+[234]$/.test(meaningfulLines[cursor])) {
+        alignment = Math.max(alignment, 2 ** Number(meaningfulLines[cursor++].split(/\s+/)[1]));
+      }
+      const label = /^\.L[0-9]+:$/.test(meaningfulLines[cursor] || '') ? meaningfulLines[cursor++].slice(0, -1) : null;
+      const words = meaningfulLines.slice(cursor);
+      if (!label || alignment !== aux.alignment || words.length !== aux.entries
+          || words.some((line) => !/^\.word[ \t]+\.L[0-9]+$/.test(line))
+          || definitions.filter((m) => m[1] === label).length !== 1) {
+        fail('TU retained auxiliary single-table grammar drift: ' + tu.id);
+      }
+      for (const word of words) {
+        const dest = definitions.filter((m) => m[1] === word.split(/\s+/)[1]);
+        if (dest.length !== 1 || dest[0].index < textMatches[0].index
+            || roRanges.some(([roStart, roEnd]) => dest[0].index >= roStart && dest[0].index < roEnd)) {
+          fail('TU retained auxiliary destination label drift: ' + tu.id);
+        }
+      }
+    }
+  }
+  let roCursor = 0;
+  let adjusted = text.replace(
+    /^[ \t]*\.section\b[^\r\n]*(\r?)$/gm,
+    (_, carriageReturn) => {
+      const targetSection = flattened[roCursor++].inputSection;
+      return `.section ${targetSection},"a",@progbits${carriageReturn}`;
+    },
+  );
+  adjusted = adjusted.replace(
+    /^[ \t]*\.text[ \t]*(\r?)$/gm,
+    (_, carriageReturn) => `.section ${tuTextSection},"ax",@progbits${carriageReturn}`,
+  );
+  return Buffer.from(adjusted, 'utf8');
+}
+
 module.exports = {
   legalizeCop1BinaryAssembly,
   adjustSectionAssembly,
+  adjustTuAssembly,
 };

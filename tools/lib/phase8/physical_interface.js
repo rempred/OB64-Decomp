@@ -246,9 +246,12 @@ function verifyEdgePhysicalOwner(target, fallback, pruned, cObject, linked, base
   }
   const expected=baserom.subarray(target.row.romStart,target.row.romEndExclusive), bytes=Buffer.concat(chunks);
   if(!bytes.equals(expected)||bytes.length!==target.row.bytes)fail('retained padding full owner union');
-  const physical=linked.symbols.filter(s=>s.name===target.row.part.name&&s.sectionIndex!==0);
+  const localPhysical = Boolean(target.isLocalFunction && target.row.part.name === target.symbol);
+  const physical=linked.symbols.filter(s=>s.name===target.row.part.name&&s.sectionIndex!==0
+    && (!localPhysical || linked.sections[s.sectionIndex]?.name===target.sectionName));
   const physicalAddress=target.row.slices[0].vramStart+target.row.part.symbolByteOffset;
-  if(physical.length!==1||physical[0].value!==physicalAddress||physical[0].binding!==1||physical[0].symbolType!==2||physical[0].visibility!==0
+  const expectedBinding = localPhysical ? 0 : 1;
+  if(physical.length!==1||physical[0].value!==physicalAddress||physical[0].binding!==expectedBinding||physical[0].symbolType!==2||physical[0].visibility!==0
       ||physical[0].size!==(target.symbol===target.row.part.name?primaryCompilerFunctionBytes(target):0))fail('retained padding linked physical interface');
   const stem='__ob64_r'+String(target.row.index).padStart(4,'0');
   for(const [suffix,value] of Object.entries({rom_start:target.row.romStart,rom_end:target.row.romEndExclusive,vram_start:target.row.slices[0].vramStart,vram_end:target.row.slices.at(-1).vramEndExclusive})) {

@@ -17,6 +17,7 @@ const SHN_LORESERVE = 0xff00;
 const R_MIPS_HI16 = 5;
 const R_MIPS_LO16 = 6;
 const OUTPUT_SECTION = /^\.ob64\.r[0-9]+(?:\.s[0-9]+)?$/;
+const TU_TEXT_SECTION = /^\.ob64\.tu\.[a-z][a-z0-9_]{0,63}$/;
 const SAFE_SYMBOL = /^[A-Za-z_.$][A-Za-z0-9_.$]*$/;
 
 function fail(message) {
@@ -583,8 +584,243 @@ module.exports = {
   parseRelocatable, sectionBytes, buildSectionList, rewriteSymbolTables, rewriteSectionReferences, rebuildSectionNames, serialize,
   validateCompilerFunctionPartition,
   splitRelocatableTextSection,
+  splitTranslationUnitTextSection,
   projectNativeTextOwners,
 };
+
+function normalizeTuOwners(requestedOwners, sourceSectionBytes) {
+  if (!Array.isArray(requestedOwners) || requestedOwners.length < 2) {
+    fail('translation-unit owner list must contain at least two sections');
+  }
+  const names = new Set();
+  const continuationSymbols = new Set();
+  let logicalOffset = 0;
+  const normalized = requestedOwners.map((owner, index) => {
+    const hasContinuation = Object.prototype.hasOwnProperty.call(owner || {}, 'continuationSymbol')
+      && owner.continuationSymbol !== null && owner.continuationSymbol !== undefined;
+    if (!owner || typeof owner !== 'object' || Array.isArray(owner)
+        || Object.keys(owner).some((key) => !['sectionName', 'bytes', 'continuationSymbol'].includes(key))
+        || typeof owner.sectionName !== 'string' || !OUTPUT_SECTION.test(owner.sectionName)
+        || names.has(owner.sectionName)
+        || !Number.isInteger(owner.bytes) || owner.bytes <= 0 || owner.bytes % 4 !== 0
+        || (hasContinuation && (index === 0 || typeof owner.continuationSymbol !== 'string'
+          || !SAFE_SYMBOL.test(owner.continuationSymbol)
+          || continuationSymbols.has(owner.continuationSymbol)))) {
+      fail(`translation-unit owner record ${index} is malformed or duplicated`);
+    }
+    names.add(owner.sectionName);
+    if (hasContinuation) continuationSymbols.add(owner.continuationSymbol);
+    const record = {
+      sectionName: owner.sectionName,
+      bytes: owner.bytes,
+      logicalOffset,
+      logicalEnd: logicalOffset + owner.bytes,
+      ...(hasContinuation ? { continuationSymbol: owner.continuationSymbol } : {}),
+    };
+    logicalOffset += owner.bytes;
+    return record;
+  });
+  if (logicalOffset !== sourceSectionBytes) {
+    fail('translation-unit owner byte census does not equal the compiler text section');
+  }
+  return normalized;
+}
+
+function validateTuFunctionPartition(tuFunctions, sourceSectionBytes, owners, trailingZeroBytes = 0) {
+  if (!Array.isArray(tuFunctions) || tuFunctions.length < 2
+      || !Number.isSafeInteger(trailingZeroBytes) || trailingZeroBytes < 0 || trailingZeroBytes % 4 !== 0) {
+    fail('translation-unit function partition is malformed');
+  }
+  const expectedSpan = sourceSectionBytes - trailingZeroBytes;
+  if (expectedSpan <= 0 || expectedSpan % 4 !== 0) {
+    fail('translation-unit expected function span is malformed');
+  }
+  const continuationNames = new Set(owners.filter((owner) => owner.continuationSymbol).map((owner) => owner.continuationSymbol));
+  const seenSymbols = new Set();
+  let cursor = 0;
+  for (const [index, fn] of tuFunctions.entries()) {
+    if (!fn || typeof fn !== 'object' || typeof fn.symbol !== 'string' || !SAFE_SYMBOL.test(fn.symbol)
+        || seenSymbols.has(fn.symbol) || continuationNames.has(fn.symbol)
+        || !Number.isSafeInteger(fn.offsetNumber) || fn.offsetNumber !== cursor
+        || !Number.isSafeInteger(fn.bytes) || fn.bytes <= 0 || fn.bytes % 4 !== 0
+        || (fn.binding !== 'GLOBAL' && fn.binding !== 'LOCAL')) {
+      fail(`translation-unit function partition drift at index ${index}`);
+    }
+    seenSymbols.add(fn.symbol);
+    cursor += fn.bytes;
+    if (cursor > expectedSpan) fail('translation-unit function partition exceeds expected text span');
+  }
+  if (cursor !== expectedSpan) fail('translation-unit function partition does not cover expected text span');
+}
+
+function preserveTuContinuationSymbols(sectionList, owners) {
+  const continuations = owners.filter((owner) => owner.continuationSymbol);
+  if (continuations.length === 0) return;
+  const symbolTables = sectionList.sections.filter((section) => section.type === SHT_SYMTAB);
+  if (symbolTables.length !== 1) fail('translation-unit symbol table does not resolve uniquely');
+  const symbolTable = symbolTables[0];
+  const stringTable = sectionList.sections[symbolTable.link];
+  if (!stringTable) fail('translation-unit string table is missing');
+  const records = symbolRecords(symbolTable, stringTable);
+  if (!Number.isInteger(symbolTable.info) || symbolTable.info <= 0 || symbolTable.info > records.length) {
+    fail('translation-unit symbol table local/global census is malformed');
+  }
+  for (const owner of continuations) {
+    const ownerSection = sectionList.ownerSections.get(owner.sectionName);
+    if (records.some((record) => record.name === owner.continuationSymbol)) {
+      fail(`translation-unit continuation symbol already exists: ${owner.continuationSymbol}`);
+    }
+    const nameOffset = stringTable.data.length;
+    stringTable.data = Buffer.concat([stringTable.data, Buffer.from(`${owner.continuationSymbol}\0`, 'utf8')]);
+    const encoded = Buffer.alloc(SYMBOL_BYTES);
+    encoded.writeUInt32BE(nameOffset, 0);
+    encoded.writeUInt32BE(0, 4);
+    encoded.writeUInt32BE(0, 8);
+    encoded[12] = (STB_GLOBAL << 4) | STT_FUNC;
+    encoded[13] = 0;
+    encoded.writeUInt16BE(ownerSection.index, 14);
+    symbolTable.data = Buffer.concat([symbolTable.data, encoded]);
+    records.push({
+      offset: symbolTable.data.length - SYMBOL_BYTES,
+      name: owner.continuationSymbol,
+      value: 0,
+      size: 0,
+      binding: STB_GLOBAL,
+      type: STT_FUNC,
+      sectionIndex: ownerSection.index,
+    });
+  }
+}
+
+function verifyTuSplitFunctions(input, parsed, source, owners, tuFunctions, projected) {
+  const tables = parsed.sections.filter((section) => section.type === SHT_SYMTAB);
+  if (tables.length !== 1) fail('translation-unit symbol table census');
+  const table = { ...tables[0], data: sectionBytes(input, tables[0]) };
+  const strings = parsed.sections[table.link];
+  if (!strings) fail('translation-unit string table is missing');
+  const symbols = symbolRecords(table, { ...strings, data: sectionBytes(input, strings) });
+  const sections = projected ? owners.map((owner) => {
+    const matches = parsed.sections.filter((section) => section.name === owner.sectionName);
+    if (matches.length !== 1) fail(`translation-unit owner section census: ${owner.sectionName}`);
+    return matches[0];
+  }) : [source];
+  const continuationMarkers = new Set(owners.filter((owner) => owner.continuationSymbol).map((owner) => owner.continuationSymbol));
+  if (!projected && symbols.some((symbol) => continuationMarkers.has(symbol.name))) {
+    fail('raw translation-unit object already contains continuation boundary symbol');
+  }
+  if (projected) {
+    for (const [ownerIndex, owner] of owners.entries()) {
+      if (!owner.continuationSymbol) continue;
+      const matches = symbols.filter((symbol) => symbol.name === owner.continuationSymbol);
+      if (matches.length !== 1 || matches[0].sectionIndex !== sections[ownerIndex].index
+          || matches[0].value !== 0 || matches[0].size !== 0
+          || matches[0].binding !== STB_GLOBAL || matches[0].type !== STT_FUNC
+          || matches[0].visibility !== 0) {
+        fail(`translation-unit continuation boundary symbol drift: ${owner.continuationSymbol}`);
+      }
+    }
+  }
+  const sectionIndexes = new Set(sections.map((section) => section.index));
+  const actual = symbols.filter((symbol) => symbol.type === STT_FUNC
+    && sectionIndexes.has(symbol.sectionIndex)
+    && !(projected && continuationMarkers.has(symbol.name)));
+  if (actual.length !== tuFunctions.length) {
+    fail(`translation-unit function census drift: expected ${tuFunctions.length}, got ${actual.length}`);
+  }
+  for (const fn of tuFunctions) {
+    const owner = ownerForOffset(owners, fn.offsetNumber);
+    const section = projected ? sections[owners.indexOf(owner)] : source;
+    const expectedBinding = fn.binding === 'GLOBAL' ? STB_GLOBAL : 0;
+    const expectedValue = fn.offsetNumber - (projected ? owner.logicalOffset : 0);
+    const matches = actual.filter((symbol) => symbol.name === fn.symbol && symbol.sectionIndex === section.index);
+    const globalMatches = fn.binding === 'GLOBAL' ? symbols.filter((symbol) => symbol.name === fn.symbol) : matches;
+    if (matches.length !== 1 || globalMatches.length !== 1
+        || matches[0].value !== expectedValue
+        || matches[0].size !== fn.bytes
+        || matches[0].binding !== expectedBinding
+        || matches[0].visibility !== 0) {
+      fail(`translation-unit function projection drift: ${fn.symbol}`);
+    }
+  }
+}
+
+function splitTranslationUnitTextSection(input, sourceSectionName, requestedOwners, tuFunctions, options = {}) {
+  if (typeof sourceSectionName !== 'string' || !TU_TEXT_SECTION.test(sourceSectionName)) {
+    fail('translation-unit source section name is malformed');
+  }
+  const trailingZeroBytes = options.trailingZeroBytes || 0;
+  const allowReducedOwnerAlignment = options.allowReducedOwnerAlignment === true;
+  const parsed = parseRelocatable(input);
+  const sourceMatches = parsed.sections.filter((section) => section.name === sourceSectionName);
+  if (sourceMatches.length !== 1) fail('translation-unit source text section does not resolve uniquely');
+  const source = sourceMatches[0];
+  if (source.type !== SHT_PROGBITS || (source.flags & 6) !== 6 || source.address !== 0
+      || source.size <= 0 || source.size % 4 !== 0
+      || source.alignment < 4 || (source.alignment & (source.alignment - 1)) !== 0) {
+    fail('translation-unit source text section shape is malformed');
+  }
+  const owners = normalizeTuOwners(requestedOwners, source.size);
+  validateTuFunctionPartition(tuFunctions, source.size, owners, trailingZeroBytes);
+  verifyTuSplitFunctions(input, parsed, source, owners, tuFunctions, false);
+  if (owners.some((owner) => parsed.sections.some((section) => section.name === owner.sectionName))) {
+    fail('an accepted translation-unit output section already exists in the unsplit object');
+  }
+  for (const owner of owners) {
+    let alignment = source.alignment;
+    if (allowReducedOwnerAlignment) {
+      while (alignment > 4 && owner.logicalOffset % alignment !== 0) alignment /= 2;
+    }
+    if (owner.logicalOffset % alignment !== 0) {
+      fail('a translation-unit owner boundary violates compiler text alignment');
+    }
+    owner.alignment = alignment;
+  }
+  const relocationName = `.rel${sourceSectionName}`;
+  const relocationMatches = parsed.sections.filter((section) => section.name === relocationName);
+  if (relocationMatches.length > 1) fail('translation-unit relocation section is ambiguous');
+  const relocation = relocationMatches[0] || null;
+  if (relocation && (relocation.type !== SHT_REL || relocation.entrySize !== REL_BYTES
+      || relocation.info !== source.index || relocation.link <= 0)) {
+    fail('translation-unit relocation section shape is malformed');
+  }
+  const relocationGroups = relocation
+    ? splitRelocations(sectionBytes(input, relocation), owners)
+    : new Map(owners.map((owner) => [owner.sectionName, Buffer.alloc(0)]));
+  const sectionList = buildSectionList(parsed, input, source, relocation, owners, relocationGroups);
+  rewriteSymbolTables(sectionList, source, owners);
+  rewriteSectionReferences(sectionList, relocation);
+  preserveTuContinuationSymbols(sectionList, owners);
+  const shstrIndex = rebuildSectionNames(sectionList, parsed.shstrIndex);
+  const buffer = serialize(input, parsed, sectionList, shstrIndex);
+  const reparsed = parseRelocatable(buffer);
+  const ownerBytes = owners.map((owner) => {
+    const matches = reparsed.sections.filter((section) => section.name === owner.sectionName);
+    if (matches.length !== 1 || matches[0].type !== SHT_PROGBITS || (matches[0].flags & 6) !== 6
+        || matches[0].size !== owner.bytes || matches[0].alignment !== owner.alignment) {
+      fail(`translation-unit serialized owner section shape drift: ${owner.sectionName}`);
+    }
+    return sectionBytes(buffer, matches[0]);
+  });
+  if (!Buffer.concat(ownerBytes).equals(sectionBytes(input, source))) {
+    fail('translation-unit serialized owner sections do not reproduce the compiler text bytes');
+  }
+  if (reparsed.sections.some((section) => section.name === sourceSectionName)) {
+    fail('translation-unit source section unexpectedly survived splitting');
+  }
+  verifyTuSplitFunctions(buffer, reparsed, source, owners, tuFunctions, true);
+  return {
+    buffer,
+    sourceSection: sourceSectionName,
+    sourceBytes: source.size,
+    owners: owners.map((owner) => ({ ...owner })),
+    relocationSections: relocation
+      ? owners.map((owner) => ({
+        sectionName: `.rel${owner.sectionName}`,
+        entries: relocationGroups.get(owner.sectionName).length / REL_BYTES,
+      }))
+      : [],
+  };
+}
 
 // Separate from the legacy continuation contract: compiler public symbols already
 // exist and must retain their sizes. Only ELF placement metadata is projected.

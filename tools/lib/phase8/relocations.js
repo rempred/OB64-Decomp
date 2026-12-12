@@ -63,9 +63,17 @@ function relocationRecords(elf, target) {
   const targetSections = owners.map((owner) => {
     const matches = elf.sections.filter((section) => section.name === textContract.inputSection(target, owner.sectionName));
     if (matches.length !== 1) fail('target relocation section owner drift: ' + target.symbol + ' ' + owner.sectionName);
-    return { owner, section: matches[0] };
+    return { owner, section: matches[0], bytes: target.translationUnit ? Buffer.from(elfSectionBytes(elf, matches[0])) : null };
   });
   const targetBySectionIndex = new Map(targetSections.map((record) => [record.section.index, record.owner]));
+  const bytesByRelSection = new Map(targetSections.map((record) => ['.rel' + textContract.inputSection(target, record.owner.sectionName), record.bytes]));
+  let tuFirstSectionIndex = null;
+  if (target.translationUnit) {
+    const tuFirstName = target.translationUnit.owners[0].sectionName;
+    const tuFirstMatches = elf.sections.filter((section) => section.name === tuFirstName);
+    if (tuFirstMatches.length !== 1) fail('TU first text section drift: ' + target.symbol + ' ' + tuFirstName);
+    tuFirstSectionIndex = tuFirstMatches[0].index;
+  }
   const compilerTextFunctions = Array.isArray(target.compilerTextFunctions)
     ? target.compilerTextFunctions
     : [{ symbol: target.symbol, offsetNumber: 0 }];
@@ -80,24 +88,42 @@ function relocationRecords(elf, target) {
     .filter((record) => relocationOwners.has(record.section))
     .map((record) => {
       const relocationOwner = relocationOwners.get(record.section);
+      const relOffset = Number.parseInt(record.offset.slice(2), 16);
       let symbol = record.symbol;
+      let addend;
       const contractedFunction = compilerTextFunctions.find((entry) => entry.symbol === record.symbol);
-      if ((contractedFunction
+      if (target.translationUnit && record.symbolType === 3 && record.symbolValue === 0
+          && record.symbolSectionIndex === tuFirstSectionIndex) {
+        symbol = '.text';
+        if (record.type === 'R_MIPS_26') {
+          const ownerBytes = bytesByRelSection.get(record.section);
+          if (!ownerBytes || relOffset + 4 > ownerBytes.length) fail('TU relocation word out of bounds: ' + target.symbol);
+          addend = hex((ownerBytes.readUInt32BE(relOffset) & 0x03FFFFFF) * 4);
+        }
+      } else if ((contractedFunction
             && record.symbolType === 2
             && targetBySectionIndex.has(record.symbolSectionIndex)
             && record.symbolValue + targetBySectionIndex.get(record.symbolSectionIndex).logicalOffset
               === contractedFunction.offsetNumber)
           || (record.symbolType === 3 && targetBySectionIndex.has(record.symbolSectionIndex) && record.symbolValue === 0)) {
         symbol = '.text';
+        if (target.translationUnit && record.type === 'R_MIPS_26') {
+          const ownerBytes = bytesByRelSection.get(record.section);
+          if (!ownerBytes || relOffset + 4 > ownerBytes.length) fail('TU relocation word out of bounds: ' + target.symbol);
+          addend = hex(contractedFunction
+            ? target.tuOffset + contractedFunction.offsetNumber
+            : (ownerBytes.readUInt32BE(relOffset) & 0x03FFFFFF) * 4);
+        }
       } else if (record.symbolType === 3
           && record.symbolValue === 0
           && auxiliaryBySectionIndex.has(record.symbolSectionIndex)) {
         symbol = auxiliaryBySectionIndex.get(record.symbolSectionIndex).compilerSection;
       }
       return {
-        offset: hex(Number.parseInt(record.offset.slice(2), 16) + relocationOwner.logicalOffset),
+        offset: hex(relOffset + relocationOwner.logicalOffset),
         type: record.type,
         symbol,
+        ...(addend !== undefined ? { addend } : {}),
         section: '.rel.text',
       };
     });
@@ -106,7 +132,10 @@ function relocationRecords(elf, target) {
 
 function auxiliaryRelocationRecords(elf, target, auxiliary) {
   const auxiliaryTextOwners = compilationGroups.readonlyProducer(target.compilationGroup)
-    ? target.compilationGroup.owners.map(owner => ({ ...owner, logicalOffset: owner.groupOffset })) : atomic.objectOwners(target);
+    ? target.compilationGroup.owners.map(owner => ({ ...owner, logicalOffset: owner.groupOffset }))
+    : target.translationUnit
+      ? target.translationUnit.owners.map(owner => ({ ...owner, logicalOffset: owner.tuOffset }))
+      : atomic.objectOwners(target);
   const targetSections = auxiliaryTextOwners.map((owner) => {
     const matches = elf.sections.filter((section) => section.name === owner.sectionName);
     if (matches.length !== 1) return null;

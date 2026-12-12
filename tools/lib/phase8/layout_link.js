@@ -812,6 +812,13 @@ function renderPhase8LinkerScript(phase8, objectManifest) {
     if (linkerText.split(selector).length !== 2) fail('group input selector is ambiguous');
     linkerText = linkerText.replace(selector, '    ' + compilationGroups.objectPath(target) + '(' + target.sectionName + ')');
   }
+  for (const target of phase8.targets.filter(entry => entry.translationUnit && !edgePadding(entry))) {
+    for (const owner of targetTextOwners(target)) {
+      const selector = '    *(' + owner.sectionName + ')';
+      if (linkerText.split(selector).length !== 2) fail('translation-unit input selector is ambiguous: ' + owner.sectionName);
+      linkerText = linkerText.replace(selector, '    ' + compilationGroups.objectPath(target) + '(' + owner.sectionName + ')');
+    }
+  }
   if (phase8.targets.some(target => target.nativeTextTail || target.compilationGroup)) {
     // GNU 2.6 otherwise places the empty native BSS orphan after the final overlay BSS.
     // Native object validation requires this input to contain no bytes.

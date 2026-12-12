@@ -1053,11 +1053,23 @@ function planTargetClassifications(targets) {
     const key = target.symbol.toLowerCase();
     if (symbols.has(key)) throw new Error(`active target source is duplicated: ${target.symbol}`);
     symbols.add(key);
-    const producer = target.compilationGroup ? target.compilationGroup.id : null;
+    const producer = target.compilationGroup
+      ? `group:${target.compilationGroup.id}`
+      : target.translationUnit
+        ? `tu:${target.translationUnit.id}`
+        : null;
     const prior = producer && producers.get(producer);
-    const groupIdentity = producer ? JSON.stringify(target.compilationGroup) : null;
+    const groupIdentity = target.compilationGroup
+      ? JSON.stringify(target.compilationGroup)
+      : target.translationUnit
+        ? JSON.stringify({
+          id: target.translationUnit.id,
+          source: target.translationUnit.source,
+          compilerProfileId: target.translationUnit.compilerProfileId,
+        })
+        : null;
     if (prior && (prior.source !== target.source || prior.groupIdentity !== groupIdentity)) {
-      throw new Error('compilation group source/contract drift');
+      throw new Error('compilation producer source/contract drift');
     }
     let jobIndex;
     if (prior) {

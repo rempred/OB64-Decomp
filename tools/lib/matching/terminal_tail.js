@@ -361,7 +361,7 @@ function originalOwner(session, target, bodyBytes) {
   // aliases neither grant an entry nor prove its absence in this owner.
   const unscopedAddressBindings = addressHints(diagnosticContext.producerModel(session.context).linkSymbols || {}, slice);
   for (const producer of diagnosticContext.producerModel(session.context).targets.filter(t => t.romStartNumber < row.romEndExclusive && t.romEndNumber > row.romStart)) {
-    if (producer.symbol !== target.symbol || producer.compilationGroup || producer.atomicText || producer.nativeTextTail
+    if (producer.symbol !== target.symbol || producer.compilationGroup || producer.translationUnit || producer.atomicText || producer.nativeTextTail
         || producer.auxiliaryProjection || producer.retainedLiteralReferences || producer.multiOwnerContract
         || producer.physicalInterface || producer.auxiliarySections?.length || producer.compilerTextFunctions?.length > 1) fail('unsupported producer');
   }

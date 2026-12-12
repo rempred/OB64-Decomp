@@ -159,11 +159,22 @@ function auxiliaryMode(group) {
   if (readonlyProducer(group) || Object.prototype.hasOwnProperty.call(group, 'auxiliary')) auxiliary.groupContract(group);
 }
 function alignment(group, offset) { let value = (interior(group)||literalRun(group)) ? 4 : group.text.alignment; while (offset % value) value /= 2; return value; }
-function stem(target) { return target.compilationGroup ? 'groups/' + target.compilationGroup.id : target.symbol; }
+function stem(target) {
+  if (target.compilationGroup) return 'groups/' + target.compilationGroup.id;
+  if (target.translationUnit) return 'tu/' + target.translationUnit.id;
+  return target.symbol;
+}
 function objectPath(target, suffix = '.o') { return 'objects/c/' + stem(target) + suffix; }
 function assemblyPath(target, suffix = '.compiler.s') { return 'generated/c/' + stem(target) + suffix; }
-function members(phase8, target) { return target.compilationGroup
-  ? target.compilationGroup.members.map(member => phase8.targets.find(candidate => candidate.symbol === member.symbol)) : [target]; }
+function members(phase8, target) {
+  if (target.compilationGroup) {
+    return target.compilationGroup.members.map(member => phase8.targets.find(candidate => candidate.symbol === member.symbol));
+  }
+  if (target.translationUnit) {
+    return target.translationUnit.members.map(member => phase8.targets.find(candidate => candidate.symbol === member.symbol));
+  }
+  return [target];
+}
 function normalizeAuxiliary(group) {
   if(mixedMode(group))return auxiliary.normalizeMixed(group);
   if (singleFragment(group)) return auxiliary.normalizeSingleFragment(group);
@@ -705,9 +716,22 @@ function compiledMember(target, output, classification, files = null) {
 Object.assign(module.exports, { memberRelocations, contract, evidence, compile, compileAsync, compiledMember });
 
 function collapseManifest(records, phase8) {
-  const result = [], seen = new Set();
+  const tuSupport = require('./translation_units');
+  const result = [], seen = new Set(), seenTu = new Set();
   for (const record of records) {
     const target = phase8.targets.find(value => value.symbol === record.targetSymbol);
+    if (record.ownerKind === 'matching-c-target' && target?.translationUnit) {
+      if (seenTu.has(target.translationUnit.id)) continue;
+      seenTu.add(target.translationUnit.id);
+      const selected = members(phase8, target).map(member => {
+        const matches = records.filter(value => value.ownerKind === 'matching-c-target' && value.targetSymbol === member.symbol);
+        if (matches.length !== 1 || matches[0].path !== objectPath(member)) fail('manifest TU member census');
+        return matches[0];
+      });
+      result.push({ path: record.path, bytes: record.bytes, sha256: record.sha256,
+        ownerKind: 'matching-c-tu', tuSha256: hash(tuSupport.tuIdentity(target.translationUnit)), members: selected });
+      continue;
+    }
     if (record.ownerKind !== 'matching-c-target' || !target?.compilationGroup) { result.push(record); continue; }
     if (seen.has(target.compilationGroup.id)) continue;
     seen.add(target.compilationGroup.id);
@@ -724,9 +748,23 @@ function collapseManifest(records, phase8) {
 }
 function manifestMembers(records, phase8) {
   if (!Array.isArray(records)) fail('missing manifest');
+  const tuSupport = require('./translation_units');
   const result = [], paths = new Set();
   for (const record of records) {
     if (paths.has(record.path)) fail('duplicate linked object path'); paths.add(record.path);
+    if (record.ownerKind === 'matching-c-tu') {
+      requireKeys(record, ['path', 'bytes', 'sha256', 'ownerKind', 'tuSha256', 'members'], 'manifest TU producer');
+      const selected = phase8.targets.filter(target => target.translationUnit && objectPath(target) === record.path);
+      if (!selected.length || !Array.isArray(record.members) || selected.length !== record.members.length
+          || record.tuSha256 !== hash(tuSupport.tuIdentity(selected[0].translationUnit))) fail('manifest TU identity');
+      for (const [index, target] of members(phase8, selected[0]).entries()) {
+        const member = record.members[index];
+        if (member.targetSymbol !== target.symbol || member.ownerKind !== 'matching-c-target' || member.path !== record.path
+            || member.bytes !== record.bytes || member.sha256 !== record.sha256) fail('manifest TU member identity');
+        result.push(member);
+      }
+      continue;
+    }
     if (record.ownerKind !== 'matching-c-group') { result.push(record); continue; }
     requireKeys(record, ['path', 'bytes', 'sha256', 'ownerKind', 'groupSha256', 'members'], 'manifest producer');
     const selected = phase8.targets.filter(target => target.compilationGroup && objectPath(target) === record.path);

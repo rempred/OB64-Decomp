@@ -6,6 +6,7 @@ const textContract = require('../text_contract');
 const auxiliaryProjection = require('../auxiliary_projection');
 const literals = require('../retained_literal_references');
 const compilationGroups = require('../compilation_groups');
+const translationUnits = require('../translation_units');
 const atomic = require('../atomic_owner_union');
 const { projectInterior } = require('../auxiliary_interior');
 const {
@@ -126,6 +127,7 @@ function validateTargetClassifications(phase8, sourcePolicy, options = {}) {
 function compileTarget(phase8, target, output, compiler, assembler, objcopy, options = {}) {
   require('../active_targets').validateRetainedAuxiliaryComposition(target);
   if (target.compilationGroup) return compilationGroups.compile(phase8, target, output, compiler, assembler, objcopy, options);
+  if (target.translationUnit) return translationUnits.compile(phase8, target, output, compiler, assembler, objcopy, options);
   const enforceAcceptedContract = options.enforceAcceptedContract !== false;
   const acceptedAuxiliarySections = target.auxiliarySections || [];
   const profile = targetCompilerProfile(target, phase8);
@@ -467,6 +469,7 @@ function compileTarget(phase8, target, output, compiler, assembler, objcopy, opt
 async function compileTargetAsync(phase8, target, output, compiler, assembler, objcopy, options = {}) {
   require('../active_targets').validateRetainedAuxiliaryComposition(target);
   if (target.compilationGroup) return compilationGroups.compileAsync(phase8, target, output, compiler, assembler, objcopy, options);
+  if (target.translationUnit) return translationUnits.compileAsync(phase8, target, output, compiler, assembler, objcopy, options);
   const enforceAcceptedContract = options.enforceAcceptedContract !== false;
   const acceptedAuxiliarySections = target.auxiliarySections || [];
   const profile = targetCompilerProfile(target, phase8);
@@ -814,6 +817,7 @@ async function compileTargetAsync(phase8, target, output, compiler, assembler, o
 
 async function compileTargetsParallel(phase8, output, compiler, assembler, objcopy, classificationBySymbol, options = {}) {
   const seenGroups = new Set();
+  const seenTus = new Set();
   const primaryJobs = [];
   const secondaryMembers = [];
   for (const target of phase8.targets) {
@@ -823,6 +827,12 @@ async function compileTargetsParallel(phase8, output, compiler, assembler, objco
         continue;
       }
       seenGroups.add(target.compilationGroup.id);
+    } else if (target.translationUnit) {
+      if (seenTus.has(target.translationUnit.id)) {
+        secondaryMembers.push(target);
+        continue;
+      }
+      seenTus.add(target.translationUnit.id);
     }
     primaryJobs.push(target);
   }
@@ -842,7 +852,8 @@ async function compileTargetsParallel(phase8, output, compiler, assembler, objco
     compiled.set(primaryJobs[i].symbol, primaryResults[i]);
   }
   for (const target of secondaryMembers) {
-    compiled.set(target.symbol, compilationGroups.compile(phase8, target, output, compiler, assembler, objcopy, {
+    const compileFn = target.translationUnit ? translationUnits.compile : compilationGroups.compile;
+    compiled.set(target.symbol, compileFn(phase8, target, output, compiler, assembler, objcopy, {
       classification: classificationBySymbol.get(target.symbol),
       verifiedPass,
     }));

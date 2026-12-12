@@ -55,12 +55,19 @@ function normalizeRelocationRecords(records, targetSymbol, label, literalContrac
   const offsets = new Set();
   let previousOffset = -1;
   return records.map((record, index) => {
-    if (!exactKeys(record, ['offset', 'type', 'symbol', 'section'])
+    const hasAddend = Boolean(record && Object.prototype.hasOwnProperty.call(record, 'addend'));
+    const allowedKeys = hasAddend
+      ? ['offset', 'type', 'symbol', 'addend', 'section']
+      : ['offset', 'type', 'symbol', 'section'];
+    if (!exactKeys(record, allowedKeys)
         || typeof record.offset !== 'string' || !/^0x[0-9A-F]{8}$/.test(record.offset)
         || Number.parseInt(record.offset.slice(2), 16) % 4 !== 0
         || !LOAD_RELOCATION_TYPES.has(record.type)
         || typeof record.symbol !== 'string' || (!SAFE_LINK_SYMBOL.test(record.symbol) && !(literalContract && record.symbol === '' && ['R_MIPS_HI16','R_MIPS_LO16'].includes(record.type)))
-        || record.section !== '.rel.text') {
+        || record.section !== '.rel.text'
+        || (hasAddend && (record.type !== 'R_MIPS_26' || record.symbol !== '.text'
+          || typeof record.addend !== 'string' || !/^0x[0-9A-F]{8}$/.test(record.addend)
+          || Number.parseInt(record.addend.slice(2), 16) % 4 !== 0))) {
       fail(`${label} record ${index} is malformed`);
     }
     if (offsets.has(record.offset)) fail(`${label} contains duplicate relocation offset ${record.offset}`);
@@ -72,6 +79,7 @@ function normalizeRelocationRecords(records, targetSymbol, label, literalContrac
       offset: record.offset,
       type: record.type,
       symbol: record.symbol.toLowerCase() === targetSymbol.toLowerCase() ? '.text' : record.symbol,
+      ...(hasAddend ? { addend: record.addend } : {}),
       section: record.section,
     };
   });
@@ -175,6 +183,7 @@ function isRodataLiteralsAuxiliary(auxiliary) {
 }
 
 function auxiliaryInputSection(auxiliary) {
+  if (auxiliary && typeof auxiliary.tuInputSection === 'string') return auxiliary.tuInputSection;
   return (isMixedAuxiliary(auxiliary) && !Array.isArray(auxiliary.contiguousSplitOccurrences))
     || isRodataLiteralsAuxiliary(auxiliary)
     ? auxiliary.compilerSection
@@ -732,7 +741,7 @@ function validateLinkageConfig(linkage, expectedProfile) {
   return { config: decodedConfig, linkSymbols, targets };
 }
 
-function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups = [], profileRegistry = null) {
+function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups = [], profileRegistry = null, translationUnits = []) {
   const groupReference = authoredEntry?.compilationGroup;
   const group = groupReference && compilationGroups.find(candidate => candidate.id === groupReference);
   if (groupReference && (!group || !exactKeys(authoredEntry, ['symbol', 'compilationGroup']))) fail('invalid compilation group producer reference');
@@ -740,11 +749,12 @@ function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups
   const hasOwnerSymbol = Boolean(entry && Object.prototype.hasOwnProperty.call(entry, 'ownerSymbol'));
   const hasReviewedEntryOffset = Boolean(entry && Object.prototype.hasOwnProperty.call(entry, 'reviewedPhysicalEntryOffset'));
   const hasCompilerProfile = Boolean(entry && Object.prototype.hasOwnProperty.call(entry, 'compilerProfile'));
+  const hasTranslationUnit = Boolean(entry && Object.prototype.hasOwnProperty.call(entry, 'translationUnit'));
   if (!entry || typeof entry.symbol !== 'string' || typeof entry.source !== 'string'
-      || Object.keys(entry).some((key) => !['symbol', 'source', 'ownerSymbol', 'reviewedPhysicalEntryOffset', 'compilerProfile'].includes(key))) {
+      || Object.keys(entry).some((key) => !['symbol', 'source', 'ownerSymbol', 'reviewedPhysicalEntryOffset', 'compilerProfile', 'translationUnit'].includes(key))) {
     fail(`active target entry ${targetIndex} is not minimal symbol/source metadata`);
   }
-  if (hasReviewedEntryOffset && (entry.reviewedPhysicalEntryOffset !== true || hasOwnerSymbol || group || hasCompilerProfile)) {
+  if (hasReviewedEntryOffset && (entry.reviewedPhysicalEntryOffset !== true || hasOwnerSymbol || group || hasCompilerProfile || hasTranslationUnit)) {
     fail(`active target reviewedPhysicalEntryOffset is invalid: ${entry.symbol}`);
   }
   let compilerProfileId = compilerProfiles.DEFAULT_PROFILE_ID;
@@ -758,6 +768,18 @@ function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups
     }
     compilerProfileId = entry.compilerProfile;
   }
+  let translationUnit = null;
+  if (hasTranslationUnit) {
+    if (group || typeof entry.translationUnit !== 'string' || !entry.translationUnit) {
+      fail(`active target translationUnit is invalid: ${entry.symbol}`);
+    }
+    translationUnit = translationUnits.find((candidate) => candidate.id === entry.translationUnit) || null;
+    if (!translationUnit || entry.source !== translationUnit.source
+        || compilerProfileId !== translationUnit.compilerProfileId
+        || !translationUnit.members.some((member) => member.symbol === entry.symbol)) {
+      fail(`active target translationUnit reference drift: ${entry.symbol} (${entry.translationUnit})`);
+    }
+  }
   if (hasOwnerSymbol) {
     if (typeof entry.ownerSymbol !== 'string' || !SAFE_LINK_SYMBOL.test(entry.ownerSymbol)
         || entry.ownerSymbol.toLowerCase() === entry.symbol.toLowerCase()) {
@@ -769,6 +791,7 @@ function validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups
   }
   return {
     group: group || null,
+    translationUnit,
     entry,
     hasOwnerSymbol,
     compilerProfileId,
@@ -1040,8 +1063,10 @@ function resolveCompilerTextFunctions(target, records) {
   }
   if (target.compilerTextTrailingZeroBytes) {
     const pad = target.compilerTextTrailingZeroBytes;
+    const alignedSpan = target.translationUnit ? target.translationUnit.bytes : target.bytes;
+    const checkAligned = !target.translationUnitId || Boolean(target.translationUnit);
     if (!compilerProfiles.isDirectObjectProfile(target.compilerProfile)
-        || ![4, 8, 12].includes(pad) || target.bytes % 16 !== 0
+        || ![4, 8, 12].includes(pad) || (checkAligned && alignedSpan % 16 !== 0)
         || target.bytes - pad <= 0 || records.length !== 0) {
       fail(`compilerTextTrailingZeroBytes contract is malformed: ${target.symbol}`);
     }
@@ -1675,6 +1700,8 @@ function validateRetainedAuxiliaryComposition(target) {
   const hasOccurrences = auxiliary.compilerOccurrences !== undefined && auxiliary.compilerOccurrences !== null;
   const isRodataLiterals = isRodataLiteralsAuxiliary(auxiliary);
   const trailingZero = target.compilerTextTrailingZeroBytes || 0;
+  const destBase = target.translationUnit ? target.tuOffset : 0;
+  const expectedPrimaryBinding = target.isLocalFunction ? 'LOCAL' : 'GLOBAL';
   let relocOffsetsValid = false;
   if (isRodataLiterals) {
     relocOffsetsValid = compilerProfiles.isDirectObjectProfile(target.compilerProfile)
@@ -1708,8 +1735,8 @@ function validateRetainedAuxiliaryComposition(target) {
       && auxiliary.expectedRelocations.every((r, i) => r.type === 'R_MIPS_32'
         && parseNumber(r.offset, 'table offset') === expectedSlotOffsets[i]
         && parseNumber(r.addend, 'table destination') % 4 === 0
-        && parseNumber(r.addend, 'table destination') >= 0
-        && parseNumber(r.addend, 'table destination') + 4 <= target.bytes);
+        && parseNumber(r.addend, 'table destination') >= destBase
+        && parseNumber(r.addend, 'table destination') + 4 <= destBase + target.bytes);
   } else {
     relocOffsetsValid = auxiliary.kind === 'switch-table'
       && auxiliary.entryBytes === auxiliary.entries * 4
@@ -1719,16 +1746,17 @@ function validateRetainedAuxiliaryComposition(target) {
       && auxiliary.expectedRelocations.every((r, i) => r.type === 'R_MIPS_32'
         && parseNumber(r.offset, 'table offset') === i * 4
         && parseNumber(r.addend, 'table destination') % 4 === 0
-        && parseNumber(r.addend, 'table destination') >= 0
-        && parseNumber(r.addend, 'table destination') + 4 <= target.bytes);
+        && parseNumber(r.addend, 'table destination') >= destBase
+        && parseNumber(r.addend, 'table destination') + 4 <= destBase + target.bytes);
   }
   if (target.compilationGroup || target.compilationGroupId || target.multiOwner || target.multiOwnerContract
       || target.atomicText || target.nativeTextTail || target.auxiliaryProjection
       || edge.record.edge !== 'terminal' || target.symbol !== target.row.part.name
       || functions.length !== 1 || functions[0].symbol !== target.symbol
-      || functions[0].binding !== 'GLOBAL' || functions[0].offsetNumber !== 0
+      || functions[0].binding !== expectedPrimaryBinding || functions[0].offsetNumber !== 0
       || (trailingZero !== 0 && (!compilerProfiles.isDirectObjectProfile(target.compilerProfile)
-        || ![4, 8, 12].includes(trailingZero) || edge.body.bytes % 16 !== 0))
+        || ![4, 8, 12].includes(trailingZero)
+        || (target.translationUnit ? target.translationUnit.bytes : edge.body.bytes) % 16 !== 0))
       || functions[0].bytes !== edge.body.bytes - trailingZero || target.bytes !== edge.body.bytes
       || target.auxiliarySections.length !== 1 || !table || table.slices.length !== 1
       || !slice
@@ -1865,7 +1893,7 @@ function validateSharedAuxiliaryOverlay(members, model, rowsByIndex, ownerSlices
       if (row.retainedPadding) {
         require('./phase7_conventional').retainedPaddingSlices(row);
         if (target.model !== model || target.row !== row) fail('shared auxiliary overlay retained owner context');
-        validateRetainedAuxiliaryComposition(target);
+        if (!target.translationUnitId) validateRetainedAuxiliaryComposition(target);
       }
       let cursor = row.romStart;
       for (const slice of row.slices) {
@@ -2225,6 +2253,10 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     inputs,
     expectedProfile: minimal.profile,
   });
+  const tuSupport = require('./translation_units');
+  const tuConfig = readJson(tuSupport.CONFIG_PATH);
+  const translationUnits = tuSupport.registry(tuConfig, model.config.profile, loadedCompilerProfiles);
+  for (const unit of translationUnits) inputSet.bind(unit, inputs);
 
   const toolchainPin = validateToolchainPin(minimal.toolchain, inputs);
   const toolchainConfig = readJson(TOOLCHAIN_CONFIG_PATH);
@@ -2273,7 +2305,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   const compatibility = [];
   const usedCanonicalContracts = new Set();
   const targets = minimal.targets.map((authoredEntry, targetIndex) => {
-    const { group, entry, hasOwnerSymbol, compilerProfileId, ownerKey } = validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups, loadedCompilerProfiles);
+    const { group, translationUnit, entry, hasOwnerSymbol, compilerProfileId, ownerKey } = validateActiveTargetEntry(authoredEntry, targetIndex, compilationGroups, loadedCompilerProfiles, translationUnits);
     const compilerProfile = loadedCompilerProfiles.profilesById.get(compilerProfileId);
     if (!compilerProfile) fail(`active target compilerProfile could not be resolved: ${entry.symbol}`);
     const isNonDefaultProfile = compilerProfileId !== compilerProfiles.DEFAULT_PROFILE_ID;
@@ -2363,6 +2395,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     }));
     const target = {
       ...(group ? { compilationGroupId: group.id } : {}),
+      ...(translationUnit ? { translationUnitId: translationUnit.id } : {}),
       symbol: entry.symbol,
       ...(hasOwnerSymbol ? { ownerSymbol: entry.ownerSymbol } : {}),
       ...(reviewedPhysicalEntryOffset ? { reviewedPhysicalEntryOffset: true } : {}),
@@ -2415,7 +2448,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     if (target.compilerTextTrailingZeroBytes && baserom.subarray(firstOwner.romStartNumber + target.compilerTextFunctions[0].bytes, firstOwner.romEndNumber).some((byte) => byte !== 0)) {
       fail(`compilerTextTrailingZeroBytes retail ROM bytes are nonzero: ${entry.symbol}`);
     }
-    logicalSupport.assertActivationCompatible(logicalRegistry, ownerKey, rows, target.compilerTextFunctions, assemblySource, entry.symbol, Boolean(target.reviewedPhysicalEntryOffset), target.textOwners, target.compilerTextTrailingZeroBytes || 0);
+    logicalSupport.assertActivationCompatible(logicalRegistry, ownerKey, rows, target.compilerTextFunctions, assemblySource, entry.symbol, Boolean(target.reviewedPhysicalEntryOffset), target.textOwners, target.compilerTextTrailingZeroBytes || 0, { deferTuAlignmentCheck: Boolean(target.translationUnitId) });
     if (target.atomicText) require('./atomic_owner_union').bind(target, logicalRegistry);
     if (target.compilerTextFunctions.some(fn => fn.entryEvidence === 'reviewed-local-body')) {
       target.reviewedLocalBodyRegistryIdentity = { ...logicalRegistry.identity };
@@ -2426,7 +2459,7 @@ function loadActiveTargetModelInternal(options, deferFinish) {
       target,
       relocationContract.auxiliarySections,
     );
-    validateRetainedAuxiliaryComposition(target);
+    if (!target.translationUnitId) validateRetainedAuxiliaryComposition(target);
     if (target.auxiliaryProjection && !auxiliaryProjection.occurrenceMode(target.auxiliaryProjection)) target.auxiliaryProjectionRetained = auxiliaryProjection.retainedBindings(target, model, baserom, assemblySource);
     const legacyView = legacyComparisonView(target, legacyTarget, logicalRegistry, baserom, assemblySource);
     const comparisons = legacyTarget ? [
@@ -2467,9 +2500,11 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   });
 
   logicalSupport.bindPhysicalInterfaces(targets, logicalRegistry, reviewedLinkage.linkSymbols);
+  let boundTranslationUnits;
   canonicalLoaderAuth.set(model, { baserom, inputs });
   try {
     groupSupport.bind(compilationGroups, targets, { model, baserom, logicalRegistry, linkSymbols: reviewedLinkage.linkSymbols });
+    boundTranslationUnits = tuSupport.bind(translationUnits, targets, { model, baserom, logicalRegistry, linkSymbols: reviewedLinkage.linkSymbols, compilationGroups });
   } finally {
     canonicalLoaderAuth.delete(model);
   }
@@ -2558,9 +2593,12 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     },
     multiOwnerConfig,
     compilationGroups,
+    translationUnits: boundTranslationUnits,
     logicalFunctionConfigIdentity: logicalRegistry.identity,
     groupConfigIdentity: { path: path.relative(ROOT, groupSupport.CONFIG_PATH).replace(/\\/g, '/'),
       bytes: fs.statSync(readPath(groupSupport.CONFIG_PATH)).size, sha256: sha256File(groupSupport.CONFIG_PATH) },
+    translationUnitsConfigIdentity: { path: path.relative(ROOT, tuSupport.CONFIG_PATH).replace(/\\/g, '/'),
+      bytes: fs.statSync(readPath(tuSupport.CONFIG_PATH)).size, sha256: sha256File(tuSupport.CONFIG_PATH) },
     multiOwnerConfigIdentity: {
       path: path.relative(ROOT, MULTI_OWNER_CONFIG_PATH).replace(/\\/g, '/'),
       bytes: fs.statSync(readPath(MULTI_OWNER_CONFIG_PATH)).size,

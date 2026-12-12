@@ -15,6 +15,7 @@ const logical = require('../logical_functions');
 const { resolveWorkbenchActiveTarget } = require('../text_contract');
 // Keep scratch admission in this sealed comparison-algorithm input.
 const GROUP_REASON = 'group workbench requires a complete group candidate; use canonical diff with the group source';
+const TU_REASON = 'translation-unit workbench requires a complete translation-unit candidate; use canonical diff with the TU source';
 const LIVE_TARGET_FIELDS = ['activeMatchingSource', 'activeMatchingProducer', 'scratchCompilation', 'requestedSymbol'];
 
 function isActiveTarget(target) {
@@ -39,6 +40,10 @@ function scratchCapability(workbench, target, sessionTargets = []) {
   if ([target, live, active, exactKeyRecord, sessionTarget, ...overlapping].some(value => value?.compilationGroup
       || value?.activeMatchingProducer?.kind === 'compilation-group')) {
     return { supported: false, code: 'complete-group-candidate-required', reason: GROUP_REASON };
+  }
+  if ([target, live, active, exactKeyRecord, sessionTarget, ...overlapping].some(value => value?.translationUnit
+      || value?.activeMatchingProducer?.kind === 'translation-unit')) {
+    return { supported: false, code: 'complete-translation-unit-candidate-required', reason: TU_REASON };
   }
   if (target.placementKind === 'rom-only') return {
     supported: false, code: 'unqualified-runtime-placement', reason: 'scratch generation requires qualified runtime placement',
@@ -79,12 +84,21 @@ function assertScratchCapability(workbench, target, sessionTargets) {
 
 function producerView(active) {
   if (!active) return null;
-  if (!active.compilationGroup) return { kind: 'standalone', source: active.source };
-  return {
-    kind: 'compilation-group', id: active.compilationGroup.id, source: active.source,
-    memberIndex: active.groupMemberIndex,
-    members: active.compilationGroup.members.map(member => ({ ...member })),
-  };
+  if (active.compilationGroup) {
+    return {
+      kind: 'compilation-group', id: active.compilationGroup.id, source: active.source,
+      memberIndex: active.groupMemberIndex,
+      members: active.compilationGroup.members.map(member => ({ ...member })),
+    };
+  }
+  if (active.translationUnit) {
+    return {
+      kind: 'translation-unit', id: active.translationUnit.id, source: active.source,
+      memberIndex: active.tuMemberIndex,
+      members: active.translationUnit.members.map(member => ({ ...member })),
+    };
+  }
+  return { kind: 'standalone', source: active.source };
 }
 const {
   CONFIG_PATH: PHASE7_CONFIG_PATH,
@@ -291,7 +305,7 @@ function assertExecutablePrefixSelection(authority, target) {
   if (!selected) throw new Error('unsupported executable-prefix selection or owner membership');
   if (target.requestedSymbol !== undefined && !executablePrefixSelection(authority, row, baserom, target.requestedSymbol))
     throw new Error('executable-prefix requested structural symbol is unsupported');
-  if (target.nativeTextTail || target.compilationGroup || target.atomicText || target.logicalFunctions
+  if (target.nativeTextTail || target.compilationGroup || target.translationUnit || target.atomicText || target.logicalFunctions
       || target.logicalFragments || target.continuationRows || target.originalAssemblyParts)
     throw new Error('executable-prefix selection cannot change producer representation');
   for (const [field, value] of Object.entries(selected)) {

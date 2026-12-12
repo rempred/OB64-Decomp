@@ -721,7 +721,8 @@ function verifyRawToRenamedIdoObject(rawBytes, renamedBytes, target) {
 function verifyIdoTrailingZeroBytes(elf, target, section, normalizedRelocations, label = target.symbol) {
   const pad = target && target.compilerTextTrailingZeroBytes;
   if (!pad) return null;
-  if (![4, 8, 12].includes(pad) || !Number.isInteger(target.bytes) || target.bytes % 16 !== 0
+  const alignedSpan = target.translationUnit ? target.translationUnit.bytes : target.bytes;
+  if (![4, 8, 12].includes(pad) || !Number.isInteger(target.bytes) || alignedSpan % 16 !== 0
       || !section || section.size !== target.bytes) {
     fail(`IDO trailing-zero contract drift: ${label}`);
   }

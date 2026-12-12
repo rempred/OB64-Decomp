@@ -83,6 +83,39 @@ function checkConfigJsonAndSorting() {
     expectedProfile: profilesDoc.profile,
   });
 
+  // translation-units.json: collect valid TU IDs for cross-checking
+  const tuDoc = parsed.get('config/translation-units.json');
+  assert.ok(tuDoc && tuDoc.schemaVersion === 1 && Array.isArray(tuDoc.units),
+    'config/translation-units.json: missing schemaVersion 1 or units array');
+  const seenTus = new Set();
+  const tuMemberToUnit = new Map();
+  const tuSources = new Set();
+  for (const unit of tuDoc.units) {
+    assert.ok(typeof unit.id === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(unit.id) && !seenTus.has(unit.id),
+      `translation-units: invalid/duplicate id ${unit.id}`);
+    seenTus.add(unit.id);
+    assert.ok(typeof unit.source === 'string' && fs.existsSync(path.join(ROOT, unit.source)),
+      `translation-units: missing source ${unit.source}`);
+    const srcKey = unit.source.toLowerCase();
+    assert.ok(!tuSources.has(srcKey), `translation-units: duplicate source ${unit.source}`);
+    tuSources.add(srcKey);
+    if (Object.prototype.hasOwnProperty.call(unit, 'compilerProfile')) {
+      assert.ok(typeof unit.compilerProfile === 'string'
+        && unit.compilerProfile !== loadedProfiles.defaultProfileId
+        && loadedProfiles.profilesById.has(unit.compilerProfile),
+      `translation-units: invalid or redundant compilerProfile ${unit.compilerProfile} for ${unit.id}`);
+    }
+    assert.ok(Array.isArray(unit.members) && unit.members.length >= 2,
+      `translation-units: unit ${unit.id} must have at least 2 members`);
+    for (const member of unit.members) {
+      const sym = typeof member === 'string' ? member : member?.symbol;
+      assert.ok(typeof sym === 'string' && sym.length > 0, `translation-units: invalid member in ${unit.id}`);
+      const key = sym.toLowerCase();
+      assert.ok(!tuMemberToUnit.has(key), `translation-units: duplicate member ${sym}`);
+      tuMemberToUnit.set(key, unit);
+    }
+  }
+
   // matching-c-targets.json: unique symbols and existing source file or valid compilationGroup
   const targetsDoc = parsed.get('config/matching-c-targets.json');
   assert.ok(targetsDoc && Array.isArray(targetsDoc.targets) && targetsDoc.targets.length > 0,
@@ -111,11 +144,33 @@ function checkConfigJsonAndSorting() {
     }
 
     if (entry.compilationGroup) {
+      assert.ok(!entry.translationUnit,
+        `matching-c-targets: ${entry.symbol} cannot combine compilationGroup and translationUnit`);
       assert.ok(seenGroups.has(entry.compilationGroup),
         `matching-c-targets: unknown compilationGroup ${entry.compilationGroup} for ${entry.symbol}`);
-    } else {
+    } else if (entry.translationUnit) {
+      assert.ok(seenTus.has(entry.translationUnit),
+        `matching-c-targets: unknown translationUnit ${entry.translationUnit} for ${entry.symbol}`);
+      const expectedUnit = tuMemberToUnit.get(symKey);
+      assert.ok(expectedUnit && expectedUnit.id === entry.translationUnit,
+        `matching-c-targets: ${entry.symbol} is not a member of translationUnit ${entry.translationUnit}`);
+      assert.strictEqual(entry.source, expectedUnit.source,
+        `matching-c-targets: ${entry.symbol} source must match translationUnit ${entry.translationUnit}`);
       assert.ok(typeof entry.source === 'string' && fs.existsSync(path.join(ROOT, entry.source)),
         `matching-c-targets: missing source ${entry.source} for ${entry.symbol}`);
+    } else {
+      assert.ok(!tuMemberToUnit.has(symKey),
+        `matching-c-targets: ${entry.symbol} is listed in translation-units.json without matching translationUnit field`);
+      assert.ok(typeof entry.source === 'string' && fs.existsSync(path.join(ROOT, entry.source)),
+        `matching-c-targets: missing source ${entry.source} for ${entry.symbol}`);
+    }
+  }
+
+  for (const unit of tuDoc.units) {
+    for (const member of unit.members) {
+      const sym = typeof member === 'string' ? member : member.symbol;
+      assert.ok(seenSymbols.has(sym.toLowerCase()),
+        `translation-units: member ${sym} (${unit.id}) missing from matching-c-targets.json`);
     }
   }
 

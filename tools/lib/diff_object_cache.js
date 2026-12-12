@@ -5,6 +5,7 @@ const fs = require('fs');
 const textContract = require('./text_contract');
 const auxiliaryProjection = require('./auxiliary_projection');
 const compilationGroups = require('./compilation_groups');
+const translationUnits = require('./translation_units');
 const atomic = require('./atomic_owner_union');
 const path = require('path');
 const { projectInterior } = require('./auxiliary_interior');
@@ -47,7 +48,7 @@ const {
   verifyRawToRenamedIdoObject,
 } = require('./compiler_profiles');
 
-const CACHE_SCHEMA_VERSION = 5;
+const CACHE_SCHEMA_VERSION = 6;
 const physicalInterface=target=>require('./logical_functions').physicalInterface(target);
 const multiOwnerPhysicalInterface=target=>require('./logical_functions').multiOwnerPhysicalInterface(target);
 const DEFAULT_CACHE_ROOT = path.join(ROOT, 'build', 'diff-object-cache');
@@ -96,6 +97,7 @@ const ACTIVE_CONFIGURATION_FILES = Object.freeze([
   'config/matching-c-linkage.json',
   'config/matching-c-multi-owner.json',
   'config/matching-c-compilation-groups.json',
+  'config/translation-units.json',
   'config/phase8/matching-c.json',
   'config/compiler-profiles.json',
   'config/ido-5.3-toolchain.json',
@@ -385,6 +387,10 @@ function projectTargetContract(target) {
       });
       continue;
     }
+    if (key === 'translationUnit') {
+      projected.translationUnit = value ? translationUnits.tuIdentity(value) : null;
+      continue;
+    }
     projected[key] = value;
   }
   return canonicalValue(projected, `target contract ${target.symbol}`);
@@ -436,10 +442,14 @@ function createCacheKeyMaterial(options) {
   }
   const implementation = options.implementationIdentities || defaultImplementationIdentities();
   const sourcePolicyConfig = options.sourcePolicyConfigIdentity || defaultSourcePolicyConfigIdentity();
+  const tuMemberContracts = target.translationUnit
+    ? translationUnits.members(phase8, target).map((member) => projectTargetContract(member))
+    : null;
   return canonicalValue({
     schemaVersion: CACHE_SCHEMA_VERSION,
     mode: 'accepted-diff-sibling-object',
     target: projectTargetContract(target),
+    ...(tuMemberContracts ? { translationUnitMembers: tuMemberContracts } : {}),
     sourcePolicy: {
       record: validateClassification(target, classification),
       config: sourcePolicyConfig,
@@ -469,12 +479,14 @@ function createCacheKeyMaterial(options) {
       },
       textContract: textContract.resolveTextContract(target),
       sectionAdjustment: directObject ? {
-        mode: 'direct-compiler-object',
-        renameTextTo: target.sectionName,
+        mode: target.translationUnit ? 'translation-unit-direct-compiler-object' : 'direct-compiler-object',
+        renameTextTo: target.translationUnit ? target.translationUnit.tuTextSection : target.sectionName,
         stripRawSections: ['.mdebug'],
         stripFinalSections: ['.reginfo', '.options'],
       } : {
-        mode: target.nativeTextTail || target.compilationGroup ? 'untouched-native-text' : 'section-assigned',
+        mode: target.translationUnit
+          ? 'translation-unit-section-assigned'
+          : (target.nativeTextTail || target.compilationGroup ? 'untouched-native-text' : 'section-assigned'),
         allowAuxiliaryReadOnlySections: false,
         auxiliarySections: target.auxiliarySections || [],
         legalizeCop1BinaryInstructions: false,
@@ -483,9 +495,9 @@ function createCacheKeyMaterial(options) {
         executable: executableIdentity(assembler, 'assembler'),
         flags: [...assemblerFlags],
         input: target.nativeTextTail || target.compilationGroup ? 'untouched-compiler-assembly' : 'adjusted-assembly',
-        output: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.compilationGroup || targetTextOwners(target).length > 1 ? 'assembler-object' : 'source-object',
+        output: physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.compilationGroup || target.translationUnit || targetTextOwners(target).length > 1 ? 'assembler-object' : 'source-object',
       },
-      textSplit: !directObject && (Boolean(target.compilationGroup) || targetTextOwners(target).length > 1),
+      textSplit: Boolean(target.translationUnit) || (!directObject && (Boolean(target.compilationGroup) || targetTextOwners(target).length > 1)),
       auxiliarySourceObjectPrefixSelection: (target.auxiliarySections || [])
         .filter((auxiliary) => auxiliary.sourceObjectPrefix)
         .map((auxiliary) => auxiliary.outputSection),
@@ -513,6 +525,9 @@ function artifactSpecifications(target) {
     return [
       { name: 'compilation-input.c', destination: safeRelative(target.source, 'compilation input destination') },
       { name: 'raw-compiler-object.o', destination: `objects/c/${symbol}.raw-compiler-object.o` },
+      ...(target.translationUnit
+        ? [{ name: 'assembler-object.o', destination: `objects/c/${symbol}.assembler-object.o` }]
+        : []),
       { name: 'source-object.o', destination: `objects/c/${symbol}.source-object.o` },
       { name: 'final.o', destination: `objects/c/${symbol}.o` },
     ];
@@ -523,7 +538,7 @@ function artifactSpecifications(target) {
     { name: 'adjusted.s', destination: `generated/c/${symbol}.s` },
     { name: 'source-object.o', destination: `objects/c/${symbol}.source-object.o` },
   ];
-  if (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.compilationGroup || targetTextOwners(target).length > 1) {
+  if (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.compilationGroup || target.translationUnit || targetTextOwners(target).length > 1) {
     specs.push({ name: 'assembler-object.o', destination: `objects/c/${symbol}.assembler-object.o` });
   }
   if (compilationGroups.readonlyProducer(target.compilationGroup)) specs.push({ name: 'text-projected.o', destination: `objects/c/${symbol}.text-projected.o` });
@@ -547,8 +562,17 @@ function cacheEntryPath(cacheRoot, target, key) {
     fail('cache target symbol is malformed');
   }
   if (typeof key !== 'string' || !SHA256.test(key)) fail('cache key is malformed');
-  const producer = target.compilationGroup ? 'group-' + target.compilationGroup.id : target.symbol;
-  if (!(target.compilationGroup ? /^group-[a-z][a-z0-9_-]{0,63}$/.test(producer) : SAFE_SYMBOL.test(producer))) fail('cache producer identity is malformed');
+  const producer = target.compilationGroup
+    ? `group-${target.compilationGroup.id}`
+    : target.translationUnit
+      ? `tu-${target.translationUnit.id}`
+      : target.symbol;
+  const validProducer = target.compilationGroup
+    ? /^group-[a-z][a-z0-9_-]{0,63}$/.test(producer)
+    : target.translationUnit
+      ? /^tu-[a-z][a-z0-9_]{0,63}$/.test(producer)
+      : SAFE_SYMBOL.test(producer);
+  if (!validProducer) fail('cache producer identity is malformed');
   return path.join(path.resolve(cacheRoot), producer, key);
 }
 
@@ -737,6 +761,22 @@ function inspectCompiledTargetArtifacts(options) {
     });
     const input = fs.readFileSync(files['compilation-input.c']);
     if (!input.equals(compilationInputBytes(classification))) fail('group cache compilation input drift');
+    return result;
+  }
+  if (options.target.translationUnit) {
+    const files = options.files;
+    const specs = artifactSpecifications(options.target);
+    if (!files || !sameStringSet(Object.keys(files), specs.map((spec) => spec.name))) {
+      fail(`TU artifact census drift: ${options.target.symbol}`);
+    }
+    const classification = options.classification;
+    verifyTargetSourceIdentity(options.target, classification);
+    const roleFiles = Object.fromEntries(specs.map((spec) => [ARTIFACT_ROLES[spec.name], files[spec.name]]));
+    const result = translationUnits.compiledMember(options.target, null, classification, roleFiles, {
+      enforceAcceptedContract: true,
+    });
+    const input = fs.readFileSync(files['compilation-input.c']);
+    if (!input.equals(compilationInputBytes(classification))) fail('TU cache compilation input drift');
     return result;
   }
   const { target, files } = options;
@@ -971,7 +1011,7 @@ function validateEntryDirectory(options) {
   }
   const files = {};
   const identities = [];
-  const captureDuringInspection = inspectArtifacts === inspectCompiledTargetArtifacts && !target.compilationGroup;
+  const captureDuringInspection = inspectArtifacts === inspectCompiledTargetArtifacts && !target.compilationGroup && !target.translationUnit;
   for (const [index, spec] of specs.entries()) {
     const record = metadata.artifacts[index];
     if (!exactKeys(record, ['name', 'destination', 'bytes', 'sha256'])
@@ -1234,7 +1274,7 @@ function loadVerifiedCurrentSeed(statePath = path.join(ROOT, 'build', 'current',
 }
 
 function isFastSeedTarget(target) {
-  return Boolean(target) && !target.nativeTextTail && !target.compilationGroup
+  return Boolean(target) && !target.nativeTextTail && !target.compilationGroup && !target.translationUnit
     && targetCompilerProfileId(target) === DEFAULT_PROFILE_ID
     && !(target.auxiliarySections || []).some((auxiliary) => auxiliary.sourceObjectPrefix);
 }
@@ -1542,11 +1582,13 @@ function compileDiffTargets(options) {
   const requestedSymbols = new Set(requestedTargets.map(t => t.symbol));
   if (requestedSymbols.size !== requestedTargets.length || requestedTargets.some(t => !phase8.targets.includes(t))) fail('requested target membership drift');
   const requestedGroups = new Set(requestedTargets.map(t => t.compilationGroup?.id).filter(Boolean));
+  const requestedTus = new Set(requestedTargets.map(t => t.translationUnit?.id).filter(Boolean));
   const compiled = new Map();
   const entries = [];
   let requestedCount = 0;
   let compilerInvocations = 0;
   const groupProducers = new Set();
+  const tuProducers = new Set();
   const copiedHitArtifacts = [];
   const seal = options.cacheSeal || profileMeasure(options, 'object-cache.seal-create', () => createCacheSeal(options));
   const verifySeal = options.verifyCacheSeal || verifyCacheSeal;
@@ -1560,8 +1602,40 @@ function compileDiffTargets(options) {
     implementationIdentities: seal.implementationIdentities,
     sourcePolicyConfigIdentity: seal.sourcePolicyConfigIdentity,
   };
+  translationUnits.withTuEvidence(() => {
   for (const target of phase8.targets) {
     const classification = classificationBySymbol.get(target.symbol);
+    if (target.translationUnit) {
+      const id = target.translationUnit.id;
+      const enforceAcceptedContract = !requestedTus.has(id);
+      if (requestedSymbols.has(target.symbol)) requestedCount++;
+      if (tuProducers.has(id)) {
+        compiled.set(target.symbol, translationUnits.compiledMember(target, output, classification, null, { enforceAcceptedContract }));
+        entries.push({ symbol: target.symbol, status: 'producer-member', key: null, reason: id });
+      } else {
+        tuProducers.add(id);
+        const leader = phase8.targets.find(value => value.symbol === target.translationUnit.members[0].symbol);
+        if (!leader || !leader.translationUnit || leader.translationUnit.id !== id) fail('missing translation-unit cache producer');
+        const producerClassification = classificationBySymbol.get(leader.symbol);
+        verifySource(target, classification);
+        if (requestedTus.has(id)) {
+          compile(phase8, leader, output, compiler, assemblerPath, objcopyPath, {
+            enforceAcceptedContract: false,
+            classification: producerClassification,
+          });
+          compilerInvocations++;
+          entries.push({ symbol: target.symbol, status: 'requested-fresh', key: null, reason: id });
+        } else {
+          const result = compileOrReuseTarget({ ...sealedOptions, target: leader, classification: producerClassification, compile });
+          if (result.cache.status !== 'hit') compilerInvocations++;
+          entries.push({ symbol: target.symbol, ...result.cache });
+        }
+        compiled.set(target.symbol, translationUnits.compiledMember(target, output, classification, null, { enforceAcceptedContract }));
+        verifySeal(seal);
+        verifySource(target, classification);
+      }
+      continue;
+    }
     if (target.compilationGroup) {
       const id = target.compilationGroup.id;
       if (requestedSymbols.has(target.symbol)) requestedCount++;
@@ -1620,6 +1694,7 @@ function compileDiffTargets(options) {
     if (result.cache.status !== 'hit') compilerInvocations += 1;
     entries.push({ symbol: target.symbol, ...result.cache });
   }
+  });
   if (requestedCount !== requestedSymbols.size || compiled.size !== phase8.targets.length) {
     fail('requested target compilation census drift');
   }
@@ -1814,6 +1889,7 @@ async function compileDiffTargetsAsync(options) {
   const requestedSymbols = new Set(requestedTargets.map(t => t.symbol));
   if (requestedSymbols.size !== requestedTargets.length || requestedTargets.some(t => !phase8.targets.includes(t))) fail('requested target membership drift');
   const requestedGroups = new Set(requestedTargets.map(t => t.compilationGroup?.id).filter(Boolean));
+  const requestedTus = new Set(requestedTargets.map(t => t.translationUnit?.id).filter(Boolean));
   const copiedHitArtifacts = [];
   const seal = options.cacheSeal || profileMeasure(options, 'object-cache.seal-create', () => createCacheSeal(options));
   const verifySeal = options.verifyCacheSeal || verifyCacheSeal;
@@ -1829,6 +1905,7 @@ async function compileDiffTargetsAsync(options) {
   };
 
   const groupProducers = new Set();
+  const tuProducers = new Set();
   const primaryJobs = [];
   const secondaryGroupMembers = [];
   let requestedCount = 0;
@@ -1844,6 +1921,19 @@ async function compileDiffTargetsAsync(options) {
         const leader = phase8.targets.find(value => value.symbol === target.compilationGroup.members[0].symbol);
         if (!leader || !leader.compilationGroup || leader.compilationGroup.id !== id) fail('missing group cache producer');
         primaryJobs.push({ kind: requestedGroups.has(id) ? 'group-requested' : 'group-sibling', target, leader, id });
+      }
+      continue;
+    }
+    if (target.translationUnit) {
+      const id = target.translationUnit.id;
+      if (requestedSymbols.has(target.symbol)) requestedCount += 1;
+      if (tuProducers.has(id)) {
+        secondaryGroupMembers.push(target);
+      } else {
+        tuProducers.add(id);
+        const leader = phase8.targets.find(value => value.symbol === target.translationUnit.members[0].symbol);
+        if (!leader || !leader.translationUnit || leader.translationUnit.id !== id) fail('missing translation-unit cache producer');
+        primaryJobs.push({ kind: requestedTus.has(id) ? 'tu-requested' : 'tu-sibling', target, leader, id });
       }
       continue;
     }
@@ -1869,6 +1959,90 @@ async function compileDiffTargetsAsync(options) {
         compiled: memberCompiled,
         entry: { symbol: target.symbol, status: 'requested-fresh', key: null, reason: job.id },
         invocations: 1,
+      };
+    }
+    if (job.kind === 'tu-requested') {
+      const producerClassification = classificationBySymbol.get(job.leader.symbol);
+      verifySource(target, classification);
+      await compileAsync(phase8, job.leader, output, compiler, assemblerPath, objcopyPath, {
+        enforceAcceptedContract: false,
+        classification: producerClassification,
+      });
+      const memberCompiled = translationUnits.compiledMember(target, output, classification, null, {
+        enforceAcceptedContract: false,
+      });
+      verifySource(target, classification);
+      return {
+        symbol: target.symbol,
+        compiled: memberCompiled,
+        entry: { symbol: target.symbol, status: 'requested-fresh', key: null, reason: job.id },
+        invocations: 1,
+      };
+    }
+    if (job.kind === 'tu-sibling') {
+      const producerClassification = classificationBySymbol.get(job.leader.symbol);
+      if (options.seedContext && options.fastDiagnosticSeed
+          && targetCompilerProfileId(job.leader) === DEFAULT_PROFILE_ID
+          && !job.leader.translationUnit.auxiliaries.some((a) => a.auxiliary.sourceObjectPrefix)) {
+        const record = options.seedContext.targetsBySymbol.get(job.leader.symbol);
+        if (options.verifiedCompiler && options.seedContext.compilerSha256 === options.verifiedCompiler.sha256
+            && record && record.source === job.leader.source && record.sourceSha256 === job.leader.sourceSha256
+            && (record.compilerProfile || DEFAULT_PROFILE_ID) === DEFAULT_PROFILE_ID
+            && record.sourcePolicyDigest === producerClassification.digest
+            && record.compilationInput
+            && record.compilationInput.sha256 === producerClassification.compilationInput.sha256
+            && record.compilationInput.bytes === producerClassification.compilationInput.bytes
+            && typeof record.objectSha256 === 'string' && SHA256.test(record.objectSha256)) {
+          const objRel = translationUnits.objectPath(job.leader);
+          const seedObj = path.join(options.seedContext.output, ...objRel.split('/'));
+          if (fs.existsSync(seedObj)) {
+            const bytes = await fs.promises.readFile(seedObj);
+            const actualSha256 = sha256Buffer(bytes);
+            if (actualSha256 === record.objectSha256) {
+              const destination = assertStrictDescendant(output, path.join(output, ...objRel.split('/')), `diff TU object ${job.id}`);
+              ensureDirectory(path.dirname(destination));
+              await fs.promises.writeFile(destination, bytes, { flag: 'wx' });
+              const identity = { name: 'final.o', destination: objRel, bytes: bytes.length, sha256: actualSha256 };
+              copiedHitArtifacts.push({ output: path.resolve(output), files: { 'final.o': destination }, identities: [identity] });
+              const fastCompiled = (member) => {
+                const mc = classificationBySymbol.get(member.symbol);
+                return {
+                  symbol: member.symbol,
+                  source: member.source,
+                  sourceSha256: member.sourceSha256,
+                  sourceClass: mc.class,
+                  sourcePolicyDigest: mc.digest,
+                  compilationInput: { path: member.source, ...mc.compilationInput },
+                  objectRelative: objRel,
+                  objectSha256: actualSha256,
+                  textContract: translationUnits.contract(member),
+                  objectEvidence: {
+                    artifacts: {
+                      strippedObject: { path: objRel, bytes: bytes.length, sha256: actualSha256 },
+                    },
+                  },
+                };
+              };
+              return {
+                symbol: target.symbol,
+                compiled: fastCompiled(target),
+                fastTuCompiled: fastCompiled,
+                entry: { symbol: target.symbol, status: 'hit', key: actualSha256, reason: 'seeded-from-current' },
+                invocations: 0,
+              };
+            }
+          }
+        }
+      }
+      verifySource(target, classification);
+      const result = await compileOrReuseTargetAsync({ ...sealedOptions, target: job.leader, classification: producerClassification, compileAsync });
+      const memberCompiled = translationUnits.compiledMember(target, output, classification, null, { enforceAcceptedContract: true });
+      verifySource(target, classification);
+      return {
+        symbol: target.symbol,
+        compiled: memberCompiled,
+        entry: { symbol: target.symbol, ...result.cache },
+        invocations: result.cache.status === 'hit' ? 0 : 1,
       };
     }
     if (job.kind === 'group-sibling') {
@@ -1970,33 +2144,53 @@ async function compileDiffTargetsAsync(options) {
 
   const resultBySymbol = new Map(jobResults.map((r) => [r.symbol, r]));
   const fastGroupById = new Map();
+  const fastTuById = new Map();
   for (const r of jobResults) {
     if (r.fastGroupCompiled) {
       const t = phase8.targets.find((x) => x.symbol === r.symbol);
       if (t && t.compilationGroup) fastGroupById.set(t.compilationGroup.id, r.fastGroupCompiled);
+    }
+    if (r.fastTuCompiled) {
+      const t = phase8.targets.find((x) => x.symbol === r.symbol);
+      if (t && t.translationUnit) fastTuById.set(t.translationUnit.id, r.fastTuCompiled);
     }
   }
   const compiled = new Map();
   const entries = [];
   let compilerInvocations = 0;
 
-  for (const target of phase8.targets) {
-    const primary = resultBySymbol.get(target.symbol);
-    if (primary) {
-      compiled.set(target.symbol, primary.compiled);
-      entries.push(primary.entry);
-      compilerInvocations += primary.invocations;
-    } else {
-      const fastFn = target.compilationGroup ? fastGroupById.get(target.compilationGroup.id) : null;
-      if (fastFn) {
-        compiled.set(target.symbol, fastFn(target));
+  translationUnits.withTuEvidence(() => {
+    for (const target of phase8.targets) {
+      const primary = resultBySymbol.get(target.symbol);
+      if (primary) {
+        compiled.set(target.symbol, primary.compiled);
+        entries.push(primary.entry);
+        compilerInvocations += primary.invocations;
+      } else if (target.compilationGroup) {
+        const fastFn = fastGroupById.get(target.compilationGroup.id);
+        if (fastFn) {
+          compiled.set(target.symbol, fastFn(target));
+        } else {
+          const classification = classificationBySymbol.get(target.symbol);
+          compiled.set(target.symbol, compilationGroups.compiledMember(target, output, classification));
+        }
+        entries.push({ symbol: target.symbol, status: 'producer-member', key: null, reason: target.compilationGroup.id });
+      } else if (target.translationUnit) {
+        const fastFn = fastTuById.get(target.translationUnit.id);
+        if (fastFn) {
+          compiled.set(target.symbol, fastFn(target));
+        } else {
+          const classification = classificationBySymbol.get(target.symbol);
+          compiled.set(target.symbol, translationUnits.compiledMember(target, output, classification, null, {
+            enforceAcceptedContract: !requestedTus.has(target.translationUnit.id),
+          }));
+        }
+        entries.push({ symbol: target.symbol, status: 'producer-member', key: null, reason: target.translationUnit.id });
       } else {
-        const classification = classificationBySymbol.get(target.symbol);
-        compiled.set(target.symbol, compilationGroups.compiledMember(target, output, classification));
+        fail(`missing compiled result for target: ${target.symbol}`);
       }
-      entries.push({ symbol: target.symbol, status: 'producer-member', key: null, reason: target.compilationGroup.id });
     }
-  }
+  });
 
   if (requestedCount !== requestedSymbols.size || compiled.size !== phase8.targets.length) {
     fail('requested target compilation census drift');

@@ -237,6 +237,29 @@ function discoverTargetsFromGit(phase8, options = {}) {
       // Ignore if HEAD lacks matching-c-targets.json in synthetic checkouts.
     }
   }
+  if (changedPaths.includes('config/translation-units.json') && options.porcelain === undefined) {
+    try {
+      let headById = new Map();
+      try {
+        const headJson = JSON.parse(runGit(['show', 'HEAD:config/translation-units.json'], cwd));
+        headById = new Map((headJson.units || []).map((u) => [u.id, JSON.stringify(u)]));
+      } catch (_) {
+        // HEAD may predate config/translation-units.json.
+      }
+      const curJson = JSON.parse(fs.readFileSync(path.join(cwd, 'config', 'translation-units.json'), 'utf8'));
+      const activeBySym = new Set(phase8.targets.map((t) => t.symbol));
+      for (const u of curJson.units || []) {
+        if (headById.get(u.id) !== JSON.stringify(u)) {
+          for (const member of u.members || []) {
+            const sym = typeof member === 'string' ? member : member?.symbol;
+            if (sym && activeBySym.has(sym)) matchedSymbols.add(sym);
+          }
+        }
+      }
+    } catch (_) {
+      // Ignore synthetic checkouts without git history.
+    }
+  }
 
   return [...matchedSymbols].sort();
 }
@@ -247,11 +270,18 @@ function resolveRequestedTargets(phase8, requestedSymbols) {
     byLower.set(target.symbol.toLowerCase(), target);
   }
   const byGroupId = new Map();
+  const byTuId = new Map();
   for (const target of phase8.targets) {
     const gid = target.compilationGroup?.id;
-    if (!gid) continue;
-    if (!byGroupId.has(gid)) byGroupId.set(gid, []);
-    byGroupId.get(gid).push(target);
+    if (gid) {
+      if (!byGroupId.has(gid)) byGroupId.set(gid, []);
+      byGroupId.get(gid).push(target);
+    }
+    const tid = target.translationUnit?.id;
+    if (tid) {
+      if (!byTuId.has(tid)) byTuId.set(tid, []);
+      byTuId.get(tid).push(target);
+    }
   }
 
   const resolved = [];
@@ -261,7 +291,11 @@ function resolveRequestedTargets(phase8, requestedSymbols) {
     if (!target) {
       throw new Error(`requested target is not active in matching-c-targets.json: ${raw}`);
     }
-    const members = target.compilationGroup?.id ? (byGroupId.get(target.compilationGroup.id) || [target]) : [target];
+    const members = target.compilationGroup?.id
+      ? (byGroupId.get(target.compilationGroup.id) || [target])
+      : target.translationUnit?.id
+        ? (byTuId.get(target.translationUnit.id) || [target])
+        : [target];
     for (const member of members) {
       if (seen.has(member.symbol)) continue;
       seen.add(member.symbol);
@@ -290,7 +324,7 @@ function buildSymbolAuditIndex(phase8, options = {}) {
   const atomicBoundarySymbols = new Map();
 
   for (const target of phase8.targets) {
-    definedSymbols.add(target.symbol);
+    if (!target.isLocalFunction) definedSymbols.add(target.symbol);
     for (const fn of target.compilerTextFunctions || []) {
       if (fn.binding === 'GLOBAL' && fn.symbol) {
         definedSymbols.add(fn.symbol);
@@ -771,7 +805,7 @@ async function runScopedCInterfaceCheck(phase8, waveTargets, classificationBySym
     const src = normalizePath(target.source);
     if (!targetsBySource.has(src)) targetsBySource.set(src, []);
     targetsBySource.get(src).push(target);
-    targetByGlobalSymbol.set(target.symbol, target);
+    if (!target.isLocalFunction) targetByGlobalSymbol.set(target.symbol, target);
     for (const fn of target.compilerTextFunctions || []) {
       if (fn.binding === 'GLOBAL' && fn.symbol) {
         targetByGlobalSymbol.set(fn.symbol, target);

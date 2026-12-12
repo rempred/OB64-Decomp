@@ -16,6 +16,7 @@ function isProofWorkerEligible(target) {
   inputSet.assertProduction(inputSet.context(target));
   inputSet.assertProduction(inputSet.context(target.model));
   return !target.compilationGroup
+    && !target.translationUnit
     && targetCompilerProfileId(target) === DEFAULT_PROFILE_ID
     && !target.compilerTextTrailingZeroBytes
     && !target.atomicText

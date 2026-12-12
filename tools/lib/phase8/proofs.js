@@ -8,6 +8,7 @@ const preparedLink = require('../prepared_link_view');
 const auxiliaryProjection = require('../auxiliary_projection');
 const literals = require('../retained_literal_references');
 const compilationGroups = require('../compilation_groups');
+const translationUnits = require('../translation_units');
 const atomic = require('../atomic_owner_union');
 const { verifyInteriorArtifacts } = require('../auxiliary_interior');
 const { targetStage } = require('../verification_profile');
@@ -118,54 +119,66 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
   const rawCompilerObjectArtifact = directObject ? fileIdentity(output, rawCompilerObjectRelative, 'raw compiler object') : null;
   const objectArtifact = fileIdentity(output, objectRelative, 'matching C object');
   const linkedObjectArtifact = fileIdentity(output, linkedObjectRelative, 'linked matching C object');
-  const assemblerRelative = !directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.compilationGroup || targetTextOwners(target).length > 1)
+  const assemblerRelative = (target.translationUnit
+    || (!directObject && (physicalInterface(target) || target.retainedLiteralReferences || target.auxiliaryProjection || target.compilationGroup || targetTextOwners(target).length > 1)))
     ? compilationGroups.objectPath(target, '.assembler-object.o')
     : null;
   const assemblerArtifact = assemblerRelative
     ? fileIdentity(output, assemblerRelative, 'unsplit assembler object')
     : null;
-  if (directObject) {
-    normalizeLfInput(fs.readFileSync(resolveRelative(output, compilerInputRelative, 'IDO compilation input')), `IDO compilation input ${target.symbol}`);
-    verifyRawToRenamedIdoObject(
-      fs.readFileSync(resolveRelative(output, rawCompilerObjectRelative, 'raw compiler object')),
-      fs.readFileSync(resolveRelative(output, objectRelative, 'matching C object')),
-      target,
-    );
+  let objectElf;
+  let linkedObjectElf;
+  if (target.translationUnit) {
+    if (directObject) {
+      normalizeLfInput(fs.readFileSync(resolveRelative(output, compilerInputRelative, 'IDO compilation input')), `IDO compilation input ${target.symbol}`);
+    }
+    const sharedTu = translationUnits.loadSharedTuEvidence(target, output);
+    objectElf = sharedTu.rawElf;
+    linkedObjectElf = sharedTu.strippedElf;
   } else {
-    const compilerBytes = fs.readFileSync(resolveRelative(output, compilerRelative, 'compiler assembly'));
-    verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target);
-    const expectedSectionBytes = textContract.assemblerInput(compilerBytes, target, adjustSectionAssembly, {
-      auxiliarySections: target.auxiliarySections || [],
-    });
-    const actualSectionBytes = fs.readFileSync(resolveRelative(output, sectionRelative, 'section-adjusted assembly'));
-    if (!expectedSectionBytes.equals(actualSectionBytes)) {
-      fail('section-adjusted assembly differs from untouched compiler output plus the accepted section change: ' + target.symbol);
+    if (directObject) {
+      normalizeLfInput(fs.readFileSync(resolveRelative(output, compilerInputRelative, 'IDO compilation input')), `IDO compilation input ${target.symbol}`);
+      verifyRawToRenamedIdoObject(
+        fs.readFileSync(resolveRelative(output, rawCompilerObjectRelative, 'raw compiler object')),
+        fs.readFileSync(resolveRelative(output, objectRelative, 'matching C object')),
+        target,
+      );
+    } else {
+      const compilerBytes = fs.readFileSync(resolveRelative(output, compilerRelative, 'compiler assembly'));
+      verifyRetainedAuxiliaryCompilerAssembly(compilerBytes, target);
+      const expectedSectionBytes = textContract.assemblerInput(compilerBytes, target, adjustSectionAssembly, {
+        auxiliarySections: target.auxiliarySections || [],
+      });
+      const actualSectionBytes = fs.readFileSync(resolveRelative(output, sectionRelative, 'section-adjusted assembly'));
+      if (!expectedSectionBytes.equals(actualSectionBytes)) {
+        fail('section-adjusted assembly differs from untouched compiler output plus the accepted section change: ' + target.symbol);
+      }
     }
-  }
 
-  if (assemblerArtifact) {
-    const reproduced = multiOwnerPhysicalInterface(target) ? projectMultiOwnerPhysicalInterface(fs.readFileSync(resolveRelative(output,assemblerRelative,'multi-owner native assembler object')),target) : target.retainedLiteralReferences ? literals.projectComplete(fs.readFileSync(resolveRelative(output, assemblerRelative, 'literal native object')), target) : physicalInterface(target) ? projectPhysicalInterface(fs.readFileSync(resolveRelative(output,assemblerRelative,'native interface assembler object')),target) : (target.auxiliaryProjection || target.atomicText) ? (target.atomicText ? atomic : auxiliaryProjection).project(
-      fs.readFileSync(resolveRelative(output, assemblerRelative, 'native auxiliary assembler object')), target)
-      : target.compilationGroup ? compilationGroups.project(
-      fs.readFileSync(resolveRelative(output, assemblerRelative, 'native assembler object')), target.compilationGroup)
-      : splitRelocatableTextSection(
-      fs.readFileSync(resolveRelative(output, assemblerRelative, 'unsplit assembler object')),
-      target.sectionName,
-      targetTextOwners(target).map((owner) => ({
-        sectionName: owner.sectionName,
-        bytes: owner.bytes,
-        symbol: owner.ownerIndex === 0 ? target.symbol : owner.symbol,
-        symbolSize: owner.ownerIndex === 0 ? primaryCompilerFunctionBytes(target) : 0,
-      })),
-      target.compilerTextFunctions.length > 1 ? target.compilerTextFunctions : null,
-    );
-    if (!reproduced.buffer.equals(fs.readFileSync(resolveRelative(output, objectRelative, 'matching C object')))) {
-      fail('source-to-object accepted-owner split is not independently reproducible: ' + target.symbol);
+    if (assemblerArtifact) {
+      const reproduced = multiOwnerPhysicalInterface(target) ? projectMultiOwnerPhysicalInterface(fs.readFileSync(resolveRelative(output,assemblerRelative,'multi-owner native assembler object')),target) : target.retainedLiteralReferences ? literals.projectComplete(fs.readFileSync(resolveRelative(output, assemblerRelative, 'literal native object')), target) : physicalInterface(target) ? projectPhysicalInterface(fs.readFileSync(resolveRelative(output,assemblerRelative,'native interface assembler object')),target) : (target.auxiliaryProjection || target.atomicText) ? (target.atomicText ? atomic : auxiliaryProjection).project(
+        fs.readFileSync(resolveRelative(output, assemblerRelative, 'native auxiliary assembler object')), target)
+        : target.compilationGroup ? compilationGroups.project(
+        fs.readFileSync(resolveRelative(output, assemblerRelative, 'native assembler object')), target.compilationGroup)
+        : splitRelocatableTextSection(
+        fs.readFileSync(resolveRelative(output, assemblerRelative, 'unsplit assembler object')),
+        target.sectionName,
+        targetTextOwners(target).map((owner) => ({
+          sectionName: owner.sectionName,
+          bytes: owner.bytes,
+          symbol: owner.ownerIndex === 0 ? target.symbol : owner.symbol,
+          symbolSize: owner.ownerIndex === 0 ? primaryCompilerFunctionBytes(target) : 0,
+        })),
+        target.compilerTextFunctions.length > 1 ? target.compilerTextFunctions : null,
+      );
+      if (!reproduced.buffer.equals(fs.readFileSync(resolveRelative(output, objectRelative, 'matching C object')))) {
+        fail('source-to-object accepted-owner split is not independently reproducible: ' + target.symbol);
+      }
     }
+    objectElf = parseElfFile(resolveRelative(output, objectRelative, 'matching C object'));
+    linkedObjectElf = parseElfFile(resolveRelative(output, linkedObjectRelative, 'linked matching C object'));
+    if (directObject) verifyFinalIdoAncillarySectionsRemoved(linkedObjectElf, target);
   }
-  const objectElf = parseElfFile(resolveRelative(output, objectRelative, 'matching C object'));
-  const linkedObjectElf = parseElfFile(resolveRelative(output, linkedObjectRelative, 'linked matching C object'));
-  if (directObject) verifyFinalIdoAncillarySectionsRemoved(linkedObjectElf, target);
   const objectOwnerSections = atomic.objectOwners(target).map((owner) => {
     const objectSections = objectElf.sections.filter((section) => section.name === textContract.inputSection(target, owner.sectionName));
     if (objectSections.length !== 1 || objectSections[0].type !== 1 || (objectSections[0].flags & 6) !== 6
@@ -177,10 +190,12 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
   });
   for (const [ownerIndex, record] of objectOwnerSections.entries()) {
     const expectedSymbol = ownerIndex === 0 ? target.symbol : record.owner.symbol;
-    const ownerSymbols = objectElf.symbols.filter((symbol) => symbol.name === expectedSymbol);
+    const expectedBinding = ownerIndex === 0 && target.isLocalFunction ? 0 : 1;
+    const ownerSymbols = objectElf.symbols.filter((symbol) => symbol.name === expectedSymbol
+      && (!(ownerIndex === 0 && target.isLocalFunction) || symbol.sectionIndex === record.section.index));
     const expectedSize = ownerIndex === 0 ? primaryCompilerFunctionBytes(target) : 0;
     if (ownerSymbols.length !== 1 || ownerSymbols[0].value !== 0 || ownerSymbols[0].size !== expectedSize
-        || ownerSymbols[0].binding !== 1 || ownerSymbols[0].symbolType !== 2
+        || ownerSymbols[0].binding !== expectedBinding || ownerSymbols[0].symbolType !== 2
         || ownerSymbols[0].sectionIndex !== record.section.index) {
       fail('source-to-object proof owner symbol drift: ' + target.symbol + ' ' + expectedSymbol);
     }
@@ -308,7 +323,9 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
   });
   const ancillary = allRelocations.filter((record) => !loadRelocationSections.has(record.section)
     && !(target.compilationGroup && target.compilationGroup.owners.some(owner => record.section === '.rel' + owner.sectionName))
-    && !(compilationGroups.readonlyProducer(target.compilationGroup) && target.compilationGroup.auxiliary.sections.some(section => record.section === '.rel' + section.outputSection)));
+    && !(compilationGroups.readonlyProducer(target.compilationGroup) && target.compilationGroup.auxiliary.sections.some(section => record.section === '.rel' + section.outputSection))
+    && !(target.translationUnit && (target.translationUnit.owners.some(owner => record.section === '.rel' + owner.sectionName)
+      || target.translationUnit.auxiliaries.some(entry => record.section === '.rel' + entry.inputSection))));
   const basePermittedAdjustment = auxiliaryProofs.length === 0
     ? 'replace the sole .text directive with the accepted target section directive'
     : auxiliaryProofs.some((auxiliary) => Array.isArray(auxiliary.compilerOccurrences))
@@ -342,7 +359,11 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
     },
     assemblyContract: {
       compilerAssemblyRewritten: false,
-      permittedAdjustment: directObject ? 'direct compiler ELF object; remove .mdebug and rename .text to the accepted target section; remove .reginfo and .options for linkage'
+      permittedAdjustment: target.translationUnit
+        ? (directObject
+          ? 'direct compiler ELF object for translation unit; remove .mdebug and rename .text to the TU text section; split accepted member text owners; remove .reginfo and .options for linkage'
+          : 'assign translation-unit .text (and contracted .rodata switch tables) to TU sections; split accepted member text owners without rewriting instructions')
+        : directObject ? 'direct compiler ELF object; remove .mdebug and rename .text to the accepted target section; remove .reginfo and .options for linkage'
         : auxiliaryProjection.contiguousSplitMode(target.auxiliaryProjection) ? 'assign native .text to the accepted target section; project one untouched native .rodata across contiguous accepted auxiliary owners'
         : auxiliaryProjection.occurrenceMode(target.auxiliaryProjection) ? 'assign native sections; project exact readonly occurrences with derived local anchors and paired symbol retargeting; preserve instruction and addend bytes'
         : target.auxiliaryProjection?.schemaVersion === 3 ? 'none in compiler assembly; project fixed read-only rows and omit authenticated unowned native terminal text alignment'
@@ -359,7 +380,7 @@ function deriveSourceObjectProofUncached(phase8, target, output, classification,
       auxiliarySectionCount: auxiliaryProofs.length,
       ...(target.auxiliaryProjection ? { auxiliaryProjection: true } : {}),
       ...(sourceObjectPrefixSelections > 0 ? { sourceObjectPrefixSelections } : {}),
-      relocatableContainerSplit: Boolean(target.auxiliaryProjection) || Boolean(target.compilationGroup) || targetTextOwners(target).length > 1,
+      relocatableContainerSplit: Boolean(target.translationUnit) || Boolean(target.auxiliaryProjection) || Boolean(target.compilationGroup) || targetTextOwners(target).length > 1,
       splitInstructionBytesRewritten: false,
       classifiedBytesAreCompilerInput: true,
     },
@@ -630,6 +651,7 @@ function validateSourceObjectProofBytes(actualBytes, expectedBytes) {
 
   atomic.validateProof(actual);
   literals.validateProof(actual);
+  translationUnits.validateProof(actual);
   if (actual.objectEvidence.schemaVersion === 26 || actual.objectEvidence.assemblyMode === 'direct-compiler-object') {
     if (actual.objectEvidence.schemaVersion !== 26
         || actual.objectEvidence.assemblyMode !== 'direct-compiler-object'

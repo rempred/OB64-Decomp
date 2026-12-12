@@ -55,7 +55,9 @@ function validateHistoricalReports({state,build,fresh,verified,minimal,config}) 
     if (!Array.isArray(records) || records.length !== count || new Set(records.map(r=>r.symbol?.toLowerCase())).size !== count) fail(label + ' authentic target cardinality');
     if (records.some(r=>!acceptedSymbols.has(r.symbol))) fail(label + ' target membership');
   }
-  const producerCount = new Set(minimal.targets.map(t=>t.compilationGroup || t.symbol)).size;
+  const producerCount = new Set(minimal.targets.map(t => (
+    t.compilationGroup ? 'group:' + t.compilationGroup : t.translationUnit ? 'tu:' + t.translationUnit : 'target:' + t.symbol
+  ))).size;
   if (construction && (build.verification !== undefined || fresh.mode !== 'single-isolated-build' || fresh.emptyOutputAtLaunch !== true
       || fresh.inputFingerprint !== state.fingerprint || fresh.baselineFingerprint !== state.baselineFingerprint
       || !/^[A-F0-9]{64}$/.test(fresh.outputSealSha256) || fresh.compilerSha256 !== build.compiler.sha256
@@ -356,6 +358,9 @@ function load(options) {
   const minimal = json('config/matching-c-targets.json');
   expect('config/matching-c-targets.json',build.acceptedInputs.phase8Config);
   const groupConfig = JSON.parse(expect('config/matching-c-compilation-groups.json',build.acceptedInputs.compilationGroupConfig));
+  const translationUnitsConfig = build.acceptedInputs.translationUnitsConfig
+    ? JSON.parse(expect('config/translation-units.json', build.acceptedInputs.translationUnitsConfig))
+    : null;
   const logicalConfig = JSON.parse(expect('config/logical-functions.json',build.acceptedInputs.logicalFunctionConfig));
   const linkage = JSON.parse(expect('config/matching-c-linkage.json',build.acceptedInputs.linkageConfig));
   const multi = JSON.parse(expect('config/matching-c-multi-owner.json',build.acceptedInputs.multiOwnerConfig));
@@ -415,6 +420,7 @@ function load(options) {
   // Do not erase unsupported coupled membership by selecting one member.
   const replacements=build.targetReplacements.filter(r=>r.owners.some(o=>o.rowIndex===row.index));
   if(activeEntry?.compilationGroup || replacements.some(r=>minimal.targets.find(t=>t.symbol===r.symbol)?.compilationGroup))fail('complete-group-candidate-required');
+  if(activeEntry?.translationUnit || replacements.some(r=>minimal.targets.find(t=>t.symbol===r.symbol)?.translationUnit))fail('complete-translation-unit-candidate-required');
   if(replacements.length>1 || replacements.some(r=>r.owners.length!==1) || row.slices.length!==1
       || part.symbolByteOffset!==0 || config.retainedPaddingCuts?.some(c=>c.rowIndex===row.index))fail('unsupported complete physical producer');
   const slice=row.slices[0];
@@ -484,7 +490,7 @@ function load(options) {
   if(phase6Manifest.compiler.executableSha256!==legacy.compiler.executableSha256 || !same(phase6Manifest.compiler.compileFlags,legacy.compiler.compileFlags))fail("compiler manifest contract");
   const toolConfig=json('config/toolchain.json');
   const assemblerIdentity={id:toolConfig.id,sourceCommit:toolConfig.sourceCommit,...build.acceptedInputs.gnuBinutils26,assemblerExecutableSha256:config.binutils.tools['mips-kmc-elf-as.exe'],assemblerFlags:config.binutils.compilerAssemblerFlags};
-  const diagnosticModel={phase6Manifest,config:{compiler:legacy.compiler},model,targets:producerTargets,linkSymbols:reviewed.linkSymbols,compilationGroups:[],diagnosticMetadata:{minimal,groupConfig,logicalConfig,multi},toolchain:{identity:assemblerIdentity}};
+  const diagnosticModel={phase6Manifest,config:{compiler:legacy.compiler},model,targets:producerTargets,linkSymbols:reviewed.linkSymbols,compilationGroups:[],translationUnits:[],diagnosticMetadata:{minimal,groupConfig,translationUnitsConfig,logicalConfig,multi},toolchain:{identity:assemblerIdentity}};
   const context=inputSet.bind({acceptedFingerprint:state.fingerprint,acceptedBaselineFingerprint:state.baselineFingerprint,acceptedTargetCount:count,acceptedProducerCount:producerCount,
     state,build,verified,fresh,producerModel:diagnosticModel,localTools,baserom:{path:romPath,bytes:rom.length,sha256:hash(rom)},rom,workbench,
     environment:{output,buildReport:build,buildReportFile:state.report,buildReportSha256:state.buildReport.sha256,verificationFile:state.verificationReport,verificationSha256:state.verificationSha256,

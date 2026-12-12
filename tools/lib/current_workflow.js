@@ -313,6 +313,7 @@ function currentFingerprint(phase8, baseline, localTools, sourcePolicy) {
     linkageConfig: phase8.linkageConfigIdentity,
     multiOwnerConfig: phase8.multiOwnerConfigIdentity,
     compilationGroupConfig: phase8.groupConfigIdentity,
+    translationUnitsConfig: phase8.translationUnitsConfigIdentity,
     logicalFunctionConfig: phase8.logicalFunctionConfigIdentity,
     compilerProfilesConfig: phase8.compilerProfilesConfigIdentity,
     compilerProfileManifests: phase8.compilerProfileManifestIdentities,
@@ -407,6 +408,7 @@ function completeCurrent(directory, phase8, sourcePolicy) {
       || !Array.isArray(sourcePolicy.targets) || sourcePolicy.targets.length !== phase8.targets.length
       || !(report.schemaVersion === 7 && report.status === 'pass' || report.schemaVersion === 8 && report.status === 'constructed')
       || !isDeepStrictEqual(report.acceptedInputs?.logicalFunctionConfig, phase8.logicalFunctionConfigIdentity)
+      || !isDeepStrictEqual(report.acceptedInputs?.translationUnitsConfig, phase8.translationUnitsConfigIdentity)
       || !Array.isArray(report.targetReplacements) || report.targetReplacements.length !== phase8.targets.length) return false;
   let textLinkContext;
   try { textLinkContext = textContract.linkContext(directory, require('./phase8_matching_c').loadCanonicalBaserom(phase8)); } catch (_) { return false; }
@@ -433,6 +435,7 @@ function completeCurrent(directory, phase8, sourcePolicy) {
   } catch (_) { return false; }
   let reusableIndexes;
   try { reusableIndexes = textContract.createBuildRecordIndexes(report, phase8.targets.length, verification); } catch (_) { return false; }
+  const targetsOk = require('./translation_units').withTuEvidence(() => {
   for (const target of phase8.targets) {
     let record, verifiedRecord;
     try { ({ replacement: record, verified: verifiedRecord } = textContract.buildTargetRecords(report, target, phase8.targets.length, verification, reusableIndexes)); } catch (_) { return false; }
@@ -484,6 +487,9 @@ function completeCurrent(directory, phase8, sourcePolicy) {
       return false;
     }
   }
+  return true;
+  });
+  if (!targetsOk) return false;
   try {
     textContract.verifyBuildRecordIndexes(reusableIndexes);
     textContract.finishLinkContext(textLinkContext);
@@ -516,7 +522,7 @@ function validateVerifiedCompanions(build, fresh, verified, output, phase8) {
         || fresh.emptyOutputAtLaunch !== true || !SHA256.test(fresh.inputFingerprint) || !SHA256.test(fresh.baselineFingerprint)
         || !SHA256.test(fresh.outputSealSha256) || fresh.compilerSha256 !== build.compiler.sha256
         || !isDeepStrictEqual(fresh.linkerInputs, build.objects.manifest)
-        || fresh.producers !== new Set(phase8.targets.map(target => target.compilationGroup?.id || target.symbol)).size
+        || fresh.producers !== new Set(phase8.targets.map(target => require('./translation_units').producerKeyForTarget(target))).size
         || verified.verification.elfRomBinding?.status !== 'pass'
         || verified.verification.elfRomBinding.bytes !== phase8.model.config.rom.bytes
         || !isDeepStrictEqual(verified.verification.decodedDiagnostics, { status: 'not-run', reason: 'raw-exact-with-elf-rom-binding' }))) throw new Error('verified companion schema or build identity drift');
@@ -1051,7 +1057,7 @@ async function verifyCurrentAsync(context, options = {}) {
     inputFingerprint: context.currentFingerprint, baselineFingerprint: context.baselineFingerprint,
     outputSealSha256: sha256Value(session.outputs), emptyOutputAtLaunch: true,
     linkerInputs: actualBuild.report.objects.manifest,
-    producers: new Set(context.phase8.targets.map(target => target.compilationGroup?.id || target.symbol)).size,
+    producers: new Set(context.phase8.targets.map(target => require('./translation_units').producerKeyForTarget(target))).size,
     targets };
   const freshFile = path.join(path.dirname(build.output), 'fresh-compilation.json');
   const freshCompilation = { report: freshReport, reportFile: freshFile };
@@ -1140,7 +1146,7 @@ function verifyCurrent(context, options = {}) {
     inputFingerprint: context.currentFingerprint, baselineFingerprint: context.baselineFingerprint,
     outputSealSha256: sha256Value(session.outputs), emptyOutputAtLaunch: true,
     linkerInputs: actualBuild.report.objects.manifest,
-    producers: new Set(context.phase8.targets.map(target => target.compilationGroup?.id || target.symbol)).size,
+    producers: new Set(context.phase8.targets.map(target => require('./translation_units').producerKeyForTarget(target))).size,
     targets };
   const freshFile = path.join(path.dirname(build.output), 'fresh-compilation.json');
   const freshCompilation = { report: freshReport, reportFile: freshFile };

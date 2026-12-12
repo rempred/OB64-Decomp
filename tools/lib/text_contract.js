@@ -189,6 +189,7 @@ function validateResearchNativeTextMetadata(target) {
 function textContractShape(target, bypassAtomic = false) {
   if (target.atomicText && !bypassAtomic) return require('./atomic_owner_union').contract(target);
   if (target.compilationGroup) return require('./compilation_groups').contract(target);
+  if (target.translationUnit) return require('./translation_units').contract(target);
   const native = target.nativeTextTail ? normalizeNativeTextTail(target.nativeTextTail, target.symbol) : null;
   const owners = textOwners(target);
   if (native?.schemaVersion === 1 && (owners.length !== 1 || target.rowIndex !== 3806 || target.sectionName !== native.outputSection
@@ -303,6 +304,9 @@ function bindWorkbenchTarget(session, target) {
   const active = resolveWorkbenchActiveTarget(view?.targets || [], target);
   if (target.compilationGroup || active?.compilationGroup) {
     fail('group workbench requires a complete group candidate; use canonical diff with the group source');
+  }
+  if (target.translationUnit || active?.translationUnit) {
+    fail('translation-unit workbench requires canonical diff with the TU source');
   }
   const matches = (view?.targets || []).filter((entry) => (entry.symbol === target.symbol || entry.ownerSymbol === target.symbol) && entry.nativeTextTail);
   if (matches.length === 0) {
@@ -528,6 +532,7 @@ function nativeLinkedAllocationEvidence(target, elf, mapText) {
 function deriveObjectEvidence(target, root, artifactFiles = null) {
   assertProductionTarget(target);
   if (target.compilationGroup) return require('./compilation_groups').evidence(target, root, artifactFiles);
+  if (target.translationUnit) return require('./translation_units').evidence(target, root, artifactFiles);
   return withObjectArtifactSnapshot(target, root, artifactFiles, snapshot =>
     measureEvidence('evidence.object-derivation', () => deriveObjectEvidenceFromSnapshot(target, snapshot)));
 }
@@ -695,6 +700,8 @@ function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvid
   const functions = functionCensus(elf, records.map((record) => record.section), true);
   if(physicalInterface(target) || multiOwnerPhysicalInterface(target)) require('./phase8_matching_c').verifyCompilerTextFunctions(elf,target,records[0].section,true);
   if ((target.nativeTextTail || target.compilationGroup) && !same(functions, contract.compilerTextFunctions)) fail('linked native function census');
+  if (target.translationUnit && (!same(functions, objectEvidence.strippedFunctions)
+      || (target.textOwners.length === 1 && !same(functions, contract.compilerTextFunctions)))) fail('linked translation-unit function census');
   const tail = tailEvidence(contract, records, objectEvidence.normalizedRelocations);
   if (tail && !records[0].bytes.subarray(tail.offset).equals(canonicalBaserom.subarray(target.romStartNumber + tail.offset, target.romEndNumber))) fail('linked retail tail mismatch');
   if (target.compilerTextTrailingZeroBytes) {
@@ -704,7 +711,9 @@ function deriveLinkEvidenceFromObject(target, root, canonicalBaserom, objectEvid
   }
   const rawElf = target.compilationGroup
     ? parseElfFile(path.join(root, objectEvidence.artifacts.rawObject.path))
-    : objectInputs(objectEvidence).raw;
+    : target.translationUnit
+      ? require('./translation_units').cachedRawElf(root, objectEvidence)
+      : objectInputs(objectEvidence).raw;
   const rawBytes = Buffer.concat(ownerEvidence(rawElf, contract).map(record => record.bytes));
   const linkedBytes = Buffer.concat(records.map(record => record.bytes));
   const retailBytes = Buffer.concat(contract.owners.map(owner => canonicalBaserom.subarray(owner.romStart, owner.romEndExclusive)));
