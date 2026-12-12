@@ -64,7 +64,7 @@ void map_unit_update_legion_anchor_movement(RuntimeUnit *, u8, s32 *, s32);
 s32 map_unit_index_below_limit_or_minus_one(s32);
 s32 map_unit_squad_has_item(void *, s32);
 void func_00147BDC(void *);
-void func_00195D9C(u8, u8, u8, u8);
+void scenario_init_squad_items_from_presets(u8, u8, u8, u8);
 void func_800EA604(SoundChannel *, s32);
 void func_801CC480(void *, f32, f32, f32, s32);
 void memset_00023780(void *, s32);
@@ -608,7 +608,7 @@ loop_173:
                     }
                     (*(f32 *)((s8 *)(spawnUnit) + (0x18))) = spawnAngle;
                     (*(f32 *)((s8 *)(spawnUnit) + (0x1C))) = spawnAngle;
-                    func_00195D9C(unitIdx & 0xFF, 0, 0, 0);
+                    scenario_init_squad_items_from_presets(unitIdx & 0xFF, 0, 0, 0);
                     (*(s16 *)((s8 *)(((unitIdx * 2) + ((u32)D_80190000))) + (0x367C))) = (s16) (*(u8 *)((s8 *)(((recordStride * spawnKind) + ((u32)D_801F0000))) + (-0x7A79)));
                     stage_rebuild_character_recovery_exclusions();
                     func_0005c090(0x1B, 1);

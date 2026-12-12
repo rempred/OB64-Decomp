@@ -81,7 +81,7 @@ extern void memset_00023780(void *destination, s32 bytes);
 extern int D_8016B088(unsigned char, unsigned char, unsigned char, unsigned char, unsigned char);
 extern void D_801B2D2C(u32 *o);
 extern s32 map_unit_find_legion_slot(void *unit);
-extern u32 func_0014F300(s32 source_word);
+extern u32 stage_map_calc_squad_item_capacity(s32 source_word);
 
 /* === Background recovery === */
 
@@ -999,7 +999,7 @@ void map_unit_defeat_and_cleanup(RuntimeUnit *unit)
          * Compute item capacity after removing soldiers. Only the resulting
          * prefix of the squad's item array is visited.
          */
-        s32 count = (u16)func_0014F300(((MapUnit *)unit)->squad_index);
+        s32 count = (u16)stage_map_calc_squad_item_capacity(((MapUnit *)unit)->squad_index);
         for (slot = 0; slot < count; ++slot) {
             s32 item = source_record->items[slot];
             if (item != 0) {

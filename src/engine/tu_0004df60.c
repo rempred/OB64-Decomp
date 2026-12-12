@@ -67,7 +67,7 @@ void os_inval_dcache(void *, s32);
 void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
 void func_80093380(void *destination, u32 bytes);
 void func_801D0840(void);
-void func_0027B2EC(void);
+void shop_recovery_init_scene(void);
 void func_8007337C(void);
 void battle_install_default_callbacks(void);
 s16 D_8022857C(void);
@@ -125,7 +125,7 @@ void func_0004e010(void)
         func_80093380(cold_22a280_bss_start, cold_22a280_bss_end - cold_22a280_bss_start);
     }
     func_801D0840();
-    func_0027B2EC();
+    shop_recovery_init_scene();
     func_80073164(0, 0x10, 0x10, 0x200, 0x10, 0x800, 0x1900);
     func_8007337C();
     battle_install_default_callbacks();

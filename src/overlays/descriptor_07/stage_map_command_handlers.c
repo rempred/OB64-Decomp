@@ -183,7 +183,7 @@ extern void stage_site_dispatch_with_owner_faction(s32);
 extern void func_8021AF8C(s32);
 extern void func_802195E0(s32);
 extern void func_80217E30(void);
-extern void func_0018F27C(void);
+extern void scenario_init_squad_formation_editor(void);
 extern void D_8020CDA0(s32 k);
 extern s32 stage_unit_is_at_liberated_site(u8 *);
 extern s32 stage_unit_has_fatigue_at_least_10(u8 *);
@@ -200,7 +200,7 @@ extern s32 stage_squad_all_living_members_petrified(s32 index);
 extern void *resource_alloc(u32 bytes);
 extern void func_801F69FC(struct RuntimeUnit *unit);
 extern s32 func_801DD244(void);
-extern s32 func_00156F38(void *, s32 *, s32);
+extern s32 stage_map_open_ordered_selection_list(void *, s32 *, s32);
 extern void stage_map_clear_all_unit_paths(void);
 extern void func_00147BDC(void *);
 extern void *resource_free(void *);
@@ -658,7 +658,7 @@ void stage_map_cmd_open_squad_formation_editor(void)
     D_801F0B94 = 0x74;
     D_801F0B98 = 0x6C;
     D_801F3618 = D_801F3658;
-    func_0018F27C();
+    scenario_init_squad_formation_editor();
 }
 
 /*
@@ -1263,7 +1263,7 @@ void stage_map_open_deployment_list(void)
              */
             D_801F39A8 = list;
             stage_map_clear_all_unit_paths();
-            func_00156F38(0, D_801F39A8, D_801F0E00);
+            stage_map_open_ordered_selection_list(0, D_801F39A8, D_801F0E00);
         } else {
             D_801F0DE0 = 9;
             D_801F3680 = -1;

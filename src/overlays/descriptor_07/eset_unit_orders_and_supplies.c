@@ -136,7 +136,7 @@ extern void map_unit_set_squad_deployed_flag(const void *unit);
 extern void D_801B2B78(void *unit);
 extern void func_0005c090(s32 index, s32 value);
 extern s32 func_0005c110(s32 index);
-extern u32 func_0014F300(s32 source_word);
+extern u32 stage_map_calc_squad_item_capacity(s32 source_word);
 extern void stage_squad_compact_items(void *record);
 extern void stage_map_clear_all_unit_paths(void);
 extern void func_00147FB8(int unused_first, int source_word);
@@ -1851,7 +1851,7 @@ s32 func_00123E38(s32 source_word, s32 member)
          * The item search bound sums class capacities and one per soldier. These
          * routines do not clamp that sum to the ten slots in SquadRecord.
          */
-        count = (u16)func_0014F300((u8)source_word);
+        count = (u16)stage_map_calc_squad_item_capacity((u8)source_word);
         record = &g_squad_records[source_word];
         for (index = 0; index < count; ++index) {
             if (record->items[index] == 6) {
@@ -1928,7 +1928,7 @@ s32 func_00124018(s32 source_word, s32 selector, s32 member)
     }
 
     if (eligible != 0) {
-        count = (u16)func_0014F300((u8)source_word);
+        count = (u16)stage_map_calc_squad_item_capacity((u8)source_word);
         record = &g_squad_records[source_word];
         /*
          * Inventory order decides between item 1 (+100 to member), item 2 (+300 to
@@ -2044,7 +2044,7 @@ s32 func_00124328(s32 source_word, s32 member)
     }
 
     if (eligible != 0) {
-        count = (u16)func_0014F300((u8)source_word);
+        count = (u16)stage_map_calc_squad_item_capacity((u8)source_word);
         amount = 0;
         record = &g_squad_records[source_word];
         for (index = 0; index < count; ++index) {

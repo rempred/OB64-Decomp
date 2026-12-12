@@ -340,7 +340,7 @@ void func_0016BC80(void) {
                 list_panel = func_00051eb0(4, 0, func_0016C98C, 0x54, 0x78, 0x5C, 0x80, 0x54, 0x78, 0xEC, 0x90);
                 SELECTION_STATE->panels[0] = list_panel;
                 list_panel->field23 = 0;
-                choice_panel = func_00051eb0(4, 0, func_0015E670, 0xE4, 0x88, 0xEC, 0x90, 0xB2, 0x90, 0xEC, 0xB0);
+                choice_panel = func_00051eb0(4, 0, stage_map_draw_two_choice_panel, 0xE4, 0x88, 0xEC, 0x90, 0xB2, 0x90, 0xEC, 0xB0);
                 SELECTION_STATE->panels[1] = choice_panel;
                 choice_panel->field22 = 0;
                 SELECTION_STATE->selection = 0;
@@ -378,7 +378,7 @@ selection_changed:
                         0x54 - D_80220F02 * 8, 0x78, 0xEC + D_80220F02 * 12, 0x90 + D_80220F02 * 14);
                     SELECTION_STATE->panels[0] = list_panel_second;
                     list_panel_second->field23 = 0;
-                    choice_panel_second = func_00051eb0(4, 0, func_0015E670,
+                    choice_panel_second = func_00051eb0(4, 0, stage_map_draw_two_choice_panel,
                         0xE4 + D_80220F02 * 12, 0x88 + D_80220F02 * 14, 0xEC + D_80220F02 * 12, 0x90 + D_80220F02 * 14,
                         0xB2 + D_80220F02 * 12, 0x90 + D_80220F02 * 14, 0xEC + D_80220F02 * 12, 0xB0 + D_80220F02 * 14);
                     SELECTION_STATE->panels[1] = choice_panel_second;
@@ -486,7 +486,7 @@ void func_0016C3F0(void) {
                 list_panel = func_00051eb0(4, 0, func_0016C98C, 0x54, 0x76, 0x5C, 0x7E, 0x54, 0x76, 0xEC, 0x8E);
                 SELECTION_STATE->panels[0] = list_panel;
                 list_panel->field23 = 0;
-                choice_panel = func_00051eb0(4, 0, func_0015E670, 0xE4, 0x86, 0xEC, 0x8E, 0xB2, 0x8E, 0xEC, 0xAE);
+                choice_panel = func_00051eb0(4, 0, stage_map_draw_two_choice_panel, 0xE4, 0x86, 0xEC, 0x8E, 0xB2, 0x8E, 0xEC, 0xAE);
                 SELECTION_STATE->panels[1] = choice_panel;
                 choice_panel->field22 = 0;
                 SELECTION_STATE->selection = 0;
@@ -623,7 +623,7 @@ void func_0016C98C(Panel *panel, s32 slot) {
             cursor_y = SELECTION_STATE->cursor * 16 + 6;
             row_y = SELECTION_STATE->row * 16;
             row_y += 3;
-            func_0015F964(left, left + 66, top + row_y, (top + row_y) + 16, SELECTION_STATE->highlight_alpha);
+            stage_map_draw_selection_highlight(left, left + 66, top + row_y, (top + row_y) + 16, SELECTION_STATE->highlight_alpha);
             break;
         case 2:
             top += 3;
@@ -632,7 +632,7 @@ void func_0016C98C(Panel *panel, s32 slot) {
             cursor_y = (((SELECTION_STATE->item / 3) & 0xFF) * 0x1E) + 6;
             column_right = (s16)(category_offset + 30);
             highlight_left = left + category_offset;
-            func_0015F964(highlight_left, left + column_right, top + 3, top + 19, SELECTION_STATE->highlight_alpha);
+            stage_map_draw_selection_highlight(highlight_left, left + column_right, top + 3, top + 19, SELECTION_STATE->highlight_alpha);
             second_column = SELECTION_STATE->columns[1];
             second_base = second_column << 5;
             category_offset = second_base + second_column;
@@ -661,7 +661,7 @@ draw_bounds:
             highlight_alpha = SELECTION_STATE->highlight_alpha;
             highlight_top = top + 3;
             highlight_bottom = top + 0x13;
-            func_0015F964(highlight_left, highlight_right, highlight_top, highlight_bottom, (s32) highlight_alpha);
+            stage_map_draw_selection_highlight(highlight_left, highlight_right, highlight_top, highlight_bottom, (s32) highlight_alpha);
             break;
         }
         func_000523b4(PANEL_ALPHA(panel, slot));
@@ -768,7 +768,7 @@ draw_bounds:
             command++;
             g_display_list_cursor = command;
             cursor_phase = (tick >> 2) & 3;
-            func_001520E0((u8 *)palette + 0xA0, (u8 *)image + 0xB20, 64, 16, 2);
+            stage_map_load_icon_texture((u8 *)palette + 0xA0, (u8 *)image + 0xB20, 64, 16, 2);
             texture_s = cursor_phase;
             texture_s = texture_s << 9;
             right_edge = left + (panel->field34 - panel->field2C);
@@ -803,7 +803,7 @@ draw_cursor:
         if (SELECTION_STATE->field5C != 2 &&
             SELECTION_STATE->mode == (s8)panel->field23 &&
             func_0005526c(0x1100U) == 0) {
-            func_001524F4(0, PANEL_RECT(panel, 1), 0x140, PANEL_RECT(panel, 3));
+            stage_map_set_scissor(0, PANEL_RECT(panel, 1), 0x140, PANEL_RECT(panel, 3));
             panel_draw_selection_cursor(left + cursor_x, top + cursor_y);
         }
     }
@@ -816,13 +816,13 @@ void func_0016D22C(Panel *panel, u8 mode)
     s32 label_x;
     s32 left, top;
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_80213648);
-    func_001524F4(panel->field2C - 3, 0, panel->field34 + 3, 240);
+    stage_map_set_scissor(panel->field2C - 3, 0, panel->field34 + 3, 240);
     label_x = x + 6;
     switch (mode) {
     case 1:
         func_000E4C54(0x02093576, 3, 1);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
-        func_00151F40(label_x + 6, y - 5, 0x53);
+        stage_map_draw_icon(label_x + 6, y - 5, 0x53);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         break;
     case 2:
@@ -839,19 +839,19 @@ void func_0016D22C(Panel *panel, u8 mode)
         func_000E4C54(0x02093576, 3, 1);
         COMBAT_DRAW_PAIR(0xF2000060, 0);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
-        func_00151F40(label_x, y + 1, 0x54);
+        stage_map_draw_icon(label_x, y + 1, 0x54);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         func_000E4C54(0x02093576, 3, 1);
         COMBAT_DRAW_PAIR(0xF2000040, 0);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
-        func_00151F40(label_x, y + 30, 0x55);
+        stage_map_draw_icon(label_x, y + 30, 0x55);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         break;
     case 3:
         func_000E4C54(0x02093576, 3, 1);
         COMBAT_DRAW_PAIR(0xF2000040, 0);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
-        func_00151F40(label_x, y - 5, 0x55);
+        stage_map_draw_icon(label_x, y - 5, 0x55);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         break;
     }

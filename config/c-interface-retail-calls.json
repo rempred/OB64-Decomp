@@ -5,11 +5,11 @@
     {
       "id": "func_00173D50-stage_map_update_time_of_day_lighting-omitted-a0",
       "kind": "retail-omitted-arg-call",
-      "conflictId": "51FE16CDB1872086ACD749D7576CEA5FDB5A02D28D6453AE1CF677C81FCE3288",
+      "conflictId": "8CA1B37ED2FAB6245535A3AF92A52FE6875BFF66D057D3E2BF548AB39EFE0E70",
       "caller": {
-        "source": "src/overlays/scenario/loader_00171ea0/tu_00173d50.c",
+        "source": "src/overlays/scenario/loader_00171ea0/stage_map_site_overview.c",
         "owner": "func_00173D50",
-        "functionFingerprint": "5A415110B9DBABBA782AF19276F7F9658542AA953364CA4C4D84E223DBE03D88",
+        "functionFingerprint": "2159DF6BC2E56B9666EBAD32100BC61A05FFD60C2D9CBD55D3CE8C6A3397B69D",
         "anchor": "4863189272A7E6D7D192CE8C3CA32ACA1076C54803585B096C9D67474829B5DE",
         "occurrence": 1
       },

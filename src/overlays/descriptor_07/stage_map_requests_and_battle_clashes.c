@@ -136,7 +136,7 @@ extern s32 func_801DA228(RuntimeUnit *);
 extern void D_801D2A14(s32 a, s32 b, s32 c);
 extern void D_801B2D2C(void *unit);
 extern void map_unit_defeat_and_cleanup(struct RuntimeUnit *);
-extern u32 func_0014F300(s32);
+extern u32 stage_map_calc_squad_item_capacity(s32);
 extern s32 func_8016B738(s32);
 extern void func_80186190(s32, s32);
 extern s32 func_80186210(s32);
@@ -1368,7 +1368,7 @@ static void func_001191CC(s32 source_index)
              * Capacity is the first item slot to discard. The ten slots begin at squad
              * offset +0x0D.
              */
-            s32 count = (u16)func_0014F300((u8)source_index);
+            s32 count = (u16)stage_map_calc_squad_item_capacity((u8)source_index);
             if (count < 10) {
                 u8 *base = D_801971FD + offset;
                 u8 *item = (u8 *)(count + (u32)base);
@@ -1395,7 +1395,7 @@ next_item:
                     goto next_item;
             }
         } else {
-            s32 count = (u16)func_0014F300((u8)source_index);
+            s32 count = (u16)stage_map_calc_squad_item_capacity((u8)source_index);
             if (count < 10) {
                 u8 *base = D_801971FD + offset;
                 u8 *item = (u8 *)(count + (u32)base);

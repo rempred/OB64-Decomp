@@ -125,7 +125,7 @@ void *resource_dma_read(void *buffer, u32 key);
 void *resource_load_decompressed(u32 key);
 void *resource_free(void *buffer);
 void cutscene_script_load(s32 scenario, s32 mode);
-void func_00286620(void);
+void cutscene_script_restore_panel_context(void);
 s32 func_00284288(void);
 u8 func_00042c30(void);
 void func_002908CC(TitleImageHeader *image);
@@ -354,7 +354,7 @@ void cutscene_panel_scene_init(void)
     bzero(g_cutscene_scene_manager, 0x1CB8);
     cutscene_script_load(D_8022A994, 0);
     if (D_8018F1A4 != 0) {
-        func_00286620();
+        cutscene_script_restore_panel_context();
     }
     D_8022A990 = 0;
     func_00284288();

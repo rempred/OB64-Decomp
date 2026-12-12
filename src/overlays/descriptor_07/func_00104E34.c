@@ -32,13 +32,13 @@ void func_00110160(float, float);
 void func_00114CE4(void);
 void func_8021DC60(void);
 void func_001151E4(void);
-void func_0018DC84(void);
+void stage_map_draw_site_legion_editor(void);
 void func_0017FF4C(void);
 void stage_map_draw_squad_formations(int, int);
 void func_0015D964(void);
 void stage_map_update_and_draw_timed_indicator(void);
-void func_001AE25C(void);
-void func_0015F694(int, int);
+void scenario_update_and_draw_recruitment(void);
+void stage_map_draw_bobbing_marker(int, int);
 
 /* The cursor vector begins 24 bytes before the mode word. */
 #define CURSOR_POINT ((MapPoint *)((u32)D_801F0DE0 - 0x18))
@@ -55,7 +55,7 @@ void func_00104E34(void) {
     if (D_801F0DE0[0] == 19)
         return;
     if (D_80214F64)
-        func_001752A8();
+        stage_map_draw_site_overview_strips();
     switch (D_801F0DE0[0]) {
     case 2:
         status = stage_map_get_waypoint_camera_action();
@@ -138,15 +138,15 @@ void func_00104E34(void) {
         func_8021DC60();
     }
     if (D_801F365D & 2) func_001151E4();
-    if (D_801F0DE0[0] == 25) func_001A6D5C();
-    if (D_801F0DE0[0] == 39) func_0018DC84();
+    if (D_801F0DE0[0] == 25) scenario_draw_legion_slot_order();
+    if (D_801F0DE0[0] == 39) stage_map_draw_site_legion_editor();
     if (D_80214A68) func_0017FF4C();
     stage_map_draw_squad_formations(D_801F3618, D_801F3660);
     if (D_801F0DE0[0] == 12) func_0015D964();
     stage_map_draw_clock_hud();
     stage_map_update_and_draw_timed_indicator();
-    if (D_801EB2AC) func_001B044C();
-    if (D_801EB290) func_001AE25C();
-    if (D_80214F68) func_001B1518();
-    if (D_801EACC0 & 8) func_0015F694(156, 62);
+    if (D_801EB2AC) scenario_update_and_draw_map_pickup();
+    if (D_801EB290) scenario_update_and_draw_recruitment();
+    if (D_80214F68) scenario_draw_item_effects();
+    if (D_801EACC0 & 8) stage_map_draw_bobbing_marker(156, 62);
 }

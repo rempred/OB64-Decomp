@@ -2594,14 +2594,14 @@
     },
     {
       "id": "tu_0006cae0",
-      "source": "src/overlays/descriptor_17/tu_0006cae0.c",
+      "source": "src/overlays/descriptor_17/campaign_menu_scene.c",
       "members": [
-        "func_0006cae0",
-        "func_0006cd98",
-        "func_0006ce04",
-        "func_0006ce7c",
-        "func_0006d030",
-        "func_0006d2b0",
+        "campaign_menu_draw_textured_quad",
+        "campaign_menu_draw_frame",
+        "campaign_menu_release_resources",
+        "campaign_menu_load_resources",
+        "campaign_menu_init_scene",
+        "campaign_menu_init_story_start",
         "func_0006d2f8"
       ],
       "bssContract": {
@@ -2617,13 +2617,13 @@
     },
     {
       "id": "tu_0006d3d0",
-      "source": "src/overlays/descriptor_17/tu_0006d3d0.c",
+      "source": "src/overlays/descriptor_17/campaign_menu_army_presets.c",
       "members": [
-        "func_0006d3d0",
-        "func_0006d634",
-        "func_0006d7d8",
-        "func_0006d96c",
-        "func_0006dcc4",
+        "campaign_menu_reset_army_and_campaign_data",
+        "campaign_menu_init_equipment_inventory",
+        "campaign_menu_init_squads",
+        "campaign_menu_build_nine_squad_army",
+        "campaign_menu_build_five_squad_army",
         "func_0006df34"
       ]
     },
@@ -5073,17 +5073,17 @@
     },
     {
       "id": "tu_0014ebe0",
-      "source": "src/overlays/descriptor_09/tu_0014ebe0.c",
+      "source": "src/overlays/descriptor_09/stage_map_squad_summary.c",
       "members": [
-        "func_0014EBE0",
-        "func_0014F300",
-        "func_0014F3FC",
+        "stage_map_update_squad_summary_panels",
+        "stage_map_calc_squad_item_capacity",
+        "stage_map_draw_player_squad_summary",
         "func_00150550",
-        "func_0015105C",
-        "func_00151318",
-        "func_00151634",
-        "func_001518FC",
-        "func_00151BA8",
+        "stage_map_draw_legion_summary",
+        "stage_map_draw_signed_digits",
+        "stage_map_draw_split_row_digits",
+        "stage_map_draw_movement_type",
+        "stage_map_draw_icon_24",
         {
           "symbol": "func_00151C30",
           "local": true
@@ -5149,49 +5149,49 @@
     },
     {
       "id": "tu_00151f40",
-      "source": "src/overlays/descriptor_09/tu_00151f40.c",
+      "source": "src/overlays/descriptor_09/stage_map_icons_and_stat_previews.c",
       "members": [
-        "func_00151F40",
-        "func_001520E0",
-        "func_0015239C",
-        "func_00152448",
-        "func_001524F4",
-        "func_00152638",
-        "func_001526AC",
-        "func_00152930",
-        "func_00152BB4",
-        "func_00152C6C",
-        "func_00152CD8",
-        "func_00152DEC",
+        "stage_map_draw_icon",
+        "stage_map_load_icon_texture",
+        "stage_map_load_palette_256",
+        "stage_map_load_palette_16",
+        "stage_map_set_scissor",
+        "stage_map_count_soldier_hp_groups",
+        "stage_map_calc_preview_physical_defense",
+        "stage_map_calc_preview_magic_defense",
+        "stage_map_sum_equipment_stat_bonus",
+        "stage_map_get_character_class_ids",
+        "stage_map_get_effective_equipment",
+        "stage_map_sum_class_equipment_stat_bonus",
         {
           "symbol": "func_00152E8C",
           "local": true
         },
-        "func_00152F0C",
-        "func_00152FBC",
-        "func_001532B0",
-        "func_001535A4",
-        "func_00153898",
-        "func_0015394C"
+        "stage_map_get_stored_equipment",
+        "stage_map_calc_preview_dexterity_attack_power",
+        "stage_map_calc_preview_physical_attack_power",
+        "stage_map_calc_preview_magic_attack_power",
+        "stage_map_get_stored_character_stat",
+        "stage_map_load_digit_sheet"
       ]
     },
     {
       "id": "tu_001539b0",
-      "source": "src/overlays/descriptor_09/tu_001539b0.c",
+      "source": "src/overlays/descriptor_09/stage_map_character_detail_draw.c",
       "members": [
-        "func_001539B0",
-        "func_00153A14",
-        "func_00153A98",
-        "func_00153ADC",
-        "func_00153CE0",
-        "func_00153F80",
-        "func_001540C4",
-        "func_001541C0",
-        "func_00154694",
-        "func_001546C8",
-        "func_00154F0C",
-        "func_00155114",
-        "func_001551C0"
+        "stage_map_load_alternate_digit_sheet",
+        "stage_map_draw_hp_pair",
+        "stage_map_draw_hp_labels",
+        "stage_map_draw_element_icon",
+        "stage_map_draw_leadership_icon",
+        "stage_map_draw_alignment_gauge",
+        "stage_map_draw_alignment_marker",
+        "stage_map_draw_equipped_character_stats",
+        "stage_map_draw_action_category_icon",
+        "stage_map_draw_panel_border",
+        "stage_map_draw_attack_count",
+        "stage_map_draw_item_capacity_icon",
+        "stage_map_set_draw_alpha"
       ],
       "dataOwners": [
         2813
@@ -5219,12 +5219,12 @@
     },
     {
       "id": "tu_00155290",
-      "source": "src/overlays/descriptor_09/tu_00155290.c",
+      "source": "src/overlays/descriptor_09/stage_map_command_menu.c",
       "members": [
-        "func_00155290",
-        "func_00155380",
-        "func_0015550C",
-        "func_00155CA4",
+        "stage_map_open_command_menu",
+        "stage_map_init_command_menu",
+        "stage_map_update_command_menu",
+        "stage_map_finish_command_menu_draw",
         {
           "symbol": "func_00155CC8",
           "local": true
@@ -5233,9 +5233,9 @@
           "symbol": "func_00155CF0",
           "local": true
         },
-        "func_00155D14",
-        "func_00155D58",
-        "func_00155DAC",
+        "stage_map_count_command_group_entries",
+        "stage_map_get_command_group_selection",
+        "stage_map_draw_command_menu",
         {
           "symbol": "func_0015638C",
           "local": true
@@ -5255,18 +5255,18 @@
     },
     {
       "id": "tu_00156e90",
-      "source": "src/overlays/descriptor_09/tu_00156e90.c",
+      "source": "src/overlays/descriptor_09/stage_map_unit_and_site_selection.c",
       "members": [
-        "func_00156E90",
-        "func_00156F38",
-        "func_0015709C",
-        "func_001574B0",
-        "func_00157DE0",
+        "stage_map_open_unit_and_site_list",
+        "stage_map_open_ordered_selection_list",
+        "stage_map_init_unit_and_site_selection",
+        "stage_map_update_unit_and_site_selection",
+        "stage_map_animate_selection_indicators",
         {
           "symbol": "func_00157EE8",
           "local": true
         },
-        "func_00157F2C",
+        "stage_map_init_selection_sublist_cursor",
         {
           "symbol": "func_00157F54",
           "local": true
@@ -5279,14 +5279,14 @@
           "symbol": "func_001581D8",
           "local": true
         },
-        "func_00158380",
-        "func_001584F0",
-        "func_001585DC",
-        "func_001586AC",
-        "func_001587DC",
-        "func_00158E04",
-        "func_001591FC",
-        "func_00159474",
+        "stage_map_resolve_selection_line",
+        "stage_map_build_first_pool_display_rows",
+        "stage_map_build_second_pool_display_rows",
+        "stage_map_build_ordered_display_rows",
+        "stage_map_build_selection_unit_list",
+        "stage_map_build_selection_legion_list",
+        "stage_map_build_selection_site_list",
+        "stage_map_build_ordered_selection_list",
         {
           "symbol": "func_00159A90",
           "local": true
@@ -5303,8 +5303,8 @@
           "symbol": "func_00159D54",
           "local": true
         },
-        "func_00159FD4",
-        "func_0015D3F4",
+        "stage_map_draw_unit_and_site_selection",
+        "stage_map_draw_selection_sublist",
         "func_0015D964"
       ],
       "rodataOwners": [
@@ -5355,13 +5355,13 @@
     },
     {
       "id": "tu_0015df70",
-      "source": "src/overlays/descriptor_09/tu_0015df70.c",
+      "source": "src/overlays/descriptor_09/stage_map_character_help.c",
       "members": [
         "func_0015DF70",
-        "func_0015DF7C",
-        "func_0015DFFC",
-        "func_0015E02C",
-        "func_0015E380",
+        "stage_map_init_character_help_cursor",
+        "stage_map_free_character_help_texture",
+        "stage_map_update_character_help_cursor",
+        "stage_map_draw_character_help_cursor",
         {
           "symbol": "func_0015E498",
           "local": true
@@ -5370,21 +5370,21 @@
     },
     {
       "id": "tu_0015e670",
-      "source": "src/overlays/descriptor_09/tu_0015e670.c",
+      "source": "src/overlays/descriptor_09/stage_map_panel_and_cursor_helpers.c",
       "members": [
-        "func_0015E670",
-        "func_0015E754",
-        "func_0015E8F0",
-        "func_0015EC18",
-        "func_0015EF40",
-        "func_0015F260",
-        "func_0015F504",
-        "func_0015F694",
-        "func_0015F838",
-        "func_0015F964",
-        "func_0015FB14",
-        "func_0015FB50",
-        "func_0015FB88"
+        "stage_map_draw_two_choice_panel",
+        "stage_map_draw_message_panel",
+        "stage_map_draw_message_header_style_1",
+        "stage_map_draw_message_header_style_2",
+        "stage_map_update_list_cursor",
+        "stage_map_draw_magnitude_digits",
+        "stage_map_open_message_panel",
+        "stage_map_draw_bobbing_marker",
+        "stage_map_update_route_panel_markers",
+        "stage_map_draw_selection_highlight",
+        "stage_map_load_shared_sprite_textures",
+        "stage_map_free_shared_sprite_textures",
+        "stage_map_release_clash_panels"
       ],
       "bssContract": {
         "commonSymbols": [
@@ -5508,12 +5508,12 @@
     },
     {
       "id": "tu_00171ea0",
-      "source": "src/overlays/scenario/loader_00171ea0/tu_00171ea0.c",
+      "source": "src/overlays/scenario/loader_00171ea0/stage_site_panel.c",
       "members": [
-        "func_00171EA0",
-        "func_00171F10",
-        "func_00171F1C",
-        "func_00171FE8",
+        "stage_site_open_panel",
+        "stage_site_get_panel_active",
+        "stage_site_init_panel_slot",
+        "stage_site_update_panel",
         {
           "symbol": "func_00172298",
           "local": true
@@ -5522,11 +5522,11 @@
           "symbol": "func_00172364",
           "local": true
         },
-        "func_001723B4",
-        "func_001726A0",
-        "func_00173BF8",
-        "func_00173C1C",
-        "func_00173C58"
+        "stage_site_draw_panel_label",
+        "stage_site_draw_panel_image",
+        "stage_site_panel_draw_callback",
+        "stage_site_return_to_map_after_panel",
+        "stage_site_return_to_unit_menu_after_panel"
       ],
       "dataOwners": [
         2940
@@ -5570,19 +5570,19 @@
     },
     {
       "id": "tu_00173d50",
-      "source": "src/overlays/scenario/loader_00171ea0/tu_00173d50.c",
+      "source": "src/overlays/scenario/loader_00171ea0/stage_map_site_overview.c",
       "members": [
         "func_00173D50",
-        "func_001742D0",
-        "func_0017456C",
-        "func_00175060",
-        "func_00175134",
-        "func_001752A8",
-        "func_00175B48",
-        "func_00175B5C",
-        "func_00175B9C",
-        "func_00175C44",
-        "func_00175EE8"
+        "stage_map_restart_site_overview",
+        "stage_map_update_site_overview",
+        "stage_map_animate_site_overview_strips",
+        "stage_map_draw_overview_texture_rect",
+        "stage_map_draw_site_overview_strips",
+        "stage_map_reset_site_overview_delay",
+        "stage_map_step_site_overview_delay",
+        "stage_map_get_site_overview_target",
+        "stage_map_show_site_overview_message",
+        "stage_map_wait_for_overview_panel_close"
       ],
       "dataOwners": [
         2942
@@ -5739,13 +5739,13 @@
     },
     {
       "id": "tu_0017f9c0",
-      "source": "src/overlays/scenario/loader_0017f9c0/tu_0017f9c0.c",
+      "source": "src/overlays/scenario/loader_0017f9c0/stage_map_clash_preview.c",
       "members": [
-        "func_0017F9C0",
-        "func_0017FA04",
-        "func_0017FAD4",
+        "stage_map_init_clash_preview_once",
+        "stage_map_create_clash_preview_panels",
+        "stage_map_draw_clash_leader_name",
         "func_0017FF4C",
-        "func_00181118",
+        "stage_map_load_clash_leader_portraits",
         "func_00181454"
       ],
       "dataOwners": [
@@ -5778,18 +5778,18 @@
     },
     {
       "id": "tu_00181520",
-      "source": "src/overlays/scenario/loader_0017f9c0/tu_00181520.c",
+      "source": "src/overlays/scenario/loader_0017f9c0/stage_map_clash_transition.c",
       "members": [
-        "func_00181520",
-        "func_00181648",
-        "func_0018197C",
-        "func_00181B54",
-        "func_00181EB4",
-        "func_00181F5C",
-        "func_00181FF0",
-        "func_00182080",
-        "func_001820A4",
-        "func_001820B0"
+        "stage_map_step_clash_transition_alpha",
+        "stage_map_build_clash_fragment_matrix",
+        "stage_map_setup_clash_transition_camera",
+        "stage_map_draw_clash_fragments",
+        "stage_map_init_clash_transition",
+        "stage_map_free_clash_transition",
+        "stage_map_advance_clash_transition",
+        "stage_map_draw_clash_transition",
+        "stage_map_get_clash_transition_state",
+        "stage_map_update_clash_transition"
       ],
       "dataOwners": [
         3002,
@@ -5830,16 +5830,16 @@
     },
     {
       "id": "tu_00188b60",
-      "source": "src/overlays/scenario/loader_00188b60/tu_00188b60.c",
+      "source": "src/overlays/scenario/loader_00188b60/stage_map_squad_member_panels.c",
       "members": [
-        "func_00188B60",
+        "stage_map_draw_member_texture_rect",
         {
           "symbol": "func_00188CDC",
           "local": true
         },
-        "func_00189688",
-        "func_001896F4",
-        "func_00189778",
+        "stage_map_close_squad_member_panels",
+        "stage_map_free_squad_member_panel_resources",
+        "stage_map_draw_squad_member_panel",
         {
           "symbol": "func_0018B9CC",
           "local": true
@@ -5848,7 +5848,7 @@
           "symbol": "func_0018BA40",
           "local": true
         },
-        "func_0018BA8C",
+        "stage_map_copy_member_palette",
         "func_0018BAB4"
       ],
       "bssContract": {
@@ -5918,11 +5918,11 @@
     },
     {
       "id": "tu_0018c2e0",
-      "source": "src/overlays/scenario/loader_00188b60/tu_0018c2e0.c",
+      "source": "src/overlays/scenario/loader_00188b60/stage_map_site_legion_editor.c",
       "members": [
-        "func_0018C2E0",
-        "func_0018C4CC",
-        "func_0018CB54",
+        "stage_map_init_site_legion_editor",
+        "stage_map_update_site_legion_editor",
+        "stage_map_apply_legion_slot_edit",
         {
           "symbol": "func_0018D06C",
           "local": true
@@ -5931,14 +5931,14 @@
           "symbol": "func_0018D0E0",
           "local": true
         },
-        "func_0018D164",
+        "stage_map_draw_legion_squad_comparison",
         {
           "symbol": "func_0018DB64",
           "local": true
         },
-        "func_0018DC84",
-        "func_0018E61C",
-        "func_0018EBB8"
+        "stage_map_draw_site_legion_editor",
+        "stage_map_draw_legion_candidate_list",
+        "stage_map_handle_site_legion_editor_input"
       ],
       "bssContract": {
         "staticBase": "0x8021B590",
@@ -6062,11 +6062,11 @@
     },
     {
       "id": "tu_0018f100",
-      "source": "src/overlays/scenario/loader_0018f100/tu_0018f100.c",
+      "source": "src/overlays/scenario/loader_0018f100/scenario_squad_formation_editor.c",
       "members": [
-        "func_0018F100",
-        "func_0018F27C",
-        "func_0018F418",
+        "scenario_formation_draw_texture_rect",
+        "scenario_init_squad_formation_editor",
+        "scenario_close_formation_panels",
         {
           "symbol": "func_0018F474",
           "local": true
@@ -6079,7 +6079,7 @@
           "symbol": "func_0018FA38",
           "local": true
         },
-        "func_0018FAAC",
+        "scenario_open_formation_target_panel",
         "func_0018FB30",
         {
           "symbol": "func_00191174",
@@ -6136,12 +6136,12 @@
     },
     {
       "id": "tu_001914d0",
-      "source": "src/overlays/scenario/loader_0018f100/tu_001914d0.c",
+      "source": "src/overlays/scenario/loader_0018f100/scenario_squad_strategy_menu.c",
       "members": [
-        "func_001914D0",
-        "func_0019173C",
-        "func_00191BCC",
-        "func_00191DAC",
+        "scenario_update_squad_strategy_menu",
+        "scenario_draw_squad_strategy_menu",
+        "scenario_strategy_draw_header_strip",
+        "scenario_strategy_draw_current_row_marker",
         "func_00191DE8"
       ],
       "bssContract": {
@@ -6163,13 +6163,13 @@
     },
     {
       "id": "tu_00191e50",
-      "source": "src/overlays/scenario/loader_0018f100/tu_00191e50.c",
+      "source": "src/overlays/scenario/loader_0018f100/scenario_site_item_exchange.c",
       "members": [
-        "func_00191E50",
-        "func_00192B50",
-        "func_001936F4",
-        "func_001942F0",
-        "func_00194624",
+        "scenario_update_site_item_exchange",
+        "scenario_item_exchange_draw_squad_panel",
+        "scenario_item_exchange_draw_cursor_and_transfers",
+        "scenario_item_exchange_draw_partner_list",
+        "scenario_item_exchange_read_pair",
         {
           "symbol": "func_00194858",
           "local": true
@@ -6178,9 +6178,9 @@
           "symbol": "func_0019498C",
           "local": true
         },
-        "func_00194AC0",
-        "func_00194BA8",
-        "func_00194C50",
+        "scenario_item_exchange_swap_between_squads",
+        "scenario_item_exchange_swap_within_squad",
+        "scenario_item_exchange_set_slot_endpoints",
         {
           "symbol": "func_00194F1C",
           "local": true
@@ -6189,8 +6189,8 @@
           "symbol": "func_00194F6C",
           "local": true
         },
-        "func_00194FA8",
-        "func_0019510C"
+        "scenario_handle_site_item_exchange",
+        "scenario_item_exchange_build_partner_list"
       ],
       "bssContract": {
         "staticBase": "0x8021B2D0",
@@ -6304,21 +6304,21 @@
     },
     {
       "id": "tu_00195410",
-      "source": "src/overlays/scenario/loader_00195410/tu_00195410.c",
+      "source": "src/overlays/scenario/loader_00195410/scenario_stage_setup.c",
       "members": [
-        "func_00195410",
+        "scenario_apply_equipment_category_override",
         "func_0019554C",
         "func_001957D0",
-        "func_00195D9C",
+        "scenario_init_squad_items_from_presets",
         "func_001960A8"
       ]
     },
     {
       "id": "tu_0019c760",
-      "source": "src/overlays/scenario/loader_0019c760/tu_0019c760.c",
+      "source": "src/overlays/scenario/loader_0019c760/scenario_site_member_exchange.c",
       "members": [
-        "func_0019C760",
-        "func_0019D64C",
+        "scenario_update_site_member_exchange",
+        "scenario_member_exchange_draw_squad_comparison",
         {
           "symbol": "func_0019DFE8",
           "local": true
@@ -6327,43 +6327,43 @@
           "symbol": "func_0019E164",
           "local": true
         },
-        "func_0019E2E0",
-        "func_0019F830",
+        "scenario_member_exchange_draw_member_card",
+        "scenario_member_exchange_draw_partner_list",
         {
           "symbol": "func_0019FD64",
           "local": true
         },
-        "func_0019FF9C",
+        "scenario_member_exchange_draw_digits",
         "func_001A0264",
-        "func_001A11F8",
-        "func_001A131C",
+        "scenario_member_exchange_check_legion_soldiers",
+        "scenario_member_exchange_has_neighbor_conflict",
         {
           "symbol": "func_001A1424",
           "local": true
         },
-        "func_001A1440",
-        "func_001A1B38",
+        "scenario_member_exchange_build_target_messages",
+        "scenario_member_exchange_apply_move",
         {
           "symbol": "func_001A1F84",
           "local": true
         },
-        "func_001A215C",
+        "scenario_member_exchange_sum_directional_attack_power",
         {
           "symbol": "func_001A2500",
           "local": true
         },
-        "func_001A2580",
+        "scenario_member_exchange_reduce_field_0c_for_new_members",
         {
           "symbol": "func_001A26AC",
           "local": true
         },
-        "func_001A276C",
+        "scenario_member_exchange_open_member_card",
         {
           "symbol": "func_001A2830",
           "local": true
         },
-        "func_001A286C",
-        "func_001A2990"
+        "scenario_handle_site_member_exchange",
+        "scenario_member_exchange_build_partner_list"
       ],
       "dataOwners": [
         3126
@@ -6567,10 +6567,10 @@
     },
     {
       "id": "tu_001a4c10",
-      "source": "src/overlays/scenario/loader_001a4c10/tu_001a4c10.c",
+      "source": "src/overlays/scenario/loader_001a4c10/scenario_options_menu.c",
       "members": [
-        "func_001A4C10",
-        "func_001A5388",
+        "scenario_update_options_menu",
+        "scenario_draw_options_panel",
         {
           "symbol": "func_001A5658",
           "local": true
@@ -6583,7 +6583,7 @@
           "symbol": "func_001A58BC",
           "local": true
         },
-        "func_001A5968",
+        "scenario_is_legion_marker_option_available",
         "func_001A59D8"
       ],
       "dataOwners": [
@@ -6610,12 +6610,12 @@
     },
     {
       "id": "tu_001a59f0",
-      "source": "src/overlays/scenario/loader_001a4c10/tu_001a59f0.c",
+      "source": "src/overlays/scenario/loader_001a4c10/scenario_legion_slot_order.c",
       "members": [
         "func_001A59F0",
-        "func_001A5B70",
-        "func_001A5BCC",
-        "func_001A612C",
+        "scenario_close_legion_slot_panels",
+        "scenario_update_legion_slot_order",
+        "scenario_swap_legion_squad_slots",
         {
           "symbol": "func_001A61FC",
           "local": true
@@ -6624,13 +6624,13 @@
           "symbol": "func_001A6270",
           "local": true
         },
-        "func_001A62F4",
-        "func_001A6D5C",
+        "scenario_draw_legion_slot_panel",
+        "scenario_draw_legion_slot_order",
         {
           "symbol": "func_001A7700",
           "local": true
         },
-        "func_001A7854"
+        "scenario_handle_legion_slot_input"
       ],
       "bssContract": {
         "staticBase": "0x80219610",
@@ -6741,25 +6741,25 @@
     },
     {
       "id": "tu_001a7ac0",
-      "source": "src/overlays/scenario/loader_001a4c10/tu_001a7ac0.c",
+      "source": "src/overlays/scenario/loader_001a4c10/scenario_squad_leader_selection.c",
       "members": [
-        "func_001A7AC0",
+        "scenario_init_squad_leader_selection",
         {
           "symbol": "func_001A7C2C",
           "local": true
         },
-        "func_001A7D74",
-        "func_001A80EC",
+        "scenario_update_squad_leader_selection",
+        "scenario_change_squad_leader",
         {
           "symbol": "func_001A8318",
           "local": true
         },
-        "func_001A838C",
+        "scenario_draw_squad_leader_candidate",
         {
           "symbol": "func_001A8C70",
           "local": true
         },
-        "func_001A8CCC"
+        "scenario_handle_squad_leader_input"
       ],
       "rodataOwners": [
         3179
@@ -6838,9 +6838,9 @@
     },
     {
       "id": "tu_001a9290",
-      "source": "src/overlays/scenario/loader_001a9290/tu_001a9290.c",
+      "source": "src/overlays/scenario/loader_001a9290/scenario_item_use_and_map_rewards.c",
       "members": [
-        "func_001A9290",
+        "scenario_update_item_use_menu",
         {
           "symbol": "func_001AB72C",
           "local": true
@@ -6853,16 +6853,16 @@
           "symbol": "func_001AB798",
           "local": true
         },
-        "func_001AB7DC",
-        "func_001AB958",
-        "func_001AC710",
-        "func_001ACAB0",
-        "func_001ACB98",
+        "scenario_load_item_description_rows",
+        "scenario_draw_item_list_panel",
+        "scenario_draw_item_details_panel",
+        "scenario_draw_item_description_rows",
+        "scenario_draw_item_target_panel",
         {
           "symbol": "func_001AD0E4",
           "local": true
         },
-        "func_001AD8CC",
+        "scenario_is_item_target_eligible",
         {
           "symbol": "func_001ADB8C",
           "local": true
@@ -6875,18 +6875,18 @@
           "symbol": "func_001ADD4C",
           "local": true
         },
-        "func_001AE0C8",
-        "func_001AE13C",
-        "func_001AE25C",
-        "func_001AF188",
-        "func_001AF754",
-        "func_001AF828",
-        "func_001AF8F0",
-        "func_001AFB74",
-        "func_001B044C",
-        "func_001B0B0C",
+        "scenario_release_recruitment_images",
+        "scenario_draw_recruitment_result_panel",
+        "scenario_update_and_draw_recruitment",
+        "scenario_draw_item_result_icon",
+        "scenario_draw_item_result_text",
+        "scenario_open_item_result_panel",
+        "scenario_select_and_mark_map_pickup",
+        "scenario_grant_map_pickup_and_start_camera",
+        "scenario_update_and_draw_map_pickup",
+        "scenario_update_item_withdrawal",
         "func_001B0F78",
-        "func_001B1070"
+        "scenario_update_inventory_item_use"
       ],
       "rodataOwners": [
         3217
@@ -7236,28 +7236,28 @@
     },
     {
       "id": "tu_001b1510",
-      "source": "src/overlays/scenario/loader_001a9290/tu_001b1510.c",
+      "source": "src/overlays/scenario/loader_001a9290/scenario_item_effect_display.c",
       "members": [
-        "func_001B1518",
-        "func_001B1C8C",
-        "func_001B1F18"
+        "scenario_draw_item_effects",
+        "scenario_advance_item_effects",
+        "scenario_init_item_effect_pair"
       ]
     },
     {
       "id": "tu_001b2670",
-      "source": "src/overlays/scenario/loader_001b2670/tu_001b2670.c",
+      "source": "src/overlays/scenario/loader_001b2670/scenario_end_results_and_transformations.c",
       "members": [
-        "func_001B2670",
-        "func_001B29CC",
+        "scenario_end_spawn_particle_burst",
+        "scenario_end_spawn_incoming_soldier_sprite",
         "scenario_end_update_sequence",
-        "func_001B3ED8",
+        "scenario_end_draw_particle_bursts",
         {
           "symbol": "func_001B45CC",
           "local": true
         },
-        "func_001B46B8",
-        "func_001B4B84",
-        "func_001B4F74",
+        "scenario_end_interpolate_lighting",
+        "scenario_end_draw_victory_banner",
+        "scenario_end_draw_rewards_panel",
         {
           "symbol": "func_001B5D48",
           "local": true
@@ -7428,25 +7428,25 @@
     },
     {
       "id": "tu_001b7630",
-      "source": "src/overlays/scenario/loader_001b2670/tu_001b7630.c",
+      "source": "src/overlays/scenario/loader_001b2670/scenario_end_reward_sprites.c",
       "members": [
         "func_001B7630",
-        "func_001B7754",
+        "scenario_end_get_sprite_alpha_plane",
         {
           "symbol": "func_001B7800",
           "local": true
         },
-        "func_001B78F8",
-        "func_001B81D8",
-        "func_001B8730",
-        "func_001B8A0C",
+        "scenario_end_decode_sprite_page",
+        "scenario_end_expand_sprite_page_rgba",
+        "scenario_end_load_sprite_frame",
+        "scenario_end_load_sprite_model",
         {
           "symbol": "func_001B8CDC",
           "local": true
         },
-        "func_001B902C",
-        "func_001B9120",
-        "func_001B924C"
+        "scenario_end_load_soldier_sprite_sets",
+        "scenario_end_free_soldier_sprite_sets",
+        "scenario_end_draw_sprite_frame"
       ],
       "bssContract": {
         "commonSymbols": [
@@ -11422,19 +11422,19 @@
     },
     {
       "id": "tu_0027a020",
-      "source": "src/overlays/descriptor_16/tu_0027a020.c",
+      "source": "src/overlays/descriptor_16/shop_recovery_scene.c",
       "members": [
-        "func_0027a020",
-        "func_0027A06C",
-        "func_0027A0BC",
-        "func_0027A23C",
-        "func_0027A320",
-        "func_0027A488",
+        "shop_recovery_get_soldier_number",
+        "shop_recovery_get_display_name",
+        "shop_recovery_calculate_fee",
+        "shop_recovery_get_treatment_kind",
+        "shop_recovery_apply_treatment",
+        "shop_recovery_build_scene_roster",
         {
           "symbol": "func_0027AC44",
           "local": true
         },
-        "func_0027ADD4",
+        "shop_recovery_open_dialogue_window",
         {
           "symbol": "func_0027AF88",
           "local": true
@@ -11447,12 +11447,12 @@
           "symbol": "func_0027B1B4",
           "local": true
         },
-        "func_0027B2EC",
-        "func_0027B450",
-        "func_0027B538",
-        "func_0027B8C0",
-        "func_0027CB50",
-        "func_0027CD0C",
+        "shop_recovery_init_scene",
+        "shop_recovery_release_scene",
+        "shop_recovery_draw_scene",
+        "shop_recovery_run_dialogue_task",
+        "shop_recovery_update_scene",
+        "shop_recovery_update_frame",
         {
           "symbol": "func_0027CD40",
           "local": true
@@ -11465,11 +11465,11 @@
           "symbol": "func_0027CE10",
           "local": true
         },
-        "func_0027CEDC",
-        "func_0027CF50",
-        "func_0027CFAC",
-        "func_0027CFC8",
-        "func_0027CFD4"
+        "shop_recovery_create_task",
+        "shop_recovery_release_task",
+        "shop_recovery_suspend_task",
+        "shop_recovery_clear_task_wait",
+        "shop_recovery_match_task_state"
       ],
       "dataOwners": [
         5043
@@ -11521,40 +11521,40 @@
     },
     {
       "id": "tu_0027d050",
-      "source": "src/overlays/descriptor_16/tu_0027d050.c",
+      "source": "src/overlays/descriptor_16/shop_recovery_menu.c",
       "members": [
-        "func_0027D050",
-        "func_0027D30C",
+        "shop_recovery_load_indexed_texture",
+        "shop_recovery_draw_icon_rect",
         {
           "symbol": "func_0027D4AC",
           "local": true
         },
-        "func_0027D68C",
-        "func_0027D930",
-        "func_0027DB44",
-        "func_0027DF68",
+        "shop_recovery_draw_number",
+        "shop_recovery_draw_icon_backdrop",
+        "shop_recovery_draw_status_strip",
+        "shop_recovery_draw_member_icon",
         {
           "symbol": "func_0027E8B0",
           "local": true
         },
-        "func_0027EA38",
-        "func_0027EC18",
-        "func_0027EEE0",
-        "func_0027F0EC",
-        "func_0027F234",
-        "func_0027F3EC",
-        "func_0027F75C",
-        "func_0027F778",
-        "func_0027F968",
-        "func_0027FAFC",
-        "func_0027FC24",
-        "func_0027FCF0",
-        "func_0027FD7C",
-        "func_00280398",
-        "func_002803B8",
-        "func_002803C0",
-        "func_00280410",
-        "func_00280460"
+        "shop_recovery_draw_yes_no",
+        "shop_recovery_draw_goth_balance",
+        "shop_recovery_draw_fee_list",
+        "shop_recovery_draw_name_list",
+        "shop_recovery_draw_member_status_list",
+        "shop_recovery_draw_list_cursor",
+        "shop_recovery_clear_first_entry_and_list_flags",
+        "shop_recovery_init_member_list",
+        "shop_recovery_poll_confirmation",
+        "shop_recovery_open_confirmation",
+        "shop_recovery_load_menu_resources",
+        "shop_recovery_free_menu_resources",
+        "shop_recovery_run_menu_task",
+        "shop_recovery_create_menu_task",
+        "shop_recovery_get_selected_slot",
+        "shop_recovery_draw_balance_panel",
+        "shop_recovery_draw_confirmation_panel",
+        "shop_recovery_draw_member_panel"
       ],
       "rodataOwners": [
         5051
@@ -11645,13 +11645,13 @@
     },
     {
       "id": "tu_002806f8",
-      "source": "src/overlays/descriptor_16/tu_002806f8.c",
+      "source": "src/overlays/descriptor_16/shop_recovery_view.c",
       "members": [
         "func_002806F8",
         "func_00280B34",
         "func_00280B3C",
-        "func_00280B44",
-        "func_00280D28"
+        "shop_recovery_run_scroll_task",
+        "shop_recovery_create_scroll_task"
       ],
       "rodataOwners": [
         5053
@@ -11683,52 +11683,52 @@
     },
     {
       "id": "tu_00281860",
-      "source": "src/overlays/descriptor_14/tu_00281860.c",
+      "source": "src/overlays/descriptor_14/cutscene_scene_slots.c",
       "members": [
-        "func_00281860",
-        "func_002819EC",
-        "func_00281A8C",
-        "func_00281AE0",
-        "func_00281BAC",
-        "func_00281BD8",
-        "func_00281C78",
-        "func_00281CE4",
-        "func_00281ED0",
-        "func_00281F10",
-        "func_00281FA8",
-        "func_00282004",
-        "func_00282094",
-        "func_002820C0",
-        "func_00282160",
-        "func_002821DC",
-        "func_00282294",
-        "func_002822F4",
-        "func_00282394",
-        "func_0028240C",
-        "func_00282508",
-        "func_002825BC",
-        "func_002827AC",
-        "func_002827EC",
+        "cutscene_resume_battle_if_state_d7",
+        "cutscene_actor_scene_slot_init",
+        "cutscene_actor_scene_slot_update",
+        "cutscene_actor_scene_slot_draw",
+        "cutscene_actor_scene_slot_exit",
+        "cutscene_panel_scene_slot_init",
+        "cutscene_panel_scene_slot_update",
+        "cutscene_panel_scene_slot_draw",
+        "cutscene_panel_scene_slot_exit",
+        "cutscene_chapter_card_slot_init",
+        "cutscene_chapter_card_slot_update",
+        "cutscene_chapter_card_slot_draw",
+        "cutscene_chapter_card_slot_exit",
+        "cutscene_battle_scene_slot_init",
+        "cutscene_battle_scene_slot_update",
+        "cutscene_battle_scene_slot_draw",
+        "cutscene_battle_scene_slot_exit",
+        "cutscene_battle_variant_slot_init",
+        "cutscene_battle_variant_slot_exit",
+        "cutscene_fade_slot_init",
+        "cutscene_fade_slot_update",
+        "cutscene_fade_slot_draw",
+        "cutscene_fade_slot_exit",
+        "cutscene_dispatch_scene_request",
         "func_00282F58"
       ]
     },
     {
       "id": "tu_00282fe0",
-      "source": "src/overlays/descriptor_14/tu_00282fe0.c",
+      "source": "src/overlays/descriptor_14/cutscene_audio_and_script_timer.c",
       "members": [
-        "func_00282FE0",
+        "cutscene_init_views_and_run_script",
         "cutscene_sound_handle_request",
         "func_002831E0",
         "cutscene_audio_envelope_start",
         "cutscene_audio_envelope_clear",
         "cutscene_audio_envelope_update",
-        "func_002834C4",
-        "func_00283564",
+        "cutscene_sound_apply_gated_channel_command",
+        "cutscene_sound_set_channel_params",
         "func_0028364C",
-        "func_00283654",
-        "func_00283664",
-        "func_00283694",
-        "func_002836A4"
+        "cutscene_script_timer_start",
+        "cutscene_script_timer_tick",
+        "cutscene_script_timer_get_elapsed",
+        "cutscene_script_timer_clear"
       ],
       "dataOwners": [
         5125
@@ -11750,10 +11750,10 @@
     },
     {
       "id": "tu_002836b0",
-      "source": "src/overlays/descriptor_14/tu_002836b0.c",
+      "source": "src/overlays/descriptor_14/cutscene_scene_helpers.c",
       "members": [
-        "func_002836B0",
-        "func_002836BC",
+        "cutscene_set_scene_mode",
+        "cutscene_get_dispatch_state_byte",
         "cutscene_panel_get_status",
         "func_00283740",
         "cutscene_panel_free_slot",
@@ -11762,8 +11762,8 @@
         "cutscene_fade_stop",
         "cutscene_fade_get_remaining",
         "cutscene_load_archive_entry",
-        "func_00283B30",
-        "func_00283B50",
+        "cutscene_enable_script_only_update",
+        "cutscene_disable_script_only_update",
         "cutscene_actor_format_name",
         "cutscene_format_leader_name",
         "func_00283D94"
@@ -11793,29 +11793,29 @@
     },
     {
       "id": "tu_00283df0",
-      "source": "src/overlays/descriptor_14/tu_00283df0.c",
+      "source": "src/overlays/descriptor_14/cutscene_script_vm.c",
       "members": [
-        "func_00283DF0",
+        "cutscene_script_is_missing_or_nested",
         "func_00283E14",
         "cutscene_script_load",
         "cutscene_script_clear",
         "cutscene_script_free_all",
         "cutscene_script_reload",
-        "func_00284210",
+        "cutscene_script_load_continuation",
         "cutscene_script_pop",
         "func_00284288",
         {
           "symbol": "func_002861C8",
           "local": true
         },
-        "func_00286444",
+        "cutscene_stick_sum_is_nonzero",
         {
           "symbol": "func_002864F8",
           "local": true
         },
-        "func_00286524",
-        "func_00286544",
-        "func_00286620"
+        "cutscene_script_load_input_continuation",
+        "cutscene_script_save_panel_context",
+        "cutscene_script_restore_panel_context"
       ]
     },
     {

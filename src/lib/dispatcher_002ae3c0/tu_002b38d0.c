@@ -94,7 +94,7 @@ s32 func_0029A7C4(u8 slot, s32 kind, s32 sub, s32 mode, s32 x, s32 y,
                          s32 layer, s32 time, s32 flags);
 void *cutscene_load_archive_entry(s32 id, s32 entry);
 u32 func_00201E38(s32 format, u32 width);
-void func_002836B0(s8 value);
+void cutscene_set_scene_mode(s8 value);
 void func_00202E44(u8 *output, u16 *palette, u32 format, u32 size,
                           u8 *input, u8 *source_palette, u32 source_format, u32 source_size,
                           u32 width, u32 height);
@@ -714,6 +714,6 @@ void func_002B506C(void)
     g_cutscene_dispatch_state->height = height;
     DISPATCH->image = copy;
     copy->tag = '7';
-    func_002836B0(0);
+    cutscene_set_scene_mode(0);
     resource_free(D_801977CC);
 }

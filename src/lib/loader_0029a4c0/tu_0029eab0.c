@@ -193,7 +193,7 @@ s8 *cutscene_actor_format_name(s32 slot);
 s8 *cutscene_format_leader_name(void);
 void *resource_free(void *pointer);
 void *resource_alloc(u32 size);
-void func_00283664(void);
+void cutscene_script_timer_tick(void);
 int func_00284288(void);
 void func_0029C404(void);
 void func_002B151C(void);
@@ -744,7 +744,7 @@ void func_002A0680(void)
 {
     int mode;
     if (g_cutscene_scene_manager->field_1CB1 != 0) {
-        func_00283664();
+        cutscene_script_timer_tick();
         func_00284288();
         return;
     }
@@ -764,7 +764,7 @@ void func_002A0680(void)
         func_002AB53C();
     }
 
-    func_00283664();
+    cutscene_script_timer_tick();
     func_0029A6B4();
     func_002A0EF0();
     func_0029C790();

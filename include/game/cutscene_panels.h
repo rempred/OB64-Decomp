@@ -145,10 +145,10 @@ PanelContent *cutscene_panel_load_section(Panel *panel, s32 section);
 void func_00297644(Panel *panel, s32 index);
 void func_002978F4(Panel *panel, s32 index);
 
-void func_00281BD8(s32 slot);
-void func_00281C78(s32 slot);
-void func_00281CE4(s32 slot);
-void func_00281ED0(s32 slot);
+void cutscene_panel_scene_slot_init(s32 slot);
+void cutscene_panel_scene_slot_update(s32 slot);
+void cutscene_panel_scene_slot_draw(s32 slot);
+void cutscene_panel_scene_slot_exit(s32 slot);
 
 void cutscene_panel_scene_init(void);
 void cutscene_panel_scene_draw(void);

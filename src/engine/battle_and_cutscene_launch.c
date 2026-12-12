@@ -97,11 +97,11 @@ void battle_install_default_callbacks(void);
 void D_8022681C(s32 a, s32 b);
 void func_80198D08(void);
 s32 event_flag_test(s16 flag);
-s32 func_00283DF0(void);
-void func_00286524(void);
+s32 cutscene_script_is_missing_or_nested(void);
+void cutscene_script_load_input_continuation(void);
 void event_flag_set(s32 flag, s32 value);
 s32 story_event_read_masked_rom_word(s32 mask);
-u8 func_002836BC(void);
+u8 cutscene_get_dispatch_state_byte(void);
 void func_8007337C(void);
 s32 battle_call_callback_f0(void);
 void func_00208EB0(void);
@@ -291,9 +291,9 @@ void cutscene_update_input_and_battle_dispatch(void)
     s32 state;
     cutscene_audio_envelope_update();
     /* Only a new 0x1000 press with event 0xB3 set can set event 0xB4 here. */
-    if (event_flag_test(0xB3) == 1 && (u8)func_00283DF0() != 1 &&
+    if (event_flag_test(0xB3) == 1 && (u8)cutscene_script_is_missing_or_nested() != 1 &&
         (D_800E8100 & 0x1000) && D_8022A998 != 1) {
-        func_00286524();
+        cutscene_script_load_input_continuation();
         D_8022A999 = 1;
         event_flag_set(0xB4, 1);
     }
@@ -302,11 +302,11 @@ void cutscene_update_input_and_battle_dispatch(void)
      * A saved panel and cursor pointer enables the 0x4000 press test.
      */
     if (D_8018F1A4) {
-        if ((u8)func_00283DF0() != 1 && (D_800E8100 & 0x4000) && D_8022A998 != 1) {
-            func_00286524();
+        if ((u8)cutscene_script_is_missing_or_nested() != 1 && (D_800E8100 & 0x4000) && D_8022A998 != 1) {
+            cutscene_script_load_input_continuation();
             D_8022A999 = 1;
         }
-    } else if ((u8)func_00283DF0() != 1) {
+    } else if ((u8)cutscene_script_is_missing_or_nested() != 1) {
         /*
          * With no saved panel pointer, require all four held low bits and
          * cached ROM bit 0x40. This path skips the D_8022A998 test and
@@ -316,14 +316,14 @@ void cutscene_update_input_and_battle_dispatch(void)
             if (D_800E79B0 & 4) {
                 if (D_800E79B0 & 2) {
                     if (D_800E79B0 & 1) {
-                        if (story_event_read_masked_rom_word(0x40) == 0x40) func_00286524();
+                        if (story_event_read_masked_rom_word(0x40) == 0x40) cutscene_script_load_input_continuation();
                     }
                 }
             }
         }
     }
     /* Only the 0xFF path interprets battle_call_callback_f0 results. */
-    if (func_002836BC() == 0xFF) {
+    if (cutscene_get_dispatch_state_byte() == 0xFF) {
         func_8007337C();
         state = battle_call_callback_f0();
         /*

@@ -267,13 +267,13 @@ void func_0006b488(void)
             break;
         case 0:
             D_801969B4 = 12;
-            func_0006d96c();
+            campaign_menu_build_nine_squad_army();
             D_8019C918 = 20;
             D_80196AEC |= 0x28;
             break;
         case 1:
             D_801969B4 = 12;
-            func_0006d96c();
+            campaign_menu_build_nine_squad_army();
             D_8019C918 = 20;
             break;
         case 2:
@@ -285,7 +285,7 @@ void func_0006b488(void)
             break;
         case 3:
             D_801969B4 = 13;
-            func_0006d96c();
+            campaign_menu_build_nine_squad_army();
             D_8019C918 = 20;
             break;
         case 4:
@@ -322,7 +322,7 @@ void func_0006b488(void)
                 }
             }
             if (found) {
-                func_0006dcc4();
+                campaign_menu_build_five_squad_army();
                 D_8019C918 = 20;
             } else {
                 u8 *script = func_001C1158(1, D_8019C244, 0x82, -290, 179, -30, 213, -290, 179, -30, 213);

@@ -61,9 +61,9 @@ PanelContent *func_00296DB0(Panel *panel, s32 key);
 void func_00052284(struct Panel *);
 void func_800EA604(SoundChannel *, s32);
 s32 func_00295574(s32);
-void func_00286544(void);
+void cutscene_script_save_panel_context(void);
 s32 panel_list_update_input(void);
-s32 func_00283DF0(void);
+s32 cutscene_script_is_missing_or_nested(void);
 void func_00291854(Panel *);
 
 void func_00297A50(s16 k, s16 *x0, s16 *y0, s16 *x1, s16 *y1) {
@@ -1042,7 +1042,7 @@ static s32 func_002993EC(void)
                 content->field5F0 = 3;
                 result = -2;
             } else if ((buttons & 0x2020) && g_cutscene_panel_params->field64 == 1) {
-                func_00286544();
+                cutscene_script_save_panel_context();
             }
         }
         if (content->field5F2 < content->field5F1) {
@@ -1207,7 +1207,7 @@ void cutscene_panel_update_active(void)
                 break;
             }
             case 18:
-                if (D_8018F1A4 == 0 && (u8)func_00283DF0() != 1) {
+                if (D_8018F1A4 == 0 && (u8)cutscene_script_is_missing_or_nested() != 1) {
                     record->status = func_002993EC();
                 }
                 break;

@@ -15,7 +15,7 @@ typedef struct {
     u8 group, key, field06, sort_key, count, members[7];
 } LegionListEntry;
 
-u8 func_00158E04(LegionRecord *groups, s32 count, LegionListEntry *entries,
+u8 stage_map_build_selection_legion_list(LegionRecord *groups, s32 count, LegionListEntry *entries,
                   LegionListItem *items, s32 item_count);
 
 #include "game/map_unit.h"
@@ -56,8 +56,8 @@ typedef struct {
     u8 trailing;
 } CompactSelectionEntry;
 
-u8 func_001587DC(MapUnit **units, s32 unit_count, SortRec *entries);
-u8 func_001591FC(Group151 *groups, s32 count, GroupOut151 *output, Ref151 *items, s32 item_count);
-u8 func_00159474(SortRec *previous_entries, s32 primary_pool_count, CompactSelectionEntry *entries, MapUnit **units);
+u8 stage_map_build_selection_unit_list(MapUnit **units, s32 unit_count, SortRec *entries);
+u8 stage_map_build_selection_site_list(Group151 *groups, s32 count, GroupOut151 *output, Ref151 *items, s32 item_count);
+u8 stage_map_build_ordered_selection_list(SortRec *previous_entries, s32 primary_pool_count, CompactSelectionEntry *entries, MapUnit **units);
 
 #endif

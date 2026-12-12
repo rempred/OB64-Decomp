@@ -61,9 +61,9 @@ void func_0028a6e4(void);
 
 typedef void (*TitleSceneCallback)(s32 slot);
 
-void func_00281F10(s32 slot);
-void func_00281FA8(s32 slot);
-void func_00282004(s32 slot);
-void func_00282094(s32 slot);
+void cutscene_chapter_card_slot_init(s32 slot);
+void cutscene_chapter_card_slot_update(s32 slot);
+void cutscene_chapter_card_slot_draw(s32 slot);
+void cutscene_chapter_card_slot_exit(s32 slot);
 
 #endif

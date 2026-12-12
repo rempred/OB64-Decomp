@@ -250,8 +250,8 @@ extern void stage_map_clear_all_unit_paths(void);
 extern void stage_update_units_fatigue_and_recovery(void);
 extern void func_0015DF10(u32);
 extern void func_00105CC0(s32);
-extern s32 func_00156F38(void *, s32 *, s32);
-extern s32 func_00156E90(u8);
+extern s32 stage_map_open_ordered_selection_list(void *, s32 *, s32);
+extern s32 stage_map_open_unit_and_site_list(u8);
 extern void stage_site_dispatch_with_owner_faction(s32);
 extern void os_inval_icache(void *, s32);
 extern void os_inval_dcache(void *, s32);
@@ -265,7 +265,7 @@ extern s32 stage_is_id_3f_to_42(void);
 extern s32 func_0005c110(s32);
 extern s32 func_801DD244(void);
 extern void func_0005c090(s32, s32);
-extern void func_00155290(u8, s32 *, u8, u8);
+extern void stage_map_open_command_menu(u8, s32 *, u8, u8);
 extern s32 func_00131660(void);
 extern void func_00106F34(RuntimeUnit *);
 extern void func_00109C04(void);
@@ -349,7 +349,7 @@ void stage_map_update_idle_input_and_units(void)
                  */
                 if (D_801F0DF8[0] >= 2) {
                     stage_map_clear_all_unit_paths();
-                    func_00156F38(site, D_801F0BB0[0], -1);
+                    stage_map_open_ordered_selection_list(site, D_801F0BB0[0], -1);
                 } else if (*D_801F0BB0[0] != -1) {
                     D_801F3658 = *D_801F0BB0[0];
                     stage_map_begin_camera_action(D_801F0BB4[0], D_801F0BB4[1], D_801F0BB4[2], D_8018F58C, 2);
@@ -365,7 +365,7 @@ void stage_map_update_idle_input_and_units(void)
             D_801F0DE0[0] = 14;
             D_801F365D |= 1;
             stage_map_clear_all_unit_paths();
-            func_00156E90(0);
+            stage_map_open_unit_and_site_list(0);
         }
     }
     /*
@@ -1157,7 +1157,7 @@ disabled_entry:
      */
     if (!D_801F0E0E) {
         stage_map_clear_all_unit_paths();
-        func_00155290(1, (s32 *)entries, D_801F0FE0, D_801F0FDF[0]);
+        stage_map_open_command_menu(1, (s32 *)entries, D_801F0FE0, D_801F0FDF[0]);
         D_801F0E0E = 1;
     } else {
         /* The low byte of the adjacent menu-state pair is the observed selection. */
@@ -1222,7 +1222,7 @@ s32 stage_map_update_main_command_menu(void)
             } while (list[pos] != -1);
         }
         stage_map_clear_all_unit_paths();
-        func_00155290(1, (s32 *)D_801F3A70, D_801F0FE0, 0);
+        stage_map_open_command_menu(1, (s32 *)D_801F3A70, D_801F0FE0, 0);
         *phase = 1;
     } else {
         u32 selected = D_80214EB9;
@@ -2584,7 +2584,7 @@ void stage_map_update_route_editor(void)
             if (D_801F0DF8[0] >= 2) {
                 *D_801F0BB0 = stage_map_expand_and_sort_unit_list(*D_801F0BB0, 1);
                 stage_map_clear_all_unit_paths();
-                func_00156F38(record, *D_801F0BB0, -1);
+                stage_map_open_ordered_selection_list(record, *D_801F0BB0, -1);
             }
             func_0015DF10(6);
         } else func_0015DF10(9);
@@ -2601,7 +2601,7 @@ void stage_map_update_route_editor(void)
         secondary_state = 1;
         D_801F365D |= 1;
         stage_map_clear_all_unit_paths();
-        func_00156E90(next_mode);
+        stage_map_open_unit_and_site_list(next_mode);
     } else if (*D_800C4BDC & D_801F0CA0[11]) {
         if (++D_801F105E[0] >= 3) D_801F105E[0] = 0;
         func_0015DF10(6);
