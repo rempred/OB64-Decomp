@@ -66,6 +66,21 @@ For a first look with Node.js and your own ROM, follow the
 ```
 <!-- PROGRESS:END -->
 
+## Current Status & Gameplay Modding Guides
+
+All **48 game modules** (100% of KMC `-O2` game code), 100% of KMC `-O0` boot C, and 24 SGI IDO 5.3 C/math library functions build as exact matching `PURE_C`. The remaining `0.4%` in `Boot / OS / Core Lib` consists primarily of permanent hand-written MIPS assembly (`libultra` exceptions, COP0/cache/TLB primitives, `gu` matrix routines, 64-bit integer helpers) plus 6 deferred library rows, all cataloged in [docs/PERMANENT_ASM.md](docs/PERMANENT_ASM.md).
+
+All `159` gameplay Translation Units (`2,170` functions) have semantic filenames, named functions, clean-room C documentation, and six modder-focused guides under `docs/subsystems/`:
+
+- [Character, Class & Equipment](docs/subsystems/character-class-and-equipment.md): class tables, level-up growth, promotions, inventory, items, equipment defaults, event flags, calendar, and Chaos Frame.
+- [Battle Formulas & Mechanics](docs/subsystems/battle-formulas-and-mechanics.md): battle setup, damage/hit formulas, terrain/element/alignment modifiers, targeting AI, persuasion, rewards, and soldier graduation.
+- [Army & Legion Organization](docs/subsystems/army-and-legion-organization.md): organize UI, squad composition, formation rules, class changes, equipment swaps, and shops.
+- [Stage Map, Strongholds & AI](docs/subsystems/stage-map-strongholds-and-ai.md): real-time stage map, strongholds, liberation/capture, squad movement, fatigue, legion deployment, clash setup, and ESET AI.
+- [Scenario Menus, Rewards & Cutscenes](docs/subsystems/scenario-menus-rewards-and-cutscenes.md): stage map UI, scenario setup overlays, special transformations/rewards, paid recovery/shops, campaign presets, and the 154-opcode cutscene script VM.
+- [World Map, Campaign & Save Systems](docs/subsystems/world-map-campaign-and-save-systems.md): world map travel/routes, campaign start/intro/music/summary screens, Controller Pak save/load and name/birthday menus, chronicle panels, and battle cutscenes/effects.
+
+See [docs/README.md](docs/README.md) for the full documentation index (including engine, boot, and ROM data-map references).
+
 ## Start here
 
 This section sets up the pinned build host. Run commands from the repository root. The repository does **not** include an
@@ -149,6 +164,7 @@ The normal matching setup needs:
 - the Windows and Node.js host described by
   `config/phase7/conventional-build.json`;
 - an authenticated Windows KMC GCC 2.7.2 `cc1.exe`;
+- an authenticated SGI IDO 5.3 compiler/objcopy bundle (`config/ido-5.3-toolchain.json`, used for IDO library profiles);
 - an authenticated Windows PowerShell runtime root;
 - pinned Splat 0.34.0 Python, entry point, and source snapshot;
 - asm-differ;
@@ -217,6 +233,9 @@ does not prove a descriptive function name, field name, or gameplay explanation.
 | `node tools/source_policy.js --target <symbol>` | Classify one active source; classification alone does not prove a match. |
 | `node tools/verify.js --target <symbol> --require-pure` | Full verifier with a target purity assertion; only an alternative final command for a standalone one-function wave. |
 | `node tools/verify.js` | Run once for the complete wave; check each wave target's final source class. Verify changed completed-wave integration inputs. |
+| `node tools/wave_preflight.js --require-pure` | Fast pre-verification compile smoke, symbol/padding, and C-interface check before running full `verify.js`. |
+| `node tools/check_shiftable.js` | Non-matching shiftability proof: links all 49 scopes with a `+0x10` `.text` shift and checks relocations and overlay RAM budgets. |
+| `node tools/ci_non_rom_checks.js` | Non-ROM repository checks (config JSON schemas, live doc links, forbidden tracked binaries, and `AGENTS.md` size). |
 | `.\tools\status.ps1 --snapshot` | Inspect the retained reports and ROM, without a current-source claim. |
 | `.\tools\status.ps1` | Authenticate the current source tree and compare it to the retained acceptance. |
 | `node tools/check_source_checkout.js` | Check that the staged source and header files reproduce the retained accepted bytes in a fresh Git checkout. Use after staging an accepted wave or changing checkout rules. |
@@ -228,13 +247,12 @@ Its exact-looking scratch results are never acceptance. See
 [the matching workbench reference](docs/MATCHING_WORKBENCH.md) and
 `node tools/match.js --help`.
 
-## Architecture & layout note
+## Architecture & layout
 
-The current per-function `.c` source layout and Windows/Node verification harness are intentional
-Phase-2 matching scaffolding designed for high-parallelism, independent function matching with
-strict per-target byte, ownership, relocation, and C-interface verification. Once the ROM reaches
-100% matching C, follow-up modernization is planned to reunify translation units into idiomatic
-source files and streamline the build system.
+- **Merged Translation Units:** `4,134` matched functions are organized into `343` multi-function Translation Units (`config/translation-units.json`), with file-local `.rodata`, `.data`, static `.bss`, and `SHN_COMMON` ownership migrated across `139` TUs and idiomatic C cleanup completed across all `343` TUs.
+- **Multi-compiler profiles:** `config/compiler-profiles.json` supports pinned KMC GCC 2.7.2 (`kmc-o2`, `kmc-o0`) and direct-object SGI IDO 5.3 (`ido-5.3-o2-mips2`) under one deterministic verification harness.
+- **Shiftability & C-interface safety:** `tools/verify.js` enforces zero definite cross-file C-interface conflicts (`tools/lib/c_interfaces.js`) and byte-for-byte US Rev 0 ROM identity, while `tools/check_shiftable.js` independently proves `+0x10` `.text` shiftability and overlay RAM budget compliance across all `49` scopes.
+- **Gameplay documentation:** All `159` gameplay TUs have semantic filenames, named functions, clean-room C commentary, and subsystem guides under `docs/subsystems/`. N64 boot (`src/boot/`), low-level OS/`libultra`, audio driver, and 3D/RDP/RSP rendering TUs remain available for optional future naming.
 
 ## Repository hygiene
 
@@ -251,11 +269,12 @@ configuration, or documentation into this repository.
 
 Read only what the task needs:
 
-1. [AGENTS.md](AGENTS.md) — durable project rules.
-2. [docs/WORKFLOW.md](docs/WORKFLOW.md) — the normal matching loop.
-3. [docs/SOURCE_POLICY.md](docs/SOURCE_POLICY.md) — source classifications.
-4. [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md) — active priorities.
-5. The relevant subsystem, dossier, toolchain, or research document.
+1. [AGENTS.md](AGENTS.md): durable project rules.
+2. [docs/README.md](docs/README.md): curated index of gameplay guides, engine docs, and references.
+3. [docs/WORKFLOW.md](docs/WORKFLOW.md): the normal matching and TU verification loop.
+4. [docs/SOURCE_POLICY.md](docs/SOURCE_POLICY.md): source classifications (`PURE_C` vs `HYBRID_C`).
+5. [docs/NEXT_STEPS.md](docs/NEXT_STEPS.md): completed milestones and optional next work.
+6. [docs/PERMANENT_ASM.md](docs/PERMANENT_ASM.md): catalog of permanent MIPS assembly and deferred library rows.
 
 Useful optional references are
 [docs/MATCHING_WORKBENCH.md](docs/MATCHING_WORKBENCH.md) for candidate research,
