@@ -3,6 +3,7 @@
  * draw task func_0026d918. Dispatch the spell motion
  * for each target and restore the casting side after impact.
  */
+#include "game/effect_setup_lists.h"
 #include "common/bcopy.h"
 #include "game/effect_adapters_e08.h"
 #include "game/effect_callbacks_p02.h"
@@ -164,7 +165,6 @@ typedef struct P02CreatedEDC0 {
 
 extern P02Vec3 p02_data_802206DC;
 extern P02Vec3 p02_data_802206D0;
-extern u8 p02_data_802206A0[];
 extern void *D_801D0770;
 extern float p02_f32_80220F68[];
 extern float p02_f32_80220F6C[];

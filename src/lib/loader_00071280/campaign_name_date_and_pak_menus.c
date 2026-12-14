@@ -583,7 +583,7 @@ s32 campaign_finish_name_and_date_entry(void)
 }
 
 /* Draw background source 0 and the panels only while the name or date phase is positive. */
-void campaign_draw_name_and_date_entry(void) {
+void campaign_draw_name_and_date_entry(s32 frame_word) {
     if (NAME_MENU && NAME_MENU->phase > 0) {
         u32 sync = 0xE7000000;
         u32 cycle = 0xE3000A01;
@@ -1228,7 +1228,7 @@ static void func_00072f3c(void) {
 /* === Controller Pak menu === */
 
 /* Draw background source 1 and the Pak panels only while the outer phase is positive. */
-void save_menu_draw_pak_menu(void) {
+void save_menu_draw_pak_menu(s32 frame_word) {
     if (PAK_MENU && PAK_MENU->phase > 0) {
         u32 sync = 0xE7000000;
         u32 cycle = 0xE3000A01;

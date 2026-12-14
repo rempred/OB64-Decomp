@@ -165,8 +165,8 @@ function copyPhase7Objects(phase8, phase7, output, objcopy) {
         }
       }
       for (const auxiliary of (target.auxiliarySections || []).filter((candidate) => candidate.ownerChunkIndex === chunkIndex)) {
-        if (!auxiliaryGroups.has(auxiliary.ownerRowIndex)) auxiliaryGroups.set(auxiliary.ownerRowIndex, []);
-        auxiliaryGroups.get(auxiliary.ownerRowIndex).push({ target, auxiliary });
+        if (!auxiliaryGroups.has(auxiliary.outputSection)) auxiliaryGroups.set(auxiliary.outputSection, []);
+        auxiliaryGroups.get(auxiliary.outputSection).push({ target, auxiliary });
       }
     }
     const originalAuxiliaryOwners = [];
@@ -575,8 +575,8 @@ async function copyPhase7ObjectsAsync(phase8, phase7, output, objcopy, options =
         }
       }
       for (const auxiliary of (target.auxiliarySections || []).filter((candidate) => candidate.ownerChunkIndex === chunkIndex)) {
-        if (!auxiliaryGroups.has(auxiliary.ownerRowIndex)) auxiliaryGroups.set(auxiliary.ownerRowIndex, []);
-        auxiliaryGroups.get(auxiliary.ownerRowIndex).push({ target, auxiliary });
+        if (!auxiliaryGroups.has(auxiliary.outputSection)) auxiliaryGroups.set(auxiliary.outputSection, []);
+        auxiliaryGroups.get(auxiliary.outputSection).push({ target, auxiliary });
       }
     }
     const originalAuxiliaryOwners = [];

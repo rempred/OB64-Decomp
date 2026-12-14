@@ -4,6 +4,7 @@
  * squad cleanup and spawning.
  */
 #include "common/bcopy.h"
+#include "game/stage_map_options.h"
 #include "game/army_records.h"
 #include "game/map_unit.h"
 #include "game/ovl03_terrain_height.h"
@@ -19,8 +20,7 @@ extern unsigned char D_00195410[], D_001977E0[];
 extern unsigned char D_80217350_start[], D_80217350_end[];
 extern unsigned char D_800E7AB9[];
 extern SoundChannel D_800EB240;
-extern unsigned char D_8018F481[];
-extern unsigned char D_80190000[];
+extern u8 D_8019367C[];
 extern unsigned char D_801969BA[];
 extern unsigned char D_801969BF[];
 #include "game/stage_map_parameters.h"
@@ -33,9 +33,9 @@ extern unsigned char D_801F0DA0[];
 extern unsigned char D_801F0DA4[];
 extern unsigned char D_801F0E18[];
 extern unsigned char D_801F0FDE[];
-extern unsigned char D_80214F80[];
+extern unsigned char __ob64_r3062_vram_start[];
 extern unsigned char D_802172B0[];
-extern unsigned char D_80217350[];
+extern unsigned char __ob64_r3067_vram_end[];
 extern unsigned char D_801F0EBF[][18];
 typedef signed long long s64;
 typedef unsigned long long u64;
@@ -228,7 +228,7 @@ void func_00105CC0(s32 selector) {
             activeSlotId = unit->squad_index;
             if ((activeSlotId >= 0x1EU) && ((unitFlags & 0x01040000) || ((unitFlags & 8) && (unitFlags & 0x40002)))) {
                 rosterOff = activeSlotId * 25;
-                D_80190000[rosterOff + 0x71F1] |= 8;
+                ((u8 *)g_squad_records)[rosterOff + 1] |= 8;
             }
             if ((unit->flags & 0x201000) == 0x200000 ||
                 ((unit->bytes_b8[0] & 0xF0) == 0x10 && unit->bytes_b8[1] != 0)) {
@@ -460,7 +460,7 @@ void func_00105CC0(s32 selector) {
                                     }
                                 }
                             }
-                            legionParam = D_80190000[(func_0012E968(unit) * 0xB) + 0x69C1];
+                            legionParam = g_legion_records[func_0012E968(unit)].move_type;
                             map_unit_update_legion_anchor_movement((RuntimeUnit *)unit, legionParam,
                                 &locals.movementState, map_unit_count_legion_squads(unit));
                         }
@@ -519,8 +519,8 @@ void func_00105CC0(s32 selector) {
     legionStatusPtr = (s8 *)D_801969BF;
     legionOff = 0;
     do {
-        if (D_80190000[legionOff + 0x69B9] & 1) {
-            leadUnitFlags = legionUnits[map_unit_index_below_limit_or_minus_one(D_80190000[legionOff + 0x69BA])]->flags;
+        if (((u8 *)g_legion_records)[legionOff + 1] & 1) {
+            leadUnitFlags = legionUnits[map_unit_index_below_limit_or_minus_one(((u8 *)g_legion_records)[legionOff + 2])]->flags;
             if (leadUnitFlags & statusMask) {
                 *legionStatusPtr = clashStatus;
             } else if (leadUnitFlags & 0x1002) {
@@ -534,7 +534,7 @@ void func_00105CC0(s32 selector) {
         legionOff += 0xB;
     } while (unitIdx < 0xA);
 
-    if (D_8018F481[0] != 0x36) {
+    if (D_8018F481 != 0x36) {
         return;
     }
     func_0005c090(0x14, 1);
@@ -567,8 +567,8 @@ void func_00105CC0(s32 selector) {
         spawnKind = func_0005c110(0x17) != 0 ? 2 : 3;
     }
 
-    os_inval_icache(D_80214F80, ((u32)D_802172B0) - ((u32)D_80214F80));
-    os_inval_dcache(D_802172B0_data, ((u32)D_80217350) - ((u32)D_802172B0_data));
+    os_inval_icache(__ob64_r3062_vram_start, ((u32)D_802172B0) - ((u32)__ob64_r3062_vram_start));
+    os_inval_dcache(D_802172B0_data, ((u32)__ob64_r3067_vram_end) - ((u32)D_802172B0_data));
     func_0002de50((u32)D_00195410, D_80214F80_dma, (u32)D_001977E0 - (u32)D_00195410);
     if (((u32)D_80217350_end) != ((u32)D_80217350_start)) {
         bzero(D_80217350_start, ((u32)D_80217350_end) - ((u32)D_80217350_start));
@@ -578,8 +578,8 @@ void func_00105CC0(s32 selector) {
 
     func_001957D0((const CharacterTemplate *)D_801E85A0[spawnKindByte], unitIdx & 0xFF);
     templateRosterOff = unitIdx * 0x19;
-    D_80190000[templateRosterOff + 0x71FC] = D_801E8580[spawnKindByte].roster_value0;
-    D_80190000[templateRosterOff + 0x7207] = D_801E8580[spawnKindByte].roster_value1;
+    ((u8 *)g_squad_records)[templateRosterOff + 12] = D_801E8580[spawnKindByte].roster_value0;
+    ((u8 *)g_squad_records)[templateRosterOff + 23] = D_801E8580[spawnKindByte].roster_value1;
     map_unit_init_from_squad(unitIdx);
     spawnUnit->eset_node_id = D_801E8580[spawnKindByte].eset_node_id;
     spawnUnit->bytes_bb[0] = D_801E8580[spawnKindByte].field03;
@@ -608,7 +608,7 @@ void func_00105CC0(s32 selector) {
     func_00120BC0((RuntimeUnit *)spawnUnit, locals.position[0], locals.position[1], locals.position[2], 0);
     spawnUnit->flags &= ~MAP_UNIT_FLAG_ACTIVE;
     spawnRecOff = unitIdx * 0x19;
-    D_80190000[spawnRecOff + 0x71F1] &= 0xFB;
+    ((u8 *)g_squad_records)[spawnRecOff + 1] &= 0xFB;
 
     spawnDir = ((StageMapSpawn *)((u8 *)D_801E8580 + recordStride * spawnKind))->direction;
     if (spawnDir >= 3U) {
@@ -620,7 +620,7 @@ void func_00105CC0(s32 selector) {
     spawnUnit->target_angle = spawnAngle;
 
     scenario_init_squad_items_from_presets(unitIdx & 0xFF, 0, 0, 0);
-    *(s16 *)&D_80190000[(unitIdx * 2) + 0x367C] = (s16) ((StageMapSpawn *)((u8 *)D_801E8580 + recordStride * spawnKind))->field07;
+    ((s16 *)D_8019367C)[unitIdx] = (s16) ((StageMapSpawn *)((u8 *)D_801E8580 + recordStride * spawnKind))->field07;
     stage_rebuild_character_recovery_exclusions();
     func_0005c090(0x1B, 1);
 }

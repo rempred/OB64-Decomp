@@ -18,6 +18,8 @@
  */
 
 #include "common/bcopy.h"
+#include "game/panel_prompts.h"
+#include "game/panel_display_values.h"
 #include "common/types.h"
 #include "game/army_org.h"
 #include "game/army_org_list_cursor.h"
@@ -92,15 +94,12 @@ static TextBanks D_80190E4C = {{
     0x01DE97DC,
 }};
 
-extern const char D_8018FDC4[];
-extern const char D_8018FDE4[];
 extern const char D_80193A78[];
 extern s32 D_801939DC[];
 extern u8 g_high_res_mode;
-extern u8 D_8018FE20[];
 extern u16 D_800E79E0;
 
-void D_80221354(void);
+void func_001BA464(void);
 void func_00052284(Panel *panel);
 void func_00055014(Panel *panel);
 void *resource_load_decompressed(u32 key);
@@ -175,12 +174,12 @@ static inline Panel *func_00055308(void) {
 }
 
 /*
- * Run the optional D_80221354 call before checking list availability
+ * Run the optional func_001BA464 call before checking list availability
  * or inhibition. Return the selected panel's input result.
  */
 int panel_list_update_input(void) {
     if (D_801936E0 && (D_80196AEC & 0x80)) {
-        D_80221354();
+        func_001BA464();
     }
     return func_00055454(func_00055308());
 }
@@ -1147,9 +1146,9 @@ void panel_list_draw(void)
         SCISSOR(0xA00780);
     }
     panel = g_panel_list->link04;
-    COMBAT_DRAW_PAIR(0xDA380007, (u32)g_panel_list + 0x80000008u);
-    COMBAT_DRAW_PAIR(0xDA380005, (u32)g_panel_list + 0x80000048u);
-    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_panel_list + 0x80000088u);
+    COMBAT_DRAW_PAIR(0xDA380007, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x08));
+    COMBAT_DRAW_PAIR(0xDA380005, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x48));
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x88));
     for (; panel; panel = panel->link04) {
         if (!(panel->flags & 0x80)) {
             continue;
@@ -1175,7 +1174,7 @@ void panel_list_draw(void)
         SYNC();
         if (!(panel->flags & 2)) {
             load_panel_palette(SHEET->palette);
-            COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
+            COMBAT_DRAW_PAIR(0xD7000002, PANEL_TEXTURE_SCALE);
             func_00051a50(SHEET->image, 64, 64, 0, 0, 6, 6);
             bcopy(panel->vertices, (CombatDrawVertex *)g_active_frame_buffers->slot4 + D_800E79E0, 64);
             COMBAT_DRAW_PAIR(0x01004008, (u32)((CombatDrawVertex *)g_active_frame_buffers->slot4 + D_800E79E0));
@@ -1275,7 +1274,7 @@ void panel_draw_horizontal_strip(s32 x, s32 y, s32 x1) {
     load_panel_palette(SHEET->palette + 0x1A0);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
     g_display_list_cursor->first = 0xD7000002;
-    g_display_list_cursor->second = 0x80008000;
+    g_display_list_cursor->second = PANEL_TEXTURE_SCALE;
     g_display_list_cursor++;
     func_00051a50(SHEET->image + 0x1460, 16, 8, 0, 0, 0, 0);
     TITLE_RECT(x, y, x1, y + 8, 0, shift, step);
@@ -1293,7 +1292,7 @@ void panel_draw_selection_cursor(s32 x, s32 y) {
     load_panel_palette(SHEET->palette + 0x80);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
     g_display_list_cursor->first = 0xD7000002;
-    g_display_list_cursor->second = 0x80008000;
+    g_display_list_cursor->second = PANEL_TEXTURE_SCALE;
     g_display_list_cursor++;
     func_00051a50(SHEET->image + 0xAC0, 16, 12, 1, 0, 4, 0);
     TITLE_RECT(x + 3, y, x + 19, y + 12, 16, shift, step);
@@ -1325,7 +1324,7 @@ void panel_draw_discrete_slider(s32 left, s32 y, s32 right, s32 selected, s32 co
     load_panel_palette(SHEET->palette + 0x1E0);
     COMBAT_DRAW_PAIR(0xE3001001,0x8000);
     g_display_list_cursor->first = 0xD7000002;
-    g_display_list_cursor->second = 0x80008000;
+    g_display_list_cursor->second = PANEL_TEXTURE_SCALE;
     g_display_list_cursor++;
     func_00051a50(SHEET->image + 0x14A0, 16, 12, 2, 0, 4, 0);
     RECT(left, y + 4, right - 1, y + 9, 12 * 32);

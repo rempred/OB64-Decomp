@@ -2,6 +2,7 @@
  * Build textured strips between adjacent radial lines. Generate local or
  * projected coordinates and adjust texture bounds per quad with func_00265014.
  */
+#include "game/effect_setup_lists.h"
 #include "game/dispatch_view.h"
 #include "game/effect_geometry_e05_internal.h"
 #include "game/effect_math_e04.h"
@@ -12,13 +13,11 @@ extern CombatDrawVertex *D_80197178;
 extern const double D_80220B70;
 extern const double D_80220B78;
 extern u16 D_802203F8[];
-extern u8 D_80220350[];
 extern u16 D_80220E70[15];
 extern const double D_80220B80;
 extern const double D_80220B88;
 extern float D_80220E90[4][4];
 extern u16 D_80220400[];
-extern u8 D_802203A0[];
 extern float D_80220E20[4][4];
 extern float D_801D06FC;
 

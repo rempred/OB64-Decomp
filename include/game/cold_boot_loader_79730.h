@@ -129,8 +129,6 @@ void world_map_draw_nodes_and_markers(s32 left, s32 top);
 void world_map_draw_paths(s32 x, s32 y);
 void func_00082924(void);
 void func_0007FFAC(void);
-/* The resident loader caller imports the draw entry by its runtime address. */
-void D_801A101C(void);
 
 s32 world_map_update(void);
 s32 world_map_update_list_selection(LoaderSelection *list);

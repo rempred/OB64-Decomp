@@ -1,7 +1,7 @@
 /*
  * Class identity, default equipment and formation attacks.
  *
- * These lookups read g_class_records and the six byte icon rows in D_8018ECE4.
+ * These lookups read g_class_records and the six byte icon rows in g_class_sprite_table.
  * For the low bytes of the two class IDs, a primary row whose related_class_id
  * matches the secondary ID takes priority. Otherwise the secondary row supplies the field.
  * The icon and middle attack name have additional rules below.
@@ -13,10 +13,9 @@
  */
 
 #include "game/character_record.h"
+#include "game/class_sprite_table.h"
 #include "game/class_field_lookups.h"
 #include "game/equipment_data.h"
-
-extern u8 D_8018ECE4[][6];
 
 /* === Class identity and leadership === */
 
@@ -61,14 +60,14 @@ int class_get_icon_index(int primary_class_id, int secondary_class_id)
     int primary_class;
 
     primary_class = primary_class_id & 0xFF;
-    if ((D_8018ECE4[primary_class][0] & 0x80) != 0) {
+    if ((g_class_sprite_table[primary_class].flags & 0x80) != 0) {
         if (g_class_records[primary_class].related_class_id == (secondary_class_id & 0xFF)) {
             secondary_class_id = primary_class_id;
         }
     }
 
     /* Only the low six bits of byte zero select the icon. Bit 0x40 drops out too. */
-    return D_8018ECE4[secondary_class_id & 0xFF][0] & 0x3F;
+    return g_class_sprite_table[secondary_class_id & 0xFF].flags & 0x3F;
 }
 
 /* === Default equipment by slot === */

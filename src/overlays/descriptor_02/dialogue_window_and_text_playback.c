@@ -986,33 +986,33 @@ u8 func_000E87F8(void)
                     break;
                 }
                 case '%':
-                    DIALOGUE->insert = D_8018F440[*DIALOGUE->cursor++];
+                    DIALOGUE->insert = DIALOGUE_INSERTS[*DIALOGUE->cursor++];
                     DIALOGUE->insertLimit = 99;
                     DIALOGUE->insertUsed = 0;
                     DIALOGUE->ticks += 256;
                     break;
                 case '&':
-                    DIALOGUE->insert = D_8018F440[*DIALOGUE->cursor++];
+                    DIALOGUE->insert = DIALOGUE_INSERTS[*DIALOGUE->cursor++];
                     DIALOGUE->insertLimit = *DIALOGUE->cursor++ - '0';
                     if (!DIALOGUE->insertLimit) DIALOGUE->insert = 0;
                     DIALOGUE->insertUsed = 0;
                     DIALOGUE->ticks += 256;
                     break;
                 case '!':
-                    DIALOGUE->insert = D_8018F440[*DIALOGUE->cursor++];
+                    DIALOGUE->insert = DIALOGUE_INSERTS[*DIALOGUE->cursor++];
                     DIALOGUE->insertLimit = func_000e94c4(DIALOGUE->insert);
                     if (!DIALOGUE->insertLimit) DIALOGUE->insert = 0;
                     DIALOGUE->insertUsed = 0;
                     DIALOGUE->ticks += 256;
                     break;
                 case 'z':
-                    DIALOGUE->insert = func_000e9440(D_8018F440[*DIALOGUE->cursor++]);
+                    DIALOGUE->insert = func_000e9440(DIALOGUE_INSERTS[*DIALOGUE->cursor++]);
                     DIALOGUE->insertLimit = 99;
                     DIALOGUE->insertUsed = 0;
                     DIALOGUE->ticks += 256;
                     break;
                 case ':':
-                    if (func_000e9eb0(D_8018F440[*DIALOGUE->cursor++]) >= 6) {
+                    if (func_000e9eb0(DIALOGUE_INSERTS[*DIALOGUE->cursor++]) >= 6) {
                         DIALOGUE->insert = D_8019E190;
                         DIALOGUE->insertLimit = 99;
                         DIALOGUE->insertUsed = 0;
@@ -1148,28 +1148,28 @@ u16 func_000e9528(u8 *text)
                 if (column > DIALOGUE->columns) { column = 0; lines++; }
                 break;
             case '%':
-                insertion = D_8018F440[*text++];
+                insertion = DIALOGUE_INSERTS[*text++];
                 limit = 99;
                 used = 0;
                 break;
             case '&':
-                insertion = D_8018F440[*text++];
+                insertion = DIALOGUE_INSERTS[*text++];
                 limit = *text++;
                 used = 0;
                 break;
             case '!':
-                insertion = D_8018F440[*text++];
+                insertion = DIALOGUE_INSERTS[*text++];
                 limit = abbreviated_length(insertion);
                 if (limit == 0) insertion = 0;
                 used = 0;
                 break;
             case 'z':
-                insertion = last_character(D_8018F440[*text++]);
+                insertion = last_character(DIALOGUE_INSERTS[*text++]);
                 limit = 99;
                 used = 0;
                 break;
             case ':':
-                if (func_000e9eb0(D_8018F440[*text++]) >= 6) {
+                if (func_000e9eb0(DIALOGUE_INSERTS[*text++]) >= 6) {
                     insertion = D_8019E190;
                     limit = 99;
                     used = 0;
@@ -1251,10 +1251,10 @@ u16 func_000e98bc(u8 *cursor, s32 minimum)
                 case '<': case 'F': case 'T': case 'e': case 'f': case 't': cursor += 3; break;
                 case 'w': cursor += 4; break;
                 case '%':
-                    width += func_0004f3c8((s8 *)D_8018F440[*cursor++]);
+                    width += func_0004f3c8((s8 *)DIALOGUE_INSERTS[*cursor++]);
                     break;
                 case '&': {
-                    u8 *insert = D_8018F440[*cursor++];
+                    u8 *insert = DIALOGUE_INSERTS[*cursor++];
 
                     copy_count = *cursor - '0';
                     strncpy(buffer, (char *)insert, copy_count);
@@ -1263,21 +1263,21 @@ u16 func_000e98bc(u8 *cursor, s32 minimum)
                     break;
                 }
                 case '!': {
-                    u8 *insert = D_8018F440[*cursor++];
+                    u8 *insert = DIALOGUE_INSERTS[*cursor++];
                     copy_count = abbreviated_length(insert);
                     strncpy(buffer, (char *)insert, copy_count);
                     width += func_0004f3c8((s8 *)buffer);
                     break;
                 }
                 case 'z': {
-                    u8 *last = last_character(D_8018F440[*cursor++]);
+                    u8 *last = last_character(DIALOGUE_INSERTS[*cursor++]);
                     if (last) width += func_0004f2e4(*last, 0);
                     cursor++;
                     break;
                 }
                 case 'l': cursor++; break;
                 case ':':
-                    if ((u32)strlen((s8 *)D_8018F440[*cursor++]) >= 6)
+                    if ((u32)strlen((s8 *)DIALOGUE_INSERTS[*cursor++]) >= 6)
                         width += func_0004f3c8((s8 *)D_8019E190);
                     break;
                 case 'i':
@@ -1331,10 +1331,10 @@ u16 func_000e9eb0(u8 *cursor)
                 cursor += 4;
                 break;
             case '%':
-                count += func_000e9eb0(D_8018F440[*cursor++]);
+                count += func_000e9eb0(DIALOGUE_INSERTS[*cursor++]);
                 break;
             case '&': {
-                s32 length = (u8)func_000e9eb0(D_8018F440[*cursor++]);
+                s32 length = (u8)func_000e9eb0(DIALOGUE_INSERTS[*cursor++]);
                 s32 limit = *cursor - '0';
                 if (limit < length) length = limit;
                 count += length;
@@ -1342,14 +1342,14 @@ u16 func_000e9eb0(u8 *cursor)
                 break;
             }
             case '!':
-                count += abbreviated_length(D_8018F440[*cursor++]);
+                count += abbreviated_length(DIALOGUE_INSERTS[*cursor++]);
                 break;
             case 'z':
-                if (last_character(D_8018F440[*cursor++]))
+                if (last_character(DIALOGUE_INSERTS[*cursor++]))
                     count++;
                 break;
             case ':':
-                if (func_000e9eb0(D_8018F440[*cursor++]) >= 6)
+                if (func_000e9eb0(DIALOGUE_INSERTS[*cursor++]) >= 6)
                     count++;
                 break;
             case 'l':

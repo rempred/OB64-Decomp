@@ -71,14 +71,14 @@ extern u16 D_800E8700[4];
 u64 func_00025090(void);
 void srand(u32 seed);
 void boot_state_slot_queue_rebuild_priority_order(void);
-void *D_80173B60(void *p);
+void *func_00049a60(void *p);
 void boot_state_slot_record_release_recursive(s32 slot);
 s32 rand(void);
-void D_80173D14(void *list);
-void D_80173D4C(void *list);
-struct Panel *D_8017C29C(struct Panel *, short, short, short, short);
-void D_80173D84(void *list);
-void D_80173DBC(s32 kind, s16 x, s16 y, s16 x2, s16 y2);
+void func_00049c14(void *list);
+void func_00049c4c(void *list);
+Panel *func_0005219c(Panel *panel, s16 x0, s16 y0, s16 x1, s16 y1);
+void func_00049c84(void *list);
+void func_00049cbc(s32 kind, s16 x, s16 y, s16 x2, s16 y2);
 extern void boot_state_slot_queue_record_step(void);
 extern void boot_state_slot_queue_f000_record_step(void);
 extern void *func_00049aa0(void *resource);
@@ -109,7 +109,7 @@ void boot_state_global_reset(void) {
         D_800AF090[i] = &D_800AF0A0;
     }
     srand(func_00025090());
-    D_800AF0B0 = D_80173B60(D_800AF0B0);
+    D_800AF0B0 = func_00049a60(D_800AF0B0);
     boot_state_slot_queue_rebuild_priority_order();
 }
 
@@ -129,7 +129,7 @@ void boot_state_slot_callback_dispatch(void) {
             D_800E7A30.unk98 = D_800AF0B0;
             ((BootStateSlotCallback)D_800E7A30.owner)(i);
             if (((SceneWinList *)D_800E7A30.unk98)->win != 0) {
-                D_800E7A30.unk98 = D_80173B60(D_800E7A30.unk98);
+                D_800E7A30.unk98 = func_00049a60(D_800E7A30.unk98);
                 ((SceneWinList *)D_800E7A30.unk98)->win = D_800AF0B0->win;
                 D_800AF0B0->win = 0;
                 D_800E7A30.flags3 |= 2;
@@ -165,11 +165,11 @@ void boot_state_slot_callback_dispatch(void) {
         D_800E7A30.update(i);
         if (D_800E7A30.flags3 & 2) {
             if (!(D_800E7A30.flags & 0x1000) && !(D_800E7A30.flags & 0x0800)) {
-                D_8017C29C(((SceneWinList *)D_800E7A30.unk98)->win, D_800E7A30.x - 6, D_800E7A30.y - 6,
+                func_0005219c(((SceneWinList *)D_800E7A30.unk98)->win, D_800E7A30.x - 6, D_800E7A30.y - 6,
                               D_800E7A30.x2 + 6, D_800E7A30.y2 + 6);
             }
-            D_80173D14(D_800E7A30.unk98);
-            D_80173D4C(D_800E7A30.unk98);
+            func_00049c14(D_800E7A30.unk98);
+            func_00049c4c(D_800E7A30.unk98);
             if (((SceneWinList *)D_800E7A30.unk98)->win == 0) {
                 D_800E7A30.flags2 |= 2;
             } else if (((SceneWinList *)D_800E7A30.unk98)->win->field26 == 0) {
@@ -226,13 +226,13 @@ void boot_state_slot_render_callback_walk(void) {
             g->w0 = 0xDE000000;
             g->w1 = (u32)D_801869C8;
             gTitleCardDisplayListCursor = g + 1;
-            D_80173D84(D_800E7A30.unk98);
+            func_00049c84(D_800E7A30.unk98);
         } else if (!(D_800E7A30.flags2 & 1) && D_800E7A30.unkA0 != 0) {
             Gfx *g = gTitleCardDisplayListCursor;
             g->w0 = 0xDE000000;
             g->w1 = (u32)D_801869C8;
             gTitleCardDisplayListCursor = g + 1;
-            D_80173DBC(D_800E7A30.unkA0, D_800E7A30.x, D_800E7A30.y, D_800E7A30.x2, D_800E7A30.y2);
+            func_00049cbc(D_800E7A30.unkA0, D_800E7A30.x, D_800E7A30.y, D_800E7A30.x2, D_800E7A30.y2);
         }
         {
             Gfx *g = gTitleCardDisplayListCursor;
@@ -299,7 +299,7 @@ static inline u16 SceneFindAfterLast(void) {
 }
 
 void boot_resource_global_handle_slot_record_prepare(void) {
-    D_800AF0B0 = D_80173B60(D_800AF0B0);
+    D_800AF0B0 = func_00049a60(D_800AF0B0);
 }
 
 static u16 func_00007258(void) {

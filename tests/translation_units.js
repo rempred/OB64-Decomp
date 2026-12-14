@@ -2616,6 +2616,138 @@ async function main() {
   }
   pass('kmc-tu-tier2-bss-common-e2e');
 
+  // 10. dataRowCut slice-capable TU dataOwners/rodataOwners positive & negative controls
+  {
+    const baseCfg = {
+      schemaVersion: 2,
+      profile: 'us-rev0',
+      units: [
+        {
+          id: 'tu_slice_test',
+          source: 'src/lib/tu_slice_test.c',
+          members: ['fn_s0', 'fn_s1'],
+          dataOwners: [{ rowIndex: 9950, sliceIndex: 0 }],
+          dataSymbols: [{ symbol: 'g_slice_data', offset: 0, bytes: 16 }],
+        },
+      ],
+    };
+    const parsed = tuLib.registry(baseCfg, 'us-rev0');
+    assert.deepEqual(parsed[0].dataOwnerRows, [{ rowIndex: 9950, sliceIndex: 0 }]);
+
+    // Schema negative controls: duplicate slice, mixing whole-row and slice, extra key, negative sliceIndex
+    const dupSlice = structuredClone(baseCfg);
+    dupSlice.units[0].dataOwners = [{ rowIndex: 9950, sliceIndex: 0 }, { rowIndex: 9950, sliceIndex: 0 }];
+    assert.throws(() => tuLib.registry(dupSlice, 'us-rev0'), /invalid or duplicate row slice/);
+
+    const mixedRowSlice = structuredClone(baseCfg);
+    mixedRowSlice.units[0].dataOwners = [9950, { rowIndex: 9950, sliceIndex: 0 }];
+    assert.throws(() => tuLib.registry(mixedRowSlice, 'us-rev0'), /invalid or duplicate row slice/);
+
+    const extraKey = structuredClone(baseCfg);
+    extraKey.units[0].dataOwners = [{ rowIndex: 9950, sliceIndex: 0, extra: 1 }];
+    assert.throws(() => tuLib.registry(extraKey, 'us-rev0'), /invalid or duplicate row index/);
+
+    // Bind positive + negative controls on synthetic dataRowCut row
+    const synthSlice0 = {
+      ordinal: 100, rowIndex: 9950, sliceIndex: 0, sliceCount: 2,
+      sectionName: '.ob64.r9950.s0', romStart: 0x10000, romEndExclusive: 0x10010, bytes: 16,
+      vramStart: 0x80100000, vramEndExclusive: 0x80100010,
+      placementKind: 'non-descriptor-load-slab', overlayDescriptorId: null, loadSlabId: 'test-slab',
+      overlaySection: null, executable: false,
+    };
+    const synthSlice1 = {
+      ordinal: 101, rowIndex: 9950, sliceIndex: 1, sliceCount: 2,
+      sectionName: '.ob64.r9950.s1', romStart: 0x10010, romEndExclusive: 0x10020, bytes: 16,
+      vramStart: 0x80100010, vramEndExclusive: 0x80100020,
+      placementKind: 'non-descriptor-load-slab', overlayDescriptorId: null, loadSlabId: 'test-slab',
+      overlaySection: null, executable: false,
+    };
+    const synthText0 = {
+      ordinal: 98, rowIndex: 9948, sliceIndex: 0, sliceCount: 1,
+      sectionName: '.ob64.r9948', romStart: 0x0F000, romEndExclusive: 0x0F010, bytes: 16,
+      vramStart: 0x800FF000, vramEndExclusive: 0x800FF010,
+      placementKind: 'non-descriptor-load-slab', overlayDescriptorId: null, loadSlabId: 'test-slab',
+      overlaySection: null, executable: true,
+    };
+    const synthText1 = {
+      ordinal: 99, rowIndex: 9949, sliceIndex: 0, sliceCount: 1,
+      sectionName: '.ob64.r9949', romStart: 0x0F010, romEndExclusive: 0x0F020, bytes: 16,
+      vramStart: 0x800FF010, vramEndExclusive: 0x800FF020,
+      placementKind: 'non-descriptor-load-slab', overlayDescriptorId: null, loadSlabId: 'test-slab',
+      overlaySection: null, executable: true,
+    };
+    const makeSynthModel = (withDataCut) => ({
+      overlays: [],
+      rows: [
+        { index: 9948, primaryId: 'p9948', romStart: 0x0F000, romEndExclusive: 0x0F010, bytes: 16, primaryClass: 'code', inputKind: 'tracked-assembly', ambiguous: false, part: { name: 'fn_s0', file: 'asm/s0.s', sha256: 'A'.repeat(64), chunkIndex: 0 }, slices: [synthText0] },
+        { index: 9949, primaryId: 'p9949', romStart: 0x0F010, romEndExclusive: 0x0F020, bytes: 16, primaryClass: 'code', inputKind: 'tracked-assembly', ambiguous: false, part: { name: 'fn_s1', file: 'asm/s1.s', sha256: 'B'.repeat(64), chunkIndex: 0 }, slices: [synthText1] },
+        {
+          index: 9950, primaryId: 'p9950', romStart: 0x10000, romEndExclusive: 0x10020, bytes: 32,
+          primaryClass: 'data', inputKind: 'tracked-assembly', ambiguous: false,
+          ...(withDataCut ? { dataRowCut: { id: 'cut-9950', rowIndex: 9950, sourceSha256: 'C'.repeat(64), cutRomOffsets: [0x10010] } } : {}),
+          part: { name: 'data_00010000', file: 'asm/d.s', sha256: 'C'.repeat(64), chunkIndex: 0 },
+          slices: [synthSlice0, synthSlice1],
+        },
+      ],
+    });
+    const makeTargets = (model) => [
+      {
+        symbol: 'fn_s0', source: 'src/lib/tu_slice_test.c', translationUnitId: 'tu_slice_test', rowIndex: 9948, primaryId: 'p9948',
+        sectionName: '.ob64.r9948', romStartNumber: 0x0F000, romEndNumber: 0x0F010, vramStartNumber: 0x800FF000, vramEndNumber: 0x800FF010,
+        bytes: 16, overlayDescriptorId: null, row: model.rows[0], model,
+        textOwners: [{ rowIndex: 9948, primaryId: 'p9948', chunkIndex: 0, sectionName: '.ob64.r9948', symbol: 'fn_s0', romStartNumber: 0x0F000, romEndNumber: 0x0F010, vramStartNumber: 0x800FF000, vramEndNumber: 0x800FF010, bytes: 16, logicalOffset: 0, logicalEnd: 16, row: model.rows[0] }],
+        compilerTextFunctions: [{ symbol: 'fn_s0', offsetNumber: 0, bytes: 16, binding: 'GLOBAL', entryEvidence: 'owner' }],
+        auxiliarySections: [],
+      },
+      {
+        symbol: 'fn_s1', source: 'src/lib/tu_slice_test.c', translationUnitId: 'tu_slice_test', rowIndex: 9949, primaryId: 'p9949',
+        sectionName: '.ob64.r9949', romStartNumber: 0x0F010, romEndNumber: 0x0F020, vramStartNumber: 0x800FF010, vramEndNumber: 0x800FF020,
+        bytes: 16, overlayDescriptorId: null, row: model.rows[1], model,
+        textOwners: [{ rowIndex: 9949, primaryId: 'p9949', chunkIndex: 0, sectionName: '.ob64.r9949', symbol: 'fn_s1', romStartNumber: 0x0F010, romEndNumber: 0x0F020, vramStartNumber: 0x800FF010, vramEndNumber: 0x800FF020, bytes: 16, logicalOffset: 0, logicalEnd: 16, row: model.rows[1] }],
+        compilerTextFunctions: [{ symbol: 'fn_s1', offsetNumber: 0, bytes: 16, binding: 'GLOBAL', entryEvidence: 'owner' }],
+        auxiliarySections: [],
+      },
+    ];
+
+    // Positive bind: slice 0 gets row.part.name, slice 1 gets __ob64_row_9950_slice_1
+    {
+      const m = makeSynthModel(true);
+      const t = makeTargets(m);
+      const u = tuLib.registry({
+        ...baseCfg,
+        units: [{
+          ...baseCfg.units[0],
+          dataOwners: [{ rowIndex: 9950, sliceIndex: 1 }],
+        }],
+      }, 'us-rev0');
+      const bound = tuLib.bind(u, t, { model: m });
+      assert.equal(bound[0].dataOwners[0].sectionName, '.ob64.r9950.s1');
+      assert.equal(bound[0].dataOwners[0].originalSymbol, '__ob64_row_9950_slice_1');
+    }
+    // Negative bind: slice ref on row without dataRowCut rejected
+    {
+      const m = makeSynthModel(false);
+      const t = makeTargets(m);
+      assert.throws(() => tuLib.bind(tuLib.registry(baseCfg, 'us-rev0'), t, { model: m }), /is not a clean data-cut slice owner/);
+    }
+    // Negative bind: whole-row integer ref on dataRowCut row rejected
+    {
+      const m = makeSynthModel(true);
+      const t = makeTargets(m);
+      const wholeRef = structuredClone(baseCfg);
+      wholeRef.units[0].dataOwners = [9950];
+      assert.throws(() => tuLib.bind(tuLib.registry(wholeRef, 'us-rev0'), t, { model: m }), /is not a clean single-slice assembly data owner/);
+    }
+    // Negative bind: collision between auxiliary outputSection and dataOwner slice rejected
+    {
+      const m = makeSynthModel(true);
+      const t = makeTargets(m);
+      t[0].auxiliarySections = [{ ownerRowIndex: 9950, outputSection: '.ob64.r9950.s0' }];
+      assert.throws(() => tuLib.bind(tuLib.registry(baseCfg, 'us-rev0'), t, { model: m }), /collides with another active owner/);
+    }
+  }
+  pass('tu-data-row-cut-slice-controls');
+
   console.log(JSON.stringify({ status: 'pass', checksCount: checks.length, checks, out }, null, 2));
 }
 

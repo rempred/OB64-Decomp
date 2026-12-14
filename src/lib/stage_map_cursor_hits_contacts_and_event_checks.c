@@ -4,6 +4,7 @@
  * func_0010ADB8 runs the contact and event scans three unit slots at a time.
  */
 #include "game/stage_site.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/map_unit.h"
 #include "game/ovl03_terrain_height.h"
 #include "game/stage_map_site.h"
@@ -16,7 +17,6 @@
  * matching acceptance is established by this authored source. */
 #ifndef SCHEDULER_NINE_CONTEXT_H
 #define SCHEDULER_NINE_CONTEXT_H
-typedef float f32;
 typedef double f64;
 /* Both observed views cover exactly three floats at unit+8. The array
  * is the existing callback buffer; the scalar view retains numeric fields.
@@ -86,7 +86,6 @@ extern s32 D_801F0BA8, D_801F0BAC;
 extern ListPointState D_801F0BB0;
 extern MaskView *D_801F0CA0;
 extern u16 *D_800E8108;
-extern FieldView14 *D_8018F58C;
 extern f32 D_801F0DC8, D_801F0DD0;
 extern u8 D_801F105E;
 extern u8 D_800E7AC0, D_800E7AB9;
@@ -244,10 +243,10 @@ void func_00108C1C(f32 *x, f32 *z, s32 mode)
              * saved-register lifetime; this scalar representation tests
              * that source hypothesis without a union field-store temp.
              * Both unused distance calls remain. */
-            func_0002CB80(D_8018F58C->field_14 - D_801F0DC8,
-                   D_8018F58C->field_1C - D_801F0DD0);
-            func_0002CB80(D_8018F58C->field_14 - ((RuntimeUnit *)work)->floats_08.values[0],
-                   D_8018F58C->field_1C - ((RuntimeUnit *)work)->floats_08.values[2]);
+            func_0002CB80(((FieldView14 *)D_8018F58C)->field_14 - D_801F0DC8,
+                   ((FieldView14 *)D_8018F58C)->field_1C - D_801F0DD0);
+            func_0002CB80(((FieldView14 *)D_8018F58C)->field_14 - ((RuntimeUnit *)work)->floats_08.values[0],
+                   ((FieldView14 *)D_8018F58C)->field_1C - ((RuntimeUnit *)work)->floats_08.values[2]);
             func_000f6b10(D_800E7A68[D_800E7AC0], ((RuntimeUnit *)work)->floats_08.values,
                          &projected_x, &projected_z);
             work = (u32)(func_0002CB80(projected_x - adjusted_x,
@@ -284,10 +283,10 @@ void func_00108C1C(f32 *x, f32 *z, s32 mode)
              * compiler synthesize the actual scan-pointer induction value. */
             u32 work = (u32)bank[index];
 
-            func_0002CB80(D_8018F58C->field_14 - D_801F0DC8,
-                   D_8018F58C->field_1C - D_801F0DD0);
-            func_0002CB80(D_8018F58C->field_14 - ((RuntimeUnit *)work)->floats_08.values[0],
-                   D_8018F58C->field_1C - ((RuntimeUnit *)work)->floats_08.values[2]);
+            func_0002CB80(((FieldView14 *)D_8018F58C)->field_14 - D_801F0DC8,
+                   ((FieldView14 *)D_8018F58C)->field_1C - D_801F0DD0);
+            func_0002CB80(((FieldView14 *)D_8018F58C)->field_14 - ((RuntimeUnit *)work)->floats_08.values[0],
+                   ((FieldView14 *)D_8018F58C)->field_1C - ((RuntimeUnit *)work)->floats_08.values[2]);
             func_000f6b10(D_800E7A68[D_800E7AC0], ((RuntimeUnit *)work)->floats_08.values,
                          &projected_x, &projected_z);
             work = (u32)(func_0002CB80(projected_x - adjusted_x,

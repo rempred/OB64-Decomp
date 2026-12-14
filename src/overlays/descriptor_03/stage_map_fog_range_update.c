@@ -3,22 +3,21 @@
  * Keep at least 20 units between the near and far values while the map runs.
  */
 #include "common/types.h"
+#include "game/stage_map_resources.h"
 
 extern int rand(void);
 extern void *D_801ABA58;
 #define D_801ABA58 ((u8 *)D_801ABA58)
 extern u8 D_800E7AB8, D_8018F540;
-extern u32 D_8018F818[][3];
 extern u16 D_8018F542, D_8018F544, D_8018F546;
 extern u16 D_801ABA70[][2];
 extern u32 D_801ABA90, D_801ABA94;
-
 
 #define RANDOM_WORD() ((((u32)rand() << 18) & 0x0C000000) | ((u32)rand() << 15) | (u32)rand())
 
 void func_000F1798(void)
 {
-    if (D_801ABA58[0x139] || !(D_8018F818[D_800E7AB8][0] & 0x400)) return;
+    if (D_801ABA58[0x139] || !(D_8018F810[D_800E7AB8].flags & 0x400)) return;
     D_8018F540 &= 7;
     D_8018F546 %= 5400U;
     if (D_8018F546 == 0) {

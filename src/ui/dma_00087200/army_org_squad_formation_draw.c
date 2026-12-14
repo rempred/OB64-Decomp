@@ -15,6 +15,7 @@
  */
 
 #include "common/types.h"
+#include "game/class_sprite_table.h"
 #include "game/army_org.h"
 #include "game/army_org_class_panel_draw.h"
 #include "game/army_org_draw_calls.h"
@@ -132,7 +133,6 @@ extern u8 D_06001D80[];
 extern u8 D_06004FA8[];
 extern u8 D_06004EE0[];
 extern u8 D_06004C98[];
-extern u8 D_8018ECE4[][6];
 extern const unsigned char data_000dc3e8[];
 extern CellOrigin D_801EE38C[];
 extern u8 D_80190F81;
@@ -160,7 +160,7 @@ static s32 func_000ab040(s32 k);
 /* Bit 0x80 in the class image table selects the other small portrait bank. */
 static inline int alternate_image(u8 id)
 {
-    return D_8018ECE4[id][0] & 0x80;
+    return g_class_sprite_table[id].flags & 0x80;
 }
 
 /* Large portraits start at +0x400 and occupy 0x380 bytes each. */

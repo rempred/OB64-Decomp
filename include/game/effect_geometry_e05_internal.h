@@ -149,11 +149,7 @@ typedef struct E05Geometry2660D0 {
     E05Descriptor descriptor;
 } E05Geometry2660D0;
 
-/* Six-byte reader: two unsigned coordinates and two bytes. */
-typedef struct E05Point6U16 { u16 x, y; u8 value_04, value_05; } E05Point6U16;
-
-/* Corresponding six-byte producer retains signed coordinate operations. */
-typedef struct E05Point6S16 { s16 x, y; u8 value_04, value_05; } E05Point6S16;
+#include "game/effect_geometry_points.h"
 
 typedef struct E05Object2667C0 {
     u8 unknown_00[0x40];

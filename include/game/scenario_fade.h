@@ -1,8 +1,8 @@
 #ifndef OB64_GAME_SCENARIO_FADE_H
 #define OB64_GAME_SCENARIO_FADE_H
 
-#include "common/types.h"
-typedef float f32;
+#include "common/mus_types.h"
+
 typedef struct {
     f32 persp[5];
     f32 eye[3];

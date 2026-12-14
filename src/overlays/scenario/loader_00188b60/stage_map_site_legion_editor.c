@@ -13,6 +13,7 @@
  */
 
 #include "common/bcopy.h"
+#include "game/class_sprite_table.h"
 #include "game/army_records.h"
 #include "game/boot_command_stream.h"
 #include "game/character_display_records.h"
@@ -94,7 +95,6 @@ extern u8 D_8021B4E1;
 extern struct SquadScreenState *D_801ED5C0;
 extern Gfx *gTitleCardDisplayListCursor;
 #include "game/stage_map_tile_setup.h"
-extern u8 D_8018ECE4[][6];
 extern u8 D_80187C59[][0x48];
 extern s32 D_8021B4B8[][2];
 extern u8 D_80213648[];
@@ -110,8 +110,6 @@ extern const u16 D_80211530[];
 extern const u16 D_80212920[];
 extern const u8 D_80212898[];
 #include "game/stage_map_message_table.h"
-
-
 
 extern s32 D_801F0DE0;
 extern u8 D_801F0FDF;
@@ -812,7 +810,7 @@ void stage_map_draw_site_legion_editor(void)
                 primary = display_class;
             }
             display_class = primary;
-            bank = (D_8018ECE4[display_class][0] & 0x80) ? textures->second : textures->first;
+            bank = (g_class_sprite_table[display_class].flags & 0x80) ? textures->second : textures->first;
             COMBAT_DRAW_PAIR(0xE7000000, 0);
             stage_map_load_palette_256((u32)(bank + 0x200));
             COMBAT_DRAW_PAIR(0xFD500000, (u32)(bank + 0x400 + sprite * 0x180));

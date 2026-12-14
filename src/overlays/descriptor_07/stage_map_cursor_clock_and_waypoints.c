@@ -10,6 +10,7 @@
  */
 
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/combat_draw_commands.h"
 #include "game/map_unit.h"
 #include "game/stage_map_clock.h"
@@ -100,7 +101,6 @@ static u8 s_clock_images[24][2] = {
 };
 static u32 s_padding_801E91BC = 0;
 
-
 extern struct {
     ScreenCoordinate x, y;
 } gStageMapClockOrigin;
@@ -113,7 +113,6 @@ extern int D_801F0DE0;
 extern int D_801F36C4[];
 extern unsigned char D_801F3600;
 extern float D_801F3664[];
-extern void *D_8018F58C;
 
 extern void func_0004cb6c(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 tile);
 extern s32 func_00131984(void);

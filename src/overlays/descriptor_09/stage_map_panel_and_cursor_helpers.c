@@ -9,6 +9,7 @@
  * alongside the cells in D_801F36C4.
  */
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/combat_draw_commands.h"
 #include "game/ovl09_draw.h"
 #include "game/ovl16_rectangle.h"
@@ -33,8 +34,6 @@ typedef struct ShopCategoryRow {
     u16 field_08;
 } ShopCategoryRow;
 
-typedef float f32;
-
 typedef double f64;
 
 static const s8 s_blankTerrain[8] = "  ";
@@ -45,7 +44,6 @@ static const f64 D_80214E48[1] = { 41.0 };
 extern s32 D_80214F4C;
 extern u8 g_high_res_mode;
 extern u16 *D_800C4C4C;
-extern f32 *D_8018F58C;
 extern const u16 D_80212518[];
 extern const u8 D_80212410[];
 extern u8 D_80213648[];
@@ -541,7 +539,7 @@ void stage_map_open_message_panel(s32 top, u8 first, u8 style)
 void stage_map_draw_bobbing_marker(s32 x, s32 y) {
     u8 frame;
     s32 offset;
-    f32 view_value = *D_8018F58C;
+    f32 view_value = *((f32 *)D_8018F58C);
     D_80214C7C = (D_80214C7C + 1) & 7;
     if (view_value < D_80214E48[0]) {
         y -= 6;

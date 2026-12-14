@@ -17,6 +17,7 @@
  */
 
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/camera_f63_view.h"
 #include "game/map_unit.h"
 #include "game/ovl03_terrain_height.h"
@@ -27,7 +28,6 @@ extern s32 D_801F1070;
 extern s32 D_801F3658;
 extern float *D_801F0D28;
 extern float D_801F0DC8[];
-extern u8 *D_8018F58C;
 extern f32 D_801F0DD0;
 extern struct {
     u8 pad[0x29];
@@ -132,8 +132,8 @@ s32 stage_map_hit_test_unit(f32 *screen_x, f32 *screen_y, s32 index, s32 wide)
     f32 distance;
     s32 selected = -1;
     /* Neither eye distance feeds the screen radius test below. */
-    func_0002CB80(((CamF63 *)D_8018F58C)->eye[0] - D_801F0DC8[0], ((CamF63 *)D_8018F58C)->eye[2] - D_801F0DD0);
-    func_0002CB80(((CamF63 *)D_8018F58C)->eye[0] - unit->pos[0], ((CamF63 *)D_8018F58C)->eye[2] - unit->pos[2]);
+    func_0002CB80(D_8018F58C->eye[0] - D_801F0DC8[0], D_8018F58C->eye[2] - D_801F0DD0);
+    func_0002CB80(D_8018F58C->eye[0] - unit->pos[0], D_8018F58C->eye[2] - unit->pos[2]);
     func_000f6b10(((void **)&g_scenario_resource_containers)[g_scenario_resource_containers.b30 - 10], unit->pos, &projected_x, &projected_y);
     distance = func_0002CB80(projected_x - *screen_x, projected_y - *screen_y);
     if (distance <= 25.0f) {

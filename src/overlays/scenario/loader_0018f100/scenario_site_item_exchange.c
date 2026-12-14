@@ -10,6 +10,7 @@
  * capacities within the ten stored bytes.
  */
 #include "common/types.h"
+#include "game/class_sprite_table.h"
 #include "game/army_records.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
@@ -77,7 +78,6 @@ extern u8 D_80210AA8[];
 extern u8 D_80210A20[];
 extern u8 D_8021B230[];
 extern u8 D_80187C59[][72];
-extern u8 D_8018ECE4[][6];
 extern s32 D_80214F4C;
 extern u8 g_high_res_mode;
 extern u8 D_8021B1FD;
@@ -570,7 +570,7 @@ void scenario_item_exchange_draw_squad_panel(Panel *panel, s32 page)
     sprite = class_get_icon_index(lookup_class, other_class);
     /* Use primary when its related class matches secondary. Bit 0x80 selects the image bank. */
     lookup_class = D_80187C59[lookup_class][0] == other_class ? primary : secondary;
-    image_bank = (D_8018ECE4[lookup_class][0] & 0x80) ? D_8021B310 : D_8021B30C;
+    image_bank = (g_class_sprite_table[lookup_class].flags & 0x80) ? D_8021B310 : D_8021B30C;
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     stage_map_load_palette_256((u32)(image_bank + 0x200));
     COMBAT_DRAW_PAIR(0xFD500000, (u32)(image_bank + ((u8)sprite * 0x180 + 0x400)));

@@ -4,6 +4,7 @@
  * transform, palette and depth settings.
  */
 #include "common/matrix_float.h"
+#include "game/combat_draw.h"
 #include "game/ovl08_matrix_sprite.h"
 #include "game/ovl08_sprite.h"
 
@@ -47,25 +48,268 @@ typedef struct Ovl08TileSprite {
     u8 frame;
 } Ovl08TileSprite;
 
-extern u8 D_801FD9E0[];
-extern u8 D_801FD9E4[];
-extern u8 D_801FD9E8[];
-extern u8 D_801FD9EC[];
-extern u8 D_801FD9F0[];
-extern CombatDrawCommand D_801FD280[];
-extern CombatDrawCommand D_801FD328[];
-extern CombatDrawCommand D_801FD3D0[];
-extern CombatDrawCommand D_801FD3E8[];
-extern CombatDrawCommand *D_801FD540[];
-extern CombatDrawCommand *D_801FD550[];
 extern u8 *D_801F0B54;
 extern u8 *D_801F4010;
-extern CombatDrawCommand D_801FD6F8[];
 extern u8 *D_80214A6C;
 extern u8 *D_80214EAC;
 
 void guMtxCatF(float a[4][4], float b[4][4], float result[4][4]);
 void guScale(void *matrix, float x, float y, float z);
+
+static CombatDrawVertex sFrameVertices[] = {
+    { -16, 29, 0, 0, 0, 0, { 0, 0, 0, 255 } },
+    { -16, 13, 0, 0, 0, 1024, { 0, 0, 0, 255 } },
+    { -16, 1, 0, 0, 0, 1792, { 0, 0, 0, 0 } },
+    { -16, -3, 0, 0, 0, 1984, { 0, 0, 0, 0 } },
+    { 16, -3, 0, 0, 1984, 1984, { 0, 0, 0, 0 } },
+    { 16, 1, 0, 0, 1984, 1792, { 0, 0, 0, 0 } },
+    { 16, 13, 0, 0, 1984, 1024, { 0, 0, 0, 255 } },
+    { 16, 29, 0, 0, 1984, 0, { 0, 0, 0, 255 } },
+};
+
+static CombatDrawCommand D_801FD280[] = {
+    { 0x01008010, (u32)sFrameVertices },
+    { 0x0600020C, 0x00000C0E },
+    { 0x0602040A, 0x00020A0C },
+    { 0x06040608, 0x0004080A },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawVertex sMirroredFrameVertices[] = {
+    { -16, 29, 0, 0, 1984, 0, { 0, 0, 0, 255 } },
+    { -16, 13, 0, 0, 1984, 1024, { 0, 0, 0, 255 } },
+    { -16, 1, 0, 0, 1984, 1792, { 0, 0, 0, 0 } },
+    { -16, -3, 0, 0, 1984, 1984, { 0, 0, 0, 0 } },
+    { 16, -3, 0, 0, 0, 1984, { 0, 0, 0, 0 } },
+    { 16, 1, 0, 0, 0, 1792, { 0, 0, 0, 0 } },
+    { 16, 13, 0, 0, 0, 1024, { 0, 0, 0, 255 } },
+    { 16, 29, 0, 0, 0, 0, { 0, 0, 0, 255 } },
+};
+
+static CombatDrawCommand D_801FD328[] = {
+    { 0x01008010, (u32)sMirroredFrameVertices },
+    { 0x0600020C, 0x00000C0E },
+    { 0x0602040A, 0x00020A0C },
+    { 0x06040608, 0x0004080A },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawVertex sUpperFrameVertices[] = {
+    { -24, 37, 0, 0, 0, 0, { 0, 0, 0, 255 } },
+    { -24, 17, 0, 0, 0, 1216, { 0, 0, 0, 255 } },
+    { 24, 17, 0, 0, 3008, 1216, { 0, 0, 0, 255 } },
+    { 24, 37, 0, 0, 3008, 0, { 0, 0, 0, 255 } },
+};
+
+static CombatDrawVertex sLowerFrameVertices[] = {
+    { -24, 17, 0, 0, 0, 1280, { 0, 0, 0, 192 } },
+    { -24, -3, 0, 0, 0, 2496, { 0, 0, 0, 0 } },
+    { 24, -3, 0, 0, 3008, 2496, { 0, 0, 0, 0 } },
+    { 24, 17, 0, 0, 3008, 1280, { 0, 0, 0, 192 } },
+};
+
+static CombatDrawCommand D_801FD3D0[] = {
+    { 0x01004008, (u32)sUpperFrameVertices },
+    { 0x06000204, 0x00000406 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawCommand D_801FD3E8[] = {
+    { 0x01004008, (u32)sLowerFrameVertices },
+    { 0x06000204, 0x00000406 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawCommand D_801FD400[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00100000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xFC11A7FF, 0xFFFFFE38 },
+    { 0xE3001001, 0x00000000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawCommand D_801FD450[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00100000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xFC11A7FF, 0xFF13FE3F },
+    { 0xE3001001, 0x00000000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawCommand D_801FD4A0[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00100000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xFC157FFF, 0x3FFDF438 },
+    { 0xE3001001, 0x00000000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawCommand D_801FD4F0[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00100000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xFCFFA7FF, 0xFFFDFE38 },
+    { 0xE3001001, 0x00000000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawCommand *D_801FD540[] = { D_801FD400, D_801FD450, D_801FD4A0, D_801FD4F0 };
+static CombatDrawCommand *D_801FD550[] = { D_801FD400, D_801FD450 };
+
+static CombatDrawVertex sSpriteVertices[] = {
+    { -16, 16, 0, 0, 0, 0, { 0, 0, 0, 255 } },
+    { -16, -16, 0, 0, 0, 1984, { 0, 0, 0, 255 } },
+    { 16, -16, 0, 0, 1984, 1984, { 0, 0, 0, 255 } },
+    { 16, 16, 0, 0, 1984, 0, { 0, 0, 0, 255 } },
+};
+
+CombatDrawCommand D_801FD598[] = {
+    { 0x01004008, (u32)sSpriteVertices },
+    { 0x06000204, 0x00000406 },
+    { 0xDF000000, 0x00000000 },
+};
+
+CombatDrawCommand D_801FD5B0[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xFCFFFFFF, 0xFFFCF279 },
+    { 0xE3001001, 0x00008000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawVertex sPointVertices[] = {
+    { -8, 8, 0, 0, 0, 0, { 0, 0, 0, 255 } },
+    { -8, -8, 0, 0, 0, 960, { 0, 0, 0, 255 } },
+    { 8, -8, 0, 0, 960, 960, { 0, 0, 0, 255 } },
+    { 8, 8, 0, 0, 960, 0, { 0, 0, 0, 255 } },
+};
+
+CombatDrawCommand D_801FD640[] = {
+    { 0x01004008, (u32)sPointVertices },
+    { 0x06000204, 0x00000406 },
+    { 0xDF000000, 0x00000000 },
+};
+
+CombatDrawCommand D_801FD658[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xFCFF97FF, 0xFF2CFE7F },
+    { 0xE3001001, 0x00008000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+CombatDrawCommand D_801FD6A8[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xFCFF97FF, 0xFF2CFE7F },
+    { 0xE3001001, 0x00000000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawCommand D_801FD6F8[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xFCFF97FF, 0xFF2CFE7F },
+    { 0xE3001001, 0x00008000 },
+    { 0xE3001201, 0x00000000 },
+    { 0xE3000C00, 0x00000000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+CombatDrawCommand D_801FD740[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xFCFF97FF, 0xFF2CFE7F },
+    { 0xE3001001, 0x00008000 },
+    { 0xE3001201, 0x00000000 },
+    { 0xE3000C00, 0x00000000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawVertex sTileVertices[] = {
+    { -24, 8, 0, 0, 0, 0, { 0, 0, 0, 255 } },
+    { -24, -8, 0, 0, 0, 960, { 0, 0, 0, 255 } },
+    { 24, -8, 0, 0, 3008, 960, { 0, 0, 0, 255 } },
+    { 24, 8, 0, 0, 3008, 0, { 0, 0, 0, 255 } },
+};
+
+CombatDrawCommand D_801FD7D0[] = {
+    { 0x01004008, (u32)sTileVertices },
+    { 0x06000204, 0x00000406 },
+    { 0xDF000000, 0x00000000 },
+};
+
+CombatDrawCommand D_801FD7E8[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xFCFFFFFF, 0xFFFCF279 },
+    { 0xE3001001, 0x00008000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawVertex sFadeVertices[] = {
+    { -16, 16, 0, 0, 0, 0, { 0, 0, 0, 255 } },
+    { -16, -16, 0, 0, 0, 1984, { 0, 0, 0, 255 } },
+    { 16, -16, 0, 0, 1984, 1984, { 0, 0, 0, 255 } },
+    { 16, 16, 0, 0, 1984, 0, { 0, 0, 0, 255 } },
+};
+
+CombatDrawCommand D_801FD878[] = {
+    { 0x01004008, (u32)sFadeVertices },
+    { 0x06000204, 0x00000406 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static const u8 D_801FD9E0[] = { 2, 2, 2, 3 };
+static const u8 D_801FD9E4[] = { 3, 1, 0, 0 };
+static const u8 D_801FD9E8[] = { 2, 1, 0, 0 };
+static const u8 D_801FD9EC[] = { 0, 1, 2, 4 };
+static const u8 D_801FD9F0[] = { 0, 1, 2, 2 };
+static const u32 sTexturePadding[3] = { 0 };
 
 #define EMIT(word0, word1) \
     { \

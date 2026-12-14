@@ -3,6 +3,7 @@
  * Queue camera action 0x2E at the chosen squad's position for a nonzero result.
  */
 #include "game/stage_map_camera.h"
+#include "game/stage_map_camera_pointer.h"
 #include "common/syncprintf.h"
 #include "game/map_unit.h"
 #include "game/unit_record_lookup.h"
@@ -13,7 +14,6 @@ extern u8 D_802305CC, D_802305CD;
 extern u16 D_802305C0;
 extern volatile s32 D_801F0E00;
 extern s32 D_801F0E04;
-extern void *D_8018F58C;
 extern s32 D_801F0DE0, D_801F0DFC, D_801F3610;
 extern u8 D_801F365D, D_801976BA, D_801968BD;
 extern u8 g_scenario_resource_containers[];

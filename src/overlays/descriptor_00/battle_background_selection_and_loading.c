@@ -90,8 +90,13 @@ const u8 D_8019A328[72] = {
 };
 
 const u8 D_8019A370[8] = { 0, 0, 4, 0, 2, 0, 0, 0 };
-/* Overlay 00 has an archive template at the address of overlay 01 sprite commands. */
-extern const SpriteCommand D_8019A4DC[];
+/* The constants following D_8019A370 precede the scheduler message. */
+static u32 sBackgroundConstants[2][2] = {
+    { 0x00000400, 0x02000000 },
+    { 0x00020000, 0x01020000 },
+};
+u8 D_8019A388[8] = { 0, 16 };
+extern ResourceArchiveTemplate g_battle_archive_template;
 extern u8 D_801976D9;
 extern u8 D_801976DA;
 extern s8 D_80196AED;
@@ -268,8 +273,8 @@ void func_00067320(s32 selection)
         } else if (raw[0] == 'B' && raw[1] == '5') {
             load_image(raw);
         } else if (raw[2] == '-' && raw[3] == 'l' && raw[4] == 'h') {
-            ResourceArchiveInput input = ((const ResourceArchiveTemplate *)D_8019A4DC)->input;
-            ResourceArchiveRequest request = ((const ResourceArchiveTemplate *)D_8019A4DC)->request;
+            ResourceArchiveInput input = g_battle_archive_template.input;
+            ResourceArchiveRequest request = g_battle_archive_template.request;
             input.buffer = raw;
             input.size = size;
             boot_resource_archive_load_many(&input, &request, 1);

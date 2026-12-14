@@ -259,10 +259,8 @@ void func_002B6E30(u8, s32, s32, s32);
 s32 func_002B88C8(s16, s16);
 void story_event_start_group_at_step(short a, s32 b, s32 c);
 void story_event_set_context_halfword_08(short a);
-TimeStamp *D_8022EC34(u8 i);
-s16 D_802394A0(s32 line);
-void D_8023BD88(s32 a, s32 b);
-void D_8023BC1C(s32 a);
+s16 cutscene_panel_event_index_for_line(s32 line);
+void cutscene_panel_snap_slot_to_target(u8 slot);
 
 static s32 func_002861C8(s32 *nesting, s32 cursor, s32 *stream, s32 value,
                   s32 skip, s32 scan_mode);
@@ -2243,7 +2241,7 @@ void cutscene_script_save_panel_context(void) {
      * Resolve the selected line through field1C and pass only the first
      * byte of its timestamp record to story_event_start_group_at_step before continuation 3.
      */
-    e = (u8 *)D_8022EC34(D_802394A0(g_cutscene_panel_params->field1C));
+    e = (u8 *)cutscene_panel_get_event_timestamp(cutscene_panel_event_index_for_line(g_cutscene_panel_params->field1C));
     D_801936A8 = 0x42;
     story_event_set_context_halfword_08(-1);
     story_event_reload_programs();
@@ -2263,10 +2261,10 @@ void cutscene_script_restore_panel_context(void) {
     memcpy_aligned(g_cutscene_panel_params->pad1E, D_80197778 + 0x4A, 6);
     memcpy_aligned(g_cutscene_panel_params->field24, D_80197778 + 4, 0x40);
     /* Process slots 10 and 11 with values 0x11 and 0x12 before clearing the snapshot. */
-    D_8023BD88(10, 0x11);
-    D_8023BC1C(10);
-    D_8023BD88(11, 0x12);
-    D_8023BC1C(11);
+    cutscene_panel_open(10, 0x11);
+    cutscene_panel_snap_slot_to_target(10);
+    cutscene_panel_open(11, 0x12);
+    cutscene_panel_snap_slot_to_target(11);
     D_8018F1A4 = 0;
     g_cutscene_panel_params->field64 = 1;
     cutscene_script_load(4, 1);

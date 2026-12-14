@@ -19,19 +19,6 @@
 
 extern const ItemRecord D_8018E6CC[];
 
-/* g_player_character_records[1].record.strength */
-u16 D_80193C14;
-/* g_player_character_records[1].record.vitality */
-u16 D_80193C16;
-/* g_player_character_records[1].record.intelligence */
-u16 D_80193C18;
-/* g_player_character_records[1].record.mentality */
-u16 D_80193C1A;
-/* g_player_character_records[1].record.agility */
-u16 D_80193C1C;
-/* g_player_character_records[1].record.dexterity */
-u16 D_80193C1E;
-
 /* === Item menu and targeting rules === */
 
 /* Return the name pointer at the start of the item row for item_id. */
@@ -149,7 +136,7 @@ s8 equipment_get_strength_bonus(u16 equipment_id)
      * the six getters narrows the result to a byte and returns it as s8.
      */
     if (equipment_id == 132) {
-        bonus = D_80193C14 / 20;
+        bonus = g_player_character_records[1].record.strength / 20;
     } else {
         bonus = g_equipment_table[equipment_id].strength;
     }
@@ -163,7 +150,7 @@ s8 equipment_get_vitality_bonus(u16 equipment_id)
     u8 bonus;
 
     if (equipment_id == 132) {
-        bonus = D_80193C16 / 20;
+        bonus = g_player_character_records[1].record.vitality / 20;
     } else {
         bonus = g_equipment_table[equipment_id].vitality;
     }
@@ -176,7 +163,7 @@ s8 equipment_get_intelligence_bonus(u16 equipment_id)
     u8 bonus;
 
     if (equipment_id == 132) {
-        bonus = D_80193C18 / 20;
+        bonus = g_player_character_records[1].record.intelligence / 20;
     } else {
         bonus = g_equipment_table[equipment_id].intelligence;
     }
@@ -189,7 +176,7 @@ s8 equipment_get_mentality_bonus(u16 equipment_id)
     u8 bonus;
 
     if (equipment_id == 132) {
-        bonus = D_80193C1A / 20;
+        bonus = g_player_character_records[1].record.mentality / 20;
     } else {
         bonus = g_equipment_table[equipment_id].mentality;
     }
@@ -202,7 +189,7 @@ s8 equipment_get_agility_bonus(u16 equipment_id)
     u8 bonus;
 
     if (equipment_id == 132) {
-        bonus = D_80193C1C / 20;
+        bonus = g_player_character_records[1].record.agility / 20;
     } else {
         bonus = g_equipment_table[equipment_id].agility;
     }
@@ -215,7 +202,7 @@ s8 equipment_get_dexterity_bonus(u16 equipment_id)
     u8 bonus;
 
     if (equipment_id == 132) {
-        bonus = D_80193C1E / 20;
+        bonus = g_player_character_records[1].record.dexterity / 20;
     } else {
         bonus = g_equipment_table[equipment_id].dexterity;
     }
@@ -407,1015 +394,1029 @@ int equipment_find_spellbook(unsigned short item0, unsigned short item1,
     return g_equipment_table[item3].category == 23 ? item3 : 0;
 }
 
-/* Equipment names in table order. */
-static const char s_text_8018B4B0[12] = "Short Sword";
-static const char s_text_8018B4BC[12] = "Baldr Sword";
-static const char s_text_8018B4C8[12] = "Falchion";
-static const char s_text_8018B4D4[12] = "Flamberge";
-static const char s_text_8018B4E0[8] = "Fafnir";
-static const char s_text_8018B4E8[12] = "Sum Mannus";
-static const char s_text_8018B4F4[8] = "Notos";
-static const char s_text_8018B4FC[24] = "\016Sword of\020cFiredrake\017";
-static const char s_text_8018B514[12] = "Laevateinn";
-static const char s_text_8018B520[12] = "Glamdring";
-static const char s_text_8018B52C[12] = "Stone Sword";
-static const char s_text_8018B538[20] = "\016Adamant\020cKatana\017";
-static const char s_text_8018B54C[12] = "Ice Blade";
-static const char s_text_8018B558[20] = "\016Nephrite\020cSword\017";
-static const char s_text_8018B56C[16] = "Blessed Sword";
-static const char s_text_8018B57C[12] = "Penitence";
-static const char s_text_8018B588[8] = "Oracion";
-static const char s_text_8018B590[12] = "Evil Blade";
-static const char s_text_8018B59C[12] = "Dainslaif";
-static const char s_text_8018B5A8[20] = "\016Noish's\020cPromise\017";
-static const char s_text_8018B5BC[12] = "Knoevlfer";
-static const char s_text_8018B5C8[20] = "\016Bastard\020cSword\017";
-static const char s_text_8018B5DC[20] = "\016Sword of\020cTiamat\017";
-static const char s_text_8018B5F0[12] = "Claymore";
-static const char s_text_8018B5FC[8] = "Balmung";
-static const char s_text_8018B604[24] = "\016Glaive of\020cChampion\017";
-static const char s_text_8018B61C[8] = "Sigmund";
-static const char s_text_8018B624[12] = "Matsukaze";
-static const char s_text_8018B630[12] = "Iscandelvey";
-static const char s_text_8018B63C[12] = "Kagari-bi";
-static const char s_text_8018B648[8] = "Gram";
-static const char s_text_8018B650[12] = "Yomogi-u";
-static const char s_text_8018B65C[20] = "\016Malachite\020cSword\017";
-static const char s_text_8018B670[8] = "Yu-giri";
-static const char s_text_8018B678[12] = "Chaladholg";
-static const char s_text_8018B684[12] = "Kusanagi";
-static const char s_text_8018B690[12] = "Durandel";
-static const char s_text_8018B69C[12] = "Ogre Blade";
-static const char s_text_8018B6A8[12] = "Sonic Blade";
-static const char s_text_8018B6B4[8] = "Rapier";
-static const char s_text_8018B6BC[12] = "Main Gauche";
-static const char s_text_8018B6C8[24] = "\016Sword of\020cDragon Gem\017";
-static const char s_text_8018B6E0[8] = "Estoc";
-static const char s_text_8018B6E8[16] = "Peridot Sword";
-static const char s_text_8018B6F8[20] = "\016Needle of\020cLight\017";
-static const char s_text_8018B70C[12] = "Anbicion";
-static const char s_text_8018B718[12] = "Clau Solace";
-static const char s_text_8018B724[12] = "Francisca";
-static const char s_text_8018B730[12] = "Halt Hammer";
-static const char s_text_8018B73C[12] = "Baldr Club";
-static const char s_text_8018B748[12] = "Baldr Axe";
-static const char s_text_8018B754[8] = "Euros";
-static const char s_text_8018B75C[12] = "Gramlock";
-static const char s_text_8018B768[12] = "Flame Flail";
-static const char s_text_8018B774[12] = "Axe of Wyrm";
-static const char s_text_8018B780[12] = "Aqua Hammer";
-static const char s_text_8018B78C[12] = "Frozen Axe";
-static const char s_text_8018B798[20] = "\016Celestial\020cHammer\017";
-static const char s_text_8018B7AC[12] = "Evil Axe";
-static const char s_text_8018B7B8[20] = "\016Bloody\020cCleaver\017";
-static const char s_text_8018B7CC[12] = "Warhammer";
-static const char s_text_8018B7D8[12] = "Paua Hammer";
-static const char s_text_8018B7E4[12] = "Heavy Axe";
-static const char s_text_8018B7F0[12] = "Mjollnir";
-static const char s_text_8018B7FC[8] = "Boreas";
-static const char s_text_8018B804[8] = "Prox";
-static const char s_text_8018B80C[12] = "Sanscion";
-static const char s_text_8018B818[12] = "Yggdrasil";
-static const char s_text_8018B824[12] = "Urdarbrunn";
-static const char s_text_8018B830[12] = "Rune Axe";
-static const char s_text_8018B83C[20] = "\016Satan's\020cBullova\017";
-static const char s_text_8018B850[20] = "\016Dagda's\020cHammer\017";
-static const char s_text_8018B864[12] = "Short Spear";
-static const char s_text_8018B870[8] = "Spear";
-static const char s_text_8018B878[12] = "Baldr Spear";
-static const char s_text_8018B884[16] = "Culnrikolnne";
-static const char s_text_8018B894[20] = "\016Thunder\020cSpear\017";
-static const char s_text_8018B8A8[12] = "Zephyros";
-static const char s_text_8018B8B4[12] = "Volcaetus";
-static const char s_text_8018B8C0[8] = "Ignis";
-static const char s_text_8018B8C8[16] = "Earth Javelin";
-static const char s_text_8018B8D8[16] = "Osric's Spear";
-static const char s_text_8018B8E8[12] = "Bentisca";
-static const char s_text_8018B8F4[12] = "Holy Lance";
-static const char s_text_8018B900[24] = "\016Lance of\020cLonginus\017";
-static const char s_text_8018B918[12] = "Evil Spear";
-static const char s_text_8018B924[8] = "Brionac";
-static const char s_text_8018B92C[16] = "Leather Whip";
-static const char s_text_8018B93C[16] = "Rupture Rose";
-static const char s_text_8018B94C[20] = "\016Whip of\020cExorcism\017";
-static const char s_text_8018B960[20] = "\016Scourge of\020cThor\017";
-static const char s_text_8018B974[12] = "Holy Comet";
-static const char s_text_8018B980[12] = "Blood Whip";
-static const char s_text_8018B98C[12] = "Iron Claw";
-static const char s_text_8018B998[12] = "Baldr Claw";
-static const char s_text_8018B9A4[8] = "Touelno";
-static const char s_text_8018B9AC[8] = "Lfal";
-static const char s_text_8018B9B4[8] = "Berserk";
-static const char s_text_8018B9BC[12] = "Cyanic Claw";
-static const char s_text_8018B9C8[8] = "Vajra";
-static const char s_text_8018B9D0[12] = "Black Cat";
-static const char s_text_8018B9DC[12] = "Short Bow";
-static const char s_text_8018B9E8[12] = "Great Bow";
-static const char s_text_8018B9F4[12] = "Baldr Bow";
-static const char s_text_8018BA00[16] = "Composite Bow";
-static const char s_text_8018BA10[24] = "\016Bow of\020cThunderbolt\017";
-static const char s_text_8018BA28[20] = "\016Conflagrant\020cBow\017";
-static const char s_text_8018BA3C[20] = "\016Bow of\020cSandstorm\017";
-static const char s_text_8018BA50[16] = "Bow of Tundra";
-static const char s_text_8018BA60[12] = "Crescente";
-static const char s_text_8018BA6C[8] = "Ytival";
-static const char s_text_8018BA74[16] = "Ji'ylga's Bow";
-static const char s_text_8018BA84[12] = "Light Mace";
-static const char s_text_8018BA90[12] = "Baldr Mace";
-static const char s_text_8018BA9C[16] = "Celestial Mace";
-static const char s_text_8018BAAC[12] = "Gambantein";
-static const char s_text_8018BAB8[16] = "Scipplay Staff";
-static const char s_text_8018BAC8[12] = "Arc Wand";
-static const char s_text_8018BAD4[12] = "Hraesvelg";
-static const char s_text_8018BAE0[8] = "Totila";
-static const char s_text_8018BAE8[12] = "Jormungand";
-static const char s_text_8018BAF4[12] = "Phorusgir";
-static const char s_text_8018BB00[12] = "Airgetlam";
-static const char s_text_8018BB0C[12] = "Kerykeion";
-static const char s_text_8018BB18[8] = "Hemlock";
-static const char s_text_8018BB20[8] = "Scepter";
-static const char s_text_8018BB28[12] = "Marionette";
-static const char s_text_8018BB34[8] = "Fool";
-static const char s_text_8018BB3C[16] = "Heaven's Doll";
-static const char s_text_8018BB4C[12] = "Lia Fail";
-static const char s_text_8018BB58[16] = "Doll of Curse";
-static const char s_text_8018BB68[16] = "Gallant Doll";
-static const char s_text_8018BB78[12] = "Battle Fan";
-static const char s_text_8018BB84[8] = "Caldia";
-static const char s_text_8018BB8C[16] = "Round Shield";
-static const char s_text_8018BB9C[8] = "Buckler";
-static const char s_text_8018BBA4[20] = "\016Electric\020cShield\017";
-static const char s_text_8018BBB8[16] = "Flame Shield";
-static const char s_text_8018BBC8[16] = "Terra Shield";
-static const char s_text_8018BBD8[12] = "Ice Shield";
-static const char s_text_8018BBE4[12] = "Starry Sky";
-static const char s_text_8018BBF0[12] = "Kite Shield";
-static const char s_text_8018BBFC[16] = "Tower Shield";
-static const char s_text_8018BC0C[16] = "Large Shield";
-static const char s_text_8018BC1C[16] = "Baldr Shield";
-static const char s_text_8018BC2C[16] = "Dragon Shield";
-static const char s_text_8018BC3C[16] = "Shield of Nue";
-static const char s_text_8018BC4C[24] = "\016Shield of\020cInferno\017";
-static const char s_text_8018BC64[16] = "Crystal Guard";
-static const char s_text_8018BC74[16] = "Saint's Shield";
-static const char s_text_8018BC84[12] = "Ogre Shield";
-static const char s_text_8018BC90[20] = "\016Hallowed\020cShield\017";
-static const char s_text_8018BCA4[12] = "Half Armor";
-static const char s_text_8018BCB0[12] = "Cloth Armor";
-static const char s_text_8018BCBC[20] = "\016Leather\020cArmor\017";
-static const char s_text_8018BCD0[16] = "Hard Leather";
-static const char s_text_8018BCE0[16] = "Ninja's Garb";
-static const char s_text_8018BCF0[12] = "Scale Armor";
-static const char s_text_8018BCFC[12] = "Chain Mail";
-static const char s_text_8018BD08[16] = "Thunder Chain";
-static const char s_text_8018BD18[16] = "Flame Leather";
-static const char s_text_8018BD28[12] = "Terra Armor";
-static const char s_text_8018BD34[12] = "Ice Chain";
-static const char s_text_8018BD40[16] = "Saint's Garb";
-static const char s_text_8018BD50[16] = "Idaten's Mail";
-static const char s_text_8018BD60[20] = "\016Breast\020cLeather\017";
-static const char s_text_8018BD74[12] = "Breastplate";
-static const char s_text_8018BD80[12] = "Plate Mail";
-static const char s_text_8018BD8C[12] = "Baldr Mail";
-static const char s_text_8018BD98[16] = "Titania Mail";
-static const char s_text_8018BDA8[16] = "Peregrine Mail";
-static const char s_text_8018BDB8[16] = "Phoenix Mail";
-static const char s_text_8018BDC8[16] = "Nathalork Mail";
-static const char s_text_8018BDD8[12] = "Hwail Mail";
-static const char s_text_8018BDE4[16] = "Angelic Armor";
-static const char s_text_8018BDF4[24] = "\016Bloodstained\020cArmor\017";
-static const char s_text_8018BE0C[12] = "Plate Armor";
-static const char s_text_8018BE18[12] = "Baldr Armor";
-static const char s_text_8018BE24[12] = "Heavy Armor";
-static const char s_text_8018BE30[16] = "Dragon Armor";
-static const char s_text_8018BE40[12] = "Wind Armor";
-static const char s_text_8018BE4C[12] = "Breidablick";
-static const char s_text_8018BE58[12] = "Rune Plate";
-static const char s_text_8018BE64[12] = "Ogre Armor";
-static const char s_text_8018BE70[20] = "\016Armor of\020cDeath\017";
-static const char s_text_8018BE84[20] = "\016Southern\020cCross\017";
-static const char s_text_8018BE98[12] = "Jeulnelune";
-static const char s_text_8018BEA4[20] = "\016Diadora's\020cSong\017";
-static const char s_text_8018BEB8[12] = "Elem Plate";
-static const char s_text_8018BEC4[12] = "Torn Cloth";
-static const char s_text_8018BED0[8] = "Robe";
-static const char s_text_8018BED8[24] = "\016Cleric's\020cVestment\017";
-static const char s_text_8018BEF0[20] = "\016Magician's\020cRobe\017";
-static const char s_text_8018BF04[20] = "\016Robe of\020cthe Wise\017";
-static const char s_text_8018BF18[20] = "\016Vestment of\020cWind\017";
-static const char s_text_8018BF2C[24] = "\016Vestment of\020cFlame\017";
-static const char s_text_8018BF44[16] = "Phoenix Robe";
-static const char s_text_8018BF54[24] = "\016Vestment of\020cEarth\017";
-static const char s_text_8018BF6C[24] = "\016Vestment of\020cWater\017";
-static const char s_text_8018BF84[16] = "Cloak of Oath";
-static const char s_text_8018BF94[16] = "Purified Robe";
-static const char s_text_8018BFA4[24] = "\016Bloodstained\020cRobe\017";
-static const char s_text_8018BFBC[16] = "Robe of Abyss";
-static const char s_text_8018BFCC[16] = "Robe of Devus";
-static const char s_text_8018BFDC[16] = "Old Clothing";
-static const char s_text_8018BFEC[16] = "Plain Clothing";
-static const char s_text_8018BFFC[16] = "Witch's Dress";
-static const char s_text_8018C00C[12] = "Fur Coat";
-static const char s_text_8018C018[20] = "\016Pure-White\020cDress\017";
-static const char s_text_8018C02C[16] = "Feather Suit";
-static const char s_text_8018C03C[12] = "Heat-Tex";
-static const char s_text_8018C048[16] = "Forest Tunic";
-static const char s_text_8018C058[12] = "Misty Coat";
-static const char s_text_8018C064[12] = "Stardust";
-static const char s_text_8018C070[12] = "Spell Robe";
-static const char s_text_8018C07C[16] = "Tiny Clothing";
-static const char s_text_8018C08C[20] = "\016Count's\020cGarment\017";
-static const char s_text_8018C0A0[16] = "Quilted Cloth";
-static const char s_text_8018C0B0[12] = "Royal Garb";
-static const char s_text_8018C0BC[12] = "Iron Helm";
-static const char s_text_8018C0C8[12] = "Bone Helm";
-static const char s_text_8018C0D4[8] = "Armet";
-static const char s_text_8018C0DC[12] = "Baldr Helm";
-static const char s_text_8018C0E8[12] = "Dragon Helm";
-static const char s_text_8018C0F4[24] = "\016Helm of\020cThunderclap\017";
-static const char s_text_8018C10C[12] = "Freude Helm";
-static const char s_text_8018C118[12] = "Ogre Helm";
-static const char s_text_8018C124[24] = "\016Helm of the\020cFearless\017";
-static const char s_text_8018C13C[12] = "Cross Helm";
-static const char s_text_8018C148[12] = "Jelton Helm";
-static const char s_text_8018C154[12] = "Leather Hat";
-static const char s_text_8018C160[12] = "Bandanna";
-static const char s_text_8018C16C[12] = "Hachigane";
-static const char s_text_8018C178[12] = "Jin-gasa";
-static const char s_text_8018C184[20] = "\016Plumed\020cHeadband\017";
-static const char s_text_8018C198[12] = "Pointy Hat";
-static const char s_text_8018C1A4[12] = "Hannya Mask";
-static const char s_text_8018C1B0[16] = "Burning Band";
-static const char s_text_8018C1C0[16] = "Ice Bandanna";
-static const char s_text_8018C1D0[16] = "Celestial Veil";
-static const char s_text_8018C1E0[12] = "Red Branch";
-static const char s_text_8018C1EC[12] = "Decoy Cap";
-static const char s_text_8018C1F8[12] = "Spellbook";
-static const char s_text_8018C204[16] = "Book of Wind";
-static const char s_text_8018C214[16] = "Book of Flame";
-static const char s_text_8018C224[16] = "Book of Earth";
-static const char s_text_8018C234[16] = "Book of Water";
-static const char s_text_8018C244[16] = "Book of Bane";
-static const char s_text_8018C254[8] = "Tempest";
-static const char s_text_8018C25C[16] = "Annihilation";
-static const char s_text_8018C26C[16] = "Meteor Strike";
-static const char s_text_8018C27C[12] = "White Mute";
-static const char s_text_8018C288[8] = "Amulet";
-static const char s_text_8018C290[24] = "\016Ring of\020cEloquence\017";
-static const char s_text_8018C2A8[12] = "Firecrest";
-static const char s_text_8018C2B4[20] = "\016Bell of\020cThunder\017";
-static const char s_text_8018C2C8[24] = "\016Fang of\020cFiredrake\017";
-static const char s_text_8018C2E0[12] = "Naga Ring";
-static const char s_text_8018C2EC[12] = "Snow Orb";
-static const char s_text_8018C2F8[8] = "Rosary";
-static const char s_text_8018C300[16] = "Elder's Sign";
-static const char s_text_8018C310[24] = "\016Feather of\020cArchangel\017";
-static const char s_text_8018C328[20] = "\016Ring of\020cBranding\017";
-static const char s_text_8018C33C[20] = "\016Angel's\020cBrooch\017";
-static const char s_text_8018C350[12] = "Rai's Tear";
-static const char s_text_8018C35C[12] = "Runic Cape";
-static const char s_text_8018C368[16] = "Glass Pumpkin";
-static const char s_text_8018C378[12] = "Dream Tiara";
-static const char s_text_8018C384[12] = "Royal Crown";
-static const char s_text_8018C390[16] = "Bloody Emblem";
-static const char s_text_8018C3A0[20] = "\016Ring of the\020cDead\017";
-static const char s_text_8018C3B4[16] = "Valiant Mantle";
-static const char s_text_8018C3C4[20] = "\016Fur-lined\020cMantle\017";
-static const char s_text_8018C3D8[20] = "\016Majestic\020cMantle\017";
-static const char s_text_8018C3EC[12] = "Blue Sash";
-static const char s_text_8018C3F8[8] = "Tunic";
-static const char s_text_8018C400[12] = "Guard Tunic";
+/* OB64 text uses \016 (0x0E) to start the narrow font and \017 (0x0F) to end it.
+ * The sequence \020c (0x10 followed by c) inserts a narrow space. */
+static const char s_equip_short_sword[12] = "Short Sword";
+static const char s_equip_baldr_sword[12] = "Baldr Sword";
+static const char s_equip_falchion[12] = "Falchion";
+static const char s_equip_flamberge[12] = "Flamberge";
+static const char s_equip_fafnir[8] = "Fafnir";
+static const char s_equip_sum_mannus[12] = "Sum Mannus";
+static const char s_equip_notos[8] = "Notos";
+static const char s_equip_sword_of_firedrake[24] = "\016Sword of\020cFiredrake\017";
+static const char s_equip_laevateinn[12] = "Laevateinn";
+static const char s_equip_glamdring[12] = "Glamdring";
+static const char s_equip_stone_sword[12] = "Stone Sword";
+static const char s_equip_adamant_katana[20] = "\016Adamant\020cKatana\017";
+static const char s_equip_ice_blade[12] = "Ice Blade";
+static const char s_equip_nephrite_sword[20] = "\016Nephrite\020cSword\017";
+static const char s_equip_blessed_sword[16] = "Blessed Sword";
+static const char s_equip_penitence[12] = "Penitence";
+static const char s_equip_oracion[8] = "Oracion";
+static const char s_equip_evil_blade[12] = "Evil Blade";
+static const char s_equip_dainslaif[12] = "Dainslaif";
+static const char s_equip_noishs_promise[20] = "\016Noish's\020cPromise\017";
+static const char s_equip_knoevlfer[12] = "Knoevlfer";
+static const char s_equip_bastard_sword[20] = "\016Bastard\020cSword\017";
+static const char s_equip_sword_of_tiamat[20] = "\016Sword of\020cTiamat\017";
+static const char s_equip_claymore[12] = "Claymore";
+static const char s_equip_balmung[8] = "Balmung";
+static const char s_equip_glaive_of_champion[24] = "\016Glaive of\020cChampion\017";
+static const char s_equip_sigmund[8] = "Sigmund";
+static const char s_equip_matsukaze[12] = "Matsukaze";
+static const char s_equip_iscandelvey[12] = "Iscandelvey";
+static const char s_equip_kagari_bi[12] = "Kagari-bi";
+static const char s_equip_gram[8] = "Gram";
+static const char s_equip_yomogi_u[12] = "Yomogi-u";
+static const char s_equip_malachite_sword[20] = "\016Malachite\020cSword\017";
+static const char s_equip_yu_giri[8] = "Yu-giri";
+static const char s_equip_chaladholg[12] = "Chaladholg";
+static const char s_equip_kusanagi[12] = "Kusanagi";
+static const char s_equip_durandel[12] = "Durandel";
+static const char s_equip_ogre_blade[12] = "Ogre Blade";
+static const char s_equip_sonic_blade[12] = "Sonic Blade";
+static const char s_equip_rapier[8] = "Rapier";
+static const char s_equip_main_gauche[12] = "Main Gauche";
+static const char s_equip_sword_of_dragon_gem[24] = "\016Sword of\020cDragon Gem\017";
+static const char s_equip_estoc[8] = "Estoc";
+static const char s_equip_peridot_sword[16] = "Peridot Sword";
+static const char s_equip_needle_of_light[20] = "\016Needle of\020cLight\017";
+static const char s_equip_anbicion[12] = "Anbicion";
+static const char s_equip_clau_solace[12] = "Clau Solace";
+static const char s_equip_francisca[12] = "Francisca";
+static const char s_equip_halt_hammer[12] = "Halt Hammer";
+static const char s_equip_baldr_club[12] = "Baldr Club";
+static const char s_equip_baldr_axe[12] = "Baldr Axe";
+static const char s_equip_euros[8] = "Euros";
+static const char s_equip_gramlock[12] = "Gramlock";
+static const char s_equip_flame_flail[12] = "Flame Flail";
+static const char s_equip_axe_of_wyrm[12] = "Axe of Wyrm";
+static const char s_equip_aqua_hammer[12] = "Aqua Hammer";
+static const char s_equip_frozen_axe[12] = "Frozen Axe";
+static const char s_equip_celestial_hammer[20] = "\016Celestial\020cHammer\017";
+static const char s_equip_evil_axe[12] = "Evil Axe";
+static const char s_equip_bloody_cleaver[20] = "\016Bloody\020cCleaver\017";
+static const char s_equip_warhammer[12] = "Warhammer";
+static const char s_equip_paua_hammer[12] = "Paua Hammer";
+static const char s_equip_heavy_axe[12] = "Heavy Axe";
+static const char s_equip_mjollnir[12] = "Mjollnir";
+static const char s_equip_boreas[8] = "Boreas";
+static const char s_equip_prox[8] = "Prox";
+static const char s_equip_sanscion[12] = "Sanscion";
+static const char s_equip_yggdrasil[12] = "Yggdrasil";
+static const char s_equip_urdarbrunn[12] = "Urdarbrunn";
+static const char s_equip_rune_axe[12] = "Rune Axe";
+static const char s_equip_satans_bullova[20] = "\016Satan's\020cBullova\017";
+static const char s_equip_dagdas_hammer[20] = "\016Dagda's\020cHammer\017";
+static const char s_equip_short_spear[12] = "Short Spear";
+static const char s_equip_spear[8] = "Spear";
+static const char s_equip_baldr_spear[12] = "Baldr Spear";
+static const char s_equip_culnrikolnne[16] = "Culnrikolnne";
+static const char s_equip_thunder_spear[20] = "\016Thunder\020cSpear\017";
+static const char s_equip_zephyros[12] = "Zephyros";
+static const char s_equip_volcaetus[12] = "Volcaetus";
+static const char s_equip_ignis[8] = "Ignis";
+static const char s_equip_earth_javelin[16] = "Earth Javelin";
+static const char s_equip_osrics_spear[16] = "Osric's Spear";
+static const char s_equip_bentisca[12] = "Bentisca";
+static const char s_equip_holy_lance[12] = "Holy Lance";
+static const char s_equip_lance_of_longinus[24] = "\016Lance of\020cLonginus\017";
+static const char s_equip_evil_spear[12] = "Evil Spear";
+static const char s_equip_brionac[8] = "Brionac";
+static const char s_equip_leather_whip[16] = "Leather Whip";
+static const char s_equip_rupture_rose[16] = "Rupture Rose";
+static const char s_equip_whip_of_exorcism[20] = "\016Whip of\020cExorcism\017";
+static const char s_equip_scourge_of_thor[20] = "\016Scourge of\020cThor\017";
+static const char s_equip_holy_comet[12] = "Holy Comet";
+static const char s_equip_blood_whip[12] = "Blood Whip";
+static const char s_equip_iron_claw[12] = "Iron Claw";
+static const char s_equip_baldr_claw[12] = "Baldr Claw";
+static const char s_equip_touelno[8] = "Touelno";
+static const char s_equip_lfal[8] = "Lfal";
+static const char s_equip_berserk[8] = "Berserk";
+static const char s_equip_cyanic_claw[12] = "Cyanic Claw";
+static const char s_equip_vajra[8] = "Vajra";
+static const char s_equip_black_cat[12] = "Black Cat";
+static const char s_equip_short_bow[12] = "Short Bow";
+static const char s_equip_great_bow[12] = "Great Bow";
+static const char s_equip_baldr_bow[12] = "Baldr Bow";
+static const char s_equip_composite_bow[16] = "Composite Bow";
+static const char s_equip_bow_of_thunderbolt[24] = "\016Bow of\020cThunderbolt\017";
+static const char s_equip_conflagrant_bow[20] = "\016Conflagrant\020cBow\017";
+static const char s_equip_bow_of_sandstorm[20] = "\016Bow of\020cSandstorm\017";
+static const char s_equip_bow_of_tundra[16] = "Bow of Tundra";
+static const char s_equip_crescente[12] = "Crescente";
+static const char s_equip_ytival[8] = "Ytival";
+static const char s_equip_jiylgas_bow[16] = "Ji'ylga's Bow";
+static const char s_equip_light_mace[12] = "Light Mace";
+static const char s_equip_baldr_mace[12] = "Baldr Mace";
+static const char s_equip_celestial_mace[16] = "Celestial Mace";
+static const char s_equip_gambantein[12] = "Gambantein";
+static const char s_equip_scipplay_staff[16] = "Scipplay Staff";
+static const char s_equip_arc_wand[12] = "Arc Wand";
+static const char s_equip_hraesvelg[12] = "Hraesvelg";
+static const char s_equip_totila[8] = "Totila";
+static const char s_equip_jormungand[12] = "Jormungand";
+static const char s_equip_phorusgir[12] = "Phorusgir";
+static const char s_equip_airgetlam[12] = "Airgetlam";
+static const char s_equip_kerykeion[12] = "Kerykeion";
+static const char s_equip_hemlock[8] = "Hemlock";
+static const char s_equip_scepter[8] = "Scepter";
+static const char s_equip_marionette[12] = "Marionette";
+static const char s_equip_fool[8] = "Fool";
+static const char s_equip_heavens_doll[16] = "Heaven's Doll";
+static const char s_equip_lia_fail[12] = "Lia Fail";
+static const char s_equip_doll_of_curse[16] = "Doll of Curse";
+static const char s_equip_gallant_doll[16] = "Gallant Doll";
+static const char s_equip_battle_fan[12] = "Battle Fan";
+static const char s_equip_caldia[8] = "Caldia";
+static const char s_equip_round_shield[16] = "Round Shield";
+static const char s_equip_buckler[8] = "Buckler";
+static const char s_equip_electric_shield[20] = "\016Electric\020cShield\017";
+static const char s_equip_flame_shield[16] = "Flame Shield";
+static const char s_equip_terra_shield[16] = "Terra Shield";
+static const char s_equip_ice_shield[12] = "Ice Shield";
+static const char s_equip_starry_sky[12] = "Starry Sky";
+static const char s_equip_kite_shield[12] = "Kite Shield";
+static const char s_equip_tower_shield[16] = "Tower Shield";
+static const char s_equip_large_shield[16] = "Large Shield";
+static const char s_equip_baldr_shield[16] = "Baldr Shield";
+static const char s_equip_dragon_shield[16] = "Dragon Shield";
+static const char s_equip_shield_of_nue[16] = "Shield of Nue";
+static const char s_equip_shield_of_inferno[24] = "\016Shield of\020cInferno\017";
+static const char s_equip_crystal_guard[16] = "Crystal Guard";
+static const char s_equip_saints_shield[16] = "Saint's Shield";
+static const char s_equip_ogre_shield[12] = "Ogre Shield";
+static const char s_equip_hallowed_shield[20] = "\016Hallowed\020cShield\017";
+static const char s_equip_half_armor[12] = "Half Armor";
+static const char s_equip_cloth_armor[12] = "Cloth Armor";
+static const char s_equip_leather_armor[20] = "\016Leather\020cArmor\017";
+static const char s_equip_hard_leather[16] = "Hard Leather";
+static const char s_equip_ninjas_garb[16] = "Ninja's Garb";
+static const char s_equip_scale_armor[12] = "Scale Armor";
+static const char s_equip_chain_mail[12] = "Chain Mail";
+static const char s_equip_thunder_chain[16] = "Thunder Chain";
+static const char s_equip_flame_leather[16] = "Flame Leather";
+static const char s_equip_terra_armor[12] = "Terra Armor";
+static const char s_equip_ice_chain[12] = "Ice Chain";
+static const char s_equip_saints_garb[16] = "Saint's Garb";
+static const char s_equip_idatens_mail[16] = "Idaten's Mail";
+static const char s_equip_breast_leather[20] = "\016Breast\020cLeather\017";
+static const char s_equip_breastplate[12] = "Breastplate";
+static const char s_equip_plate_mail[12] = "Plate Mail";
+static const char s_equip_baldr_mail[12] = "Baldr Mail";
+static const char s_equip_titania_mail[16] = "Titania Mail";
+static const char s_equip_peregrine_mail[16] = "Peregrine Mail";
+static const char s_equip_phoenix_mail[16] = "Phoenix Mail";
+static const char s_equip_nathalork_mail[16] = "Nathalork Mail";
+static const char s_equip_hwail_mail[12] = "Hwail Mail";
+static const char s_equip_angelic_armor[16] = "Angelic Armor";
+static const char s_equip_bloodstained_armor[24] = "\016Bloodstained\020cArmor\017";
+static const char s_equip_plate_armor[12] = "Plate Armor";
+static const char s_equip_baldr_armor[12] = "Baldr Armor";
+static const char s_equip_heavy_armor[12] = "Heavy Armor";
+static const char s_equip_dragon_armor[16] = "Dragon Armor";
+static const char s_equip_wind_armor[12] = "Wind Armor";
+static const char s_equip_breidablick[12] = "Breidablick";
+static const char s_equip_rune_plate[12] = "Rune Plate";
+static const char s_equip_ogre_armor[12] = "Ogre Armor";
+static const char s_equip_armor_of_death[20] = "\016Armor of\020cDeath\017";
+static const char s_equip_southern_cross[20] = "\016Southern\020cCross\017";
+static const char s_equip_jeulnelune[12] = "Jeulnelune";
+static const char s_equip_diadoras_song[20] = "\016Diadora's\020cSong\017";
+static const char s_equip_elem_plate[12] = "Elem Plate";
+static const char s_equip_torn_cloth[12] = "Torn Cloth";
+static const char s_equip_robe[8] = "Robe";
+static const char s_equip_clerics_vestment[24] = "\016Cleric's\020cVestment\017";
+static const char s_equip_magicians_robe[20] = "\016Magician's\020cRobe\017";
+static const char s_equip_robe_of_the_wise[20] = "\016Robe of\020cthe Wise\017";
+static const char s_equip_vestment_of_wind[20] = "\016Vestment of\020cWind\017";
+static const char s_equip_vestment_of_flame[24] = "\016Vestment of\020cFlame\017";
+static const char s_equip_phoenix_robe[16] = "Phoenix Robe";
+static const char s_equip_vestment_of_earth[24] = "\016Vestment of\020cEarth\017";
+static const char s_equip_vestment_of_water[24] = "\016Vestment of\020cWater\017";
+static const char s_equip_cloak_of_oath[16] = "Cloak of Oath";
+static const char s_equip_purified_robe[16] = "Purified Robe";
+static const char s_equip_bloodstained_robe[24] = "\016Bloodstained\020cRobe\017";
+static const char s_equip_robe_of_abyss[16] = "Robe of Abyss";
+static const char s_equip_robe_of_devus[16] = "Robe of Devus";
+static const char s_equip_old_clothing[16] = "Old Clothing";
+static const char s_equip_plain_clothing[16] = "Plain Clothing";
+static const char s_equip_witchs_dress[16] = "Witch's Dress";
+static const char s_equip_fur_coat[12] = "Fur Coat";
+static const char s_equip_pure_white_dress[20] = "\016Pure-White\020cDress\017";
+static const char s_equip_feather_suit[16] = "Feather Suit";
+static const char s_equip_heat_tex[12] = "Heat-Tex";
+static const char s_equip_forest_tunic[16] = "Forest Tunic";
+static const char s_equip_misty_coat[12] = "Misty Coat";
+static const char s_equip_stardust[12] = "Stardust";
+static const char s_equip_spell_robe[12] = "Spell Robe";
+static const char s_equip_tiny_clothing[16] = "Tiny Clothing";
+static const char s_equip_counts_garment[20] = "\016Count's\020cGarment\017";
+static const char s_equip_quilted_cloth[16] = "Quilted Cloth";
+static const char s_equip_royal_garb[12] = "Royal Garb";
+static const char s_equip_iron_helm[12] = "Iron Helm";
+static const char s_equip_bone_helm[12] = "Bone Helm";
+static const char s_equip_armet[8] = "Armet";
+static const char s_equip_baldr_helm[12] = "Baldr Helm";
+static const char s_equip_dragon_helm[12] = "Dragon Helm";
+static const char s_equip_helm_of_thunderclap[24] = "\016Helm of\020cThunderclap\017";
+static const char s_equip_freude_helm[12] = "Freude Helm";
+static const char s_equip_ogre_helm[12] = "Ogre Helm";
+static const char s_equip_helm_of_the_fearless[24] = "\016Helm of the\020cFearless\017";
+static const char s_equip_cross_helm[12] = "Cross Helm";
+static const char s_equip_jelton_helm[12] = "Jelton Helm";
+static const char s_equip_leather_hat[12] = "Leather Hat";
+static const char s_equip_bandanna[12] = "Bandanna";
+static const char s_equip_hachigane[12] = "Hachigane";
+static const char s_equip_jin_gasa[12] = "Jin-gasa";
+static const char s_equip_plumed_headband[20] = "\016Plumed\020cHeadband\017";
+static const char s_equip_pointy_hat[12] = "Pointy Hat";
+static const char s_equip_hannya_mask[12] = "Hannya Mask";
+static const char s_equip_burning_band[16] = "Burning Band";
+static const char s_equip_ice_bandanna[16] = "Ice Bandanna";
+static const char s_equip_celestial_veil[16] = "Celestial Veil";
+static const char s_equip_red_branch[12] = "Red Branch";
+static const char s_equip_decoy_cap[12] = "Decoy Cap";
+static const char s_equip_spellbook[12] = "Spellbook";
+static const char s_equip_book_of_wind[16] = "Book of Wind";
+static const char s_equip_book_of_flame[16] = "Book of Flame";
+static const char s_equip_book_of_earth[16] = "Book of Earth";
+static const char s_equip_book_of_water[16] = "Book of Water";
+static const char s_equip_book_of_bane[16] = "Book of Bane";
+static const char s_equip_tempest[8] = "Tempest";
+static const char s_equip_annihilation[16] = "Annihilation";
+static const char s_equip_meteor_strike[16] = "Meteor Strike";
+static const char s_equip_white_mute[12] = "White Mute";
+static const char s_equip_amulet[8] = "Amulet";
+static const char s_equip_ring_of_eloquence[24] = "\016Ring of\020cEloquence\017";
+static const char s_equip_firecrest[12] = "Firecrest";
+static const char s_equip_bell_of_thunder[20] = "\016Bell of\020cThunder\017";
+static const char s_equip_fang_of_firedrake[24] = "\016Fang of\020cFiredrake\017";
+static const char s_equip_naga_ring[12] = "Naga Ring";
+static const char s_equip_snow_orb[12] = "Snow Orb";
+static const char s_equip_rosary[8] = "Rosary";
+static const char s_equip_elders_sign[16] = "Elder's Sign";
+static const char s_equip_feather_of_archangel[24] = "\016Feather of\020cArchangel\017";
+static const char s_equip_ring_of_branding[20] = "\016Ring of\020cBranding\017";
+static const char s_equip_angels_brooch[20] = "\016Angel's\020cBrooch\017";
+static const char s_equip_rais_tear[12] = "Rai's Tear";
+static const char s_equip_runic_cape[12] = "Runic Cape";
+static const char s_equip_glass_pumpkin[16] = "Glass Pumpkin";
+static const char s_equip_dream_tiara[12] = "Dream Tiara";
+static const char s_equip_royal_crown[12] = "Royal Crown";
+static const char s_equip_bloody_emblem[16] = "Bloody Emblem";
+static const char s_equip_ring_of_the_dead[20] = "\016Ring of the\020cDead\017";
+static const char s_equip_valiant_mantle[16] = "Valiant Mantle";
+static const char s_equip_fur_lined_mantle[20] = "\016Fur-lined\020cMantle\017";
+static const char s_equip_majestic_mantle[20] = "\016Majestic\020cMantle\017";
+static const char s_equip_blue_sash[12] = "Blue Sash";
+static const char s_equip_tunic[8] = "Tunic";
+static const char s_equip_guard_tunic[12] = "Guard Tunic";
 
-/* Equipment ID, name and stats use the 0x20-byte EquipmentRecord layout. */
+/*
+ * EquipmentRecord (0x20 bytes), in initializer order
+ *   name, category, element, rank, pad_07, price,
+ *   strength, intelligence, agility, dexterity, vitality, mentality,
+ *   luck, physical_resist, air_resist, fire_resist, earth_resist, water_resist,
+ *   virtue_resist, bane_resist, growth[2], flags, inflict, protect, pad_1D[3]
+ */
 const EquipmentRecord g_equipment_table[] = {
-    /* 0 */ { (s8 *)g_random_name_resource_keys.text_8019037C, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    /* 0: - */ { (s8 *)g_resident_names.dash_equipment, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 1 */ { (s8 *)s_text_8018B4B0, 1, 0, 1, 0, 20, 3, 0, 0, 0, 0, 0,
+    /* 1: Short Sword */ { (s8 *)s_equip_short_sword, 1, 0, 1, 0, 20, 3, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 2 */ { (s8 *)s_text_8018B4BC, 1, 0, 2, 0, 150, 5, 3, 0, 0, 0, 0,
+    /* 2: Baldr Sword */ { (s8 *)s_equip_baldr_sword, 1, 0, 2, 0, 150, 5, 3, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 3 */ { (s8 *)s_text_8018B4C8, 1, 0, 3, 0, 400, 8, 0, 0, 0, 0, 0,
+    /* 3: Falchion */ { (s8 *)s_equip_falchion, 1, 0, 3, 0, 400, 8, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 4 */ { (s8 *)s_text_8018B4D4, 1, 0, 9, 0, 1400, 18, 0, 0, 0, 0, 0,
+    /* 4: Flamberge */ { (s8 *)s_equip_flamberge, 1, 0, 9, 0, 1400, 18, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 5 */ { (s8 *)s_text_8018B4E0, 1, 0, 10, 0, 1850, 22, 0, 0, 0, 0, 0,
+    /* 5: Fafnir */ { (s8 *)s_equip_fafnir, 1, 0, 10, 0, 1850, 22, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 1, 0, { 0, 0, 0 } },
-    /* 6 */ { (s8 *)s_text_8018B4E8, 1, 1, 5, 0, 500, 11, 0, 0, 0, 0, 0,
+    /* 6: Sum Mannus */ { (s8 *)s_equip_sum_mannus, 1, 1, 5, 0, 500, 11, 0, 0, 0, 0, 0,
         0, 0, -1, 0, 4, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 7 */ { (s8 *)s_text_8018B4F4, 1, 1, 9, 0, 1750, 19, 0, 5, 0, 0, 0,
+    /* 7: Notos */ { (s8 *)s_equip_notos, 1, 1, 9, 0, 1750, 19, 0, 5, 0, 0, 0,
         0, 0, -2, 0, 7, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 8 */ { (s8 *)s_text_8018B4FC, 1, 2, 5, 0, 300, 8, 0, 0, 0, 0, 0,
+    /* 8: Sword of Firedrake */ { (s8 *)s_equip_sword_of_firedrake, 1, 2, 5, 0, 300, 8, 0, 0, 0, 0, 0,
         0, 0, 0, -1, 0, 4, 0, 0, { 0, 0 }, 0, 1, 0, { 0, 0, 0 } },
-    /* 9 */ { (s8 *)s_text_8018B514, 1, 2, 9, 0, 1600, 18, 0, 0, 0, 0, 0,
+    /* 9: Laevateinn */ { (s8 *)s_equip_laevateinn, 1, 2, 9, 0, 1600, 18, 0, 0, 0, 0, 0,
         0, 0, 0, -3, 0, 8, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 10 */ { (s8 *)s_text_8018B520, 1, 2, 3, 0, 400, 9, 0, 0, 0, 0, 0,
+    /* 10: Glamdring */ { (s8 *)s_equip_glamdring, 1, 2, 3, 0, 400, 9, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 11 */ { (s8 *)s_text_8018B52C, 1, 3, 4, 0, 200, 7, 0, 0, 0, 5, 0,
+    /* 11: Stone Sword */ { (s8 *)s_equip_stone_sword, 1, 3, 4, 0, 200, 7, 0, 0, 0, 5, 0,
         0, 0, 4, 0, -1, 0, 0, 0, { 0, 16 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 12 */ { (s8 *)s_text_8018B538, 1, 3, 8, 0, 1500, 16, 0, 0, 0, 0, 0,
+    /* 12: Adamant Katana */ { (s8 *)s_equip_adamant_katana, 1, 3, 8, 0, 1500, 16, 0, 0, 0, 0, 0,
         0, 0, 8, 0, -3, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 13 */ { (s8 *)s_text_8018B54C, 1, 4, 6, 0, 600, 13, 0, 0, 0, 0, 0,
+    /* 13: Ice Blade */ { (s8 *)s_equip_ice_blade, 1, 4, 6, 0, 600, 13, 0, 0, 0, 0, 0,
         0, 0, 0, 4, 0, -1, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 14 */ { (s8 *)s_text_8018B558, 1, 4, 8, 0, 1600, 18, 0, 0, 0, 0, 0,
+    /* 14: Nephrite Sword */ { (s8 *)s_equip_nephrite_sword, 1, 4, 8, 0, 1600, 18, 0, 0, 0, 0, 0,
         0, 0, 0, 8, 0, -3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 15 */ { (s8 *)s_text_8018B56C, 1, 5, 4, 0, 400, 9, 3, 0, 0, 0, 0,
+    /* 15: Blessed Sword */ { (s8 *)s_equip_blessed_sword, 1, 5, 4, 0, 400, 9, 3, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 3, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 16 */ { (s8 *)s_text_8018B57C, 1, 5, 8, 0, 1500, 18, 0, 0, 0, 0, 0,
+    /* 16: Penitence */ { (s8 *)s_equip_penitence, 1, 5, 8, 0, 1500, 18, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -1, 4, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 17 */ { (s8 *)s_text_8018B588, 1, 5, 10, 0, 2100, 21, 0, 0, 0, 0, 0,
+    /* 17: Oracion */ { (s8 *)s_equip_oracion, 1, 5, 10, 0, 2100, 21, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -3, 8, { 0, 4 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 18 */ { (s8 *)s_text_8018B590, 1, 6, 8, 0, 1500, 17, 0, 0, 0, 0, 0,
+    /* 18: Evil Blade */ { (s8 *)s_equip_evil_blade, 1, 6, 8, 0, 1500, 17, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 8, -3, { 0, 0 }, 0, 2, 0, { 0, 0, 0 } },
-    /* 19 */ { (s8 *)s_text_8018B59C, 1, 6, 6, 0, 850, 14, 0, 0, 0, 0, 0,
+    /* 19: Dainslaif */ { (s8 *)s_equip_dainslaif, 1, 6, 6, 0, 850, 14, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 4, -1, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 20 */ { (s8 *)s_text_8018B5A8, 1, 0, 11, 0, 3500, 15, 0, 0, 0, 0, 11,
+    /* 20: Noish's Promise */ { (s8 *)s_equip_noishs_promise, 1, 0, 11, 0, 3500, 15, 0, 0, 0, 0, 11,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 21 */ { (s8 *)s_text_8018B5BC, 1, 0, 0, 0, 600, 12, 0, 0, 0, 0, 0,
+    /* 21: Knoevlfer */ { (s8 *)s_equip_knoevlfer, 1, 0, 0, 0, 600, 12, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 22 */ { (s8 *)s_text_8018B5C8, 2, 0, 1, 0, 180, 6, 0, 0, 0, 0, 0,
+    /* 22: Bastard Sword */ { (s8 *)s_equip_bastard_sword, 2, 0, 1, 0, 180, 6, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 23 */ { (s8 *)s_text_8018B5DC, 2, 0, 2, 0, 1200, 15, 0, 0, 0, 0, 0,
+    /* 23: Sword of Tiamat */ { (s8 *)s_equip_sword_of_tiamat, 2, 0, 2, 0, 1200, 15, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 1, 0, { 0, 0, 0 } },
-    /* 24 */ { (s8 *)s_text_8018B5F0, 2, 0, 2, 0, 360, 9, 0, 0, 0, 0, 0,
+    /* 24: Claymore */ { (s8 *)s_equip_claymore, 2, 0, 2, 0, 360, 9, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 25 */ { (s8 *)s_text_8018B5FC, 2, 0, 9, 0, 1750, 19, 0, 0, 0, 0, 0,
+    /* 25: Balmung */ { (s8 *)s_equip_balmung, 2, 0, 9, 0, 1750, 19, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 1, 0, { 0, 0, 0 } },
-    /* 26 */ { (s8 *)s_text_8018B604, 2, 0, 3, 0, 500, 11, 0, 0, 0, 0, 0,
+    /* 26: Glaive of Champion */ { (s8 *)s_equip_glaive_of_champion, 2, 0, 3, 0, 500, 11, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 27 */ { (s8 *)s_text_8018B61C, 2, 1, 7, 0, 650, 14, 0, 0, 0, 0, 0,
+    /* 27: Sigmund */ { (s8 *)s_equip_sigmund, 2, 1, 7, 0, 650, 14, 0, 0, 0, 0, 0,
         0, 0, -3, 0, 8, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 28 */ { (s8 *)s_text_8018B624, 2, 1, 4, 0, 650, 12, 0, 0, 4, 0, 0,
+    /* 28: Matsukaze */ { (s8 *)s_equip_matsukaze, 2, 1, 4, 0, 650, 12, 0, 0, 4, 0, 0,
         0, 0, -1, 0, 4, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 29 */ { (s8 *)s_text_8018B630, 2, 2, 8, 0, 1250, 16, 0, 0, 0, 0, 0,
+    /* 29: Iscandelvey */ { (s8 *)s_equip_iscandelvey, 2, 2, 8, 0, 1250, 16, 0, 0, 0, 0, 0,
         0, 0, 0, -3, 0, 8, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 30 */ { (s8 *)s_text_8018B63C, 2, 2, 5, 0, 750, 13, 0, 0, 4, 0, 0,
+    /* 30: Kagari-bi */ { (s8 *)s_equip_kagari_bi, 2, 2, 5, 0, 750, 13, 0, 0, 4, 0, 0,
         0, 0, 0, -1, 0, 4, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 31 */ { (s8 *)s_text_8018B648, 2, 3, 6, 0, 750, 13, 0, 0, 0, 0, 0,
+    /* 31: Gram */ { (s8 *)s_equip_gram, 2, 3, 6, 0, 750, 13, 0, 0, 0, 0, 0,
         0, 0, 8, 0, -3, 0, 0, 0, { 0, 0 }, 0, 1, 0, { 0, 0, 0 } },
-    /* 32 */ { (s8 *)s_text_8018B650, 2, 3, 2, 0, 300, 7, 0, 0, 3, 0, 0,
+    /* 32: Yomogi-u */ { (s8 *)s_equip_yomogi_u, 2, 3, 2, 0, 300, 7, 0, 0, 3, 0, 0,
         0, 0, 4, 0, -1, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 33 */ { (s8 *)s_text_8018B65C, 2, 4, 4, 0, 650, 12, 0, 0, 0, 0, 0,
+    /* 33: Malachite Sword */ { (s8 *)s_equip_malachite_sword, 2, 4, 4, 0, 650, 12, 0, 0, 0, 0, 0,
         0, 0, 0, 4, 0, -1, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 34 */ { (s8 *)s_text_8018B670, 2, 4, 8, 0, 1500, 17, 0, 0, 5, 0, 0,
+    /* 34: Yu-giri */ { (s8 *)s_equip_yu_giri, 2, 4, 8, 0, 1500, 17, 0, 0, 5, 0, 0,
         0, 0, 0, 8, 0, -3, 0, 0, { 0, 64 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 35 */ { (s8 *)s_text_8018B678, 2, 5, 10, 0, 2100, 22, 0, 0, 0, 0, 0,
+    /* 35: Chaladholg */ { (s8 *)s_equip_chaladholg, 2, 5, 10, 0, 2100, 22, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -4, 10, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 36 */ { (s8 *)s_text_8018B684, 2, 5, 3, 0, 550, 11, 0, 0, 0, 0, 0,
+    /* 36: Kusanagi */ { (s8 *)s_equip_kusanagi, 2, 5, 3, 0, 550, 11, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 2, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 37 */ { (s8 *)s_text_8018B690, 2, 6, 6, 0, 700, 14, 0, 0, 0, 0, 0,
+    /* 37: Durandel */ { (s8 *)s_equip_durandel, 2, 6, 6, 0, 700, 14, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 8, -3, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 38 */ { (s8 *)s_text_8018B69C, 2, 6, 11, 0, 2550, 25, 252, 0, 0, 0, 0,
+    /* 38: Ogre Blade */ { (s8 *)s_equip_ogre_blade, 2, 6, 11, 0, 2550, 25, 252, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 15, -10, { 16, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 39 */ { (s8 *)s_text_8018B6A8, 2, 0, 0, 0, 1000, 15, 0, 0, 0, 0, 0,
+    /* 39: Sonic Blade */ { (s8 *)s_equip_sonic_blade, 2, 0, 0, 0, 1000, 15, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 40 */ { (s8 *)s_text_8018B6B4, 3, 0, 1, 0, 30, 4, 0, 0, 0, 0, 0,
+    /* 40: Rapier */ { (s8 *)s_equip_rapier, 3, 0, 1, 0, 30, 4, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 41 */ { (s8 *)s_text_8018B6BC, 3, 0, 3, 0, 400, 8, 0, 0, 0, 0, 0,
+    /* 41: Main Gauche */ { (s8 *)s_equip_main_gauche, 3, 0, 3, 0, 400, 8, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 42 */ { (s8 *)s_text_8018B6C8, 3, 0, 4, 0, 600, 13, 0, 0, 0, 0, 0,
+    /* 42: Sword of Dragon Gem */ { (s8 *)s_equip_sword_of_dragon_gem, 3, 0, 4, 0, 600, 13, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 43 */ { (s8 *)s_text_8018B6E0, 3, 0, 2, 0, 250, 6, 0, 0, 0, 0, 0,
+    /* 43: Estoc */ { (s8 *)s_equip_estoc, 3, 0, 2, 0, 250, 6, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 44 */ { (s8 *)s_text_8018B6E8, 3, 4, 2, 0, 350, 7, 0, 0, 0, 0, 0,
+    /* 44: Peridot Sword */ { (s8 *)s_equip_peridot_sword, 3, 4, 2, 0, 350, 7, 0, 0, 0, 0, 0,
         0, 0, 0, 4, 0, -1, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 45 */ { (s8 *)s_text_8018B6F8, 3, 5, 2, 0, 350, 7, 0, 0, 0, 0, 0,
+    /* 45: Needle of Light */ { (s8 *)s_equip_needle_of_light, 3, 5, 2, 0, 350, 7, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 3, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 46 */ { (s8 *)s_text_8018B70C, 3, 5, 5, 0, 1600, 17, 0, 0, 0, 0, 0,
+    /* 46: Anbicion */ { (s8 *)s_equip_anbicion, 3, 5, 5, 0, 1600, 17, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -3, 8, { 1, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 47 */ { (s8 *)s_text_8018B718, 3, 5, 0, 0, 500, 6, 0, 0, 0, 0, 2,
+    /* 47: Clau Solace */ { (s8 *)s_equip_clau_solace, 3, 5, 0, 0, 500, 6, 0, 0, 0, 0, 2,
         0, 0, 0, 0, 0, 0, -2, 7, { 0, 0 }, 128, 16, 0, { 0, 0, 0 } },
-    /* 48 */ { (s8 *)s_text_8018B724, 4, 0, 1, 0, 130, 5, 0, 0, 0, 0, 0,
+    /* 48: Francisca */ { (s8 *)s_equip_francisca, 4, 0, 1, 0, 130, 5, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 49 */ { (s8 *)s_text_8018B730, 4, 0, 1, 0, 110, 4, 0, 0, 0, 0, 0,
+    /* 49: Halt Hammer */ { (s8 *)s_equip_halt_hammer, 4, 0, 1, 0, 110, 4, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 50 */ { (s8 *)s_text_8018B73C, 4, 0, 2, 0, 220, 6, 3, 0, 0, 0, 0,
+    /* 50: Baldr Club */ { (s8 *)s_equip_baldr_club, 4, 0, 2, 0, 220, 6, 3, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 51 */ { (s8 *)s_text_8018B748, 4, 0, 2, 0, 300, 7, 3, 0, 0, 0, 0,
+    /* 51: Baldr Axe */ { (s8 *)s_equip_baldr_axe, 4, 0, 2, 0, 300, 7, 3, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 52 */ { (s8 *)s_text_8018B754, 4, 1, 4, 0, 1050, 16, 0, 5, 0, 0, 0,
+    /* 52: Euros */ { (s8 *)s_equip_euros, 4, 1, 4, 0, 1050, 16, 0, 5, 0, 0, 0,
         0, 0, -1, 0, 6, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 53 */ { (s8 *)s_text_8018B75C, 4, 2, 6, 0, 2250, 23, 0, 0, 0, 0, 0,
+    /* 53: Gramlock */ { (s8 *)s_equip_gramlock, 4, 2, 6, 0, 2250, 23, 0, 0, 0, 0, 0,
         0, 0, 0, -5, 0, 15, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 54 */ { (s8 *)s_text_8018B768, 4, 2, 3, 0, 490, 10, 0, 0, 0, 0, 0,
+    /* 54: Flame Flail */ { (s8 *)s_equip_flame_flail, 4, 2, 3, 0, 490, 10, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 55 */ { (s8 *)s_text_8018B774, 4, 3, 5, 0, 1550, 18, 0, 0, 0, 0, 0,
+    /* 55: Axe of Wyrm */ { (s8 *)s_equip_axe_of_wyrm, 4, 3, 5, 0, 1550, 18, 0, 0, 0, 0, 0,
         0, 0, 0, 0, -3, 0, 0, 0, { 0, 0 }, 0, 1, 0, { 0, 0, 0 } },
-    /* 56 */ { (s8 *)s_text_8018B780, 4, 4, 4, 0, 900, 15, 0, 0, 0, 0, 0,
+    /* 56: Aqua Hammer */ { (s8 *)s_equip_aqua_hammer, 4, 4, 4, 0, 900, 15, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, -3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 57 */ { (s8 *)s_text_8018B78C, 4, 4, 3, 0, 500, 11, 0, 0, 0, 0, 0,
+    /* 57: Frozen Axe */ { (s8 *)s_equip_frozen_axe, 4, 4, 3, 0, 500, 11, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, -1, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 58 */ { (s8 *)s_text_8018B798, 4, 5, 5, 0, 1800, 19, 0, 0, 0, 0, 0,
+    /* 58: Celestial Hammer */ { (s8 *)s_equip_celestial_hammer, 4, 5, 5, 0, 1800, 19, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -3, 0, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 59 */ { (s8 *)s_text_8018B7AC, 4, 6, 3, 0, 410, 8, 0, 0, 0, 0, 0,
+    /* 59: Evil Axe */ { (s8 *)s_equip_evil_axe, 4, 6, 3, 0, 410, 8, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 3, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 60 */ { (s8 *)s_text_8018B7B8, 4, 6, 6, 0, 2200, 21, 0, 0, 0, 0, 0,
+    /* 60: Bloody Cleaver */ { (s8 *)s_equip_bloody_cleaver, 4, 6, 6, 0, 2200, 21, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 10, -4, { 64, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 61 */ { (s8 *)s_text_8018B7CC, 5, 0, 1, 0, 210, 7, 0, 0, 0, 0, 0,
+    /* 61: Warhammer */ { (s8 *)s_equip_warhammer, 5, 0, 1, 0, 210, 7, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 62 */ { (s8 *)s_text_8018B7D8, 5, 0, 6, 0, 600, 13, 0, 0, 0, 0, 0,
+    /* 62: Paua Hammer */ { (s8 *)s_equip_paua_hammer, 5, 0, 6, 0, 600, 13, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 63 */ { (s8 *)s_text_8018B7E4, 5, 0, 9, 0, 2350, 23, 0, 0, 0, 0, 0,
+    /* 63: Heavy Axe */ { (s8 *)s_equip_heavy_axe, 5, 0, 9, 0, 2350, 23, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 16, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 64 */ { (s8 *)s_text_8018B7F0, 5, 1, 4, 0, 420, 10, 0, 0, 0, 0, 0,
+    /* 64: Mjollnir */ { (s8 *)s_equip_mjollnir, 5, 1, 4, 0, 420, 10, 0, 0, 0, 0, 0,
         0, 0, -1, 0, 4, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 65 */ { (s8 *)s_text_8018B7FC, 5, 1, 7, 0, 1500, 17, 0, 5, 0, 0, 0,
+    /* 65: Boreas */ { (s8 *)s_equip_boreas, 5, 1, 7, 0, 1500, 17, 0, 5, 0, 0, 0,
         0, 0, -3, 0, 8, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 66 */ { (s8 *)s_text_8018B804, 5, 2, 3, 0, 450, 9, 0, 0, 0, 0, 0,
+    /* 66: Prox */ { (s8 *)s_equip_prox, 5, 2, 3, 0, 450, 9, 0, 0, 0, 0, 0,
         0, 0, 0, -1, 0, 4, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 67 */ { (s8 *)s_text_8018B80C, 5, 3, 5, 0, 550, 11, 0, 0, 0, 0, 0,
+    /* 67: Sanscion */ { (s8 *)s_equip_sanscion, 5, 3, 5, 0, 550, 11, 0, 0, 0, 0, 0,
         0, 0, 4, 0, -1, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 68 */ { (s8 *)s_text_8018B818, 5, 3, 7, 0, 1700, 18, 0, 0, 0, 0, 0,
+    /* 68: Yggdrasil */ { (s8 *)s_equip_yggdrasil, 5, 3, 7, 0, 1700, 18, 0, 0, 0, 0, 0,
         0, 0, 10, 0, -4, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 69 */ { (s8 *)s_text_8018B824, 5, 4, 5, 0, 450, 9, 0, 0, 0, 0, 0,
+    /* 69: Urdarbrunn */ { (s8 *)s_equip_urdarbrunn, 5, 4, 5, 0, 450, 9, 0, 0, 0, 0, 0,
         0, 0, 0, 3, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 70 */ { (s8 *)s_text_8018B830, 5, 5, 8, 0, 2000, 21, 0, 0, 0, 0, 0,
+    /* 70: Rune Axe */ { (s8 *)s_equip_rune_axe, 5, 5, 8, 0, 2000, 21, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -4, 10, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 71 */ { (s8 *)s_text_8018B83C, 5, 6, 2, 0, 360, 8, 0, 0, 0, 0, 0,
+    /* 71: Satan's Bullova */ { (s8 *)s_equip_satans_bullova, 5, 6, 2, 0, 360, 8, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 3, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 72 */ { (s8 *)s_text_8018B850, 5, 6, 10, 0, 2500, 26, 0, 0, 0, 0, 0,
+    /* 72: Dagda's Hammer */ { (s8 *)s_equip_dagdas_hammer, 5, 6, 10, 0, 2500, 26, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 15, -5, { 0, 0 }, 0, 4, 0, { 0, 0, 0 } },
-    /* 73 */ { (s8 *)s_text_8018B864, 7, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0,
+    /* 73: Short Spear */ { (s8 *)s_equip_short_spear, 7, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 74 */ { (s8 *)s_text_8018B870, 7, 0, 1, 0, 150, 5, 0, 0, 0, 0, 0,
+    /* 74: Spear */ { (s8 *)s_equip_spear, 7, 0, 1, 0, 150, 5, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 75 */ { (s8 *)s_text_8018B878, 7, 0, 2, 0, 230, 7, 3, 0, 0, 0, 0,
+    /* 75: Baldr Spear */ { (s8 *)s_equip_baldr_spear, 7, 0, 2, 0, 230, 7, 3, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 76 */ { (s8 *)s_text_8018B884, 7, 0, 6, 0, 750, 15, 2, 0, 0, 0, 0,
+    /* 76: Culnrikolnne */ { (s8 *)s_equip_culnrikolnne, 7, 0, 6, 0, 750, 15, 2, 0, 0, 0, 0,
         1, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 77 */ { (s8 *)s_text_8018B894, 7, 1, 2, 0, 320, 7, 0, 0, 0, 0, 0,
+    /* 77: Thunder Spear */ { (s8 *)s_equip_thunder_spear, 7, 1, 2, 0, 320, 7, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 3, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 78 */ { (s8 *)s_text_8018B8A8, 7, 1, 5, 0, 750, 12, 0, 5, 0, 0, 0,
+    /* 78: Zephyros */ { (s8 *)s_equip_zephyros, 7, 1, 5, 0, 750, 12, 0, 5, 0, 0, 0,
         0, 0, 0, 0, 6, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 79 */ { (s8 *)s_text_8018B8B4, 7, 2, 3, 0, 460, 9, 0, 0, 0, 0, 0,
+    /* 79: Volcaetus */ { (s8 *)s_equip_volcaetus, 7, 2, 3, 0, 460, 9, 0, 0, 0, 0, 0,
         0, 0, 0, -1, 0, 4, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 80 */ { (s8 *)s_text_8018B8C0, 7, 2, 9, 0, 2000, 21, 0, 0, 0, 0, 0,
+    /* 80: Ignis */ { (s8 *)s_equip_ignis, 7, 2, 9, 0, 2000, 21, 0, 0, 0, 0, 0,
         0, 0, 0, -3, 0, 8, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 81 */ { (s8 *)s_text_8018B8C8, 7, 3, 4, 0, 550, 12, 0, 0, 0, 0, 0,
+    /* 81: Earth Javelin */ { (s8 *)s_equip_earth_javelin, 7, 3, 4, 0, 550, 12, 0, 0, 0, 0, 0,
         0, 0, 8, 0, -3, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 82 */ { (s8 *)s_text_8018B8D8, 7, 4, 2, 0, 410, 8, 0, 0, 0, 0, 0,
+    /* 82: Osric's Spear */ { (s8 *)s_equip_osrics_spear, 7, 4, 2, 0, 410, 8, 0, 0, 0, 0, 0,
         0, 0, 0, 4, 0, -1, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 83 */ { (s8 *)s_text_8018B8E8, 7, 4, 5, 0, 650, 14, 0, 0, 0, 0, 0,
+    /* 83: Bentisca */ { (s8 *)s_equip_bentisca, 7, 4, 5, 0, 650, 14, 0, 0, 0, 0, 0,
         0, 0, 0, 8, 0, -3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 84 */ { (s8 *)s_text_8018B8F4, 7, 5, 8, 0, 1600, 18, 0, 0, 0, 0, 0,
+    /* 84: Holy Lance */ { (s8 *)s_equip_holy_lance, 7, 5, 8, 0, 1600, 18, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -3, 8, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 85 */ { (s8 *)s_text_8018B900, 7, 5, 6, 0, 1300, 16, 0, 0, 0, 0, 0,
+    /* 85: Lance of Longinus */ { (s8 *)s_equip_lance_of_longinus, 7, 5, 6, 0, 1300, 16, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -1, 4, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 86 */ { (s8 *)s_text_8018B918, 7, 6, 7, 0, 1500, 17, 0, 0, 0, 0, 0,
+    /* 86: Evil Spear */ { (s8 *)s_equip_evil_spear, 7, 6, 7, 0, 1500, 17, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 6, -2, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 87 */ { (s8 *)s_text_8018B924, 7, 6, 10, 0, 2300, 24, 6, 0, 0, 0, 0,
+    /* 87: Brionac */ { (s8 *)s_equip_brionac, 7, 6, 10, 0, 2300, 24, 6, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 10, -4, { 64, 0 }, 0, 2, 0, { 0, 0, 0 } },
-    /* 88 */ { (s8 *)s_text_8018B92C, 8, 0, 1, 0, 60, 4, 0, 0, 0, 0, 0,
+    /* 88: Leather Whip */ { (s8 *)s_equip_leather_whip, 8, 0, 1, 0, 60, 4, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 89 */ { (s8 *)s_text_8018B93C, 8, 0, 2, 0, 120, 5, 0, 0, 0, 0, 0,
+    /* 89: Rupture Rose */ { (s8 *)s_equip_rupture_rose, 8, 0, 2, 0, 120, 5, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 90 */ { (s8 *)s_text_8018B94C, 8, 0, 3, 0, 210, 7, 0, 0, 0, 0, 0,
+    /* 90: Whip of Exorcism */ { (s8 *)s_equip_whip_of_exorcism, 8, 0, 3, 0, 210, 7, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 91 */ { (s8 *)s_text_8018B960, 8, 1, 6, 0, 380, 9, 0, 0, 0, 0, 0,
+    /* 91: Scourge of Thor */ { (s8 *)s_equip_scourge_of_thor, 8, 1, 6, 0, 380, 9, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 3, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 92 */ { (s8 *)s_text_8018B974, 8, 5, 4, 0, 410, 11, 0, 0, 0, 0, 0,
+    /* 92: Holy Comet */ { (s8 *)s_equip_holy_comet, 8, 5, 4, 0, 410, 11, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -1, 4, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 93 */ { (s8 *)s_text_8018B980, 8, 6, 5, 0, 800, 13, 0, 0, 0, 0, 0,
+    /* 93: Blood Whip */ { (s8 *)s_equip_blood_whip, 8, 6, 5, 0, 800, 13, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 4, -1, { 1, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 94 */ { (s8 *)s_text_8018B98C, 9, 0, 1, 0, 170, 5, 0, 0, 0, 0, 0,
+    /* 94: Iron Claw */ { (s8 *)s_equip_iron_claw, 9, 0, 1, 0, 170, 5, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 95 */ { (s8 *)s_text_8018B998, 9, 0, 2, 0, 280, 7, 3, 0, 0, 0, 0,
+    /* 95: Baldr Claw */ { (s8 *)s_equip_baldr_claw, 9, 0, 2, 0, 280, 7, 3, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 96 */ { (s8 *)s_text_8018B9A4, 9, 1, 4, 0, 550, 12, 0, 0, 0, 0, 0,
+    /* 96: Touelno */ { (s8 *)s_equip_touelno, 9, 1, 4, 0, 550, 12, 0, 0, 0, 0, 0,
         0, 0, -1, 0, 4, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 97 */ { (s8 *)s_text_8018B9AC, 9, 2, 5, 0, 700, 14, 0, 0, 0, 0, 0,
+    /* 97: Lfal */ { (s8 *)s_equip_lfal, 9, 2, 5, 0, 700, 14, 0, 0, 0, 0, 0,
         0, 0, 0, -1, 0, 4, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 98 */ { (s8 *)s_text_8018B9B4, 9, 3, 4, 0, 600, 13, 0, 0, 0, 0, 0,
+    /* 98: Berserk */ { (s8 *)s_equip_berserk, 9, 3, 4, 0, 600, 13, 0, 0, 0, 0, 0,
         0, 0, 4, 0, -1, 0, 0, 0, { 0, 16 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 99 */ { (s8 *)s_text_8018B9BC, 9, 4, 2, 0, 320, 8, 0, 0, 0, 0, 0,
+    /* 99: Cyanic Claw */ { (s8 *)s_equip_cyanic_claw, 9, 4, 2, 0, 320, 8, 0, 0, 0, 0, 0,
         0, 0, 0, 4, 0, -1, 0, 0, { 0, 0 }, 0, 1, 0, { 0, 0, 0 } },
-    /* 100 */ { (s8 *)s_text_8018B9C8, 9, 5, 6, 0, 1550, 17, 5, 0, 0, 0, 0,
+    /* 100: Vajra */ { (s8 *)s_equip_vajra, 9, 5, 6, 0, 1550, 17, 5, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -1, 4, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 101 */ { (s8 *)s_text_8018B9D0, 9, 6, 3, 0, 500, 11, 0, 0, 0, 0, 0,
+    /* 101: Black Cat */ { (s8 *)s_equip_black_cat, 9, 6, 3, 0, 500, 11, 0, 0, 0, 0, 0,
         -2, 0, 0, 0, 0, 0, 4, -1, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 102 */ { (s8 *)s_text_8018B9DC, 10, 0, 1, 0, 30, 3, 0, 0, 0, 0, 0,
+    /* 102: Short Bow */ { (s8 *)s_equip_short_bow, 10, 0, 1, 0, 30, 3, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 103 */ { (s8 *)s_text_8018B9E8, 10, 0, 2, 0, 90, 4, 0, 0, 0, 0, 0,
+    /* 103: Great Bow */ { (s8 *)s_equip_great_bow, 10, 0, 2, 0, 90, 4, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 104 */ { (s8 *)s_text_8018B9F4, 10, 0, 3, 0, 160, 6, 3, 0, 0, 0, 0,
+    /* 104: Baldr Bow */ { (s8 *)s_equip_baldr_bow, 10, 0, 3, 0, 160, 6, 3, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 105 */ { (s8 *)s_text_8018BA00, 10, 0, 6, 0, 550, 10, 0, 0, 0, 0, 0,
+    /* 105: Composite Bow */ { (s8 *)s_equip_composite_bow, 10, 0, 6, 0, 550, 10, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 106 */ { (s8 *)s_text_8018BA10, 10, 1, 5, 0, 490, 9, 0, 0, 0, 0, 0,
+    /* 106: Bow of Thunderbolt */ { (s8 *)s_equip_bow_of_thunderbolt, 10, 1, 5, 0, 490, 9, 0, 0, 0, 0, 0,
         0, 0, -3, 0, 8, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 107 */ { (s8 *)s_text_8018BA28, 10, 2, 7, 0, 620, 12, 0, 0, 0, 0, 0,
+    /* 107: Conflagrant Bow */ { (s8 *)s_equip_conflagrant_bow, 10, 2, 7, 0, 620, 12, 0, 0, 0, 0, 0,
         0, 0, 0, -3, 0, 8, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 108 */ { (s8 *)s_text_8018BA3C, 10, 3, 4, 0, 420, 8, 0, 0, 0, 0, 0,
+    /* 108: Bow of Sandstorm */ { (s8 *)s_equip_bow_of_sandstorm, 10, 3, 4, 0, 420, 8, 0, 0, 0, 0, 0,
         0, 0, 8, 0, -3, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 109 */ { (s8 *)s_text_8018BA50, 10, 4, 8, 0, 700, 14, 0, 0, 0, 0, 0,
+    /* 109: Bow of Tundra */ { (s8 *)s_equip_bow_of_tundra, 10, 4, 8, 0, 700, 14, 0, 0, 0, 0, 0,
         0, 0, 0, 8, 0, -3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 110 */ { (s8 *)s_text_8018BA60, 10, 5, 9, 0, 850, 15, 0, 0, 4, 0, 0,
+    /* 110: Crescente */ { (s8 *)s_equip_crescente, 10, 5, 9, 0, 850, 15, 0, 0, 4, 0, 0,
         0, 0, 0, 0, 0, 0, -3, 8, { 0, 64 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 111 */ { (s8 *)s_text_8018BA6C, 10, 5, 3, 0, 270, 7, 0, 0, 0, 0, 0,
+    /* 111: Ytival */ { (s8 *)s_equip_ytival, 10, 5, 3, 0, 270, 7, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -4, 10, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 112 */ { (s8 *)s_text_8018BA74, 10, 6, 10, 0, 1150, 16, 254, 0, 0, 0, 0,
+    /* 112: Ji'ylga's Bow */ { (s8 *)s_equip_jiylgas_bow, 10, 6, 10, 0, 1150, 16, 254, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 10, -4, { 0, 0 }, 0, 8, 0, { 0, 0, 0 } },
-    /* 113 */ { (s8 *)s_text_8018BA84, 11, 0, 1, 0, 30, 2, 3, 0, 0, 0, 0,
+    /* 113: Light Mace */ { (s8 *)s_equip_light_mace, 11, 0, 1, 0, 30, 2, 3, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 114 */ { (s8 *)s_text_8018BA90, 11, 0, 2, 0, 180, 3, 5, 0, 0, 0, 0,
+    /* 114: Baldr Mace */ { (s8 *)s_equip_baldr_mace, 11, 0, 2, 0, 180, 3, 5, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 115 */ { (s8 *)s_text_8018BA9C, 11, 5, 2, 0, 600, 4, 9, 0, 0, 0, 0,
+    /* 115: Celestial Mace */ { (s8 *)s_equip_celestial_mace, 11, 5, 2, 0, 600, 4, 9, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -1, 4, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 116 */ { (s8 *)s_text_8018BAAC, 11, 5, 3, 0, 1550, 3, 13, 0, 0, 0, 0,
+    /* 116: Gambantein */ { (s8 *)s_equip_gambantein, 11, 5, 3, 0, 1550, 3, 13, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -3, 8, { 4, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 117 */ { (s8 *)s_text_8018BAB8, 12, 0, 1, 0, 20, 1, 3, 0, 0, 0, 0,
+    /* 117: Scipplay Staff */ { (s8 *)s_equip_scipplay_staff, 12, 0, 1, 0, 20, 1, 3, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 118 */ { (s8 *)s_text_8018BAC8, 12, 0, 2, 0, 150, 3, 5, 0, 0, 0, 0,
+    /* 118: Arc Wand */ { (s8 *)s_equip_arc_wand, 12, 0, 2, 0, 150, 3, 5, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 119 */ { (s8 *)s_text_8018BAD4, 12, 1, 3, 0, 340, 4, 7, 0, 0, 0, 0,
+    /* 119: Hraesvelg */ { (s8 *)s_equip_hraesvelg, 12, 1, 3, 0, 340, 4, 7, 0, 0, 0, 0,
         0, 0, -3, 0, 8, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 120 */ { (s8 *)s_text_8018BAE0, 12, 2, 4, 0, 420, 6, 8, 0, 0, 0, 0,
+    /* 120: Totila */ { (s8 *)s_equip_totila, 12, 2, 4, 0, 420, 6, 8, 0, 0, 0, 0,
         0, 0, 0, -3, 0, 8, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 121 */ { (s8 *)s_text_8018BAE8, 12, 3, 7, 0, 2100, 4, 15, 0, 0, 0, 0,
+    /* 121: Jormungand */ { (s8 *)s_equip_jormungand, 12, 3, 7, 0, 2100, 4, 15, 0, 0, 0, 0,
         0, 0, 8, 0, -3, 0, 0, 0, { 0, 4 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 122 */ { (s8 *)s_text_8018BAF4, 12, 4, 5, 0, 750, 4, 10, 0, 0, 0, 0,
+    /* 122: Phorusgir */ { (s8 *)s_equip_phorusgir, 12, 4, 5, 0, 750, 4, 10, 0, 0, 0, 0,
         0, 0, 0, 8, 0, -3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 123 */ { (s8 *)s_text_8018BB00, 12, 5, 6, 0, 1400, 5, 12, 0, 0, 0, 0,
+    /* 123: Airgetlam */ { (s8 *)s_equip_airgetlam, 12, 5, 6, 0, 1400, 5, 12, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -3, 8, { 4, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 124 */ { (s8 *)s_text_8018BB0C, 12, 6, 3, 0, 330, 4, 7, 0, 0, 0, 0,
+    /* 124: Kerykeion */ { (s8 *)s_equip_kerykeion, 12, 6, 3, 0, 330, 4, 7, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 8, -3, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 125 */ { (s8 *)s_text_8018BB18, 12, 3, 0, 0, 800, 3, 11, 0, 0, 0, 1,
+    /* 125: Hemlock */ { (s8 *)s_equip_hemlock, 12, 3, 0, 0, 800, 3, 11, 0, 0, 0, 1,
         0, 0, 6, 0, -2, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 126 */ { (s8 *)s_text_8018BB20, 12, 0, 0, 0, 550, 1, 0, 0, 0, 0, 0,
+    /* 126: Scepter */ { (s8 *)s_equip_scepter, 12, 0, 0, 0, 550, 1, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 127 */ { (s8 *)s_text_8018BB28, 13, 0, 1, 0, 120, 5, 0, 0, 0, 0, 0,
+    /* 127: Marionette */ { (s8 *)s_equip_marionette, 13, 0, 1, 0, 120, 5, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 128 */ { (s8 *)s_text_8018BB34, 13, 0, 2, 0, 320, 7, 0, 0, 0, 0, 0,
+    /* 128: Fool */ { (s8 *)s_equip_fool, 13, 0, 2, 0, 320, 7, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 129 */ { (s8 *)s_text_8018BB3C, 13, 5, 3, 0, 430, 9, 0, 0, 0, 0, 0,
+    /* 129: Heaven's Doll */ { (s8 *)s_equip_heavens_doll, 13, 5, 3, 0, 430, 9, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -3, 8, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 130 */ { (s8 *)s_text_8018BB4C, 13, 5, 5, 0, 900, 13, 0, 0, 0, 0, 0,
+    /* 130: Lia Fail */ { (s8 *)s_equip_lia_fail, 13, 5, 5, 0, 900, 13, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -4, 10, { 0, 0 }, 0, 16, 0, { 0, 0, 0 } },
-    /* 131 */ { (s8 *)s_text_8018BB58, 13, 6, 4, 0, 600, 10, 0, 0, 0, 0, 0,
+    /* 131: Doll of Curse */ { (s8 *)s_equip_doll_of_curse, 13, 6, 4, 0, 600, 10, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 8, -3, { 0, 0 }, 0, 4, 0, { 0, 0, 0 } },
-    /* 132 */ { (s8 *)s_text_8018BB68, 13, 16, 6, 0, 20, 0, 0, 0, 0, 0, 0,
+    /* 132: Gallant Doll */ { (s8 *)s_equip_gallant_doll, 13, 16, 6, 0, 20, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 133 */ { (s8 *)s_text_8018BB78, 24, 0, 1, 0, 750, 4, 0, 0, 0, 0, 0,
+    /* 133: Battle Fan */ { (s8 *)s_equip_battle_fan, 24, 0, 1, 0, 750, 4, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 134 */ { (s8 *)s_text_8018BB84, 24, 5, 2, 0, 1250, 7, 0, 5, 0, 0, 0,
+    /* 134: Caldia */ { (s8 *)s_equip_caldia, 24, 5, 2, 0, 1250, 7, 0, 5, 0, 0, 0,
         4, 0, 0, 0, 0, 0, -1, 4, { 0, 0 }, 128, 16, 0, { 0, 0, 0 } },
-    /* 135 */ { (s8 *)s_text_8018BB8C, 14, 0, 1, 0, 20, 0, 0, 0, 0, 0, 0,
+    /* 135: Round Shield */ { (s8 *)s_equip_round_shield, 14, 0, 1, 0, 20, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 136 */ { (s8 *)s_text_8018BB9C, 14, 0, 2, 0, 40, 0, 0, 0, 0, 0, 0,
+    /* 136: Buckler */ { (s8 *)s_equip_buckler, 14, 0, 2, 0, 40, 0, 0, 0, 0, 0, 0,
         0, 5, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 137 */ { (s8 *)s_text_8018BBA4, 14, 1, 3, 0, 150, 0, 0, 0, 0, 0, 0,
+    /* 137: Electric Shield */ { (s8 *)s_equip_electric_shield, 14, 1, 3, 0, 150, 0, 0, 0, 0, 0, 0,
         0, 8, -3, 0, 8, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 138 */ { (s8 *)s_text_8018BBB8, 14, 2, 3, 0, 150, 0, 0, 0, 0, 0, 0,
+    /* 138: Flame Shield */ { (s8 *)s_equip_flame_shield, 14, 2, 3, 0, 150, 0, 0, 0, 0, 0, 0,
         0, 8, 0, -3, 0, 8, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 139 */ { (s8 *)s_text_8018BBC8, 14, 3, 3, 0, 150, 0, 0, 0, 0, 0, 0,
+    /* 139: Terra Shield */ { (s8 *)s_equip_terra_shield, 14, 3, 3, 0, 150, 0, 0, 0, 0, 0, 0,
         0, 8, 8, 0, -3, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 140 */ { (s8 *)s_text_8018BBD8, 14, 4, 3, 0, 150, 0, 0, 0, 0, 0, 0,
+    /* 140: Ice Shield */ { (s8 *)s_equip_ice_shield, 14, 4, 3, 0, 150, 0, 0, 0, 0, 0, 0,
         0, 8, 0, 8, 0, -3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 141 */ { (s8 *)s_text_8018BBE4, 14, 5, 4, 0, 1900, 0, 0, 0, 0, 0, 0,
+    /* 141: Starry Sky */ { (s8 *)s_equip_starry_sky, 14, 5, 4, 0, 1900, 0, 0, 0, 0, 0, 0,
         0, 12, 0, 0, 0, 0, -12, 50, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 142 */ { (s8 *)s_text_8018BBF0, 15, 0, 1, 0, 70, 0, 0, 0, 0, 0, 0,
+    /* 142: Kite Shield */ { (s8 *)s_equip_kite_shield, 15, 0, 1, 0, 70, 0, 0, 0, 0, 0, 0,
         0, 8, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 143 */ { (s8 *)s_text_8018BBFC, 15, 0, 3, 0, 350, 0, 0, 0, 0, 0, 0,
+    /* 143: Tower Shield */ { (s8 *)s_equip_tower_shield, 15, 0, 3, 0, 350, 0, 0, 0, 0, 0, 0,
         0, 16, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 144 */ { (s8 *)s_text_8018BC0C, 15, 0, 2, 0, 180, 0, 0, 0, 0, 0, 0,
+    /* 144: Large Shield */ { (s8 *)s_equip_large_shield, 15, 0, 2, 0, 180, 0, 0, 0, 0, 0, 0,
         0, 10, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 145 */ { (s8 *)s_text_8018BC1C, 15, 0, 4, 0, 250, 0, 3, 0, 0, 0, 0,
+    /* 145: Baldr Shield */ { (s8 *)s_equip_baldr_shield, 15, 0, 4, 0, 250, 0, 3, 0, 0, 0, 0,
         0, 12, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 146 */ { (s8 *)s_text_8018BC2C, 15, 0, 7, 0, 260, 0, 0, 0, 0, 0, 0,
+    /* 146: Dragon Shield */ { (s8 *)s_equip_dragon_shield, 15, 0, 7, 0, 260, 0, 0, 0, 0, 0, 0,
         0, 10, 0, 4, 0, 0, 0, 0, { 0, 0 }, 0, 0, 1, { 0, 0, 0 } },
-    /* 147 */ { (s8 *)s_text_8018BC3C, 15, 1, 5, 0, 500, 0, 0, 0, 0, 0, 0,
+    /* 147: Shield of Nue */ { (s8 *)s_equip_shield_of_nue, 15, 1, 5, 0, 500, 0, 0, 0, 0, 0, 0,
         0, 12, -3, 0, 8, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 148 */ { (s8 *)s_text_8018BC4C, 15, 2, 6, 0, 500, 0, 0, 0, 0, 0, 0,
+    /* 148: Shield of Inferno */ { (s8 *)s_equip_shield_of_inferno, 15, 2, 6, 0, 500, 0, 0, 0, 0, 0, 0,
         0, 12, 2, -3, 0, 7, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 149 */ { (s8 *)s_text_8018BC64, 15, 4, 8, 0, 500, 0, 0, 0, 0, 0, 0,
+    /* 149: Crystal Guard */ { (s8 *)s_equip_crystal_guard, 15, 4, 8, 0, 500, 0, 0, 0, 0, 0, 0,
         0, 12, 0, 8, 0, -3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 150 */ { (s8 *)s_text_8018BC74, 15, 5, 9, 0, 1750, 0, 0, 0, 0, 0, 4,
+    /* 150: Saint's Shield */ { (s8 *)s_equip_saints_shield, 15, 5, 9, 0, 1750, 0, 0, 0, 0, 0, 4,
         0, 15, 0, 0, 0, 0, -5, 15, { 0, 4 }, 0, 0, 4, { 0, 0, 0 } },
-    /* 151 */ { (s8 *)s_text_8018BC84, 15, 6, 10, 0, 2100, 10, 251, 0, 0, 0, 0,
+    /* 151: Ogre Shield */ { (s8 *)s_equip_ogre_shield, 15, 6, 10, 0, 2100, 10, 251, 0, 0, 0, 0,
         0, 20, 0, 0, 0, 0, 10, -5, { 16, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 152 */ { (s8 *)s_text_8018BC90, 15, 3, 5, 0, 2250, 0, 0, 0, 0, 0, 0,
+    /* 152: Hallowed Shield */ { (s8 *)s_equip_hallowed_shield, 15, 3, 5, 0, 2250, 0, 0, 0, 0, 0, 0,
         0, 6, 2, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 46, { 0, 0, 0 } },
-    /* 153 */ { (s8 *)s_text_8018BCA4, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    /* 153: Half Armor */ { (s8 *)s_equip_half_armor, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 1, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 154 */ { (s8 *)s_text_8018BCB0, 16, 0, 2, 0, 20, 0, 0, 0, 2, 0, 2,
+    /* 154: Cloth Armor */ { (s8 *)s_equip_cloth_armor, 16, 0, 2, 0, 20, 0, 0, 0, 2, 0, 2,
         0, 1, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 155 */ { (s8 *)s_text_8018BCBC, 16, 0, 2, 0, 60, 0, 0, 0, 0, 0, 0,
+    /* 155: Leather Armor */ { (s8 *)s_equip_leather_armor, 16, 0, 2, 0, 60, 0, 0, 0, 0, 0, 0,
         0, 3, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 156 */ { (s8 *)s_text_8018BCD0, 16, 0, 3, 0, 150, 0, 0, 0, 0, 0, 0,
+    /* 156: Hard Leather */ { (s8 *)s_equip_hard_leather, 16, 0, 3, 0, 150, 0, 0, 0, 0, 0, 0,
         0, 6, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 157 */ { (s8 *)s_text_8018BCE0, 16, 0, 2, 0, 50, 0, 0, 2, 0, 0, 0,
+    /* 157: Ninja's Garb */ { (s8 *)s_equip_ninjas_garb, 16, 0, 2, 0, 50, 0, 0, 2, 0, 0, 0,
         0, 3, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 158 */ { (s8 *)s_text_8018BCF0, 16, 0, 3, 0, 200, 0, 0, 0, 0, 0, 0,
+    /* 158: Scale Armor */ { (s8 *)s_equip_scale_armor, 16, 0, 3, 0, 200, 0, 0, 0, 0, 0, 0,
         0, 7, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 159 */ { (s8 *)s_text_8018BCFC, 16, 0, 2, 0, 120, 0, 0, 0, 0, 0, 0,
+    /* 159: Chain Mail */ { (s8 *)s_equip_chain_mail, 16, 0, 2, 0, 120, 0, 0, 0, 0, 0, 0,
         0, 5, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 160 */ { (s8 *)s_text_8018BD08, 16, 1, 4, 0, 350, 0, 0, 0, 0, 0, 0,
+    /* 160: Thunder Chain */ { (s8 *)s_equip_thunder_chain, 16, 1, 4, 0, 350, 0, 0, 0, 0, 0, 0,
         0, 8, -2, 0, 5, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 161 */ { (s8 *)s_text_8018BD18, 16, 2, 4, 0, 250, 0, 0, 0, 0, 0, 0,
+    /* 161: Flame Leather */ { (s8 *)s_equip_flame_leather, 16, 2, 4, 0, 250, 0, 0, 0, 0, 0, 0,
         0, 8, 0, -3, 0, 8, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 162 */ { (s8 *)s_text_8018BD28, 16, 3, 4, 0, 250, 0, 0, 0, 0, 0, 0,
+    /* 162: Terra Armor */ { (s8 *)s_equip_terra_armor, 16, 3, 4, 0, 250, 0, 0, 0, 0, 0, 0,
         0, 9, 8, 0, -3, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 163 */ { (s8 *)s_text_8018BD34, 16, 4, 4, 0, 350, 0, 0, 0, 0, 0, 0,
+    /* 163: Ice Chain */ { (s8 *)s_equip_ice_chain, 16, 4, 4, 0, 350, 0, 0, 0, 0, 0, 0,
         0, 8, 0, 5, 0, -2, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 164 */ { (s8 *)s_text_8018BD40, 16, 5, 5, 0, 750, 0, 0, 0, 0, 0, 4,
+    /* 164: Saint's Garb */ { (s8 *)s_equip_saints_garb, 16, 5, 5, 0, 750, 0, 0, 0, 0, 0, 4,
         0, 12, 0, 0, 0, 0, -5, 10, { 64, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 165 */ { (s8 *)s_text_8018BD50, 16, 1, 6, 0, 1500, 0, 0, 13, 0, 0, 0,
+    /* 165: Idaten's Mail */ { (s8 *)s_equip_idatens_mail, 16, 1, 6, 0, 1500, 0, 0, 13, 0, 0, 0,
         0, 11, -3, 0, 7, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 166 */ { (s8 *)s_text_8018BD60, 16, 0, 0, 0, 150, 0, 0, 0, 0, 0, 0,
+    /* 166: Breast Leather */ { (s8 *)s_equip_breast_leather, 16, 0, 0, 0, 150, 0, 0, 0, 0, 0, 0,
         0, 3, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 167 */ { (s8 *)s_text_8018BD74, 17, 0, 1, 0, 180, 0, 0, 0, 0, 0, 0,
+    /* 167: Breastplate */ { (s8 *)s_equip_breastplate, 17, 0, 1, 0, 180, 0, 0, 0, 0, 0, 0,
         0, 8, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 168 */ { (s8 *)s_text_8018BD80, 17, 0, 2, 0, 210, 0, 0, 0, 0, 0, 0,
+    /* 168: Plate Mail */ { (s8 *)s_equip_plate_mail, 17, 0, 2, 0, 210, 0, 0, 0, 0, 0, 0,
         0, 9, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 169 */ { (s8 *)s_text_8018BD8C, 17, 0, 3, 0, 250, 0, 3, 0, 0, 0, 0,
+    /* 169: Baldr Mail */ { (s8 *)s_equip_baldr_mail, 17, 0, 3, 0, 250, 0, 3, 0, 0, 0, 0,
         0, 11, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 170 */ { (s8 *)s_text_8018BD98, 17, 0, 5, 0, 750, 0, 0, 4, 0, 0, 0,
+    /* 170: Titania Mail */ { (s8 *)s_equip_titania_mail, 17, 0, 5, 0, 750, 0, 0, 4, 0, 0, 0,
         0, 13, 0, 0, 0, 0, 0, 0, { 0, 16 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 171 */ { (s8 *)s_text_8018BDA8, 17, 1, 4, 0, 900, 0, 0, 0, 0, 0, 0,
+    /* 171: Peregrine Mail */ { (s8 *)s_equip_peregrine_mail, 17, 1, 4, 0, 900, 0, 0, 0, 0, 0, 0,
         0, 15, -4, 0, 10, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 172 */ { (s8 *)s_text_8018BDB8, 17, 2, 4, 0, 900, 0, 0, 0, 0, 0, 0,
+    /* 172: Phoenix Mail */ { (s8 *)s_equip_phoenix_mail, 17, 2, 4, 0, 900, 0, 0, 0, 0, 0, 0,
         0, 15, 0, -4, 0, 10, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 173 */ { (s8 *)s_text_8018BDC8, 17, 3, 4, 0, 900, 0, 0, 0, 0, 0, 0,
+    /* 173: Nathalork Mail */ { (s8 *)s_equip_nathalork_mail, 17, 3, 4, 0, 900, 0, 0, 0, 0, 0, 0,
         0, 15, 10, 0, -4, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 174 */ { (s8 *)s_text_8018BDD8, 17, 4, 4, 0, 900, 0, 0, 0, 0, 0, 0,
+    /* 174: Hwail Mail */ { (s8 *)s_equip_hwail_mail, 17, 4, 4, 0, 900, 0, 0, 0, 0, 0, 0,
         0, 15, 0, 10, 0, -4, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 175 */ { (s8 *)s_text_8018BDE4, 17, 5, 6, 0, 1500, 0, 0, 0, 0, 0, 6,
+    /* 175: Angelic Armor */ { (s8 *)s_equip_angelic_armor, 17, 5, 6, 0, 1500, 0, 0, 0, 0, 0, 6,
         0, 18, 0, 0, 0, 0, -5, 12, { 0, 4 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 176 */ { (s8 *)s_text_8018BDF4, 17, 6, 5, 0, 1500, 0, 0, 0, 0, 0, 0,
+    /* 176: Bloodstained Armor */ { (s8 *)s_equip_bloodstained_armor, 17, 6, 5, 0, 1500, 0, 0, 0, 0, 0, 0,
         0, 17, 0, 0, 0, 0, 15, -5, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 177 */ { (s8 *)s_text_8018BE0C, 18, 0, 1, 0, 230, 0, 0, 0, 0, 0, 0,
+    /* 177: Plate Armor */ { (s8 *)s_equip_plate_armor, 18, 0, 1, 0, 230, 0, 0, 0, 0, 0, 0,
         0, 11, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 178 */ { (s8 *)s_text_8018BE18, 18, 0, 2, 0, 420, 0, 3, 0, 0, 0, 0,
+    /* 178: Baldr Armor */ { (s8 *)s_equip_baldr_armor, 18, 0, 2, 0, 420, 0, 3, 0, 0, 0, 0,
         0, 13, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 179 */ { (s8 *)s_text_8018BE24, 18, 0, 2, 0, 650, 0, 0, 0, 0, 0, 0,
+    /* 179: Heavy Armor */ { (s8 *)s_equip_heavy_armor, 18, 0, 2, 0, 650, 0, 0, 0, 0, 0, 0,
         0, 15, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 180 */ { (s8 *)s_text_8018BE30, 18, 0, 3, 0, 800, 0, 0, 0, 0, 0, 0,
+    /* 180: Dragon Armor */ { (s8 *)s_equip_dragon_armor, 18, 0, 3, 0, 800, 0, 0, 0, 0, 0, 0,
         0, 13, 0, 4, 0, 0, 0, 0, { 0, 0 }, 128, 0, 1, { 0, 0, 0 } },
-    /* 181 */ { (s8 *)s_text_8018BE40, 18, 1, 3, 0, 1500, 0, 0, 0, 0, 0, 0,
+    /* 181: Wind Armor */ { (s8 *)s_equip_wind_armor, 18, 1, 3, 0, 1500, 0, 0, 0, 0, 0, 0,
         0, 17, -3, 0, 8, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 182 */ { (s8 *)s_text_8018BE4C, 18, 4, 3, 0, 1500, 0, 0, 0, 0, 0, 0,
+    /* 182: Breidablick */ { (s8 *)s_equip_breidablick, 18, 4, 3, 0, 1500, 0, 0, 0, 0, 0, 0,
         0, 17, 0, 8, 0, -3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 183 */ { (s8 *)s_text_8018BE58, 18, 5, 4, 0, 1500, 0, 3, 0, 0, 0, 0,
+    /* 183: Rune Plate */ { (s8 *)s_equip_rune_plate, 18, 5, 4, 0, 1500, 0, 3, 0, 0, 0, 0,
         0, 18, 0, 0, 0, 0, -4, 10, { 0, 16 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 184 */ { (s8 *)s_text_8018BE64, 18, 6, 5, 0, 2250, 10, 251, 0, 0, 0, 0,
+    /* 184: Ogre Armor */ { (s8 *)s_equip_ogre_armor, 18, 6, 5, 0, 2250, 10, 251, 0, 0, 0, 0,
         0, 25, 0, 0, 0, 0, 8, -4, { 16, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 185 */ { (s8 *)s_text_8018BE70, 18, 6, 4, 0, 1900, 0, 0, 0, 0, 0, 0,
+    /* 185: Armor of Death */ { (s8 *)s_equip_armor_of_death, 18, 6, 4, 0, 1900, 0, 0, 0, 0, 0, 0,
         0, 21, 0, 0, 0, 0, 15, -5, { 0, 64 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 186 */ { (s8 *)s_text_8018BE84, 18, 5, 5, 0, 2500, 0, 0, 0, 0, 0, 0,
+    /* 186: Southern Cross */ { (s8 *)s_equip_southern_cross, 18, 5, 5, 0, 2500, 0, 0, 0, 0, 0, 0,
         0, 20, 0, 0, 0, 0, -1, 3, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 187 */ { (s8 *)s_text_8018BE98, 18, 1, 4, 0, 1800, 0, 0, 0, 5, 0, 0,
+    /* 187: Jeulnelune */ { (s8 *)s_equip_jeulnelune, 18, 1, 4, 0, 1800, 0, 0, 0, 5, 0, 0,
         0, 18, -4, 0, 10, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 188 */ { (s8 *)s_text_8018BEA4, 18, 0, 6, 0, 3200, 0, 0, 0, 0, 0, 0,
+    /* 188: Diadora's Song */ { (s8 *)s_equip_diadoras_song, 18, 0, 6, 0, 3200, 0, 0, 0, 0, 0, 0,
         0, 26, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 189 */ { (s8 *)s_text_8018BEB8, 18, 5, 0, 0, 2550, 10, 0, 0, 0, 0, 0,
+    /* 189: Elem Plate */ { (s8 *)s_equip_elem_plate, 18, 5, 0, 0, 2550, 10, 0, 0, 0, 0, 0,
         0, 23, 0, 0, 0, 0, -4, 10, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 190 */ { (s8 *)s_text_8018BEC4, 19, 0, 1, 0, 10, 0, 0, 0, 0, 0, 0,
+    /* 190: Torn Cloth */ { (s8 *)s_equip_torn_cloth, 19, 0, 1, 0, 10, 0, 0, 0, 0, 0, 0,
         0, 1, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 191 */ { (s8 *)s_text_8018BED0, 19, 0, 2, 0, 30, 0, 0, 0, 0, 0, 0,
+    /* 191: Robe */ { (s8 *)s_equip_robe, 19, 0, 2, 0, 30, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 192 */ { (s8 *)s_text_8018BED8, 19, 0, 2, 0, 50, 0, 0, 0, 0, 0, 0,
+    /* 192: Cleric's Vestment */ { (s8 *)s_equip_clerics_vestment, 19, 0, 2, 0, 50, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, -1, 5, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 193 */ { (s8 *)s_text_8018BEF0, 19, 0, 3, 0, 120, 0, 5, 0, 0, 0, 0,
+    /* 193: Magician's Robe */ { (s8 *)s_equip_magicians_robe, 19, 0, 3, 0, 120, 0, 5, 0, 0, 0, 0,
         0, 3, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 194 */ { (s8 *)s_text_8018BF04, 19, 0, 3, 0, 300, 0, 8, 0, 0, 0, 0,
+    /* 194: Robe of the Wise */ { (s8 *)s_equip_robe_of_the_wise, 19, 0, 3, 0, 300, 0, 8, 0, 0, 0, 0,
         0, 5, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 195 */ { (s8 *)s_text_8018BF18, 19, 1, 4, 0, 400, 0, 5, 0, 0, 0, 0,
+    /* 195: Vestment of Wind */ { (s8 *)s_equip_vestment_of_wind, 19, 1, 4, 0, 400, 0, 5, 0, 0, 0, 0,
         0, 4, -4, 0, 10, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 196 */ { (s8 *)s_text_8018BF2C, 19, 2, 4, 0, 400, 0, 5, 0, 0, 0, 0,
+    /* 196: Vestment of Flame */ { (s8 *)s_equip_vestment_of_flame, 19, 2, 4, 0, 400, 0, 5, 0, 0, 0, 0,
         0, 4, 0, -4, 0, 10, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 197 */ { (s8 *)s_text_8018BF44, 19, 2, 5, 0, 750, 0, 7, 0, 0, 0, 0,
+    /* 197: Phoenix Robe */ { (s8 *)s_equip_phoenix_robe, 19, 2, 5, 0, 750, 0, 7, 0, 0, 0, 0,
         0, 5, 0, -5, 0, 15, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 198 */ { (s8 *)s_text_8018BF54, 19, 3, 4, 0, 400, 0, 5, 0, 0, 0, 0,
+    /* 198: Vestment of Earth */ { (s8 *)s_equip_vestment_of_earth, 19, 3, 4, 0, 400, 0, 5, 0, 0, 0, 0,
         0, 4, 10, 0, -4, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 199 */ { (s8 *)s_text_8018BF6C, 19, 4, 4, 0, 400, 0, 5, 0, 0, 0, 0,
+    /* 199: Vestment of Water */ { (s8 *)s_equip_vestment_of_water, 19, 4, 4, 0, 400, 0, 5, 0, 0, 0, 0,
         0, 4, 0, 10, 0, -4, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 200 */ { (s8 *)s_text_8018BF84, 19, 5, 4, 0, 750, 0, 7, 0, 0, 0, 5,
+    /* 200: Cloak of Oath */ { (s8 *)s_equip_cloak_of_oath, 19, 5, 4, 0, 750, 0, 7, 0, 0, 0, 5,
         0, 5, 0, 0, 0, 0, -4, 10, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 201 */ { (s8 *)s_text_8018BF94, 19, 5, 4, 0, 1000, 0, 10, 0, 0, 0, 0,
+    /* 201: Purified Robe */ { (s8 *)s_equip_purified_robe, 19, 5, 4, 0, 1000, 0, 10, 0, 0, 0, 0,
         0, 6, 0, 0, 0, 0, -5, 15, { 4, 0 }, 0, 0, 2, { 0, 0, 0 } },
-    /* 202 */ { (s8 *)s_text_8018BFA4, 19, 6, 4, 0, 1000, 0, 10, 0, 0, 0, 5,
+    /* 202: Bloodstained Robe */ { (s8 *)s_equip_bloodstained_robe, 19, 6, 4, 0, 1000, 0, 10, 0, 0, 0, 5,
         0, 6, 0, 0, 0, 0, 15, -5, { 4, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 203 */ { (s8 *)s_text_8018BFBC, 19, 6, 5, 0, 1750, 0, 8, 0, 0, 0, 2,
+    /* 203: Robe of Abyss */ { (s8 *)s_equip_robe_of_abyss, 19, 6, 5, 0, 1750, 0, 8, 0, 0, 0, 2,
         0, 5, 0, 0, 0, 0, 50, -17, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 204 */ { (s8 *)s_text_8018BFCC, 19, 6, 5, 0, 10, 0, 0, 0, 0, 0, 0,
+    /* 204: Robe of Devus */ { (s8 *)s_equip_robe_of_devus, 19, 6, 5, 0, 10, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 205 */ { (s8 *)s_text_8018BFDC, 20, 0, 1, 0, 10, 0, 0, 0, 0, 0, 0,
+    /* 205: Old Clothing */ { (s8 *)s_equip_old_clothing, 20, 0, 1, 0, 10, 0, 0, 0, 0, 0, 0,
         0, 1, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 206 */ { (s8 *)s_text_8018BFEC, 20, 0, 2, 0, 30, 0, 0, 0, 0, 0, 0,
+    /* 206: Plain Clothing */ { (s8 *)s_equip_plain_clothing, 20, 0, 2, 0, 30, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 207 */ { (s8 *)s_text_8018BFFC, 20, 0, 3, 0, 80, 0, 3, 0, 0, 0, 0,
+    /* 207: Witch's Dress */ { (s8 *)s_equip_witchs_dress, 20, 0, 3, 0, 80, 0, 3, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 208 */ { (s8 *)s_text_8018C00C, 20, 0, 3, 0, 250, 0, 5, 0, 0, 0, 0,
+    /* 208: Fur Coat */ { (s8 *)s_equip_fur_coat, 20, 0, 3, 0, 250, 0, 5, 0, 0, 0, 0,
         0, 4, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 209 */ { (s8 *)s_text_8018C018, 20, 0, 3, 0, 2500, 0, 5, 0, 0, 0, 0,
+    /* 209: Pure-White Dress */ { (s8 *)s_equip_pure_white_dress, 20, 0, 3, 0, 2500, 0, 5, 0, 0, 0, 0,
         0, 3, 0, 0, 0, 0, 2, 5, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 210 */ { (s8 *)s_text_8018C02C, 20, 1, 4, 0, 400, 0, 7, 0, 0, 0, 0,
+    /* 210: Feather Suit */ { (s8 *)s_equip_feather_suit, 20, 1, 4, 0, 400, 0, 7, 0, 0, 0, 0,
         0, 5, -2, 0, 6, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 211 */ { (s8 *)s_text_8018C03C, 20, 2, 4, 0, 400, 0, 7, 0, 0, 0, 0,
+    /* 211: Heat-Tex */ { (s8 *)s_equip_heat_tex, 20, 2, 4, 0, 400, 0, 7, 0, 0, 0, 0,
         0, 5, 0, -2, 0, 6, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 212 */ { (s8 *)s_text_8018C048, 20, 3, 4, 0, 400, 0, 7, 0, 0, 0, 0,
+    /* 212: Forest Tunic */ { (s8 *)s_equip_forest_tunic, 20, 3, 4, 0, 400, 0, 7, 0, 0, 0, 0,
         0, 5, 6, 0, -2, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 213 */ { (s8 *)s_text_8018C058, 20, 4, 4, 0, 400, 0, 7, 0, 0, 0, 0,
+    /* 213: Misty Coat */ { (s8 *)s_equip_misty_coat, 20, 4, 4, 0, 400, 0, 7, 0, 0, 0, 0,
         0, 5, 0, 6, 0, -2, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 214 */ { (s8 *)s_text_8018C064, 20, 5, 4, 0, 1750, 0, 8, 0, 0, 0, 0,
+    /* 214: Stardust */ { (s8 *)s_equip_stardust, 20, 5, 4, 0, 1750, 0, 8, 0, 0, 0, 0,
         0, 7, 0, 0, 0, 0, -3, 8, { 1, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 215 */ { (s8 *)s_text_8018C070, 20, 6, 4, 0, 1500, 251, 15, 0, 0, 0, 0,
+    /* 215: Spell Robe */ { (s8 *)s_equip_spell_robe, 20, 6, 4, 0, 1500, 251, 15, 0, 0, 0, 0,
         -2, 8, 0, 0, 0, 0, 8, -3, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 216 */ { (s8 *)s_text_8018C07C, 20, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0,
+    /* 216: Tiny Clothing */ { (s8 *)s_equip_tiny_clothing, 20, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 217 */ { (s8 *)s_text_8018C08C, 20, 0, 0, 0, 200, 0, 0, 0, 0, 0, 0,
+    /* 217: Count's Garment */ { (s8 *)s_equip_counts_garment, 20, 0, 0, 0, 200, 0, 0, 0, 0, 0, 0,
         0, 3, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 218 */ { (s8 *)s_text_8018C0A0, 20, 0, 0, 0, 150, 0, 0, 0, 0, 0, 0,
+    /* 218: Quilted Cloth */ { (s8 *)s_equip_quilted_cloth, 20, 0, 0, 0, 150, 0, 0, 0, 0, 0, 0,
         0, 3, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 219 */ { (s8 *)s_text_8018C0B0, 20, 0, 0, 0, 500, 0, 0, 0, 0, 0, 0,
+    /* 219: Royal Garb */ { (s8 *)s_equip_royal_garb, 20, 0, 0, 0, 500, 0, 0, 0, 0, 0, 0,
         0, 4, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 220 */ { (s8 *)s_text_8018C0BC, 21, 0, 1, 0, 30, 0, 0, 0, 0, 0, 0,
+    /* 220: Iron Helm */ { (s8 *)s_equip_iron_helm, 21, 0, 1, 0, 30, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 221 */ { (s8 *)s_text_8018C0C8, 21, 0, 1, 0, 50, 0, 0, 0, 0, 0, 0,
+    /* 221: Bone Helm */ { (s8 *)s_equip_bone_helm, 21, 0, 1, 0, 50, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 222 */ { (s8 *)s_text_8018C0D4, 21, 0, 2, 0, 120, 0, 0, 0, 0, 0, 0,
+    /* 222: Armet */ { (s8 *)s_equip_armet, 21, 0, 2, 0, 120, 0, 0, 0, 0, 0, 0,
         0, 4, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 223 */ { (s8 *)s_text_8018C0DC, 21, 0, 2, 0, 170, 0, 1, 0, 0, 0, 0,
+    /* 223: Baldr Helm */ { (s8 *)s_equip_baldr_helm, 21, 0, 2, 0, 170, 0, 1, 0, 0, 0, 0,
         0, 5, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 224 */ { (s8 *)s_text_8018C0E8, 21, 0, 2, 0, 260, 0, 0, 0, 0, 0, 0,
+    /* 224: Dragon Helm */ { (s8 *)s_equip_dragon_helm, 21, 0, 2, 0, 260, 0, 0, 0, 0, 0, 0,
         0, 4, 0, 4, 0, 0, 0, 0, { 0, 0 }, 0, 0, 1, { 0, 0, 0 } },
-    /* 225 */ { (s8 *)s_text_8018C0F4, 21, 1, 3, 0, 410, 0, 0, 0, 0, 0, 0,
+    /* 225: Helm of Thunderclap */ { (s8 *)s_equip_helm_of_thunderclap, 21, 1, 3, 0, 410, 0, 0, 0, 0, 0, 0,
         0, 6, -2, 0, 8, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 226 */ { (s8 *)s_text_8018C10C, 21, 5, 3, 0, 700, 0, 0, 0, 0, 0, 2,
+    /* 226: Freude Helm */ { (s8 *)s_equip_freude_helm, 21, 5, 3, 0, 700, 0, 0, 0, 0, 0, 2,
         0, 7, 0, 0, 0, 0, -4, 10, { 0, 4 }, 0, 0, 2, { 0, 0, 0 } },
-    /* 227 */ { (s8 *)s_text_8018C118, 21, 6, 4, 0, 1200, 5, 251, 0, 0, 0, 0,
+    /* 227: Ogre Helm */ { (s8 *)s_equip_ogre_helm, 21, 6, 4, 0, 1200, 5, 251, 0, 0, 0, 0,
         -2, 8, 0, 0, 0, 0, 10, -5, { 16, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 228 */ { (s8 *)s_text_8018C124, 21, 6, 5, 0, 1550, 20, 0, 241, 5, 0, 0,
+    /* 228: Helm of the Fearless */ { (s8 *)s_equip_helm_of_the_fearless, 21, 6, 5, 0, 1550, 20, 0, 241, 5, 0, 0,
         0, 6, 0, 0, 0, 0, 3, -1, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 229 */ { (s8 *)s_text_8018C13C, 21, 0, 0, 0, 150, 0, 0, 0, 0, 0, 0,
+    /* 229: Cross Helm */ { (s8 *)s_equip_cross_helm, 21, 0, 0, 0, 150, 0, 0, 0, 0, 0, 0,
         0, 4, 0, 0, 0, 0, 0, 2, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 230 */ { (s8 *)s_text_8018C148, 21, 5, 0, 0, 2550, 0, 0, 0, 0, 0, 0,
+    /* 230: Jelton Helm */ { (s8 *)s_equip_jelton_helm, 21, 5, 0, 0, 2550, 0, 0, 0, 0, 0, 0,
         0, 8, 0, 0, 0, 0, -2, 8, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 231 */ { (s8 *)s_text_8018C154, 22, 0, 1, 0, 40, 0, 0, 0, 0, 0, 0,
+    /* 231: Leather Hat */ { (s8 *)s_equip_leather_hat, 22, 0, 1, 0, 40, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 232 */ { (s8 *)s_text_8018C160, 22, 0, 1, 0, 20, 0, 0, 0, 0, 0, 2,
+    /* 232: Bandanna */ { (s8 *)s_equip_bandanna, 22, 0, 1, 0, 20, 0, 0, 0, 0, 0, 2,
         0, 1, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 233 */ { (s8 *)s_text_8018C16C, 22, 0, 1, 0, 40, 0, 0, 0, 0, 0, 0,
+    /* 233: Hachigane */ { (s8 *)s_equip_hachigane, 22, 0, 1, 0, 40, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 234 */ { (s8 *)s_text_8018C178, 22, 0, 1, 0, 50, 0, 0, 0, 1, 0, 0,
+    /* 234: Jin-gasa */ { (s8 *)s_equip_jin_gasa, 22, 0, 1, 0, 50, 0, 0, 0, 1, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 235 */ { (s8 *)s_text_8018C184, 22, 0, 1, 0, 60, 0, 0, 0, 0, 0, 0,
+    /* 235: Plumed Headband */ { (s8 *)s_equip_plumed_headband, 22, 0, 1, 0, 60, 0, 0, 0, 0, 0, 0,
         2, 1, 0, 0, 0, 0, -1, 3, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 236 */ { (s8 *)s_text_8018C198, 22, 0, 1, 0, 100, 0, 4, 0, 0, 0, 0,
+    /* 236: Pointy Hat */ { (s8 *)s_equip_pointy_hat, 22, 0, 1, 0, 100, 0, 4, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 237 */ { (s8 *)s_text_8018C1A4, 22, 0, 2, 0, 180, 0, 0, 2, 0, 0, 2,
+    /* 237: Hannya Mask */ { (s8 *)s_equip_hannya_mask, 22, 0, 2, 0, 180, 0, 0, 2, 0, 0, 2,
         0, 3, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 238 */ { (s8 *)s_text_8018C1B0, 22, 2, 2, 0, 250, 0, 0, 0, 0, 0, 0,
+    /* 238: Burning Band */ { (s8 *)s_equip_burning_band, 22, 2, 2, 0, 250, 0, 0, 0, 0, 0, 0,
         0, 3, 0, -2, 0, 5, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 239 */ { (s8 *)s_text_8018C1C0, 22, 4, 2, 0, 250, 0, 0, 0, 0, 0, 0,
+    /* 239: Ice Bandanna */ { (s8 *)s_equip_ice_bandanna, 22, 4, 2, 0, 250, 0, 0, 0, 0, 0, 0,
         0, 3, 0, 5, 0, -2, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 240 */ { (s8 *)s_text_8018C1D0, 22, 5, 2, 0, 550, 0, 4, 0, 0, 0, 0,
+    /* 240: Celestial Veil */ { (s8 *)s_equip_celestial_veil, 22, 5, 2, 0, 550, 0, 4, 0, 0, 0, 0,
         0, 4, 0, 0, 0, 0, -4, 8, { 64, 0 }, 0, 0, 8, { 0, 0, 0 } },
-    /* 241 */ { (s8 *)s_text_8018C1E0, 22, 1, 3, 0, 950, 0, 0, 0, 10, 0, 0,
+    /* 241: Red Branch */ { (s8 *)s_equip_red_branch, 22, 1, 3, 0, 950, 0, 0, 0, 10, 0, 0,
         2, 5, -1, 0, 4, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 242 */ { (s8 *)s_text_8018C1EC, 22, 0, 3, 0, 300, 0, 0, 0, 0, 0, 0,
+    /* 242: Decoy Cap */ { (s8 *)s_equip_decoy_cap, 22, 0, 3, 0, 300, 0, 0, 0, 0, 0, 0,
         0, 1, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 243 */ { (s8 *)s_text_8018C1F8, 23, 8, 1, 0, 100, 0, 1, 0, 0, 0, 0,
+    /* 243: Spellbook */ { (s8 *)s_equip_spellbook, 23, 8, 1, 0, 100, 0, 1, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 244 */ { (s8 *)s_text_8018C204, 23, 1, 2, 0, 200, 0, 4, 0, 0, 0, 0,
+    /* 244: Book of Wind */ { (s8 *)s_equip_book_of_wind, 23, 1, 2, 0, 200, 0, 4, 0, 0, 0, 0,
         0, 0, -1, 0, 4, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 245 */ { (s8 *)s_text_8018C214, 23, 2, 2, 0, 200, 0, 4, 0, 0, 0, 0,
+    /* 245: Book of Flame */ { (s8 *)s_equip_book_of_flame, 23, 2, 2, 0, 200, 0, 4, 0, 0, 0, 0,
         0, 0, 0, -1, 0, 4, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 246 */ { (s8 *)s_text_8018C224, 23, 3, 2, 0, 200, 0, 4, 0, 0, 0, 0,
+    /* 246: Book of Earth */ { (s8 *)s_equip_book_of_earth, 23, 3, 2, 0, 200, 0, 4, 0, 0, 0, 0,
         0, 0, 4, 0, -1, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 247 */ { (s8 *)s_text_8018C234, 23, 4, 2, 0, 200, 0, 4, 0, 0, 0, 0,
+    /* 247: Book of Water */ { (s8 *)s_equip_book_of_water, 23, 4, 2, 0, 200, 0, 4, 0, 0, 0, 0,
         0, 0, 0, 4, 0, -1, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 248 */ { (s8 *)s_text_8018C244, 23, 6, 2, 0, 300, 0, 5, 0, 0, 0, 0,
+    /* 248: Book of Bane */ { (s8 *)s_equip_book_of_bane, 23, 6, 2, 0, 300, 0, 5, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 4, -1, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 249 */ { (s8 *)s_text_8018C254, 23, 7, 3, 0, 50000, 254, 10, 0, 0, 0, 0,
+    /* 249: Tempest */ { (s8 *)s_equip_tempest, 23, 7, 3, 0, 50000, 254, 10, 0, 0, 0, 0,
         0, 0, -5, 0, 10, 0, 0, 0, { 4, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 250 */ { (s8 *)s_text_8018C25C, 23, 7, 3, 0, 50000, 254, 10, 0, 0, 0, 0,
+    /* 250: Annihilation */ { (s8 *)s_equip_annihilation, 23, 7, 3, 0, 50000, 254, 10, 0, 0, 0, 0,
         0, 0, 0, -5, 0, 10, 0, 0, { 4, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 251 */ { (s8 *)s_text_8018C26C, 23, 7, 3, 0, 50000, 254, 10, 0, 0, 0, 0,
+    /* 251: Meteor Strike */ { (s8 *)s_equip_meteor_strike, 23, 7, 3, 0, 50000, 254, 10, 0, 0, 0, 0,
         0, 0, 10, 0, -5, 0, 0, 0, { 4, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 252 */ { (s8 *)s_text_8018C27C, 23, 7, 3, 0, 50000, 254, 10, 0, 0, 0, 0,
+    /* 252: White Mute */ { (s8 *)s_equip_white_mute, 23, 7, 3, 0, 50000, 254, 10, 0, 0, 0, 0,
         0, 0, 0, 10, 0, -5, 0, 0, { 4, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 253 */ { (s8 *)s_text_8018C288, 25, 0, 1, 0, 40, 0, 4, 0, 0, 0, 0,
+    /* 253: Amulet */ { (s8 *)s_equip_amulet, 25, 0, 1, 0, 40, 0, 4, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 254 */ { (s8 *)s_text_8018C290, 25, 0, 2, 0, 250, 246, 10, 0, 0, 0, 0,
+    /* 254: Ring of Eloquence */ { (s8 *)s_equip_ring_of_eloquence, 25, 0, 2, 0, 250, 246, 10, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 255 */ { (s8 *)s_text_8018C2A8, 25, 0, 3, 0, 2550, 0, 0, 0, 0, 0, 0,
+    /* 255: Firecrest */ { (s8 *)s_equip_firecrest, 25, 0, 3, 0, 2550, 0, 0, 0, 0, 0, 0,
         5, 20, 20, 20, 20, 20, 20, 20, { 85, 84 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 256 */ { (s8 *)s_text_8018C2B4, 25, 1, 2, 0, 250, 0, 3, 0, 0, 0, 0,
+    /* 256: Bell of Thunder */ { (s8 *)s_equip_bell_of_thunder, 25, 1, 2, 0, 250, 0, 3, 0, 0, 0, 0,
         0, 0, -3, 0, 8, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 257 */ { (s8 *)s_text_8018C2C8, 25, 2, 2, 0, 250, 3, 0, 0, 0, 0, 0,
+    /* 257: Fang of Firedrake */ { (s8 *)s_equip_fang_of_firedrake, 25, 2, 2, 0, 250, 3, 0, 0, 0, 0, 0,
         0, 0, 0, -3, 0, 8, 0, 0, { 0, 0 }, 0, 0, 1, { 0, 0, 0 } },
-    /* 258 */ { (s8 *)s_text_8018C2E0, 25, 3, 2, 0, 250, 5, 0, 0, 0, 0, 0,
+    /* 258: Naga Ring */ { (s8 *)s_equip_naga_ring, 25, 3, 2, 0, 250, 5, 0, 0, 0, 0, 0,
         0, 0, 8, 0, -3, 0, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 259 */ { (s8 *)s_text_8018C2EC, 25, 4, 2, 0, 250, 0, 5, 0, 0, 0, 0,
+    /* 259: Snow Orb */ { (s8 *)s_equip_snow_orb, 25, 4, 2, 0, 250, 0, 5, 0, 0, 0, 0,
         0, 0, 0, 8, 0, -3, 0, 0, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 260 */ { (s8 *)s_text_8018C2F8, 25, 5, 1, 0, 50, 0, 3, 0, 0, 0, 0,
+    /* 260: Rosary */ { (s8 *)s_equip_rosary, 25, 5, 1, 0, 50, 0, 3, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 2, { 0, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 261 */ { (s8 *)s_text_8018C300, 25, 5, 2, 0, 600, 0, 6, 0, 0, 0, 0,
+    /* 261: Elder's Sign */ { (s8 *)s_equip_elders_sign, 25, 5, 2, 0, 600, 0, 6, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -4, 10, { 0, 0 }, 0, 0, 4, { 0, 0, 0 } },
-    /* 262 */ { (s8 *)s_text_8018C310, 25, 5, 3, 0, 1600, 0, 12, 0, 0, 0, 0,
+    /* 262: Feather of Archangel */ { (s8 *)s_equip_feather_of_archangel, 25, 5, 3, 0, 1600, 0, 12, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -5, 15, { 1, 0 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 263 */ { (s8 *)s_text_8018C328, 25, 6, 2, 0, 1350, 250, 13, 0, 0, 0, 0,
+    /* 263: Ring of Branding */ { (s8 *)s_equip_ring_of_branding, 25, 6, 2, 0, 1350, 250, 13, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 8, -6, { 0, 64 }, 0, 0, 0, { 0, 0, 0 } },
-    /* 264 */ { (s8 *)s_text_8018C33C, 25, 5, 2, 0, 2700, 0, 0, 0, 0, 0, 0,
+    /* 264: Angel's Brooch */ { (s8 *)s_equip_angels_brooch, 25, 5, 2, 0, 2700, 0, 0, 0, 0, 0, 0,
         0, 1, 0, 0, 0, 0, 0, 2, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 265 */ { (s8 *)s_text_8018C350, 25, 0, 2, 0, 3300, 0, 0, 0, 0, 0, 0,
+    /* 265: Rai's Tear */ { (s8 *)s_equip_rais_tear, 25, 0, 2, 0, 3300, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 266 */ { (s8 *)s_text_8018C35C, 25, 0, 3, 0, 550, 0, 0, 0, 0, 0, 0,
+    /* 266: Runic Cape */ { (s8 *)s_equip_runic_cape, 25, 0, 3, 0, 550, 0, 0, 0, 0, 0, 0,
         0, 3, 5, 5, 5, 5, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 267 */ { (s8 *)s_text_8018C368, 25, 0, 0, 0, 170, 0, 0, 0, 0, 0, 0,
+    /* 267: Glass Pumpkin */ { (s8 *)s_equip_glass_pumpkin, 25, 0, 0, 0, 170, 0, 0, 0, 0, 0, 0,
         5, 0, 0, 0, 0, 0, 1, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 268 */ { (s8 *)s_text_8018C378, 25, 5, 0, 0, 1500, 0, 4, 0, 0, 0, 0,
+    /* 268: Dream Tiara */ { (s8 *)s_equip_dream_tiara, 25, 5, 0, 0, 1500, 0, 4, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 8, -3, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 269 */ { (s8 *)s_text_8018C384, 25, 0, 0, 0, 300, 0, 0, 0, 0, 0, 0,
+    /* 269: Royal Crown */ { (s8 *)s_equip_royal_crown, 25, 0, 0, 0, 300, 0, 0, 0, 0, 0, 0,
         0, 1, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 270 */ { (s8 *)s_text_8018C390, 25, 6, 0, 0, 1300, 0, 4, 0, 0, 0, 0,
+    /* 270: Bloody Emblem */ { (s8 *)s_equip_bloody_emblem, 25, 6, 0, 0, 1300, 0, 4, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -3, 8, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 271 */ { (s8 *)s_text_8018C3A0, 25, 6, 0, 0, 2100, 0, 6, 0, 0, 0, 0,
+    /* 271: Ring of the Dead */ { (s8 *)s_equip_ring_of_the_dead, 25, 6, 0, 0, 2100, 0, 6, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, -4, 10, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 272 */ { (s8 *)s_text_8018C3B4, 25, 0, 3, 0, 40, 0, 0, 0, 0, 0, 0,
+    /* 272: Valiant Mantle */ { (s8 *)s_equip_valiant_mantle, 25, 0, 3, 0, 40, 0, 0, 0, 0, 0, 0,
         0, 3, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 273 */ { (s8 *)s_text_8018C3C4, 25, 0, 0, 0, 120, 0, 0, 0, 0, 0, 0,
+    /* 273: Fur-lined Mantle */ { (s8 *)s_equip_fur_lined_mantle, 25, 0, 0, 0, 120, 0, 0, 0, 0, 0, 0,
         0, 1, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 274 */ { (s8 *)s_text_8018C3D8, 25, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0,
+    /* 274: Majestic Mantle */ { (s8 *)s_equip_majestic_mantle, 25, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0,
         0, 2, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 275 */ { (s8 *)s_text_8018C3EC, 25, 0, 0, 0, 30, 0, 0, 0, 0, 0, 1,
+    /* 275: Blue Sash */ { (s8 *)s_equip_blue_sash, 25, 0, 0, 0, 30, 0, 0, 0, 0, 0, 1,
         0, 1, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 276 */ { (s8 *)s_text_8018C3F8, 25, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0,
+    /* 276: Tunic */ { (s8 *)s_equip_tunic, 25, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0,
         0, 3, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
-    /* 277 */ { (s8 *)s_text_8018C400, 25, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0,
+    /* 277: Guard Tunic */ { (s8 *)s_equip_guard_tunic, 25, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0,
         0, 4, 0, 0, 0, 0, 0, 0, { 0, 0 }, 128, 0, 0, { 0, 0, 0 } },
 };
 
+/*
+ * ItemRecord (0x0C bytes), in initializer order
+ *   name, field_04[2], price, field_08[4]
+ *
+ * field_04[0] is the category. A nonzero field_04[1] excludes the item from squad packs.
+ * field_08[0] is the target mode and field_08[1] holds the use flags.
+ */
 const ItemRecord D_8018E6CC[] = {
-    { (s8 *)g_random_name_resource_keys.text_801906BC, { 255, 255 }, 0, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801906B0, { 0, 0 }, 10, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801906A4, { 0, 0 }, 50, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190698, { 0, 0 }, 120, { 2, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_8019068C, { 0, 0 }, 80, { 2, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190680, { 0, 0 }, 200, { 2, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190670, { 0, 0 }, 500, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190654, { 0, 0 }, 1500, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190648, { 2, 0 }, 150, { 2, 4, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190630, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190624, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190614, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801905FC, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801905E4, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801905D4, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801905BC, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801905A4, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_8019058C, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_8019057C, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190564, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190554, { 1, 0 }, 2550, { 2, 7, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190540, { 2, 1 }, 300, { 0, 2, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190534, { 2, 1 }, 600, { 0, 2, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190520, { 2, 1 }, 2000, { 3, 2, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190510, { 3, 0 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190500, { 3, 0 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801904EC, { 3, 0 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801904D8, { 3, 0 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801904C0, { 3, 0 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801904A8, { 3, 0 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190490, { 3, 0 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190484, { 3, 0 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_8019046C, { 4, 1 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190460, { 4, 1 }, 450, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190450, { 4, 1 }, 2000, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_8019043C, { 4, 1 }, 640, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190428, { 4, 1 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190410, { 4, 1 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801903F8, { 4, 1 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801903E4, { 4, 1 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801903D0, { 4, 1 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801903BC, { 4, 1 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_801903A8, { 4, 1 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190394, { 4, 1 }, 10, { 0, 0, 0, 0 } },
-    { (s8 *)g_random_name_resource_keys.text_80190380, { 4, 1 }, 10, { 0, 0, 0, 0 } },
+    /* 0: None */ { (s8 *)g_resident_names.item_none, { 255, 255 }, 0, { 0, 0, 0, 0 } },
+    /* 1: Heal Leaf */ { (s8 *)g_resident_names.item_heal_leaf, { 0, 0 }, 10, { 1, 7, 0, 0 } },
+    /* 2: Heal Seed */ { (s8 *)g_resident_names.item_heal_seed, { 0, 0 }, 50, { 1, 7, 0, 0 } },
+    /* 3: Heal Pack */ { (s8 *)g_resident_names.item_heal_pack, { 0, 0 }, 120, { 2, 7, 0, 0 } },
+    /* 4: Power Fruit */ { (s8 *)g_resident_names.item_power_fruit, { 0, 0 }, 80, { 2, 7, 0, 0 } },
+    /* 5: Angel Fruit */ { (s8 *)g_resident_names.item_angel_fruit, { 0, 0 }, 200, { 2, 7, 0, 0 } },
+    /* 6: Revive Stone */ { (s8 *)g_resident_names.item_revive_stone, { 0, 0 }, 500, { 1, 7, 0, 0 } },
+    /* 7: Altar of Resurrection */ { (s8 *)g_resident_names.item_altar_of_resurrection, { 0, 0 }, 1500, { 1, 7, 0, 0 } },
+    /* 8: Quit Gate */ { (s8 *)g_resident_names.item_quit_gate, { 2, 0 }, 150, { 2, 4, 0, 0 } },
+    /* 9: Champion Statuette */ { (s8 *)g_resident_names.item_champion_statuette, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 10: Cup of Life */ { (s8 *)g_resident_names.item_cup_of_life, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 11: Sword Emblem */ { (s8 *)g_resident_names.item_sword_emblem, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 12: Bracer of Protection */ { (s8 *)g_resident_names.item_bracer_of_protection, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 13: Crown of Intellect */ { (s8 *)g_resident_names.item_crown_of_intellect, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 14: Mirror of Soul */ { (s8 *)g_resident_names.item_mirror_of_soul, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 15: Stone of Quickness */ { (s8 *)g_resident_names.item_stone_of_quickness, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 16: Crystal of Precision */ { (s8 *)g_resident_names.item_crystal_of_precision, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 17: Scroll of Discipline */ { (s8 *)g_resident_names.item_scroll_of_discipline, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 18: Urn of Chaos */ { (s8 *)g_resident_names.item_urn_of_chaos, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 19: Goblet of Destiny */ { (s8 *)g_resident_names.item_goblet_of_destiny, { 1, 0 }, 2550, { 1, 7, 0, 0 } },
+    /* 20: Flag of Unity */ { (s8 *)g_resident_names.item_flag_of_unity, { 1, 0 }, 2550, { 2, 7, 0, 0 } },
+    /* 21: Silver Hourglass */ { (s8 *)g_resident_names.item_silver_hourglass, { 2, 1 }, 300, { 0, 2, 0, 0 } },
+    /* 22: Dowsing Rod */ { (s8 *)g_resident_names.item_dowsing_rod, { 2, 1 }, 600, { 0, 2, 0, 0 } },
+    /* 23: Love and Peace */ { (s8 *)g_resident_names.item_love_and_peace, { 2, 1 }, 2000, { 3, 2, 0, 0 } },
+    /* 24: Medal of Vigor */ { (s8 *)g_resident_names.item_medal_of_vigor, { 3, 0 }, 10, { 0, 0, 0, 0 } },
+    /* 25: Ansate Cross */ { (s8 *)g_resident_names.item_ansate_cross, { 3, 0 }, 10, { 0, 0, 0, 0 } },
+    /* 26: Marching Baton */ { (s8 *)g_resident_names.item_marching_baton, { 3, 0 }, 10, { 0, 0, 0, 0 } },
+    /* 27: Censer of Repose */ { (s8 *)g_resident_names.item_censer_of_repose, { 3, 0 }, 10, { 0, 0, 0, 0 } },
+    /* 28: Figurine of Sleipnir */ { (s8 *)g_resident_names.item_figurine_of_sleipnir, { 3, 0 }, 10, { 0, 0, 0, 0 } },
+    /* 29: Manual of Warfare */ { (s8 *)g_resident_names.item_manual_of_warfare, { 3, 0 }, 10, { 0, 0, 0, 0 } },
+    /* 30: Mastaba's Barrier */ { (s8 *)g_resident_names.item_mastabas_barrier, { 3, 0 }, 10, { 0, 0, 0, 0 } },
+    /* 31: Charge Horn */ { (s8 *)g_resident_names.item_charge_horn, { 3, 0 }, 10, { 0, 0, 0, 0 } },
+    /* 32: Letter from Father */ { (s8 *)g_resident_names.item_letter_from_father, { 4, 1 }, 10, { 0, 0, 0, 0 } },
+    /* 33: Condrite */ { (s8 *)g_resident_names.item_condrite, { 4, 1 }, 450, { 0, 0, 0, 0 } },
+    /* 34: Bolt of Silk */ { (s8 *)g_resident_names.item_bolt_of_silk, { 4, 1 }, 2000, { 0, 0, 0, 0 } },
+    /* 35: Dragon's Scale */ { (s8 *)g_resident_names.item_dragons_scale, { 4, 1 }, 640, { 0, 0, 0, 0 } },
+    /* 36: Dark Invitation */ { (s8 *)g_resident_names.item_dark_invitation, { 4, 1 }, 10, { 0, 0, 0, 0 } },
+    /* 37: Package for Gelda */ { (s8 *)g_resident_names.item_package_for_gelda, { 4, 1 }, 10, { 0, 0, 0, 0 } },
+    /* 38: Letter from Gelda */ { (s8 *)g_resident_names.item_letter_from_gelda, { 4, 1 }, 10, { 0, 0, 0, 0 } },
+    /* 39: Pedra of Wind */ { (s8 *)g_resident_names.item_pedra_of_wind, { 4, 1 }, 10, { 0, 0, 0, 0 } },
+    /* 40: Pedra of Flame */ { (s8 *)g_resident_names.item_pedra_of_flame, { 4, 1 }, 10, { 0, 0, 0, 0 } },
+    /* 41: Pedra of Earth */ { (s8 *)g_resident_names.item_pedra_of_earth, { 4, 1 }, 10, { 0, 0, 0, 0 } },
+    /* 42: Pedra of Water */ { (s8 *)g_resident_names.item_pedra_of_water, { 4, 1 }, 10, { 0, 0, 0, 0 } },
+    /* 43: Pedra of Virtue */ { (s8 *)g_resident_names.item_pedra_of_virtue, { 4, 1 }, 10, { 0, 0, 0, 0 } },
+    /* 44: Pedra of Bane */ { (s8 *)g_resident_names.item_pedra_of_bane, { 4, 1 }, 10, { 0, 0, 0, 0 } },
 };
 static const u32 s_padding_8018E8E8[2] = { 0 };
 
 /* Fixed character names. The class-indexed view starts 81 pointers early. */
-static const char s_text_8018E8F0[8] = "Magnus";
-static const char s_text_8018E8F8[4] = "Dio";
-static const char s_text_8018E8FC[8] = "Leia";
-static const char s_text_8018E904[8] = "Destin";
-static const char s_text_8018E90C[12] = "Debonair";
-static const char s_text_8018E918[8] = "Gilbert";
-static const char s_text_8018E920[8] = "Aisha";
-static const char s_text_8018E928[8] = "Saradin";
-static const char s_text_8018E930[4] = "Vad";
-static const char s_text_8018E934[8] = "Europea";
-static const char s_text_8018E93C[8] = "Biske";
-static const char s_text_8018E944[12] = "Ankiseth";
-static const char s_text_8018E950[8] = "Yumil";
-static const char s_text_8018E958[8] = "Amrius";
-static const char s_text_8018E960[8] = "Procus";
-static const char s_text_8018E968[8] = "Richard";
-static const char s_text_8018E970[8] = "Baldwin";
-static const char s_text_8018E978[8] = "Thamuz";
-static const char s_text_8018E980[8] = "Pruflas";
-static const char s_text_8018E988[12] = "Amazeroth";
-static const char s_text_8018E994[8] = "Vapula";
-static const char s_text_8018E99C[12] = "Godeslas";
-static const char s_text_8018E9A8[8] = "Kerikov";
-static const char s_text_8018E9B0[8] = "Silvis";
-static const char s_text_8018E9B8[8] = "Xevec";
-static const char s_text_8018E9C0[8] = "Rhade";
-static const char s_text_8018E9C8[20] = "Knight of Danika";
-static const char s_text_8018E9DC[8] = "Troi";
-static const char s_text_8018E9E4[8] = "Asnabel";
-static const char s_text_8018E9EC[8] = "Katreda";
-static const char s_text_8018E9F4[8] = "Liedel";
-static const char s_text_8018E9FC[8] = "Sheen";
-static const char s_text_8018EA04[8] = "Meredia";
-static const char s_text_8018EA0C[8] = "Paul";
-static const char s_text_8018EA14[8] = "Carth";
-static const char s_text_8018EA1C[8] = "Hugo";
-static const char s_text_8018EA24[12] = "Frederick";
-static const char s_text_8018EA30[8] = "Odiron";
-static const char s_text_8018EA38[8] = "Mari";
-static const char s_text_8018EA40[8] = "Zeda";
-static const char s_text_8018EA48[8] = "Danika";
-static const char s_text_8018EA50[8] = "Lurud";
-static const char s_text_8018EA58[8] = "Stabilo";
-static const char s_text_8018EA60[4] = "Qad";
-static const char s_text_8018EA64[12] = "Efeminette";
-static const char s_text_8018EA70[8] = "Zhontac";
-static const char s_text_8018EA78[8] = "Valna";
-static const char s_text_8018EA80[8] = "Makisi";
-static const char s_text_8018EA88[8] = "Ariosh";
-static const char s_text_8018EA90[8] = "Nagate";
-static const char s_text_8018EA98[8] = "Tuzt";
-static const char s_text_8018EAA0[8] = "Robert";
-static const char s_text_8018EAA8[8] = "Giolse";
-static const char s_text_8018EAB0[8] = "Ujeanne";
-static const char s_text_8018EAB8[8] = "Jeal";
-static const char s_text_8018EAC0[12] = "Fourierre";
-static const char s_text_8018EACC[8] = "Eudika";
-static const char s_text_8018EAD4[12] = "Dekarabia";
-static const char s_text_8018EAE0[8] = "Kageiye";
-static const char s_text_8018EAE8[8] = "Rugale";
-static const char s_text_8018EAF0[12] = "Diomedes";
-static const char s_text_8018EAFC[12] = "Mylmurre";
-static const char s_text_8018EB08[12] = "Reucharle";
-static const char s_text_8018EB14[8] = "Frohm";
-static const char s_text_8018EB1C[8] = "Vesalus";
-static const char s_text_8018EB24[12] = "Ruolanair";
-static const char s_text_8018EB30[8] = "Deneb";
-static const char s_text_8018EB38[12] = "Grozz Nuy";
+static const char s_name_magnus[8] = "Magnus";
+static const char s_name_dio[4] = "Dio";
+static const char s_name_leia[8] = "Leia";
+static const char s_name_destin[8] = "Destin";
+static const char s_name_debonair[12] = "Debonair";
+static const char s_name_gilbert[8] = "Gilbert";
+static const char s_name_aisha[8] = "Aisha";
+static const char s_name_saradin[8] = "Saradin";
+static const char s_name_vad[4] = "Vad";
+static const char s_name_europea[8] = "Europea";
+static const char s_name_biske[8] = "Biske";
+static const char s_name_ankiseth[12] = "Ankiseth";
+static const char s_name_yumil[8] = "Yumil";
+static const char s_name_amrius[8] = "Amrius";
+static const char s_name_procus[8] = "Procus";
+static const char s_name_richard[8] = "Richard";
+static const char s_name_baldwin[8] = "Baldwin";
+static const char s_name_thamuz[8] = "Thamuz";
+static const char s_name_pruflas[8] = "Pruflas";
+static const char s_name_amazeroth[12] = "Amazeroth";
+static const char s_name_vapula[8] = "Vapula";
+static const char s_name_godeslas[12] = "Godeslas";
+static const char s_name_kerikov[8] = "Kerikov";
+static const char s_name_silvis[8] = "Silvis";
+static const char s_name_xevec[8] = "Xevec";
+static const char s_name_rhade[8] = "Rhade";
+static const char s_name_knight_of_danika[20] = "Knight of Danika";
+static const char s_name_troi[8] = "Troi";
+static const char s_name_asnabel[8] = "Asnabel";
+static const char s_name_katreda[8] = "Katreda";
+static const char s_name_liedel[8] = "Liedel";
+static const char s_name_sheen[8] = "Sheen";
+static const char s_name_meredia[8] = "Meredia";
+static const char s_name_paul[8] = "Paul";
+static const char s_name_carth[8] = "Carth";
+static const char s_name_hugo[8] = "Hugo";
+static const char s_name_frederick[12] = "Frederick";
+static const char s_name_odiron[8] = "Odiron";
+static const char s_name_mari[8] = "Mari";
+static const char s_name_zeda[8] = "Zeda";
+static const char s_name_danika[8] = "Danika";
+static const char s_name_lurud[8] = "Lurud";
+static const char s_name_stabilo[8] = "Stabilo";
+static const char s_name_qad[4] = "Qad";
+static const char s_name_efeminette[12] = "Efeminette";
+static const char s_name_zhontac[8] = "Zhontac";
+static const char s_name_valna[8] = "Valna";
+static const char s_name_makisi[8] = "Makisi";
+static const char s_name_ariosh[8] = "Ariosh";
+static const char s_name_nagate[8] = "Nagate";
+static const char s_name_tuzt[8] = "Tuzt";
+static const char s_name_robert[8] = "Robert";
+static const char s_name_giolse[8] = "Giolse";
+static const char s_name_ujeanne[8] = "Ujeanne";
+static const char s_name_jeal[8] = "Jeal";
+static const char s_name_fourierre[12] = "Fourierre";
+static const char s_name_eudika[8] = "Eudika";
+static const char s_name_dekarabia[12] = "Dekarabia";
+static const char s_name_kageiye[8] = "Kageiye";
+static const char s_name_rugale[8] = "Rugale";
+static const char s_name_diomedes[12] = "Diomedes";
+static const char s_name_mylmurre[12] = "Mylmurre";
+static const char s_name_reucharle[12] = "Reucharle";
+static const char s_name_frohm[8] = "Frohm";
+static const char s_name_vesalus[8] = "Vesalus";
+static const char s_name_ruolanair[12] = "Ruolanair";
+static const char s_name_deneb[8] = "Deneb";
+static const char s_name_grozz_nuy[12] = "Grozz Nuy";
 
 static const u8 *const s_unique_names[] = {
-    (const u8 *)s_text_8018E8F0, (const u8 *)s_text_8018E8F0,
-    (const u8 *)s_text_8018E8F0, (const u8 *)s_text_8018E8F8,
-    (const u8 *)s_text_8018E8F8, (const u8 *)s_text_8018E8FC,
-    (const u8 *)s_text_8018E8FC, (const u8 *)s_text_8018E904,
-    (const u8 *)s_text_8018E90C, (const u8 *)s_text_8018E918,
-    (const u8 *)s_text_8018E920, (const u8 *)s_text_8018E928,
-    (const u8 *)s_text_8018E930, (const u8 *)s_text_8018E934,
-    (const u8 *)s_text_8018E93C, (const u8 *)s_text_8018E93C,
-    (const u8 *)s_text_8018E944, (const u8 *)s_text_8018E950,
-    (const u8 *)s_text_8018E958, (const u8 *)s_text_8018E958,
-    (const u8 *)s_text_8018E960, (const u8 *)s_text_8018E968,
-    (const u8 *)s_text_8018E970, (const u8 *)s_text_8018E978,
-    (const u8 *)s_text_8018E980, (const u8 *)s_text_8018E988,
-    (const u8 *)s_text_8018E994, (const u8 *)s_text_8018E99C,
-    (const u8 *)s_text_8018E9A8, (const u8 *)s_text_8018E9B0,
-    (const u8 *)s_text_8018E9B8, (const u8 *)s_text_8018E9C0,
-    (const u8 *)s_text_8018E9C8, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)s_text_8018E9DC, (const u8 *)s_text_8018E9E4,
-    (const u8 *)s_text_8018E9EC, (const u8 *)s_text_8018E9F4,
-    (const u8 *)s_text_8018E9FC, (const u8 *)s_text_8018EA04,
-    (const u8 *)s_text_8018EA0C, (const u8 *)s_text_8018EA14,
-    (const u8 *)s_text_8018EA1C, (const u8 *)s_text_8018EA24,
-    (const u8 *)s_text_8018EA30, (const u8 *)s_text_8018EA38,
-    (const u8 *)s_text_8018EA40, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)s_text_8018EA48,
-    (const u8 *)s_text_8018EA48, (const u8 *)s_text_8018EA48,
-    (const u8 *)s_text_8018EA50, (const u8 *)s_text_8018EA58,
-    (const u8 *)s_text_8018EA60, (const u8 *)s_text_8018EA64,
-    (const u8 *)s_text_8018EA70, (const u8 *)s_text_8018EA78,
-    (const u8 *)s_text_8018EA80, (const u8 *)s_text_8018EA88,
-    (const u8 *)s_text_8018EA90, (const u8 *)s_text_8018EA98,
-    (const u8 *)s_text_8018EAA0, (const u8 *)s_text_8018EAA8,
-    (const u8 *)s_text_8018EAB0, (const u8 *)s_text_8018EAB8,
-    (const u8 *)s_text_8018EAC0, (const u8 *)s_text_8018EACC,
-    (const u8 *)s_text_8018EAD4, (const u8 *)s_text_8018EAE0,
-    (const u8 *)s_text_8018EAE8, (const u8 *)s_text_8018EAF0,
-    (const u8 *)s_text_8018EAFC, (const u8 *)s_text_8018EB08,
-    (const u8 *)s_text_8018EB14, (const u8 *)s_text_8018EB1C,
-    (const u8 *)s_text_8018EA48, (const u8 *)s_text_8018EB24,
-    (const u8 *)s_text_8018EB30, (const u8 *)s_text_8018EB38,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)g_random_name_resource_keys.text_801906C4, (const u8 *)g_random_name_resource_keys.text_801906C4,
-    (const u8 *)s_text_8018EA30,
+    (const u8 *)s_name_magnus, (const u8 *)s_name_magnus,
+    (const u8 *)s_name_magnus, (const u8 *)s_name_dio,
+    (const u8 *)s_name_dio, (const u8 *)s_name_leia,
+    (const u8 *)s_name_leia, (const u8 *)s_name_destin,
+    (const u8 *)s_name_debonair, (const u8 *)s_name_gilbert,
+    (const u8 *)s_name_aisha, (const u8 *)s_name_saradin,
+    (const u8 *)s_name_vad, (const u8 *)s_name_europea,
+    (const u8 *)s_name_biske, (const u8 *)s_name_biske,
+    (const u8 *)s_name_ankiseth, (const u8 *)s_name_yumil,
+    (const u8 *)s_name_amrius, (const u8 *)s_name_amrius,
+    (const u8 *)s_name_procus, (const u8 *)s_name_richard,
+    (const u8 *)s_name_baldwin, (const u8 *)s_name_thamuz,
+    (const u8 *)s_name_pruflas, (const u8 *)s_name_amazeroth,
+    (const u8 *)s_name_vapula, (const u8 *)s_name_godeslas,
+    (const u8 *)s_name_kerikov, (const u8 *)s_name_silvis,
+    (const u8 *)s_name_xevec, (const u8 *)s_name_rhade,
+    (const u8 *)s_name_knight_of_danika, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)s_name_troi, (const u8 *)s_name_asnabel,
+    (const u8 *)s_name_katreda, (const u8 *)s_name_liedel,
+    (const u8 *)s_name_sheen, (const u8 *)s_name_meredia,
+    (const u8 *)s_name_paul, (const u8 *)s_name_carth,
+    (const u8 *)s_name_hugo, (const u8 *)s_name_frederick,
+    (const u8 *)s_name_odiron, (const u8 *)s_name_mari,
+    (const u8 *)s_name_zeda, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)s_name_danika,
+    (const u8 *)s_name_danika, (const u8 *)s_name_danika,
+    (const u8 *)s_name_lurud, (const u8 *)s_name_stabilo,
+    (const u8 *)s_name_qad, (const u8 *)s_name_efeminette,
+    (const u8 *)s_name_zhontac, (const u8 *)s_name_valna,
+    (const u8 *)s_name_makisi, (const u8 *)s_name_ariosh,
+    (const u8 *)s_name_nagate, (const u8 *)s_name_tuzt,
+    (const u8 *)s_name_robert, (const u8 *)s_name_giolse,
+    (const u8 *)s_name_ujeanne, (const u8 *)s_name_jeal,
+    (const u8 *)s_name_fourierre, (const u8 *)s_name_eudika,
+    (const u8 *)s_name_dekarabia, (const u8 *)s_name_kageiye,
+    (const u8 *)s_name_rugale, (const u8 *)s_name_diomedes,
+    (const u8 *)s_name_mylmurre, (const u8 *)s_name_reucharle,
+    (const u8 *)s_name_frohm, (const u8 *)s_name_vesalus,
+    (const u8 *)s_name_danika, (const u8 *)s_name_ruolanair,
+    (const u8 *)s_name_deneb, (const u8 *)s_name_grozz_nuy,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)g_resident_names.dash_item_end, (const u8 *)g_resident_names.dash_item_end,
+    (const u8 *)s_name_odiron,
 };

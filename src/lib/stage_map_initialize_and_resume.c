@@ -4,6 +4,7 @@
  * and any pending post-battle item panel.
  */
 #include "game/ovl09_draw.h"
+#include "game/dialogue_inserts.h"
 #include "game/sound_channel_table.h"
 #include "game/stage_map_lighting.h"
 #include "common/bcopy.h"
@@ -94,7 +95,7 @@ typedef struct { s32 value; } ScreenCoordinate;
 extern struct { ScreenCoordinate x, y; } gStageMapClockOrigin;
 extern s32 D_801F3610, D_801F39A8, D_801F360C;
 extern s32 D_801F0BC4, D_801F0BC8;
-extern void *D_801F3620, *D_8018F500;
+extern void *D_801F3620;
 extern u8 D_8018F55A, D_8018F55B;
 extern void *D_801F0B90, *D_801F36C0, *D_801F3614, *D_801F3654;
 extern void *D_801F0BCC, *D_801F0B58, *D_801F0B5C, *D_801F0B60;

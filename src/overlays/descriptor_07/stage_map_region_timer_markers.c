@@ -4,10 +4,10 @@
  * inset frame from its remaining time in D_801F1042.
  */
 #include "game/combat_draw_commands.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/map_unit.h"
 extern signed char D_801F1039[];
 extern unsigned short D_801F1042[];
-extern void *D_8018F58C;
 extern unsigned short D_801E9650[];
 extern unsigned char D_801E9850[];
 void func_000f6b10(void *, float *, float *, float *);

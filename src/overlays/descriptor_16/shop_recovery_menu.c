@@ -13,6 +13,7 @@
  */
 
 #include "game/battle_image_record.h"
+#include "game/class_sprite_table.h"
 #include "game/combat_draw_commands.h"
 #include "game/member_sprite_count.h"
 #include "game/ovl16_callbacks.h"
@@ -81,7 +82,6 @@ extern Icon27A D_8022C8A0[];
 extern Atlas27 D_8022CA38[];
 extern u16 D_8022CA98[];
 extern u8 D_80187C59[];
-extern struct { u8 flags; u8 rest[5]; } D_8018ECE4[];
 extern u16 D_800E9BE4[];
 extern u8 D_800EB1F0[];
 extern u16 D_800E8100;
@@ -354,7 +354,7 @@ void shop_recovery_draw_member_icon(Ovl16ListEntry *entry, s32 x, s32 y, s16 mar
         /* Fall through to the 16-pixel icon. */
     case 1:
         /* Mask 0x80 chooses the alternate bank for the 16 by 24 icon. */
-        bank = (D_8018ECE4[(u8)secondary].flags & 0x80) ? D_8022D114 : D_8022D10C;
+        bank = (g_class_sprite_table[(u8)secondary].flags & 0x80) ? D_8022D114 : D_8022D10C;
         LOAD_ICON(bank, icon, 0x180, 0x070BF400, 0xF5480400, 0x80200, 0x3C05C);
         OVL16_RECT(x + 6, y, x + 22, y + 24, 0, 0, 1024, 1024);
         OVL16_GFX(0xE7000000, 0);

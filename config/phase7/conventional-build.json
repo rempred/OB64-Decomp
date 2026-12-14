@@ -15,13 +15,14 @@
     "primaryRows": 7242,
     "assemblyOwners": 6184,
     "dataOwners": 1058,
-    "linkSlices": 7429,
-    "splitOwners": 185,
+    "linkSlices": 7461,
+    "splitOwners": 191,
     "overlayReservations": 19,
     "retainedPaddingCuts": 170,
     "fixedOverlayNonExecutableRanges": 5,
     "nonDescriptorLoadSlabs": 30,
-    "rspRows": 13
+    "rspRows": 13,
+    "dataRowCuts": 7
   },
   "fixedOverlayNonExecutableRanges": [
     {
@@ -3161,6 +3162,90 @@
       "rowIndex": 3896,
       "romStart": 2147240,
       "vramStart": 2149355288
+    }
+  ],
+  "dataRowCuts": [
+    {
+      "id": "data-row1282-engine-tables",
+      "rowIndex": 1282,
+      "sourceSha256": "7B2A19D89F033AD8145E4351ABC0ABBD5D6FF2AB34127281D748E87F73C0016D",
+      "cutRomOffsets": [
+        413856,
+        414240,
+        414256,
+        414336,
+        414368,
+        416224,
+        416436,
+        416512,
+        416616,
+        416848,
+        416960,
+        417120,
+        417196
+      ]
+    },
+    {
+      "id": "data-row1311-ovl00-tables",
+      "rowIndex": 1311,
+      "sourceSha256": "3F3AE7EDD1B07CAED4676823447B7EA8C1543CE3E0DDF810D52F77C81546A65C",
+      "cutRomOffsets": [
+        431664,
+        431996,
+        432016
+      ]
+    },
+    {
+      "id": "data-row2700-ovl08-marker-tables",
+      "rowIndex": 2700,
+      "sourceSha256": "4CD9C3BAE377BEFDDDB7A302B912BCEDDA8FA9912787789F4C34D2FE4B7CCF4B",
+      "cutRomOffsets": [
+        1367696,
+        1368400,
+        1368480,
+        1368720,
+        1368944,
+        1369056,
+        1370736,
+        1370808,
+        1370944,
+        1371008,
+        1371040,
+        1371060,
+        1371072
+      ]
+    },
+    {
+      "id": "data-row2906-order-labels",
+      "rowIndex": 2906,
+      "sourceSha256": "EEB81D7940B2C0DC32CEBE8F038C01ADD72FE62BFC397A4C2E4BA2FF46C67224",
+      "cutRomOffsets": [
+        1514932
+      ]
+    },
+    {
+      "id": "data-row2943-site-overview",
+      "rowIndex": 2943,
+      "sourceSha256": "0A957F01DC407AD363B5C0387F213FB87BFA1DCD0D36D3C3F5103C4EE1EA8963",
+      "cutRomOffsets": [
+        1538896
+      ]
+    },
+    {
+      "id": "data-row3642-ovl15-caption-seam",
+      "rowIndex": 3642,
+      "sourceSha256": "84B565EC842D5717C09FA53CA69FC6335641005327ABB43ED50CAEF4FACC6021",
+      "cutRomOffsets": [
+        2031280
+      ]
+    },
+    {
+      "id": "data-row3643-ovl15-rodata-seam",
+      "rowIndex": 3643,
+      "sourceSha256": "9980F9FBDAD82793CF26252D0C5D59D69EE25938CB6A7274656DEAD874AC3E35",
+      "cutRomOffsets": [
+        2031296
+      ]
     }
   ]
 }

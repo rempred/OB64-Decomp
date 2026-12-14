@@ -4,6 +4,7 @@
  * used by the map renderer and picking routines.
  */
 #include "game/boot_command_stream.h"
+#include "game/stage_map_options.h"
 #include "game/ovl03_map_data.h"
 #include "game/ovl03_texture_frame.h"
 #include "game/stage_site.h"
@@ -211,11 +212,6 @@ static u16 D_801AC624[66] = {
 };
 
 extern CombatDrawCommand *gTitleCardDisplayListCursor;
-extern u8 D_8018F56D;
-extern u8 D_8018F520[];
-extern s32 D_8018F568;
-extern s8 D_8018F56C;
-extern u8 D_8018F480;
 
 #define EMIT_PAIR(a, b) { \
     CombatDrawCommand *command = gTitleCardDisplayListCursor++; \
@@ -266,13 +262,13 @@ void func_000F59BC(void)
 {
     s32 frame = D_8018F568;
     if (frame >= 12) {
-        D_8018F520[0] &= ~2;
+        *MAP_OPTIONS &= ~2;
     }
     if (frame >= 46) {
         frame = 45;
         D_8018F56D = 0;
         D_8018F56C = 0;
-        D_8018F520[0] &= ~4;
+        *MAP_OPTIONS &= ~4;
     }
     LOAD_FRAME_32(D_801AC474[frame]);
     EMIT_PAIR(0xFA000000, 0xB5A58300 | (u8)(OVL03_TEXTURE_STATE->opacity * 255.0f));
@@ -310,13 +306,13 @@ void func_000f5bc4(s32 site)
 void func_000f5dcc(s32 index)
 {
     s32 frame = D_8018F568;
-    if ((D_8018F520[(index * 2 + 6) / 8] >> ((index * 2 + 6) & 7)) & 1) {
+    if ((MAP_OPTIONS[(index * 2 + 6) / 8] >> ((index * 2 + 6) & 7)) & 1) {
         if (frame >= 34) {
-            D_8018F520[(index * 2 + 5) / 8] &= ~(1 << ((index * 2 + 5) & 7));
+            MAP_OPTIONS[(index * 2 + 5) / 8] &= ~(1 << ((index * 2 + 5) & 7));
         }
         if (frame >= 66) {
             frame = 65;
-            D_8018F520[(index * 2 + 6) / 8] &= ~(1 << ((index * 2 + 6) & 7));
+            MAP_OPTIONS[(index * 2 + 6) / 8] &= ~(1 << ((index * 2 + 6) & 7));
             D_8018F56D = 0;
             D_8018F56C = 0;
         }

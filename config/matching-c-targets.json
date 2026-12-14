@@ -4451,11 +4451,13 @@
     },
     {
       "symbol": "func_0019AA04",
-      "source": "src/lib/shop_draw_squad_pack_quantity.c"
+      "source": "src/lib/shop_draw_squad_leader_dialogue.c",
+      "translationUnit": "tu_0019aa04"
     },
     {
       "symbol": "func_0019AB44",
-      "source": "src/lib/shop_draw_squad_leader_dialogue.c"
+      "source": "src/lib/shop_draw_squad_leader_dialogue.c",
+      "translationUnit": "tu_0019aa04"
     },
     {
       "symbol": "func_0019ADF0",

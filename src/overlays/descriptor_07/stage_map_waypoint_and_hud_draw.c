@@ -4,6 +4,7 @@
  * and scenario effects.
  */
 #include "game/scenario_loader_165fc0.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/scenario_1a9290.h"
 #include "game/scenario_loader_1a4c10.h"
 #include "game/scenario_loader_171ea0.h"
@@ -32,13 +33,11 @@ extern s32 D_801F0DE8, D_801F3658, D_80214F64;
 extern s32 D_801F3618, D_801F3660;
 extern void *D_801EB2AC[6], *D_801EB290[7];
 extern u8 D_800E7AB9, D_801F3600, D_801F365D, D_80214A68, D_80214F68, D_801EACC0;
-extern void *D_8018F58C;
 
 int stage_map_get_waypoint_camera_action(void);
 void func_00112650(int, float);
 void func_00110160(float, float);
 void func_00114CE4(void);
-void func_8021DC60(void);
 void func_001151E4(void);
 void stage_map_draw_site_legion_editor(void);
 void func_0017FF4C(void);
@@ -143,7 +142,7 @@ void func_00104E34(void) {
             break;
         /* fall through */
     case 1: case 8: case 13: case 42:
-        func_8021DC60();
+        func_0016ECA0();
     }
     if (D_801F365D & 2) func_001151E4();
     if (D_801F0DE0[0] == 25) scenario_draw_legion_slot_order();

@@ -141,7 +141,7 @@ function verifySharedAuxiliaryScript(phase8, script) {
     require('../active_targets').validateRetainedAuxiliaryComposition(target);
     for (const auxiliary of target.auxiliarySections) {
       // The full ordered block and selector census below prove these rows.
-      if (orderedAuxiliaryGroup(auxiliaryGroups.get(auxiliary.ownerRowIndex))) continue;
+      if (orderedAuxiliaryGroup(auxiliaryGroups.get(auxiliary.outputSection))) continue;
       const owner = compilationGroups.objectPath(target), pattern = auxiliary.outputSection;
       if (!sameJson(inputSelectors.filter(s => s.pattern === pattern), [{owner, pattern}])) fail('retained auxiliary recorded selector drift');
     }
@@ -178,7 +178,7 @@ function verifySharedAuxiliaryScript(phase8, script) {
     }
   }
   const allRodataExpected = [];
-  for (const [, members] of [...auxiliaryGroups.entries()].sort(([a], [b]) => a - b)) {
+  for (const [, members] of [...auxiliaryGroups.entries()].sort(([, a], [, b]) => a[0].auxiliary.ownerRomStartNumber - b[0].auxiliary.ownerRomStartNumber)) {
     if (!orderedAuxiliaryGroup(members)) continue;
     for (const record of sharedAuxiliaryContributions(members)) {
       if (record.section === '.rodata') allRodataExpected.push({ owner: record.owner, pattern: '.rodata' });
@@ -488,6 +488,7 @@ function writeLayout(phase8, phase7, output, replacements, options = {}) {
       });
     }
   }
+  const dataRowClaims = new Map();
   for (const target of phase8.targets.filter((entry) => entry.translationUnit && entry.tuMemberIndex === 0)) {
     const tu = target.translationUnit;
     const tuObjPath = compilationGroups.objectPath(target);
@@ -495,25 +496,79 @@ function writeLayout(phase8, phase7, output, replacements, options = {}) {
       ...(tu.rodataOwners || []).map((o) => ['rodata', o]),
       ...(tu.dataOwners || []).map((o) => ['data', o]),
     ]) {
-      const layoutOwner = layoutOwnerByIndex.get(owner.rowIndex);
-      if (!layoutOwner || layoutOwner.inputKind !== 'tracked-assembly'
-          || !Array.isArray(layoutOwner.slices) || layoutOwner.slices.length !== 1
-          || layoutOwner.primaryId !== owner.primaryId
-          || layoutOwner.slices[0].sectionName !== owner.sectionName
-          || layoutOwner.slices[0].romStart !== owner.romStartNumber
-          || layoutOwner.slices[0].romEndExclusive !== owner.romEndNumber
-          || layoutOwner.slices[0].vramStart !== owner.vramStartNumber
-          || layoutOwner.slices[0].vramEndExclusive !== owner.vramEndNumber
-          || layoutOwner.slices[0].executable !== false) {
+      if (!dataRowClaims.has(owner.rowIndex)) dataRowClaims.set(owner.rowIndex, new Map());
+      dataRowClaims.get(owner.rowIndex).set(owner.sectionName, { tu, tuObjPath, kind, owner });
+    }
+  }
+  for (const [rowIndex, bySection] of dataRowClaims.entries()) {
+    const layoutOwner = layoutOwnerByIndex.get(rowIndex);
+    if (!layoutOwner || layoutOwner.inputKind !== 'tracked-assembly'
+        || !Array.isArray(layoutOwner.slices) || layoutOwner.slices.length === 0) {
+      fail('Phase 7 TU data layout row drift: row ' + rowIndex);
+    }
+    for (const [sectionName, claim] of bySection.entries()) {
+      const { tu, owner } = claim;
+      const matchingSlices = layoutOwner.slices.filter((slice) => slice.sectionName === sectionName);
+      if (layoutOwner.primaryId !== owner.primaryId
+          || matchingSlices.length !== 1
+          || matchingSlices[0].romStart !== owner.romStartNumber
+          || matchingSlices[0].romEndExclusive !== owner.romEndNumber
+          || matchingSlices[0].vramStart !== owner.vramStartNumber
+          || matchingSlices[0].vramEndExclusive !== owner.vramEndNumber
+          || matchingSlices[0].executable !== false) {
         fail('Phase 7 TU data layout row drift: ' + tu.id + ' ' + owner.sectionName);
       }
-      layoutOwner.baseInputKind = layoutOwner.inputKind;
+    }
+    const orderedClaims = layoutOwner.slices.map((s) => bySection.get(s.sectionName)).filter(Boolean);
+    const firstClaim = orderedClaims[0];
+    layoutOwner.baseInputKind = layoutOwner.inputKind;
+    if (layoutOwner.slices.length === 1) {
       layoutOwner.inputKind = 'matching-c';
-      layoutOwner.source = tu.source;
-      layoutOwner.translationUnitId = tu.id;
-      layoutOwner.matchingCDataKind = kind;
-      layoutOwner.originalAssemblyFallback = owner.originalAssembly;
-      layoutOwner.linkedOwner = tuObjPath;
+      layoutOwner.source = firstClaim.tu.source;
+      layoutOwner.translationUnitId = firstClaim.tu.id;
+      layoutOwner.matchingCDataKind = firstClaim.kind;
+      layoutOwner.originalAssemblyFallback = firstClaim.owner.originalAssembly;
+      layoutOwner.linkedOwner = firstClaim.tuObjPath;
+    } else {
+      const allMatchingC = layoutOwner.slices.every(
+        (s) => bySection.has(s.sectionName) || custody.auxBySection.has(s.sectionName),
+      );
+      layoutOwner.inputKind = allMatchingC ? 'matching-c' : 'mixed-matching-c-and-assembly';
+      layoutOwner.originalAssemblyFallback = firstClaim.owner.originalAssembly;
+      const chunkReplacement = replacements.get(firstClaim.owner.chunkIndex);
+      layoutOwner.slices = layoutOwner.slices.map((slice) => {
+        const claim = bySection.get(slice.sectionName);
+        if (claim) {
+          return {
+            ...slice,
+            baseInputKind: 'tracked-assembly',
+            inputKind: 'matching-c',
+            source: claim.tu.source,
+            translationUnitId: claim.tu.id,
+            matchingCDataKind: claim.kind,
+            originalAssemblyFallback: claim.owner.originalAssembly,
+            linkedOwner: claim.tuObjPath,
+          };
+        }
+        const auxOwners = custody.auxBySection.get(slice.sectionName);
+        if (auxOwners) {
+          return {
+            ...slice,
+            baseInputKind: 'tracked-assembly',
+            inputKind: 'matching-c-auxiliary',
+            auxiliarySymbols: auxOwners.map((entry) => entry.target.symbol),
+          };
+        }
+        if (!chunkReplacement) fail('Phase 8 TU data retained-slice replacement missing: row ' + rowIndex);
+        return {
+          ...slice,
+          baseInputKind: 'tracked-assembly',
+          inputKind: 'tracked-assembly',
+          originalAssembly: firstClaim.owner.originalAssembly,
+          originalAssemblySha256: firstClaim.owner.originalAssemblySha256,
+          linkedOwner: chunkReplacement.linkedChunkRelative,
+        };
+      });
     }
   }
   layout.schemaVersion = 2;
@@ -787,6 +842,7 @@ function verifyPhase8Layout(phase8, layout, replacements) {
       }
     }
   }
+  const dataRowClaims = new Map();
   for (const target of phase8.targets.filter((entry) => entry.translationUnit && entry.tuMemberIndex === 0)) {
     const tu = target.translationUnit;
     const tuObjPath = compilationGroups.objectPath(target);
@@ -794,15 +850,70 @@ function verifyPhase8Layout(phase8, layout, replacements) {
       ...(tu.rodataOwners || []).map((o) => ['rodata', o]),
       ...(tu.dataOwners || []).map((o) => ['data', o]),
     ]) {
-      const layoutOwner = layoutOwnerByIndex.get(owner.rowIndex);
-      if (!layoutOwner || layoutOwner.inputKind !== 'matching-c'
+      if (!dataRowClaims.has(owner.rowIndex)) dataRowClaims.set(owner.rowIndex, new Map());
+      dataRowClaims.get(owner.rowIndex).set(owner.sectionName, { tu, tuObjPath, kind, owner });
+    }
+  }
+  for (const [rowIndex, bySection] of dataRowClaims.entries()) {
+    const layoutOwner = layoutOwnerByIndex.get(rowIndex);
+    const acceptedRow = phase8.model.rows.find((row) => row.index === rowIndex);
+    if (!layoutOwner || !acceptedRow || !Array.isArray(layoutOwner.slices)
+        || layoutOwner.slices.length !== acceptedRow.slices.length) {
+      fail('Phase 8 external layout TU data row census drift: row ' + rowIndex);
+    }
+    const orderedClaims = acceptedRow.slices.map((s) => bySection.get(s.sectionName)).filter(Boolean);
+    const firstClaim = orderedClaims[0];
+    if (acceptedRow.slices.length === 1) {
+      if (layoutOwner.inputKind !== 'matching-c'
           || layoutOwner.baseInputKind !== 'tracked-assembly'
-          || layoutOwner.source !== tu.source
-          || layoutOwner.translationUnitId !== tu.id
-          || layoutOwner.matchingCDataKind !== kind
-          || layoutOwner.originalAssemblyFallback !== owner.originalAssembly
-          || layoutOwner.linkedOwner !== tuObjPath) {
-        fail('Phase 8 external layout TU data drift: ' + tu.id + ' ' + owner.sectionName);
+          || layoutOwner.source !== firstClaim.tu.source
+          || layoutOwner.translationUnitId !== firstClaim.tu.id
+          || layoutOwner.matchingCDataKind !== firstClaim.kind
+          || layoutOwner.originalAssemblyFallback !== firstClaim.owner.originalAssembly
+          || layoutOwner.linkedOwner !== firstClaim.tuObjPath) {
+        fail('Phase 8 external layout TU data drift: ' + firstClaim.tu.id + ' ' + firstClaim.owner.sectionName);
+      }
+    } else {
+      const expectedInputKind = acceptedRow.slices.every(
+        (s) => bySection.has(s.sectionName) || custody.auxBySection.has(s.sectionName),
+      )
+        ? 'matching-c'
+        : 'mixed-matching-c-and-assembly';
+      if (layoutOwner.inputKind !== expectedInputKind
+          || layoutOwner.baseInputKind !== 'tracked-assembly'
+          || layoutOwner.originalAssemblyFallback !== firstClaim.owner.originalAssembly) {
+        fail('Phase 8 external layout multi-slice TU data drift: row ' + rowIndex);
+      }
+      for (const acceptedSlice of acceptedRow.slices) {
+        const layoutSlice = layoutOwner.slices.find((slice) => slice.sectionName === acceptedSlice.sectionName);
+        const claim = bySection.get(acceptedSlice.sectionName);
+        if (claim) {
+          if (!sameAcceptedLayoutSliceStructure(layoutSlice, acceptedSlice, 'matching-c')
+              || layoutSlice.source !== claim.tu.source
+              || layoutSlice.translationUnitId !== claim.tu.id
+              || layoutSlice.matchingCDataKind !== claim.kind
+              || layoutSlice.originalAssemblyFallback !== claim.owner.originalAssembly
+              || layoutSlice.linkedOwner !== claim.tuObjPath) {
+            fail('Phase 8 external layout TU data slice drift: ' + claim.tu.id + ' ' + acceptedSlice.sectionName);
+          }
+          continue;
+        }
+        const auxOwners = custody.auxBySection.get(acceptedSlice.sectionName);
+        if (auxOwners) {
+          const expectedAuxSymbols = auxOwners.map((e) => e.target.symbol);
+          if (!sameAcceptedLayoutSliceStructure(layoutSlice, acceptedSlice, 'matching-c-auxiliary')
+              || !sameJson(layoutSlice.auxiliarySymbols, expectedAuxSymbols)) {
+            fail('Phase 8 external layout TU data auxiliary slice drift: ' + acceptedSlice.sectionName);
+          }
+          continue;
+        }
+        const chunkReplacement = replacements.get(firstClaim.owner.chunkIndex);
+        if (!sameAcceptedLayoutSliceStructure(layoutSlice, acceptedSlice, acceptedSlice.inputKind)
+            || layoutSlice.originalAssembly !== firstClaim.owner.originalAssembly
+            || layoutSlice.originalAssemblySha256 !== firstClaim.owner.originalAssemblySha256
+            || layoutSlice.linkedOwner !== chunkReplacement?.linkedChunkRelative) {
+          fail('Phase 8 external layout TU data retained slice drift: ' + acceptedSlice.sectionName);
+        }
       }
     }
   }
@@ -886,8 +997,8 @@ function renderPhase8LinkerScript(phase8, objectManifest) {
   const assignedAuxiliaryOwners = new Set();
   for (const target of phase8.targets) {
     for (const auxiliary of target.auxiliarySections) {
-      if (assignedAuxiliaryOwners.has(auxiliary.ownerRowIndex)) continue;
-      assignedAuxiliaryOwners.add(auxiliary.ownerRowIndex);
+      if (assignedAuxiliaryOwners.has(auxiliary.outputSection)) continue;
+      assignedAuxiliaryOwners.add(auxiliary.outputSection);
       if (auxiliary.ownerSymbolInSlice === false) continue;
       const selector = `    *(${auxiliary.outputSection})`;
       const occurrences = linkerText.split(selector).length - 1;
@@ -966,7 +1077,7 @@ function renderPhase8LinkerScript(phase8, objectManifest) {
     require('../active_targets').validateRetainedAuxiliaryComposition(target);
     const auxiliary = target.auxiliarySections[0];
     // Ordered rows were rendered above from their complete validated membership.
-    if (orderedAuxiliaryGroup(auxiliaryGroups.get(auxiliary.ownerRowIndex))) continue;
+    if (orderedAuxiliaryGroup(auxiliaryGroups.get(auxiliary.outputSection))) continue;
     const section = auxiliary.outputSection;
     const selector = '    *(' + section + ')';
     if (linkerText.split(selector).length !== 2) fail('retained auxiliary linker selector census');

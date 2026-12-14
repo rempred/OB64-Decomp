@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -23,6 +24,7 @@ import spimdisasm
 _ROM = None
 _AS_BIN = None
 _AS_FLAGS = None
+_OBJCOPY_BIN = None
 _OUT_ROOT = None
 
 _BRANCH_OP_RE = re.compile(
@@ -32,11 +34,12 @@ _BRANCH_OP_RE = re.compile(
 _ANON_RODATA_RE = re.compile(r"^(?:jtbl_|RO_(?:DBL_|FLT_|STR_)?|D_)[0-9A-Fa-f]{8}$")
 
 
-def _init_worker(rom_path, as_bin, as_flags, out_root):
-    global _ROM, _AS_BIN, _AS_FLAGS, _OUT_ROOT
+def _init_worker(rom_path, as_bin, as_flags, objcopy_bin, out_root):
+    global _ROM, _AS_BIN, _AS_FLAGS, _OBJCOPY_BIN, _OUT_ROOT
     _ROM = Path(rom_path).read_bytes()
     _AS_BIN = as_bin
     _AS_FLAGS = list(as_flags)
+    _OBJCOPY_BIN = objcopy_bin
     _OUT_ROOT = Path(out_root)
 
     # Emit exact retail opcodes (avoid move -> addu/or mismatches) and numeric
@@ -108,6 +111,28 @@ def _rewrite_external_branches(sym, asm_text, vram_start, vram_end):
                 continue
         out.append(line)
     return "\n".join(out)
+
+
+def _has_writable_unallocated_rodata(elf_path):
+    data = elf_path.read_bytes()
+    if len(data) < 52 or data[:4] != b"\x7fELF":
+        return False
+    e_shoff = struct.unpack_from(">I", data, 32)[0]
+    e_shentsize, e_shnum, e_shstrndx = struct.unpack_from(">HHH", data, 46)
+    if not e_shoff or e_shstrndx >= e_shnum:
+        return False
+    str_off = e_shoff + e_shstrndx * e_shentsize
+    shstr_offset, shstr_size = struct.unpack_from(">II", data, str_off + 16)
+    shstr = data[shstr_offset:shstr_offset + shstr_size]
+    for i in range(e_shnum):
+        off = e_shoff + i * e_shentsize
+        sh_name, _sh_type, sh_flags, _sh_addr, _sh_off, sh_size = struct.unpack_from(">IIIIII", data, off)
+        if sh_size > 0 and sh_flags == 1:
+            end = shstr.find(b"\x00", sh_name)
+            sec_name = shstr[sh_name:end if end != -1 else None]
+            if sec_name == b".rodata":
+                return True
+    return False
 
 
 def _build_one(unit):
@@ -228,6 +253,16 @@ def _build_one(unit):
             )
             if res2.returncode != 0:
                 return (name, False, f"base assemble failed: {res2.stderr.strip()[:400]}")
+            if _OBJCOPY_BIN and _has_writable_unallocated_rodata(base_o):
+                fixed_o = base_o.with_suffix(".fixed.o")
+                res3 = subprocess.run(
+                    [_OBJCOPY_BIN, "--set-section-flags", ".rodata=alloc,readonly,load,data", str(base_o), str(fixed_o)],
+                    capture_output=True,
+                    text=True,
+                )
+                if res3.returncode != 0:
+                    return (name, False, f"rodata flag fix failed: {res3.stderr.strip()[:400]}")
+                fixed_o.replace(base_o)
 
         return (name, True, None)
     except Exception as exc:
@@ -246,7 +281,7 @@ def main():
     errors = []
     ok = 0
     if workers == 1 or len(units) <= 2:
-        _init_worker(manifest["romPath"], manifest["asBin"], manifest["asFlags"], manifest["outRoot"])
+        _init_worker(manifest["romPath"], manifest["asBin"], manifest["asFlags"], manifest.get("objcopyBin"), manifest["outRoot"])
         for u in units:
             name, success, err = _build_one(u)
             if success:
@@ -258,7 +293,7 @@ def main():
         with concurrent.futures.ProcessPoolExecutor(
             max_workers=workers,
             initializer=_init_worker,
-            initargs=(manifest["romPath"], manifest["asBin"], manifest["asFlags"], manifest["outRoot"]),
+            initargs=(manifest["romPath"], manifest["asBin"], manifest["asFlags"], manifest.get("objcopyBin"), manifest["outRoot"]),
         ) as ex:
             for name, success, err in ex.map(_build_one, units, chunksize=chunksize):
                 if success:

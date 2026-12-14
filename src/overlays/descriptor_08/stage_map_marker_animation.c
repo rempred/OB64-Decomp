@@ -31,27 +31,51 @@ typedef struct {
 
 u16 D_801FDA60;
 
-extern const double D_801FD8E0;
-extern const double D_801FD8E8;
-extern const double D_801FD8F0;
-extern const double D_801FD8F8;
-extern const double D_801FD900;
-extern const double D_801FD908;
-extern const double D_801FD910;
-extern const double D_801FD918;
-extern const double D_801FD920;
-extern const double D_801FD928;
-extern const double D_801FD930;
-extern const double D_801FD938;
-extern const double D_801FD940;
-extern const double D_801FD948;
-extern const double D_801FD950;
 extern u8 D_80187C59[][0x48];
-extern U16x3 D_801FD958;
 extern s32 D_801F3658;
-extern u8 D_801FCFC0[][2];
-extern Key145 D_801FCFC8[];
-extern Key145 D_801FD028[];
+
+static u8 D_801FCFC0[][2] = { { 0, 0 }, { 4, 1 }, { 8, 2 }, { 0, 0 } };
+
+static Key145 D_801FCFC8[] = {
+    { 0, { 0 }, 0.0f, 0.0f },
+    { 3, { 0 }, 0.2f, 0.3f },
+    { 5, { 0 }, 0.4f, 0.6f },
+    { 7, { 0 }, 0.6f, 0.8f },
+    { 8, { 0 }, 0.8f, 1.2f },
+    { 10, { 0 }, 1.0f, 1.4f },
+    { 12, { 0 }, 1.0f, 1.2f },
+    { 14, { 0 }, 1.0f, 1.0f },
+};
+
+static Key145 D_801FD028[] = {
+    { 0, { 0 }, 1.0f, 1.0f },
+    { 5, { 0 }, 1.0f, 0.9f },
+    { 6, { 0 }, 1.0f, 0.8f },
+    { 7, { 0 }, 1.0f, 0.6f },
+    { 8, { 0 }, 1.0f, 0.3f },
+    { 9, { 0 }, 1.0f, 0.3f },
+    { 11, { 0 }, 1.0f, 0.3f },
+    { 13, { 0 }, 1.0f, 0.3f },
+    { 14, { 0 }, 1.0f, 0.0f },
+};
+
+void (*D_801FD094[])(Ovl08Marker *marker) = {
+    func_001497D0,
+    func_00147074,
+    func_001497D8,
+    func_00149888,
+    func_00149954,
+    func_00149A10,
+    func_0014750C,
+};
+
+static const u32 sDirectionPadding[2] = { 0 };
+static const double sDirectionBounds[] = {
+    0.9375, 0.0625, 0.1875, 0.1875, 0.3125, 0.3125, 0.4375, 0.4375,
+    0.5625, 0.5625, 0.6875, 0.6875, 0.8125, 0.8125, 0.9375
+};
+static const U16x3 D_801FD958 = { { 4, 6, 8 } };
+static const u16 sFramePadding = 0;
 
 void func_00145D9C(s32 v);
 void func_0014B8D0(struct MapOverlaySprite *sprite);
@@ -60,59 +84,59 @@ void func_0014B8D0(struct MapOverlaySprite *sprite);
 
 s32 func_00145EB0(float angle)
 {
-    double boundary = D_801FD8E0;
-    if (boundary <= angle || angle < (boundary = D_801FD8E8)) {
+    double boundary = sDirectionBounds[0];
+    if (boundary <= angle || angle < (boundary = sDirectionBounds[1])) {
         return 2;
     }
     if (boundary <= angle) {
-        boundary = D_801FD8F0;
+        boundary = sDirectionBounds[2];
         if (angle < boundary) {
             return 3;
         }
     } else {
-        boundary = D_801FD8F8;
+        boundary = sDirectionBounds[3];
     }
     if (boundary <= angle) {
-        boundary = D_801FD900;
+        boundary = sDirectionBounds[4];
         if (angle < boundary) {
             return 4;
         }
     } else {
-        boundary = D_801FD908;
+        boundary = sDirectionBounds[5];
     }
     if (boundary <= angle) {
-        boundary = D_801FD910;
+        boundary = sDirectionBounds[6];
         if (angle < boundary) {
             return 5;
         }
     } else {
-        boundary = D_801FD918;
+        boundary = sDirectionBounds[7];
     }
     if (boundary <= angle) {
-        boundary = D_801FD920;
+        boundary = sDirectionBounds[8];
         if (angle < boundary) {
             return 6;
         }
     } else {
-        boundary = D_801FD928;
+        boundary = sDirectionBounds[9];
     }
     if (boundary <= angle) {
-        boundary = D_801FD930;
+        boundary = sDirectionBounds[10];
         if (angle < boundary) {
             return 7;
         }
     } else {
-        boundary = D_801FD938;
+        boundary = sDirectionBounds[11];
     }
     if (boundary <= angle) {
-        boundary = D_801FD940;
+        boundary = sDirectionBounds[12];
         if (angle < boundary) {
             return 0;
         }
     } else {
-        boundary = D_801FD948;
+        boundary = sDirectionBounds[13];
     }
-    if (boundary <= angle && angle < D_801FD950) {
+    if (boundary <= angle && angle < sDirectionBounds[14]) {
         return 1;
     }
     return 0;

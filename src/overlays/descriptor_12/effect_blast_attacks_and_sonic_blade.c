@@ -101,11 +101,6 @@ typedef struct P07State73180 {
     P06Vec3 value_34, value_40;
 } P07State73180;
 
-typedef struct P07Row7351C {
-    s16 value_00, value_02;
-    float value_04, value_08, value_0C;
-} P07Row7351C;
-
 typedef struct P07State7351C {
     u8 *value_00, *value_04;
     u32 value_08, value_0C, value_10, value_14, value_18, value_1C;
@@ -140,27 +135,6 @@ typedef struct P07State73EDC {
     u32 value_04;
     P07Render *value_08, *value_0C, *value_10;
 } P07State73EDC;
-
-/* The first two floats complete the vector at the end of row 4928. */
-static const float s_80220A94[] = { 1.0f, 0.0f };
-static const u32 s_80220A9C = 0;
-static const s32 p07_data_80220AA0[] = { 384, 385, 386 };
-static const s32 p07_data_80220AAC[] = { 9, 10 };
-static const s32 p07_data_80220AB4[] = { 381, 382, 383 };
-static const P07Row7351C p07_data_80220AC0[] = {
-    { 0, 5, 0.0f, 23.0f, -4.0f },
-    { 0, 3, 0.0f, 13.0f, -9.5f },
-    { 0, 1, 0.0f, 17.5f, 9.0f },
-};
-static const s32 p07_data_80220AF0[] = { 256, 258 };
-static const s32 p07_data_80220AF8[] = { 390, 391 };
-static const s32 p07_data_80220B00[] = { 392, 393 };
-static const s32 p07_data_80220B08[] = { 398, 399 };
-static const s32 p07_data_80220B10[] = { 400, 401, 402 };
-static const s32 p07_data_80220B1C[] = { 406, 407 };
-static const s32 p07_data_80220B24[] = { 405, 404, 403 };
-static const s32 p07_data_80220B30[] = { 408, 409 };
-static const s32 p07_data_80220B38[] = { 413, 414 };
 
 extern EffectTaskContext *e09_task_80220FE8;
 extern volatile u32 g_func_0025CB60_pointer;

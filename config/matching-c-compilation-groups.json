@@ -1711,7 +1711,7 @@
     },
     {
       "id": "squad_pursuit_producer",
-      "source": "src/lib/squad_pursuit_producer.c",
+      "source": "src/lib/stage_map_squad_routes_and_pursuit.c",
       "mode": "native-text-owner-projection",
       "members": [
         {
@@ -4465,7 +4465,7 @@
     },
     {
       "id": "movement_107d60_107e38",
-      "source": "src/lib/movement_107d60_107e38.c",
+      "source": "src/lib/stage_map_grid_search_and_path_reconstruction.c",
       "mode": "native-text-readonly-owner-projection",
       "members": [
         {
@@ -4865,7 +4865,7 @@
     },
     {
       "id": "movement_125460_125f84",
-      "source": "src/lib/movement_125460_125f84.c",
+      "source": "src/lib/stage_map_route_search_and_movement.c",
       "mode": "native-text-owner-projection",
       "members": [
         {
@@ -9515,7 +9515,7 @@
     },
     {
       "id": "q1_terrain_policy",
-      "source": "src/lib/q1_terrain_policy.c",
+      "source": "src/lib/stage_map_tile_pair_queries.c",
       "mode": "native-text-readonly-interior-run-projection",
       "members": [
         {

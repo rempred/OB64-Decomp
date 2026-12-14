@@ -400,7 +400,13 @@ function retainedBindings(target, model, baserom, assemblySource = null) {
   if (!anchor) fail('missing anchor placement');
   for (const auxiliary of sections) {
     const rows = model.rows.filter(row => (row.slices || []).some(slice => slice.sectionName === auxiliary.outputSection));
-    const slice = rows.length === 1 && rows[0].slices.length === 1 ? rows[0].slices[0] : null;
+    const slice = rows.length === 1
+      ? (rows[0].slices.length === 1
+        ? rows[0].slices[0]
+        : (rows[0].dataRowCut && contiguousSplitMode(contract)
+          ? rows[0].slices.find((s) => s.sectionName === auxiliary.outputSection && !s.executable) || null
+          : null))
+      : null;
     if (!slice || slice.placementKind !== anchor.placementKind || slice.overlayDescriptorId !== anchor.overlayDescriptorId
         || slice.loadSlabId !== anchor.loadSlabId || slice.overlaySection !== anchor.overlaySection) fail('payload placement context');
   }

@@ -66,7 +66,8 @@ typedef struct {
     s32 unknown08;
 } MenuEntry;
 
-static const s16 s_menu_801EF4A0[][3] = {
+/* Each help point stores x, y and a message code. The list ends when x and y are both zero. */
+static const s16 s_menu_member_help_points[][3] = {
     { 18, 2, 0x8000 }, { 48, 2, 0x8023 }, { 24, 2, 0x8024 },
     { 32, 2, 0x0017 }, { 50, 2, 0x0018 }, { 72, 2, 0x0001 },
     { 108, 2, 0x0002 }, { 182, 2, 0x0003 }, { -4, 22, 0xC008 },
@@ -74,7 +75,7 @@ static const s16 s_menu_801EF4A0[][3] = {
     { 132, 22, 0x4001 }, { 222, 22, 0x401C }, { 152, 2, 0x0022 },
     { 182, 2, 0x0025 }, { 38, 22, 0x003C }, { 0, 0, 0 },
 };
-static const s16 s_menu_801EF50C[][3] = {
+static const s16 s_menu_squad_help_points[][3] = {
     { 7, 2, 0x0019 }, { 43, 2, 0x001A }, { 64, 4, 0x4006 },
     { 26, 22, 0x002C }, { 220, 22, 0x001B }, { 154, 4, 0x4009 },
     { 171, 4, 0x400A }, { 188, 4, 0x400B }, { 205, 4, 0x400C },
@@ -82,11 +83,11 @@ static const s16 s_menu_801EF50C[][3] = {
     { 169, 23, 0x4010 }, { 186, 23, 0x4011 }, { 202, 23, 0x4012 },
     { 0, 0, 0 },
 };
-static const s16 s_menu_801EF56C[][3] = {
+static const s16 s_menu_legion_help_points[][3] = {
     { 28, 2, 0x001D }, { 102, 2, 0x001F }, { 36, 18, 0x0020 },
     { 0, 32, 0x001E }, { 104, 32, 0x0021 }, { 0, 0, 0 },
 };
-static const s16 s_menu_801EF590[][3] = {
+static const s16 s_menu_member_detail_help_points[][3] = {
     { 18, 2, 0x8000 }, { 48, 2, 0x8023 }, { 24, 2, 0x8024 },
     { 32, 2, 0x0017 }, { 50, 2, 0x0018 }, { 72, 2, 0x0001 },
     { 108, 2, 0x0002 }, { 182, 2, 0x0003 }, { -4, 22, 0xC008 },
@@ -100,38 +101,38 @@ static const s16 s_menu_801EF590[][3] = {
     { 232, 64, 0x0016 }, { 92, 90, 0xC002 }, { 148, 90, 0x4003 },
     { 92, 114, 0xC004 }, { 148, 114, 0x4005 }, { 0, 0, 0 },
 };
-static const s16 s_menu_801EF668[][3] = {
+static const s16 s_menu_class_equipment_help_points[][3] = {
     { -8, 6, 0x4013 }, { 8, 30, 0x0027 }, { 34, 30, 0x0028 },
     { 58, 30, 0x0029 }, { 16, 54, 0x002A }, { 94, 8, 0x4014 },
     { 94, 24, 0x4015 }, { 94, 40, 0x4016 }, { 94, 56, 0x4017 },
     { 0, 0, 0 },
 };
-static const s16 s_menu_801EF6A4[][3] = {
+static const s16 s_menu_class_change_help_points[][3] = {
     { -10, 6, 0x4013 }, { 86, 6, 0x0027 }, { 122, 6, 0x8029 },
     { 82, 38, 0x4018 }, { 122, 38, 0xC019 }, { 82, 58, 0x401A },
     { 122, 58, 0xC01B }, { 66, 90, 0x0039 }, { 0, 0, 0 },
 };
-static const s16 s_menu_801EF6DC[][3] = {
+static const s16 s_menu_main_help_points[][3] = {
     { -4, 18, 0x003D }, { 64, 18, 0x003E }, { 130, 18, 0x003F },
     { 200, 18, 0x0040 }, { 0, 0, 0 },
 };
-static const s16 s_menu_801EF6FC[][3] = {
+static const s16 s_menu_formation_help_points[][3] = {
     { 8, 1, 0x0043 }, { 8, 10, 0x8044 }, { 8, 20, 0x8045 },
     { 6, 41, 0x801A }, { 16, 41, 0x0046 }, { 60, 41, 0x0047 },
     { 0, 0, 0 },
 };
 const MenuEntry D_801EF728[] = {
-    { (s16 *)s_menu_801EF4A0, 24, 20, 0 },
-    { (s16 *)s_menu_801EF4A0, 24, 192, 0 },
-    { (s16 *)s_menu_801EF50C, 24, 20, 1 },
-    { (s16 *)s_menu_801EF50C, 24, 188, 1 },
-    { (s16 *)s_menu_801EF56C, 144, 20, 2 },
-    { (s16 *)s_menu_801EF590, 24, 20, 3 },
-    { (s16 *)s_menu_801EF590, 24, 20, 3 },
-    { (s16 *)s_menu_801EF668, 24, 20, 2 },
-    { (s16 *)s_menu_801EF6A4, 152, 24, 4 },
-    { (s16 *)s_menu_801EF6DC, 24, 20, 0 },
-    { (s16 *)s_menu_801EF6FC, 24, 170, 0 },
+    { (s16 *)s_menu_member_help_points, 24, 20, 0 },
+    { (s16 *)s_menu_member_help_points, 24, 192, 0 },
+    { (s16 *)s_menu_squad_help_points, 24, 20, 1 },
+    { (s16 *)s_menu_squad_help_points, 24, 188, 1 },
+    { (s16 *)s_menu_legion_help_points, 144, 20, 2 },
+    { (s16 *)s_menu_member_detail_help_points, 24, 20, 3 },
+    { (s16 *)s_menu_member_detail_help_points, 24, 20, 3 },
+    { (s16 *)s_menu_class_equipment_help_points, 24, 20, 2 },
+    { (s16 *)s_menu_class_change_help_points, 152, 24, 4 },
+    { (s16 *)s_menu_main_help_points, 24, 20, 0 },
+    { (s16 *)s_menu_formation_help_points, 24, 170, 0 },
 };
 static const u8 s_menu_padding[4] = { 0 };
 const u16 D_801EF7B0[] = { 0, 7, 18, 25, 0, 0, 0, 0 };

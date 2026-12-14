@@ -10,7 +10,7 @@
 extern CombatDrawCommand D_801B3618[];
 extern u8 D_801B3690[];
 void func_0004d1c0(s32 x0, s32 y0, s32 x1, s32 y1, s32 s, s32 t, s32 unused, u8 *color);
-void D_80197B70(void);
+void func_000e48f0(void);
 typedef struct {
     u8 header[4];
     u16 width, height;
@@ -45,5 +45,5 @@ void func_000fb104(float width, float alpha, s32 image, s32 x, s32 y)
                   0, 0, 0, D_801B3690);
     COMBAT_DRAW_PAIR(0xFA000000, 0xDCDCDCFF);
     func_0004d1c0(x, y, x + width * texture->width, y + texture->height, 0, 0, 0, D_801B3690);
-    D_80197B70();
+    func_000e48f0();
 }

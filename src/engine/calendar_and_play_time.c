@@ -30,9 +30,9 @@ extern Clock420 g_stage_clock_hour;
 extern Date420 g_calendar_date;
 extern u8 D_80196A34;
 
-u8 D_801936AD;
-u8 D_80196A35;
-u8 D_80196A36;
+extern u8 D_801936AD;
+extern u8 D_80196A35;
+extern u8 D_80196A36;
 
 extern u8 D_80196A28[];
 extern u8 D_80196A32;

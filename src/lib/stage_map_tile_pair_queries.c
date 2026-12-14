@@ -1,3 +1,7 @@
+/*
+ * Evaluate two input bytes and return two result bytes. Stage map contact
+ * checks use tile codes, and supply checks also pass a cell index byte.
+ */
 typedef unsigned char u8;
 typedef int s32;
 extern s32 func_0005c110(s32);
@@ -621,8 +625,6 @@ void func_0013A558(u8 input0, u8 input1, u8 *first, u8 *second) {
     *first = result0;
     *second = result1;
 }
-
-
 
 extern s32 func_0005c110(s32);
 
@@ -1401,8 +1403,6 @@ void func_0013AA40(u8 input0, u8 input1, u8 *first, u8 *second) {
     *first = result0;
     *second = result1;
 }
-
-
 
 extern s32 func_0005c110(s32);
 

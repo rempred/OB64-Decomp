@@ -3,6 +3,7 @@
  * spells. Fade and restore one side, dispatch targets in eight slots via
  * func_0026F578 and build radial draw geometry.
  */
+#include "game/effect_setup_lists.h"
 #include "game/effect_callbacks_p02.h"
 #include "game/effect_dispatch_e07.h"
 #include "game/effect_geometry_e05.h"
@@ -140,10 +141,8 @@ typedef struct P02StateFBF0 {
 extern s32 p02_word_80220F68[];
 extern s32 p02_word_80220F6C[];
 extern P02ParametersF578 p02_parameters_80220F68;
-extern u8 p02_data_80220980[];
 extern P02Vec3 p02_data_802209C8;
-extern u8 p02_data_80220910[];
-extern u8 p02_data_802209D4[];
+extern float p02_data_802209D4[3];
 extern void *D_801D0770;
 extern u32 p02_word_80220F78[];
 extern float p02_f32_80220F6C[];

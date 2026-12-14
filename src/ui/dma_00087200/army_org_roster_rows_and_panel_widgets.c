@@ -7,6 +7,7 @@
  * capacity.
  */
 #include "game/army_org.h"
+#include "game/class_sprite_table.h"
 #include "game/army_org_draw_calls.h"
 #include "game/army_org_menu_list.h"
 #include "game/army_org_menu_panel.h"
@@ -66,7 +67,6 @@ typedef struct {
 extern CombatDrawCommand D_06004AB8[];
 extern CombatDrawCommand D_06004C10[];
 extern u8 D_06004BF0[];
-extern u8 D_8018ECE4[][6];
 extern CombatDrawCommand D_06004830[];
 extern const Mark87 D_801EF900;
 /* The RSP consumes this display-list address in segment 6. */
@@ -328,7 +328,7 @@ void army_org_draw_class_sprite_icon(u8 class_id, s32 x, s32 y)
     } else {
         class_get_leadership(class_id, class_id);
         /* Table bit 0x80 selects the alternate bank of 16 by 24 images. */
-        if (D_8018ECE4[class_id][0] & 0x80) {
+        if (g_class_sprite_table[class_id].flags & 0x80) {
             bank = SPRITE_IMAGES->alternate;
         } else {
             bank = SPRITE_IMAGES->small;

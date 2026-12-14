@@ -14,11 +14,13 @@
  * the point limit requires updating all four layouts and the consumers of field_20.
  */
 #include "common/bcopy.h"
+#include "game/stage_map_camera_pointer.h"
+#include "game/dialogue_inserts.h"
 #include "common/syncprintf.h"
 #include "common/types.h"
 #include "game/army_records.h"
 #include "game/dialog134.h"
-#include "game/map_unit.h"
+#include "game/stage_map_region_timer.h"
 #include "game/runtime_unit_source.h"
 #include "game/stage_map_camera.h"
 #include "game/stage_map_command_data.h"
@@ -42,10 +44,6 @@ typedef struct {
     u8 pad10[4];
     float zoom_speed;
 } MapZoom;
-
-typedef float f32;
-
-typedef struct Q7Unit Q7Unit;
 
 typedef struct { f32 value; } CoordinateWord;
 
@@ -184,7 +182,6 @@ extern u8 D_800E9C16;
 extern s32 D_801F36C4[];
 extern f32 D_801F0DA0;
 extern f32 D_801F0DA4;
-extern void *D_8018F500;
 extern u8 D_801971F2[];
 extern u8 D_80193BD1[];
 extern u8 D_801F1077[];
@@ -557,10 +554,7 @@ extern MapUnit g_map_unit_pool[50];
 extern SuspendStageState suspend_state_801936E8;
 extern MapState D_801F0D90;
 extern CameraState D_80193B60;
-extern CameraState *D_8018F58C;
 extern s32 D_801F0CA4;
-extern void *D_8018F504;
-extern void *D_8018F508;
 extern u8 D_801F0E10;
 extern const char D_801EE460[];
 extern s16 D_801F36D0;
@@ -589,7 +583,6 @@ extern void stage_site_dispatch_with_owner_faction(s32);
 extern void os_inval_icache(void *, s32);
 extern void os_inval_dcache(void *, s32);
 extern void func_0002de50(u32, u8 *, u32);
-extern void func_0013A3D8(Q7Unit *, s32);
 extern int func_001319C0(u32);
 extern int func_00131948(void);
 extern f32 func_0002CB80(f32, f32);
@@ -611,7 +604,7 @@ extern void map_unit_clear_opposing_pursuit_and_event_slot(struct RuntimeUnit *)
 extern void *resource_free(void *);
 extern void stage_prepare_battle_clash(s32, s32);
 extern s32 func_0004813C(s32);
-extern void func_80214F80(void);
+extern void stage_map_init_clash_preview_once(void);
 extern s32 func_000f7e5c(s32, u8);
 extern void stage_map_open_deployment_list(void);
 extern s32 func_00108AA0(f32, f32, s32);
@@ -955,7 +948,7 @@ void stage_map_resolve_route_target_after_camera(void)
                  * Immediate registration reads the low byte of the unit argument at +0x7C. The
                  * dialogs instead save the returned code in D_801F0E04.
                  */
-                func_0013A3D8((Q7Unit *)unit, (u8)unit->words_7c[0]);
+                func_0013A3D8(unit, (u8)unit->words_7c[0]);
                 func_001072B8(unit);
                 unit->bytes_90[0] = 0;
                 unit->bytes_90[2] = 0;
@@ -1155,7 +1148,7 @@ void stage_map_handle_route_cursor_selection(void)
                  * Read the stored request argument for the immediate action, then clear path data
                  * and both target indices.
                  */
-                func_0013A3D8((Q7Unit *)unit, (u8)unit->words_7c[0]);
+                func_0013A3D8(unit, (u8)unit->words_7c[0]);
                 func_001072B8(unit);
                 unit->bytes_90[0] = 0;
                 unit->bytes_90[2] = 0;
@@ -2090,11 +2083,11 @@ void stage_map_save_and_clear_runtime_state(void)
     /* The runtime snapshot includes the tables following the saved stage prefix. */
     *(MapState *)&suspend_state_801936E8 = D_801F0D90;
     D_801951A8 = g_map_unit_active_count;
-    D_80193B60 = *D_8018F58C;
+    D_80193B60 = *((CameraState *)D_8018F58C);
     bzero(&g_map_unit_pool, sizeof(g_map_unit_pool));
     bzero(&D_801F0D90, sizeof(D_801F0D90));
     bzero(&g_map_unit_active_count, sizeof(g_map_unit_active_count));
-    bzero(D_8018F58C, sizeof(*D_8018F58C));
+    bzero(D_8018F58C, sizeof(*((CameraState *)D_8018F58C)));
     D_80186FF0 = 1;
     func_0005c090(0x24, 0);
 }
@@ -2160,10 +2153,9 @@ s32 stage_map_update_clash_dialog(void)
     } else {
         result = 0;
         /*
-         * The remaining path updates the loaded overlay before polling the same
-         * channel.
+         * Initialize the clash preview once before polling channel zero.
          */
-        func_80214F80();
+        stage_map_init_clash_preview_once();
         if (func_000ec9ec(0) & 1) {
             result = 1;
             *state = 0;
@@ -2616,7 +2608,7 @@ s32 stage_map_handle_command_dialog_response(void)
                 D_801F3658 = -1;
                 *dialog_active = 0;
                 D_801F365D &= ~1;
-                func_0013A3D8((struct Q7Unit *)unit, D_801F0E07);
+                func_0013A3D8(unit, D_801F0E07);
                 D_801F0DE0[0] = 0;
                 func_001072B8(unit);
                 unit->bytes_90[0] = 0;
@@ -2810,7 +2802,7 @@ void stage_map_update_route_editor(void)
                         D_801F0E00.slot = unit->squad_index;
                         D_801F0E04 = selection_code;
                     } else {
-                        func_0013A3D8((struct Q7Unit *)unit, (u8)unit->words_7c[0]);
+                        func_0013A3D8(unit, (u8)unit->words_7c[0]);
                         func_001072B8(unit);
                         unit->bytes_90[0] = 0;
                         unit->bytes_90[2] = 0;

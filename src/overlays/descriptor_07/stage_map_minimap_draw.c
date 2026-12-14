@@ -4,6 +4,7 @@
  * vary the map intensity with the stage clock.
  */
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/combat_draw_commands.h"
 #include "game/stage_map_command_data.h"
 #include "game/stage_map_draw.h"
@@ -38,7 +39,6 @@ extern struct {
 extern u8 D_80213783;
 extern s32 D_801F1070, D_801F3658;
 extern f32 D_801F0D98[4];
-extern CamF63 *D_8018F58C;
 extern s32 func_00131948(void), stage_site_find_boss_location(void), func_0005c110(s32 flag);
 extern void func_000225d0(void *, f32, f32, f32, f32, f32, f32, f32);
 extern void func_000210c0(void *, f32, f32, f32, f32, f32, f32, f32, f32, f32);

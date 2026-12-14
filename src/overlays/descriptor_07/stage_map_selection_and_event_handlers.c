@@ -9,16 +9,14 @@
  * and the final terrain cost writes control different parts of the transition.
  */
 #include "common/types.h"
-#include "game/map_unit.h"
+#include "game/stage_map_camera_pointer.h"
+#include "game/dialogue_inserts.h"
+#include "game/stage_map_region_timer.h"
 #include "game/runtime_unit_source.h"
 #include "game/stage_map_camera.h"
 #include "game/stage_map_dialog_calls.h"
 #include "game/stage_map_site.h"
 #include "game/unit_record_lookup.h"
-
-struct Q7Unit;
-
-typedef float f32;
 
 /* Each step advances one movement row of 32 halfword costs at a fixed tile column. */
 typedef struct {
@@ -41,16 +39,12 @@ extern u8 D_80213782;
 extern void *D_801F39A8;
 extern u8 D_801F3674;
 extern s8 D_801F0B20[];
-extern void *D_8018F500;
-extern s32 D_8018F504;
-extern s32 D_8018F508;
 extern u8 D_801969C0[];
 extern u8 D_80214EB8;
 extern u8 D_801F0FDF;
 extern u8 D_801F0FE1;
 extern u8 D_80214EB9;
 extern u8 D_801969BA[];
-extern void *D_8018F58C;
 extern struct {
     f32 x0;
     f32 z0;
@@ -79,7 +73,6 @@ extern void stage_map_commit_selected_unit_route(s32 k);
 extern void stage_map_clear_selected_unit_route(s32 k);
 extern s32 map_unit_index_below_limit_or_minus_one(s32);
 extern void func_001072B8(void *object);
-extern void func_0013A3D8(struct Q7Unit *, s32);
 struct RuntimeUnit;
 extern void map_unit_step_displacement(struct RuntimeUnit *runtime);
 extern s32 func_0005c110(s32);
@@ -140,9 +133,9 @@ void stage_map_handle_deployment_selection(void)
             stage_map_format_two_digit_count(required, text);
             D_8018F500 = text;
             stage_map_format_two_digit_count(10 - available, text + 8);
-            D_8018F504 = (s32)(text + 8);
+            D_8018F504 = (u8 *)(text + 8);
             stage_map_format_two_digit_count(available, text + 0x10);
-            D_8018F508 = (s32)(text + 0x10);
+            D_8018F508 = (u8 *)(text + 0x10);
             return;
         }
         if (unit->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER) {
@@ -363,7 +356,7 @@ void stage_map_finish_text_dialog(void)
              * starts 600 ticks instead of 300. The resets below run even if the slot
              * was busy.
              */
-            func_0013A3D8((struct Q7Unit *)unit, D_801F0E07);
+            func_0013A3D8(unit, D_801F0E07);
             func_001072B8(unit);
             unit->bytes_90[0] = 0;
             unit->bytes_90[2] = 0;

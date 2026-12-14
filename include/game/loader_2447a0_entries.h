@@ -21,8 +21,4 @@ void func_0024A1E0(void);
 void func_0024A7D8(struct Panel *panel, int index);
 int func_0024AF04(void);
 
-/* Entry-address aliases used by resident callers. */
-void func_801D6280(void);
-void D_801D4128(void);
-
 #endif

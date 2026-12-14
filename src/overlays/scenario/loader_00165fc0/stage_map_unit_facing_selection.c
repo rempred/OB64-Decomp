@@ -4,6 +4,7 @@
  * MapUnit.target_angle or return to the command menu on cancel.
  */
 #include "common/bcopy.h"
+#include "game/stage_map_camera_pointer.h"
 #include "common/matrix_float.h"
 #include "common/types.h"
 #include "game/boot_display_frame_buffers.h"
@@ -54,7 +55,6 @@ extern u8 D_8018F480;
 extern const CombatDrawCommand D_80186BD0[];
 extern const CombatDrawCommand D_80186D90[];
 extern u16 gCardMatrixCount;
-extern CamF63 *D_8018F58C;
 static const double D_80220E18;
 static const double sQuarterTurnDegrees;
 static const double D_80220E28;

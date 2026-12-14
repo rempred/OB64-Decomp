@@ -6,6 +6,7 @@
 #include "game/battle_clash.h"
 #include "game/boot_archive_record.h"
 #include "game/boot_memory_copy.h"
+#include "game/boot_archive_record.h"
 #include "game/launch_config.h"
 #include "game/ovl00_image.h"
 #include "game/ovl00_image_layout.h"
@@ -348,3 +349,7 @@ s32 func_00067fa8(void)
     cutscene_prepare_text_and_panels();
     return 0;
 }
+
+/* Both views of the battle loader template start with four zero words. */
+ResourceArchiveTemplate g_battle_archive_template = { { 0, 0, 0, 0 } };
+static u32 sArchivePadding = 0;

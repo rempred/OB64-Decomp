@@ -4,6 +4,7 @@
  * and the four indicators at the edges of the view.
  */
 #include "common/bcopy.h"
+#include "game/stage_map_resources.h"
 #include "common/types.h"
 #include "game/boot_memory_copy.h"
 #include "game/cutscene_scene.h"
@@ -82,7 +83,6 @@ extern u8 *D_800C47F0;
 extern u16 D_800E79B0;
 extern DispatchFlags D_80243CE8;
 extern LaunchPrefix D_80243CF8;
-extern s8 D_8018F5A3[];
 extern u16 D_8018F1A0;
 extern u8 D_801936A7;
 extern void *D_801977CC;
@@ -696,7 +696,7 @@ void func_002B506C(void)
     value = field_value;
     entry = value;
     if (entry < 0) entry = D_801936A7;
-    original = cutscene_load_archive_entry(0x018BD022, D_8018F5A3[entry * 9] - 4);
+    original = cutscene_load_archive_entry(0x018BD022, (s8)g_map_resources[entry].code - 4);
     copy = resource_alloc((s16)func_00201E38(2, original->width) * (s16)original->height + 8);
     memcpy_aligned(copy, original, 8);
     copy->size = 2;

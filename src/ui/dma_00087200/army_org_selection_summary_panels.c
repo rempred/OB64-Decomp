@@ -38,73 +38,76 @@ extern const u8 D_801EF890[];
 extern const u8 D_801EF894[];
 
 static const u8 s_label_padding[8] = { 0 };
-static const char s_label_801EE0C0[8] = "Type";
-static const char s_label_801EE0C8[8] = "Stats";
-static const char s_label_801EE0D0[8] = "Ele.";
-static const char s_label_801EE0D8[8] = "Qty.";
-static const char s_label_801EE0E0[8] = "Cost";
-static const char s_label_801EE0E8[8] = "Alpha.";
-static const char s_label_801EE0F0[4] = "No.";
-static const char s_label_801EE0F4[16] = "\016Move\0204Type\017";
-static const char s_label_801EE104[8] = "Level";
-static const char s_label_801EE10C[8] = "Atk.";
-static const char s_label_801EE114[8] = "Def.";
-static const char s_label_801EE11C[8] = "Ali.";
-static const char s_label_801EE124[8] = "Level";
-static const char s_label_801EE12C[8] = "Class";
-static const char s_label_801EE134[8] = "Ali.";
-static const char s_label_801EE13C[8] = "Ele.";
-static const char s_label_801EE144[8] = "Sword";
-static const char s_label_801EE14C[12] = "Greatsword";
-static const char s_label_801EE158[16] = "Thrusting Sword";
-static const char s_label_801EE168[24] = "\0161-Handed\020cAxe/Hammer\017";
-static const char s_label_801EE180[24] = "\0162-Handed\020cAxe/Hammer\017";
-static const char s_label_801EE198[12] = "Short Spear";
-static const char s_label_801EE1A4[8] = "Spear";
-static const char s_label_801EE1AC[8] = "Whip";
-static const char s_label_801EE1B4[8] = "Claw";
-static const char s_label_801EE1BC[4] = "Bow";
-static const char s_label_801EE1C0[8] = "Mace";
-static const char s_label_801EE1C8[8] = "Staff";
-static const char s_label_801EE1D0[8] = "Doll";
-static const char s_label_801EE1D8[16] = "Small Shield";
-static const char s_label_801EE1E8[8] = "Shield";
-static const char s_label_801EE1F0[12] = "Light Armor";
-static const char s_label_801EE1FC[8] = "Armor";
-static const char s_label_801EE204[16] = "Full Body Armor";
-static const char s_label_801EE214[8] = "Robe";
-static const char s_label_801EE21C[8] = "Garment";
-static const char s_label_801EE224[8] = "Helm";
-static const char s_label_801EE22C[12] = "Headgear";
-static const char s_label_801EE238[12] = "Spellbook";
-static const char s_label_801EE244[4] = "Fan";
-static const char s_label_801EE248[12] = "Accessory";
-static const char s_label_801EE254[12] = "Expendable:";
-static const char s_label_801EE260[12] = "Valuable:";
-static const char s_label_801EE26C[12] = "Curative";
-static const char s_label_801EE278[12] = "Supplement";
-static const char s_label_801EE284[8] = "Other";
-static const char s_label_801EE28C[12] = "Portable";
-static const char s_label_801EE298[12] = "Treasure";
-static const char s_label_801EE2A4[4] = "-";
-static const char s_label_801EE2A8[12] = "Character";
-static const char s_label_801EE2B4[8] = "Unit";
-static const char s_label_801EE2BC[12] = "Enemy Unit";
-static const char s_label_801EE2C8[8] = "Sleep";
-static const char s_label_801EE2D0[12] = "Paralyze";
-static const char s_label_801EE2DC[8] = "Petrify";
-static const char s_label_801EE2E4[8] = "Purify";
-static const char s_label_801EE2EC[8] = "Poison";
-static const char s_label_801EE2F4[4] = "All";
-static const char s_label_801EE2F8[12] = "Mobile Wall";
-static const char s_label_801EE304[12] = "Right Ahead";
-static const char s_label_801EE310[12] = "Left Ahead";
-static const char s_label_801EE31C[12] = "Grand Arrow";
-static const char s_label_801EE328[12] = "Wedge Shift";
-static const char s_label_801EE334[12] = "Dual Wedge";
-static const char s_label_801EE340[16] = "Funnel Shift";
-static const char s_label_801EE350[12] = "Wing Shift";
-static const char s_label_801EE35C[20] = "Soldier Reserves";
+
+/* OB64 text uses \016 (0x0E) to start the narrow font and \017 (0x0F) to end it.
+ * The sequence \020c (0x10 followed by c) inserts a narrow space. */
+static const char s_label_type[8] = "Type";
+static const char s_label_stats[8] = "Stats";
+static const char s_label_element[8] = "Ele.";
+static const char s_label_quantity[8] = "Qty.";
+static const char s_label_cost[8] = "Cost";
+static const char s_label_alpha[8] = "Alpha.";
+static const char s_label_number[4] = "No.";
+static const char s_label_move_type[16] = "\016Move\0204Type\017";
+static const char s_label_level[8] = "Level";
+static const char s_label_attack[8] = "Atk.";
+static const char s_label_defense[8] = "Def.";
+static const char s_label_alignment[8] = "Ali.";
+static const char s_label_level_2[8] = "Level";
+static const char s_label_class[8] = "Class";
+static const char s_label_alignment_2[8] = "Ali.";
+static const char s_label_element_2[8] = "Ele.";
+static const char s_label_sword[8] = "Sword";
+static const char s_label_greatsword[12] = "Greatsword";
+static const char s_label_thrusting_sword[16] = "Thrusting Sword";
+static const char s_label_1_handed_axe_hammer[24] = "\0161-Handed\020cAxe/Hammer\017";
+static const char s_label_2_handed_axe_hammer[24] = "\0162-Handed\020cAxe/Hammer\017";
+static const char s_label_short_spear[12] = "Short Spear";
+static const char s_label_spear[8] = "Spear";
+static const char s_label_whip[8] = "Whip";
+static const char s_label_claw[8] = "Claw";
+static const char s_label_bow[4] = "Bow";
+static const char s_label_mace[8] = "Mace";
+static const char s_label_staff[8] = "Staff";
+static const char s_label_doll[8] = "Doll";
+static const char s_label_small_shield[16] = "Small Shield";
+static const char s_label_shield[8] = "Shield";
+static const char s_label_light_armor[12] = "Light Armor";
+static const char s_label_armor[8] = "Armor";
+static const char s_label_full_body_armor[16] = "Full Body Armor";
+static const char s_label_robe[8] = "Robe";
+static const char s_label_garment[8] = "Garment";
+static const char s_label_helm[8] = "Helm";
+static const char s_label_headgear[12] = "Headgear";
+static const char s_label_spellbook[12] = "Spellbook";
+static const char s_label_fan[4] = "Fan";
+static const char s_label_accessory[12] = "Accessory";
+static const char s_label_expendable[12] = "Expendable:";
+static const char s_label_valuable[12] = "Valuable:";
+static const char s_label_curative[12] = "Curative";
+static const char s_label_supplement[12] = "Supplement";
+static const char s_label_other[8] = "Other";
+static const char s_label_portable[12] = "Portable";
+static const char s_label_treasure[12] = "Treasure";
+static const char s_label_dash[4] = "-";
+static const char s_label_character[12] = "Character";
+static const char s_label_unit[8] = "Unit";
+static const char s_label_enemy_unit[12] = "Enemy Unit";
+static const char s_label_sleep[8] = "Sleep";
+static const char s_label_paralyze[12] = "Paralyze";
+static const char s_label_petrify[8] = "Petrify";
+static const char s_label_purify[8] = "Purify";
+static const char s_label_poison[8] = "Poison";
+static const char s_label_all[4] = "All";
+static const char s_label_mobile_wall[12] = "Mobile Wall";
+static const char s_label_right_ahead[12] = "Right Ahead";
+static const char s_label_left_ahead[12] = "Left Ahead";
+static const char s_label_grand_arrow[12] = "Grand Arrow";
+static const char s_label_wedge_shift[12] = "Wedge Shift";
+static const char s_label_dual_wedge[12] = "Dual Wedge";
+static const char s_label_funnel_shift[16] = "Funnel Shift";
+static const char s_label_wing_shift[12] = "Wing Shift";
+static const char s_label_soldier_reserves[20] = "Soldier Reserves";
 
 ArmyOrgPanelPalettes data_000dadd0 = { {
     { 0, 1, 2, 3, 3, 3, 2, 1 },
@@ -120,50 +123,50 @@ static u8 s_origin_padding[24] = { 0 };
 
 /* Preserve the label loads around intervening stores in the inventory callbacks. */
 s8 *D_801EE3C8[] = {
-    (s8 *)s_label_801EE0C0, (s8 *)s_label_801EE0C8, (s8 *)s_label_801EE0D0,
-    (s8 *)s_label_801EE0D8, (s8 *)s_label_801EE0E0, (s8 *)s_label_801EE0E8,
+    (s8 *)s_label_type, (s8 *)s_label_stats, (s8 *)s_label_element,
+    (s8 *)s_label_quantity, (s8 *)s_label_cost, (s8 *)s_label_alpha,
 };
 s8 *D_801EE3E0[] = {
-    (s8 *)s_label_801EE0F0, (s8 *)s_label_801EE0F4, (s8 *)s_label_801EE104,
-    (s8 *)s_label_801EE10C, (s8 *)s_label_801EE114, (s8 *)s_label_801EE11C,
-    (s8 *)s_label_801EE124, (s8 *)s_label_801EE12C, (s8 *)s_label_801EE134,
+    (s8 *)s_label_number, (s8 *)s_label_move_type, (s8 *)s_label_level,
+    (s8 *)s_label_attack, (s8 *)s_label_defense, (s8 *)s_label_alignment,
+    (s8 *)s_label_level_2, (s8 *)s_label_class, (s8 *)s_label_alignment_2,
 };
 s8 *D_801EE404[] = {
-    (s8 *)s_label_801EE13C, (s8 *)s_label_801EE144, (s8 *)s_label_801EE14C,
-    (s8 *)s_label_801EE158, (s8 *)s_label_801EE168, (s8 *)s_label_801EE180,
-    (s8 *)s_label_801EE198, (s8 *)s_label_801EE1A4, (s8 *)s_label_801EE1AC,
-    (s8 *)s_label_801EE1B4, (s8 *)s_label_801EE1BC, (s8 *)s_label_801EE1C0,
-    (s8 *)s_label_801EE1C8, (s8 *)s_label_801EE1D0, (s8 *)s_label_801EE1D8,
-    (s8 *)s_label_801EE1E8, (s8 *)s_label_801EE1F0, (s8 *)s_label_801EE1FC,
-    (s8 *)s_label_801EE204, (s8 *)s_label_801EE214, (s8 *)s_label_801EE21C,
-    (s8 *)s_label_801EE224, (s8 *)s_label_801EE22C, (s8 *)s_label_801EE238,
-    (s8 *)s_label_801EE244, (s8 *)s_label_801EE248,
+    (s8 *)s_label_element_2, (s8 *)s_label_sword, (s8 *)s_label_greatsword,
+    (s8 *)s_label_thrusting_sword, (s8 *)s_label_1_handed_axe_hammer, (s8 *)s_label_2_handed_axe_hammer,
+    (s8 *)s_label_short_spear, (s8 *)s_label_spear, (s8 *)s_label_whip,
+    (s8 *)s_label_claw, (s8 *)s_label_bow, (s8 *)s_label_mace,
+    (s8 *)s_label_staff, (s8 *)s_label_doll, (s8 *)s_label_small_shield,
+    (s8 *)s_label_shield, (s8 *)s_label_light_armor, (s8 *)s_label_armor,
+    (s8 *)s_label_full_body_armor, (s8 *)s_label_robe, (s8 *)s_label_garment,
+    (s8 *)s_label_helm, (s8 *)s_label_headgear, (s8 *)s_label_spellbook,
+    (s8 *)s_label_fan, (s8 *)s_label_accessory,
 };
 s8 *D_801EE46C[] = {
-    (s8 *)s_label_801EE254, (s8 *)s_label_801EE254, (s8 *)s_label_801EE254,
-    (s8 *)s_label_801EE260, (s8 *)s_label_801EE260,
+    (s8 *)s_label_expendable, (s8 *)s_label_expendable, (s8 *)s_label_expendable,
+    (s8 *)s_label_valuable, (s8 *)s_label_valuable,
 };
 /* D_801EE480 names a boot dispatch entry in a different image. */
 s8 *g_army_org_item_category_names[] = {
-    (s8 *)s_label_801EE26C, (s8 *)s_label_801EE278, (s8 *)s_label_801EE284,
-    (s8 *)s_label_801EE28C, (s8 *)s_label_801EE298,
+    (s8 *)s_label_curative, (s8 *)s_label_supplement, (s8 *)s_label_other,
+    (s8 *)s_label_portable, (s8 *)s_label_treasure,
 };
 s8 *D_801EE494[] = {
-    (s8 *)s_label_801EE2A4, (s8 *)s_label_801EE2A8, (s8 *)s_label_801EE2B4,
-    (s8 *)s_label_801EE2BC,
+    (s8 *)s_label_dash, (s8 *)s_label_character, (s8 *)s_label_unit,
+    (s8 *)s_label_enemy_unit,
 };
 s8 *D_801EE4A4[] = {
-    (s8 *)D_801EF890, (s8 *)s_label_801EE2C8, (s8 *)s_label_801EE2D0,
-    (s8 *)s_label_801EE2DC, (s8 *)s_label_801EE2E4, (s8 *)s_label_801EE2EC,
+    (s8 *)D_801EF890, (s8 *)s_label_sleep, (s8 *)s_label_paralyze,
+    (s8 *)s_label_petrify, (s8 *)s_label_purify, (s8 *)s_label_poison,
     (s8 *)D_801EF890, (s8 *)D_801EF890,
 };
-static void *D_801EE4C4[] = {
-    (void *)s_label_801EE2F4, (void *)s_label_801EE2F8, (void *)s_label_801EE304,
-    (void *)s_label_801EE310, (void *)s_label_801EE31C, (void *)s_label_801EE328,
-    (void *)s_label_801EE334, (void *)s_label_801EE340, (void *)s_label_801EE350,
+static void *s_legion_formation_labels[] = {
+    (void *)s_label_all, (void *)s_label_mobile_wall, (void *)s_label_right_ahead,
+    (void *)s_label_left_ahead, (void *)s_label_grand_arrow, (void *)s_label_wedge_shift,
+    (void *)s_label_dual_wedge, (void *)s_label_funnel_shift, (void *)s_label_wing_shift,
 };
 void *D_801EE4E8 = (void *)D_801EF894;
-void *D_801EE4EC[] = { (void *)s_label_801EE35C };
+void *D_801EE4EC[] = { (void *)s_label_soldier_reserves };
 
 extern u32 g_player_goth;
 extern const u8 D_801EEE74[];
@@ -286,7 +289,7 @@ static inline void draw_legion_summary(s32 x, s32 y, ArmyOrgLegion *legion, s32 
 
     army_org_draw_panel_icon(left, y + 28, 0x21);
     func_0004ef34(g_player_character_records[character].record.name, x + 44, y + 13);
-    func_0004ef34(D_801EE4C4[legion->field_07], x + 22, y + 28);
+    func_0004ef34(s_legion_formation_labels[legion->field_07], x + 22, y + 28);
 }
 
 typedef struct {

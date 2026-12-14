@@ -4,6 +4,7 @@
  * coordinating captions, scripted effects, fades and music.
  */
 #include "game/ovl06_scene_calls.h"
+#include "game/stage_map_options.h"
 #include "common/types.h"
 #include "game/sound_channel_table.h"
 #include "game/ovl04_window_records.h"
@@ -23,8 +24,7 @@ typedef struct {
 
 extern CardScene *D_801B3390;
 extern u16 D_801B3394[], D_800E8100;
-extern u8 D_800E7A32, D_8018F564;
-extern u32 D_8018F560, D_8018F568;
+extern u8 D_800E7A32;
 extern SoundChannel g_bgm_sound_channel;
 s32 func_000f7e5c(s32 slot, u8 frames);
 void func_0003fd74(SoundChannel *channel, s32 frames);
@@ -121,7 +121,7 @@ void func_000fa788(int slot)
             D_801B3390->pc++;
             break;
         case 9:
-            if (D_8018F560 >= D_801B3394[D_801B3390->pc+1]) D_801B3390->pc += 2;
+            if ((u32)D_8018F560 >= D_801B3394[D_801B3390->pc+1]) D_801B3390->pc += 2;
             else paused = 1;
             break;
         case 10: {
@@ -175,6 +175,6 @@ update_cards:
     }
     func_000fbf00((u8 *)D_801B3390);
     func_000fb854();
-    if (D_8018F568 >= 0xA2A && D_8018F564 == 0)
+    if ((u32)D_8018F568 >= 0xA2A && D_8018F564 == 0)
         D_8018F568 = 0x908;
 }

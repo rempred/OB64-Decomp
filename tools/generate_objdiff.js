@@ -20,7 +20,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { loadAcceptedModel } = require('./lib/phase7_conventional');
+const { loadAcceptedModel, parseElfFile } = require('./lib/phase7_conventional');
+const { CO_RESIDENT_SCOPES, coResidentScopeKeysFor, hasWritableUnallocatedRodata } = require('./lib/n64_rom');
 const { resolveLocalTools } = require('./lib/local_tools');
 const { loadCompilerProfiles } = require('./lib/compiler_profiles');
 const { assertToolchainAvailable, loadToolchainConfig } = require('./lib/real_mips_toolchain');
@@ -48,42 +49,9 @@ const RESIDENT_SCOPES = new Set([
 ]);
 
 // Mutually non-overlapping runtime co-resident overlay / load-slab partners
-// derived from OB64's overlay memory map so cross-overlay calls disassemble
-// with their real canonical function symbols rather than raw func_80XXXXXX.
-const STAGE_MAP_CO_RESIDENT = ['ovl_02', 'ovl_03', 'ovl_07', 'ovl_08', 'ovl_09'];
-const CO_RESIDENT_SCOPES = Object.freeze({
-  ovl_02: ['ovl_03', 'ovl_07', 'ovl_08', 'ovl_09'],
-  ovl_03: ['ovl_02', 'ovl_07', 'ovl_08', 'ovl_09', 'ovl_18', 'ovl18-table-loader-001c3300'],
-  ovl_04: ['ovl_02', 'ovl_10', 'ovl_16'],
-  ovl_06: ['ovl_03'],
-  ovl_07: ['ovl_02', 'ovl_03', 'ovl_08', 'ovl_09'],
-  ovl_08: ['ovl_02', 'ovl_03', 'ovl_07', 'ovl_09'],
-  ovl_09: ['ovl_02', 'ovl_03', 'ovl_07', 'ovl_08'],
-  ovl_10: ['ovl_12'],
-  ovl_11: ['ovl_10', 'ovl_12', 'ovl_13'],
-  ovl_12: ['ovl_10', 'ovl_11', 'ovl_13'],
-  ovl_13: ['ovl_10', 'ovl_11', 'ovl_12'],
-  ovl_14: ['ovl_10', 'ovl_12', 'resource-loader-00213b10', 'loader-dma-0029a4c0', 'resource-dispatcher-002a8d20', 'resource-dispatcher-002ae3c0'],
-  ovl_16: ['ovl_02', 'ovl_04', 'ovl_10', 'ovl_12', 'resource-loader-00213b10'],
-  ovl_17: ['ovl_18', 'ovl18-table-loader-001c3300'],
-  'cold-boot-loader-00079730': ['ovl_01'],
-  'loader-dma-00087200': ['ovl_01', 'ovl_18', 'ovl18-table-loader-001c9050'],
-  'ovl18-table-loader-001c3300': ['ovl_03', 'ovl_07', 'ovl_08', 'ovl_17', 'ovl_18'],
-  'ovl18-table-loader-001c9050': ['ovl_17', 'ovl_18'],
-  'resource-loader-00213b10': ['ovl_10', 'resource-loader-0022a280', 'ovl_12'],
-  'resource-loader-0022a280': ['ovl_10', 'resource-loader-00213b10', 'ovl_12'],
-  'cold-boot-loader-0023b220': ['ovl_10', 'resource-loader-00213b10', 'ovl_12'],
-  'cold-boot-loader-002447a0': ['ovl_10', 'ovl_12'],
-  'loader-dma-0029a4c0': ['ovl_04', 'ovl_10', 'ovl_12', 'ovl_14', 'resource-dispatcher-002a8d20', 'resource-dispatcher-002ae3c0'],
-  'resource-dispatcher-00286bd0': ['ovl_10', 'ovl_12', 'ovl_14'],
-  'resource-dispatcher-002a8d20': ['ovl_10', 'ovl_12', 'ovl_14', 'loader-dma-0029a4c0'],
-  'resource-dispatcher-002ae3c0': ['ovl_10', 'ovl_12', 'ovl_14', 'loader-dma-0029a4c0'],
-});
-
+// are maintained centrally in tools/lib/n64_rom.js.
 function coResidentScopesFor(scope) {
-  if (CO_RESIDENT_SCOPES[scope]) return CO_RESIDENT_SCOPES[scope];
-  if (scope.startsWith('scenario-loader-')) return STAGE_MAP_CO_RESIDENT;
-  return [];
+  return coResidentScopeKeysFor(scope);
 }
 
 const MODULE_LABELS = {
@@ -275,7 +243,17 @@ function compileRawUnitObject({
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
       });
-      atomicCopyFile(tmpObj, outObjPath);
+      if (toolchainConfig.objcopyAbs && hasWritableUnallocatedRodata(parseElfFile(tmpObj))) {
+        const tmpFixed = path.join(tmpDir, 'unit.fixed.o');
+        execFileSync(toolchainConfig.objcopyAbs, ['--set-section-flags', '.rodata=alloc,readonly,load,data', tmpObj, tmpFixed], {
+          cwd: ROOT,
+          stdio: ['ignore', 'pipe', 'pipe'],
+          windowsHide: true,
+        });
+        atomicCopyFile(tmpFixed, outObjPath);
+      } else {
+        atomicCopyFile(tmpObj, outObjPath);
+      }
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
@@ -676,8 +654,11 @@ async function generateObjdiff(options = {}) {
   function recordAuxiliary(unit, scope, sections, retained, mixed) {
     // Retained literal references use absolute symbols and keep their ASM owner.
     if (retained) {
-      const key = `${Number(retained.romStart)}:${retained.bytes}`;
-      unit.retainedRanges.set(key, retained.bytes);
+      const romBytes = retained.discardedTrailingZeroPadding
+        ? retained.bytes - (retained.trailingZeroPaddingBytes || 0)
+        : retained.bytes;
+      const key = `${Number(retained.romStart)}:${romBytes}`;
+      unit.retainedRanges.set(key, romBytes);
     }
     for (const section of sections || []) {
       if (section.compilerSection !== '.rodata') continue;
@@ -763,24 +744,38 @@ async function generateObjdiff(options = {}) {
       group.retainedLiteralReferences, group.auxiliary?.mixed);
   }
 
+  const resolveOwnerSlice = (entry) => {
+    const rowIdx = typeof entry === 'number' ? entry : entry.rowIndex;
+    const sliceIdx = typeof entry === 'number' ? 0 : entry.sliceIndex;
+    const row = rowByIdx.get(rowIdx);
+    return row && row.slices && row.slices[sliceIdx] ? row.slices[sliceIdx] : null;
+  };
+
   for (const u of tuCfg.units || []) {
     const recordDataSyms = (owners, syms) => {
       if (!owners || !owners.length || !syms || !syms.length) return;
-      const baseRow = rowByIdx.get(owners[0]);
-      if (!baseRow || !baseRow.slices || !baseRow.slices.length) return;
-      const baseSlice = baseRow.slices[0];
+      const resolvedSlices = owners.map(resolveOwnerSlice);
+      if (resolvedSlices.some((s) => !s)) return;
+      const baseSlice = resolvedSlices[0];
       const sc = moduleKeyForSlice(baseSlice);
+      let cursor = 0;
+      const ownerSpans = resolvedSlices.map((s) => {
+        const span = { tuOffset: cursor, tuEnd: cursor + s.bytes, vramStart: s.vramStart >>> 0 };
+        cursor += s.bytes;
+        return span;
+      });
       // Contiguous owners are merged into one disassembled slice, so only
       // non-contiguous slice boundaries split a symbol's emitted extent.
       const mergedOwners = mergeContiguousSlices(
-        owners.map((id) => {
-          const s = rowByIdx.get(id).slices[0];
-          return { romStart: s.romStart, romEnd: s.romEndExclusive, vram: s.vramStart >>> 0 };
-        }),
+        resolvedSlices.map((s) => ({ romStart: s.romStart, romEnd: s.romEndExclusive, vram: s.vramStart >>> 0 })),
       );
       const cuts = mergedOwners.slice(1).map((s) => s.vram);
       for (const sym of syms) {
-        const vram = (baseSlice.vramStart + (sym.offset || 0)) >>> 0;
+        const off = sym.offset || 0;
+        const containing = ownerSpans.find((sp) => off >= sp.tuOffset && off < sp.tuEnd);
+        const vram = containing
+          ? (containing.vramStart + (off - containing.tuOffset)) >>> 0
+          : (baseSlice.vramStart + off) >>> 0;
         addTo(namedDataByScope, sc, {
           name: sym.symbol,
           vram,
@@ -940,8 +935,8 @@ async function generateObjdiff(options = {}) {
     const namedRodata = [];
     const seenRoRanges = [];
     if (tu && tu.rodataOwners) {
-      for (const rIdx of tu.rodataOwners) {
-        const s = rowByIdx.get(rIdx).slices[0];
+      for (const entry of tu.rodataOwners) {
+        const s = resolveOwnerSlice(entry);
         namedRodata.push({ romStart: s.romStart, romEnd: s.romEndExclusive, vram: s.vramStart >>> 0, kind: 'named' });
         seenRoRanges.push([s.romStart, s.romEndExclusive]);
       }
@@ -956,8 +951,8 @@ async function generateObjdiff(options = {}) {
 
     const rawDataSlices = [];
     if (tu && tu.dataOwners) {
-      for (const rIdx of tu.dataOwners) {
-        const s = rowByIdx.get(rIdx).slices[0];
+      for (const entry of tu.dataOwners) {
+        const s = resolveOwnerSlice(entry);
         rawDataSlices.push({ romStart: s.romStart, romEnd: s.romEndExclusive, vram: s.vramStart >>> 0 });
       }
     }
@@ -1091,6 +1086,7 @@ async function generateObjdiff(options = {}) {
     romPath,
     asBin: assemblerPath,
     asFlags: toolchainConfig.compilerAssemblerFlags,
+    objcopyBin: toolchainConfig.objcopyAbs,
     outRoot: outDir,
     units: disasmUnits,
   }, null, 2) + '\n');

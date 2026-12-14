@@ -3,6 +3,9 @@
  * D_8022CF98 selects the script and text resource. D_8022D010 dispatches
  * map actions, camera moves and waits for specific map states.
  */
+#include "game/tutorial_overlays.h"
+#include "game/stage_map_camera_pointer.h"
+#include "game/dialogue_inserts.h"
 #include "game/battle_clash.h"
 #include "common/bcopy.h"
 #include "common/types.h"
@@ -71,12 +74,10 @@ extern void *D_801AB850;
 extern ScriptSettings D_800E9C08;
 extern ScriptSettings D_800ABD80;
 extern u8 D_802305CD;
-extern void *D_8018F58C;
 extern volatile s32 D_801F0DF8;
 extern float D_801F3A38;
 extern const double D_802304D0;
 extern u8 D_80197AE7[];
-extern void *volatile D_8018F500;
 extern u16 D_8022A830;
 extern u16 D_8022A822;
 extern u8 D_80213780;
@@ -124,19 +125,7 @@ void func_0005c1a8(void);
 
 /* The text pool shares its last row with the first script pointer.
  * Keep the individual strings read-only within the contiguous data span. */
-static struct {
-    const char gatherInfo[44];
-    const char displayReport[80];
-    const char buyItems[48];
-    const char reassignCharacter[72];
-    const char transferItem[68];
-    const char endStronghold[68];
-    const char reportHelp[116];
-    const char shopHelp[128];
-    const char reassignHelp[156];
-    const char transferHelp[124];
-    const char endUseItem[64];
-} s_panelText = {
+TutorialPanelText g_tutorial_panel_text = {
     .gatherInfo = "Stationing unit will gather information.",
     .displayReport =
         "Displays the report on the stronghold\201\227"
@@ -343,7 +332,7 @@ s32 func_001C3864(TableScript *script)
             for (;;) {
             }
         }
-        D_8018F500 = map_unit_get_squad_leader_or_first_member(unit);
+        ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
         func_000ec838(99, *(u16 *)(script->cursor.fetched + 4), 160, 120, 160, 50, class_id,
                       script->cursor.fetched[2], script->cursor.fetched[3]);
         first = D_8022A830;
@@ -575,7 +564,7 @@ void func_001C3EBC(u32 index)
         break;
     case 4:
         panel = func_00051eb0(0x107, 0, func_00052484, 160, 18, 160, 18, 28, 18, 292, 70);
-        *(void **)(panel->padD4 + 12) = (void *)s_panelText.endStronghold;
+        *(void **)(panel->padD4 + 12) = (void *)g_tutorial_panel_text.endStronghold;
         panel_init_text_content(panel, 0x52057);
         panel->content->field5F4 = 2;
         {
@@ -738,7 +727,7 @@ void func_001C44B4(void)
         break;
     case 6:
         panel = func_00051eb0(0x106, 0, func_00052484, 160, 18, 160, 18, 28, 18, 292, 60);
-        *(void **)(panel->padD4 + 12) = (void *)s_panelText.endUseItem;
+        *(void **)(panel->padD4 + 12) = (void *)g_tutorial_panel_text.endUseItem;
         panel_init_text_content(panel, 0x52057);
         panel->content->field5F4 = 2;
         {
@@ -1343,20 +1332,20 @@ TableScriptHandler D_8022D010[] = {
 
 static TablePanel D_8022D0C0[] = {
     { { .id = -1 }, 0, 0, 0, 0, 0 },
-    { { .id = 18 }, (void *)s_panelText.gatherInfo, 27, 18, 293, 58 },
-    { { .id = 19 }, (void *)s_panelText.displayReport, 27, 18, 293, 58 },
-    { { .id = 20 }, (void *)s_panelText.buyItems, 27, 18, 293, 58 },
-    { { .id = 22 }, (void *)s_panelText.reassignCharacter, 27, 18, 293, 58 },
-    { { .id = 24 }, (void *)s_panelText.transferItem, 27, 18, 293, 58 },
+    { { .id = 18 }, (void *)g_tutorial_panel_text.gatherInfo, 27, 18, 293, 58 },
+    { { .id = 19 }, (void *)g_tutorial_panel_text.displayReport, 27, 18, 293, 58 },
+    { { .id = 20 }, (void *)g_tutorial_panel_text.buyItems, 27, 18, 293, 58 },
+    { { .id = 22 }, (void *)g_tutorial_panel_text.reassignCharacter, 27, 18, 293, 58 },
+    { { .id = 24 }, (void *)g_tutorial_panel_text.transferItem, 27, 18, 293, 58 },
 };
 
 static u16 s_panelDelay = 10;
 
 static TablePanel D_8022D124[] = {
-    { { .mode = 38 }, (void *)s_panelText.reportHelp, 27, 18, 292, 60 },
-    { { .mode = 36 }, (void *)s_panelText.shopHelp, 28, 182, 292, 224 },
-    { { .mode = 40 }, (void *)s_panelText.reassignHelp, 28, 182, 292, 224 },
-    { { .mode = 37 }, (void *)s_panelText.transferHelp, 28, 182, 292, 224 },
+    { { .mode = 38 }, (void *)g_tutorial_panel_text.reportHelp, 27, 18, 292, 60 },
+    { { .mode = 36 }, (void *)g_tutorial_panel_text.shopHelp, 28, 182, 292, 224 },
+    { { .mode = 40 }, (void *)g_tutorial_panel_text.reassignHelp, 28, 182, 292, 224 },
+    { { .mode = 37 }, (void *)g_tutorial_panel_text.transferHelp, 28, 182, 292, 224 },
 };
 
 void (*D_8022D164[])(void) = {

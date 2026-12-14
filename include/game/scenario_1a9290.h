@@ -18,8 +18,4 @@ void scenario_draw_item_effects(void);
 void scenario_advance_item_effects(void);
 void scenario_init_item_effect_pair(u16 item, s32 group, s32 value, s32 slot, u8 member);
 
-/* Address spellings retained by the existing caller relocations. */
-void func_8021CC68(void);
-void func_8021CD60(void);
-
 #endif

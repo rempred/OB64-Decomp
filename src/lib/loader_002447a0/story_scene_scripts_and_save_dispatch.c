@@ -65,51 +65,53 @@ CombatDrawCommand D_801D7540[9] = {
 };
 static u8 s_pad_801D7588[8] = { 0 };
 
-static char s_label_801D7590[16] = "\016Castro Canyon\017";
-static char s_label_801D75A0[20] = "\016Zenobian Border\017";
-static char s_label_801D75B4[16] = "\016Crenel Canyon\017";
-static char s_label_801D75C4[16] = "\016Volmus Mine\017";
-static char s_label_801D75D4[16] = "\016Volmus Mine\017";
-static char s_label_801D75E4[16] = "\016Tenne Plains\017";
-static char s_label_801D75F4[8] = "\016Alba\017";
-static char s_label_801D75FC[32] = "\016Dardunnelles,\0204the Crossroads\017";
-static char s_label_801D761C[20] = "\016Gunther Piedmont\017";
-static char s_label_801D7630[12] = "\016Mylesia\017";
-static char s_label_801D763C[16] = "\016Gules Hills\017";
-static char s_label_801D764C[20] = "\016Tremos Mountains\017";
-static char s_label_801D7660[16] = "\016Fair Heights\017";
-static char s_label_801D7670[20] = "\016Temple of Berthe\017";
-static char s_label_801D7684[36] = "\016Capitrium,\0204the Land of Advent\017";
-static char s_label_801D76A8[32] = "\016Celesis,\0204the Eastern Church\017";
-static char s_label_801D76C8[20] = "\016Tremos Mountains\017";
-static char s_label_801D76DC[20] = "\016Sable Lowlands\017";
-static char s_label_801D76F0[20] = "\016Audvera Heights\017";
-static char s_label_801D7704[28] = "\016The Highland\0204of Soathon\017";
-static char s_label_801D7720[16] = "\016Mount Ithaca\017";
-static char s_label_801D7730[16] = "\016Azure Plains\017";
-static char s_label_801D7740[12] = "\016Wentinus\017";
-static char s_label_801D774C[20] = "\016Mount Keryoleth\017";
-static char s_label_801D7760[28] = "\016Tybell,\0204the Wicked Land\017";
-static char s_label_801D777C[24] = "\016The Tundra\0204of Argent\017";
-static char s_label_801D7794[16] = "\016Vert Plateau\017";
-static char s_label_801D77A4[16] = "\016Aurua Plains\017";
-static char s_label_801D77B4[12] = "\016Barpheth\017";
-static char s_label_801D77C0[12] = "\016Latium\017";
-static char s_label_801D77CC[20] = "\016The Blue Basilica\017";
-static char s_label_801D77E0[28] = "\016Ptia,\0204the Secluded Land\017";
-static char s_label_801D77FC[12] = "\016Romulus\017";
-static char s_label_801D7808[12] = "\016Wentinus\017";
-static char s_label_801D7814[32] = "\016Dardunnelles,\0204the Crossroads\017";
-static char s_label_801D7834[20] = "\016Mount Keryoleth\017";
-static char s_label_801D7848[32] = "\016Winnea,\0204Capital of Palatinus\017";
-static char s_label_801D7868[20] = "\016Castle Talpaea\017";
-static char s_label_801D787C[16] = "\016Fort Romulus\017";
-static char s_label_801D788C[8] = "\016Alba\017";
-static char s_label_801D7894[12] = "Prologue";
-static char s_label_801D78A0[12] = "Chapter:One";
-static char s_label_801D78AC[12] = "Chapter:Two";
-static char s_label_801D78B8[16] = "Chapter:Three";
-static char s_label_801D78C8[16] = "Chapter:Four";
+/* OB64 text uses \016 (0x0E) to start the narrow font and \017 (0x0F) to end it.
+ * Keep the \0204 sequence between parts of a location name. */
+static char s_label_castro_canyon[16] = "\016Castro Canyon\017";
+static char s_label_zenobian_border[20] = "\016Zenobian Border\017";
+static char s_label_crenel_canyon[16] = "\016Crenel Canyon\017";
+static char s_label_volmus_mine[16] = "\016Volmus Mine\017";
+static char s_label_volmus_mine_2[16] = "\016Volmus Mine\017";
+static char s_label_tenne_plains[16] = "\016Tenne Plains\017";
+static char s_label_alba[8] = "\016Alba\017";
+static char s_label_dardunnelles_the_crossroads[32] = "\016Dardunnelles,\0204the Crossroads\017";
+static char s_label_gunther_piedmont[20] = "\016Gunther Piedmont\017";
+static char s_label_mylesia[12] = "\016Mylesia\017";
+static char s_label_gules_hills[16] = "\016Gules Hills\017";
+static char s_label_tremos_mountains[20] = "\016Tremos Mountains\017";
+static char s_label_fair_heights[16] = "\016Fair Heights\017";
+static char s_label_temple_of_berthe[20] = "\016Temple of Berthe\017";
+static char s_label_capitrium_the_land_of_advent[36] = "\016Capitrium,\0204the Land of Advent\017";
+static char s_label_celesis_the_eastern_church[32] = "\016Celesis,\0204the Eastern Church\017";
+static char s_label_tremos_mountains_2[20] = "\016Tremos Mountains\017";
+static char s_label_sable_lowlands[20] = "\016Sable Lowlands\017";
+static char s_label_audvera_heights[20] = "\016Audvera Heights\017";
+static char s_label_the_highland_of_soathon[28] = "\016The Highland\0204of Soathon\017";
+static char s_label_mount_ithaca[16] = "\016Mount Ithaca\017";
+static char s_label_azure_plains[16] = "\016Azure Plains\017";
+static char s_label_wentinus[12] = "\016Wentinus\017";
+static char s_label_mount_keryoleth[20] = "\016Mount Keryoleth\017";
+static char s_label_tybell_the_wicked_land[28] = "\016Tybell,\0204the Wicked Land\017";
+static char s_label_the_tundra_of_argent[24] = "\016The Tundra\0204of Argent\017";
+static char s_label_vert_plateau[16] = "\016Vert Plateau\017";
+static char s_label_aurua_plains[16] = "\016Aurua Plains\017";
+static char s_label_barpheth[12] = "\016Barpheth\017";
+static char s_label_latium[12] = "\016Latium\017";
+static char s_label_the_blue_basilica[20] = "\016The Blue Basilica\017";
+static char s_label_ptia_the_secluded_land[28] = "\016Ptia,\0204the Secluded Land\017";
+static char s_label_romulus[12] = "\016Romulus\017";
+static char s_label_wentinus_2[12] = "\016Wentinus\017";
+static char s_label_dardunnelles_the_crossroads_2[32] = "\016Dardunnelles,\0204the Crossroads\017";
+static char s_label_mount_keryoleth_2[20] = "\016Mount Keryoleth\017";
+static char s_label_winnea_capital_of_palatinus[32] = "\016Winnea,\0204Capital of Palatinus\017";
+static char s_label_castle_talpaea[20] = "\016Castle Talpaea\017";
+static char s_label_fort_romulus[16] = "\016Fort Romulus\017";
+static char s_label_alba_2[8] = "\016Alba\017";
+static char s_label_prologue[12] = "Prologue";
+static char s_label_chapter_one[12] = "Chapter:One";
+static char s_label_chapter_two[12] = "Chapter:Two";
+static char s_label_chapter_three[16] = "Chapter:Three";
+static char s_label_chapter_four[16] = "Chapter:Four";
 char D_801D78D8[4] = "%s";
 char D_801D78DC[8] = "No Data";
 
@@ -138,6 +140,29 @@ Icon151 D_801D7924[] = {
     { 16, 24, 0, 0 }, { 16, 24, 16, 0 }, { 23, 8, 25, 0 },
     { 22, 8, 0, 0 }, { 33, 8, 0, 8 }, { 16, 20, 0, 0 },
     { 16, 20, 16, 0 }, { 88, 13, 0, 0 },
+};
+/* The final halfwords of D_801D7924 supply location zero.
+ * Locations 1 through 53 precede the five chapter labels. */
+extern char D_801D7C88[];
+static char *s_locationLabels[53] = {
+    s_label_castro_canyon, s_label_zenobian_border, s_label_crenel_canyon, s_label_volmus_mine,
+    s_label_volmus_mine_2, s_label_tenne_plains, s_label_alba, s_label_dardunnelles_the_crossroads,
+    s_label_gunther_piedmont, D_801D7C88, s_label_mylesia, s_label_gules_hills,
+    D_801D7C88, s_label_tremos_mountains, D_801D7C88, s_label_fair_heights,
+    s_label_temple_of_berthe, s_label_capitrium_the_land_of_advent, D_801D7C88, s_label_celesis_the_eastern_church,
+    s_label_tremos_mountains_2, s_label_sable_lowlands, s_label_audvera_heights, s_label_the_highland_of_soathon,
+    s_label_mount_ithaca, s_label_azure_plains, s_label_wentinus, s_label_mount_keryoleth,
+    D_801D7C88, s_label_tybell_the_wicked_land, s_label_the_tundra_of_argent, D_801D7C88,
+    s_label_vert_plateau, s_label_aurua_plains, s_label_barpheth, s_label_latium,
+    s_label_the_blue_basilica, s_label_ptia_the_secluded_land, s_label_romulus, D_801D7C88,
+    D_801D7C88, D_801D7C88, s_label_wentinus_2, s_label_dardunnelles_the_crossroads_2,
+    s_label_mount_keryoleth_2, s_label_winnea_capital_of_palatinus, s_label_castle_talpaea, s_label_fort_romulus,
+    D_801D7C88, D_801D7C88, D_801D7C88, D_801D7C88,
+    s_label_alba_2,
+};
+char *D_801D7AB0[5] = {
+    s_label_prologue, s_label_chapter_one, s_label_chapter_two,
+    s_label_chapter_three, s_label_chapter_four,
 };
 static const u8 s_pad_801D7AC4[12] = { 0 };
 
@@ -222,7 +247,7 @@ void func_002447A0(s32 n, f32 *x, f32 *y, f32 *z) {
         d[i + 1] = 2 * (x[i + 2] - x[i]) - h[i] * t;
     }
     z[n - 2] -= h[n - 2] * z[n - 1];
-    for (i = n - 2; i > 0; i--) {
+    for (i = n - 2; i > 0; i -= 1) {
         z[i] = (z[i] - h[i] * z[i + 1]) / d[i];
     }
     resource_free(buf);
@@ -308,7 +333,7 @@ static inline void update_pose(Loader244Pose *state)
                 break;
             case 0:
                 if (state->depth) {
-                    --state->depth;
+                    state->depth -= 1;
                     state->sequence = state->savedSequence[state->depth];
                     state->step = state->savedStep[state->depth];
                 } else {
@@ -367,8 +392,8 @@ static inline void update_pose(Loader244Pose *state)
             case 14:
                 if (state->loops && state->loopSequence[state->loops - 1] == state->sequence &&
                     state->loopStep[state->loops - 1] == state->step) {
-                    if (--state->remaining[state->loops - 1] == 0) {
-                        --state->loops;
+                    if ((state->remaining[state->loops - 1] -= 1) == 0) {
+                        state->loops -= 1;
                         break;
                     }
                 } else {
@@ -667,7 +692,7 @@ palette_ready:
     }
     func_0024576C();
     if (D_801D7EE0.fade[FADE_REMAINING]) {
-        s16 ticks = --D_801D7EE0.fade[FADE_REMAINING];
+        s16 ticks = (D_801D7EE0.fade[FADE_REMAINING] -= 1);
         int alpha = ticks * 255 / D_801D7EE0.fade[FADE_DURATION];
         D_801D7EE0.alpha = alpha;
         if (D_801D7EE0.fade[FADE_REVERSE]) D_801D7EE0.alpha = 255 - alpha;
@@ -894,7 +919,7 @@ s32 func_002478D4(void)
     u32 index;
     D_801D74D4++;
     for (i = 0; i < 32; i++) {
-        if (D_801D7D60.keys[i] && --D_801D7D60.timers[i] == 0) {
+        if (D_801D7D60.keys[i] && (D_801D7D60.timers[i] -= 1) == 0) {
             resource_free(D_801D7D60.images[i]);
             D_801D7D60.images[i] = 0;
             D_801D7D60.keys[i] = 0;

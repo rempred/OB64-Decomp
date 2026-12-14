@@ -27,10 +27,24 @@ Ovl08ResourceSlot *D_801FDA54;
 
 /* KMC schedules this cursor through its nonvolatile view. */
 extern CombatDrawCommand *gTitleCardDisplayListCursor;
-extern CombatDrawCommand D_801FCF70[];
-extern CombatDrawCommand D_801FCF98[];
 extern s32 D_801FDA1C;
 extern s32 D_801FDA20;
+
+static CombatDrawCommand D_801FCF70[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xD9FFFFFF, 0x00200004 },
+    { 0xE200001C, 0x00504A50 },
+    { 0xE2001D00, 0x00000004 },
+    { 0xDF000000, 0x00000000 },
+};
+
+static CombatDrawCommand D_801FCF98[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xD9FFFFFF, 0x00200004 },
+    { 0xE200001C, 0x00504240 },
+    { 0xDF000000, 0x00000000 },
+};
+static u32 sListPadding[2] = { 0 };
 
 static inline void release_slot(Ovl08ResourceSlot *slot)
 {

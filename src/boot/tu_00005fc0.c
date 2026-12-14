@@ -1,5 +1,6 @@
 #include "common/types.h"
-#include "game/boot_display_frame_buffers.h"
+#include "game/stage_map_resources.h"
+#include "game/boot_scene_record.h"
 #include "game/boot_mode_message_fields.h"
 
 typedef struct BootSlot {
@@ -7,14 +8,6 @@ typedef struct BootSlot {
     u16 state;
     u16 field06;
 } BootSlot;
-
-typedef struct {
-    void (*enter)(void);
-    void (*update)(void);
-    void (*draw)(BootFrameBuffers *);
-    void (*leave)(void);
-    s32 mask;
-} BootScene;
 
 typedef void *(*SceneGetter)(void);
 
@@ -29,9 +22,8 @@ extern u8 D_800E810C;
 extern volatile u16 g_state_slot_status;
 extern u16 D_800E810E;
 extern u16 D_800E8214;
-extern BootScene *D_800E8294;
+extern BootSceneRecord *D_800E8294;
 extern u8 D_8018F481;
-extern u8 D_8018F5A3[];
 extern u8 D_800D7970[];
 extern u8 D_800CF970[];
 extern u8 D_800A872C[];
@@ -170,7 +162,7 @@ void boot_state_dispatch_loop_init(void)
         func_000065E4(mask);
         func_00006724(D_800E8294->mask);
         if (D_800E8294->mask < 0 ||
-            (D_800E810E == 3 && (u32)(D_8018F5A3[D_8018F481 * 9] - 42) < 3)) {
+            (D_800E810E == 3 && (u32)(g_map_resources[D_8018F481].code - 42) < 3)) {
             func_0001b360(0x10000);
             resource_arena_register((u32)D_800D7970, 0x10000);
         } else if (D_800E8294->mask & 0x40000000) {

@@ -10,6 +10,7 @@
  */
 
 #include "game/character_record.h"
+#include "game/class_sprite_table.h"
 #include "game/cold_boot_loader_79730.h"
 #include "game/combat_draw_commands.h"
 #include "game/member_sprite_count.h"
@@ -92,7 +93,6 @@ static s8 D_801A7A60[][2] = {
 };
 
 extern const u8 D_801A8228;
-extern u8 D_8018ECE4[][6];
 
 void *resource_alloc(unsigned int);
 void *resource_load_decompressed(u32 handle);
@@ -518,7 +518,7 @@ void world_map_draw_formation_preview(s32 x, s32 y)
                     u32 palette;
                     CombatDrawCommand *palette_command;
                     /* Class bit 7 chooses between the two banks of 16 by 24 icons. */
-                    if (D_8018ECE4[primary_class][0] & 0x80) {
+                    if (g_class_sprite_table[primary_class].flags & 0x80) {
                         image = D_801A7960->member_image_1C;
                     } else {
                         image = D_801A7960->member_image_14;

@@ -869,7 +869,11 @@ function loadBuild(output, report, root) {
       for (const tu of tuCfg.units || []) {
         const unit = bySource.get(tu.source);
         if (!unit) continue;
-        unit.dataSections = [...(tu.rodataOwners || []), ...(tu.dataOwners || [])].map(idx => `.ob64.r${String(idx).padStart(4, '0')}`);
+        unit.dataSections = [...(tu.rodataOwners || []), ...(tu.dataOwners || [])].map((entry) => (
+          typeof entry === 'number'
+            ? `.ob64.r${String(entry).padStart(4, '0')}`
+            : `.ob64.r${String(entry.rowIndex).padStart(4, '0')}.s${entry.sliceIndex}`
+        ));
         const unitRels = linkageDoc.units?.[tu.id];
         if (unitRels) {
           unit.relocations.push(...(unitRels.rodataRelocations || []), ...(unitRels.dataRelocations || []));

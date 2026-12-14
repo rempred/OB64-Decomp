@@ -32,100 +32,102 @@ typedef struct LoaderSaveRowTag {
 
 extern const char D_801A81A0[4];
 
-static const char s_label_801A69D0[16] = "\016Castro Canyon\017";
-static const char s_label_801A69E0[20] = "\016Zenobian Border\017";
-static const char s_label_801A69F4[16] = "\016Crenel Canyon\017";
-static const char s_label_801A6A04[16] = "\016Volmus Mine\017";
-static const char s_label_801A6A14[16] = "\016Volmus Mine\017";
-static const char s_label_801A6A24[16] = "\016Tenne Plains\017";
-static const char s_label_801A6A34[8] = "\016Alba\017";
-static const char s_label_801A6A3C[32] = "\016Dardunnelles,\0204the Crossroads\017";
-static const char s_label_801A6A5C[20] = "\016Gunther Piedmont\017";
-static const char s_label_801A6A70[12] = "\016Mylesia\017";
-static const char s_label_801A6A7C[16] = "\016Gules Hills\017";
-static const char s_label_801A6A8C[20] = "\016Tremos Mountains\017";
-static const char s_label_801A6AA0[16] = "\016Fair Heights\017";
-static const char s_label_801A6AB0[20] = "\016Temple of Berthe\017";
-static const char s_label_801A6AC4[36] = "\016Capitrium,\0204the Land of Advent\017";
-static const char s_label_801A6AE8[32] = "\016Celesis,\0204the Eastern Church\017";
-static const char s_label_801A6B08[20] = "\016Tremos Mountains\017";
-static const char s_label_801A6B1C[20] = "\016Sable Lowlands\017";
-static const char s_label_801A6B30[20] = "\016Audvera Heights\017";
-static const char s_label_801A6B44[28] = "\016The Highland\0204of Soathon\017";
-static const char s_label_801A6B60[16] = "\016Mount Ithaca\017";
-static const char s_label_801A6B70[16] = "\016Azure Plains\017";
-static const char s_label_801A6B80[12] = "\016Wentinus\017";
-static const char s_label_801A6B8C[20] = "\016Mount Keryoleth\017";
-static const char s_label_801A6BA0[28] = "\016Tybell,\0204the Wicked Land\017";
-static const char s_label_801A6BBC[24] = "\016The Tundra\0204of Argent\017";
-static const char s_label_801A6BD4[16] = "\016Vert Plateau\017";
-static const char s_label_801A6BE4[16] = "\016Aurua Plains\017";
-static const char s_label_801A6BF4[12] = "\016Barpheth\017";
-static const char s_label_801A6C00[12] = "\016Latium\017";
-static const char s_label_801A6C0C[20] = "\016The Blue Basilica\017";
-static const char s_label_801A6C20[28] = "\016Ptia,\0204the Secluded Land\017";
-static const char s_label_801A6C3C[12] = "\016Romulus\017";
-static const char s_label_801A6C48[12] = "\016Wentinus\017";
-static const char s_label_801A6C54[32] = "\016Dardunnelles,\0204the Crossroads\017";
-static const char s_label_801A6C74[20] = "\016Mount Keryoleth\017";
-static const char s_label_801A6C88[32] = "\016Winnea,\0204Capital of Palatinus\017";
-static const char s_label_801A6CA8[20] = "\016Castle Talpaea\017";
-static const char s_label_801A6CBC[16] = "\016Fort Romulus\017";
-static const char s_label_801A6CCC[8] = "\016Alba\017";
-static const char s_label_801A6CD4[16] = "Message speed";
-static const char s_label_801A6CE4[16] = "Cursor speed";
-static const char s_label_801A6CF4[16] = "Help display";
-static const char s_label_801A6D04[20] = "Icon name display";
-static const char s_label_801A6D18[12] = "Game speed";
-static const char s_label_801A6D24[20] = "Legion indicator";
-static const char s_label_801A6D38[20] = "Destination display";
-static const char s_label_801A6D4C[20] = "Unit report type";
-static const char s_label_801A6D60[20] = "Battle action name";
-static const char s_label_801A6D74[20] = "Battle animation";
-static const char s_label_801A6D88[12] = "Quick exit";
-static const char s_label_801A6D94[12] = "Cancel all";
-static const char s_label_801A6DA0[16] = "Sound settings";
-static const char s_label_801A6DB0[20] = "Restore defaults";
-static const char s_label_801A6DC4[4] = "Off";
-static const char s_label_801A6DC8[4] = "On";
-static const char s_label_801A6DCC[8] = "Mono";
-static const char s_label_801A6DD4[8] = "Stereo";
-static const char s_label_801A6DDC[8] = "Slow";
-static const char s_label_801A6DE4[8] = "Normal";
-static const char s_label_801A6DEC[8] = "Fast";
-static const char s_label_801A6DF4[8] = "Slower";
-static const char s_label_801A6DFC[8] = "Slow";
-static const char s_label_801A6E04[8] = "Normal";
-static const char s_label_801A6E0C[8] = "Fast";
-static const char s_label_801A6E14[8] = "Faster";
-static const char s_label_801A6E1C[4] = "Off";
-static const char s_label_801A6E20[4] = "On";
-static const char s_label_801A6E24[4] = "On";
-static const char s_label_801A6E28[4] = "Off";
-static const char s_label_801A6E2C[8] = "None";
-static const char s_label_801A6E34[16] = "Third Person";
-static const char s_label_801A6E44[16] = "First Person";
-static const char s_label_801A6E54[12] = "Prologue";
-static const char s_label_801A6E60[12] = "Chapter:One";
-static const char s_label_801A6E6C[12] = "Chapter:Two";
-static const char s_label_801A6E78[16] = "Chapter:Three";
-static const char s_label_801A6E88[16] = "Chapter:Four";
-static const char D_801A6E98[8] = "No Data";
-static const char s_label_801A6EA0[8] = "Deus";
-static const char s_label_801A6EA8[8] = "Tierra";
-static const char s_label_801A6EB0[8] = "Agua";
-static const char s_label_801A6EB8[8] = "Sombra";
-static const char s_label_801A6EC0[8] = "Branca";
-static const char s_label_801A6EC8[8] = "Flama";
-static const char s_label_801A6ED0[8] = "Vento";
-static const char s_label_801A6ED8[8] = "Ouro";
-static const char s_label_801A6EE0[8] = "Trueno";
-static const char s_label_801A6EE8[8] = "Trevas";
-static const char s_label_801A6EF0[8] = "Oceano";
-static const char s_label_801A6EF8[8] = "Preta";
-static const char s_label_801A6F00[8] = "Gemeo";
-static const char s_label_801A6F08[8] = "Fogo";
-static const char s_label_801A6F10[8] = "Raio";
+/* OB64 text uses \016 (0x0E) to start the narrow font and \017 (0x0F) to end it.
+ * Keep the \0204 sequence between parts of a location name. */
+static const char s_label_castro_canyon[16] = "\016Castro Canyon\017";
+static const char s_label_zenobian_border[20] = "\016Zenobian Border\017";
+static const char s_label_crenel_canyon[16] = "\016Crenel Canyon\017";
+static const char s_label_volmus_mine[16] = "\016Volmus Mine\017";
+static const char s_label_volmus_mine_2[16] = "\016Volmus Mine\017";
+static const char s_label_tenne_plains[16] = "\016Tenne Plains\017";
+static const char s_label_alba[8] = "\016Alba\017";
+static const char s_label_dardunnelles_the_crossroads[32] = "\016Dardunnelles,\0204the Crossroads\017";
+static const char s_label_gunther_piedmont[20] = "\016Gunther Piedmont\017";
+static const char s_label_mylesia[12] = "\016Mylesia\017";
+static const char s_label_gules_hills[16] = "\016Gules Hills\017";
+static const char s_label_tremos_mountains[20] = "\016Tremos Mountains\017";
+static const char s_label_fair_heights[16] = "\016Fair Heights\017";
+static const char s_label_temple_of_berthe[20] = "\016Temple of Berthe\017";
+static const char s_label_capitrium_the_land_of_advent[36] = "\016Capitrium,\0204the Land of Advent\017";
+static const char s_label_celesis_the_eastern_church[32] = "\016Celesis,\0204the Eastern Church\017";
+static const char s_label_tremos_mountains_2[20] = "\016Tremos Mountains\017";
+static const char s_label_sable_lowlands[20] = "\016Sable Lowlands\017";
+static const char s_label_audvera_heights[20] = "\016Audvera Heights\017";
+static const char s_label_the_highland_of_soathon[28] = "\016The Highland\0204of Soathon\017";
+static const char s_label_mount_ithaca[16] = "\016Mount Ithaca\017";
+static const char s_label_azure_plains[16] = "\016Azure Plains\017";
+static const char s_label_wentinus[12] = "\016Wentinus\017";
+static const char s_label_mount_keryoleth[20] = "\016Mount Keryoleth\017";
+static const char s_label_tybell_the_wicked_land[28] = "\016Tybell,\0204the Wicked Land\017";
+static const char s_label_the_tundra_of_argent[24] = "\016The Tundra\0204of Argent\017";
+static const char s_label_vert_plateau[16] = "\016Vert Plateau\017";
+static const char s_label_aurua_plains[16] = "\016Aurua Plains\017";
+static const char s_label_barpheth[12] = "\016Barpheth\017";
+static const char s_label_latium[12] = "\016Latium\017";
+static const char s_label_the_blue_basilica[20] = "\016The Blue Basilica\017";
+static const char s_label_ptia_the_secluded_land[28] = "\016Ptia,\0204the Secluded Land\017";
+static const char s_label_romulus[12] = "\016Romulus\017";
+static const char s_label_wentinus_2[12] = "\016Wentinus\017";
+static const char s_label_dardunnelles_the_crossroads_2[32] = "\016Dardunnelles,\0204the Crossroads\017";
+static const char s_label_mount_keryoleth_2[20] = "\016Mount Keryoleth\017";
+static const char s_label_winnea_capital_of_palatinus[32] = "\016Winnea,\0204Capital of Palatinus\017";
+static const char s_label_castle_talpaea[20] = "\016Castle Talpaea\017";
+static const char s_label_fort_romulus[16] = "\016Fort Romulus\017";
+static const char s_label_alba_2[8] = "\016Alba\017";
+static const char s_label_message_speed[16] = "Message speed";
+static const char s_label_cursor_speed[16] = "Cursor speed";
+static const char s_label_help_display[16] = "Help display";
+static const char s_label_icon_name_display[20] = "Icon name display";
+static const char s_label_game_speed[12] = "Game speed";
+static const char s_label_legion_indicator[20] = "Legion indicator";
+static const char s_label_destination_display[20] = "Destination display";
+static const char s_label_unit_report_type[20] = "Unit report type";
+static const char s_label_battle_action_name[20] = "Battle action name";
+static const char s_label_battle_animation[20] = "Battle animation";
+static const char s_label_quick_exit[12] = "Quick exit";
+static const char s_label_cancel_all[12] = "Cancel all";
+static const char s_label_sound_settings[16] = "Sound settings";
+static const char s_label_restore_defaults[20] = "Restore defaults";
+static const char s_label_off[4] = "Off";
+static const char s_label_on[4] = "On";
+static const char s_label_mono[8] = "Mono";
+static const char s_label_stereo[8] = "Stereo";
+static const char s_label_slow[8] = "Slow";
+static const char s_label_normal[8] = "Normal";
+static const char s_label_fast[8] = "Fast";
+static const char s_label_slower[8] = "Slower";
+static const char s_label_slow_2[8] = "Slow";
+static const char s_label_normal_2[8] = "Normal";
+static const char s_label_fast_2[8] = "Fast";
+static const char s_label_faster[8] = "Faster";
+static const char s_label_off_2[4] = "Off";
+static const char s_label_on_2[4] = "On";
+static const char s_label_on_3[4] = "On";
+static const char s_label_off_3[4] = "Off";
+static const char s_label_none[8] = "None";
+static const char s_label_third_person[16] = "Third Person";
+static const char s_label_first_person[16] = "First Person";
+static const char s_label_prologue[12] = "Prologue";
+static const char s_label_chapter_one[12] = "Chapter:One";
+static const char s_label_chapter_two[12] = "Chapter:Two";
+static const char s_label_chapter_three[16] = "Chapter:Three";
+static const char s_label_chapter_four[16] = "Chapter:Four";
+static const char s_label_no_data[8] = "No Data";
+static const char s_label_deus[8] = "Deus";
+static const char s_label_tierra[8] = "Tierra";
+static const char s_label_agua[8] = "Agua";
+static const char s_label_sombra[8] = "Sombra";
+static const char s_label_branca[8] = "Branca";
+static const char s_label_flama[8] = "Flama";
+static const char s_label_vento[8] = "Vento";
+static const char s_label_ouro[8] = "Ouro";
+static const char s_label_trueno[8] = "Trueno";
+static const char s_label_trevas[8] = "Trevas";
+static const char s_label_oceano[8] = "Oceano";
+static const char s_label_preta[8] = "Preta";
+static const char s_label_gemeo[8] = "Gemeo";
+static const char s_label_fogo[8] = "Fogo";
+static const char s_label_raio[8] = "Raio";
 
 extern const char D_801A81A4[];
 extern const char D_801A81A8[];
@@ -211,88 +213,88 @@ u16 D_801A70B0[][14] = {
 };
 
 Loader79730Node D_801A7510[] = {
-    { 134, 288, (void *)s_label_801A69D0 },
-    { 146, 281, (void *)s_label_801A69E0 },
-    { 182, 249, (void *)s_label_801A69F4 },
-    { 215, 225, (void *)s_label_801A6A04 },
-    { 0, 0, (void *)s_label_801A6A14 },
-    { 270, 242, (void *)s_label_801A6A24 },
-    { 271, 207, (void *)s_label_801A6A34 },
-    { 320, 205, (void *)s_label_801A6A3C },
-    { 319, 256, (void *)s_label_801A6A5C },
+    { 134, 288, (void *)s_label_castro_canyon },
+    { 146, 281, (void *)s_label_zenobian_border },
+    { 182, 249, (void *)s_label_crenel_canyon },
+    { 215, 225, (void *)s_label_volmus_mine },
+    { 0, 0, (void *)s_label_volmus_mine_2 },
+    { 270, 242, (void *)s_label_tenne_plains },
+    { 271, 207, (void *)s_label_alba },
+    { 320, 205, (void *)s_label_dardunnelles_the_crossroads },
+    { 319, 256, (void *)s_label_gunther_piedmont },
     { 0, 0, (void *)D_801A81A0 },
-    { 165, 214, (void *)s_label_801A6A70 },
-    { 361, 176, (void *)s_label_801A6A7C },
+    { 165, 214, (void *)s_label_mylesia },
+    { 361, 176, (void *)s_label_gules_hills },
     { 0, 0, (void *)D_801A81A0 },
-    { 416, 149, (void *)s_label_801A6A8C },
+    { 416, 149, (void *)s_label_tremos_mountains },
     { 0, 0, (void *)D_801A81A0 },
-    { 389, 117, (void *)s_label_801A6AA0 },
-    { 468, 96, (void *)s_label_801A6AB0 },
-    { 390, 55, (void *)s_label_801A6AC4 },
+    { 389, 117, (void *)s_label_fair_heights },
+    { 468, 96, (void *)s_label_temple_of_berthe },
+    { 390, 55, (void *)s_label_capitrium_the_land_of_advent },
     { 0, 0, (void *)D_801A81A0 },
-    { 434, 63, (void *)s_label_801A6AE8 },
-    { 425, 112, (void *)s_label_801A6B08 },
-    { 50, 225, (void *)s_label_801A6B1C },
-    { 94, 242, (void *)s_label_801A6B30 },
-    { 105, 222, (void *)s_label_801A6B44 },
-    { 83, 166, (void *)s_label_801A6B60 },
-    { 97, 121, (void *)s_label_801A6B70 },
-    { 144, 111, (void *)s_label_801A6B80 },
-    { 127, 153, (void *)s_label_801A6B8C },
+    { 434, 63, (void *)s_label_celesis_the_eastern_church },
+    { 425, 112, (void *)s_label_tremos_mountains_2 },
+    { 50, 225, (void *)s_label_sable_lowlands },
+    { 94, 242, (void *)s_label_audvera_heights },
+    { 105, 222, (void *)s_label_the_highland_of_soathon },
+    { 83, 166, (void *)s_label_mount_ithaca },
+    { 97, 121, (void *)s_label_azure_plains },
+    { 144, 111, (void *)s_label_wentinus },
+    { 127, 153, (void *)s_label_mount_keryoleth },
     { 0, 0, (void *)D_801A81A0 },
-    { 182, 52, (void *)s_label_801A6BA0 },
-    { 255, 54, (void *)s_label_801A6BBC },
+    { 182, 52, (void *)s_label_tybell_the_wicked_land },
+    { 255, 54, (void *)s_label_the_tundra_of_argent },
     { 0, 0, (void *)D_801A81A0 },
-    { 350, 60, (void *)s_label_801A6BD4 },
-    { 176, 124, (void *)s_label_801A6BE4 },
-    { 233, 105, (void *)s_label_801A6BF4 },
-    { 224, 157, (void *)s_label_801A6C00 },
-    { 282, 150, (void *)s_label_801A6C0C },
-    { 305, 85, (void *)s_label_801A6C20 },
-    { 332, 155, (void *)s_label_801A6C3C },
-    { 0, 0, (void *)D_801A81A0 },
-    { 0, 0, (void *)D_801A81A0 },
-    { 0, 0, (void *)D_801A81A0 },
-    { 144, 111, (void *)s_label_801A6C48 },
-    { 320, 205, (void *)s_label_801A6C54 },
-    { 127, 153, (void *)s_label_801A6C74 },
-    { 224, 157, (void *)s_label_801A6C88 },
-    { 144, 111, (void *)s_label_801A6CA8 },
-    { 332, 155, (void *)s_label_801A6CBC },
+    { 350, 60, (void *)s_label_vert_plateau },
+    { 176, 124, (void *)s_label_aurua_plains },
+    { 233, 105, (void *)s_label_barpheth },
+    { 224, 157, (void *)s_label_latium },
+    { 282, 150, (void *)s_label_the_blue_basilica },
+    { 305, 85, (void *)s_label_ptia_the_secluded_land },
+    { 332, 155, (void *)s_label_romulus },
     { 0, 0, (void *)D_801A81A0 },
     { 0, 0, (void *)D_801A81A0 },
     { 0, 0, (void *)D_801A81A0 },
+    { 144, 111, (void *)s_label_wentinus_2 },
+    { 320, 205, (void *)s_label_dardunnelles_the_crossroads_2 },
+    { 127, 153, (void *)s_label_mount_keryoleth_2 },
+    { 224, 157, (void *)s_label_winnea_capital_of_palatinus },
+    { 144, 111, (void *)s_label_castle_talpaea },
+    { 332, 155, (void *)s_label_fort_romulus },
     { 0, 0, (void *)D_801A81A0 },
-    { 144, 111, (void *)s_label_801A6CCC },
+    { 0, 0, (void *)D_801A81A0 },
+    { 0, 0, (void *)D_801A81A0 },
+    { 0, 0, (void *)D_801A81A0 },
+    { 144, 111, (void *)s_label_alba_2 },
 };
 LoaderOption D_801A76B8[14] = {
-    { 1, { 0 }, (void *)s_label_801A6CD4, 1, 1, 0, 2, 0x84, { 0, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6CE4, 2, 2, 0, 4, 0x87, { 1, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6CF4, 1, 1, 0, 1, 0x00, { 2, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6D04, 1, 1, 0, 1, 0x00, { 3, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6D18, 1, 1, 0, 2, 0x84, { 4, 0, 0 } },
-    { 0, { 0 }, (void *)s_label_801A6D24, 1, 1, 0, 1, 0x00, { 5, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6D38, 1, 1, 0, 1, 0x00, { 6, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6D4C, 2, 2, 0, 2, 0x10, { 7, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6D60, 1, 1, 0, 1, 0x00, { 8, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6D74, 1, 1, 0, 1, 0x0C, { 9, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6D88, 1, 1, 0, 1, 0x0E, { 10, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6D94, 1, 1, 0, 1, 0x0E, { 11, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6DA0, 1, 1, 0, 1, 0x02, { 12, 0, 0 } },
-    { 1, { 0 }, (void *)s_label_801A6DB0, 0, 0, 0, 0, 0x13, { 13, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_message_speed, 1, 1, 0, 2, 0x84, { 0, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_cursor_speed, 2, 2, 0, 4, 0x87, { 1, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_help_display, 1, 1, 0, 1, 0x00, { 2, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_icon_name_display, 1, 1, 0, 1, 0x00, { 3, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_game_speed, 1, 1, 0, 2, 0x84, { 4, 0, 0 } },
+    { 0, { 0 }, (void *)s_label_legion_indicator, 1, 1, 0, 1, 0x00, { 5, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_destination_display, 1, 1, 0, 1, 0x00, { 6, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_unit_report_type, 2, 2, 0, 2, 0x10, { 7, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_battle_action_name, 1, 1, 0, 1, 0x00, { 8, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_battle_animation, 1, 1, 0, 1, 0x0C, { 9, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_quick_exit, 1, 1, 0, 1, 0x0E, { 10, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_cancel_all, 1, 1, 0, 1, 0x0E, { 11, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_sound_settings, 1, 1, 0, 1, 0x02, { 12, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_restore_defaults, 0, 0, 0, 0, 0x13, { 13, 0, 0 } },
 };
-static void *D_801A7798[] = {
-    (void *)s_label_801A6DC4, (void *)s_label_801A6DC8, (void *)s_label_801A6DCC,
-    (void *)s_label_801A6DD4, (void *)s_label_801A6DDC, (void *)s_label_801A6DE4,
-    (void *)s_label_801A6DEC, (void *)s_label_801A6DF4, (void *)s_label_801A6DFC,
-    (void *)s_label_801A6E04, (void *)s_label_801A6E0C, (void *)s_label_801A6E14,
-    (void *)s_label_801A6E1C, (void *)s_label_801A6E20, (void *)s_label_801A6E24,
-    (void *)s_label_801A6E28, (void *)s_label_801A6E2C, (void *)s_label_801A6E34,
-    (void *)s_label_801A6E44, (void *)D_801A81A0,
+static void *s_option_value_labels[] = {
+    (void *)s_label_off, (void *)s_label_on, (void *)s_label_mono,
+    (void *)s_label_stereo, (void *)s_label_slow, (void *)s_label_normal,
+    (void *)s_label_fast, (void *)s_label_slower, (void *)s_label_slow_2,
+    (void *)s_label_normal_2, (void *)s_label_fast_2, (void *)s_label_faster,
+    (void *)s_label_off_2, (void *)s_label_on_2, (void *)s_label_on_3,
+    (void *)s_label_off_3, (void *)s_label_none, (void *)s_label_third_person,
+    (void *)s_label_first_person, (void *)D_801A81A0,
 };
-static const char *D_801A77E8[] = {
-    s_label_801A6E54, s_label_801A6E60, s_label_801A6E6C,
-    s_label_801A6E78, s_label_801A6E88,
+static const char *s_chapter_labels[] = {
+    s_label_prologue, s_label_chapter_one, s_label_chapter_two,
+    s_label_chapter_three, s_label_chapter_four,
 };
 
 static u16 s_digit_codes[] = {
@@ -331,11 +333,11 @@ static CombatDrawCommand D_801A7858[] = {
 };
 u8 D_801A7888[] = { 44, 44, 48, 44, 44, 46, 48, 48, 44, 44, 44, 46, 46, 48, 48, 0 };
 u8 *D_801A7898[] = {
-    (u8 *)s_label_801A6EA0, (u8 *)s_label_801A6EA8, (u8 *)s_label_801A6EB0,
-    (u8 *)s_label_801A6EB8, (u8 *)s_label_801A6EC0, (u8 *)s_label_801A6EC8,
-    (u8 *)s_label_801A6ED0, (u8 *)s_label_801A6ED8, (u8 *)s_label_801A6EE0,
-    (u8 *)s_label_801A6EE8, (u8 *)s_label_801A6EF0, (u8 *)s_label_801A6EF8,
-    (u8 *)s_label_801A6F00, (u8 *)s_label_801A6F08, (u8 *)s_label_801A6F10,
+    (u8 *)s_label_deus, (u8 *)s_label_tierra, (u8 *)s_label_agua,
+    (u8 *)s_label_sombra, (u8 *)s_label_branca, (u8 *)s_label_flama,
+    (u8 *)s_label_vento, (u8 *)s_label_ouro, (u8 *)s_label_trueno,
+    (u8 *)s_label_trevas, (u8 *)s_label_oceano, (u8 *)s_label_preta,
+    (u8 *)s_label_gemeo, (u8 *)s_label_fogo, (u8 *)s_label_raio,
 };
 
 extern u16 D_800E79E0;
@@ -469,7 +471,7 @@ void world_map_draw_save_slots(Panel *panel, s32 index)
              */
             label = D_80197AF8->saveRows[slot]->label;
             sprintf(name, D_801A81A8,
-                    D_801A77E8[D_80197AF8->saveRows[slot]->location == 0x35 ? label + 1 : label]);
+                    s_chapter_labels[D_80197AF8->saveRows[slot]->location == 0x35 ? label + 1 : label]);
             numbers[slot] = D_80197AF8->saveRows[slot]->number;
             if (numbers[slot] == 0) {
                 strcpy_0002c950((unsigned char *)previous, (const unsigned char *)name);
@@ -491,7 +493,7 @@ void world_map_draw_save_slots(Panel *panel, s32 index)
             func_0004ef34(D_80197AF8->saveRows[slot]->text, textX, y + offset);
         } else {
             offset = emptyOffset;
-            func_0004ef34((void *)D_801A6E98, x + 18, y + offset);
+            func_0004ef34((void *)s_label_no_data, x + 18, y + offset);
         }
         /*
          * Occupied lines advance by 40 pixels while the empty label and cursor advance by
@@ -663,7 +665,7 @@ void world_map_draw_options(Panel *panel, s32 index)
             textX = x + 194;
         } else textX = x + 152;
         /* The low seven bits select the start of the value strings for this option. */
-        func_0004ef34(D_801A7798[(row->flags & 0x7F) + row->saved - row->first], textX, y + offset);
+        func_0004ef34(s_option_value_labels[(row->flags & 0x7F) + row->saved - row->first], textX, y + offset);
     }
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xED000000, 0x004FC3BC);

@@ -4,6 +4,7 @@
  * results to select and grant starting equipment.
  */
 #include "common/bcopy.h"
+#include "game/dialogue_inserts.h"
 #include "common/types.h"
 #include "game/boot_memory_copy.h"
 #include "game/combat_draw_commands.h"
@@ -108,7 +109,6 @@ extern SoundChannel D_800EB1F0;
 extern u16 D_800E8100;
 extern u16 D_800E8700;
 extern u8 D_80193C12;
-extern void *D_8018F51C;
 extern u16 D_800C4B28;
 
 void *cutscene_load_archive_entry(s32 key, s32 mode);

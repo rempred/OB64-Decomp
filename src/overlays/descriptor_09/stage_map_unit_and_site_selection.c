@@ -15,6 +15,7 @@
  * cleared on close.
  */
 #include "common/bcopy.h"
+#include "game/class_sprite_table.h"
 #include "common/syncprintf.h"
 #include "common/types.h"
 #include "game/army_records.h"
@@ -390,7 +391,6 @@ extern const u16 D_80212768[];
 extern u8 D_801F39B0[];
 extern s32 D_801F3678;
 extern struct SquadScreenState *D_801ED5C0;
-extern u8 D_8018ECE4[][6];
 extern s32 D_80213BCC[][2];
 
 int func_0000735C(unsigned short, void *, short, short, short, short, unsigned short);
@@ -3655,7 +3655,7 @@ void func_0015D964(void)
                  * Bit 7 chooses bank 2 over bank 0. The palette starts at +512 and each tile
                  * occupies 384 bytes from +1024.
                  */
-                texture = (D_8018ECE4[display_class][0] & 0x80) ? textures[2] : textures[0];
+                texture = (g_class_sprite_table[display_class].flags & 0x80) ? textures[2] : textures[0];
                 COMBAT_DRAW_PAIR(0xE7000000, 0);
                 stage_map_load_palette_256((u32)(texture + 512));
                 COMBAT_DRAW_PAIR(0xFD500000, (u32)(texture + (tile * 384 + 1024)));

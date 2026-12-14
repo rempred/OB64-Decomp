@@ -1,3 +1,7 @@
+/*
+ * Repair squad waypoint and home cells, release route resources and
+ * turn a unit toward a pursuit target.
+ */
 #include "game/map_unit.h"
 #include "game/movement_queue_entry.h"
 #include "game/route_record.h"
@@ -369,4 +373,3 @@ void func_0010766C(RuntimeUnit *unit)
         }
     }
 }
-

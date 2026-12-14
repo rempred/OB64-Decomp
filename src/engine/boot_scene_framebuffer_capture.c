@@ -4,12 +4,13 @@
  * the frame to D_801977CC and signals completion.
  */
 #include "common/bcopy.h"
+#include "game/boot_scene_record.h"
 #include "common/types.h"
 #include "game/boot_command_stream.h"
 #include "game/boot_mode_message_fields.h"
 #include "game/ovl04_window_records.h"
 
-extern u8 D_8018F380[];
+static BootSceneRecord D_8018F380;
 extern u8 D_801A07D0[];
 
 s32 D_80190F20;
@@ -27,7 +28,7 @@ s32 func_00007714(unsigned int resource);
 
 void *func_00049820(void)
 {
-    return D_8018F380;
+    return &D_8018F380;
 }
 
 void func_0004982c(void)
@@ -62,3 +63,9 @@ void func_000499cc(void)
     }
     boot_command_stream_resource_node_dispatch(-0x11);
 }
+
+static BootSceneRecord D_8018F380 = {
+    func_0004982c, func_00049918,
+    (BootSceneDraw)func_000499C4, func_000499cc, 0xC
+};
+static u32 sCapturePadding[3] = { 0 };

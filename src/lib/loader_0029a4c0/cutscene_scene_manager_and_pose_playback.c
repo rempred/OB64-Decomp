@@ -4,6 +4,8 @@
  * frames, motion, channel levels and sound cues.
  */
 #include "common/bcopy.h"
+#include "game/cutscene_panels.h"
+#include "game/story_scene_request.h"
 #include "game/sound_channel.h"
 #include "common/types.h"
 #include "game/battle_clash.h"
@@ -132,8 +134,6 @@ extern float D_8022A798;
 extern float D_8022A7A0;
 extern s32 D_801CE8FC;
 extern u8 D_8022A980;
-extern u8 *g_panel_list;
-extern s16 D_8018F1A0;
 extern SoundChannel D_800EB290;
 extern SoundChannel D_800EB240;
 extern const u16 D_801CEF10;
@@ -530,7 +530,7 @@ void func_0029DA44(int unused)
     func_0028364C();
     resource_free(g_cutscene_scene_manager);
     g_cutscene_scene_manager = 0;
-    g_panel_list[0xD2] = 0;
+    g_panel_list->fieldD2 = 0;
     D_8018F1A0 = 0;
 }
 

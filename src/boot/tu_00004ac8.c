@@ -118,7 +118,7 @@ void boot_resource_probe_dispatch_prepare(s32 id)
     } else if (id == 14) {
         small = resource_alloc(0x10);
         bzero(small, 0x10);
-        func_8016CDF4(&small->bits);
+        save_store_probe_bits(&small->bits);
         func_00005D9C(14, small);
         boot_resource_probe_small_record_copy_flag(small);
         resource_free(small);
@@ -164,7 +164,7 @@ void boot_resource_probe_dispatch_apply(s32 id)
     } else if (id == 14) {
         small = resource_alloc(0x10);
         boot_resource_probe_global_buffer_copy(small, 0, 0x10);
-        func_8016CDCC(&small->bits);
+        save_load_probe_bits(&small->bits);
         resource_free(small);
     } else {
         record = resource_alloc(0x1850);

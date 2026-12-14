@@ -16,6 +16,9 @@ Start with these commands for day-to-day matching, progress reporting, and verif
 | Command | Role |
 | --- | --- |
 | `node tools/build.js` | Build the accepted baseline plus active replacements and require an exact complete ROM. |
+| `node tools/build_mod.js [--out <z64>] [--scopes <csv>] [--all]` | Compile modified `PURE_C` scopes as unprojected ELF objects, relocate expanded overlays into ROM tail slack, update overlay descriptors, and recalculate the CIC-6102 boot CRC. |
+| `node tools/check_shiftable.js [--shift 0x10] [--scope <scope>]` | Non-matching shiftability proof across all 49 scopes (mutual resident/co-resident relocations, zero alias pins, zero unrelocated pointers, and zero pairwise overlay group overlaps). |
+| `node tools/generate_objdiff.js [--fresh-compile]` | Generate `objdiff.json` and raw target/base MIPS ELF32 objects for independent function-by-function inspection. |
 | `node tools/verify.js [--target <symbol>] [--require-pure] [--profile]` | Run the canonical tool, source, ownership, placement, relocation, target-byte, C-interface, and complete-ROM gate. |
 | `node tools/diff.js <symbol>` | Compile and link one active target; show instruction diagnostics and linked-byte equality. |
 | `node tools/wave_preflight.js [--require-pure] [<symbol> ...]` | Fast pre-verify integration gate: wave-only `compileTarget()` smoke pass, symbol/padding relocation scan, and scoped Clang C-interface check. |

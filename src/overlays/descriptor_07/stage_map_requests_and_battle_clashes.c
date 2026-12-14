@@ -14,10 +14,12 @@
  * member checks on return.
  */
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
+#include "game/dialogue_inserts.h"
 #include "game/army_records.h"
 #include "game/battle_clash.h"
 #include "game/character_record.h"
-#include "game/map_unit.h"
+#include "game/stage_map_region_timer.h"
 #include "game/runtime_unit_source.h"
 #include "game/sound_channel.h"
 #include "game/sound_channel_services.h"
@@ -32,13 +34,11 @@
 
 struct DeploymentUnit;
 
-typedef float f32;
-
 /*
  * Current site (+0x74) can differ from the pending target. Fields +0x80 and +0x84 track
  * the explicit order and acquired pursuit target respectively.
  */
-typedef struct Q7Unit {
+typedef struct RequestUnit {
     u32 flags;
     u8 source_index;
     u8 pad05[3];
@@ -60,13 +60,11 @@ typedef struct RuntimeUnit RuntimeUnit;
 
 extern MapState D_801F0DE0;
 extern s32 D_801F3658;
-extern void *D_8018F58C;
 extern u8 D_800E9C16[];
 extern u8 D_801F365D;
 extern u8 D_801F3674;
 extern s8 D_801F3680;
 extern s16 D_801F36D0;
-extern struct { void *primary; MapLocation *secondary; } D_8018F500;
 extern f32 D_801F3A38;
 extern const double D_801EE3A0;
 extern const double D_801EE3A8;
@@ -120,7 +118,6 @@ extern void map_unit_trim_legion_to_soldier_capacity(struct DeploymentUnit *);
 extern s32 func_0012FBB8(s32, s32);
 extern void stage_site_penalize_chaos_frame(s32);
 extern void stage_map_clear_all_unit_paths(void);
-extern void func_0013A3D8(RequestUnit *, s32);
 extern void func_0015DF10(u32);
 extern float func_0002d3e0(float, float);
 extern int func_0013A268(float, float);
@@ -210,7 +207,7 @@ void stage_map_dispatch_pending_unit_requests(void)
             if (MAP_MODE == 1 || MAP_MODE == 2) {
                 D_801F0DE0.state = 9;
                 D_801F365D |= 1;
-                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                 D_801F3680 = 5;
                 D_801F36D0 = 0x1A;
                 D_801F3674 = 2;
@@ -255,7 +252,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                     } else {
                         D_801F36D0 = 0x1F;
                     }
-                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(g_map_unit_ptrs[g_legion_records[func_0012E968(unit)].squads[0]]);
+                    ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(g_map_unit_ptrs[g_legion_records[func_0012E968(unit)].squads[0]]);
                     D_801F3674 = 2;
                     D_801F3680 = -1;
                 }
@@ -284,7 +281,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                     D_801F0DE0.state = 9;
                     D_801F36D0 = 0x1F;
                     D_801F365D |= 1;
-                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                    ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                     D_801F3674 = 2;
                     D_801F3680 = -1;
                 }
@@ -329,7 +326,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                     D_801F0DE0.state = 9;
                     D_801F3680 = -1;
                     D_801F365D |= 1;
-                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                    ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                 }
                 unit->pending &= ~0x80000;
             }
@@ -348,7 +345,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                 D_801F0DE0.state = 9;
                 D_801F3680 = -1;
                 D_801F365D |= 1;
-                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                 finish_pending_02000000(unit);
             } else {
                 finish_pending_02000000(unit);
@@ -413,7 +410,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                     D_801F0DE0.state = 9;
                     D_801F36D0 = 0x2C;
                     D_801F365D |= 1;
-                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                    ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                     D_801F3680 = 0xE;
                     D_801F3674 = 2;
                 } else {
@@ -422,7 +419,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                      * 600 with a nonzero high nibble. Drop the path, movement modes and
                      * both targets afterwards.
                      */
-                    func_0013A3D8(unit, (u8)unit->target);
+                    func_0013A3D8((MapUnit *)unit, (u8)unit->target);
                     func_001072B8(unit);
                     unit->field84 = -1;
                     unit->field90 = 0;
@@ -451,7 +448,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                 D_801F36D0 = 0x1C;
                 D_801F0DE0.state = 9;
                 D_801F3674 = 2;
-                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                 D_801F365D |= 1;
             } else {
                 unit->pending &= ~1;
@@ -474,7 +471,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                 stage_map_clear_all_unit_paths();
                 if (!(unit->flags & 0x40)) {
                     unit->flags |= 0x20000;
-                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                    ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                 } else {
                     LegionRecord *row = &g_legion_records[func_0012E968(unit)];
                     s32 slot;
@@ -486,7 +483,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                         if (row->squads[slot] != 0xFF)
                             g_map_unit_ptrs[row->squads[slot]]->flags |= 0x20000;
                     }
-                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(g_map_unit_ptrs[row->squads[0]]);
+                    ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(g_map_unit_ptrs[row->squads[0]]);
                 }
                 if (MAP_MODE == 1) {
                     D_801F0DE0.state = 9;
@@ -511,7 +508,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                  * on the requesting squad.
                  */
                 unit->pending &= ~0x4000;
-                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                 stage_map_clear_all_unit_paths();
                 unit->flags &= ~0x20000;
                 if (MAP_MODE == 1) {
@@ -574,8 +571,8 @@ void stage_map_dispatch_pending_unit_requests(void)
                 D_801951B0[unit->target].flags |= 2;
             } else {
                 unit->pending &= ~0x40;
-                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
-                D_8018F500.secondary = &D_801951B0[unit->target];
+                ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
+                ((DialogueInsertSlot *)&D_8018F504)->text = (u8 *)&D_801951B0[unit->target];
                 /*
                  * Direct dialog 0 requires old site flag 0x04 and a zero return from
                  * func_0012FBB8. The alternate dialog is 0x20. Both write the same
@@ -646,7 +643,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                 D_801F36D0 = 2;
                 unit->pending &= ~2;
                 D_801F0DE0.state = 9;
-                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                 D_801F365D |= 1;
             } else {
                 unit->pending &= ~2;
@@ -674,7 +671,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                 D_801F3674 = 2;
                 unit->pending &= ~0x80;
                 D_801F0DE0.state = 9;
-                D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                 D_801F365D |= 1;
             } else {
                 unit->pending &= ~0x80;
@@ -703,7 +700,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                     D_801F3680 = -1;
                     D_801F0DE0.state = 9;
                     D_801F3674 = 2;
-                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                    ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                     D_801F365D |= 1;
                 }
             }
@@ -723,7 +720,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                     D_801F3680 = -1;
                     D_801F0DE0.state = 9;
                     D_801F3674 = 2;
-                    D_8018F500.primary = map_unit_get_squad_leader_or_first_member(unit);
+                    ((DialogueInsertSlot *)&D_8018F500)->text = map_unit_get_squad_leader_or_first_member(unit);
                     D_801F365D |= 1;
                 }
             }
@@ -798,7 +795,7 @@ void stage_map_dispatch_pending_unit_requests(void)
                 }
                 func_0003fb94(&D_800EB1F0, 0x24F);
                 D_801F0DE0.state = 9;
-                D_8018F500.primary = &D_801951B0[unit->target];
+                ((DialogueInsertSlot *)&D_8018F500)->text = (u8 *)&D_801951B0[unit->target];
                 unit->pending &= ~0x10000;
                 /*
                  * Losing the stronghold clears the reward bit and sets flag 0x04. Loss
@@ -1583,7 +1580,7 @@ s32 func_00119454(void)
             if (D_80195578[D_801971F2[second_index][0]][0]) {
                 u8 *state = &D_80193672;
                 *(u32 *)second_unit |= 0x01000000;
-                *(u32 *)second_unit |= 0x80000000U;
+                *(u32 *)second_unit |= MAP_UNIT_FLAG_CLASH_MARK_HI;
                 *state &= 0xFE;
                 D_80193673 = (D_80193673 | 1) & 0xFD;
             } else {

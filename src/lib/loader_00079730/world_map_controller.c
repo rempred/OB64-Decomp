@@ -11,6 +11,7 @@
  */
 
 #include "common/bcopy.h"
+#include "game/story_roster_request.h"
 #include "common/types.h"
 #include "game/army_org_list_cursor.h"
 #include "game/army_records.h"
@@ -107,7 +108,6 @@ extern s8 *D_800C47F0;
 extern u16 D_800C4B28;
 extern u16 D_800E9BE4;
 extern u8 D_80187031;
-extern s8 D_8018F320;
 extern u8 D_8018F481;
 extern u8 D_80193670;
 extern u8 D_80193671[];
@@ -801,7 +801,7 @@ s32 world_map_update(void)
                 choice = D_80197AF8->choices[D_80197AF8->selection];
                 switch (choice) {
                     case 0:
-                        D_8018F320 = 0;
+                        D_8018F320.kind = 0;
                         D_80197AF8->result = 2;
                         break;
                     case 1:

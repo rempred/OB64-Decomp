@@ -1,3 +1,7 @@
+/*
+ * Update the movement queue and neighboring cell costs, then use
+ * predecessor links to reconstruct a path between two cells.
+ */
 #include "game/movement_queue_entry.h"
 extern const char D_801EE0A0[];
 extern void func_00023940(const char *format, ...);

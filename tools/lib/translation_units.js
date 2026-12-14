@@ -227,18 +227,37 @@ function normalizeDataSymbolSpecs(specs, unitId, kind, globalDataSymbols) {
   });
 }
 
-function normalizeDataOwnerRows(rowIndices, unitId, kind) {
-  if (!Array.isArray(rowIndices) || rowIndices.length === 0) {
+function normalizeDataOwnerRows(entries, unitId, kind) {
+  if (!Array.isArray(entries) || entries.length === 0) {
     fail(`unit ${unitId} ${kind}Owners must be a non-empty array of row indices`);
   }
-  const seen = new Set();
-  for (const rowIndex of rowIndices) {
-    if (!Number.isInteger(rowIndex) || rowIndex < 0 || seen.has(rowIndex)) {
+  const seenSlices = new Set();
+  const wholeRows = new Set();
+  const slicedRows = new Set();
+  const out = [];
+  for (const entry of entries) {
+    if (Number.isInteger(entry)) {
+      if (entry < 0 || wholeRows.has(entry) || slicedRows.has(entry)) {
+        fail(`unit ${unitId} ${kind}Owners contains invalid or duplicate row index`);
+      }
+      wholeRows.add(entry);
+      out.push({ rowIndex: entry, sliceIndex: null });
+    } else if (entry && typeof entry === 'object' && !Array.isArray(entry)
+        && exactKeys(entry, ['rowIndex', 'sliceIndex'])
+        && Number.isInteger(entry.rowIndex) && entry.rowIndex >= 0
+        && Number.isInteger(entry.sliceIndex) && entry.sliceIndex >= 0) {
+      const key = `${entry.rowIndex}:${entry.sliceIndex}`;
+      if (wholeRows.has(entry.rowIndex) || seenSlices.has(key)) {
+        fail(`unit ${unitId} ${kind}Owners contains invalid or duplicate row slice`);
+      }
+      seenSlices.add(key);
+      slicedRows.add(entry.rowIndex);
+      out.push({ rowIndex: entry.rowIndex, sliceIndex: entry.sliceIndex });
+    } else {
       fail(`unit ${unitId} ${kind}Owners contains invalid or duplicate row index`);
     }
-    seen.add(rowIndex);
   }
-  return [...rowIndices];
+  return out;
 }
 
 function normalizeBssContract(raw, unitId, globalDataSymbols) {
@@ -443,28 +462,30 @@ function bind(units, targets, context = {}) {
   const tuSources = new Set();
   const boundUnits = [];
   const rowByIndex = new Map((context.model?.rows || []).map((row) => [row.index, row]));
-  const claimedNonDataRows = new Set();
+  const claimedNonDataSections = new Set();
   for (const target of targets) {
-    for (const owner of target.textOwners || []) claimedNonDataRows.add(owner.rowIndex);
+    for (const owner of target.textOwners || []) claimedNonDataSections.add(owner.sectionName);
     const auxContracts = context.rawAuxiliaryContracts?.has(target)
       ? context.rawAuxiliaryContracts.get(target)
       : (target.auxiliarySections || []);
     for (const aux of auxContracts || []) {
-      if (Number.isInteger(aux.ownerRowIndex)) claimedNonDataRows.add(aux.ownerRowIndex);
-      else if (typeof aux.outputSection === 'string') {
-        const matchRow = (context.model?.rows || []).find((r) => (r.slices || []).some((s) => s.sectionName === aux.outputSection));
-        if (matchRow) claimedNonDataRows.add(matchRow.index);
+      if (typeof aux.outputSection === 'string') claimedNonDataSections.add(aux.outputSection);
+      else if (Number.isInteger(aux.ownerRowIndex)) {
+        const matchRow = rowByIndex.get(aux.ownerRowIndex);
+        for (const s of matchRow?.slices || []) claimedNonDataSections.add(s.sectionName);
       }
     }
     if (target.retainedLiteralReferences) {
       const litStart = target.retainedLiteralReferences.romStart;
       const litEnd = litStart + target.retainedLiteralReferences.bytes;
       for (const row of context.model?.rows || []) {
-        if (row.romStart < litEnd && row.romEndExclusive > litStart) claimedNonDataRows.add(row.index);
+        if (row.romStart < litEnd && row.romEndExclusive > litStart) {
+          for (const s of row.slices || []) claimedNonDataSections.add(s.sectionName);
+        }
       }
     }
   }
-  const claimedDataRows = new Set();
+  const claimedDataSections = new Set();
   const unitLinkage = context.unitLinkage instanceof Map ? context.unitLinkage : new Map();
   const overlaysById = new Map((context.model?.overlays || []).map((o) => [o.descriptor_id, o]));
   const slicesByScope = new Map();
@@ -699,8 +720,8 @@ function bind(units, targets, context = {}) {
       }
     }
 
-    const bindDataOwners = (kind, rowIndices, symbolSpecs) => {
-      if (!Array.isArray(rowIndices) || rowIndices.length === 0) {
+    const bindDataOwners = (kind, ownerSpecs, symbolSpecs) => {
+      if (!Array.isArray(ownerSpecs) || ownerSpecs.length === 0) {
         return { owners: [], bytes: 0, vramStart: null, symbols: [] };
       }
       if (directObject) {
@@ -711,52 +732,70 @@ function bind(units, targets, context = {}) {
       let firstDataRom = null;
       let firstDataVram = null;
       const boundOwners = [];
-      for (const [ownerIndex, rowIndex] of rowIndices.entries()) {
-        if (claimedNonDataRows.has(rowIndex) || claimedDataRows.has(rowIndex)) {
-          fail(`TU ${kind} row ${rowIndex} collides with another active owner: ${unit.id}`);
-        }
+      for (const [ownerIndex, spec] of ownerSpecs.entries()) {
+        const rowIndex = typeof spec === 'number' ? spec : spec.rowIndex;
+        const sliceIndex = typeof spec === 'number' ? null : spec.sliceIndex;
         const row = rowByIndex.get(rowIndex);
         if (!row || row.inputKind !== 'tracked-assembly' || row.primaryClass !== 'data'
             || row.ambiguous !== false || row.retainedPadding
-            || !Array.isArray(row.slices) || row.slices.length !== 1
-            || row.slices[0].executable !== false
+            || !Array.isArray(row.slices) || row.slices.length === 0
             || !row.part || typeof row.part.name !== 'string' || !SAFE_SYMBOL.test(row.part.name)) {
-          fail(`TU ${kind} row ${rowIndex} is not a clean single-slice assembly data owner: ${unit.id}`);
+          fail(`TU ${kind} row ${rowIndex} is not a clean assembly data owner: ${unit.id}`);
         }
-        const slice = row.slices[0];
+        let slice;
+        if (sliceIndex === null) {
+          if (row.slices.length !== 1 || row.dataRowCut || row.slices[0].executable !== false) {
+            fail(`TU ${kind} row ${rowIndex} is not a clean single-slice assembly data owner: ${unit.id}`);
+          }
+          slice = row.slices[0];
+        } else {
+          if (row.slices.length <= 1 || !row.dataRowCut
+              || sliceIndex < 0 || sliceIndex >= row.slices.length
+              || row.slices[sliceIndex].executable !== false) {
+            fail(`TU ${kind} row ${rowIndex} slice ${sliceIndex} is not a clean data-cut slice owner: ${unit.id}`);
+          }
+          slice = row.slices[sliceIndex];
+        }
+        if (claimedNonDataSections.has(slice.sectionName) || claimedDataSections.has(slice.sectionName)) {
+          fail(`TU ${kind} section ${slice.sectionName} collides with another active owner: ${unit.id}`);
+        }
         const placement = [slice.placementKind, slice.overlayDescriptorId, slice.loadSlabId, slice.overlaySection];
         if (ownerIndex === 0) {
           firstDataPlacement = placement;
-          firstDataRom = row.romStart;
+          firstDataRom = slice.romStart;
           firstDataVram = slice.vramStart;
           if (slice.overlayDescriptorId !== firstTarget.overlayDescriptorId) {
             fail(`TU ${kind} row ${rowIndex} overlay descriptor differs from TU text: ${unit.id}`);
           }
-        } else if (row.romStart !== firstDataRom + dataCursor
+        } else if (slice.romStart !== firstDataRom + dataCursor
             || slice.vramStart !== firstDataVram + dataCursor
             || !same(placement, firstDataPlacement)) {
           fail(`TU ${kind} rows are not contiguous in ROM/VRAM/placement: ${unit.id} row ${rowIndex}`);
         }
-        claimedDataRows.add(rowIndex);
+        claimedDataSections.add(slice.sectionName);
+        const originalSymbol = slice.sliceIndex === 0
+          ? row.part.name
+          : `__ob64_row_${String(row.index).padStart(4, '0')}_slice_${slice.sliceIndex}`;
         boundOwners.push({
           ownerIndex,
           rowIndex: row.index,
+          sliceIndex: slice.sliceIndex,
           primaryId: row.primaryId,
           chunkIndex: row.part.chunkIndex,
           sectionName: slice.sectionName,
-          originalSymbol: row.part.name,
+          originalSymbol,
           originalAssembly: row.part.file,
           originalAssemblySha256: row.part.sha256,
-          romStartNumber: row.romStart,
-          romEndNumber: row.romEndExclusive,
+          romStartNumber: slice.romStart,
+          romEndNumber: slice.romEndExclusive,
           vramStartNumber: slice.vramStart,
           vramEndNumber: slice.vramEndExclusive,
-          bytes: row.bytes,
-          expectedBytesSha256: context.baserom ? sha256Buffer(context.baserom.subarray(row.romStart, row.romEndExclusive)) : null,
+          bytes: slice.bytes,
+          expectedBytesSha256: context.baserom ? sha256Buffer(context.baserom.subarray(slice.romStart, slice.romEndExclusive)) : null,
           tuOffset: dataCursor,
-          tuEnd: dataCursor + row.bytes,
+          tuEnd: dataCursor + slice.bytes,
         });
-        dataCursor += row.bytes;
+        dataCursor += slice.bytes;
       }
       for (const spec of symbolSpecs || []) {
         if (spec.offset + spec.bytes > dataCursor) {

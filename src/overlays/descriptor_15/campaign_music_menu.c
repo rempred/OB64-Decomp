@@ -511,7 +511,7 @@ void campaign_music_menu_init(void)
 }
 
 /* This local entry has no side effects. */
-static void func_001DBE0C(void)
+void func_001DBE0C(void)
 {
 }
 

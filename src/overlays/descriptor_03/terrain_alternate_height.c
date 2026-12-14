@@ -3,6 +3,7 @@
  * Fall back to func_000F315C when the map lacks a second height grid.
  */
 #include "common/types.h"
+#include "game/stage_map_resources.h"
 #include "game/ovl03_terrain_height.h"
 
 typedef struct {
@@ -20,13 +21,7 @@ typedef struct {
     u8 pad2E[0x7A];
 } MapSlot;
 
-typedef struct {
-    s32 flags;
-    s32 other[2];
-} MapKind;
-
 extern MapSlot D_800E8328[];
-extern MapKind D_8018F818[];
 extern u8 D_800E8350[][0xA8];
 extern u8 D_800E8354[][0xA8];
 extern u8 D_800E8355[][0xA8];
@@ -39,7 +34,6 @@ static inline s32 sample_corner(SampleGrid block, s32 column, s32 row)
     return func_000F3704(block.samples, column, row);
 }
 
-
 float func_000F3428(s32 map, float x, float z)
 {
     MapSlot *slot = &D_800E8328[map];
@@ -49,7 +43,7 @@ float func_000F3428(s32 map, float x, float z)
     float gx, gz, dx, dz, height;
     s32 x0, z0, x1, z1, low, high, third;
 
-    if (!(D_8018F818[D_800E8350[map][0]].flags & 16)) {
+    if (!(D_8018F810[D_800E8350[map][0]].flags & 16)) {
         return func_000F315C(map, x, z);
     }
     gx = ((x - grid->minX) / (grid->maxX - grid->minX)) * (grid->width - 1);

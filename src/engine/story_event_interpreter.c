@@ -4,7 +4,7 @@
  * story_event_run_program reads two byte instructions. Its eight local words and
  * shared stack live in EventFrame. The context D_80197B00 holds the cursor, active
  * and saved masks, program pointers and result across calls. Scene ID and request
- * code occupy adjacent halfwords at D_8018F1A0.
+ * code occupy adjacent halfwords at D_8018F1A0 and D_8018F1A2.
  *
  * To change a scene transition, check story_event_map_scene_request and opcodes 0x10,
  * 0x11 and 0x13. Edit 0x15 for dated event ordering, 0x16 for roster requests, 0x22
@@ -13,6 +13,7 @@
  */
 
 #include "common/bcopy.h"
+#include "game/story_scene_request.h"
 #include "common/types.h"
 #include "game/army_org_inventory_menu.h"
 #include "game/army_records.h"
@@ -24,15 +25,176 @@ typedef s32 (*EventReadFn)(s32, s32);
 typedef void (*EventWriteFn)(s32, s32, s32);
 typedef void (*EventIndexedWriteFn)(u16, s16, u16);
 
-/* The upper five selector bits index the read and write callback tables. */
-extern EventReadFn D_8018F1B0[];
-extern EventReadFn D_8018F1B4;
-extern EventWriteFn D_8018F220[];
-extern EventIndexedWriteFn D_8018F224;
-extern EventReadFn D_8018F290[];
-extern EventWriteFn D_8018F2C0[];
-extern s16 D_8018F2F8[];
-extern s32 D_8018F304[];
+/* Dispatch entries use the original accessors, including narrow results and values. */
+u8 squad_get_member_index(s32 squad, s32 slot);
+unsigned short character_get_player_hp(int index);
+unsigned char character_get_player_primary_class_id(int index);
+unsigned char character_get_player_secondary_class_id(int index);
+unsigned char character_get_player_status_flags(int index);
+unsigned char character_get_player_gender(int index);
+unsigned short character_get_scenario_hp(int index);
+unsigned char character_get_scenario_primary_class_id(int index);
+unsigned char character_get_scenario_secondary_class_id(int index);
+unsigned char character_get_scenario_status_flags(int index);
+unsigned char character_get_scenario_gender(int index);
+s32 event_flag_test_word_argument(s32 flag);
+unsigned char squad_get_flags(int squad);
+unsigned short army_get_player_soldier_hp(int index);
+unsigned char army_get_player_soldier_status_flags(int index);
+unsigned short army_get_scenario_soldier_hp(int index);
+unsigned char army_get_scenario_soldier_status_flags(int index);
+unsigned char dialogue_get_result_byte(int index);
+int stage_site_get_flag_0x02(int index);
+int stage_site_get_flag_0x04(int index);
+int stage_site_has_neither_control_flag(int index);
+u8 world_map_read_path_flag_byte(s32 value);
+unsigned char func_00046314(int index);
+unsigned char func_00046324(int index);
+int func_00046334(void);
+int stage_flag_read_indexed(int index, int unused);
+unsigned char character_get_player_alignment(int index);
+void squad_set_member_index(s32 squad, s32 slot, u8 value);
+void event_flag_set_indexed(s32 flag, s32 unused, s32 value);
+void squad_set_flags(int squad, int unused, signed char value);
+void stage_site_set_flag_0x02(int unused0, int unused1, int index);
+void stage_site_set_flag_0x04(int unused0, int unused1, int index);
+void stage_site_clear_control_flags(int unused0, int unused1, int index);
+void world_map_write_node_kind_indexed(s32 a, s32 unused, s32 b);
+void world_map_write_path_flag_indexed(s32 a, s32 unused, s32 b);
+void func_0004649c(int index, int unused, signed char value);
+void func_000464ac(int index, int unused, signed char value);
+void cutscene_set_translation_entry(int index, int unused, signed short value);
+
+void stage_flag_write_indexed(s32 flag, s32 unused, s32 value);
+u16 inventory_lookup_item_slot_u16(s32 a);
+unsigned char inventory_get_item_total_count_at_index(int index);
+unsigned short inventory_get_item_id_at_index(int index);
+unsigned char inventory_get_item_equipped_count_at_index(int index);
+u16 inventory_lookup_equipment_slot_u16(s32 a);
+unsigned char inventory_get_equipment_total_count_at_index(int index);
+unsigned short inventory_get_equipment_id_at_index(int index);
+unsigned char inventory_get_equipment_equipped_count_at_index(int index);
+unsigned char character_get_player_element(int index);
+void story_event_probe_rom_mask(int mask, int unused, int value);
+void inventory_set_item_total_count_at_index(int index, int unused, signed char value);
+void inventory_set_item_id_at_index(int index, int unused, signed short value);
+void inventory_set_item_equipped_count_at_index(int index, int unused, signed char value);
+void inventory_set_equipment_total_count_at_index(int index, int unused, signed char value);
+void inventory_set_equipment_id_at_index(int index, int unused, signed short value);
+void inventory_set_equipment_equipped_count_at_index(int index, int unused, signed char value);
+void character_delete_record_indexed(s32 a, s32 unused, s32 b);
+void world_map_write_node_marker_indexed(s32 a, s32 unused, s32 b);
+
+u16 D_8018F1A0 = 0;
+u16 D_8018F1A2 = 0;
+void *D_8018F1A4 = 0;
+static u32 sRequestPadding[2] = { 0 };
+
+/* The final read (selectors 0xE0 through 0xE4) occupies the write base.
+ * Writes below 8 stall. The next group starts with a null callback at
+ * write index 28. Keep these overlapping indices in one array. */
+typedef union {
+    EventReadFn read;
+    EventWriteFn write;
+} EventCallback;
+
+enum { EVENT_WRITE_BASE = 28, EVENT_INVENTORY_READ_BASE = 56 };
+
+static EventCallback sEventCallbacks[] = {
+    { .read = 0 },
+    { .read = (EventReadFn)squad_get_member_index },
+    { .read = (EventReadFn)character_get_player_hp },
+    { .read = (EventReadFn)character_get_player_primary_class_id },
+    { .read = (EventReadFn)character_get_player_secondary_class_id },
+    { .read = (EventReadFn)character_get_player_status_flags },
+    { .read = (EventReadFn)character_get_player_gender },
+    { .read = (EventReadFn)character_get_scenario_hp },
+    { .read = (EventReadFn)character_get_scenario_primary_class_id },
+    { .read = (EventReadFn)character_get_scenario_secondary_class_id },
+    { .read = (EventReadFn)character_get_scenario_status_flags },
+    { .read = (EventReadFn)character_get_scenario_gender },
+    { .read = (EventReadFn)event_flag_test_word_argument },
+    { .read = (EventReadFn)squad_get_flags },
+    { .read = (EventReadFn)army_get_player_soldier_hp },
+    { .read = (EventReadFn)army_get_player_soldier_status_flags },
+    { .read = (EventReadFn)army_get_scenario_soldier_hp },
+    { .read = (EventReadFn)army_get_scenario_soldier_status_flags },
+    { .read = (EventReadFn)dialogue_get_result_byte },
+    { .read = (EventReadFn)stage_site_get_flag_0x02 },
+    { .read = (EventReadFn)stage_site_get_flag_0x04 },
+    { .read = (EventReadFn)stage_site_has_neither_control_flag },
+    { .read = 0 },
+    { .read = (EventReadFn)world_map_read_path_flag_byte },
+    { .read = (EventReadFn)func_00046314 },
+    { .read = (EventReadFn)func_00046324 },
+    { .read = (EventReadFn)func_00046334 },
+    { .read = stage_flag_read_indexed },
+    { .read = (EventReadFn)character_get_player_alignment },
+
+    /* Write selectors start at index one. */
+    { .write = (EventWriteFn)squad_set_member_index },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = event_flag_set_indexed },
+    { .write = (EventWriteFn)squad_set_flags },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = 0 },
+    { .write = stage_site_set_flag_0x02 },
+    { .write = stage_site_set_flag_0x04 },
+    { .write = stage_site_clear_control_flags },
+    { .write = world_map_write_node_kind_indexed },
+    { .write = world_map_write_path_flag_indexed },
+    { .write = (EventWriteFn)func_0004649c },
+    { .write = (EventWriteFn)func_000464ac },
+    { .write = (EventWriteFn)cutscene_set_translation_entry },
+    { .write = stage_flag_write_indexed },
+
+    /* Inventory reads. */
+    { .read = 0 },
+    { .read = (EventReadFn)inventory_lookup_item_slot_u16 },
+    { .read = (EventReadFn)inventory_get_item_total_count_at_index },
+    { .read = (EventReadFn)inventory_get_item_id_at_index },
+    { .read = (EventReadFn)inventory_get_item_equipped_count_at_index },
+    { .read = (EventReadFn)inventory_lookup_equipment_slot_u16 },
+    { .read = (EventReadFn)inventory_get_equipment_total_count_at_index },
+    { .read = (EventReadFn)inventory_get_equipment_id_at_index },
+    { .read = (EventReadFn)inventory_get_equipment_equipped_count_at_index },
+    { .read = 0 },
+    { .read = 0 },
+    { .read = (EventReadFn)character_get_player_element },
+};
+
+static EventWriteFn D_8018F2C0[12] = {
+    story_event_probe_rom_mask,
+    0,
+    (EventWriteFn)inventory_set_item_total_count_at_index,
+    (EventWriteFn)inventory_set_item_id_at_index,
+    (EventWriteFn)inventory_set_item_equipped_count_at_index,
+    0,
+    (EventWriteFn)inventory_set_equipment_total_count_at_index,
+    (EventWriteFn)inventory_set_equipment_id_at_index,
+    (EventWriteFn)inventory_set_equipment_equipped_count_at_index,
+    character_delete_record_indexed,
+    world_map_write_node_marker_indexed,
+    0,
+};
+
+static s32 sEventReserved = 0;
+static s32 D_8018F2F4 = 0;
+static s16 D_8018F2F8[] = { 1, 2, 4, 8, 16, 32 };
+static s32 D_8018F304[] = { 0x1000, 0x2000, 0x4000, 0x8000 };
+static u32 sEventMaskPadding[3] = { 0 };
 
 struct EventInstruction {
     s8 opcode;
@@ -80,7 +242,6 @@ extern u8 D_80197B01;
 extern s16 D_80197B08;
 extern u16 D_80197B60;
 extern u8 D_80197B62;
-extern u16 D_8018F1A2;
 extern u8 D_8018F481;
 extern u8 D_801936A7;
 extern u8 g_chaos_frame;
@@ -107,12 +268,10 @@ extern u16 D_80193678;
 extern u8 D_8019367A;
 extern u8 D_8019367B;
 
-extern s32 D_8018F2F4;
 extern s32 D_80190F10;
 extern u8 D_0275DD2C[];
 extern u8 D_8018FAE0;
 extern u8 D_8018FBDC;
-extern u16 D_8018F1A0;
 extern s32 D_80197B14;
 extern u8 D_801936AA;
 extern u8 D_80196AE9;
@@ -933,7 +1092,7 @@ s32 story_event_run_program(s32 program)
                  */
                 readArgument = frame.words[7];
                 readIndexOrSelector = (s16) *readObjectWord;
-                readCallback = D_8018F1B4;
+                readCallback = sEventCallbacks[1].read;
                 break;
             default:
                 /*
@@ -941,7 +1100,7 @@ s32 story_event_run_program(s32 program)
                  * second.
                  */
                 readArgument = (s16) *readObjectWord;
-                readCallback = D_8018F1B0[(u8)frame.instruction.operand >> 3];
+                readCallback = sEventCallbacks[(u8)frame.instruction.operand >> 3].read;
                 readIndexOrSelector = 0;
                 break;
             }
@@ -1082,13 +1241,13 @@ s32 story_event_run_program(s32 program)
                 for (;;) {
                 }
             case 8:
-                D_8018F224(frame.words[7], (s16) *writeObjectWord, registers->words[writeWordIndex]);
+                ((EventIndexedWriteFn)sEventCallbacks[EVENT_WRITE_BASE + 1].write)(frame.words[7], (s16) *writeObjectWord, registers->words[writeWordIndex]);
                 break;
             default: {
                 s32 argument = (s16)*writeObjectWord;
                 u32 selector = (u8)((volatile struct EventInstruction *)&frame.instruction)->operand;
                 u32 value = registers->words[writeWordIndex];
-                EventWriteFn write = D_8018F220[selector >> 3];
+                EventWriteFn write = (&sEventCallbacks[EVENT_WRITE_BASE])[selector >> 3].write;
                 write(argument, 0, value);
                 break;
             }
@@ -1128,7 +1287,7 @@ s32 story_event_run_program(s32 program)
                 }
             } else {
                 readArgument = ((s16 *)frame.words)[readIndexOrSelector & 7];
-                readCallback = D_8018F290[(u32)readIndexOrSelector >> 3];
+                readCallback = (&sEventCallbacks[EVENT_INVENTORY_READ_BASE])[(u32)readIndexOrSelector >> 3].read;
                 readIndexOrSelector = 0;
             invoke_read_callback:
                 /*

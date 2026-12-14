@@ -58,30 +58,31 @@ u8 D_8019C238[8] = { 0, 1, 2, 3, 4, 0, 0, 0 };
 u8 D_8019C240[4] = { 0, 0, 0, 0 };
 u8 D_8019C244[4] = { 0, 0, 0, 0 };
 
-static s32 s_items_8019C248[9] = { 59, 60, 61, 62, 63, 64, 65, 66, 67 };
-static s32 s_items_8019C26C[17] = {
+/* Each menu group pairs a list of item IDs with a list of help text IDs. */
+static s32 s_launch_mode_items[9] = { 59, 60, 61, 62, 63, 64, 65, 66, 67 };
+static s32 s_five_squad_preset_items[17] = {
     69, 70, 71, 72, 74, 75, 77, 78, 79, 80, 81, 82,
     83, 84, 85, 86, 88,
 };
-static s32 s_items_8019C2B0[2] = { 89, 90 };
-static s32 s_items_8019C2B8[3] = { 91, 92, 93 };
+static s32 s_empty_roster_items[2] = { 89, 90 };
+static s32 s_nine_squad_preset_items[3] = { 91, 92, 93 };
 MenuItems D_8019C2C4[] = {
-    { s_items_8019C248, 9 },
-    { s_items_8019C26C, 17 },
-    { s_items_8019C2B0, 2 },
-    { s_items_8019C2B8, 3 },
+    { s_launch_mode_items, 9 },
+    { s_five_squad_preset_items, 17 },
+    { s_empty_roster_items, 2 },
+    { s_nine_squad_preset_items, 3 },
 };
 s32 D_8019C2E4[5] = { 2, 3, 4, 7, 5 };
-static s32 s_text_8019C2F8[9] = { 38, 30, 31, 32, 33, 34, 35, 37, 36 };
-static s32 s_text_8019C31C[17] = {
+static s32 s_launch_mode_text_ids[9] = { 38, 30, 31, 32, 33, 34, 35, 37, 36 };
+static s32 s_five_squad_preset_text_ids[17] = {
     10, 11, 12, 13, 15, 16, 18, 19, 20, 21, 22, 23,
     24, 25, 26, 27, 29,
 };
-static s32 s_text_8019C360[3] = { 49, 50, 51 };
-static s32 s_text_8019C36C[2] = { 52, 53 };
+static s32 s_nine_squad_preset_text_ids[3] = { 49, 50, 51 };
+static s32 s_empty_roster_text_ids[2] = { 52, 53 };
 s32 *D_8019C374[] = {
-    s_text_8019C2F8, s_text_8019C31C,
-    s_text_8019C36C, s_text_8019C360,
+    s_launch_mode_text_ids, s_five_squad_preset_text_ids,
+    s_empty_roster_text_ids, s_nine_squad_preset_text_ids,
 };
 s32 D_8019C384[4] = { 35, 17, 33, 15 };
 s32 D_8019C394[4] = { 35, 17, 31, 15 };
@@ -138,7 +139,7 @@ u8 D_8019C4C0[64] = {
 };
 s32 D_8019C500[4] = { 0, 1, 15, 0 };
 
-static s8 D_8019C510[16] = "Scarlet Magi";
+static s8 s_scarlet_magi[16] = "Scarlet Magi";
 static EquipmentPreset D_8019C520[] = {
     { 1, 10, 0 }, { 2, 10, 0 }, { 3, 10, 0 }, { 40, 10, 0 },
     { 41, 10, 0 }, { 48, 10, 0 }, { 49, 10, 0 }, { 50, 10, 0 },
@@ -395,7 +396,7 @@ void campaign_menu_build_nine_squad_army(void)
     u16 hp;
 
     campaign_menu_reset_army_and_campaign_data();
-    strcpy_0002c950((unsigned char *)D_80196A58, (const unsigned char *)D_8019C510);
+    strcpy_0002c950((unsigned char *)D_80196A58, (const unsigned char *)s_scarlet_magi);
     character_count = 35;
     preset_index = 0;
     g_player_goth = 10000;
@@ -522,7 +523,7 @@ void campaign_menu_build_five_squad_army(void)
     u16 hp;
 
     campaign_menu_reset_army_and_campaign_data();
-    strcpy_0002c950((unsigned char *)D_80196A58, (const unsigned char *)D_8019C510);
+    strcpy_0002c950((unsigned char *)D_80196A58, (const unsigned char *)s_scarlet_magi);
     character_count = 41;
     preset_index = 0;
     g_player_goth = 10000;
@@ -624,7 +625,7 @@ void campaign_menu_build_five_squad_army(void)
  */
 void func_0006df34(void) {
     campaign_menu_reset_army_and_campaign_data();
-    strcpy_0002c950((unsigned char *)D_80196A58, (const unsigned char *)D_8019C510);
+    strcpy_0002c950((unsigned char *)D_80196A58, (const unsigned char *)s_scarlet_magi);
     g_player_goth = 1000;
     D_80196AE9 = 0;
 }

@@ -12,6 +12,8 @@
  */
 
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
+#include "game/dialogue_inserts.h"
 #include "game/boot_command_stream.h"
 #include "game/boot_euler_matrix.h"
 #include "game/camera_f63_view.h"
@@ -69,7 +71,6 @@ extern s32 D_80214F64;
 extern float D_8018F574[];
 extern void *D_801AB850;
 #define D_801AB850 ((MapZoom *)D_801AB850)
-extern CamF63 *D_8018F58C;
 extern float D_8018F570;
 extern float D_8018F578;
 extern float D_8018F580;
@@ -99,18 +100,15 @@ static char sOverviewHelp[] =
 static u8 D_8021AC18 = 0;
 static s32 D_8021AC1C = 0;
 static Panel *D_8021AC20 = 0;
+static char *D_8021AC24 = sOverviewHelp;
+static s32 D_8021AC28 = 0;
+static u8 D_8021AC2C = 0;
 
 extern s32 D_801F3658;
-extern s32 D_8021AC28;
-extern u8 D_8021AC2C;
 extern u8 D_80214E84;
 extern u8 D_801F365D;
 extern u8 D_801F0FE0;
 extern u8 D_801F0E0C;
-extern void *D_8018F500;
-extern void *D_8018F504;
-extern void *D_8018F508;
-extern void *D_8021AC24;
 
 extern u16 *D_800C4BDC;
 extern u16 *D_801F0CA0;

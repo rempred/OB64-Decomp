@@ -46,7 +46,7 @@ void func_000fafac(int slot);
 void func_00008A74(s16 x, s16 y, s16 x2, s16 y2);
 extern void boot_display_list_color_rect_packet_emit(u16, s16, s16, s16, s16);
 void func_0004c7d4(s32 w, s32 h, s32 x, s32 y, s32 x2, s32 y2);
-void D_80197B70(void);
+void func_000e48f0(void);
 void func_000fb104(f32 a, f32 b, s32 c, s32 d, s32 e);
 void func_000FE5FC(Widget3390 *w);
 void func_000fb5fc(void);
@@ -60,7 +60,7 @@ void func_000fafac(int slot) {
         return;
     }
     func_0004c7d4(0x140, 0xF0, D_800E7A30.x, D_800E7A30.y, D_800E7A30.x2, D_800E7A30.y2);
-    D_80197B70();
+    func_000e48f0();
     for (i = 0; i < 4; i++) {
         e = (u8 *)D_801B3390 + i * 0x1C;
         if ((*(f32 *)((u8 *)(e) + (0x1C))) != 0.0f) {

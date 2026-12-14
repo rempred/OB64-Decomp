@@ -13,6 +13,7 @@
  */
 
 #include "game/army_records.h"
+#include "game/dialogue_inserts.h"
 #include "game/character_display_members.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
@@ -102,9 +103,6 @@ extern u8 D_80197AE6;
 
 extern s32 D_801F0DE0;
 extern s32 D_801F0DE8;
-extern void *D_8018F500;
-extern void *D_8018F504;
-extern void *D_8018F508;
 extern u16 *D_801F0CA0;
 extern u16 *D_800C4BDC;
 extern u16 *D_800C4C4C;

@@ -140,9 +140,6 @@ extern void func_0021E99C(TerminalCopyState *, TerminalCopyState *);
 extern void func_0022EF50(void *), func_0025FC94(int, u8 *, u8 *, u8 *);
 extern void func_0025FD90(s16, s16 *, s16 *);
 
-#define BYTE_AT(base, offset) (((u8 *)(base))[offset])
-#define WORD_AT(base, offset) (*(u32 *)((u8 *)(base) + (offset)))
-#define SHORT_AT(base, offset) (*(u16 *)((u8 *)(base) + (offset)))
 #define POSE(child) (&(child)->pose.view.record)
 #define SELECTED_CHILDREN() \
     for (i = 0; i < 3u; i++) \
@@ -896,7 +893,7 @@ after_record_dispatch:
         }
         case 0x3A: { /* 220DC0 */
             int destinationIndex, sourceIndex;
-            u8 *persistent_member_bytes;
+            CharacterRecord *member;
             destinationIndex = battle_roster_find_actor_index(record);
             sourceIndex = record->byteA5;
             func_001F0F90(record->primary_children[0]); battle_scene_remove_secondary_node(record->secondary_children[0]);
@@ -916,19 +913,21 @@ after_record_dispatch:
             if (record->extra18 != 0) record->extra18->owner = record;
             if (record->extra1C != 0) record->extra1C->owner = record;
             if (battle_actor_is_side_zero(record) != 0) {
-                if (g_battle_side0_source.squad_index < 30) persistent_member_bytes = (u8 *)g_player_character_records + record->member_index * 56;
-                else persistent_member_bytes = (u8 *)g_scenario_character_records + record->member_index * 52;
+                if (g_battle_side0_source.squad_index < 30) member = &g_player_character_records[record->member_index].record;
+                else member = &g_scenario_character_records[record->member_index];
             } else {
-                if (g_battle_side1_source.squad_index < 30) persistent_member_bytes = (u8 *)g_player_character_records + record->member_index * 56;
-                else persistent_member_bytes = (u8 *)g_scenario_character_records + record->member_index * 52;
+                if (g_battle_side1_source.squad_index < 30) member = &g_player_character_records[record->member_index].record;
+                else member = &g_scenario_character_records[record->member_index];
             }
             {
                 int secondary_class_id;
-                persistent_member_bytes[0x11] = record->primary_class_id.word;
+                member->primary_class_id = record->primary_class_id.word;
                 secondary_class_id = record->secondary_class_id.word;
-                SHORT_AT(persistent_member_bytes, 0x30) = 0; SHORT_AT(persistent_member_bytes, 0x2E) = 0;
-                SHORT_AT(persistent_member_bytes, 0x2C) = 0; SHORT_AT(persistent_member_bytes, 0x2A) = 0;
-                persistent_member_bytes[0x12] = secondary_class_id;
+                member->equipment_slot_3 = 0;
+                member->equipment_slot_2 = 0;
+                member->equipment_slot_1 = 0;
+                member->equipment_slot_0 = 0;
+                member->secondary_class_id = secondary_class_id;
             }
             record->equipment_slot_0 = class_get_default_equipment_slot_0(record->primary_class_id.bytes.low, record->secondary_class_id.bytes.low);
             record->equipment_slot_1 = class_get_default_equipment_slot_1(record->primary_class_id.bytes.low, record->secondary_class_id.bytes.low);

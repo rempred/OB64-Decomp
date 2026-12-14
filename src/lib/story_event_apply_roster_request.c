@@ -3,16 +3,11 @@
  * Recount equipment, clear D_8018F320 and check capacity before resuming.
  */
 #include "common/bcopy.h"
+#include "game/story_roster_request.h"
 #include "game/army_records.h"
 #include "game/loader_2447a0_entries.h"
 #include "game/character_record.h"
 
-typedef struct {
-    u8 kind, option;
-    u16 index;
-} Loader244Request;
-
-extern Loader244Request D_8018F320;
 extern u16 D_800C4C26, D_8018F1A2;
 #include "game/boot_memory_copy.h"
 extern s32 func_00249A14(s32 index, s32 option, u8 apply);

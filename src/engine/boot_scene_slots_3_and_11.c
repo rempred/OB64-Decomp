@@ -3,6 +3,7 @@
  * State 3 chooses a record by mode and copies D_8018F481 into the slot.
  */
 #include "common/types.h"
+#include "game/boot_scene_record.h"
 #include "game/boot_command_stream.h"
 #include "game/boot_mode_message_fields.h"
 
@@ -14,12 +15,12 @@ typedef struct {
 } SceneSlot;
 
 extern u8 D_801936E0;
-extern u8 D_8018F330[];
-extern u8 D_8018F344[];
+static BootSceneRecord D_8018F330;
+static BootSceneRecord D_8018F344;
 extern u8 D_8019EE50[];
 extern SceneSlot D_800E82CA[];
 extern u8 D_8018F481;
-extern u8 D_8018F360[];
+static BootSceneRecord D_8018F360;
 extern u8 D_801AD5A0[];
 
 int func_0000735C(unsigned short, void *, short, short, short, short, unsigned short);
@@ -30,9 +31,9 @@ s32 func_00007714(unsigned int p);
 
 void *func_000495e0(void)
 {
-    u8 *scene = D_8018F330;
+    BootSceneRecord *scene = &D_8018F330;
     if (D_801936E0) {
-        scene = D_8018F344;
+        scene = &D_8018F344;
     }
     return scene;
 }
@@ -65,7 +66,7 @@ void func_000496d0(void)
 
 void *func_00049730(void)
 {
-    return D_8018F360;
+    return &D_8018F360;
 }
 
 void func_0004973c(void)
@@ -91,3 +92,21 @@ void func_000497bc(void)
     }
     boot_command_stream_resource_node_dispatch(-0x11);
 }
+
+static BootSceneRecord D_8018F330 = {
+    func_00049604, func_000496ac,
+    (BootSceneDraw)func_000496b4, func_000496d0, 0x38C
+};
+
+static BootSceneRecord D_8018F344 = {
+    func_00049604, func_000496ac,
+    (BootSceneDraw)func_000496b4, func_000496d0, 0x4038C
+};
+
+static u32 sSlot3Padding[2] = { 0 };
+
+static BootSceneRecord D_8018F360 = {
+    func_0004973c, func_000497ac,
+    (BootSceneDraw)func_000497b4, func_000497bc, 0x4C
+};
+static u32 sSlot11Padding[3] = { 0 };

@@ -287,6 +287,63 @@ function validateRetainedPaddingCuts(config, rows, parts, assemblySource = null)
   }
   return records;
 }
+function validateDataRowCuts(config, rows, parts, overlays, nonDescriptorLoadSlabs, fixedOverlayNonExecutableRanges, retainedPaddingCuts, assemblySource = null) {
+  const records = config.dataRowCuts || [];
+  const expectedCount = config.expected && Object.prototype.hasOwnProperty.call(config.expected, 'dataRowCuts')
+    ? config.expected.dataRowCuts
+    : 0;
+  if (!Array.isArray(records) || !Number.isSafeInteger(expectedCount) || expectedCount < 0 || records.length !== expectedCount) {
+    fail('data row cut count drift');
+  }
+  const retainedRows = new Set((retainedPaddingCuts || []).map((c) => c.rowIndex));
+  const ids = new Set();
+  const seenRows = new Set();
+  const boundarySets = [
+    ...(overlays || []).flatMap((o) => [o.rom_start, o.text_rom_end_exclusive, o.data_rodata_rom_end_exclusive, o.rom_end_exclusive]),
+    ...(nonDescriptorLoadSlabs || []).flatMap((s) => [
+      s.romStart,
+      s.romEndExclusive,
+      ...(s.executableRanges || []).flatMap((r) => [r.romStart, r.romEndExclusive]),
+      ...(s.nonExecutableRanges || []).flatMap((r) => [r.romStart, r.romEndExclusive]),
+    ]),
+    ...(fixedOverlayNonExecutableRanges || []).flatMap((r) => [r.romStart, r.romEndExclusive]),
+  ];
+  for (const c of records) {
+    if (!c || typeof c !== 'object' || Array.isArray(c)
+        || Object.keys(c).sort().join(',') !== 'cutRomOffsets,id,rowIndex,sourceSha256'
+        || typeof c.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(c.id) || ids.has(c.id)
+        || !Number.isSafeInteger(c.rowIndex) || c.rowIndex < 0 || seenRows.has(c.rowIndex)
+        || typeof c.sourceSha256 !== 'string' || !/^[A-F0-9]{64}$/.test(c.sourceSha256)
+        || !Array.isArray(c.cutRomOffsets) || c.cutRomOffsets.length === 0) {
+      fail('data row cut schema');
+    }
+    const row = rows.find((r) => r.index === c.rowIndex);
+    const part = row ? parts.find((p) => p.romStartNumber === row.romStart && p.romEndNumber === row.romEndExclusive) : null;
+    if (!row || !part || row.primaryClass !== 'data' || row.processorClass === 'rsp'
+        || row.ambiguous !== false || retainedRows.has(row.index)
+        || part.sha256 !== c.sourceSha256 || part.symbolByteOffset !== 0) {
+      fail('data row cut physical owner drift');
+    }
+    const interiorBoundaries = [...new Set(boundarySets.filter((b) => b > row.romStart && b < row.romEndExclusive))];
+    if (interiorBoundaries.some((b) => !c.cutRomOffsets.includes(b))) {
+      fail(`data row cut intersects placement or execution boundary: row ${row.index}`);
+    }
+    let prev = row.romStart;
+    for (const off of c.cutRomOffsets) {
+      if (!Number.isSafeInteger(off) || off % 4 !== 0 || off <= prev || off >= row.romEndExclusive) {
+        fail(`data row cut offset invalid or unsorted: ${c.id}`);
+      }
+      prev = off;
+    }
+    const source = assemblySource ? assemblySource(part) : fs.readFileSync(path.join(ROOT, part.file));
+    if (sha256Buffer(source) !== part.sha256) fail('data row cut source drift');
+    const words = source.toString('utf8').split(/\r?\n/).filter(isTrackedWordDirective);
+    if (words.length * 4 !== row.bytes) fail('data row cut original word grammar');
+    ids.add(c.id);
+    seenRows.add(c.rowIndex);
+  }
+  return records;
+}
 function validateNonDescriptorLoadSlabs(config, overlays = []) {
   const slabs = config.nonDescriptorLoadSlabs;
   const expectedCount = config.expected && config.expected.nonDescriptorLoadSlabs;
@@ -575,7 +632,10 @@ function loadAcceptedModel(options = {}) {
   const partByRange = new Map();
   // Reuse the exact authenticated read for edge validation; the context loader
   // still performs its independent final source sweep before sealing inputs.
-  const retainedSourceHashes = new Set((config.retainedPaddingCuts || []).map(c => c.sourceSha256));
+  const retainedSourceHashes = new Set([
+    ...(config.retainedPaddingCuts || []).map(c => c.sourceSha256),
+    ...(config.dataRowCuts || []).map(c => c.sourceSha256),
+  ]);
   const retainedSources = new Map();
   for (const part of parts) {
     const key = rangeKey(part.romStartNumber, part.romEndNumber);
@@ -609,6 +669,21 @@ function loadAcceptedModel(options = {}) {
     if (!source) fail('retained padding captured source is missing: ' + part.file);
     return source;
   });
+  const dataRowCuts = validateDataRowCuts(
+    config,
+    semantic.rows,
+    parts,
+    overlays,
+    nonDescriptorLoadSlabs,
+    fixedOverlayNonExecutableRanges,
+    retainedPaddingCuts,
+    part => {
+      const source = retainedSources.get(part.file);
+      if (!source) fail('data row cut captured source is missing: ' + part.file);
+      return source;
+    },
+  );
+  const dataRowCutByRow = new Map(dataRowCuts.map((c) => [c.rowIndex, c]));
   const rows = [];
   const slices = [];
   let cursor = 0;
@@ -642,8 +717,10 @@ function loadAcceptedModel(options = {}) {
 
     const rowRetainedCuts = retainedPaddingCuts.filter(c => c.rowIndex === row.index);
     const retainedPadding = rowRetainedCuts[0] || null;
+    const rowDataCut = dataRowCutByRow.get(row.index) || null;
     const cuts = new Set([row.romStart, row.romEndExclusive]);
     for (const cut of rowRetainedCuts) { cuts.add(cut.romStart); cuts.add(cut.romEndExclusive); }
+    if (rowDataCut) { for (const off of rowDataCut.cutRomOffsets) cuts.add(off); }
     for (const overlay of overlays) {
       for (const boundary of [
         overlay.rom_start,
@@ -791,8 +868,12 @@ function loadAcceptedModel(options = {}) {
       slices: rowSlices,
       ...(retainedPadding ? { retainedPadding } : {}),
       ...(rowRetainedCuts.length > 1 ? { retainedPaddingCuts: rowRetainedCuts } : {}),
+      ...(rowDataCut ? { dataRowCut: rowDataCut } : {}),
     };
     if (retainedPadding) retainedPaddingSlices(resolvedRow);
+    if (rowDataCut && rowSlices.some((s) => s.executable)) {
+      fail(`data row cut contains executable slice: row ${row.index}`);
+    }
     rows.push(resolvedRow);
   }
 
@@ -814,6 +895,7 @@ function loadAcceptedModel(options = {}) {
     overlays,
     fixedOverlayNonExecutableRanges,
     retainedPaddingCuts,
+    dataRowCuts,
     nonDescriptorLoadSlabs,
     parts,
     rows,
@@ -1462,6 +1544,7 @@ module.exports = {
   sha256File,
   retainedPaddingSlices,
   validateRetainedPaddingCuts,
+  validateDataRowCuts,
   validateFixedOverlayNonExecutableRanges,
   validateNonDescriptorLoadSlabs,
   verifyLayoutAgainstModel,

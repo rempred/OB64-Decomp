@@ -1477,7 +1477,9 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
     const auxiliarySlice = slices[0];
     const isMultiSliceDataRow = row.slices.length > 1;
     const auxSymbolRom = row.part ? row.romStart + row.part.symbolByteOffset : -1;
-    const allowedMultiSliceOverlay = !group && !target.auxiliaryProjection && contract.kind === 'switch-table'
+    const allowedDataCutProjection = Boolean(row.dataRowCut) && !row.retainedPadding
+      && Boolean(target.auxiliaryProjection && target.auxiliaryProjection.schemaVersion === 7);
+    const allowedMultiSliceOverlay = !group && (!target.auxiliaryProjection || allowedDataCutProjection) && contract.kind === 'switch-table'
       && !row.slices.some((candidate) => candidate.executable)
       && auxiliarySlice.placementKind === 'overlay'
       && auxiliarySlice.overlaySection === 'data-rodata';
@@ -1486,7 +1488,10 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
       && auxiliarySlice.placementKind === 'non-descriptor-load-slab'
       && auxiliarySlice.loadSlabId !== null
       && model.nonDescriptorLoadSlabs.filter((slab) => slab.id === auxiliarySlice.loadSlabId && slab.kind === 'loader-dma').length === 1
-      && auxSymbolRom >= auxiliarySlice.romStart && auxSymbolRom < auxiliarySlice.romEndExclusive;
+      && (
+        (auxSymbolRom >= auxiliarySlice.romStart && auxSymbolRom < auxiliarySlice.romEndExclusive)
+        || (contract.kind === 'switch-table' && Boolean(row.dataRowCut) && !row.retainedPadding && !row.slices.some((c) => c.executable))
+      );
     if (row.inputKind !== 'tracked-assembly'
         || row.primaryClass !== 'data'
         || !row.part
@@ -1668,9 +1673,18 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
       }
       return { ...occurrence };
     });
+    const isDataCutNonFirstSlice = Boolean(row.dataRowCut) && slice.sliceIndex > 0;
     const symbolRom = row.romStart + row.part.symbolByteOffset;
-    const symbolSlice = row.slices.find((candidate) => symbolRom >= candidate.romStart && symbolRom < candidate.romEndExclusive);
+    const symbolSlice = isDataCutNonFirstSlice
+      ? slice
+      : row.slices.find((candidate) => symbolRom >= candidate.romStart && symbolRom < candidate.romEndExclusive);
     if (!symbolSlice) fail(`auxiliary owner symbol falls outside accepted slices: ${target.symbol} ${contract.outputSection}`);
+    const ownerSymbol = isDataCutNonFirstSlice
+      ? `__ob64_row_${String(row.index).padStart(4, '0')}_slice_${slice.sliceIndex}`
+      : row.part.name;
+    const ownerSymbolVram = isDataCutNonFirstSlice
+      ? slice.vramStart
+      : symbolSlice.vramStart + (symbolRom - symbolSlice.romStart);
     return {
       ...contract,
       ...(compilerOccurrences ? { compilerOccurrences } : {}),
@@ -1684,8 +1698,8 @@ function resolveAuxiliarySectionContracts(model, baserom, target, contracts) {
       ownerVramEndNumber: slice.vramEndExclusive,
       ownerOriginalAssembly: row.part.file,
       ownerOriginalAssemblySha256: row.part.sha256,
-      ownerSymbol: row.part.name,
-      ownerSymbolVram: symbolSlice.vramStart + (symbolRom - symbolSlice.romStart),
+      ownerSymbol,
+      ownerSymbolVram,
       ownerSymbolInSlice: symbolSlice.sectionName === slice.sectionName,
       ownerSymbolSection: symbolSlice.sectionName,
       ownerMultiSlice: isMultiSliceDataRow,
@@ -1939,8 +1953,12 @@ function sharedAuxiliaryOverlayAuthority(model) {
 function validateSharedAuxiliaryOverlay(members, model, rowsByIndex, ownerSlices, authority) {
   const id = ownerSlices.get(members[0].auxiliary)?.overlayDescriptorId;
   const descriptor = authority.get(id);
-  if (!descriptor || members.some(({ target }) => target.compilationGroup
-      || target.compilationGroupId || target.auxiliaryProjection)) {
+  if (!descriptor || members.some(({ target, auxiliary }) => target.compilationGroup
+      || target.compilationGroupId
+      || (target.auxiliaryProjection && !(
+        target.auxiliaryProjection.schemaVersion === 7
+        && Boolean(rowsByIndex.get(auxiliary.ownerRowIndex)?.dataRowCut)
+      )))) {
     fail('shared auxiliary overlay requires ordinary contributors');
   }
   const checkSlice = (slice, section) => {
@@ -2041,19 +2059,30 @@ function validateAuxiliaryOwnerGroups(targets, model) {
       const accepted = slicesBySection.get(auxiliary.outputSection);
       if (!accepted) fail('shared auxiliary accepted data owner is missing');
       const { row, slice } = accepted;
+      const isDataCutNonFirstSlice = Boolean(row.dataRowCut) && slice.sliceIndex > 0;
       const symbolRom = row.part ? row.romStart + row.part.symbolByteOffset : -1;
-      const symbolSlice = row.slices.find((candidate) => symbolRom >= candidate.romStart && symbolRom < candidate.romEndExclusive);
+      const symbolSlice = isDataCutNonFirstSlice
+        ? slice
+        : row.slices.find((candidate) => symbolRom >= candidate.romStart && symbolRom < candidate.romEndExclusive);
       const isMultiSliceDataRow = row.slices.length > 1;
       const expected = {
         ownerRowIndex: row.index, ownerPrimaryId: row.primaryId, ownerChunkIndex: row.part?.chunkIndex,
         ownerSectionBytes: slice.bytes, ownerRomStartNumber: slice.romStart, ownerRomEndNumber: slice.romEndExclusive,
         ownerVramStartNumber: slice.vramStart, ownerVramEndNumber: slice.vramEndExclusive,
         ownerOriginalAssembly: row.part?.file, ownerOriginalAssemblySha256: row.part?.sha256,
-        ownerSymbol: row.part?.name, ownerSymbolVram: symbolSlice ? symbolSlice.vramStart + (symbolRom - symbolSlice.romStart) : -1,
+        ownerSymbol: isDataCutNonFirstSlice
+          ? `__ob64_row_${String(row.index).padStart(4, '0')}_slice_${slice.sliceIndex}`
+          : row.part?.name,
+        ownerSymbolVram: isDataCutNonFirstSlice
+          ? slice.vramStart
+          : (symbolSlice ? symbolSlice.vramStart + (symbolRom - symbolSlice.romStart) : -1),
         ownerSymbolInSlice: symbolSlice ? symbolSlice.sectionName === slice.sectionName : false,
         ownerSymbolSection: symbolSlice ? symbolSlice.sectionName : null,
       };
-      const allowedMultiSliceOverlay = !target.compilationGroup && !target.compilationGroupId && !target.auxiliaryProjection
+      const allowedDataCutProjection = Boolean(row.dataRowCut) && !row.retainedPadding
+        && Boolean(target.auxiliaryProjection && target.auxiliaryProjection.schemaVersion === 7);
+      const allowedMultiSliceOverlay = !target.compilationGroup && !target.compilationGroupId
+        && (!target.auxiliaryProjection || allowedDataCutProjection)
         && auxiliary.kind === 'switch-table'
         && !row.slices.some((candidate) => candidate.executable)
         && slice.placementKind === 'overlay' && slice.overlaySection === 'data-rodata';
@@ -2061,7 +2090,10 @@ function validateAuxiliaryOwnerGroups(targets, model) {
         && (auxiliary.kind === 'switch-table' || auxiliary.kind === 'switch-table-with-literals')
         && slice.placementKind === 'non-descriptor-load-slab' && slice.loadSlabId !== null
         && model.nonDescriptorLoadSlabs.filter((slab) => slab.id === slice.loadSlabId && slab.kind === 'loader-dma').length === 1
-        && symbolRom >= slice.romStart && symbolRom < slice.romEndExclusive;
+        && (
+          (symbolRom >= slice.romStart && symbolRom < slice.romEndExclusive)
+          || (auxiliary.kind === 'switch-table' && Boolean(row.dataRowCut) && !row.retainedPadding && !row.slices.some((c) => c.executable))
+        );
       if (row.inputKind !== 'tracked-assembly' || row.primaryClass !== 'data' || !row.part || !symbolSlice
           || slice.executable || slice.bytes !== slice.romEndExclusive - slice.romStart
           || (isMultiSliceDataRow
@@ -2085,8 +2117,8 @@ function validateAuxiliaryOwnerGroups(targets, model) {
       if (textSections.has(auxiliary.outputSection)) {
         fail(`active auxiliary-section ownership collision: ${target.symbol} ${auxiliary.outputSection}`);
       }
-      if (!groups.has(auxiliary.ownerRowIndex)) groups.set(auxiliary.ownerRowIndex, []);
-      groups.get(auxiliary.ownerRowIndex).push({ target, auxiliary });
+      if (!groups.has(auxiliary.outputSection)) groups.set(auxiliary.outputSection, []);
+      groups.get(auxiliary.outputSection).push({ target, auxiliary });
     }
   }
   const outputOwners = new Map();

@@ -18,7 +18,6 @@ extern void *resource_dma_read(void *destination, u32 key);
 extern void *resource_alloc_mode1_wrapper(u32 bytes);
 extern u32 func_0000ABE0(const u8 *buffer);
 extern u32 boot_lzss_decompress(u8 *destination, const u8 *source);
-extern u32 func_801AB720(void *buffer);
 
 static ResourceNode28 **func_0000A160(ResourceNode28 **slot, u32 key);
 
@@ -302,10 +301,10 @@ void boot_resource_node_overlay_context_materialize(ResourceNode28 *node)
     if (g_boot_resource_context->field_04 == 0) {
         load_node_payload(node);
         if (node->field_04 != 0) {
-            u32 size = func_801AB720(node->field_04);
+            u32 size = func_000F8480(node->field_04);
             g_boot_resource_context->field_08 = size;
             g_boot_resource_context->field_04 = resource_alloc(size);
-            func_801AB74C(g_boot_resource_context->field_04, node->field_04);
+            func_000f84ac(g_boot_resource_context->field_04, node->field_04);
             g_boot_resource_context->field_0C = 3;
         }
     }

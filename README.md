@@ -70,7 +70,7 @@ For a first look with Node.js and your own ROM, follow the
 
 All **48 game modules** (100% of KMC `-O2` game code), 100% of KMC `-O0` boot C, and 24 SGI IDO 5.3 C/math library functions build as exact matching `PURE_C`. The remaining `0.4%` in `Boot / OS / Core Lib` consists of permanent hand-written MIPS assembly (`libultra` exceptions, COP0/cache/TLB primitives, `gu` matrix routines, 64-bit integer helpers), 7 deferred library rows and a 16-byte retained assembly tail, all cataloged in [docs/PERMANENT_ASM.md](docs/PERMANENT_ASM.md).
 
-The `159` core gameplay Translation Units (`2,170` functions; `1,936 / 4,939` total target functions named repo-wide) include clean-room C documentation and six modder-focused guides under `docs/subsystems/`. Across the repository, `698` of `856` `.c` files carry semantic filenames and `604` begin with module header comments:
+The `159` core gameplay Translation Units (`2,170` functions; `1,936 / 4,939` total target functions named repo-wide) include clean-room C documentation, human-readable RPG tables and class/item names (`include/game/resident_names.h`, `src/engine/inventory_and_roster.c`, `src/engine/class_table_queries.c`, `src/engine/item_and_equipment_queries.c`), and six modder-focused guides under `docs/subsystems/`. Across the repository, `697` of `855` `.c` files carry semantic filenames and `607` begin with module header comments:
 
 - [Character, Class & Equipment](docs/subsystems/character-class-and-equipment.md): class tables, level-up growth, promotions, inventory, items, equipment defaults, event flags, calendar, and Chaos Frame.
 - [Battle Formulas & Mechanics](docs/subsystems/battle-formulas-and-mechanics.md): battle setup, damage/hit formulas, terrain/element/alignment modifiers, targeting AI, persuasion, rewards, and soldier graduation.
@@ -234,7 +234,8 @@ does not prove a descriptive function name, field name, or gameplay explanation.
 | `node tools/verify.js --target <symbol> --require-pure` | Full verifier with a target purity assertion; only an alternative final command for a standalone one-function wave. |
 | `node tools/verify.js` | Run once for the complete wave; check each wave target's final source class. Verify changed completed-wave integration inputs. |
 | `node tools/wave_preflight.js --require-pure` | Fast pre-verification compile smoke, symbol/padding, and C-interface check before running full `verify.js`. |
-| `node tools/check_shiftable.js` | Compare base and `+0x10` links across all 49 scopes to check relocations, RAM pointers and overlay budgets. See `build/shiftable/report.json` for findings. |
+| `node tools/check_shiftable.js` | Verify whole-game mutual `+0x10` shiftability across all 49 scopes (`0` alias pins, `0` unrelocated RAM pointers across C objects and unclaimed ASM data) and 11 physical overlay groups (`0` overlaps or RDRAM overflows). See `build/shiftable/report.json`. |
+| `node tools/build_mod.js --scope <scope> --out <rom.z64>` | Build a modified N64 `.z64` ROM from edited C files (patching size-preserving direct-DMA/RPG edits in place, relocating enlarged overlays to the ROM tail while preserving overlay VRAM reservations, failing closed on mixed-ASM `early-boot-linear` caller conflicts, and updating N64 CIC-6102 CRCs). |
 | `node tools/generate_objdiff.js` | Generate optional `objdiff.json`, retail `target/*.o` files independently disassembled with `spimdisasm`, and unlinked compiler `base/*.o` files with live `--build-base` support. |
 | `node tools/ci_non_rom_checks.js` | Non-ROM repository checks (config JSON schemas, live doc links, forbidden tracked binaries, and `AGENTS.md` size). |
 | `.\tools\status.ps1 --snapshot` | Inspect the retained reports and ROM, without a current-source claim. |
@@ -251,27 +252,31 @@ Its exact-looking scratch results are never acceptance. See
 ### Reading the comparison reports
 
 `objdiff-cli report generate` measures instruction matches with `functionRelocDiffs=none`
-(relaxed mode: `99.62%` code, `69.11%` initialized data). Strict `name_address` comparisons
-(`45.78%` code, `69.11%` data) also check symbol names and addresses, so a function can match
+(relaxed mode: `99.62%` code, `70.32%` initialized data). Strict `name_address` comparisons
+(`45.71%` code, `70.32%` data) also check symbol names and addresses, so a function can match
 instructions and still show relocation differences (such as `bcopy`/`memcpy` or split-`.rodata`
 naming differences). `retainedLiteralBytes` counts literal bytes that remain ASM-owned.
 Only the canonical verifier (`tools/verify.js`) establishes linked-byte and full-ROM equality.
 
-`tools/check_shiftable.js` is a per-scope relocation and pointer-hygiene check: it links
-unprojected C objects at base and `+0x10` shifted addresses across all `49` scopes, verifies
-intra-scope and configured-partner `R_MIPS_26`, `R_MIPS_HI16/LO16`, and `R_MIPS_32` words
-in `.rel.data` and `.rel.rodata`, checks for fallback aliases within each checked scope,
-scans `.data` for unrelocated words in `[0x80070C00, 0x80300000)`, and compares estimated
-overlay sizes against retail bounds. It does not yet build or boot a whole-game shifted `.z64`
-ROM, and known cross-scope edges (such as `early-boot-linear` into later resident slabs,
-`ovl_14` into `00286bd0`, and unsplit `ovl_11`/`ovl_12` overlap) remain tracked follow-up work.
+`tools/check_shiftable.js` verifies whole-game mutual shiftability across all `49` scopes:
+it links unprojected C objects at base and mutually `+0x10`-shifted addresses across resident slabs
+and co-resident overlay groups, propagates globally unique C functions and data/BSS symbols across
+scopes, verifies `R_MIPS_26`, `R_MIPS_HI16/LO16`, and `R_MIPS_32` words in `.rel.data` and
+`.rel.rodata`, enforces zero fallback alias pins and zero `SHN_ABS` pins on active C symbols,
+scans both compiled C `.data`/`.rodata` and unclaimed ASM data slices for unrelocated RAM pointers,
+checks all `19` overlay VRAM budgets, and verifies that all `11` physical overlay groups (`73`
+co-resident pairs) stay disjoint and within 4 MiB RDRAM at both base and shifted addresses. For
+building modified ROMs from edited C sources, use `tools/build_mod.js` (which patches size-preserving
+direct-DMA/RPG mods in place, relocates enlarged overlays to the ROM tail while preserving retail
+overlay VRAM reservations, and fails closed if a moved symbol is called by mixed-ASM `early-boot-linear`
+or overflows a fixed direct-DMA slot).
 
 ## Architecture & layout
 
-- **Merged Translation Units:** `4,134` matched functions are organized into `343` multi-function Translation Units (`config/translation-units.json`), with file-local `.rodata`, `.data`, static `.bss`, and `SHN_COMMON` ownership migrated across `214` TUs (`484` `.rodata`/`.data` rows totaling `251,220` B across `157` TUs and `111` `.bss` contracts) and idiomatic C cleanup completed across all `343` TUs.
+- **Merged Translation Units:** `4,136` matched functions are organized into `344` multi-function Translation Units (`config/translation-units.json`), with file-local `.rodata`, `.data`, static `.bss`, and `SHN_COMMON` ownership migrated across `223` TUs (`522` `.rodata`/`.data` rows and slices totaling `266,732` B across `174` TUs and `109` `.bss` contracts) and idiomatic C cleanup completed across all `344` TUs.
 - **Multi-compiler profiles:** `config/compiler-profiles.json` supports pinned KMC GCC 2.7.2 (`kmc-o2`, `kmc-o0`) and direct-object SGI IDO 5.3 (`ido-5.3-o2-mips2`) under one deterministic verification harness.
-- **C-interface safety** is part of `tools/verify.js`, which requires zero unwaived cross-file C-interface conflicts (`tools/lib/c_interfaces.js`, with one documented retail-call waiver in `config/c-interface-retail-calls.json`) and byte-for-byte US Rev 0 ROM identity. The per-scope shiftability check runs independently.
-- **Gameplay documentation:** `698` of `856` `.c` files carry semantic filenames and `604` begin with module header comments, alongside six modder-focused subsystem guides under `docs/subsystems/`. Only `10` unnamed non-boot/audio files remain (`6` test-pinned paths with header comments and `4` retained address-named files where meaning is uncertain or empty); `148` N64 boot (`src/boot/`), low-level OS/`libultra`, and audio files remain available for optional future naming.
+- **C-interface safety** is part of `tools/verify.js`, which requires zero unwaived cross-file C-interface conflicts (`tools/lib/c_interfaces.js`, with one documented retail-call waiver in `config/c-interface-retail-calls.json`) and byte-for-byte US Rev 0 ROM identity. Whole-game shiftability (`tools/check_shiftable.js`) and mod ROM building (`tools/build_mod.js`) run independently.
+- **Gameplay documentation:** `697` of `855` `.c` files carry semantic filenames and `607` begin with module header comments, alongside six modder-focused subsystem guides under `docs/subsystems/`. Only `10` unnamed non-boot/audio files remain (`6` test-pinned paths with header comments and `4` retained address-named files where meaning is uncertain or empty); `148` N64 boot (`src/boot/`), low-level OS/`libultra`, and audio files remain available for optional future naming.
 
 ## Repository hygiene
 

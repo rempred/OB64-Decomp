@@ -16,6 +16,7 @@
  */
 
 #include "common/types.h"
+#include "game/cutscene_launch_buffers.h"
 #include "game/boot_command_stream.h"
 #include "game/boot_display_frame_buffers.h"
 #include "game/boot_memory_copy.h"
@@ -116,9 +117,6 @@ extern CombatDrawVertex *D_80197178;
 extern void *D_800A8204[3];
 extern void *D_800C4BB8;
 extern u8 D_800E7A0C;
-extern void *D_8018FC08;
-extern void *D_8018FC0C;
-extern void *D_8018FC00[2];
 extern void *g_resource_state_word;
 extern void *D_800E8210;
 extern const CombatDrawCommand D_80186380[];
@@ -532,7 +530,7 @@ void panel_list_clear(void) {
 /* Select the two buffers at D_8018FC00 and reset the initial fill counter. */
 void cutscene_panel_select_two_framebuffers(void) {
     func_00019e10();
-    func_00019eb0(D_8018FC00, 2);
+    func_00019eb0(&D_8018FC00, 2);
     func_00019e10();
     func_00042c5c(1);
     D_800E7A0C = 0;
@@ -548,7 +546,7 @@ void cutscene_panel_select_two_framebuffers(void) {
  */
 void cutscene_panel_init_subject_grid(void) {
     func_00019e10();
-    func_00019eb0(D_8018FC00, 2);
+    func_00019eb0(&D_8018FC00, 2);
     func_00019e10();
     func_00042c5c(1);
     D_800E7A0C = 0;

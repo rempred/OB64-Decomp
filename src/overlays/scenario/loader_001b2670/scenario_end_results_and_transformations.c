@@ -15,6 +15,7 @@
  */
 
 #include "common/bcopy.h"
+#include "game/stage_map_camera_pointer.h"
 #include "common/matrix_float.h"
 #include "game/army_records.h"
 #include "game/boot_display_frame_buffers.h"
@@ -41,7 +42,6 @@ typedef struct {
 } Order1B2;
 
 extern u8 D_8021C7CC;
-extern float *D_8018F58C;
 extern const double D_8021C820;
 extern const double D_8021C828;
 extern const double D_8021C830;
@@ -288,8 +288,6 @@ extern s32 D_8021C9AC;
 extern char g_scenario_end_name_format[]; /* "%s" */
 #include "game/stage_map_message_table.h"
 
-
-
 void *resource_alloc(u32);
 s32 rand(void);
 float func_0002d3e0(float, float);
@@ -358,7 +356,7 @@ void scenario_end_spawn_particle_burst(void)
     if (group == 1)
         node->duration += 8;
     node->x = D_8021C830 - (rand() % 21) * D_8021C820 - group * D_8021C828;
-    if (*D_8018F58C < D_8021C838)
+    if (*((float *)D_8018F58C) < D_8021C838)
         node->y = 10.0f;
     else
         node->y = 3.0f;
@@ -700,7 +698,7 @@ void scenario_end_update_sequence(void)
          */
         if (node->count >= 24) {
             if (node->duration > 0) {
-                if (*D_8018F58C < D_8021C898) {
+                if (*((float *)D_8018F58C) < D_8021C898) {
                     if (node->duration >= 29)
                         node->y += D_8021C8A0;
                     else if (node->duration >= 17)
@@ -795,12 +793,12 @@ void scenario_end_update_sequence(void)
     if (g_scenario_end_transform_phase)
         scenario_end_update_fallen_transformations();
     if (D_8021C9D0) {
-        if (*D_8018F58C < D_8021C900) {
-            D_8018F58C[7] -= D_8021C908;
-            D_8018F58C[10] -= D_8021C908;
+        if (*((float *)D_8018F58C) < D_8021C900) {
+            ((float *)D_8018F58C)[7] -= D_8021C908;
+            ((float *)D_8018F58C)[10] -= D_8021C908;
         } else {
-            D_8018F58C[7] -= D_8021C910;
-            D_8018F58C[10] -= D_8021C910;
+            ((float *)D_8018F58C)[7] -= D_8021C910;
+            ((float *)D_8018F58C)[10] -= D_8021C910;
         }
         if (++D_8021C9D0 == 40)
             D_8021C9D0 = 0;

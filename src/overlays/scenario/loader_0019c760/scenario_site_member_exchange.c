@@ -10,6 +10,7 @@
  * scenario_member_exchange_reduce_field_0c_for_new_members for the per squad divisor.
  */
 #include "common/types.h"
+#include "game/class_sprite_table.h"
 #include "game/army_records.h"
 #include "game/character_display_records.h"
 #include "game/character_record.h"
@@ -131,7 +132,6 @@ extern const u16 D_80212768[];
 extern u8 D_801F3A48;
 extern u8 D_80191010[];
 extern u8 D_80187C59[][72];
-extern u8 D_8018ECE4[][6];
 extern const u16 D_80212518[];
 extern const u8 D_80212410[];
 extern u8 D_801969BA[][11];
@@ -1317,16 +1317,16 @@ void func_001A0264(Panel *panel, s32 page)
                     sheet_class = primary;
                     if (!hp_low) {
                         palette = D_801ED5B8;
-                        if (D_8018ECE4[sheet_class][0] & 0x80)
+                        if (g_class_sprite_table[sheet_class].flags & 0x80)
                             palette += 0x400;
                     } else if (variant) {
                         palette = D_801ED5BC;
-                        if (D_8018ECE4[sheet_class][0] & 0x80)
+                        if (g_class_sprite_table[sheet_class].flags & 0x80)
                             palette += 0x400;
                     } else
-                        palette = D_8018ECE4[sheet_class][0] & 0x80 ? textures->alternate : textures->small;
+                        palette = g_class_sprite_table[sheet_class].flags & 0x80 ? textures->alternate : textures->small;
                     SET_MEMBER_PALETTE();
-                    palette = D_8018ECE4[sheet_class][0] & 0x80 ? textures->alternate : textures->small;
+                    palette = g_class_sprite_table[sheet_class].flags & 0x80 ? textures->alternate : textures->small;
                     LOAD_MEMBER_SPRITE(palette);
                     func_0019E164(x + 7, y - 11, x + 23, y + 13, 0, 0);
                     break;

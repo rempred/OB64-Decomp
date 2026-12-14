@@ -11,13 +11,13 @@ typedef struct {
     u32 w1;
 } Gfx;
 extern Gfx *gTitleCardDisplayListCursor;
-void D_80197B70(void);
+void func_000e48f0(void);
 void func_000fb5fc(void);
 extern u8 D_801B36A0[8];
 extern u8 D_801B36A8[8];
 void func_000fb5fc(void) {
     s32 i;
-    D_80197B70();
+    func_000e48f0();
     { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
     { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE7000000); _g->w1 = (0); };
     { Gfx *_g = gTitleCardDisplayListCursor++; _g->w0 = (0xE3000A01); _g->w1 = (0); };

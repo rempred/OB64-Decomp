@@ -4,6 +4,9 @@
  * or query dialogue windows for map scripts.
  */
 #include "common/bcopy.h"
+#include "game/stage_map_camera_pointer.h"
+#include "game/stage_map_options.h"
+#include "game/stage_map_resources.h"
 #include "common/types.h"
 #include "game/boot_command_stream.h"
 #include "game/combat_draw_commands.h"
@@ -29,10 +32,6 @@ typedef struct {
     u8 alpha;
 } MapControl;
 
-typedef struct { u8 code; s8 images[2]; u8 pad03; s8 overlay, resource; u8 pad06[3]; } MapResource;
-
-typedef float f32;
-
 typedef struct {
     s32 m[4][4];
 } MtxEB;
@@ -48,7 +47,6 @@ static MtxEB D_801AD350[8];
 
 extern Scene D_800E7A30;
 extern u8 D_800E91D0[];
-extern CameraBlock *D_8018F58C;
 
 /* The first eight words and the tail are copied as a single camera block. */
 static CameraBlock D_801AB7F0 = {
@@ -286,21 +284,13 @@ CombatDrawCommand D_801ABD58[16] = {
 };
 
 extern s32 D_8018F590;
-extern s32 D_8018F560;
-extern s32 D_8018F568;
 extern u8 D_8018F53C;
 extern u8 D_8018F53D;
 extern u8 D_8018F53E;
-extern u8 D_8018F564;
-extern u8 D_8018F565;
-extern u8 D_8018F56C;
-extern u8 D_8018F56D;
 extern u8 D_801936E0;
 extern u32 D_8018F530;
 extern u32 D_8018F534;
 extern u32 D_8018F538;
-extern MapResource D_8018F5A3[];
-extern float D_8018F814[][3];
 extern float D_8018F578;
 extern float D_8018F57C;
 extern float D_8018F580;
@@ -315,11 +305,8 @@ extern u8 D_80196AEE[];
 extern u8 D_801971E4[];
 extern u8 D_800E7A32;
 extern u16 D_800E810E;
-extern u8 D_8018F481;
 extern u16 D_800C4C26;
 extern u8 D_8019EE48;
-extern u8 D_8018F520[];
-extern volatile u8 D_8018F480;
 extern const CombatDrawCommand D_80186BD0[];
 extern const CombatDrawCommand D_80186D90[];
 extern MtxEB D_801AD290;
@@ -340,10 +327,10 @@ void func_001C3300(void);
 void func_001BA140(void);
 void func_00008A74(s16 a, s16 b, s16 c, s16 d);
 void func_00104D74(void *camera);
-void D_802167E8(void);
-void D_802154CC(void);
-void D_80216380(void);
-void D_80215AC8(void);
+void scenario_end_draw_particle_bursts(void);
+void func_0017841C(void);
+void func_001A4020(void);
+void func_001A3768(void);
 extern void func_00019e10(void);
 extern void func_001BADD0(void);
 extern void boot_resource_probe_dispatch_prepare(s32 id);
@@ -402,20 +389,20 @@ void func_000ebbb0(int slot)
     D_8018F58C = resource_alloc(sizeof(CameraBlock));
     D_800E7A30.unk89 = func_000077D4();
     D_800E7A30.slotsA[D_800E7A30.unk89] = D_8018F58C;
-    *D_8018F58C = D_801AB7F0;
+    *((CameraBlock *)D_8018F58C) = D_801AB7F0;
     D_800E7A30.unk89 = func_0000745C(0xC000, func_000ED530, D_800E7A30.x, D_800E7A30.y,
         D_800E7A30.x2, D_800E7A30.y2, (u16)(D_800E7A30.unk0E - 3));
-    g_state_slot_records[D_800E7A30.unk89].unk88 = D_8018F5A3[D_800E7A30.unk88].code;
+    g_state_slot_records[D_800E7A30.unk89].unk88 = g_map_resources[D_800E7A30.unk88].code;
     g_state_slot_records[D_800E7A30.unk89].unk8A = slot;
     g_state_slot_records[D_800E7A30.unk89].unk8B = 0;
-    D_8018F578 = D_8018F814[g_state_slot_records[D_800E7A30.unk89].unk88][0] * 78.20006f;
-    D_8018F57C = D_8018F814[g_state_slot_records[D_800E7A30.unk89].unk88][0] * 92.0f;
+    D_8018F578 = D_8018F810[g_state_slot_records[D_800E7A30.unk89].unk88].scale * 78.20006f;
+    D_8018F57C = D_8018F810[g_state_slot_records[D_800E7A30.unk89].unk88].scale * 92.0f;
     D_8018F580 = D_8018F57C / D_8018F578;
     D_800E7A30.unk90[1] = func_0000785C();
-    image = D_8018F5A3[D_800E7A30.unk88].images[0];
+    image = g_map_resources[D_800E7A30.unk88].images[0];
     if (image >= 0) D_800E7A30.slotsB[D_800E7A30.unk90[1]] = boot_command_stream_dispatch(0x02091E8C, -4, image);
     else D_800E7A30.slotsB[D_800E7A30.unk90[1]] = 0;
-    image = D_8018F5A3[D_800E7A30.unk88].images[1];
+    image = g_map_resources[D_800E7A30.unk88].images[1];
     if (image >= 0) {
         D_800E7A30.unk90[2] = func_0000785C();
         D_800E7A30.slotsB[D_800E7A30.unk90[2]] = boot_command_stream_dispatch(0x020712EA, image, -3, 0);
@@ -440,11 +427,11 @@ void func_000ebbb0(int slot)
         for (i = 0; i < 0x1000; i++) *pixels++ = 4;
     }
     D_800E7A30.unk95 = func_0000785C();
-    image = D_8018F5A3[D_800E7A30.unk88].overlay;
+    image = g_map_resources[D_800E7A30.unk88].overlay;
     if (image >= 0) D_800E7A30.slotsB[D_800E7A30.unk95] = boot_command_stream_dispatch(0x02092506, -4, image);
     else D_800E7A30.slotsB[D_800E7A30.unk95] = 0;
     D_800E7A30.unk96 = func_0000785C();
-    image = D_8018F5A3[D_800E7A30.unk88].resource;
+    image = g_map_resources[D_800E7A30.unk88].resource;
     if (image >= 0) D_800E7A30.slotsB[D_800E7A30.unk96] = boot_command_stream_dispatch(0x021B35B2, 0, -4, image);
     else D_800E7A30.slotsB[D_800E7A30.unk96] = 0;
     func_00101DDC();
@@ -477,7 +464,7 @@ void func_000ec33c(int slot) {
         D_80196AEE[i] = D_800C4BE0[i][2];
         D_801971E4[i] = D_800C4BE0[i][3];
     }
-    D_8018F58C = ((CameraBlock **)g_scenario_resource_containers)[g_scenario_resource_containers[0x30] - 10];
+    D_8018F58C = ((CamF63 **)g_scenario_resource_containers)[g_scenario_resource_containers[0x30] - 10];
     if (!(g_state_slot_records[g_scenario_resource_containers[0x29]].flags & 0x1000) && !(D_800E7A30.flags & 0x1000)) {
         g_state_slot_records[g_scenario_resource_containers[0x29]].x = D_800E7A36;
         g_state_slot_records[g_scenario_resource_containers[0x29]].y = D_800E7A38;
@@ -509,7 +496,7 @@ void func_000ec33c(int slot) {
 
 void func_000ec598(int slot) {
     s32 *st;
-    D_8018F58C = ((CameraBlock **)g_scenario_resource_containers)[g_scenario_resource_containers[0x30] - 10];
+    D_8018F58C = ((CamF63 **)g_scenario_resource_containers)[g_scenario_resource_containers[0x30] - 10];
     func_00008A74(D_800E7A36, D_800E7A38, D_800E7A3A, D_800E7A3C);
     func_00104D74(D_8018F58C);
     if (D_801F0DE0 != 0x13) {
@@ -517,18 +504,18 @@ void func_000ec598(int slot) {
     }
     st = &D_801F0DE0;
     if (*st == 0x1B) {
-        D_802167E8();
+        scenario_end_draw_particle_bursts();
     }
     func_000ecd24(D_800E7A36, D_800E7A38);
     if (*st == 0x29) {
-        D_802154CC();
+        func_0017841C();
     }
     if (*st != 0x13) {
         func_00115440();
     }
     if (D_8018F590 != 0) {
-        D_80216380();
-        D_80215AC8();
+        func_001A4020();
+        func_001A3768();
     }
 }
 
@@ -623,7 +610,7 @@ s32 func_000ec9ec(u8 window_id) {
 }
 
 void func_000eca88(void) {
-    u8 *p = D_8018F520;
+    u8 *p = MAP_OPTIONS;
     D_8018F568 = 0;
     D_8018F56C = 1;
     D_8018F56D = 1;
@@ -634,13 +621,13 @@ void func_000ecabc(int index) {
     D_8018F568 = 0;
     D_8018F56C = 1;
     D_8018F56D = 1;
-    D_8018F520[(index + 2) / 4] |= 1 << (((index * 2) + 5) & 7);
-    D_8018F520[(index + 3) / 4] |= 1 << (((index * 2) + 6) & 7);
+    MAP_OPTIONS[(index + 2) / 4] |= 1 << (((index * 2) + 5) & 7);
+    MAP_OPTIONS[(index + 3) / 4] |= 1 << (((index * 2) + 6) & 7);
 }
 
 void func_000ecb58(int index) {
-    D_8018F520[(index + 2) / 4] &= ~(1 << (((index * 2) + 5) & 7));
-    D_8018F520[(index + 3) / 4] &= ~(1 << (((index * 2) + 6) & 7));
+    MAP_OPTIONS[(index + 2) / 4] &= ~(1 << (((index * 2) + 5) & 7));
+    MAP_OPTIONS[(index + 3) / 4] &= ~(1 << (((index * 2) + 6) & 7));
 }
 
 static void func_000ecbe0(u32 step) {
@@ -685,8 +672,9 @@ static void func_000eccb8(u32 step) {
 static void func_000ecd24(s32 x, s32 y) {
     CombatDrawCommand *g;
     func_0004c7d4(320, 240, D_800E7A36, D_800E7A38, D_800E7A3A, D_800E7A3C);
+    /* The second store uses a separate byte view to retain both writes in KMC. */
     D_8018F480 = 0;
-    D_8018F480 = 0;
+    *(s8 *)&D_8018F480 = 0;
     g = g_display_list_cursor++;
     g->first = 0xDE000000;
     g->second = (u32)D_80186BD0;

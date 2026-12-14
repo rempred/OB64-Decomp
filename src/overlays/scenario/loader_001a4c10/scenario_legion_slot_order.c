@@ -10,6 +10,7 @@
  */
 
 #include "common/bcopy.h"
+#include "game/class_sprite_table.h"
 #include "common/types.h"
 #include "game/boot_command_stream.h"
 #include "game/dialog134.h"
@@ -60,7 +61,6 @@ static SlotPosition D_80219560[5] = {
     { 0, 0 }, { 4, 30 }, { 42, 18 }, { 31, 57 }, { 69, 45 },
 };
 extern u8 D_80187C59[][72];
-extern u8 D_8018ECE4[][6];
 extern u8 D_80213648[];
 extern u8 D_801F3A10[];
 extern u8 D_801F39B0[];
@@ -531,7 +531,7 @@ void scenario_draw_legion_slot_order(void)
         else
             primary = sheet_class;
         sheet_class = primary;
-        sheet = (D_8018ECE4[sheet_class][0] & 0x80) ? images[2] : images[0];
+        sheet = (g_class_sprite_table[sheet_class].flags & 0x80) ? images[2] : images[0];
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         stage_map_load_palette_256((u32)(sheet + 512));
         LOAD_TILE(sheet + (sprite * 384 + 1024), 0x07080200, 0x80200, 0x070BF400, 0xF5480400, 0x3C05C);

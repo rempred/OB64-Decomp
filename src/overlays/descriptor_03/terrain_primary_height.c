@@ -4,6 +4,7 @@
  * and scale the result into the grid's Y range.
  */
 #include "common/types.h"
+#include "game/stage_map_resources.h"
 #include "game/ovl03_terrain_height.h"
 
 typedef struct {
@@ -21,13 +22,7 @@ typedef struct {
     u8 pad2E[0x7A];
 } MapSlot;
 
-typedef struct {
-    s32 flags;
-    s32 other[2];
-} MapKind;
-
 extern MapSlot D_800E8328[];
-extern MapKind D_8018F818[];
 extern u8 D_800E8350[][0xA8];
 extern u8 D_800E8354[][0xA8];
 extern u8 D_800E8355[][0xA8];
@@ -49,7 +44,7 @@ float func_000F315C(s32 map, float x, float z)
     float gx, gz, dx, dz, height;
     s32 x0, z0, x1, z1, low, high, third;
 
-    if (!(D_8018F818[D_800E8350[map][0]].flags & 8)) {
+    if (!(D_8018F810[D_800E8350[map][0]].flags & 8)) {
         return 0.0f;
     }
     gx = ((x - grid->minX) / (grid->maxX - grid->minX)) * (grid->width - 1);

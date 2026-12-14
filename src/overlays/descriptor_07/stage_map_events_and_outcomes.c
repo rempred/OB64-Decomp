@@ -12,8 +12,10 @@
  * changes to g_player_goth and g_player_soldier_pool.
  */
 #include "common/bcopy.h"
+#include "game/stage_map_camera_pointer.h"
 #include "common/types.h"
 #include "game/battle_clash.h"
+#include "game/scenario_loader_171ea0.h"
 #include "game/character_record.h"
 #include "game/map_unit.h"
 #include "game/ovl03_terrain_height.h"
@@ -26,8 +28,6 @@
 #include "game/stage_site.h"
 #include "game/unit_cleanup.h"
 #include "game/stage_map_encounter_choices.h"
-
-typedef float f32;
 
 typedef struct RuntimeUnit RuntimeUnit;
 
@@ -76,7 +76,6 @@ extern u8 D_801F1036, D_801F1037;
 extern s32 D_801F3610;
 extern u8 *D_801F361C;
 extern u8 D_8018F481;
-extern void *volatile D_8018F58C;
 extern u32 g_player_goth;
 extern f32 D_801F0D80;
 extern u8 D_801F0DE0[];
@@ -276,7 +275,7 @@ s32 func_001390F0(void) {
                 if (&overlay_a_bss_start[0] != &overlay_a_bss_end[0]) {
                     bzero(overlay_a_bss_start, overlay_a_bss_end - overlay_a_bss_start);
                 }
-                func_802173B0(0);
+                stage_map_restart_site_overview(0);
                 /*
                  * The wake consumes this call even when site 7 lacks flag 0x02
                  * or has no occupants.

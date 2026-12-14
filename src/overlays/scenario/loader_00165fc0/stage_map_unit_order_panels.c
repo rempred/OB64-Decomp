@@ -16,6 +16,7 @@
 #include "game/rect_0015f964.h"
 #include "game/scenario_loader_165fc0.h"
 #include "game/scenario_loader_draw.h"
+#include "game/stage_map_order_labels.h"
 #include "game/stage_map_request.h"
 #include "game/texture_load_calls.h"
 
@@ -88,12 +89,21 @@ extern u8 D_80214A63;
 extern u16 *D_800C4BDC;
 extern u16 *D_800C4C4C;
 extern u8 D_80220F20;
-extern Lookup4 D_80220D74;
-extern Lookup4 D_80220D84;
-extern Lookup9 D_80220D94;
 extern u8 D_80213648[];
 extern u8 D_8021EEB8[];
 extern u8 D_8021EED8[];
+
+Lookup4 g_order_prompts = {{
+    g_order_confirm_prompt, g_order_cancel_action, g_order_proceed_prompt, 0
+}};
+Lookup4 g_order_options = {{
+    g_order_option_label_0, g_order_option_label_1, g_order_option_label_2, g_order_option_label_3
+}};
+Lookup9 g_order_stats = {{
+    g_order_stat_labels[0], g_order_stat_labels[1], g_order_stat_labels[2],
+    g_order_stat_labels[3], g_order_stat_labels[4], g_order_stat_labels[5],
+    g_order_stat_labels[6], g_order_stat_labels[7], g_order_stat_labels[8]
+}};
 
 static u8 sTextColor6[8] = "{C6}";
 static u8 sTextColor0[8] = "{C0}";
@@ -602,9 +612,9 @@ void func_0016C98C(Panel *panel, s32 slot) {
     s32 highlight_alpha;
     s32 row_y;
 
-    tables.labels = D_80220D74;
-    tables.options = D_80220D84;
-    tables.descriptions = D_80220D94;
+    tables.labels = g_order_prompts;
+    tables.options = g_order_options;
+    tables.descriptions = g_order_stats;
     tables.buffers[0] = D_8021EEB8;
     tables.buffers[1] = D_8021EED8;
     if (PANEL_ALPHA(panel, slot) != 0) {

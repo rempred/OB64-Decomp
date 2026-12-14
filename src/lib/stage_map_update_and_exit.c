@@ -4,7 +4,13 @@
  * when the map closes.
  */
 #include "common/bcopy.h"
+#include "game/stage_map_camera_pointer.h"
+#include "game/stage_map_resources.h"
 #include "game/battle_clash.h"
+#include "game/scenario_177ed0.h"
+#include "game/scenario_loader_165fc0.h"
+#include "game/scenario_loader_171ea0.h"
+#include "game/scenario_loader_1a4c10.h"
 #include "game/ovl09_draw.h"
 #include "game/scenario_1a9290.h"
 #include "game/stage_map_selection.h"
@@ -106,34 +112,29 @@ void func_00147BDC(void *unit);
 s32 func_00147DA0(s32 id);
 void stage_map_free_shared_sprite_textures(void);
 void stage_map_release_clash_panels(void);
-void func_80214F80(void);
-void func_8021533C(void);
-void func_80215370(void);
-void func_802156D4(void);
-void func_80215C18(void);
-s32 func_802163B8(void);
-void func_802165D0(void);
-void func_80216CFC(void);
-void func_80216D38(void);
-void func_80216E30(void);
-void func_80217068(void);
-void func_8021764C(void);
-s32 func_80217670(void);
-void func_80217BC4(void);
-void func_80217C68(void);
-void func_80217ED4(void);
-void func_80218140(void);
-void func_80218FC8(void);
-void func_8021903C(void);
-void func_80219574(void);
-void func_8021AE28(void);
-void func_8021AFD8(void);
-void func_8021B08C(void);
-void func_8021D828(void);
-void func_8021E950(void);
-void func_8021EA50(void);
-s32 func_80226198(void);
-void func_8022A86C(void);
+void func_00177ED0(void);
+void func_0017828C(void);
+void scenario_end_update_sequence(void);
+void func_001960A8(void);
+s32 func_001A4058(void);
+void func_001A4270(void);
+void stage_site_return_to_map_after_panel(void);
+void stage_site_return_to_unit_menu_after_panel(void);
+void func_001911E8(void);
+s32 stage_map_update_clash_transition(void);
+void scenario_handle_legion_slot_input(void);
+void func_00191DE8(void);
+void func_0018BAB4(void);
+void stage_map_animate_site_overview_strips(void);
+void stage_map_wait_for_overview_panel_close(void);
+void scenario_handle_squad_leader_input(void);
+void func_0019BDD4(void);
+void scenario_handle_site_item_exchange(void);
+void stage_map_handle_site_legion_editor_input(void);
+void scenario_handle_site_member_exchange(void);
+void func_0016FA90(void);
+s32 func_001BF2A8(void);
+void func_001C332C(void);
 s32 func_00102FA0(void);
 
 typedef struct { u8 field_00[0x14]; f32 field_14; u8 field_18[4]; f32 field_1C; f32 field_20; u8 field_24[4]; f32 field_28; } S3FloatView;
@@ -156,7 +157,6 @@ extern f32 D_801F0DB8;
 extern f32 D_801F0DBC;
 extern f32 D_801F0DC0;
 
-
 extern f32 D_801F0DC4;
 extern f32 D_801F3A38;
 extern void * D_801F0CA0;
@@ -176,7 +176,6 @@ extern s32 D_801F0D84;
 extern u8 D_800E7AB9;
 extern void *D_801AB850;
 #define D_801AB850 ((S3StateView *)D_801AB850)
-extern S3FloatView *D_8018F58C;
 extern u8 D_800E9C15;
 extern s32 D_801F3610;
 extern u8 D_801936E0;
@@ -226,7 +225,6 @@ extern u8 g_scenario_resource_containers[];
 extern u8 D_801E8134[];
 extern void *D_801E7DE4[];
 extern u8 D_800E8350[][168], D_801971F2[][25], D_80193BD1[][56], g_legion_records[][11];
-extern f32 D_8018F814[][3];
 extern f32 D_801F0DC8[6];
 extern Date420 g_calendar_date;
 extern u8 D_80214C84[];
@@ -451,7 +449,7 @@ s32 func_00102FA0(void) {
             if (s102_a_bss_start != s102_a_bss_end) {
                 bzero(s102_a_bss_start, s102_a_bss_end - s102_a_bss_start);
             }
-            func_80216E30();
+            func_00173D50();
             *refresh_state = 0;
         } else {
             current_stage_id = D_8018F481;
@@ -487,7 +485,7 @@ s32 func_00102FA0(void) {
             if (s102_c_bss_start != s102_c_bss_end) {
                 bzero(s102_c_bss_start, s102_c_bss_end - s102_c_bss_start);
             }
-                func_80215C18();
+                func_001960A8();
                 func_00101CE0();
                 stage_deploy_initial_player_units();
                 D_801F0E0B = g_stage_clock_minute;
@@ -501,19 +499,19 @@ s32 func_00102FA0(void) {
                 bzero(s102_a_bss_start, s102_a_bss_end - s102_a_bss_start);
             }
                 func_000EE050();
-                func_80216E30();
+                func_00173D50();
             }
         }
         if ((D_801F0D84 == 0) && ((u32) (D_801F0DE0 - 0x14) >= 2U)) {
             stage_map_update_cursor_input(32.0f);
         }
         record_index = &D_800E7AB9;
-        stage_map_pan_camera_from_cursor(D_8018F814[D_800E8350[*record_index][0]][0] * 8.5f);
+        stage_map_pan_camera_from_cursor(D_8018F810[D_800E8350[*record_index][0]].scale * 8.5f);
         unit_loop_index = 0;
         stage_map_update_camera_zoom();
         vector_view = D_801F0DC8 + 3;
         map_state_a = D_801AB850;
-        func_000f7b70((CamF63 *)D_8018F58C, map_state_a->field_08, map_state_a->field_0C, vector_view);
+        func_000f7b70(D_8018F58C, map_state_a->field_08, map_state_a->field_0C, vector_view);
         map_state_b = D_801AB850;
         vector_view -= 3;
         loop_active = 1;
@@ -555,7 +553,7 @@ update_next_unit:
             goto update_next_unit;
         }
         if ((D_800E9C15 != 0) && (stage_map_update_route_panel_markers(D_80214C84) != 0)) {
-            func_80214F80();
+            func_00165FC0();
         }
     }
     dispatch_state = D_801F0DE0;
@@ -564,7 +562,7 @@ update_next_unit:
         stage_map_update_unit_pushback();
         break;
     case 0x2E:
-        func_802165D0();
+        func_001A4270();
         break;
     case 0x0:
         if (func_0005c110(0x25) != 0) {
@@ -572,7 +570,7 @@ update_next_unit:
             D_801F365D = (u8) (D_801F365D | 1);
             func_0005c090(0x25, 0);
         } else {
-            if ((D_801F3610 == 0) && !(D_801F365D & 2) && ((D_801936E0 == 0) || (func_80226198() == 0))) {
+            if ((D_801F3610 == 0) && !(D_801F365D & 2) && ((D_801936E0 == 0) || (func_001BF2A8() == 0))) {
                 func_00105A6C();
             }
             stage_map_update_time_of_day_lighting(1);
@@ -598,7 +596,7 @@ update_next_unit:
         stage_result = stage_map_handle_command_dialog_response();
         break;
     case 0xA:
-        func_80216CFC();
+        stage_site_return_to_map_after_panel();
         break;
     case 0x1:
         stage_map_update_route_editor();
@@ -616,7 +614,7 @@ update_next_unit:
         }
         break;
     case 0x5:
-        func_8021D828();
+        func_0016E868();
         break;
     case 0xC:
         stage_map_handle_deployment_selection();
@@ -649,45 +647,45 @@ update_next_unit:
             D_801F0DE8 = -1;
             D_801F365D = (u8) (D_801F365D | 1);
             stage_result = 0;
-            func_80217670();
+            stage_map_update_clash_transition();
         }
         break;
     case 0x14:
-        func_80217ED4();
+        func_0018BAB4();
         break;
     case 0x15:
-        func_8021CD60();
+        scenario_update_inventory_item_use();
         break;
     case 0x16:
-        func_8021CC68();
+        func_001B0F78();
         break;
     case 0x17:
-        func_80217C68();
+        func_00191DE8();
         break;
     case 0x18:
-        func_80217068();
+        func_001911E8();
         break;
     case 0x23:
-        func_8021903C();
+        scenario_handle_squad_leader_input();
         break;
     case 0x13:
-        stage_result = func_80217670();
+        stage_result = stage_map_update_clash_transition();
         if (stage_result != 0) {
             stage_result = D_801E7DF4;
             D_801E7DF4 = 0;
         }
         break;
     case 0x1C:
-        stage_result = func_802163B8();
+        stage_result = func_001A4058();
         break;
     case 0x19:
-        func_80217BC4();
+        scenario_handle_legion_slot_input();
         break;
     case 0x1A:
-        func_8021764C();
+        stage_map_update_site_overview();
         break;
     case 0x1B:
-        func_802156D4();
+        scenario_end_update_sequence();
         if (g_scenario_end_active == 0) {
             s32 request_word = D_801AB850->field_00;
             D_801E7D62 = 0x300;
@@ -745,9 +743,9 @@ update_next_unit:
         f32 angle_zero = 0.0f;
         if (D_801AB850->field_14 == angle_zero) {
             if (D_801E7E00 != 0) {
-                cam_view_x_a = D_8018F58C;
+                cam_view_x_a = (S3FloatView *)D_8018F58C;
                 pan_sin_a = sinf(D_801F369C);
-                cam_origin_a = D_8018F58C;
+                cam_origin_a = (S3FloatView *)D_8018F58C;
                 pan_radius_x_a = D_801F3A3C.field_08 - cam_origin_a->field_28;
 
                 {
@@ -759,9 +757,9 @@ update_next_unit:
                     }
                     cam_view_x_a->field_14 = (f32) (base_coord + pan_offset_x_a);
                 }
-                cam_view_z_a = D_8018F58C;
+                cam_view_z_a = (S3FloatView *)D_8018F58C;
                 pan_cos_a = func_00020bf0(D_801F369C);
-                pan_origin_z_a = D_8018F58C->field_28;
+                pan_origin_z_a = ((S3FloatView *)D_8018F58C)->field_28;
                 pan_radius_z_a = D_801F3A3C.field_08 - pan_origin_z_a;
 
                 if (pan_radius_z_a > 0.0f) {
@@ -781,7 +779,7 @@ update_next_unit:
                 }
             } else {
                 if (D_801E7DFD == 0) {
-                    cam_init_view = D_8018F58C;
+                    cam_init_view = (S3FloatView *)D_8018F58C;
                     D_801F3A3C.field_00 = cam_init_view->field_14;
                     D_801E7DFD = 1U;
                     D_801F3A3C.field_08 = (f32) cam_init_view->field_1C;
@@ -823,9 +821,9 @@ update_next_unit:
                         D_801E7DFC = 0;
                         goto restore_camera;
                     }
-                    cam_view_x_b = D_8018F58C;
+                    cam_view_x_b = (S3FloatView *)D_8018F58C;
                     pan_sin_b = sinf(D_801F369C);
-                    cam_origin_b = D_8018F58C;
+                    cam_origin_b = (S3FloatView *)D_8018F58C;
                     pan_radius_x_b = D_801F3A3C.field_08 - cam_origin_b->field_28;
 
                     {
@@ -837,9 +835,9 @@ update_next_unit:
                         }
                         cam_view_x_b->field_14 = (f32) (base_coord + pan_offset_x_b);
                     }
-                    cam_view_z_b = D_8018F58C;
+                    cam_view_z_b = (S3FloatView *)D_8018F58C;
                     pan_cos_b = func_00020bf0(D_801F369C);
-                    pan_origin_z_b = D_8018F58C->field_28;
+                    pan_origin_z_b = ((S3FloatView *)D_8018F58C)->field_28;
                     pan_radius_z_b = D_801F3A3C.field_08 - pan_origin_z_b;
 
                     if (pan_radius_z_b > 0.0f) {
@@ -852,9 +850,9 @@ update_next_unit:
                 }
 
 hold_pan:
-                cam_view_x_c = D_8018F58C;
+                cam_view_x_c = (S3FloatView *)D_8018F58C;
                 pan_sin_c = sinf(D_801F369C);
-                cam_origin_c = D_8018F58C;
+                cam_origin_c = (S3FloatView *)D_8018F58C;
                 pan_radius_x_c = D_801F3A3C.field_08 - cam_origin_c->field_28;
 
                 {
@@ -866,9 +864,9 @@ hold_pan:
                     }
                     cam_view_x_c->field_14 = (f32) (base_coord + pan_offset_x_c);
                 }
-                cam_view_z_c = D_8018F58C;
+                cam_view_z_c = (S3FloatView *)D_8018F58C;
                 pan_cos_c = func_00020bf0(D_801F369C);
-                pan_origin_z_c = D_8018F58C->field_28;
+                pan_origin_z_c = ((S3FloatView *)D_8018F58C)->field_28;
                 pan_radius_z_c = D_801F3A3C.field_08 - pan_origin_z_c;
 
                 if (pan_radius_z_c > 0.0f) {
@@ -899,7 +897,7 @@ restore_camera:
                     f32 stored_first;
                     f32 stored_second;
                     s32 stored_flags;
-                    cam_restore_view = D_8018F58C;
+                    cam_restore_view = (S3FloatView *)D_8018F58C;
                     stored_first = D_801F3A3C.field_00;
                     stored_flags = D_801F365D;
                     D_801F0DE0 = 0U;
@@ -918,7 +916,7 @@ restore_camera:
         break;
     }
     case 0x20:
-        func_80214F80();
+        scenario_update_options_menu();
         if (D_80219550 == 0) {
             D_801F0DE0 = 3U;
             D_801F3658 = -1;
@@ -936,14 +934,14 @@ restore_camera:
             case22_input_mask = D_801F0CA0;
             case22_buttons = *D_800C4BDC;
             if (((*(u16 *)((s8 *)(case22_input_mask) + (0))) & case22_buttons) || ((*(u16 *)((s8 *)(case22_input_mask) + (2))) & case22_buttons)) {
-                func_80214F80();
+                func_00177ED0();
                 D_801E7E04 = 0xAU;
             }
         } else {
             case22_next_timer = case22_timer - 1;
             D_801E7E04 = case22_next_timer;
             if (!(case22_next_timer & 0xFF)) {
-                func_8021533C();
+                func_0017828C();
                 D_801F0DFC = 0;
                 D_801F0DE0 = 0U;
                 {
@@ -954,34 +952,34 @@ restore_camera:
         }
         break;
     case 0x24:
-        func_80219574();
+        func_0019BDD4();
         break;
     case 0x25:
-        func_8021AE28();
+        scenario_handle_site_item_exchange();
         break;
     case 0x26:
-        func_80216D38();
+        stage_site_return_to_unit_menu_after_panel();
         break;
     case 0x27:
-        func_8021AFD8();
+        stage_map_handle_site_legion_editor_input();
         break;
     case 0x28:
-        func_8021B08C();
+        scenario_handle_site_member_exchange();
         break;
     case 0x29:
-        func_80215370();
+        func_001782C0();
         break;
     case 0x2A:
-        func_8021E950();
+        func_0016F990();
         break;
     case 0x2B:
-        func_8021EA50();
+        func_0016FA90();
         break;
     case 0x2D:
         stage_map_finish_text_dialog();
         break;
     case 0x2F:
-        func_80218FC8();
+        stage_map_wait_for_overview_panel_close();
         break;
     case 0x31:
         stage_map_update_hq_event_dialog();
@@ -1098,7 +1096,7 @@ request_result:
         func_001361FC(D_801F3618, D_801F3660);
     }
     if (D_80214F64 != 0) {
-        func_80218140();
+        stage_map_animate_site_overview_strips();
     }
     hud_check_state = D_801F0DE0;
     hud_show_state = 0;
@@ -1192,7 +1190,7 @@ request_result:
         break;
     }
     if (D_801936E0 != 0) {
-        func_8022A86C();
+        func_001C332C();
     }
     if (stage_result != 0) {
         if (stage_result != 2) {

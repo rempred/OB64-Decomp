@@ -6,9 +6,10 @@
 // Proves that all active matching-C producers link cleanly as authentic unprojected ELF
 // objects (.text, .rodata, .data, .bss, COMMON with zero .ob64.* splits and zero SHN_ABS
 // BSS projection) using standard GNU ld 2.6 section collectors at both SHIFT=0x0 and
-// SHIFT=+0x10 across all resident, load slab and overlay scopes. Verify linked
-// instruction and data relocations, flag pinned aliases and literal RAM pointers,
-// and check overlay VRAM budgets without modifying build/current.
+// SHIFT=+0x10 across all resident, load slab and overlay scopes. Verifies mutual resident
+// and co-resident cross-scope relocations, unique cross-scope C calls, zero pairwise
+// overlap across all 11 physical overlay groups, zero pinned aliases, and zero unrelocated
+// .data/.rodata RAM pointers without modifying build/current.
 //
 // Usage:
 //   node tools/check_shiftable.js [--shift 0x10] [--scope <scope>] [--json]
@@ -18,56 +19,20 @@ const path = require('path');
 const p7 = require('./lib/phase7_conventional');
 const p8 = require('./lib/phase8_matching_c');
 const realTc = require('./lib/real_mips_toolchain');
+const n64 = require('./lib/n64_rom');
 const { mapConcurrent, defaultConcurrency, spawnAsync } = require('./lib/parallel');
 
 const ROOT = p7.ROOT;
 const DEFAULT_OUT_ROOT = path.join(ROOT, 'build', 'shiftable');
 const DEFAULT_SHIFT = 0x10;
-const RDRAM_CEILING = 0x80400000;
+const RDRAM_CEILING = n64.RDRAM_CEILING;
 
-// Dependency order. The initialized data slab has no separate code producers.
+// Resident boot and engine scopes (linked mutually in two passes).
 const RESIDENT_SCOPES = [
   'slab:early-boot-linear',
   'slab:boot-resource-loader-0003f1b0',
   'slab:cold-boot-loader-00040e80',
 ];
-
-// Keep the direct partner lists in sync with tools/generate_objdiff.js.
-const STAGE_MAP_CO_RESIDENT = ['ovl_02', 'ovl_03', 'ovl_07', 'ovl_08', 'ovl_09'];
-const CO_RESIDENT_SCOPES = Object.freeze({
-  ovl_02: ['ovl_03', 'ovl_07', 'ovl_08', 'ovl_09'],
-  ovl_03: ['ovl_02', 'ovl_07', 'ovl_08', 'ovl_09', 'ovl_18', 'ovl18-table-loader-001c3300'],
-  ovl_04: ['ovl_02', 'ovl_10', 'ovl_16'],
-  ovl_06: ['ovl_03'],
-  ovl_07: ['ovl_02', 'ovl_03', 'ovl_08', 'ovl_09'],
-  ovl_08: ['ovl_02', 'ovl_03', 'ovl_07', 'ovl_09'],
-  ovl_09: ['ovl_02', 'ovl_03', 'ovl_07', 'ovl_08'],
-  ovl_10: ['ovl_12'],
-  ovl_11: ['ovl_10', 'ovl_12', 'ovl_13'],
-  ovl_12: ['ovl_10', 'ovl_11', 'ovl_13'],
-  ovl_13: ['ovl_10', 'ovl_11', 'ovl_12'],
-  ovl_14: ['ovl_10', 'ovl_12', 'resource-loader-00213b10', 'loader-dma-0029a4c0', 'resource-dispatcher-002a8d20', 'resource-dispatcher-002ae3c0'],
-  ovl_16: ['ovl_02', 'ovl_04', 'ovl_10', 'ovl_12', 'resource-loader-00213b10'],
-  ovl_17: ['ovl_18', 'ovl18-table-loader-001c3300'],
-  'cold-boot-loader-00079730': ['ovl_01'],
-  'loader-dma-00087200': ['ovl_01', 'ovl_18', 'ovl18-table-loader-001c9050'],
-  'ovl18-table-loader-001c3300': ['ovl_03', 'ovl_07', 'ovl_08', 'ovl_17', 'ovl_18'],
-  'ovl18-table-loader-001c9050': ['ovl_17', 'ovl_18'],
-  'resource-loader-00213b10': ['ovl_10', 'resource-loader-0022a280', 'ovl_12'],
-  'resource-loader-0022a280': ['ovl_10', 'resource-loader-00213b10', 'ovl_12'],
-  'cold-boot-loader-0023b220': ['ovl_10', 'resource-loader-00213b10', 'ovl_12'],
-  'cold-boot-loader-002447a0': ['ovl_10', 'ovl_12'],
-  'loader-dma-0029a4c0': ['ovl_04', 'ovl_10', 'ovl_12', 'ovl_14', 'resource-dispatcher-002a8d20', 'resource-dispatcher-002ae3c0'],
-  'resource-dispatcher-00286bd0': ['ovl_10', 'ovl_12', 'ovl_14'],
-  'resource-dispatcher-002a8d20': ['ovl_10', 'ovl_12', 'ovl_14', 'loader-dma-0029a4c0'],
-  'resource-dispatcher-002ae3c0': ['ovl_10', 'ovl_12', 'ovl_14', 'loader-dma-0029a4c0'],
-});
-
-function coResidentScopesFor(scope) {
-  const key = scope.replace(/^slab:/, '');
-  const partners = key.startsWith('scenario-loader-') ? STAGE_MAP_CO_RESIDENT : CO_RESIDENT_SCOPES[key] || [];
-  return partners.map((name) => name.startsWith('ovl_') ? name : `slab:${name}`);
-}
 
 function resolveTargetScope(target) {
   if (target.overlayDescriptorId !== null) return `ovl_${String(target.overlayDescriptorId).padStart(2, '0')}`;
@@ -75,13 +40,42 @@ function resolveTargetScope(target) {
   return `slab:${slice?.loadSlabId || slice?.placementKind}`;
 }
 
-// Linker-script overlay segment boundary symbols (used solely for DMA/cache/BSS address bounds
-// via HI16/LO16, never jumped/called via R_MIPS_26 or stored as data/rodata pointers) legitimately
-// share the segment load base with the first function of the loaded overlay.
-const SEGMENT_BOUNDARY_SYMBOL_RE = /^(?:cold|overlay)_[0-9a-f]+_(?:(?:icache|dcache|dma)_(?:text|data)|bss)_(?:start|end)$/;
+// Linker-script overlay and resident segment boundary symbols (used solely for DMA/cache/BSS
+// address bounds via HI16/LO16, never jumped/called via R_MIPS_26 or stored as data/rodata
+// pointers) legitimately share the segment load base with the first function of the segment.
+const SEGMENT_BOUNDARY_SYMBOL_RE = /^(?:(?:cold|overlay)_(?:[0-9a-f]+|[a-c])_(?:(?:icache|dcache|dma)_(?:text|data)|(?:dcache_)?bss)|__ob64_r\d+(?:_s\d+)?_vram)_(?:start|end)$/;
+
+// Verified non-pointer 16-bit menu layout struct entries in
+// src/ui/dma_00087200/army_org_formation_and_class_checks.c ({ 24, 2, 0x8024 }, { 32, ... })
+// whose adjacent u16 halfwords happen to form 0x80240020 when read as a 32-bit big-endian word.
+const KNOWN_NON_POINTER_RODATA_WORDS = new Set([
+  'tu_000c2330|0x00000138|0x80240020',
+  'tu_000c2330|0x00000228|0x80240020',
+]);
+
+// Verified non-pointer .data words whose packed byte/halfword values happen to fall in the
+// 0x80070C00..0x80300000 KSEG0 RAM band when read as aligned 32-bit big-endian words:
+// - tu_00263190 (src/overlays/descriptor_12/effect_dispatch_and_scene_color.c:280 u8 D_8021FEE0[]):
+//   packed 3-byte RGB triples straddling 4-byte word boundaries (128,30,128,128; 128,45,13,140; 128,30,65,65).
+// - tu_001e120c (src/overlays/descriptor_15/cutscene_caption_sequence.c:417 s16 D_801B9520[]):
+//   trailing s16 pair { -32754, 0 } = 0x800E0000.
+const KNOWN_NON_POINTER_DATA_WORDS = new Set([
+  'tu_00263190|0x00000010|0x801E8080',
+  'tu_00263190|0x000000F8|0x802D0D8C',
+  'tu_00263190|0x00000178|0x801E4141',
+  'tu_001e120c|0x0000093C|0x800E0000',
+]);
 
 function detectAliasPinViolations({
-  scope, undefinedInScope, definedInScope, externalOverrides, fallbackVram, shiftedCanonicalByVram, calledOrPointerInScope,
+  scope,
+  undefinedInScope,
+  definedInScope,
+  externalOverrides,
+  fallbackVram,
+  shiftedCanonicalByVram,
+  calledOrPointerInScope,
+  calledInScope,
+  uniqueGlobalFuncByVram,
 }) {
   const violations = [];
   for (const alias of undefinedInScope) {
@@ -90,6 +84,8 @@ function detectAliasPinViolations({
     const v = fallbackVram.get(alias);
     if (shiftedCanonicalByVram.has(v)) {
       violations.push({ scope, alias, vram: p7.hex(v), canonical: shiftedCanonicalByVram.get(v) });
+    } else if (calledInScope?.has(alias) && uniqueGlobalFuncByVram?.has(v)) {
+      violations.push({ scope, alias, vram: p7.hex(v), canonical: uniqueGlobalFuncByVram.get(v) });
     }
   }
   return violations;
@@ -129,16 +125,24 @@ function localSymbolVrams(prod, tu, elf) {
 }
 
 function scanUnrelocatedDataPointers(elf, producerLabel, scope) {
-  const section = elf.sections.find((s) => s.name === '.data');
-  if (!section || !section.size) return [];
-  const bytes = p7.elfSectionBytes(elf, section);
-  const relocated = new Set(readRelRecords(elf, '.rel.data').map((r) => r.offset));
   const pointers = [];
-  for (let off = 0; off + 4 <= bytes.length; off += 4) {
-    if (relocated.has(off)) continue;
-    const word = bytes.readUInt32BE(off);
-    if (word >= 0x80070C00 && word < 0x80300000) {
-      pointers.push({ scope, producer: producerLabel, offset: p7.hex(off), value: p7.hex(word) });
+  const producerBase = path.basename(producerLabel || '').replace(/\.(?:compiler\.s|raw-compiler-object\.o|o)$/, '');
+  for (const secName of ['.data', '.rodata']) {
+    const section = elf.sections.find((s) => s.name === secName);
+    if (!section || !section.size) continue;
+    const bytes = p7.elfSectionBytes(elf, section);
+    const relocated = new Set(readRelRecords(elf, `.rel${secName}`).map((r) => r.offset));
+    for (let off = 0; off + 4 <= bytes.length; off += 4) {
+      if (relocated.has(off)) continue;
+      const word = bytes.readUInt32BE(off);
+      if (word < 0x80070C00 || word >= 0x80300000) continue;
+      if (secName === '.rodata') {
+        if ((word & 3) !== 0) continue;
+        if (KNOWN_NON_POINTER_RODATA_WORDS.has(`${producerBase}|${p7.hex(off)}|${p7.hex(word)}`)) continue;
+      } else if (secName === '.data') {
+        if (KNOWN_NON_POINTER_DATA_WORDS.has(`${producerBase}|${p7.hex(off)}|${p7.hex(word)}`)) continue;
+      }
+      pointers.push({ scope, section: secName, producer: producerLabel, offset: p7.hex(off), value: p7.hex(word) });
     }
   }
   return pointers;
@@ -181,6 +185,7 @@ function readRelRecords(elf, relSecName) {
 
 function parseLinkSymbols(elf) {
   const byName = new Map();
+  const absNames = new Set();
   const funcs = new Map();
   const objs = new Map();
   const secByIdx = new Map(elf.sections.map((s) => [s.index, s]));
@@ -191,6 +196,10 @@ function parseLinkSymbols(elf) {
   };
   for (const s of elf.symbols) {
     if (!s.name) continue;
+    if (s.binding === 1 && s.sectionIndex === 0xFFF1) {
+      absNames.add(s.name);
+      continue;
+    }
     if (s.binding === 1 && s.sectionIndex > 0 && s.sectionIndex < 0xFF00) {
       byName.set(s.name, s);
     }
@@ -205,7 +214,7 @@ function parseLinkSymbols(elf) {
   }
   for (const list of funcs.values()) list.sort((a, b) => a.value - b.value);
   for (const list of objs.values()) list.sort((a, b) => a.value - b.value);
-  return { byName, funcs, objs, secByIdx };
+  return { byName, absNames, funcs, objs, secByIdx };
 }
 
 function parseMapSectionAddresses(mapText) {
@@ -225,8 +234,41 @@ function parseMapTextAddresses(mapText) {
   return parseMapSectionAddresses(mapText).text;
 }
 
+function linkedVramExtent(elf, startVram) {
+  let rawEnd = startVram;
+  for (const s of elf.sections) {
+    if ((s.flags & 2) !== 0 && s.size > 0 && s.address >= startVram) {
+      const end = s.address + s.size;
+      if (end > rawEnd) rawEnd = end;
+    }
+  }
+  return { vramStart: startVram, vramEnd: n64.alignUp(rawEnd, 16), rawVramEnd: rawEnd };
+}
+
+function pruneStaleDirFiles(dir, expectedNames, suffixRe) {
+  if (!fs.existsSync(dir)) return;
+  const keep = process.platform === 'win32'
+    ? new Set([...expectedNames].map((n) => n.toLowerCase()))
+    : expectedNames;
+  for (const name of fs.readdirSync(dir)) {
+    if (!suffixRe.test(name)) continue;
+    const full = path.join(dir, name);
+    const stat = fs.lstatSync(full, { throwIfNoEntry: false });
+    if (!stat || stat.isSymbolicLink() || !stat.isFile()) continue;
+    const key = process.platform === 'win32' ? name.toLowerCase() : name;
+    if (!keep.has(key)) fs.unlinkSync(full);
+  }
+}
+
 function verifyShiftPair(scopeEntry, baseRes, shiftRes, options) {
   const { shift, overlayById, shiftedExternalTargets } = options;
+
+  // 0. Reject any scope-defined C global that got pinned to SHN_ABS (0xFFF1).
+  for (const sym of scopeEntry.definedInScope || []) {
+    if (baseRes.parsed.absNames?.has(sym) || shiftRes.parsed.absNames?.has(sym)) {
+      throw new Error(`${scopeEntry.scope}: C-defined symbol ${sym} was pinned to SHN_ABS`);
+    }
+  }
 
   // 1. Every C-defined STT_FUNC in .text must shift by >= shift.
   let funcsChecked = 0;
@@ -254,7 +296,7 @@ function verifyShiftPair(scopeEntry, baseRes, shiftRes, options) {
     }
   }
 
-  // 3. Verify linked MIPS R_MIPS_26 and R_MIPS_HI16/R_MIPS_LO16 instruction words track shifted targets.
+  // 3. Verify linked MIPS R_MIPS_26, R_MIPS_HI16/LO16, and R_MIPS_32 words track shifted targets.
   const textSec0 = baseRes.elf.sections.find((s) => s.name === '.text');
   const textSec1 = shiftRes.elf.sections.find((s) => s.name === '.text');
   const textBytes0 = textSec0 ? p7.elfSectionBytes(baseRes.elf, textSec0) : Buffer.alloc(0);
@@ -390,27 +432,44 @@ function verifyShiftPair(scopeEntry, baseRes, shiftRes, options) {
     const maxData = ovl.data_rodata_end_exclusive - ovl.data_rodata_start;
     const maxBss = ovl.bss_end_exclusive - ovl.bss_start;
     const maxInterObjPad = Math.max(0, scopeEntry.producers.length - 1) * 12;
+    const dataRodataInputCount = scopeEntry.producers.reduce(
+      (sum, p) => sum + (p.hasRodata ? 1 : 0) + (p.hasData ? 1 : 0),
+      0,
+    );
+    // Retail packs .rodata and .data into one slab, while unprojected links emit separate
+    // 8/16-byte-aligned .rodata and .data input sections per producer (up to 12 B pad each).
+    const maxDataRodataPad = Math.max(maxInterObjPad, dataRodataInputCount * 12);
+    const shiftedEnd = shiftRes.extent
+      ? shiftRes.extent.vramEnd
+      : ovl.text_start + shift + baseRes.sizes.text + baseRes.sizes.rodata + baseRes.sizes.data + baseRes.sizes.bss + 64;
     budget = {
       maxInterObjPad,
+      maxDataRodataPad,
       text: `${baseRes.sizes.text}/${maxText}`,
       textPadOverRetail: Math.max(0, baseRes.sizes.text - maxText),
       dataRodata: `${baseRes.sizes.rodata + baseRes.sizes.data}/${maxData}`,
       dataRodataPadOverRetail: Math.max(0, baseRes.sizes.rodata + baseRes.sizes.data - maxData),
       bss: `${baseRes.sizes.bss}/${maxBss}`,
       bssPadOverRetail: Math.max(0, baseRes.sizes.bss - maxBss),
+      ...(baseRes.extent && shiftRes.extent ? {
+        baseStart: p7.hex(baseRes.extent.vramStart),
+        baseEnd: p7.hex(baseRes.extent.vramEnd),
+        shiftedStart: p7.hex(shiftRes.extent.vramStart),
+        shiftedEnd: p7.hex(shiftRes.extent.vramEnd),
+        effectiveShift: p7.hex(shiftRes.extent.vramStart - baseRes.extent.vramStart),
+      } : {}),
+      shiftedEndUpperBound: p7.hex(shiftedEnd),
+      rdramHeadroomBytes: RDRAM_CEILING - shiftedEnd,
     };
     if (baseRes.sizes.text > maxText + maxInterObjPad) {
       throw new Error(`${scopeEntry.scope}: C .text (${baseRes.sizes.text}) exceeds overlay budget (${maxText} + ${maxInterObjPad})`);
     }
-    if (baseRes.sizes.rodata + baseRes.sizes.data > maxData + maxInterObjPad) {
-      throw new Error(`${scopeEntry.scope}: C .rodata+.data exceeds overlay budget (${maxData} + ${maxInterObjPad})`);
+    if (baseRes.sizes.rodata + baseRes.sizes.data > maxData + maxDataRodataPad) {
+      throw new Error(`${scopeEntry.scope}: C .rodata+.data (${baseRes.sizes.rodata + baseRes.sizes.data}) exceeds overlay budget (${maxData} + ${maxDataRodataPad})`);
     }
     if (baseRes.sizes.bss > maxBss + maxInterObjPad) {
       throw new Error(`${scopeEntry.scope}: C .bss (${baseRes.sizes.bss}) exceeds overlay budget (${maxBss} + ${maxInterObjPad})`);
     }
-    const shiftedEnd = ovl.text_start + shift + baseRes.sizes.text + baseRes.sizes.rodata + baseRes.sizes.data + baseRes.sizes.bss + 64;
-    budget.shiftedEndUpperBound = p7.hex(shiftedEnd);
-    budget.rdramHeadroomBytes = RDRAM_CEILING - shiftedEnd;
     if (shiftedEnd > RDRAM_CEILING) {
       throw new Error(`${scopeEntry.scope}: shifted overlay overflows 4 MiB RDRAM (${p7.hex(shiftedEnd)})`);
     }
@@ -451,6 +510,8 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
   const targetBySym = new Map(phase8.targets.map((t) => [t.symbol, t]));
   const tuBySource = new Map(phase8.translationUnits.map((tu) => [tu.source, tu]));
   const overlayById = new Map(phase8.model.overlays.map((o) => [o.descriptor_id, o]));
+  const overlayGroups = n64.loadOverlayGroups();
+  const overlayPredecessors = n64.buildOverlayPredecessors(overlayById, overlayGroups);
 
   const producersByKey = new Map();
   const scopes = new Map();
@@ -459,7 +520,7 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
     if (!t) throw new Error(`Missing Phase 8 target for ${r.symbol}`);
     const scope = resolveTargetScope(t);
     const isKmc = Boolean(r.compilerAssembly);
-    const inputRel = isKmc ? r.compilerAssembly : r.sourceObject.replace(/\.source-object\.o$/, '.raw-compiler-object.o');
+    const inputRel = isKmc ? r.compilerAssembly : (r.rawCompilerObject || r.sourceObject.replace(/\.source-object\.o$/, '.raw-compiler-object.o'));
     const key = `${scope}|${inputRel}`;
     if (!producersByKey.has(key)) {
       const idx = producersByKey.size;
@@ -471,6 +532,7 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
         inputRel,
         inputAbs: path.join(st.output, inputRel),
         expectedAsmSha256: isKmc ? r.compilerAssemblySha256 : null,
+        expectedRawObjSha256: !isKmc ? (r.rawCompilerObjectSha256 || null) : null,
         outObjAbs: path.join(objDir, safeName),
         outObjRel: `objects/${safeName}`,
         targets: [],
@@ -499,8 +561,9 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
   if (scopeFilter && !scopes.has(scopeFilter)) {
     throw new Error(`Unknown scope: ${scopeFilter}`);
   }
+  const isFullRun = !scopeFilter;
   const selectedScopeNames = scopeFilter
-    ? new Set([...RESIDENT_SCOPES, scopeFilter, ...coResidentScopesFor(scopeFilter)])
+    ? new Set([...RESIDENT_SCOPES, scopeFilter, ...n64.coResidentScopesFor(scopeFilter)])
     : new Set(scopes.keys());
   for (const name of RESIDENT_SCOPES) {
     if (!scopes.has(name)) throw new Error(`Missing resident scope: ${name}`);
@@ -512,14 +575,23 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
     if (prod.expectedAsmSha256 && p7.sha256File(prod.inputAbs) !== prod.expectedAsmSha256) {
       throw new Error(`Authenticated compiler assembly hash drift: ${prod.inputAbs}`);
     }
+    if (prod.expectedRawObjSha256 && p7.sha256File(prod.inputAbs) !== prod.expectedRawObjSha256) {
+      throw new Error(`Authenticated raw IDO object hash drift: ${prod.inputAbs}`);
+    }
     if (prod.isKmc) {
       const rawObj = prod.outObjAbs + '.raw.o';
       await runToolAsync(tc.assemblerAbs, [...tc.compilerAssemblerFlags, '-o', rawObj, prod.inputAbs], objDir);
-      await runToolAsync(
-        tc.objcopyAbs,
-        ['--remove-section=.reginfo', '--remove-section=.pdr', '--remove-section=.comment', '--remove-section=.note', rawObj, prod.outObjAbs],
-        objDir,
-      );
+      const rawElf = p7.parseElfFile(rawObj);
+      const objcopyArgs = [
+        '--remove-section=.reginfo',
+        '--remove-section=.pdr',
+        '--remove-section=.comment',
+        '--remove-section=.note',
+        ...(n64.hasWritableUnallocatedRodata(rawElf) ? ['--set-section-flags', '.rodata=alloc,readonly,load,data'] : []),
+        rawObj,
+        prod.outObjAbs,
+      ];
+      await runToolAsync(tc.objcopyAbs, objcopyArgs, objDir);
       fs.unlinkSync(rawObj);
     } else {
       await runToolAsync(
@@ -531,11 +603,17 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
     const elf = p7.parseElfFile(prod.outObjAbs);
     const badSec = elf.sections.find((s) => s.name.startsWith('.ob64.'));
     if (badSec) throw new Error(`Unprojected object unexpectedly contains .ob64 section: ${prod.outObjRel} ${badSec.name}`);
+    prod.hasRodata = elf.sections.some((s) => s.name === '.rodata' && s.size > 0);
+    prod.hasData = elf.sections.some((s) => s.name === '.data' && s.size > 0);
     prod.definedGlobals = new Set();
+    prod.definedGlobalFuncs = new Set();
     prod.localVrams = localSymbolVrams(prod, tuBySource.get(prod.targets[0].source), elf);
     prod.undefinedRefs = new Set();
     for (const s of elf.symbols) {
-      if (s.name && s.sectionIndex !== 0 && s.binding === 1) prod.definedGlobals.add(s.name);
+      if (s.name && s.sectionIndex !== 0 && (s.sectionIndex < 0xFF00 || s.sectionIndex === 0xFFF2) && s.binding === 1) {
+        prod.definedGlobals.add(s.name);
+        if (s.symbolType === 2) prod.definedGlobalFuncs.add(s.name);
+      }
     }
     for (const relSec of elf.sections.filter((s) => (s.type === 9 || s.type === 4) && s.size > 0)) {
       for (const r of readRelRecords(elf, relSec.name)) {
@@ -551,7 +629,11 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
   });
   for (const prod of activeProducers) unrelocatedDataPtrs.push(...prod.unrelocatedDataPtrs);
 
-  // Build unowned fallback VRAM lookup (for unreplaced ASM, unowned data, and cross-slab symbols outside linked scope).
+  if (isFullRun) {
+    pruneStaleDirFiles(objDir, new Set(activeProducers.map((p) => path.basename(p.outObjAbs))), /\.o$/i);
+  }
+
+  // Build unowned fallback VRAM lookup (for unreplaced ASM, unowned data, and non-C runtime anchors).
   const fallbackVram = new Map();
   for (const [name, addr] of Object.entries(phase8.linkSymbols || {})) fallbackVram.set(name, Number(addr));
   for (const t of phase8.targets) {
@@ -591,16 +673,53 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
   }
 
   const selected = [...scopes.values()].filter((sc) => selectedScopeNames.has(sc.scope));
+
+  // Analyze retail extents and unclaimed ASM data slices for all scopes, and scan
+  // unclaimed ASM data in selected shiftable scopes for raw RAM pointers.
+  const { scopeRetail, unclaimedByScope } = n64.analyzeScopeRetailLayout(phase8, rep);
+  const baseromPath = path.join(ROOT, 'build', 'baserom.us_rev0.z64');
+  if (fs.existsSync(baseromPath)) {
+    const baserom = fs.readFileSync(baseromPath);
+    const shiftableVramRanges = [];
+    for (const [scName, meta] of scopeRetail.entries()) {
+      if (meta.hasAsmCode) continue;
+      shiftableVramRanges.push({ scope: scName, vramStart: meta.vramStart, vramEnd: meta.bssCeiling });
+    }
+    for (const sc of selected) {
+      if (scopeRetail.get(sc.scope)?.hasAsmCode) continue;
+      const asmHits = n64.findUnrelocatedPointersInUnclaimedChunks(
+        unclaimedByScope.get(sc.scope),
+        baserom,
+        shiftableVramRanges,
+      );
+      for (const h of asmHits) {
+        unrelocatedDataPtrs.push({
+          scope: sc.scope,
+          producer: `unclaimed-asm:row_${h.rowIndex}`,
+          section: '.data',
+          offset: h.rom,
+          vram: h.vram,
+          value: h.value,
+          targetScope: h.targetScope,
+        });
+      }
+    }
+  }
+
   for (const sc of selected) {
     sc.producers.sort((a, b) => a.minVram - b.minVram || a.key.localeCompare(b.key));
     sc.definedInScope = new Set(sc.producers.flatMap((p) => [...p.definedGlobals]));
+    sc.definedFuncsInScope = new Set(sc.producers.flatMap((p) => [...p.definedGlobalFuncs]));
     sc.undefinedInScope = new Set(sc.producers.flatMap((p) => [...p.undefinedRefs]).filter((s) => !sc.definedInScope.has(s)));
+    sc.calledInScope = new Set(sc.producers.flatMap((p) => p.textRel26.map((r) => r.symName).filter(Boolean)));
     sc.calledOrPointerInScope = new Set(sc.producers.flatMap((p) => [
       ...p.textRel26, ...p.dataRel32, ...p.rodataRel32,
     ].map((r) => r.symName).filter(Boolean)));
   }
 
-  async function linkScope(scopeEntry, shiftAmt, externalOverrides) {
+  const writtenLinkFiles = new Set();
+
+  async function linkScope(scopeEntry, startVram, tagSuffix, externalOverrides) {
     const { producers: prods, definedInScope, undefinedInScope } = scopeEntry;
     const aliasLines = [];
     const missing = [];
@@ -619,17 +738,21 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
       throw new Error(`Scope ${scopeEntry.scope} has unresolved symbols: ${missing.slice(0, 10).join(', ')}`);
     }
 
-    const baseVram = scopeEntry.overlayId !== null ? overlayById.get(scopeEntry.overlayId).text_start : scopeEntry.minVram;
     const safeScope = scopeEntry.scope.replace(/[^A-Za-z0-9_.-]/g, '_');
-    const tag = `${safeScope}_${shiftAmt ? 'shifted' : 'base'}`;
-    const ldPath = path.join(linkDir, `${tag}.ld`);
-    const elfPath = path.join(linkDir, `${tag}.elf`);
-    const mapPath = path.join(linkDir, `${tag}.map`);
+    const tag = `${safeScope}_${tagSuffix}`;
+    const ldName = `${tag}.ld`;
+    const elfName = `${tag}.elf`;
+    const mapName = `${tag}.map`;
+    writtenLinkFiles.add(ldName);
+    writtenLinkFiles.add(elfName);
+    writtenLinkFiles.add(mapName);
+    const ldPath = path.join(linkDir, ldName);
+    const elfPath = path.join(linkDir, elfName);
+    const mapPath = path.join(linkDir, mapName);
     const ldText = [
       'OUTPUT_ARCH(mips)',
       'SECTIONS {',
-      `  .text ${p7.hex(baseVram)} : {`,
-      ...(shiftAmt > 0 ? [`    . = . + ${p7.hex(shiftAmt)};`] : []),
+      `  .text ${p7.hex(startVram)} : {`,
       '    *(.text)',
       '  }',
       '  . = ALIGN(16);',
@@ -659,28 +782,145 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
     return {
       elf,
       parsed,
+      extent: linkedVramExtent(elf, startVram),
       objTextAddr: objSectionAddr.text,
       objSectionAddr,
       sizes: { text: secSize('.text'), rodata: secSize('.rodata'), data: secSize('.data'), bss: secSize('.bss') },
     };
   }
 
-  async function linkPair(sc, external) {
-    const base = await linkScope(sc, 0, external.base);
-    const shifted = await linkScope(sc, shift, external.shifted);
+  async function linkPairAt(sc, baseStart, shiftStart, external) {
+    const base = await linkScope(sc, baseStart, 'base', external.base);
+    const shifted = await linkScope(sc, shiftStart, 'shifted', external.shifted);
     return { base, shifted };
   }
 
   const scopeSyms = new Map();
+  const scopeStarts = new Map();
+  const overlayLayoutBase = new Map();
+  const overlayLayoutShifted = new Map();
+  const scopeLayoutBase = new Map();
+  const scopeLayoutShifted = new Map();
+  const allScopeNames = [...scopes.keys()];
+  const coResidentSlabPreds = n64.buildCoResidentSlabPredecessors(scopeRetail, allScopeNames);
+
   function rememberSymbols(sc, pair) {
     const addresses = (res) => new Map([...res.parsed.byName].map(([name, sym]) => [name, sym.value]));
     scopeSyms.set(sc.scope, { base: addresses(pair.base), shifted: addresses(pair.shifted) });
   }
 
-  function addSymbols(external, scope) {
+  function addSymbols(external, scope, excludeSet) {
     const symbols = scopeSyms.get(scope);
-    for (const [name, addr] of symbols.base) external.base.set(name, addr);
-    for (const [name, addr] of symbols.shifted) external.shifted.set(name, addr);
+    if (!symbols) return;
+    for (const [name, addr] of symbols.base) {
+      if (!excludeSet?.has(name)) external.base.set(name, addr);
+    }
+    for (const [name, addr] of symbols.shifted) {
+      if (!excludeSet?.has(name)) external.shifted.set(name, addr);
+    }
+  }
+
+  // Pass 1: discover section layouts and shifted addresses for all resident scopes
+  // and all selected overlays/slabs in ascending retail VRAM order so predecessor
+  // overlays settle before dependent successors in every physical overlay group.
+  const residentBaseSyms = new Map();
+  const residentShiftedSyms = new Map();
+  const residents = { base: residentBaseSyms, shifted: residentShiftedSyms };
+  for (const name of RESIDENT_SCOPES) {
+    const sc = scopes.get(name);
+    const baseStart = sc.minVram;
+    const shiftStart = sc.minVram + shift;
+    scopeStarts.set(sc.scope, { baseStart, shiftStart });
+    const pair = await linkPairAt(sc, baseStart, shiftStart, residents);
+    rememberSymbols(sc, pair);
+    scopeLayoutBase.set(sc.scope, pair.base.extent);
+    scopeLayoutShifted.set(sc.scope, pair.shifted.extent);
+    addSymbols(residents, name);
+  }
+
+  const others = selected
+    .filter((sc) => !RESIDENT_SCOPES.includes(sc.scope))
+    .sort((a, b) => a.minVram - b.minVram || a.scope.localeCompare(b.scope));
+
+  for (const sc of others) {
+    const retailStart = sc.overlayId !== null ? overlayById.get(sc.overlayId).text_start : sc.minVram;
+    let baseStart = retailStart;
+    let shiftStart = retailStart + shift;
+    if (sc.overlayId !== null) {
+      const preds = overlayPredecessors.get(sc.overlayId) || new Set();
+      for (const predId of preds) {
+        if (overlayLayoutBase.has(predId)) {
+          baseStart = Math.max(baseStart, overlayLayoutBase.get(predId).vramEnd);
+        }
+        if (overlayLayoutShifted.has(predId)) {
+          shiftStart = Math.max(shiftStart, overlayLayoutShifted.get(predId).vramEnd);
+        }
+      }
+    }
+    for (const predScope of coResidentSlabPreds.get(sc.scope) || new Set()) {
+      if (scopeLayoutBase.has(predScope)) {
+        baseStart = Math.max(baseStart, scopeLayoutBase.get(predScope).vramEnd);
+      }
+      if (scopeLayoutShifted.has(predScope)) {
+        shiftStart = Math.max(shiftStart, scopeLayoutShifted.get(predScope).vramEnd);
+      }
+    }
+    // Always shift by at least `shift` relative to this scope's own base layout.
+    shiftStart = Math.max(shiftStart, baseStart + shift);
+    scopeStarts.set(sc.scope, { baseStart, shiftStart });
+    const pair = await linkPairAt(sc, baseStart, shiftStart, residents);
+    rememberSymbols(sc, pair);
+    scopeLayoutBase.set(sc.scope, pair.base.extent);
+    scopeLayoutShifted.set(sc.scope, pair.shifted.extent);
+    if (sc.overlayId !== null) {
+      overlayLayoutBase.set(sc.overlayId, pair.base.extent);
+      overlayLayoutShifted.set(sc.overlayId, pair.shifted.extent);
+    }
+  }
+
+  // Build globally unique C symbol map across all linked scopes (full-repo mode).
+  // Propagates both uniquely named functions and uniquely named .rodata/.data/.bss/COMMON
+  // globals across all scopes so cross-scope references track shifted addresses rather
+  // than remaining pinned to retail VRAM. Symbols defined in multiple scopes stay scoped
+  // to their co-resident partners.
+  const uniqueGlobalBase = new Map();
+  const uniqueGlobalShifted = new Map();
+  const uniqueGlobalFuncByVram = new Map();
+  if (isFullRun) {
+    const defScopesBySym = new Map();
+    const defScopesByFunc = new Map();
+    for (const sc of selected) {
+      for (const sym of sc.definedInScope) {
+        if (!defScopesBySym.has(sym)) defScopesBySym.set(sym, []);
+        defScopesBySym.get(sym).push(sc.scope);
+      }
+      for (const sym of sc.definedFuncsInScope) {
+        if (!defScopesByFunc.has(sym)) defScopesByFunc.set(sym, []);
+        defScopesByFunc.get(sym).push(sc.scope);
+      }
+    }
+    for (const [sym, owners] of defScopesBySym.entries()) {
+      if (owners.length !== 1) continue;
+      const ownerScope = owners[0];
+      const syms = scopeSyms.get(ownerScope);
+      if (syms?.base.has(sym) && syms?.shifted.has(sym)) {
+        uniqueGlobalBase.set(sym, syms.base.get(sym));
+        uniqueGlobalShifted.set(sym, syms.shifted.get(sym));
+      }
+    }
+    const uniqueFuncDefsByVram = new Map();
+    for (const [sym, owners] of defScopesByFunc.entries()) {
+      if (owners.length !== 1) continue;
+      const ownerScope = owners[0];
+      const v = fallbackVram.get(sym);
+      if (Number.isInteger(v)) {
+        if (!uniqueFuncDefsByVram.has(v)) uniqueFuncDefsByVram.set(v, []);
+        uniqueFuncDefsByVram.get(v).push({ scope: ownerScope, symbol: sym });
+      }
+    }
+    for (const [v, list] of uniqueFuncDefsByVram.entries()) {
+      if (list.length === 1) uniqueGlobalFuncByVram.set(v, list);
+    }
   }
 
   function verifyScope(sc, pair, external, dependencies) {
@@ -704,47 +944,68 @@ async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, alia
       definedInScope: sc.definedInScope,
       undefinedInScope: sc.undefinedInScope,
       calledOrPointerInScope: sc.calledOrPointerInScope,
+      calledInScope: sc.calledInScope,
       externalOverrides: external.base,
       fallbackVram,
       shiftedCanonicalByVram,
+      uniqueGlobalFuncByVram: isFullRun ? uniqueGlobalFuncByVram : null,
     }));
     const check = verifyShiftPair(sc, pair.base, pair.shifted, { shift, overlayById, shiftedExternalTargets: external });
     reports.push({ scope: sc.scope, producers: sc.producers.length, dependencies, ...check });
   }
 
-  // Only earlier resident code is available to a resident loader.
-  const residentBaseSyms = new Map();
-  const residentShiftedSyms = new Map();
-  const residents = { base: residentBaseSyms, shifted: residentShiftedSyms };
-  for (const [index, name] of RESIDENT_SCOPES.entries()) {
-    const sc = scopes.get(name);
-    const pair = await linkPair(sc, residents);
-    verifyScope(sc, pair, residents, RESIDENT_SCOPES.slice(0, index));
-    rememberSymbols(sc, pair);
-    addSymbols(residents, name);
-  }
-
-  // First resolve the layout of every selected partner. External ABS assignments
-  // change relocated words without changing the partner's section layout.
-  const others = selected.filter((sc) => !RESIDENT_SCOPES.includes(sc.scope))
-    .sort((a, b) => a.scope.localeCompare(b.scope));
-  const firstPass = new Map();
-  for (const sc of others) {
-    const pair = await linkPair(sc, residents);
-    rememberSymbols(sc, pair);
-    if (!coResidentScopesFor(sc.scope).some((name) => selectedScopeNames.has(name) && scopes.has(name))) {
-      firstPass.set(sc.scope, pair);
+  function buildExternalOverrides(sc, partners) {
+    const external = { base: new Map(), shifted: new Map() };
+    // 1. Lowest precedence: globally unique C symbols (full-repo cross-scope calls).
+    for (const [name, addr] of uniqueGlobalBase) {
+      if (!sc.definedInScope.has(name)) external.base.set(name, addr);
     }
+    for (const [name, addr] of uniqueGlobalShifted) {
+      if (!sc.definedInScope.has(name)) external.shifted.set(name, addr);
+    }
+    // 2. Mutual resident scopes.
+    for (const name of RESIDENT_SCOPES) {
+      if (name !== sc.scope) addSymbols(external, name, sc.definedInScope);
+    }
+    // 3. Highest precedence: direct symmetric co-resident partners.
+    for (const name of partners) {
+      if (name !== sc.scope) addSymbols(external, name, sc.definedInScope);
+    }
+    return external;
   }
 
-  // Verify each scope once, after applying its direct co-resident overrides.
-  for (const sc of others) {
-    const partners = coResidentScopesFor(sc.scope).filter((name) => scopeSyms.has(name));
-    const external = { base: new Map(residentBaseSyms), shifted: new Map(residentShiftedSyms) };
-    for (const name of partners) addSymbols(external, name);
-    const pair = firstPass.get(sc.scope) || await linkPair(sc, external);
-    verifyScope(sc, pair, external, [...RESIDENT_SCOPES, ...partners]);
+  // Pass 2: re-link and verify all resident scopes mutually, then all other scopes
+  // with full mutual resident, co-resident, and unique cross-scope overrides.
+  const verifyOrder = [
+    ...RESIDENT_SCOPES.map((name) => scopes.get(name)),
+    ...others.slice().sort((a, b) => a.scope.localeCompare(b.scope)),
+  ];
+  for (const sc of verifyOrder) {
+    const isResident = RESIDENT_SCOPES.includes(sc.scope);
+    const partners = isResident
+      ? []
+      : n64.coResidentScopesFor(sc.scope).filter((name) => scopeSyms.has(name));
+    const deps = isResident
+      ? RESIDENT_SCOPES.filter((name) => name !== sc.scope)
+      : [...RESIDENT_SCOPES, ...partners];
+    const external = buildExternalOverrides(sc, partners);
+    const { baseStart, shiftStart } = scopeStarts.get(sc.scope);
+    const pair = await linkPairAt(sc, baseStart, shiftStart, external);
+    verifyScope(sc, pair, external, deps);
   }
+
+  if (isFullRun) {
+    pruneStaleDirFiles(linkDir, writtenLinkFiles, /\.(?:ld|elf|map)$/i);
+  }
+
+  const baseDisjoint = n64.verifyOverlayGroupDisjointness(overlayLayoutBase, overlayById, overlayGroups);
+  const shiftedDisjoint = n64.verifyOverlayGroupDisjointness(overlayLayoutShifted, overlayById, overlayGroups);
+  const slabBaseDisjoint = n64.verifyCoResidentSlabDisjointness(scopeLayoutBase, scopeRetail, allScopeNames);
+  const slabShiftedDisjoint = n64.verifyCoResidentSlabDisjointness(scopeLayoutShifted, scopeRetail, allScopeNames);
+  return {
+    overlayGroupDisjointness: { base: baseDisjoint, shifted: shiftedDisjoint },
+    coResidentSlabDisjointness: { base: slabBaseDisjoint, shifted: slabShiftedDisjoint },
+  };
 }
 
 async function runShiftableCheck(options = {}) {
@@ -753,14 +1014,35 @@ async function runShiftableCheck(options = {}) {
   const reports = [];
   const aliasPinViolations = [];
   const unrelocatedDataPtrs = [];
+  let overlayGroupDisjointness = null;
+  let coResidentSlabDisjointness = null;
   let failure;
   try {
-    await checkScopes({ shift, scope, outRoot }, reports, aliasPinViolations, unrelocatedDataPtrs);
+    const disjoint = await checkScopes(
+      { shift, scope, outRoot },
+      reports,
+      aliasPinViolations,
+      unrelocatedDataPtrs,
+    );
+    overlayGroupDisjointness = disjoint.overlayGroupDisjointness;
+    coResidentSlabDisjointness = disjoint.coResidentSlabDisjointness;
   } catch (err) {
     failure = err;
   }
+  const groupOverlapCount = (overlayGroupDisjointness
+    ? overlayGroupDisjointness.base.overlaps.length
+      + overlayGroupDisjointness.shifted.overlaps.length
+      + overlayGroupDisjointness.base.rdramOverflows.length
+      + overlayGroupDisjointness.shifted.rdramOverflows.length
+    : 0)
+    + (coResidentSlabDisjointness
+      ? coResidentSlabDisjointness.base.overlaps.length
+        + coResidentSlabDisjointness.shifted.overlaps.length
+      : 0);
   const summary = {
-    status: !failure && aliasPinViolations.length === 0 && unrelocatedDataPtrs.length === 0 ? 'pass' : 'fail',
+    status: !failure && aliasPinViolations.length === 0 && unrelocatedDataPtrs.length === 0 && groupOverlapCount === 0
+      ? 'pass'
+      : 'fail',
     ...(failure ? { error: failure.message } : {}),
     nonMatchingProof: true,
     shiftBytes: shift,
@@ -775,6 +1057,8 @@ async function runShiftableCheck(options = {}) {
     aliasPinViolations,
     unrelocatedDataPtrs,
     overlaysBudgetChecked: reports.filter((r) => r.budget).length,
+    overlayGroupDisjointness,
+    coResidentSlabDisjointness,
     elapsedMs: Date.now() - started,
     scopes: reports,
   };
@@ -783,8 +1067,11 @@ async function runShiftableCheck(options = {}) {
   fs.writeFileSync(reportPath, JSON.stringify(summary, null, 2) + '\n');
   if (failure) throw failure;
   if (summary.status === 'fail' && options.allowViolations !== true) {
-    throw new Error(`Shiftability failed with ${aliasPinViolations.length} alias pin violations and `
-      + `${unrelocatedDataPtrs.length} unrelocated .data RAM pointers. See ${reportPath}`);
+    throw new Error(
+      `Shiftability failed with ${aliasPinViolations.length} alias pin violations, `
+      + `${unrelocatedDataPtrs.length} unrelocated .data/.rodata RAM pointers, and `
+      + `${groupOverlapCount} overlay group overlaps/overflows. See ${reportPath}`,
+    );
   }
   return summary;
 }
@@ -817,6 +1104,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  SEGMENT_BOUNDARY_SYMBOL_RE,
   resolveTargetScope,
   detectAliasPinViolations,
   scanUnrelocatedDataPointers,
@@ -824,6 +1112,7 @@ module.exports = {
   parseLinkSymbols,
   parseMapSectionAddresses,
   parseMapTextAddresses,
+  linkedVramExtent,
   verifyShiftPair,
   runShiftableCheck,
 };

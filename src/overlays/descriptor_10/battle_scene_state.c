@@ -1686,7 +1686,7 @@ void func_001F3078(s32 a) {
  * stream. Save selected player data for the flagged paths, initialize the roster and effects,
  * then dispatch state selector 2.
  */
-void battle_scene_init(void)
+void battle_scene_init(s32 unused)
 {
     u8 *snapshot;
     s32 character_byte_offset;

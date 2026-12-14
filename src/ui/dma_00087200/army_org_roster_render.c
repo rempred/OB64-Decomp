@@ -14,6 +14,7 @@
  */
 
 #include "common/bcopy.h"
+#include "game/class_sprite_table.h"
 #include "game/army_org.h"
 #include "game/army_org_class_panel_draw.h"
 #include "game/army_org_legion_projection.h"
@@ -114,7 +115,6 @@ extern u8 D_06005738[];
 extern u8 D_060068D8[];
 extern u8 D_06006950[];
 extern const LegionSlotOrder D_801EF984;
-extern u8 D_8018ECE4[][6];
 extern CombatDrawCommand D_06002470[];
 extern CombatDrawCommand D_060025E8[];
 extern CombatDrawCommand D_06002610[];
@@ -1017,7 +1017,7 @@ static void func_000a7360(u8 class_id) {
     } else {
         u8 *portraits;
         /* This bit belongs to the class image table, independent of the choice flag. */
-        if (D_8018ECE4[class_id][0] & 0x80) {
+        if (g_class_sprite_table[class_id].flags & 0x80) {
             portraits = PROJECTION->alternate_portraits;
         } else {
             portraits = PROJECTION->small_portraits;
@@ -1030,7 +1030,7 @@ static void func_000a7360(u8 class_id) {
 
 /* === Transfer cells and free members === */
 
-#define ALTERNATE(id) (D_8018ECE4[id][0] & 0x80)
+#define ALTERNATE(id) (g_class_sprite_table[id].flags & 0x80)
 
 /* Read the slot as signed here. Comparisons and array indices recover its unsigned byte. */
 static inline s8 roster_slot_id(const u8 *slot)

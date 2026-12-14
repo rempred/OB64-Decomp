@@ -79,6 +79,7 @@ const ROUTINE_TESTS = [
   ['wave-preflight', 'tests/wave_preflight.js'],
   ['translation-units', 'tests/translation_units.js'],
   ['check-shiftable', 'tests/check_shiftable.js'],
+  ['build-mod', 'tests/build_mod.js'],
   ['generate-objdiff', 'tests/generate_objdiff.js'],
 ];
 

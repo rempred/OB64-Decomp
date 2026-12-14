@@ -13,6 +13,7 @@
  */
 
 #include "common/types.h"
+#include "game/story_roster_request.h"
 #include "game/army_org_inventory_menu.h"
 #include "game/army_records.h"
 #include "game/boot_memory_copy.h"
@@ -66,9 +67,8 @@ extern u16 D_80197B60;
 extern struct { u8 total_count; u8 pad[3]; } D_80196B03[];
 extern u8 D_801936A6;
 extern struct { u8 primary_class_id; u8 pad[55]; } D_80193BD1[];
-extern u8 D_8018F320;
-extern u8 D_8018F321;
-extern s16 D_8018F322;
+StoryRosterRequest D_8018F320 = { 0, 0, 0 };
+static u32 sActionPadding[3] = { 0 };
 extern u8 D_80196A86[];
 extern u8 D_80196A81[];
 extern u8 D_80196A93[];
@@ -544,7 +544,7 @@ u8 func_0004890C(u8 i)
  */
 void army_remove_class_or_queue_roster_request(s32 mode, s32 kind, s32 val, u8 extra)
 {
-    u8 *state_mode = &D_8018F320;
+    u8 *state_mode = &D_8018F320.kind;
     u16 character_index;
     *state_mode = 0;
     if (mode == 1) {
@@ -567,8 +567,8 @@ void army_remove_class_or_queue_roster_request(s32 mode, s32 kind, s32 val, u8 e
         } else {
             *state_mode = 3;
         }
-        D_8018F322 = val;
-        D_8018F321 = extra;
+        D_8018F320.index = val;
+        D_8018F320.option = extra;
     }
 }
 

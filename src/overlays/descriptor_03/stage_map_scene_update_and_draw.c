@@ -4,6 +4,8 @@
  * and order draw nodes by key and distance.
  */
 #include "common/bcopy.h"
+#include "game/stage_map_options.h"
+#include "game/stage_map_resources.h"
 #include "common/matrix_float.h"
 #include "common/types.h"
 #include "game/boot_command_stream.h"
@@ -67,13 +69,7 @@ typedef union {
 
 extern void *D_801ABA58;
 #define D_801ABA58 ((MapScene *)D_801ABA58)
-extern s32 D_8018F560;
-extern s32 D_8018F568;
 extern s32 D_8018F54C;
-extern u8 D_8018F564;
-extern u8 D_8018F565;
-extern u8 D_8018F56C;
-extern u8 D_8018F56D;
 extern u8 D_8018F53F;
 extern u8 D_800E7AB8[];
 extern u8 D_800E7ABA;
@@ -81,7 +77,6 @@ extern u8 D_800E7ABB;
 extern u16 g_stage_clock_hour;
 extern u8 g_stage_clock_minute;
 extern u8 D_80196A2F;
-extern u32 D_8018F818[][3];
 extern u8 D_8018F550;
 extern u8 D_8018F551;
 extern u8 D_8018F552;
@@ -98,7 +93,6 @@ extern s16 D_800E7A3C;
 extern u32 D_8018F530;
 extern u32 D_8018F534;
 extern u32 D_8018F538;
-extern u8 D_8018F520[];
 extern u8 D_8018F55A;
 #include "game/ovl03_map_data.h"
 extern Ovl03Lights D_801ABA40;
@@ -205,7 +199,7 @@ static void func_000F07FC(FrustumF63 *frustum, Camera *view);
 static s32 func_000F08AC(f32 *cam, f32 (*pts)[3]);
 
 #define RANDOM_WORD() ((((u32)rand() << 18) & 0x0C000000) | ((u32)rand() << 15) | (u32)rand())
-#define MAP_FLAGS (D_8018F818[D_800E7AB8[0]][0])
+#define MAP_FLAGS (D_8018F810[D_800E7AB8[0]].flags)
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
 #define MAX(a,b) ((a) >= (b) ? (a) : (b))
 #define CLAMP(v,lo,hi) MAX(lo,MIN(hi,v))
@@ -244,8 +238,8 @@ void func_000ee094(int slot)
     D_801ABA58->update.previousTime = D_801ABA58->update.time;
     {
         u8 *slotIndex = D_800E7AB8;
-        if (D_8018F818[*slotIndex][0] & 0x8000) func_000F26DC();
-        if ((D_8018F818[*slotIndex][0] & 0x2000) || (D_8018F818[*slotIndex][0] & 0x1000)) func_000F286C();
+        if (D_8018F810[*slotIndex].flags & 0x8000) func_000F26DC();
+        if ((D_8018F810[*slotIndex].flags & 0x2000) || (D_8018F810[*slotIndex].flags & 0x1000)) func_000F286C();
     }
     D_801ABA58->update.phase += 1.5f;
     while (D_801ABA58->update.phase > 360.0f) D_801ABA58->update.phase -= 360.0f;
@@ -282,7 +276,7 @@ void func_000ee094(int slot)
 #undef CLAMP
 #undef LIGHT_COMPONENT
 
-#define FLAGS (D_8018F818[*D_800E7AB8][0])
+#define FLAGS (D_8018F810[*D_800E7AB8].flags)
 #define SYNC() COMBAT_DRAW_PAIR(0xE7000000, 0)
 #define PHYSICAL(p) ((u32)(p) - 0x80000000U)
 #define POOL_MATRIX(i) (&g_active_frame_buffers->mtx[(i)])
@@ -291,7 +285,7 @@ void func_000ee094(int slot)
     COMBAT_DRAW_PAIR(0xDC08060A, (u32)D_801ABA40.col); \
     COMBAT_DRAW_PAIR(0xDC08090A, (u32)D_801ABA40.acol); \
 }
-#define OPTION(bit) ((D_8018F520[(bit) >> 3] >> ((bit) & 7)) & 1)
+#define OPTION(bit) ((MAP_OPTIONS[(bit) >> 3] >> ((bit) & 7)) & 1)
 #define COMMAND(i) (D_801ABA58->draw.program[(i)])
 #define CLAMP_COLOR(x) ({ u8 component = (x); if (component < 32) component = 32; component; })
 #define FADE(r,g,b,a,bottomAlpha) func_000F0F64(r,g,b,a,bottomAlpha,(u16)D_800E7A36[0],(u16)D_800E7A38,(u16)D_800E7A3A,(u16)D_800E7A3C)
@@ -355,7 +349,7 @@ void func_000ee8d8(int slot)
     COMBAT_DRAW_PAIR(0xDB06000C, PHYSICAL(D_801ABA58->draw.images));
     SYNC();
     func_00008A74(D_800E7A36[0], D_800E7A36[1], D_800E7A36[2], D_800E7A36[3]);
-    if (D_8018F818[D_800E7A30.unk88][0] & 0x100) {
+    if (D_8018F810[D_800E7A30.unk88].flags & 0x100) {
         SYNC();
         COMBAT_DRAW_PAIR(0xED000048, 0x004FC308);
         SYNC();

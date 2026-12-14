@@ -15,6 +15,7 @@
  */
 
 #include "common/bcopy.h"
+#include "game/dialogue_inserts.h"
 #include "game/army_records.h"
 #include "game/battle_clash.h"
 #include "game/battle_record_flag.h"
@@ -206,8 +207,6 @@ extern SoundChannel g_bgm_sound_channel;
 extern u8 D_800EB1F0[];
 extern char D_8022D0D0[];
 extern char D_8022CBA0[];
-extern const u8 *D_8018F500;
-extern char *D_8018F504;
 
 u8 class_get_leadership(int, int);
 void battle_scene_append_primary_node(void *);
@@ -1362,8 +1361,8 @@ s32 shop_recovery_run_dialogue_task(u16 message, Task27 *task)
          * range so the displayed amount agrees with the full debit.
          */
         sprintf(D_8022D0D0, D_8022CBA0, (s16)shop_recovery_calculate_fee(slot));
-        D_8018F500 = D_8022D134[slot]->secondary_class_id.word == 1 ? class_get_name(1, 1) : D_8022D150[slot];
-        D_8018F504 = D_8022D0D0;
+        D_8018F500 = (u8 *)(D_8022D134[slot]->secondary_class_id.word == 1 ? class_get_name(1, 1) : D_8022D150[slot]);
+        D_8018F504 = (u8 *)D_8022D0D0;
         show_text(1, 10, rect);
         task->state = 0x11B;
         /* Fall through. */

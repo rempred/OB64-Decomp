@@ -4,6 +4,8 @@
  * panel textures and option labels used by the map display.
  */
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
+#include "game/stage_map_order_labels.h"
 #include "game/combat_draw_commands.h"
 #include "game/map_unit.h"
 #include "game/scenario_loader_165fc0.h"
@@ -66,16 +68,16 @@ u8 D_8021EDA4[92] = {
      0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
 };
 
-/* The pointer lists at D_80220D74, D_80220D84 and D_80220D94 use this order. */
-static char sConfirmPrompt[20] = "Is this acceptable?";
-static char sCancelAction[28] = "The current action will be";
-static char sProceedPrompt[20] = "canceled. Proceed?";
-static u8 sOptionLabel0[8] = "\x82\xC8\x82\xB5";
-static u8 sOptionLabel1[12] = "\x90\xCF\x8B\xC9\x8D\x55\x8C\x82";
-static u8 sOptionLabel2[12] = "\x8F\xC1\x8B\xC9\x8D\x55\x8C\x82";
-static u8 sOptionLabel3[12] = "\x83\x4A\x83\x58\x83\x5E\x83\x80";
+/* Labels copied by the unit order panel. */
+char g_order_confirm_prompt[20] = "Is this acceptable?";
+char g_order_cancel_action[28] = "The current action will be";
+char g_order_proceed_prompt[20] = "canceled. Proceed?";
+u8 g_order_option_label_0[8] = "\x82\xC8\x82\xB5";
+u8 g_order_option_label_1[12] = "\x90\xCF\x8B\xC9\x8D\x55\x8C\x82";
+u8 g_order_option_label_2[12] = "\x8F\xC1\x8B\xC9\x8D\x55\x8C\x82";
+u8 g_order_option_label_3[12] = "\x83\x4A\x83\x58\x83\x5E\x83\x80";
 
-static char sStatLabels[9][8] = {
+char g_order_stat_labels[9][8] = {
     "Dir.", "Hit.", "Eva.", "Gua.", "Int.", "Ret.", "Gua.", "Int.", "Ret."
 };
 
@@ -530,7 +532,6 @@ extern u16 *D_801F0CA0;
 extern s32 D_801F3658;
 extern s32 D_801F1074;
 extern s32 D_801F0DE8;
-extern void *D_8018F58C;
 extern u8 D_80210219;
 extern u8 D_801F105F[];
 extern u8 D_80214A60;

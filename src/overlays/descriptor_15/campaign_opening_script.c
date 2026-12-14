@@ -26,7 +26,7 @@ typedef struct {
 
 extern s32 D_801BA6EC, D_801BA6F0;
 extern s32 D_801B83E0[];
-extern SoundChannel *const D_801B8414[];
+extern SoundChannel *D_801B8414[];
 extern const double D_801B9AA8, D_801B9AB0, D_801B9AF0, D_801B9AF8;
 void *resource_alloc(u32 bytes);
 void func_001D4DD4(Descriptor15Resources *resources, s32 key);

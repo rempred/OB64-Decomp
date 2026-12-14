@@ -12,6 +12,7 @@
  * sprite, HP and marker projections aligned.
  */
 #include "common/bcopy.h"
+#include "game/class_sprite_table.h"
 #include "common/types.h"
 #include "game/army_records.h"
 #include "game/chapter_card.h"
@@ -61,7 +62,6 @@ extern FormationOrigin D_801F0B94;
 extern volatile s32 D_801F0B78;
 extern u16 D_800E8100;
 extern u16 *D_801F0CA0;
-extern u8 D_8018ECE4[][6];
 
 extern u8 D_801F3A10[];
 extern const u16 D_80212518[];
@@ -1450,17 +1450,17 @@ record_position_order:
                          */
                         if (current_hp == 0) {
                             unit_atlas_address = (const u8 *)D_801ED5B8;
-                            alternate_texture_flag = D_8018ECE4[primary_class_id][0] & 0x80;
+                            alternate_texture_flag = g_class_sprite_table[primary_class_id].flags & 0x80;
                             if (alternate_texture_flag != 0) {
                                 unit_atlas_address += 0x400;
                             }
                         } else if (status_flags != 0) {
                             unit_atlas_address = (const u8 *)D_801ED5BC;
-                            alternate_texture_flag = D_8018ECE4[primary_class_id][0] & 0x80;
+                            alternate_texture_flag = g_class_sprite_table[primary_class_id].flags & 0x80;
                             if (alternate_texture_flag != 0) {
                                 unit_atlas_address += 0x400;
                             }
-                        } else if (D_8018ECE4[primary_class_id][0] & 0x80) {
+                        } else if (g_class_sprite_table[primary_class_id].flags & 0x80) {
                             unit_atlas_address = (const u8 *)screen->alternate_texture_base;
                         } else {
                             unit_atlas_address = (const u8 *)screen->texture_base;
@@ -1507,7 +1507,7 @@ record_position_order:
                         unit_palette_commands[9].first = 0xE7000000;
                         unit_palette_commands[9].second = 0;
                         /* Only the palette changes for status. Reload the original pixels. */
-                        if (D_8018ECE4[primary_class_id][0] & 0x80) {
+                        if (g_class_sprite_table[primary_class_id].flags & 0x80) {
                             unit_atlas_address = (const u8 *)screen->alternate_texture_base;
                         } else {
                             unit_atlas_address = (const u8 *)screen->texture_base;

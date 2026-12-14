@@ -64,19 +64,47 @@ typedef struct {
 
 typedef struct Ovl08TileSprite Ovl08TileSprite;
 
-extern const s8 D_801FD0B0[][2];
-extern const s8 D_801FD0BC[];
-extern const s8 D_801FD0C8[];
-extern const OffsetSequence D_801FD9A0;
 extern u8 D_800E9C14;
 extern u16 D_800C4BE4;
 extern u16 D_800E7A0E;
 extern u8 *g_scenario_resource_containers[];
 extern u8 D_800E7AC2;
-extern u8 D_801FD0D4[];
-extern CombatDrawCommand D_801FD0E8[];
-extern const double D_801FD9A8;
-extern const double D_801FD9B0;
+
+static s8 D_801FD0B0[][2] = { { 0, -1 }, { 0, 0 }, { 0, -1 }, { 0, 0 }, { 0, -1 }, { 0, 0 } };
+static s8 D_801FD0BC[12] = { 0, 2, 3, 4, 4, 3, 2, 1, 0 };
+static s8 D_801FD0C8[12] = { 0, 2, 3, 4, 4, 3, 2, 1, 0 };
+static u8 D_801FD0D4[4] = { 5, 13, 24 };
+
+static s16 sMarkerViewport[2][4] = { { 640, 480, 511, 0 }, { 640, 480, 511, 0 } };
+static CombatDrawCommand D_801FD0E8[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xD9D0F9FA, 0x00000000 },
+    { 0xD9FFFFFF, 0x00200004 },
+    { 0xFCFFFFFF, 0xFFFE793C },
+    { 0xE200001C, 0x00552048 },
+    { 0xE2001E01, 0x00000001 },
+    { 0xE3001801, 0x00000040 },
+    { 0xE3000D01, 0x00000000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xE3000F00, 0x00000000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xD7000000, 0x00000000 },
+    { 0xDC080008, (u32)sMarkerViewport },
+    { 0xE7000000, 0x00000000 },
+    { 0xED000000, 0x004FC3BC },
+    { 0xE7000000, 0x00000000 },
+    { 0xDF000000, 0x00000000 },
+};
+static u32 sScenePadding[2] = { 0 };
+
+static const OffsetSequence D_801FD9A0 = { { { 3, 1 }, { 3, 2 }, { 3, 3 }, { 8, 0 } } };
+static const double sCameraAngles[] = {
+    3.1415926, 180.0
+};
+static const u32 sAnglePadding[2] = { 0 };
 
 float func_0002d3e0(float y, float x);
 void func_0014A950(void);
@@ -638,7 +666,7 @@ void func_00148E20(u8 mode, Ovl08Camera *camera)
     func_00145E18(mode);
     func_00020d40(view, camera->eye[0], camera->eye[1], camera->eye[2], camera->at[0], camera->at[1],
                   camera->at[2], camera->up[0], camera->up[1], camera->up[2]);
-    half_angle = (camera->field_of_view / 2.0f) * D_801FD9A8 / D_801FD9B0;
+    half_angle = (camera->field_of_view / 2.0f) * sCameraAngles[0] / sCameraAngles[1];
     count = 0;
     for (i = 0; i < D_801FDA32; i++) {
         Ovl08Projection *projection;

@@ -16,20 +16,52 @@ typedef struct TextNode {
     u8 pad7B[5];
 } TextNode;
 
-extern void *D_8018FC68;
+static void *D_8018FC68 = 0;
+u8 D_8018FC6C = 0;
+static u8 *D_8018FC70 = 0;
+static u8 *D_8018FC74 = 0;
+u8 D_8018FC78 = 0;
+static u32 sTextStatePadding = 0;
+
+static CombatDrawCommand D_8018FC80[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xD7000000, 0x00000000 },
+    { 0xD9000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000C00, 0x00000000 },
+    { 0xE3000D01, 0x00000000 },
+    { 0xE3000F00, 0x00000000 },
+    { 0xE3001001, 0x00008000 },
+    { 0xFCFFFFFF, 0xFFFCF279 },
+    { 0xE200001C, 0x0F0A4000 },
+    { 0xE3001201, 0x00000000 },
+    { 0xF9000000, 0xFFFFFF01 },
+    { 0xE2001E01, 0x00000001 },
+    { 0xE7000000, 0x00000000 },
+    { 0xDF000000, 0x00000000 },
+};
+static CombatDrawCommand D_8018FD10[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE3001201, 0x00002000 },
+    { 0xFCFFFFFF, 0xFFFE793C },
+    { 0xE200001C, 0x0F0A4000 },
+    { 0xE2001E01, 0x00000000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xDF000000, 0x00000000 },
+};
+
 extern TextNode *D_80190F4C;
 extern TextNode *D_80190F48;
 extern u8 *D_80190F50;
-extern u8 D_8018FC6C;
-extern u8 *D_8018FC70;
-extern u8 *D_8018FC74;
 extern u32 D_80190F40;
 extern u32 D_80190F44;
 extern u16 *D_80190F54;
 extern s32 D_80190F70;
 extern s32 D_80190F78;
-extern u8 D_8018FC80[];
-extern u8 D_8018FD10[];
 extern s16 D_80190F58;
 extern s16 D_80190F5A;
 extern s16 D_80190F5C;
@@ -37,7 +69,6 @@ extern s16 D_80190F5E;
 extern s16 D_80190F74;
 extern u8 *D_80190F68;
 extern u8 D_80190F6C;
-extern u8 D_8018FC78;
 extern s16 D_80190F60;
 extern s16 D_80190F62;
 extern s16 D_80190F64;

@@ -327,7 +327,8 @@ function verifyInteriorGroupMapOwners(phase8, mapText) {
       const chunkRelative = 'objects/assembly/chunk_' + String(auxiliary.ownerChunkIndex).padStart(3, '0') + '.o';
       for (const sibling of ownerRow.slices) {
         if (sibling.sectionName === auxiliary.outputSection) continue;
-        const sibClaimed = custody.textBySection.get(sibling.sectionName);
+        if (custody.auxBySection.has(sibling.sectionName)) continue;
+        const sibClaimed = custody.textBySection.get(sibling.sectionName) || custody.dataBySection.get(sibling.sectionName);
         const expectedSiblingOwner = sibClaimed ? compilationGroups.objectPath(sibClaimed.target) : chunkRelative;
         const sibHeadings = lines.map((line, index) => (line.startsWith(sibling.sectionName + ' ') ? index : -1)).filter((i) => i >= 0);
         if (sibHeadings.length !== 1) fail('multi-slice auxiliary sibling map heading drift: ' + sibling.sectionName);
@@ -512,7 +513,12 @@ function phase8VerificationModel(phase8) {
   )));
   for (const row of phase8.model.rows) {
     if (!replacedRows.has(row.index) || row.slices.length <= 1) continue;
-    if (row.slices.some((slice) => custody.auxBySection.has(slice.sectionName))) mixedRows.add(row.index);
+    if (row.slices.some((slice) => (
+      custody.auxBySection.has(slice.sectionName)
+      || (!custody.textBySection.has(slice.sectionName) && !custody.dataBySection.has(slice.sectionName))
+    ))) {
+      mixedRows.add(row.index);
+    }
   }
   const decorateSlice = (slice) => (
     writableDataSections.has(slice.sectionName) ? { ...slice, writable: true } : slice

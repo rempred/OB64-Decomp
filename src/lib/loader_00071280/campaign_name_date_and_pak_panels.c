@@ -10,6 +10,7 @@
  * summary.
  */
 
+#include "game/panel_display_values.h"
 #include "common/bcopy.h"
 #include "common/ob64_runtime_strings.h"
 #include "common/types.h"
@@ -135,85 +136,153 @@ static Icon151 D_801A1970[] = {
     { 45, 8, 0, 0 },
 };
 
-static char s_chapter_801A19C8[12] = "Prologue";
-static char s_chapter_801A19D4[12] = "Chapter One";
-static char s_chapter_801A19E0[12] = "Chapter Two";
-static char s_chapter_801A19EC[16] = "Chapter Three";
-static char s_chapter_801A19FC[16] = "Final Chapter";
+static char s_chapter_prologue[12] = "Prologue";
+static char s_chapter_one[12] = "Chapter One";
+static char s_chapter_two[12] = "Chapter Two";
+static char s_chapter_three[16] = "Chapter Three";
+static char s_chapter_final[16] = "Final Chapter";
 
 static const Cycle712 D_801A2468 = { {
     0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 2, 2, 1, 1,
     99, 4, 5, 6, 8, 8, 6, 5, 4, 3, 2, 1, 99,
 } };
-static const char s_month_801A2488[8] = "Jan.";
-static const char s_month_801A2490[8] = "Feb.";
-static const char s_month_801A2498[8] = "Mar.";
-static const char s_month_801A24A0[8] = "Apr.";
-static const char s_month_801A24A8[8] = "May.";
-static const char s_month_801A24B0[8] = "Jun.";
-static const char s_month_801A24B8[8] = "Jul.";
-static const char s_month_801A24C0[8] = "Aug.";
-static const char s_month_801A24C8[8] = "Sep.";
-static const char s_month_801A24D0[8] = "Oct.";
-static const char s_month_801A24D8[8] = "Nov.";
-static const char s_month_801A24E0[8] = "Dec.";
-static const MonthNames D_801A24E8 = { {
-    s_month_801A2488, s_month_801A2490, s_month_801A2498,
-    s_month_801A24A0, s_month_801A24A8, s_month_801A24B0,
-    s_month_801A24B8, s_month_801A24C0, s_month_801A24C8,
-    s_month_801A24D0, s_month_801A24D8, s_month_801A24E0,
+static const char s_month_jan[8] = "Jan.";
+static const char s_month_feb[8] = "Feb.";
+static const char s_month_mar[8] = "Mar.";
+static const char s_month_apr[8] = "Apr.";
+static const char s_month_may[8] = "May.";
+static const char s_month_jun[8] = "Jun.";
+static const char s_month_jul[8] = "Jul.";
+static const char s_month_aug[8] = "Aug.";
+static const char s_month_sep[8] = "Sep.";
+static const char s_month_oct[8] = "Oct.";
+static const char s_month_nov[8] = "Nov.";
+static const char s_month_dec[8] = "Dec.";
+static const MonthNames s_month_names = { {
+    s_month_jan, s_month_feb, s_month_mar,
+    s_month_apr, s_month_may, s_month_jun,
+    s_month_jul, s_month_aug, s_month_sep,
+    s_month_oct, s_month_nov, s_month_dec,
 } };
 static const DateColumnPositions D_801A2518 = { { 8, 46, 57 } };
-static const char D_801A2520[4] = "%d";
-static const u8 D_801A2524[4] = "_";
+static const char s_format_date_digit[4] = "%d";
+static const u8 s_cursor_underscore[4] = "_";
 static const GlyphColumnPositions D_801A2528 = { { 20, 54, 88, 122, 156, 190, 0 } };
 
-static const char s_label_801A2538[8] = "Deus  ";
-static const char s_label_801A2540[8] = "Tierra";
-static const char s_label_801A2548[8] = "Agua  ";
-static const char s_label_801A2550[8] = "Sombra";
-static const char s_label_801A2558[8] = "Branca";
-static const char s_label_801A2560[8] = "Flama ";
-static const char s_label_801A2568[8] = "Vento ";
-static const char s_label_801A2570[8] = "Ouro  ";
-static const char s_label_801A2578[8] = "Trueno";
-static const char s_label_801A2580[8] = "Trevas";
-static const char s_label_801A2588[8] = "Oceano";
-static const char s_label_801A2590[8] = "Preta ";
-static const char s_label_801A2598[8] = "Gemeo ";
-static const char s_label_801A25A0[8] = "Fogo  ";
-static const char s_label_801A25A8[8] = "Raio  ";
-static const LabelTable D_801A25B0 = { {
-    s_label_801A2538, s_label_801A2540, s_label_801A2548,
-    s_label_801A2550, s_label_801A2558, s_label_801A2560,
-    s_label_801A2568, s_label_801A2570, s_label_801A2578,
-    s_label_801A2580, s_label_801A2588, s_label_801A2590,
-    s_label_801A2598, s_label_801A25A0, s_label_801A25A8,
+static const char s_label_deus[8] = "Deus  ";
+static const char s_label_tierra[8] = "Tierra";
+static const char s_label_agua[8] = "Agua  ";
+static const char s_label_sombra[8] = "Sombra";
+static const char s_label_branca[8] = "Branca";
+static const char s_label_flama[8] = "Flama ";
+static const char s_label_vento[8] = "Vento ";
+static const char s_label_ouro[8] = "Ouro  ";
+static const char s_label_trueno[8] = "Trueno";
+static const char s_label_trevas[8] = "Trevas";
+static const char s_label_oceano[8] = "Oceano";
+static const char s_label_preta[8] = "Preta ";
+static const char s_label_gemeo[8] = "Gemeo ";
+static const char s_label_fogo[8] = "Fogo  ";
+static const char s_label_raio[8] = "Raio  ";
+static const LabelTable s_calendar_labels = { {
+    s_label_deus, s_label_tierra, s_label_agua,
+    s_label_sombra, s_label_branca, s_label_flama,
+    s_label_vento, s_label_ouro, s_label_trueno,
+    s_label_trevas, s_label_oceano, s_label_preta,
+    s_label_gemeo, s_label_fogo, s_label_raio,
 } };
 
-static const char D_801A25EC[12] = "%s{X60}%2d";
-static const char D_801A25F8[8] = "{C2}";
-static const char D_801A2600[8] = "{C1}";
-static const char D_801A2608[8] = "{C0}";
-static const char s_label_801A2610[8] = "Exit";
-static const char s_label_801A2618[8] = "Erase";
-static const char s_label_801A2620[8] = "Load";
-static const char s_label_801A2628[8] = "Save";
-static const char D_801A2630[20] = "Controller Pak Menu";
+static const char s_format_converted_date[12] = "%s{X60}%2d";
+static const char s_color_2[8] = "{C2}";
+static const char s_color_1[8] = "{C1}";
+static const char s_color_0[8] = "{C0}";
+static const char s_label_exit[8] = "Exit";
+static const char s_label_erase[8] = "Erase";
+static const char s_label_load[8] = "Load";
+static const char s_label_save[8] = "Save";
+static const char s_label_controller_pak_menu[20] = "Controller Pak Menu";
 static const HeaderPositions D_801A2644 = { { 20, 74, 130, 190 } };
-static const char D_801A264C[4] = "%s";
-static const char D_801A2650[12] = "%s%s{C0}";
-static const char D_801A265C[36] = "{C13}\016OgreBattle Game Notes\017{C0}";
-static const char D_801A2680[20] = "{C13}\016Game Notes\017";
-static const char D_801A2694[12] = "\016Pages\017{C0}";
-static const char D_801A26A0[4] = "%s ";
-static const char D_801A26A4[4] = ":";
-static const char D_801A26A8[16] = "OGREBATTLE64 %d";
-static const char D_801A26B8[8] = "No Data";
-static const char D_801A26C0[4] = "1";
-static const char D_801A26C4[8] = "%s.%s";
-static const char D_801A26CC[4] = "%3d";
-static const char D_801A26D0[8] = "Left";
+static const char s_format_string[4] = "%s";
+static const char s_format_colored_label[12] = "%s%s{C0}";
+
+/* OB64 text uses \016 (0x0E) to start the narrow font and \017 (0x0F) to end it.
+ * The {C13} and {C0} color codes sit outside the narrow text. */
+static const char s_label_ogre_battle_game_notes[36] = "{C13}\016OgreBattle Game Notes\017{C0}";
+static const char s_label_game_notes[20] = "{C13}\016Game Notes\017";
+static const char s_label_pages[12] = "\016Pages\017{C0}";
+static const char s_format_color_space[4] = "%s ";
+static const char s_label_colon[4] = ":";
+static const char s_format_ogre_battle_64_slot[16] = "OGREBATTLE64 %d";
+static const char s_label_no_data[8] = "No Data";
+static const char s_label_digit_one[4] = "1";
+static const char s_format_name_extension[8] = "%s.%s";
+static const char s_format_page_count[4] = "%3d";
+static const char s_label_left[8] = "Left";
+
+extern signed char D_801A294C[];
+extern signed char D_801A2970[];
+extern signed char D_801A2988[];
+extern signed char D_801A2998[];
+extern signed char D_801A29A8[];
+extern signed char D_801A29C8[];
+extern signed char D_801A29D8[];
+extern signed char D_801A29E8[];
+extern signed char D_801A2A0C[];
+extern signed char D_801A2A1C[];
+extern signed char D_801A2A38[];
+extern signed char D_801A2A5C[];
+extern signed char D_801A2A90[];
+extern signed char D_801A2AC0[];
+extern signed char D_801A2ADC[];
+extern signed char D_801A2AEC[];
+extern signed char D_801A2B08[];
+extern signed char D_801A2B24[];
+extern signed char D_801A2B3C[];
+extern signed char D_801A2B5C[];
+extern signed char D_801A2B6C[];
+extern signed char D_801A2B7C[];
+extern signed char D_801A2BA8[];
+extern signed char D_801A2BC8[];
+extern signed char D_801A2BD8[];
+extern signed char D_801A2BE8[];
+
+static char *s_chapter_labels[] = {
+    s_chapter_prologue, s_chapter_one, s_chapter_two,
+    s_chapter_three, s_chapter_final,
+};
+static const char *s_label_colors[] = {
+    s_color_0, s_color_1, s_color_2,
+};
+static const char *s_pak_menu_labels[] = {
+    s_label_save, s_label_load,
+    s_label_erase, s_label_exit,
+};
+static Help2_712 s_pak_help_messages[] = {
+    { 0, 0 },
+    { D_801A2B3C, 0 },
+    { D_801A2B24, 0 },
+    { D_801A2B08, 0 },
+    { D_801A2AEC, 0 },
+    { D_801A2ADC, 0 },
+    { D_801A2AC0, 0 },
+    { D_801A2A90, D_801A2A5C },
+    { D_801A2A38, D_801A2A1C },
+    { D_801A2A0C, D_801A29E8 },
+    { D_801A2A0C, D_801A29E8 },
+    { D_801A29D8, D_801A29E8 },
+    { D_801A29C8, D_801A29A8 },
+    { D_801A2998, D_801A29A8 },
+    { D_801A2988, D_801A29A8 },
+    { D_801A2970, 0 },
+    { D_801A2A38, D_801A2A1C },
+    { D_801A294C, D_801A2A1C },
+};
+
+/* The second four-line record ends with the null word in the following row. */
+static signed char *s_pak_recovery_lines[] = {
+    D_801A2BE8, D_801A2BD8, D_801A2BC8, D_801A2BA8,
+    D_801A2B7C, D_801A2B6C, D_801A2B5C,
+};
 
 extern u8 *D_801951AC;
 extern u8 *D_8019780C;
@@ -222,8 +291,6 @@ extern u16 D_800E79E0;
 extern u8 D_801939D1;
 extern u16 D_800E79B0[];
 extern TextPage D_801A2C50[];
-extern char *D_801A1A2C[];
-extern char *D_801A1A20[];
 extern const char D_801A28B4[];
 extern u8 D_801A28C8[];
 extern u8 D_801A28CC[];
@@ -233,12 +300,9 @@ extern u8 D_801A28F8[];
 extern u8 D_801A2910[];
 extern signed char D_801A291C[];
 extern signed char D_801A2934[];
-extern Help2_712 D_801A1A3C[];
-extern Help712 D_801A1ACC[];
 extern const char D_801A2C24[];
 extern const char D_801A2C34[];
 extern char D_801A2C44[];
-extern char *cold_071280_labels_801a1a0c[];
 
 void func_000523b4(int);
 void func_0004ef34(void *, s32, s32);
@@ -283,9 +347,9 @@ void campaign_draw_name_and_pak_background(s32 source)
         texture = DIRECTORY_MENU->texture;
     }
 
-    COMBAT_DRAW_PAIR(0xDA380007, (u32)g_panel_list + 0x80000008);
-    COMBAT_DRAW_PAIR(0xDA380005, (u32)g_panel_list + 0x80000048);
-    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_panel_list + 0x80000088);
+    COMBAT_DRAW_PAIR(0xDA380007, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x08));
+    COMBAT_DRAW_PAIR(0xDA380005, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x48));
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x88));
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE3000A01, 0);
@@ -296,7 +360,7 @@ void campaign_draw_name_and_pak_background(s32 source)
     COMBAT_DRAW_PAIR(0xFC121824, 0xFF33FFFF);
     COMBAT_DRAW_PAIR(0xE3000C00, 0x80000);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
-    COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
+    COMBAT_DRAW_PAIR(0xD7000002, PANEL_TEXTURE_SCALE);
     COMBAT_DRAW_PAIR(0xFD100000, texture + 0x80);
     COMBAT_DRAW_PAIR(0xE8000000, 0);
     COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
@@ -372,7 +436,7 @@ void campaign_draw_converted_date_panel(struct Panel *panel, s32 index) {
 void campaign_draw_date_input_panel(Panel *panel, s32 slot)
 {
     char text[16];
-    MonthNames months = D_801A24E8;
+    MonthNames months = s_month_names;
     DateColumnPositions columns = D_801A2518;
     s32 x = panel->field2C;
     s32 y = panel->field30;
@@ -381,18 +445,18 @@ void campaign_draw_date_input_panel(Panel *panel, s32 slot)
     /* Read the original month and day at +0xAA and +0xAB. Month numbers start at one. */
     strcpy_0002c950((unsigned char *)text, (const unsigned char *)months.names[D_801951AC[0xAA] - 1]);
     func_0004ef34(text, x + columns.x[0], y + 4);
-    sprintf(text, D_801A2520, (u8)(D_801951AC[0xAB] / 10U));
+    sprintf(text, s_format_date_digit, (u8)(D_801951AC[0xAB] / 10U));
     func_0004ef34(text, x + columns.x[1], y + 4);
-    sprintf(text, D_801A2520, (u8)(D_801951AC[0xAB] % 10U));
+    sprintf(text, s_format_date_digit, (u8)(D_801951AC[0xAB] % 10U));
     func_0004ef34(text, x + columns.x[2], y + 4);
     /* The caret byte at +0x75 selects one of the same three column origins. */
-    func_0004ef34((void *)D_801A2524, x + columns.x[D_801951AC[0x75]], y + 6);
+    func_0004ef34((void *)s_cursor_underscore, x + columns.x[D_801951AC[0x75]], y + 6);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xED000000, 0x004FC3BC);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE3001001, 0x00008000);
-    COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
+    COMBAT_DRAW_PAIR(0xD7000002, PANEL_TEXTURE_SCALE);
     COMBAT_DRAW_PAIR(0xFD100000, (u32)NAME_MENU->texture + 0x60);
     COMBAT_DRAW_PAIR(0xE8000000, 0);
     COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
@@ -438,12 +502,12 @@ void campaign_draw_name_and_caret(Panel *panel, s32 slot)
         }
         text_width += width;
     }
-    func_0004ef34((void *)D_801A2524, (x + 16) + text_width, y + 8);
+    func_0004ef34((void *)s_cursor_underscore, (x + 16) + text_width, y + 8);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xED000000, 0x004FC3BC);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE3001001, 0x00008000);
-    COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
+    COMBAT_DRAW_PAIR(0xD7000002, PANEL_TEXTURE_SCALE);
     COMBAT_DRAW_PAIR(0xFD100000, (u32)NAME_MENU->texture + 0x40);
     COMBAT_DRAW_PAIR(0xE8000000, 0);
     COMBAT_DRAW_PAIR(0xF5000100, 0x07000000);
@@ -493,7 +557,7 @@ void campaign_draw_name_keyboard(Panel *panel, s32 slot)
     s32 x, y;
     u8 page;
     s16 value;
-    for (row = 10; row >= 0; row--) {
+    for (row = 10; row >= 0; row -= 1) {
         glyphs[row][1] = 0;
     }
     value = ((s16 *)((u32)panel + (u32)slot * sizeof(s16)))[12];
@@ -505,7 +569,7 @@ void campaign_draw_name_keyboard(Panel *panel, s32 slot)
     func_000523b4(value);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
-    COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
+    COMBAT_DRAW_PAIR(0xD7000002, PANEL_TEXTURE_SCALE);
     COMBAT_DRAW_PAIR(0xFD100000, (u32)NAME_MENU->texture);
     COMBAT_DRAW_PAIR(0xE8000000, 0);
     COMBAT_DRAW_PAIR(0xF5000100, 0x7000000);
@@ -600,10 +664,10 @@ void campaign_draw_name_keyboard(Panel *panel, s32 slot)
  */
 void campaign_draw_converted_date(s32 x, s32 y)
 {
-    LabelTable table = D_801A25B0;
+    LabelTable table = s_calendar_labels;
     char text[0x38];
 
-    sprintf(text, D_801A25EC, table.labels[D_801951AC[0xAE] - 1], D_801951AC[0xAF]);
+    sprintf(text, s_format_converted_date, table.labels[D_801951AC[0xAE] - 1], D_801951AC[0xAF]);
     func_0004ef34(text, x, y);
 }
 
@@ -620,7 +684,7 @@ void save_menu_draw_pak_heading(Panel *panel, s32 slot)
         s32 y = panel->field30;
 
         func_000523b4(value);
-        func_0004ef34((void *)D_801A2630, x + 8, y);
+        func_0004ef34((void *)s_label_controller_pak_menu, x + 8, y);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
         COMBAT_DRAW_PAIR(0xED000000, 0x004FC3BC);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
@@ -659,15 +723,15 @@ void save_menu_draw_pak_directory(Panel *panel, s32 slot)
         case 115:
         case 117:
         case 118:
-            sprintf(text, D_801A264C, D_801A1A2C[row]);
+            sprintf(text, s_format_string, s_pak_menu_labels[row]);
             break;
         case 1:
-            sprintf(text, D_801A2650, DIRECTORY_MENU->column == row ? D_801A25F8 : D_801A2608,
-                          D_801A1A2C[row]);
+            sprintf(text, s_format_colored_label, DIRECTORY_MENU->column == row ? s_color_2 : s_color_0,
+                          s_pak_menu_labels[row]);
             break;
         default:
-            sprintf(text, D_801A2650, DIRECTORY_MENU->column == row ? D_801A2600 : D_801A2608,
-                          D_801A1A2C[row]);
+            sprintf(text, s_format_colored_label, DIRECTORY_MENU->column == row ? s_color_1 : s_color_0,
+                          s_pak_menu_labels[row]);
         }
         func_0004ef34(text, x + positions.x[row] + 16, y + 4);
     }
@@ -677,10 +741,10 @@ void save_menu_draw_pak_directory(Panel *panel, s32 slot)
      * headings even though it draws fixed export rows below.
      */
     if (mode >= 3 && (mode <= 7 || DIRECTORY_MENU->mode == 101)) {
-        func_0004ef34((void *)D_801A265C, x + 64, y + 19);
+        func_0004ef34((void *)s_label_ogre_battle_game_notes, x + 64, y + 19);
     } else {
-        func_0004ef34((void *)D_801A2680, x + 64, y + 19);
-        func_0004ef34((void *)D_801A2694, x + 192, y + 19);
+        func_0004ef34((void *)s_label_game_notes, x + 64, y + 19);
+        func_0004ef34((void *)s_label_pages, x + 192, y + 19);
     }
     for (row = 0; row < DIRECTORY_MENU->visible_rows; row++) {
         /* Keep the thirteen pixel pitch in sync with both row cursor calculations. */
@@ -708,7 +772,7 @@ void save_menu_draw_pak_directory(Panel *panel, s32 slot)
             if (label_style == -1) {
                 label_style = DIRECTORY_MENU->selected_row == row ? 1 : 0;
             }
-            sprintf(number, D_801A26A0, D_801A1A20[label_style]);
+            sprintf(number, s_format_color_space, s_label_colors[label_style]);
             func_0004ef34(number, x + 30, y + row_offset_y);
             number[0] = (row + 1) % 10 + '0';
             number[1] = 0;
@@ -718,19 +782,19 @@ void save_menu_draw_pak_directory(Panel *panel, s32 slot)
                 func_0004ef34(number, x + 28, y + row_offset_y);
             }
             row_y = y + row_offset_y;
-            func_0004ef34((void *)D_801A26A4, x + 36, row_y);
+            func_0004ef34((void *)s_label_colon, x + 36, row_y);
             /*
              * Mapped rows display a generated label using row number 1 through 4. A missing
              * mapping selects the empty label.
              */
             if (DIRECTORY_MENU->row_slots[row] != -1) {
-                sprintf(text, D_801A26A8, row + 1);
+                sprintf(text, s_format_ogre_battle_64_slot, row + 1);
                 label = text;
             } else {
-                label = (char *)D_801A26B8;
+                label = (char *)s_label_no_data;
             }
             func_0004ef34(label, x + 44, row_y);
-            sprintf(number, D_801A26A0, D_801A1A20[0]);
+            sprintf(number, s_format_color_space, s_label_colors[0]);
             func_0004ef34(number, x + 30, y + row_offset_y);
             continue;
         case 0:
@@ -757,7 +821,7 @@ void save_menu_draw_pak_directory(Panel *panel, s32 slot)
             if (label_style == -1) {
                 label_style = DIRECTORY_MENU->selected_note == note_index ? 1 : 0;
             }
-            sprintf(number, D_801A26A0, D_801A1A20[label_style]);
+            sprintf(number, s_format_color_space, s_label_colors[label_style]);
             func_0004ef34(number, x + 30, (y + 40) + row * 13);
             if (note_index < DIRECTORY_MENU->row_count) {
                 s32 digit;
@@ -767,7 +831,7 @@ void save_menu_draw_pak_directory(Panel *panel, s32 slot)
                  * through 16.
                  */
                 if ((note_index + 1) / 10 != 0) {
-                    func_0004ef34((void *)D_801A26C0, x + 22, (y + 40) + row * 13);
+                    func_0004ef34((void *)s_label_digit_one, x + 22, (y + 40) + row * 13);
                 }
                 digit = (note_index + 1) % 10;
                 number[0] = digit + '0';
@@ -777,7 +841,7 @@ void save_menu_draw_pak_directory(Panel *panel, s32 slot)
                 } else {
                     func_0004ef34(number, x + 28, y + row_offset_y);
                 }
-                func_0004ef34((void *)D_801A26A4, x + 36, (y + 40) + row * 13);
+                func_0004ef34((void *)s_label_colon, x + 36, (y + 40) + row * 13);
 
                 if (DIRECTORY_MENU->records[note_index].marker != 0) {
                     record = &DIRECTORY_MENU->records[note_index];
@@ -793,24 +857,24 @@ void save_menu_draw_pak_directory(Panel *panel, s32 slot)
                     decode_glyph_to_ascii((u8 *)text, extension, 4);
                     extension[4] = 0;
                     func_0007828c(extension, (u8 *)text);
-                    sprintf(text, D_801A26C4, name, extension);
+                    sprintf(text, s_format_name_extension, name, extension);
                     func_0004ef34(text, x + 44, (y + 40) + row * 13);
                     /* Round a used note up to whole 256 byte pages. */
-                    sprintf(text, D_801A26CC,
+                    sprintf(text, s_format_page_count,
                                   (u32)(DIRECTORY_MENU->records[note_index].size + 255) >> 8);
                     func_0004ef34(text, x + 200, (y + 40) + row * 13);
                 }
             }
         }
-        sprintf(number, D_801A26A0, D_801A1A20[0]);
+        sprintf(number, s_format_color_space, s_label_colors[0]);
         func_0004ef34(number, x + 30, y + row_offset_y);
     }
-    func_0004ef34((void *)D_801A26D0, x + 36, y + 98);
+    func_0004ef34((void *)s_label_left, x + 36, y + 98);
     /*
      * Free space displays only complete pages. The writer separately checks directory
      * capacity.
      */
-    sprintf(number, D_801A26CC, DIRECTORY_MENU->free_bytes / 256);
+    sprintf(number, s_format_page_count, DIRECTORY_MENU->free_bytes / 256);
     func_0004ef34(number, x + 200, y + 98);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xED000000, 0x004FC3BC);
@@ -1116,11 +1180,11 @@ void save_menu_draw_pak_message(struct Panel *panel, s32 index) {
                 message = DIRECTORY_MENU->mode - 100;
                 break;
         }
-        if (D_801A1A3C[message].b == ((void *)0)) {
-            func_0004ef34(D_801A1A3C[message].a, x + 8, y + 8);
+        if (s_pak_help_messages[message].b == ((void *)0)) {
+            func_0004ef34(s_pak_help_messages[message].a, x + 8, y + 8);
         } else {
-            func_0004ef34(D_801A1A3C[message].a, x + 8, y + 1);
-            func_0004ef34(D_801A1A3C[message].b, x + 8, y + 0x10);
+            func_0004ef34(s_pak_help_messages[message].a, x + 8, y + 1);
+            func_0004ef34(s_pak_help_messages[message].b, x + 8, y + 0x10);
         }
     }
 }
@@ -1137,17 +1201,19 @@ void save_menu_draw_pak_recovery_choices(struct Panel *panel, s32 index) {
         s32 message;
         s32 mode;
         s32 baseMode = 100;
+        u32 messageOffset;
         func_000523b4(entry[0xC]);
         mode = DIRECTORY_MENU->mode;
         message = 0;
         if (mode != baseMode) {
             message = mode == 0x74;
         }
-        func_0004ef34(D_801A1ACC[message].s[0], x + 4, y + 1);
-        func_0004ef34(D_801A1ACC[message].s[1], x + 8, y + 0x10);
-        func_0004ef34(D_801A1ACC[message].s[2], x + 8, y + 0x1F);
-        if (D_801A1ACC[message].s[3] != ((void *)0)) {
-            func_0004ef34(D_801A1ACC[message].s[3], x + 8, y + 0x2E);
+        messageOffset = message * sizeof(Help712);
+        func_0004ef34(((Help712 *)((u32)s_pak_recovery_lines + messageOffset))->s[0], x + 4, y + 1);
+        func_0004ef34(((Help712 *)((u32)s_pak_recovery_lines + messageOffset))->s[1], x + 8, y + 0x10);
+        func_0004ef34(((Help712 *)((u32)s_pak_recovery_lines + messageOffset))->s[2], x + 8, y + 0x1F);
+        if (((Help712 *)((u32)s_pak_recovery_lines + messageOffset))->s[3] != ((void *)0)) {
+            func_0004ef34(((Help712 *)((u32)s_pak_recovery_lines + messageOffset))->s[3], x + 8, y + 0x2E);
         }
         mode = DIRECTORY_MENU->mode;
         if (mode == baseMode) {
@@ -1176,13 +1242,13 @@ void save_menu_draw_save_header(u8 *record, s32 x, s32 y, s32 slot)
      */
     s32 label = record[0] + (record[2] == 0x35);
 
-    sprintf(text, D_801A26A0, D_801A1A20[slot]);
+    sprintf(text, s_format_color_space, s_label_colors[slot]);
     func_0004ef34(text, x, y);
     if (record[0] != 0xFF) {
-        sprintf(text, D_801A264C, record + 8);
+        sprintf(text, s_format_string, record + 8);
         func_0004ef34(text, x, y);
         y += 16;
-        sprintf(text, D_801A2C24, cold_071280_labels_801a1a0c[label], record[1]);
+        sprintf(text, D_801A2C24, s_chapter_labels[label], record[1]);
         func_0004ef34(text, x, y);
         y += 16;
         /* Pass the stored hours halfword, minutes and seconds directly to the time format. */
@@ -1192,7 +1258,7 @@ void save_menu_draw_save_header(u8 *record, s32 x, s32 y, s32 slot)
     } else {
         func_0004ef34(D_801A2C44, x, y);
     }
-    sprintf(text, D_801A26A0, D_801A1A20[0]);
+    sprintf(text, s_format_color_space, s_label_colors[0]);
     func_0004ef34(text, x, y);
 }
 

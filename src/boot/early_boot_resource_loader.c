@@ -10,7 +10,7 @@ extern u8 __ob64_r0790_rom_start[], __ob64_r0790_vram_start[];
 extern u8 __ob64_r0810_s0_rom_end[], __ob64_r0810_s0_vram_end[];
 extern u8 __ob64_r0810_s1_rom_start[], __ob64_r0810_s1_vram_start[];
 extern u8 __ob64_r1288_rom_end[], __ob64_r1288_vram_end[];
-extern u8 D_800E9C20[], D_800EB0B0[], D_800EB8F0[], D_8016AF80[];
+extern u8 D_800EB0B0[], D_800EB8F0[];
 extern const s16 D_80186310[][2][4];
 extern u8 D_80190F10[], D_80197B70[], D_80197168[], D_80243DB0[];
 extern SoundChannel g_bgm_sound_channel;
@@ -80,6 +80,18 @@ s32 func_00004358(void);
 void func_00011d08(u32 flags, s32 speed);
 s32 func_00011dd4(u32 flags);
 
+/*
+ * KMC otherwise keeps the segment starts in saved registers across calls.
+ * This empty loop separates the address calculations and emits no code.
+ */
+static inline void boot_address_barrier(void)
+{
+    int repeat = 0;
+
+    while (repeat) {
+    }
+}
+
 void early_boot_resource_loader(void *argument)
 {
     u8 *text;
@@ -91,7 +103,7 @@ void early_boot_resource_loader(void *argument)
 
     func_0001c830(0x7D00);
     func_0001a5b0();
-    bzero(D_800E9C20, 0x80400000U - (u32)D_800E9C20);
+    bzero(__ob64_r0790_vram_start, 0x80400000U - (u32)__ob64_r0790_vram_start);
     func_0001a060();
     D_800E82C4 = func_0001a660();
     for (index = 3; index >= 0; --index) {
@@ -100,18 +112,20 @@ void early_boot_resource_loader(void *argument)
     D_800AEF9A = 0;
     func_0001aa60(func_00002C4C);
     func_0001a440();
-    os_inval_icache(D_800E9C20, (u32)D_800EB0B0 - (u32)D_800E9C20);
+    os_inval_icache(__ob64_r0790_vram_start, (u32)D_800EB0B0 - (u32)__ob64_r0790_vram_start);
     os_inval_dcache(&g_bgm_sound_channel, (u32)D_800EB8F0 - (u32)&g_bgm_sound_channel);
+    boot_address_barrier();
     func_0002de50((u32)__ob64_r0790_rom_start, __ob64_r0790_vram_start, (u32)__ob64_r0810_s0_rom_end - (u32)__ob64_r0790_rom_start);
     if (__ob64_r0810_s0_vram_end != __ob64_r0810_s1_vram_start) {
         bzero(__ob64_r0810_s0_vram_end, (u32)__ob64_r0810_s1_vram_start - (u32)__ob64_r0810_s0_vram_end);
     }
     func_0003f27c();
+    boot_address_barrier();
     func_0003f1b0();
     func_000118c4(1, 0x67FF);
     func_000118c4(2, 0x7FFF);
     D_800AEF98 = 0;
-    text = D_8016AF80;
+    text = __ob64_r0810_s1_vram_start;
     data = (void *)D_80186310;
     rom_start = __ob64_r0810_s1_rom_start;
     bss_start = D_80190F10;
@@ -122,7 +136,7 @@ void early_boot_resource_loader(void *argument)
         boot_bitstream_cursor_helpers();
         os_inval_icache(text, (u32)D_80186310 - (u32)text);
         os_inval_dcache(data, (u32)__ob64_r1288_vram_end - (u32)data);
-        func_0002de50((u32)rom_start, D_8016AF80, (u32)__ob64_r1288_rom_end - (u32)rom_start);
+        func_0002de50((u32)rom_start, __ob64_r0810_s1_vram_start, (u32)__ob64_r1288_rom_end - (u32)rom_start);
         if (bss_start != bss_end) {
             bzero(bss_start, (u32)D_80197B70 - (u32)bss_start);
         }

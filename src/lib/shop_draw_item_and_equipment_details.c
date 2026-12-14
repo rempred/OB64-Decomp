@@ -3,13 +3,13 @@
  * For equipment, show the element, status effects and signed modifiers
  * from the equipment lookup tables.
  */
+#include "game/shop_panel_tables.h"
 #include "game/cutscene_panels.h"
 #include "game/ovl09_equipment_labels.h"
 #include "common/types.h"
 
 typedef struct { u32 w0, w1; } ShopGfx;
 typedef struct { s16 field00, field02, field04, field06, field08; } ShopRow;
-typedef s8 (*ShopCallback)(u32 item);
 extern u32 *g_display_list_cursor;
 extern ShopRow *D_80219F40;
 extern u8 D_8021A121, D_8021A122;
@@ -19,7 +19,6 @@ extern const char *const D_80213140[];
 extern s8 *D_80187BD4[];
 extern u8 D_80219BF0[], D_80219BF8[], D_80219C04[], D_80219C0C[];
 extern u8 D_80219DB0[], D_80219DB4[];
-extern ShopCallback D_80219D28[], D_80219D40[];
 extern u8 *D_801F36C0, *D_801F0B90;
 extern u8 D_80210258[], D_80210298[], D_802102B8[];
 extern const u8 D_80212948[], D_802129D0[];
@@ -377,9 +376,11 @@ void func_001994B4(Panel *panel, s32 slot)
         /* The first flags, callback cursor, grid sync, and final vertical
          * occupy disjoint phases of this 32-bit scratch word. */
         flag_grid_or_vertical_word = (u32)D_80219D28;
-        for (; row < 7; consumer_offset += 4, vertical += 10, row++, flag_grid_or_vertical_word += sizeof(ShopCallback)) {
-            s32 first = (*(ShopCallback *)flag_grid_or_vertical_word)(item);
-            s32 second = (*(ShopCallback *)((u8 *)D_80219D40 + consumer_offset))(item);
+        for (; row < 7; consumer_offset += 4, vertical += 10, row++, flag_grid_or_vertical_word += sizeof(ShopStatBonus)) {
+            /* The seventh pass also reads the first resistance callback.
+             * Retail passes the already masked item as one argument word. */
+            s32 first = ((ShopResistanceBonus)*(ShopStatBonus *)flag_grid_or_vertical_word)(item);
+            s32 second = (*(ShopResistanceBonus *)((u8 *)D_80219D40 + consumer_offset))(item);
             if (row < 6) {
                 {
                 void *resource;
@@ -414,7 +415,7 @@ void func_001994B4(Panel *panel, s32 slot)
         COMMAND(0xF0000000, 0x0703C000);
         COMMAND(setup_sync, 0);
         COMMAND(0xE3001001, 0x8000);
-        COMMAND(0xD7000002, 0x80008000);
+        COMMAND(0xD7000002, (0x8000u << 16) | 0x8000u);
     }
     stage_map_load_icon_texture(D_801F36C0 + 0x3A0, D_801F0B90 + 0x2F48, 32, 48, 2);
     {
@@ -436,7 +437,7 @@ void func_001994B4(Panel *panel, s32 slot)
     {
         u32 mode_word = 0xE3001001;
         u32 render_word = 0xD7000002;
-        u32 render_argument = 0x80008000;
+        u32 render_argument = (0x8000u << 16) | 0x8000u;
         u32 load_block_word = 0x0723F400;
         u32 tile_word = 0xF5400400;
         u32 tile_size_word = 0x0007C11C;
@@ -480,4 +481,3 @@ void func_001994B4(Panel *panel, s32 slot)
         }
     }
 }
-

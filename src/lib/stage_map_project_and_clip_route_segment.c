@@ -4,11 +4,11 @@
  * animation phase for drawing.
  */
 #include "game/scenario_loader_165fc0.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/camera_f63_view.h"
 #include "game/boot_euler_matrix.h"
 typedef double f64;
 #include "common/types.h"
-extern CamF63 *D_8018F58C;
 
 f32 func_0002d3e0(f32 y, f32 x);
 void func_000f6b10(void *camera, f32 *point, f32 *x, f32 *y);

@@ -4,6 +4,7 @@
  * overlapping panels as the camera moves.
  */
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/map_unit.h"
 #include "game/panel_constructor.h"
 #include "game/boot_euler_matrix.h"
@@ -17,7 +18,6 @@ typedef f32 PanelSpan[2]; /* left, width */
 
 extern u8 D_800E7AB9[];
 extern u8 D_8018F481;
-extern CamF63 *D_8018F58C;
 extern u8 D_801951B0[];
 extern u8 D_801E8564[];
 extern s32 D_801F0DE0;

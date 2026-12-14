@@ -3,14 +3,18 @@
  * Draw tiled images and textured rectangles for panels and map overlays.
  */
 #include "common/bcopy.h"
+#include "game/dialogue_inserts.h"
+#include "game/stage_map_camera_pointer.h"
+#include "game/stage_map_options.h"
+#include "game/stage_map_resources.h"
+#include "game/panel_display_list.h"
+#include "game/panel_display_values.h"
 #include "common/types.h"
 #include "game/boot_display_frame_buffers.h"
 #include "game/combat_draw_commands.h"
 #include "game/cutscene_panels.h"
 #include "game/display_list_cursor.h"
 #include "game/panel_constructor.h"
-
-typedef float f32;
 
 typedef struct {
     s16 x, y, z;
@@ -29,9 +33,244 @@ typedef struct {
 #define PANEL_VERTICES ((Vtx49 *)g_active_frame_buffers->slot4)
 
 extern u16 D_800E79E0;
-extern u8 D_8018F3E0[];
-extern u8 D_8018F481;
-extern s32 D_8018F3A0;
+extern const CombatDrawCommand D_80186330[];
+static Vtx49 D_8018F3A0[] = {
+    { 0, 0, 0, 0, 0, 0, { 144, 144, 144, 255 } },
+    { 0, 0, 0, 0, 0, 0, { 192, 192, 192, 255 } },
+    { 0, 0, 0, 0, 0, 0, { 255, 255, 255, 255 } },
+    { 0, 0, 0, 0, 0, 0, { 224, 224, 224, 255 } },
+};
+
+static CombatDrawCommand D_8018F3E0[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xD9000000, 0x00000000 },
+    { 0xD9FFFFFF, 0x00200404 },
+    { 0xE200001C, 0x0F0A4000 },
+    { 0xFC121824, 0xFF33FFFF },
+    { 0xE3000F00, 0x00000000 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xE3001001, 0x00008000 },
+    { 0xE3001201, 0x00000000 },
+};
+CombatDrawCommand D_8018F440[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xED000000, 0x004FC3BC },
+    { 0xE7000000, 0x00000000 },
+    { 0xE2001E01, 0x00000000 },
+    { 0xDE000000, (u32)D_80186330 },
+    { 0xD7000002, PANEL_TEXTURE_SCALE },
+    { 0xE7000000, 0x00000000 },
+    { 0xDF000000, 0x00000000 },
+};
+
+u8 D_8018F480 = 0;
+u8 D_8018F481 = 0;
+
+static u8 sInsert0[20] = "\x82\x60\x82\x61\x82\x62\x82\x63\x82\x64\x82\x65\x82\x66\x82\x67";
+static u8 sInsert1[20] = "\x82\x60\x82\x61\x82\x62\x82\x63\x82\x64\x82\x65\x82\x66\x82\x67";
+static u8 sInsert2[8] = "\x82\x60\x82\x61\x82\x62";
+static u8 sInsert3[12] = "\x82\x60\x82\x61\x82\x62\x82\x63";
+static u8 sInsert4[12] = "\x82\x60\x82\x61\x82\x62\x82\x63\x82\x64";
+static u8 sInsert5[16] = "\x82\x60\x82\x61\x82\x62\x82\x63\x82\x64\x82\x65";
+static u8 sInsert6[16] = "\x82\x60\x82\x61\x82\x62\x82\x63\x82\x64\x82\x65\x82\x66";
+static u8 sInsert7[20] = "\x82\x60\x82\x61\x82\x62\x82\x63\x82\x64\x82\x65\x82\x66\x82\x67";
+
+u8 *D_8018F500 = sInsert0;
+u8 *D_8018F504 = sInsert1;
+u8 *D_8018F508 = sInsert2;
+u8 *D_8018F50C = sInsert3;
+u8 *D_8018F510 = sInsert4;
+u8 *D_8018F514 = sInsert5;
+u8 *D_8018F518 = sInsert6;
+u8 *D_8018F51C = sInsert7;
+
+u8 D_8018F520 = 255;
+u8 D_8018F521 = 255;
+u8 D_8018F522 = 255;
+u8 D_8018F523 = 255;
+u8 D_8018F524 = 255;
+u8 D_8018F525 = 255;
+u8 D_8018F526 = 255;
+u8 D_8018F527 = 255;
+u8 D_8018F528 = 255;
+u8 D_8018F529 = 255;
+u8 D_8018F52A = 255;
+u8 D_8018F52B = 255;
+u8 D_8018F52C = 255;
+u8 D_8018F52D = 255;
+u8 D_8018F52E = 255;
+u8 D_8018F52F = 255;
+u32 D_8018F530 = 0x10000;
+u32 D_8018F534 = 0x10000;
+u32 D_8018F538 = 0x10000;
+u8 D_8018F53C = 0;
+u8 D_8018F53D = 0;
+u8 D_8018F53E = 0;
+u8 D_8018F53F = 0;
+u8 D_8018F540 = 0;
+u16 D_8018F542 = 892;
+u16 D_8018F544 = 944;
+u16 D_8018F546 = 0;
+s32 D_8018F548 = 160;
+s32 D_8018F54C = 100;
+u8 D_8018F550 = 128;
+u8 D_8018F551 = 128;
+u8 D_8018F552 = 255;
+u8 D_8018F553 = 0;
+u8 D_8018F554 = 0;
+u8 D_8018F555 = 0;
+u8 D_8018F556 = 255;
+u8 D_8018F557 = 255;
+u8 D_8018F558 = 255;
+u8 D_8018F559 = 255;
+u8 D_8018F55A = 255;
+u8 D_8018F55B = 0;
+u16 D_8018F55C = 0;
+u16 D_8018F55E = 0;
+s32 D_8018F560 = 0;
+u8 D_8018F564 = 0;
+u8 D_8018F565 = 0;
+s32 D_8018F568 = 0;
+u8 D_8018F56C = 0;
+u8 D_8018F56D = 0;
+float D_8018F570 = 30.0f;
+float D_8018F574[] = { 74.755f };
+float D_8018F578 = 0.0f;
+float D_8018F57C = 0.0f;
+float D_8018F580 = 0.0f;
+float D_8018F584 = 40.0f;
+float D_8018F588 = 70.0f;
+CamF63 *D_8018F58C = 0;
+s32 D_8018F590 = 0;
+static u32 sCameraPadding[3] = { 0 };
+
+/* Map lookup starts at the code byte of each nine-byte record. */
+MapResourceEntry g_map_resources[] = {
+    { 0, 0, 0, 40, { 36, 36 }, -1, 36, 0 },
+    { 0, 1, 0, 9, { 5, 5 }, -1, 5, 1 },
+    { 0, 2, 0, 7, { 3, 3 }, -1, 3, 2 },
+    { 1, 1, 0, 6, { 2, 2 }, -1, 2, 3 },
+    { 1, 2, 0, 13, { 9, 9 }, -1, 9, 4 },
+    { 1, 3, 0, 5, { 1, 1 }, -1, 1, 5 },
+    { 1, 4, 0, 8, { 4, 4 }, -1, 4, 6 },
+    { 1, 5, 0, 12, { 8, 8 }, -1, 8, 7 },
+    { 1, 6, 0, 11, { 7, 7 }, -1, 7, 8 },
+    { 1, 7, 0, 10, { 6, 6 }, -1, 6, 9 },
+    { 0, 0, 0, 0, { 0, 0 }, -1, 0, 0 },
+    { 2, 1, 0, 6, { 2, 2 }, -1, 2, 10 },
+    { 2, 2, 0, 13, { 9, 9 }, -1, 9, 11 },
+    { 2, 3, 0, 23, { 19, 19 }, -1, 19, 12 },
+    { 2, 4, 0, 21, { 17, 17 }, -1, 17, 13 },
+    { 2, 5, 1, 22, { 18, 18 }, -1, 18, 14 },
+    { 2, 5, 2, 22, { 18, 18 }, -1, 18, 15 },
+    { 2, 6, 0, 24, { 20, 20 }, -1, 20, 16 },
+    { 2, 7, 0, 25, { 21, 21 }, -1, 21, 17 },
+    { 2, 8, 0, 27, { 23, 23 }, -1, 23, 18 },
+    { 2, 9, 1, 39, { 35, 35 }, -1, 35, 19 },
+    { 2, 9, 2, 39, { 35, 35 }, -1, 35, 20 },
+    { 0, 0, 0, 0, { 0, 0 }, -1, 0, 0 },
+    { 3, 1, 0, 11, { 7, 7 }, -1, 7, 21 },
+    { 3, 2, 0, 14, { 10, 10 }, -1, 10, 22 },
+    { 3, 3, 0, 16, { 12, 12 }, -1, 12, 23 },
+    { 3, 4, 0, 18, { 14, 14 }, -1, 14, 24 },
+    { 3, 5, 0, 30, { 26, 26 }, -1, 26, 25 },
+    { 3, 6, 1, 19, { 15, 15 }, -1, 15, 26 },
+    { 3, 6, 2, 19, { 15, 15 }, -1, 15, 27 },
+    { 3, 7, 1, 20, { 16, 16 }, -1, 16, 28 },
+    { 3, 8, 0, 17, { 13, 13 }, -1, 13, 30 },
+    { 3, 9, 0, 17, { 13, 13 }, -1, 13, 31 },
+    { 3, 10, 1, 15, { 11, 11 }, -1, 11, 32 },
+    { 3, 7, 2, 20, { 16, 16 }, -1, 16, 29 },
+    { 0, 0, 0, 0, { 0, 0 }, -1, 0, 0 },
+    { 4, 1, 0, 14, { 10, 10 }, -1, 10, 33 },
+    { 4, 2, 1, 36, { 32, 32 }, -1, 32, 34 },
+    { 4, 2, 2, 36, { 32, 32 }, -1, 32, 35 },
+    { 4, 3, 0, 44, { 40, 40 }, -1, 40, 36 },
+    { 4, 4, 1, 34, { 30, 30 }, -1, 30, 37 },
+    { 4, 5, 1, 32, { 28, 28 }, -1, 28, 39 },
+    { 4, 6, 1, 35, { 31, 31 }, -1, 31, 41 },
+    { 4, 7, 1, 29, { 25, 25 }, -1, 25, 43 },
+    { 4, 8, 0, 28, { 24, 24 }, -1, 24, 45 },
+    { 4, 9, 1, 33, { 29, 29 }, -1, 29, 47 },
+    { 4, 9, 2, 33, { 29, 29 }, -1, 29, 48 },
+    { 4, 10, 1, 42, { 38, 38 }, -1, 38, 49 },
+    { 4, 10, 3, 42, { 38, 38 }, -1, 38, 51 },
+    { 4, 11, 0, 31, { 27, 27 }, -1, 27, 53 },
+    { 4, 12, 0, 26, { 22, 22 }, -1, 22, 54 },
+    { 4, 13, 0, 43, { 39, 39 }, -1, 39, 55 },
+    { 4, 14, 1, 27, { 23, 23 }, -1, 23, 56 },
+    { 4, 14, 2, 27, { 23, 23 }, -1, 23, 56 },
+    { 4, 14, 4, 41, { 37, 37 }, -1, 37, 56 },
+    { 4, 4, 2, 34, { 30, 30 }, -1, 30, 38 },
+    { 4, 5, 2, 32, { 28, 28 }, -1, 28, 40 },
+    { 4, 6, 2, 35, { 31, 31 }, -1, 31, 42 },
+    { 4, 7, 2, 29, { 25, 25 }, -1, 25, 44 },
+    { 4, 15, 0, 37, { 33, 33 }, -1, 33, 58 },
+    { 4, 10, 2, 42, { 38, 38 }, -1, 38, 50 },
+    { 4, 10, 4, 42, { 38, 38 }, -1, 38, 52 },
+    { 0, 0, 0, 0, { 0, 0 }, -1, 0, 0 },
+    { 9, 1, 0, 38, { 34, 34 }, -1, 34, 59 },
+    { 9, 2, 0, 38, { 34, 34 }, -1, 34, 60 },
+    { 9, 3, 0, 38, { 34, 34 }, -1, 34, 61 },
+    { 9, 4, 0, 38, { 34, 34 }, -1, 34, 62 },
+    { 9, 8, 0, 4, { 0, 0 }, -1, 0, 61 },
+    { 9, 9, 0, 37, { 33, 33 }, -1, 33, 62 },
+};
+
+MapKind D_8018F810[] = {
+    { 38, 0.1f, 0x0004C022 }, { 38, 0.1f, 0x0004C022 },
+    { 40, 0.1f, 0x00000002 }, { 41, 0.1f, 0x000001E0 },
+    { 0, 0.1f, 0x0000340C }, { 1, 0.1f, 0x0000340C },
+    { 2, 0.1f, 0x0000340C }, { 3, 0.1f, 0x0000B80C },
+    { 4, 0.1f, 0x0000B80C }, { 5, 0.1f, 0x0000B80C },
+    { 6, 0.1f, 0x0000340C }, { 7, 0.1f, 0x0000340C },
+    { 8, 0.1f, 0x0000B80C }, { 9, 0.1f, 0x0000B80C },
+    { 10, 0.1f, 0x0000B80C }, { 11, 0.1f, 0x0000340C },
+    { 12, 0.1f, 0x0000340C }, { 13, 0.1f, 0x0000380C },
+    { 14, 0.1f, 0x0021180C }, { 15, 0.1f, 0x0021180C },
+    { 16, 0.1f, 0x0000340C }, { 17, 0.1f, 0x0000B80C },
+    { 18, 0.1f, 0x0000B80C }, { 19, 0.1f, 0x0000B84C },
+    { 20, 0.1f, 0x0000B84C }, { 21, 0.1f, 0x0000B80C },
+    { 22, 0.1f, 0x0000340C }, { 23, 0.1f, 0x0000B80C },
+    { 24, 0.1f, 0x0021180C }, { 25, 0.1f, 0x0021180C },
+    { 26, 0.1f, 0x0021180C }, { 27, 0.1f, 0x0000340C },
+    { 28, 0.1f, 0x0000340C }, { 29, 0.1f, 0x0000340C },
+    { 30, 0.1f, 0x0000B80C }, { 31, 0.1f, 0x0020380C },
+    { 32, 0.1f, 0x0000B80C }, { 33, 0.1f, 0x0000B80C },
+    { 34, 0.1f, 0x0000B80C }, { 35, 0.1f, 0x0000340C },
+    { 36, 0.1f, 0x0000B80C }, { 37, 0.1f, 0x0000380C },
+    { 38, 0.1f, 0x0010005C }, { 39, 0.1f, 0x0010005C },
+    { 40, 0.1f, 0x0010005C },
+};
+
+static u8 D_8018FA2C[68] = {
+    42, 4, 5, 6, 7, 8, 9, 10, 11, 12, 254, 13,
+    14, 254, 15, 254, 16, 17, 18, 254, 19, 20, 21, 22,
+    23, 24, 25, 26, 27, 254, 28, 29, 254, 30, 31, 32,
+    33, 34, 35, 36, 37, 38, 254, 39, 40, 41, 42, 43,
+    44, 254, 254, 254, 254, 254, 254, 254, 254, 254, 254, 254,
+    255, 0, 0, 0, 0, 0, 0, 0,
+};
+
+static CombatDrawCommand D_8018FA70[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xD9000000, 0x00000000 },
+    { 0xD9FFFFFF, 0x00200404 },
+    { 0xE200001C, 0x0F0A4000 },
+    { 0xFC121824, 0xFF33FFFF },
+    { 0xE3000C00, 0x00080000 },
+    { 0xE2001E01, 0x00000000 },
+    { 0xDE000000, (u32)D_80186330 },
+    { 0xD7000002, PANEL_TEXTURE_SCALE },
+    { 0xE7000000, 0x00000000 },
+    { 0xDF000000, 0x00000000 },
+};
 /* Three retail copies of 2^32 correct signed conversions of unsigned texel indices. */
 extern const double D_80190C60;
 extern const double D_80190C68;
@@ -40,14 +279,13 @@ float D_80196AF4;
 float D_801977D0;
 s32 D_801939C8;
 s32 D_80197AF4;
-extern u8 D_8018FA70[];
 extern u16 gCardMatrixCount;
 
 void func_00051cc0(void);
 void func_00051e10(void);
 void func_00054d64(s32 a, u16 b, s16 c, s16 d, s16 e, s16 f);
 int panel_list_update_input(void);
-void D_80197B70(void);
+void func_000e48f0(void);
 void func_000225d0(void *m, f32 l, f32 r, f32 b, f32 t, f32 n, f32 f, f32 scale);
 void guMtxIdent(void *m);
 
@@ -140,9 +378,9 @@ void func_00049cbc(s32 id, s16 x0, s16 y0, s16 x1, s16 y1) {
     COMBAT_DRAW_PAIR(0xE6000000, 0);
     COMBAT_DRAW_PAIR(0xF0000000, 0x0703C000);
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    COMBAT_DRAW_PAIR(0xDA380007, (u32)g_panel_list + 0x80000008);
-    COMBAT_DRAW_PAIR(0xDA380005, (u32)g_panel_list + 0x80000048);
-    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_panel_list + 0x80000088);
+    COMBAT_DRAW_PAIR(0xDA380007, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x08));
+    COMBAT_DRAW_PAIR(0xDA380005, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x48));
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x88));
     func_0004a038(PANEL_VERTICES + D_800E79E0, x0, y0, x1, y1);
     {
         CombatDrawCommand *g = g_display_list_cursor++;
@@ -615,9 +853,9 @@ void func_0004ce90(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 unused, u
     s32 ox = D_801939C8;
     s32 oy = D_80197AF4;
     COMBAT_DRAW_PAIR(0xDE000000, (u32)D_8018FA70);
-    COMBAT_DRAW_PAIR(0xDA380007, (u32)g_panel_list + 0x80000008);
-    COMBAT_DRAW_PAIR(0xDA380005, (u32)g_panel_list + 0x80000048);
-    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_panel_list + 0x80000088);
+    COMBAT_DRAW_PAIR(0xDA380007, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x08));
+    COMBAT_DRAW_PAIR(0xDA380005, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x48));
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)g_panel_list + (PANEL_KSEG0_BASE + 0x88));
     v = PANEL_VERTICES + D_800E79E0;
     right = 0xA0 - ((s32)(sx * (x1 + 1)) + ox);
     top = 0x78 - ((s32)(sy * y0) + oy);
@@ -674,7 +912,7 @@ void func_0004ce90(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 unused, u
         D_800E79E0 += 4;
     }
     COMBAT_DRAW_PAIR(0x06000204, 0x406);
-    D_80197B70();
+    func_000e48f0();
 }
 
 void func_0004d1c0(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 unused, u8 *col) {
@@ -693,9 +931,9 @@ void func_0004d1c0(s32 x0, s32 y0, s32 x1, s32 y1, s32 s0, s32 t0, s32 unused, u
     right = (s32)(D_80196AF4 * (x1 + 1)) + D_801939C8 - 1;
     bottom = D_801977D0 * (y1 + 1) + D_80197AF4 - 1.0f;
     func_000225d0(&g_active_frame_buffers->matrix_slots[gCardMatrixCount], 0.0f, 320.0f, 240.0f, 0.0f, -100.0f, 100.0f, 1.0f);
-    COMBAT_DRAW_PAIR(0xDA380007, (u32)&g_active_frame_buffers->matrix_slots[gCardMatrixCount++] - 0x80000000);
+    COMBAT_DRAW_PAIR(0xDA380007, (u32)&g_active_frame_buffers->matrix_slots[gCardMatrixCount++] - PANEL_KSEG0_BASE);
     guMtxIdent(&g_active_frame_buffers->matrix_slots[gCardMatrixCount]);
-    COMBAT_DRAW_PAIR(0xDA380003, (u32)&g_active_frame_buffers->matrix_slots[gCardMatrixCount++] - 0x80000000);
+    COMBAT_DRAW_PAIR(0xDA380003, (u32)&g_active_frame_buffers->matrix_slots[gCardMatrixCount++] - PANEL_KSEG0_BASE);
     v = PANEL_VERTICES + D_800E79E0;
     sl = s0 * 64;
     tt = t0 * 64;

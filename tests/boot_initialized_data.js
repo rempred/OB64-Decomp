@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const boot = require('../tools/lib/boot_initialized_data');
 const { assembleWordAsmText } = require('../tools/lib/word_asm');
-const { ROOT, loadAcceptedModel, sha256Buffer } = require('../tools/lib/phase7_conventional');
+const { ROOT, loadAcceptedModel, sha256Buffer, validateDataRowCuts } = require('../tools/lib/phase7_conventional');
 
 function runTests(model = loadAcceptedModel()) {
   const proof = model.bootInitializedDataProof;
@@ -2932,15 +2932,29 @@ function runTests(model = loadAcceptedModel()) {
       byRow.get(cut.rowIndex).push(cut);
     }
     const allCutRows = [...byRow.keys()].sort((a, b) => a - b);
+    const dataCutRows = (model.config.dataRowCuts || []).map(cut => cut.rowIndex).sort((a, b) => a - b);
+    const placementBoundaries = new Set([
+      ...model.overlays.flatMap(o => [o.rom_start, o.text_rom_end_exclusive, o.data_rodata_rom_end_exclusive, o.rom_end_exclusive]),
+      ...model.nonDescriptorLoadSlabs.flatMap(s => [
+        s.romStart, s.romEndExclusive,
+        ...(s.executableRanges || []).flatMap(r => [r.romStart, r.romEndExclusive]),
+        ...(s.nonExecutableRanges || []).flatMap(r => [r.romStart, r.romEndExclusive]),
+      ]),
+      ...model.fixedOverlayNonExecutableRanges.flatMap(r => [r.romStart, r.romEndExclusive]),
+    ]);
+    const dataCutAddedSlices = (model.config.dataRowCuts || []).reduce((sum, cut) => (
+      sum + cut.cutRomOffsets.filter(off => !placementBoundaries.has(off)).length
+    ), 0);
     assert.strictEqual(new Set(fixtures.map(cut => cut.id)).size, fixtures.length, 'unique fixture ID');
     assert.deepStrictEqual(allCutRows.filter(index => geometryRows.includes(index)), [], 'geometry/cut sets disjoint');
-    const splitRows = [...geometryRows, ...allCutRows].sort((a, b) => a - b);
+    assert.deepStrictEqual(dataCutRows.filter(index => allCutRows.includes(index)), [], 'dataRowCuts disjoint from retained padding');
+    const splitRows = [...new Set([...geometryRows, ...allCutRows, ...dataCutRows])].sort((a, b) => a - b);
     assert.deepStrictEqual(model.rows.filter(owner => owner.slices.length > 1).map(owner => owner.index), splitRows);
     assert.strictEqual(independentConfig.expected.splitOwners, splitRows.length);
     assert.strictEqual(model.config.expected.splitOwners, splitRows.length);
     assert.deepStrictEqual(model.counts, { assemblyOwners: 6184, dataOwners: 1058, splitOwners: splitRows.length,
       rspRows: 13, fixedOverlayNonExecutableRanges: 5, nonDescriptorLoadSlabs: 30 });
-    const expectedSlices = geometrySliceCount + fixtures.length;
+    const expectedSlices = geometrySliceCount + fixtures.length + dataCutAddedSlices;
     assert.strictEqual(model.config.expected.linkSlices, expectedSlices);
     assert.strictEqual(independentConfig.expected.linkSlices, expectedSlices);
     assert.strictEqual(model.slices.length, expectedSlices);
@@ -2950,6 +2964,34 @@ function runTests(model = loadAcceptedModel()) {
       assert.strictEqual(part.phdrName, 'p' + String(ordinal).padStart(5, '0'));
     }
     assert.deepStrictEqual(model.rows.filter(owner => owner.retainedPadding).map(owner => owner.index), allCutRows);
+    assert.deepStrictEqual(model.rows.filter(owner => owner.dataRowCut).map(owner => owner.index), dataCutRows);
+    assert.strictEqual((model.config.dataRowCuts || []).length, model.config.expected.dataRowCuts || 0);
+    // Negative controls for validateDataRowCuts
+    if ((model.config.dataRowCuts || []).length > 0) {
+      const sampleCut = model.config.dataRowCuts[0];
+      const badCountCfg = structuredClone(model.config);
+      badCountCfg.expected.dataRowCuts = sampleCut ? model.config.dataRowCuts.length + 1 : 1;
+      assert.throws(() => validateDataRowCuts(badCountCfg, semantic.rows, model.parts, model.overlays, model.nonDescriptorLoadSlabs, model.fixedOverlayNonExecutableRanges, model.retainedPaddingCuts), /data row cut count drift/);
+      const badShaCfg = structuredClone(model.config);
+      badShaCfg.dataRowCuts[0].sourceSha256 = '0'.repeat(64);
+      assert.throws(() => validateDataRowCuts(badShaCfg, semantic.rows, model.parts, model.overlays, model.nonDescriptorLoadSlabs, model.fixedOverlayNonExecutableRanges, model.retainedPaddingCuts), /data row cut physical owner drift/);
+      const badOrderCfg = structuredClone(model.config);
+      badOrderCfg.dataRowCuts[0].cutRomOffsets = [sampleCut.cutRomOffsets[0], sampleCut.cutRomOffsets[0]];
+      assert.throws(() => validateDataRowCuts(badOrderCfg, semantic.rows, model.parts, model.overlays, model.nonDescriptorLoadSlabs, model.fixedOverlayNonExecutableRanges, model.retainedPaddingCuts), /data row cut offset invalid or unsorted/);
+      const badAlignCfg = structuredClone(model.config);
+      badAlignCfg.dataRowCuts[0].cutRomOffsets = [sampleCut.cutRomOffsets[0] + 2];
+      assert.throws(() => validateDataRowCuts(badAlignCfg, semantic.rows, model.parts, model.overlays, model.nonDescriptorLoadSlabs, model.fixedOverlayNonExecutableRanges, model.retainedPaddingCuts), /data row cut offset invalid or unsorted/);
+      const badCodeRowCfg = structuredClone(model.config);
+      badCodeRowCfg.dataRowCuts[0].rowIndex = allCutRows[0];
+      assert.throws(() => validateDataRowCuts(badCodeRowCfg, semantic.rows, model.parts, model.overlays, model.nonDescriptorLoadSlabs, model.fixedOverlayNonExecutableRanges, model.retainedPaddingCuts), /data row cut physical owner drift/);
+      const boundaryCut = model.config.dataRowCuts.find(c => c.cutRomOffsets.some(off => placementBoundaries.has(off)));
+      if (boundaryCut) {
+        const omitBoundaryCfg = structuredClone(model.config);
+        const idx = omitBoundaryCfg.dataRowCuts.findIndex(c => c.rowIndex === boundaryCut.rowIndex);
+        omitBoundaryCfg.dataRowCuts[idx].cutRomOffsets = boundaryCut.cutRomOffsets.filter(off => !placementBoundaries.has(off));
+        assert.throws(() => validateDataRowCuts(omitBoundaryCfg, semantic.rows, model.parts, model.overlays, model.nonDescriptorLoadSlabs, model.fixedOverlayNonExecutableRanges, model.retainedPaddingCuts), /data row cut intersects placement or execution boundary/);
+      }
+    }
     assert.strictEqual(model.config.retainedPaddingCuts.length, fixtures.length);
     assert.strictEqual(model.config.expected.retainedPaddingCuts, fixtures.length);
     assert.strictEqual(independentConfig.expected.retainedPaddingCuts, fixtures.length);
@@ -3037,12 +3079,37 @@ function runTests(model = loadAcceptedModel()) {
     assert.strictEqual(r3413.slices[1].executable, true);
     const reverseR3413 = slice => (slice.rowIndex === 3413 && slice.sliceIndex === 0
       ? { ...slice, executable: true, nonExecutableRangeId: null } : slice);
+    const collapseDataCutOwner = (owner) => {
+      const groups = [];
+      for (const sl of owner.slices) {
+        const prev = groups.at(-1);
+        if (prev && prev.placementKind === sl.placementKind
+            && prev.overlayDescriptorId === sl.overlayDescriptorId
+            && prev.loadSlabId === sl.loadSlabId
+            && prev.overlaySection === sl.overlaySection
+            && prev.executable === sl.executable) {
+          prev.romEndExclusive = sl.romEndExclusive;
+          prev.vramEndExclusive = sl.vramEndExclusive;
+          prev.bytes += sl.bytes;
+        } else {
+          groups.push({ ...sl });
+        }
+      }
+      return groups.map((g, idx) => ({
+        ...g,
+        sliceIndex: idx,
+        sliceCount: groups.length,
+        sectionName: groups.length === 1
+          ? '.ob64.r' + String(owner.index).padStart(4, '0')
+          : '.ob64.r' + String(owner.index).padStart(4, '0') + '.s' + idx,
+      }));
+    };
     assert.strictEqual(digest(model.rows.flatMap(owner => testedCuts.some(cut => cut.rowIndex === owner.index) ? [((({ retainedPaddingId, ...base }) => ({
-      ...(owner.retainedPadding.edge === 'leading' ? base : owner.slices[0]), sliceIndex: 0, sliceCount: 1,
+      ...(owner.retainedPadding && owner.retainedPadding.edge === 'leading' ? base : owner.slices[0]), sliceIndex: 0, sliceCount: 1,
       sectionName: '.ob64.r' + String(owner.index).padStart(4, '0'),
       romEndExclusive: owner.romEndExclusive, bytes: owner.bytes,
       vramEndExclusive: owner.slices.at(-1).vramEndExclusive,
-    }))(owner.slices[0]))] : owner.slices).map(reverseR3413).map((part, ordinal) => ({ ...part, ordinal,
+    }))(owner.slices[0]))] : owner.dataRowCut ? collapseDataCutOwner(owner) : owner.slices).map(reverseR3413).map((part, ordinal) => ({ ...part, ordinal,
       phdrName: 'p' + String(ordinal).padStart(5, '0') })).filter(part => part.rowIndex !== 789)), l4Successor
       ? 'EF2B9F05A1917C6BDF87862FEA4A9E7FF4C4C0BE144817B43D6C0BC6E766A047' : row566Successor
       ? 'F5E4B7AB19AA0FDB97C2E013DA8CE6E6E49C3132E9C625916EBCC61C47C68D37'
@@ -3054,13 +3121,13 @@ function runTests(model = loadAcceptedModel()) {
       sectionName: '.ob64.r' + String(owner.index).padStart(4, '0'),
       romEndExclusive: owner.romEndExclusive, bytes: owner.bytes,
       vramEndExclusive: owner.slices.at(-1).vramEndExclusive,
-    }] : owner.slices).map(reverseR3413).map(({ retainedPaddingId, ...slice }, ordinal) => ({
+    }] : owner.dataRowCut ? collapseDataCutOwner(owner) : owner.slices).map(reverseR3413).map(({ retainedPaddingId, ...slice }, ordinal) => ({
       ...slice, ordinal, phdrName: 'p' + String(ordinal).padStart(5, '0'),
     }));
     assert.strictEqual(digest(priorSlices.filter(slice => slice.rowIndex !== 789)),
       l4Successor ? 'D604C5F82A497626D32F5053C2AEF762D80B2E57013187AC4876B49B1461EE99' : row566Successor ? '6B459839D42684025BA9B9C919EFDD9480D56AD2DAAD2A49476E89E8023B9EFE'
         : '8897472E14020BB65D6CD7EBBD1716F503C2232D52F7E662D8E739605A4D873B');
-    assert.strictEqual(digest(model.rows.map(({ slices, retainedPadding, retainedPaddingCuts, ...metadata }) => metadata)), battleRoster
+    assert.strictEqual(digest(model.rows.map(({ slices, retainedPadding, retainedPaddingCuts, dataRowCut, ...metadata }) => metadata)), battleRoster
       ? '7F7A51B6F8E98AF9DEF054D7FC16C1FF612F266A2B33212A3F764307443F5825' : characterLevelUp
       ? '165F4BB698F2955C81FB552C170211B8E5588145A2781D3F8E41DB2828CA6B8D' : l4Successor
       ? '6915B2433009A1E6E0DDF57DB571BB9D37621A7A486985A7C9D5CC124076C385' : row566Successor

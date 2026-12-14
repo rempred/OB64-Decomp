@@ -2,16 +2,11 @@
  * Manage the inventory and pack cursors for a selected squad.
  * Assign, replace or remove items and update the assigned counts in stock.
  */
+#include "game/army_org_action_menu.h"
 #include "game/army_org_inventory_menu.h"
 #include "game/menu_cursor_stack.h"
 
-#define WORK g_army_org_workspace
-#define H(base, offset) (*(u16 *)((base) + (offset)))
-#define PHASE(base) (*(s16 *)((base) + 0x122))
-#define SQUAD(base) (((ArmyOrgWorkspace *)(base))->squads[H(base, 0x18C)])
-#define CURSOR(base, offset) ((ArmyOrgListCursor *)((base) + (offset)))
-#define STOCK(base) CURSOR(base, 0x1BDA)
-#define PACK(base) CURSOR(base, 0x1BE4)
+#define WORK ARMY_ORG_ACTION_MENU
 
 extern u8 D_801939D5;
 void army_org_show_message(s32 message);
@@ -35,66 +30,66 @@ u8 *army_org_find_window(s32 id);
 
 void func_000d70a0(void)
 {
-    u8 *menu;
+    ArmyOrgActionMenu *menu;
     u16 buttons, action, previous_squad, item;
     u8 allowed;
     ScenarioInventory *entry;
 
-    switch (PHASE(WORK)) {
+    switch (WORK->menu_phase) {
     case 0:
         if (!army_org_build_squad_pack_item_list()) {
-            PHASE(WORK) = 99;
+            WORK->menu_phase = 99;
             army_org_show_message(0x40013);
         } else {
-            PHASE(WORK)++;
+            WORK->menu_phase++;
             army_org_show_message(0x50011);
         }
         break;
     case 1: {
-        u8 *view;
-        u8 *active;
-        u8 *current;
-        u8 *phase_menu;
+        ArmyOrgActionMenu *view;
+        ArmyOrgActionMenu *active;
+        ArmyOrgActionMenu *current;
+        ArmyOrgActionMenu *phase_menu;
         s16 position;
 
         view = WORK;
-        view[0x14D] = 2;
+        view->field_14D = 2;
         active = WORK;
-        H(view, 0x136) = 12;
-        H(active, 0x130) = 12;
+        view->field_136 = 12;
+        active->selection_flags = 12;
         func_000BA2C0(0, 3);
         {
-            u8 *cursor;
+            ArmyOrgActionMenu *cursor;
 
             cursor = WORK;
-            position = H(cursor, 0x186);
+            position = cursor->list_position;
             if (position > 0 && (s16)(position % 2) == 1) {
-                H(cursor, 0x186) = position - 1;
+                cursor->list_position = position - 1;
             }
         }
         current = WORK;
-        current[0x9C] = 1;
+        current->field_09C = 1;
         phase_menu = WORK;
-        H(current, 0xA4) = 2;
-        PHASE(phase_menu)++;
+        current->menu_flags = 2;
+        phase_menu->menu_phase++;
     }
         /* fall through */
     case 2:
         army_org_create_selection_panel();
-        PHASE(WORK)++;
+        WORK->menu_phase++;
         /* fall through */
     case 3:
-        WORK[0x9A] = 0;
+        WORK->field_09A = 0;
         army_org_update_selection_list_flags(1, 9, 0);
-        PHASE(WORK)++;
+        WORK->menu_phase++;
         break;
     case 4:
         buttons = D_800E8100;
         if (buttons & 0x1000) {
-            u8 *menu = WORK;
-            if (H(menu, 0x18C) < 0x80) {
-                D_801939D5 = H(menu, 0x18C);
-                func_000c4a40(menu + 0x610, 2);
+            ArmyOrgActionMenu *menu = WORK;
+            if (menu->selected_squad < 0x80) {
+                D_801939D5 = menu->selected_squad;
+                func_000c4a40(menu->preview, 2);
                 army_org_push_menu_state(13, 1, 0);
             } else {
                 army_org_play_sound_effect(7);
@@ -102,12 +97,12 @@ void func_000d70a0(void)
         } else if (buttons & 0x4000) {
             army_org_play_sound_effect(1);
             army_org_clear_squad_flags(0x80, 2);
-            PHASE(WORK) = 8;
+            WORK->menu_phase = 8;
         } else if (buttons & 0x8000) {
-            switch (army_org_check_squad_selection(H(WORK, 0x18C), 9, 0)) {
+            switch (army_org_check_squad_selection(WORK->selected_squad, 9, 0)) {
             case -1:
                 army_org_play_sound_effect(6);
-                PHASE(WORK)++;
+                WORK->menu_phase++;
                 break;
             case 1:
                 army_org_show_message(0x40057);
@@ -121,32 +116,32 @@ void func_000d70a0(void)
         }
         break;
     case 5: {
-        u8 *menu, *cursor, *display;
+        ArmyOrgActionMenu *menu, *cursor, *display;
 
-        func_000d79a0(H(WORK, 0x18C));
+        func_000d79a0(WORK->selected_squad);
         menu = WORK;
-        STOCK(menu)->first_visible = 0;
-        STOCK(menu)->position = 0;
-        STOCK(menu)->visible_count = 6;
+        menu->stock.first_visible = 0;
+        menu->stock.position = 0;
+        menu->stock.visible_count = 6;
         {
             u16 count = army_org_build_squad_pack_item_list();
 
             cursor = WORK;
-            STOCK(menu)->last_index = count;
+            menu->stock.last_index = count;
         }
-        PACK(menu)->first_visible = 0;
-        PACK(menu)->position = 0;
-        PACK(menu)->visible_count = 5;
-        PACK(menu)->last_index = SQUAD(cursor).item_count - 1;
-        cursor[0x99] = 1;
+        menu->pack.first_visible = 0;
+        menu->pack.position = 0;
+        menu->pack.visible_count = 5;
+        menu->pack.last_index = cursor->squads[cursor->selected_squad].item_count - 1;
+        cursor->field_099 = 1;
         display = WORK;
-        H(cursor, 0x19A) = 8;
-        display[0x609] = 0;
+        cursor->formation_slot = 8;
+        display->field_609 = 0;
         army_org_set_direction_cursor(282, 180, 1);
-        WORK[0x9A] = 0;
-        PHASE(WORK)++;
-        if (WORK[0x9E]) {
-            WORK[0x9E] = 0;
+        WORK->field_09A = 0;
+        WORK->menu_phase++;
+        if (WORK->field_09E) {
+            WORK->field_09E = 0;
             army_org_show_message_at(0x5002A, 1);
         } else {
             army_org_push_menu_state(10, 0, 0);
@@ -155,16 +150,16 @@ void func_000d70a0(void)
     }
     case 6:
         menu = WORK;
-        action = army_org_handle_list_input(&STOCK(menu)->position);
+        action = army_org_handle_list_input(&menu->stock.position);
         switch (action) {
         case 1:
-            switch (army_org_check_squad_selection(H(WORK, 0x18C), 9, 0)) {
+            switch (army_org_check_squad_selection(WORK->selected_squad, 9, 0)) {
             case -1:
                 allowed = 0;
-                if (STOCK(menu)->position == STOCK(menu)->last_index) {
+                if (menu->stock.position == menu->stock.last_index) {
                     allowed++;
                 } else {
-                    entry = &g_item_inventory[ROW_INDEX(WORK, STOCK(menu)->position)];
+                    entry = &g_item_inventory[ROW_INDEX(WORK, menu->stock.position)];
                     if (entry->field02 < entry->field03) {
                         allowed++;
                     } else {
@@ -173,11 +168,11 @@ void func_000d70a0(void)
                 }
                 if (allowed) {
                     army_org_play_sound_effect(6);
-                    WORK[0x1E22] = 1;
+                    WORK->field_1E22 = 1;
                     army_org_set_direction_cursor(282, 128, 1);
-                    WORK[0x9A]++;
-                    PHASE(WORK)++;
-                } else if (PHASE(WORK) == 6) {
+                    WORK->field_09A++;
+                    WORK->menu_phase++;
+                } else if (WORK->menu_phase == 6) {
                     army_org_play_sound_effect(7);
                 }
                 break;
@@ -190,39 +185,39 @@ void func_000d70a0(void)
             }
             break;
         case 2: {
-            u8 *menu;
+            ArmyOrgActionMenu *menu;
             army_org_play_sound_effect(8);
             army_org_close_window_by_id(0x400);
             army_org_close_window_by_id(0x800);
-            WORK[0x99] = 0;
+            WORK->field_099 = 0;
             menu = WORK;
-            *(float *)(menu + 0x5F0) = *(float *)(menu + 0x5F4) = 0.0f;
-            menu[0x9A] = 0;
+            menu->field_5F0 = menu->field_5F4 = 0.0f;
+            menu->field_09A = 0;
             army_org_set_direction_cursor(30, 180, 0);
-            PHASE(WORK) = 2;
+            WORK->menu_phase = 2;
             army_org_push_menu_state(10, 0, 0);
             break;
         }
         case 3:
             army_org_play_sound_effect(16);
-            if (STOCK(menu)->position == STOCK(menu)->last_index) {
+            if (menu->stock.position == menu->stock.last_index) {
                 army_org_show_message(0x140000);
             } else {
-                army_org_show_message(g_item_inventory[ROW_INDEX(WORK, STOCK(menu)->position)].field00 | 0x140000);
+                army_org_show_message(g_item_inventory[ROW_INDEX(WORK, menu->stock.position)].field00 | 0x140000);
             }
             break;
         default:
             if (army_org_read_menu_direction() < 0) {
-                previous_squad = H(WORK, 0x18C);
+                previous_squad = WORK->selected_squad;
                 army_org_update_primary_selection(0, 1);
                 menu = WORK;
-                if (previous_squad != H(menu, 0x18C)) {
-                    STOCK(menu)->first_visible = 0;
-                    STOCK(menu)->position = 0;
-                    STOCK(menu)->last_index = army_org_build_squad_pack_item_list();
-                    PACK(menu)->first_visible = 0;
-                    PACK(menu)->position = 0;
-                    PACK(menu)->last_index = SQUAD(WORK).item_count - 1;
+                if (previous_squad != menu->selected_squad) {
+                    menu->stock.first_visible = 0;
+                    menu->stock.position = 0;
+                    menu->stock.last_index = army_org_build_squad_pack_item_list();
+                    menu->pack.first_visible = 0;
+                    menu->pack.position = 0;
+                    menu->pack.last_index = WORK->squads[WORK->selected_squad].item_count - 1;
                 }
             }
             break;
@@ -230,16 +225,16 @@ void func_000d70a0(void)
         break;
     case 7:
         menu = WORK;
-        entry = &g_item_inventory[ROW_INDEX(menu, STOCK(menu)->position)];
-        item = SQUAD(menu).items[PACK(menu)->position];
-        switch (army_org_handle_list_input(&PACK(menu)->position)) {
+        entry = &g_item_inventory[ROW_INDEX(menu, menu->stock.position)];
+        item = menu->squads[menu->selected_squad].items[menu->pack.position];
+        switch (army_org_handle_list_input(&menu->pack.position)) {
         case 1:
-            WORK[0x60B] = 9;
-            if (STOCK(WORK)->position == STOCK(WORK)->last_index) {
+            WORK->field_60B = 9;
+            if (WORK->stock.position == WORK->stock.last_index) {
                 if (item) {
                     army_org_play_sound_effect(0);
                     g_item_inventory[(u16)inventory_find_item_index(item)].field02--;
-                    SQUAD(WORK).items[PACK(menu)->position] = 0;
+                    WORK->squads[WORK->selected_squad].items[menu->pack.position] = 0;
                 } else {
                     army_org_play_sound_effect(7);
                 }
@@ -248,7 +243,7 @@ void func_000d70a0(void)
                 if (item) {
                     g_item_inventory[(u16)inventory_find_item_index(item)].field02--;
                 }
-                SQUAD(WORK).items[PACK(menu)->position] = entry->field00;
+                WORK->squads[WORK->selected_squad].items[menu->pack.position] = entry->field00;
                 entry->field02++;
             } else {
                 army_org_show_message(0x40058);
@@ -256,10 +251,10 @@ void func_000d70a0(void)
             break;
         case 2:
             army_org_play_sound_effect(8);
-            WORK[0x1E22] = 0;
+            WORK->field_1E22 = 0;
             army_org_set_direction_cursor(282, 180, 1);
-            WORK[0x9A]--;
-            PHASE(WORK)--;
+            WORK->field_09A--;
+            WORK->menu_phase--;
             break;
         case 3:
             if (item) {
@@ -268,14 +263,14 @@ void func_000d70a0(void)
             }
             break;
         default:
-            army_org_move_secondary_list_cursor(STOCK(WORK));
+            army_org_move_secondary_list_cursor(&WORK->stock);
             break;
         }
         break;
     case 8:
         army_org_close_window_by_id(0x400);
         army_org_close_window_by_id(0x800);
-        PHASE(WORK) = 99;
+        WORK->menu_phase = 99;
         army_org_push_menu_state(10, 0, 0);
         break;
     case 99:
@@ -289,4 +284,3 @@ void func_000d70a0(void)
         break;
     }
 }
-

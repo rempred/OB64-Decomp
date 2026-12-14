@@ -709,7 +709,7 @@ void stage_site_panel_draw_callback(int slot);
  * art, image_index is saved as a signed faction byte and image74_index selects the
  * side image.
  */
-void stage_site_open_panel(s16 site_index, u8 strip_index, u8 image_index, u8 image74_index) {
+void stage_site_open_panel(u16 site_index, s32 strip_index, s8 image_index, u8 image74_index) {
     D_8021AFB0 = site_index;
     D_8021AFB2 = strip_index;
     D_8021AFB3 = image_index;

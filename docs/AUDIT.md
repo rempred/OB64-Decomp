@@ -69,8 +69,8 @@ hashes; any change reachable from canonical verification retains the full audit.
   match reviewed contracts in `config/matching-c-linkage.json`, target bytes and full 40 MB ROM
   equal retail, and the C-interface consistency gate passes with `0` definite findings.
 - **Regression pins:**
-  - `func_0002CD70` OR-encoding regression remains `HYBRID_C` with its accepted hash and
-    `0x00801025` at offsets `+0x004` and `+0x028`.
+  - `func_0002CD70` (SGI IDO 5.3 `PURE_C` target, formerly the legacy `HYBRID_C` OR-encoding regression)
+    retains exact retail `0x00801025` encoding at offsets `+0x004` and `+0x028` under `PURE_C`.
   - Accepted Squad migration (`24d0818`) retains `p3063`, `p3064`, and `p3066` as active `PURE_C`
     owners with accepted hashes (`tests/audit_squad_migration.js`).
 

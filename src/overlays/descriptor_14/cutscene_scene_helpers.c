@@ -7,9 +7,10 @@
  * For a panel edit, keep the slot number separate from the content key.
  * For a fade, supply a positive signed halfword duration and byte colors.
  * The fade slot in cutscene_scene_slots.c owns interpolation and release.
- * Its SceneFade view names the color and alpha bytes used below.
+ * CutsceneFadeState holds the color and alpha bytes used below.
  */
 #include "common/bcopy.h"
+#include "game/cutscene_launch_buffers.h"
 #include "common/ob64_runtime_strings.h"
 #include "game/actor_queries.h"
 #include "game/battle_clash.h"
@@ -24,22 +25,7 @@
 extern u8 D_8018FC19;
 extern u8 D_8022A980;
 
-/* Offsets +4 through +6 are RGB. Bytes +8, +9 and +0x0A are current, target and start alpha. */
-typedef struct {
-    s16 remaining;
-    s16 duration;
-    u8 field_04;
-    u8 field_05;
-    u8 field_06;
-    u8 state;
-    u8 field_08;
-    u8 field_09;
-    u8 field_0A;
-    u8 field_0B;
-} CutsceneFadeState;
-
 extern char *g_unique_character_names[];
-extern CutsceneFadeState *g_cutscene_fade_state;
 extern ResourceArchiveTemplate D_8022ABA8;
 extern s8 D_8022AC00[];
 
@@ -236,17 +222,17 @@ void cutscene_fade_start(s32 duration, s32 field_04, s32 field_05, s32 field_06,
     fade = g_cutscene_fade_state;
     /* Duration narrows before it is copied to remaining. Nonpositive values skip stepping. */
     fade->duration = duration;
-    fade->field_04 = field_04;
-    fade->field_05 = field_05;
-    fade->field_06 = field_06;
-    fade->field_09 = field_09;
+    fade->red = field_04;
+    fade->green = field_05;
+    fade->blue = field_06;
+    fade->target = field_09;
     fade->remaining = fade->duration;
     if (field_0A != -1) {
-        fade->field_0A = field_0A;
-        fade->field_08 = field_0A;
+        fade->start = field_0A;
+        fade->alpha = field_0A;
     } else {
         /* A newly cleared block starts at alpha zero. */
-        fade->field_0A = fade->field_08;
+        fade->start = fade->alpha;
     }
 }
 

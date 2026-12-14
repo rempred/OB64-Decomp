@@ -2,17 +2,16 @@
  * Reserve a region timer slot for a squad and its current tile code.
  * Set the timer to 300 or 600, clear the route and update the unit's facing.
  */
-#include "game/map_unit.h"
+#include "game/stage_map_region_timer.h"
 
 typedef float f32;
 typedef double f64;
-typedef struct Q7Unit Q7Unit;
 
 extern s8 D_801F1038[];
 extern s16 D_801F1040[];
 extern u8 D_801F1051[];
 extern u8 *D_801F361C;
-extern Q7Unit *D_801F0D28[];
+extern MapUnit *D_801F0D28[];
 extern const f64 D_801F0510;
 extern f32 func_0002d3e0(f32, f32);
 
@@ -45,7 +44,7 @@ static inline void set_region_timer(MapUnit *unit, s32 slot_and_mode)
     unit->field_20 = 0;
     unit->flags = (flags | 2) & ~MAP_UNIT_FLAG_HAS_DEST;
 
-    other = (MapUnit *)D_801F0D28[0];
+    other = D_801F0D28[0];
     delta_z = other->pos[2] - unit->pos[2];
     delta_x = other->pos[0] - unit->pos[0];
     /* Divide in double precision, then round before the float updates. */
@@ -62,7 +61,7 @@ static inline void set_region_timer(MapUnit *unit, s32 slot_and_mode)
     unit->target_angle = angle;
 }
 
-void func_0013A3D8(Q7Unit *unit, s32 slot_and_mode)
+void func_0013A3D8(MapUnit *unit, s32 slot_and_mode)
 {
-    set_region_timer((MapUnit *)unit, slot_and_mode);
+    set_region_timer(unit, slot_and_mode);
 }

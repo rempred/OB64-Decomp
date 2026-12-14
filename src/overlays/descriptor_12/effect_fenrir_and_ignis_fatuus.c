@@ -3,6 +3,7 @@
  * Dispatch movement per target and use func_002700B0
  * to fade the short-lived models along the path.
  */
+#include "game/effect_setup_lists.h"
 #include "common/bcopy.h"
 #include "game/effect_adapters_e08.h"
 #include "game/effect_callbacks_p02.h"
@@ -21,7 +22,7 @@ typedef struct P02State2702A0 {
     u8 value_1F;
     u32 value_20;
     u8 unknown_24[0x50];
-    u8 *value_74;
+    s16 *value_74;
 } P02State2702A0;
 
 typedef struct P02Pair270488 { s16 value_00, value_02; } P02Pair270488;
@@ -131,17 +132,7 @@ typedef struct P02State2711DC {
 extern volatile void *g_func_0025C8A4_saved_arg;
 extern s32 D_80220F68;
 /* Neutral address views, without a claim of distinct objects or extents. */
-extern u8 p02_data_80220A10[];
-extern u8 p02_data_80220A14[];
-extern u8 p02_data_80220A16[];
-extern u8 p02_data_80220A1C[];
-extern u8 p02_data_80220A22[];
-extern u8 p02_data_80220A28[];
-extern u8 p02_data_80220A2E[];
-extern u8 p02_data_80220A3A[];
-extern u8 p02_data_80220A40[];
-extern u8 p02_data_80220A46[];
-extern u8 p02_data_80220A4C[];
+extern s16 p02_data_80220A10[12][3];
 extern s32 p02_word_80220A58[];
 extern s32 p02_word_80220A70[];
 extern P02Pair270488 p02_pair_802209E0[];
@@ -150,7 +141,6 @@ extern u8 D_800EB290[];
 extern u8 D_800EB240[];
 extern u8 *p01_pointer_80220F6C;
 extern void *p01_pointer_80220F70;
-extern u8 p02_data_80220980[];
 extern float D_80220EE0[16];
 extern P06Vec3 p02_data_80220A90;
 
@@ -236,7 +226,7 @@ void func_002702A0(void *stateView)
 
     first = func_0024BCE8(state->value_1B);
     if (first == func_0024BCE8(state->value_1F)) {
-        state->value_74 = p02_data_80220A14;
+        state->value_74 = p02_data_80220A10[0] + 2;
         return;
     }
     code = func_0024C3EC(state->value_1F);
@@ -246,13 +236,13 @@ void func_002702A0(void *stateView)
         if (p02_word_80220A58[i] == code) {
             if (first) {
                 if (!(state->value_20 & 1)) {
-                    state->value_74 = p02_data_80220A10;
+                    state->value_74 = p02_data_80220A10[0];
                     return;
                 }
                 goto select_A16;
             }
             if (!(state->value_20 & 1)) {
-                state->value_74 = p02_data_80220A10 + 0x24;
+                state->value_74 = p02_data_80220A10[6];
                 return;
             }
             goto select_A3A;
@@ -262,13 +252,13 @@ void func_002702A0(void *stateView)
         if (p02_word_80220A70[i] == code) {
             if (first) {
                 if (!(state->value_20 & 1)) {
-                    state->value_74 = p02_data_80220A2E;
+                    state->value_74 = p02_data_80220A10[5];
                     return;
                 }
                 goto select_A28;
             }
             if (!(state->value_20 & 1)) {
-                state->value_74 = p02_data_80220A2E + 0x24;
+                state->value_74 = p02_data_80220A10[11];
                 return;
             }
             goto select_A4C;
@@ -276,31 +266,31 @@ void func_002702A0(void *stateView)
     }
     if (first) {
         if (state->value_20 & 1) {
-            state->value_74 = p02_data_80220A1C;
+            state->value_74 = p02_data_80220A10[2];
             return;
         }
-        state->value_74 = p02_data_80220A22;
+        state->value_74 = p02_data_80220A10[3];
         return;
     }
     if (state->value_20 & 1) {
-        state->value_74 = p02_data_80220A40;
+        state->value_74 = p02_data_80220A10[8];
         return;
     }
     goto select_A46;
 select_A16:
-    state->value_74 = p02_data_80220A16;
+    state->value_74 = p02_data_80220A10[1];
     return;
 select_A3A:
-    state->value_74 = p02_data_80220A3A;
+    state->value_74 = p02_data_80220A10[7];
     return;
 select_A28:
-    state->value_74 = p02_data_80220A28;
+    state->value_74 = p02_data_80220A10[4];
     return;
 select_A4C:
-    state->value_74 = p02_data_80220A4C;
+    state->value_74 = p02_data_80220A10[10];
     return;
 select_A46:
-    state->value_74 = p02_data_80220A46;
+    state->value_74 = p02_data_80220A10[9];
 }
 
 void func_00270488(void *stateView)

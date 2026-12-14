@@ -11,6 +11,7 @@
  */
 
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/boot_euler_matrix.h"
 #include "game/stage_map_display.h"
 
@@ -26,7 +27,6 @@ typedef struct {
 
 extern void *D_801AB850;
 #define D_801AB850 ((Cursor *)D_801AB850)
-extern CamF63 *D_8018F58C;
 extern u8 D_80196AEE[];
 extern u8 D_801971E4[];
 extern u8 D_801F365D;

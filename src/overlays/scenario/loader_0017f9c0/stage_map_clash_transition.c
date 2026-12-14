@@ -24,7 +24,6 @@ typedef struct {
     s16 x, y, start;
 } TileVector;
 
-
 typedef signed long long s64;
 
 typedef union {
@@ -1449,7 +1448,7 @@ void stage_map_init_clash_transition(s32 argument)
     sceneContext = resource_alloc(sizeof(*sceneContext));
     sceneContext->arg = argument;
     sceneContext->saved = resource_alloc(sizeof(Camera));
-    *sceneContext->saved = *D_8018F58C;
+    *sceneContext->saved = *(Camera *)D_8018F58C;
     sceneContext->timer = 0;
     sceneContext->alpha = 255;
 }
@@ -1460,7 +1459,7 @@ void stage_map_init_clash_transition(s32 argument)
  */
 void stage_map_free_clash_transition(void)
 {
-    *D_8018F58C = *sceneContext->saved;
+    *(Camera *)D_8018F58C = *sceneContext->saved;
     resource_free(sceneContext->saved);
     resource_free(sceneContext);
     sceneContext = 0;
@@ -1511,7 +1510,7 @@ static inline void func_80217474_ovl_17F9C0(s32 arg)
     sceneContext = resource_alloc(sizeof(Ovl17F9C0Ctx));
     sceneContext->arg = arg;
     sceneContext->saved = resource_alloc(sizeof(Camera));
-    *sceneContext->saved = *D_8018F58C;
+    *sceneContext->saved = *(Camera *)D_8018F58C;
     sceneContext->timer = 0;
     sceneContext->alpha = 0xFF;
 }
@@ -1519,7 +1518,7 @@ static inline void func_80217474_ovl_17F9C0(s32 arg)
 /* Restore the camera before freeing its copy and resetting the state. */
 static inline void func_8021751C_ovl_17F9C0(void)
 {
-    *D_8018F58C = *sceneContext->saved;
+    *(Camera *)D_8018F58C = *sceneContext->saved;
     resource_free(sceneContext->saved);
     resource_free(sceneContext);
     sceneContext = ((void *)0);

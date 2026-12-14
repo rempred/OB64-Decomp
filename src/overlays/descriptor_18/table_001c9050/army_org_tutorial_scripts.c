@@ -4,7 +4,7 @@
  * workspace value to match or differ from the command operand.
  */
 #include "common/syncprintf.h"
-#include "overlays/descriptor_18_table_commands.h"
+#include "game/tutorial_overlays.h"
 
 extern u8 D_801969B4;
 extern u8 D_80196AEC;
@@ -22,7 +22,7 @@ void func_001C9050(void)
     func_001BA5E8();
 }
 
-static void func_001C906C(void)
+void func_001C906C(void)
 {
 }
 

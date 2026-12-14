@@ -4,6 +4,8 @@
  * terrain grids selected by the map flags.
  */
 #include "common/types.h"
+#include "game/stage_map_options.h"
+#include "game/stage_map_resources.h"
 #include "game/boot_command_stream.h"
 #include "game/boot_state_slot_callbacks.h"
 #include "game/ovl03_map_callbacks.h"
@@ -37,19 +39,13 @@ typedef struct {
     u32 parts[3], imageIds, decodedSize, size110, partCount, groupCount;
     u32 groups, initial, cameraKeys, cameraData, vertexOffset;
 } SceneResource;
-typedef struct { s32 resource; float scale; u32 flags; } MapKind;
-typedef struct { s8 map; s8 pad[3]; s8 overlay; s8 tail[4]; } MapResource;
 
 extern void *D_801ABA58;
 #define D_801ABA58 ((MapScene *)D_801ABA58)
 extern ViewBlock D_801AB960;
 extern Scene D_800E7A30;
-extern u8 D_800E91D0[], D_8018F520[16];
-extern u8 D_8018F521, D_8018F522;
-extern s32 D_8018F560, D_8018F568;
+extern u8 D_800E91D0[];
 extern u32 D_8018F530, D_8018F534;
-extern MapKind D_8018F810[];
-extern MapResource D_8018F5A3[];
 extern void bzero(void *dst, s32 len);
 extern void *resource_alloc(u32 size);
 extern void *resource_free(void *ptr);
@@ -63,7 +59,7 @@ extern int func_000077D4(void), func_0000785C(void);
 
 static inline void fill_options(u8 *flags, u8 value)
 {
-    int option = (s32)sizeof(D_8018F520) - 1;
+    int option = (s32)MAP_OPTION_BYTES - 1;
     for (; option >= 0; option--) {
         flags[option] = value;
     }
@@ -129,16 +125,16 @@ void func_000ED530(int slot)
         D_800E7A30.flags |= 0x200;
         D_800E7A30.flags2 |= 8;
         D_800E7A30.flags3 |= 1;
-        fill_options(D_8018F520, 0);
-        if (D_800E7A30.unk88 == 23 || D_800E7A30.unk88 == 24) D_8018F520[0] |= 2;
+        fill_options(MAP_OPTIONS, 0);
+        if (D_800E7A30.unk88 == 23 || D_800E7A30.unk88 == 24) *MAP_OPTIONS |= 2;
     } else {
-        fill_options(D_8018F520, 255);
-        if (D_800E7A30.unk88 == 23 || D_800E7A30.unk88 == 24) D_8018F520[0] &= ~4;
+        fill_options(MAP_OPTIONS, 255);
+        if (D_800E7A30.unk88 == 23 || D_800E7A30.unk88 == 24) *MAP_OPTIONS &= ~4;
         else if (D_800E7A30.unk88 == 43 || D_800E7A30.unk88 == 44) {
-            D_8018F520[0] &= 0xBF;
+            *MAP_OPTIONS &= 0xBF;
             D_8018F521 &= 0xFA;
         } else if ((D_800E7A30.unk88 == 42) | (D_800E7A30.unk88 == 3)) {
-            D_8018F520[0] &= 0xBF;
+            *MAP_OPTIONS &= 0xBF;
             D_8018F521 &= 0xAA;
             D_8018F522 &= 0xFA;
         }
@@ -203,8 +199,8 @@ void func_000ED530(int slot)
         {
             int mapIndex;
             for (mapIndex = 0; mapIndex < 69; mapIndex++) {
-                if (D_8018F5A3[mapIndex].map == D_800E7A30.unk88) {
-                    D_800E7A30.slotsB[D_800E7A30.unk95] = boot_command_stream_dispatch(0x02092506, -4, D_8018F5A3[mapIndex].overlay);
+                if ((s8)g_map_resources[mapIndex].code == D_800E7A30.unk88) {
+                    D_800E7A30.slotsB[D_800E7A30.unk95] = boot_command_stream_dispatch(0x02092506, -4, g_map_resources[mapIndex].overlay);
                     break;
                 }
             }
@@ -222,7 +218,7 @@ void func_000ED530(int slot)
     if ((CURRENT_KIND.flags & 0x20000) || (CURRENT_KIND.flags & 0x10000)) boot_command_stream_dispatch(0x02093576, 4, -3, 0);
     if ((CURRENT_KIND.flags & 0x80000) && !(D_800E7A30.unk8B & 1)) boot_command_stream_dispatch(0x02093576, 4, -3, 4);
     boot_command_stream_resource_node_dispatch(0x02093576, 4, -18);
-    if (CURRENT_KIND.flags & 0x80) D_8018F520[0] &= ~2;
+    if (CURRENT_KIND.flags & 0x80) *MAP_OPTIONS &= ~2;
     D_8018F530 = 0x10000;
     D_8018F534 = 0x10000;
 }

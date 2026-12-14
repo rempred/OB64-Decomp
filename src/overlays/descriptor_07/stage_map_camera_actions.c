@@ -13,6 +13,8 @@
  */
 
 #include "game/army_records.h"
+#include "game/stage_map_options.h"
+#include "game/dialogue_inserts.h"
 #include "game/camera_f63_view.h"
 #include "game/character_record.h"
 #include "game/map_unit.h"
@@ -101,12 +103,7 @@ extern s8 D_801F3674;
 extern volatile s8 D_801F3680;
 extern u16 D_801F36A2;
 extern u16 D_801F36D0;
-extern void *D_8018F500;
-extern s32 D_8018F504;
 extern u8 D_8018F53C;
-extern s32 D_8018F568;
-extern u8 D_8018F56C;
-extern u8 D_8018F56D;
 extern u8 D_801951B0[];
 extern void *D_801AB850;
 extern s32 D_801F3A30;
@@ -117,8 +114,6 @@ extern f32 D_801F0DA4;
 extern u8 D_801969B9[];
 extern u8 D_801969BA[];
 extern u8 D_80196A38[];
-extern u8 D_8018F520[];
-extern u8 D_8018F481;
 extern u8 D_800E9C16;
 extern SoundChannel D_800EB240;
 extern u8 overlay_a_icache_text_start[];
@@ -995,7 +990,7 @@ s32 func_0010DDB4(Func0010DDB4Transform *transform) {
          */
         case11_initial_offset = case11_record_index * sizeof(StageSiteRecord);
         /* Byte offsets keep KMC from moving the flag reads ahead of the dialog stores. */
-        D_8018F504 = (s32)(D_801951B0 + case11_initial_offset);
+        D_8018F504 = (u8 *)(D_801951B0 + case11_initial_offset);
         case11_integer_word = *(u16 *)((u32)g_stage_site_records + case11_initial_offset);
         /* Only a site previously carrying 0x04 can start with text 0x10. */
         case11_integer_word &= 4;
@@ -1314,7 +1309,7 @@ s32 func_0010DDB4(Func0010DDB4Transform *transform) {
             case2e_index -= 0x100;
 
             /* Read the name pointer after storing the selected character. */
-            D_8018F504 = (s32)*(const u8 **)((u32)g_class_records + case2e_index * sizeof(CharacterClassRecord));
+            D_8018F504 = (u8 *)*(const u8 **)((u32)g_class_records + case2e_index * sizeof(CharacterClassRecord));
             if (D_800E9C16 == 2 && func_0012DA10(current_object) != 0 && func_0012DA9C(current_object) == 0) {
                 D_801F36D0 = 0x1B9U;
                 stage_map_clear_all_unit_paths();
@@ -1767,7 +1762,7 @@ s32 func_0010DDB4(Func0010DDB4Transform *transform) {
         } else {
             func_0005c090(0xF, 1);
         }
-        case2a_flag_byte = D_8018F520;
+        case2a_flag_byte = MAP_OPTIONS;
         case2a_flags = *case2a_flag_byte;
         case2a_arg = &D_800EB240;
         case2a_call = 0x28A;

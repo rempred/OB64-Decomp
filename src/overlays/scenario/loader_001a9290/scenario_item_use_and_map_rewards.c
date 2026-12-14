@@ -15,6 +15,7 @@
  */
 
 #include "common/bcopy.h"
+#include "game/stage_map_camera_pointer.h"
 #include "common/types.h"
 #include "game/army_records.h"
 #include "game/boot_command_stream.h"
@@ -43,7 +44,6 @@
 #include "game/scenario_item_views.h"
 #undef g_player_character_records
 #undef D_801971F2
-
 
 typedef double f64;
 
@@ -164,7 +164,6 @@ static u8 D_8021E1E9 = 0;
 static u8 D_8021E1EA = 0;
 static u8 dataPadding[4] = { 0 };
 
-extern ScenarioCamera *D_8018F58C;
 extern ScenarioInput *D_801F0CA0;
 extern u16 *D_800C4BDC;
 extern u16 *D_800C4C4C;
@@ -243,21 +242,12 @@ u8 D_8021E385;
 u8 D_8021E386;
 u8 D_8021E3E0;
 
-
-
-
-
-
-
-
-
 s32 D_8021E374;
 s32 D_8021E378;
 extern Panel *D_801EB280;
 extern const s8 D_8021E31C[];
 extern void *D_801F3614;
 extern u16 D_801F0B50;
-
 
 extern Panel *D_801EB284;
 extern ScenarioChoices D_801F0FE2;
@@ -272,10 +262,6 @@ extern u8 D_801F1004[];
 extern u8 D_801F1014[];
 extern s32 D_801F0DE8[];
 extern void *D_801EB2AC[];
-
-
-
-
 
 extern float D_801F4014[];
 extern float D_801F4018[];
@@ -748,14 +734,14 @@ u32 scenario_update_item_use_menu(s32 mode, s32 group, u16 *item, u8 *target)
                      * two axes and the two functions of half field00. Normalize against
                      * the fixed reference and keep the unit's Y and Z.
                      */
-                    dz = D_8018F58C->eye_z - D_8018F58C->target_z;
-                    dx = D_8018F58C->field18 - D_8018F58C->field24;
+                    dz = ((ScenarioCamera *)D_8018F58C)->eye_z - ((ScenarioCamera *)D_8018F58C)->target_z;
+                    dx = ((ScenarioCamera *)D_8018F58C)->field18 - ((ScenarioCamera *)D_8018F58C)->field24;
                     unit = g_map_unit_ptrs[D_8021E198[D_8021E3AA.field00]];
                     distance = __builtin_sqrtf(dz * dz + dx * dx);
                     reference = __builtin_sqrtf(108.32835f);
                     origin_x = unit->pos[0];
-                    scaled_distance = distance * sinf((f32)((f64)(D_8018F58C->field00 / 2.0f) * D_8021E1F0));
-                    scaled_distance /= func_00020bf0((f32)((f64)(D_8018F58C->field00 / 2.0f) * D_8021E1F8));
+                    scaled_distance = distance * sinf((f32)((f64)(((ScenarioCamera *)D_8018F58C)->field00 / 2.0f) * D_8021E1F0));
+                    scaled_distance /= func_00020bf0((f32)((f64)(((ScenarioCamera *)D_8018F58C)->field00 / 2.0f) * D_8021E1F8));
                     reference *= sinf(0.61075f);
                     reference /= func_00020bf0(0.6125f);
                     scaled_distance /= reference;
@@ -3025,10 +3011,10 @@ void scenario_grant_map_pickup_and_start_camera(s8 slot)
      * Save the target relative to the eye. The old target becomes point zero and the
      * first sample uses counter 1.
      */
-    D_801F4014[0] = D_8018F58C->target_x - D_8018F58C->eye_x;
-    D_801F4018[0] = D_8018F58C->target_z - D_8018F58C->eye_z;
-    D_801F3628[0] = D_8018F58C->target_x;
-    D_801F3688[0] = D_8018F58C->target_z;
+    D_801F4014[0] = ((ScenarioCamera *)D_8018F58C)->target_x - ((ScenarioCamera *)D_8018F58C)->eye_x;
+    D_801F4018[0] = ((ScenarioCamera *)D_8018F58C)->target_z - ((ScenarioCamera *)D_8018F58C)->eye_z;
+    D_801F3628[0] = ((ScenarioCamera *)D_8018F58C)->target_x;
+    D_801F3688[0] = ((ScenarioCamera *)D_8018F58C)->target_z;
     D_801F4020 = 1;
     D_801F0BD1 = 0;
     /*
@@ -3436,7 +3422,7 @@ void scenario_update_inventory_item_use(void)
             ScenarioCamera *camera;
             stage_map_sample_xz_spline(D_801F4020 / 175.0f, outputs, outputs + 1, D_801F3640,
                           D_801F3628, D_801F3688, D_801F36A8, D_801F3A50, 5);
-            camera = D_8018F58C;
+            camera = (ScenarioCamera *)D_8018F58C;
             sample_z = outputs[1];
             sample_x = outputs[0];
             dx = camera->target_x - camera->eye_x;
@@ -3451,7 +3437,7 @@ void scenario_update_inventory_item_use(void)
             camera->eye_z = camera->target_z - dz;
             camera->eye_x = camera->target_x - sinf(D_801F4020 * D_8021E320 / D_8021E328) * D_801F4018[0];
             {
-                ScenarioCamera *next_camera = D_8018F58C;
+                ScenarioCamera *next_camera = (ScenarioCamera *)D_8018F58C;
                 next_camera->eye_z = next_camera->target_z - func_00020bf0(D_801F4020 * D_8021E320 / D_8021E328) * D_801F4018[0];
             }
             D_801F4020++;

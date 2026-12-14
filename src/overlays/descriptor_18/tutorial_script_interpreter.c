@@ -7,7 +7,7 @@
 #include "game/boot_command_stream.h"
 #include "game/cutscene_panels.h"
 #include "game/ovl18_table_panels.h"
-#include "game/ovl18_table_script.h"
+#include "game/tutorial_overlays.h"
 #include "game/panel_list_aliases.h"
 #include "overlays/descriptor_18_panels.h"
 #include "overlays/descriptor_18_script_records.h"
@@ -36,7 +36,7 @@ typedef struct {
 
 typedef struct {
     u8 *vram;
-    s32 unk04;
+    u8 *vramEnd;
     u32 romStart;
     u32 romEnd;
     u8 *bssStart;
@@ -49,10 +49,10 @@ typedef struct {
 
 typedef struct {
     s32 a;
-    s32 b;
+    TableScriptHandler *handlers;
     void (*init)(void);
-    s32 c;
-    s32 d;
+    void (*update)(void);
+    void (**callbacks)(void);
     u8 *e;
     s32 f;
 } EvSetup;
@@ -81,26 +81,68 @@ static s32 D_8022A24C;
 static volatile s32 D_8022A250;
 static u16 D_8022A254;
 static u16 D_8022A256;
-extern u16 *D_80229CB0[];
+/* The flag save order differs from the restore groups and enable masks. */
+extern u16 D_800E79B0[4];
+extern u16 D_800C4BD0[4];
+extern u16 D_800E79BC[4];
+extern u16 D_800C49D2[4];
+extern u16 D_800E7A24[4];
+extern u16 D_800E797C[4];
+extern u16 D_800C480A[4];
+extern u16 D_800E9BE4[4];
+extern u16 D_800C4B28[4];
+extern u16 D_800C4BB0[4];
+extern u16 D_800E8700[4];
+
+static u16 *D_80229CB0[12] = {
+    D_800E79B0, &D_800E8100, D_800C4BD0,
+    D_800E79BC, D_800C49D2, D_800E7A24,
+    D_800E797C, D_800C480A, D_800E9BE4,
+    D_800C4B28, D_800C4BB0, D_800E8700,
+};
+static u16 *D_80229CE0[3] = {
+    &D_800E8100, D_800E7A24, D_800C4B28,
+};
+static u16 *D_80229CEC[3] = {
+    D_800E79B0, D_800C49D2, D_800E9BE4,
+};
+static u16 *D_80229CF8[3] = {
+    D_800E79BC, D_800C480A, D_800E8700,
+};
+static u16 *D_80229D04[3] = {
+    D_800C4BD0, D_800E797C, D_800C4BB0,
+};
+static u16 *D_80229D10[6] = {
+    &D_800E8100, D_800E79BC, D_800E7A24,
+    D_800C480A, D_800C4B28, D_800E8700,
+};
+static u16 *D_80229D28[3] = {
+    D_800E79B0, D_800C49D2, D_800E9BE4,
+};
+
 extern u16 D_8022A822;
-extern u16 *D_80229CE0[];
-extern u16 *D_80229CEC[];
-extern u16 *D_80229CF8[];
-extern u16 *D_80229D04[];
 extern u16 D_8022A830;
 u16 D_8022A828;
-extern u16 *D_80229D10[];
-extern u16 *D_80229D28[];
 extern u8 *D_800C47F0[];
 extern u8 D_801936E0;
-extern s32 (*D_80229D34[])(ScriptCtx *c);
+typedef s32 (*TutorialHandler)(ScriptCtx *);
+static TutorialHandler D_80229D34[44];
 extern u8 D_80196AEC;
 extern s32 D_8022A82C;
-extern OvlDesc D_80229DBC[];
+static OvlDesc s_tutorialOverlays[2];
 static const u32 s_80229E34[13] = { 0 };
-/* Only the zero entry is in this row. The loader indexes the contiguous
- * records in the following rows using this address as its base. */
-static const EvSetup D_80229E68 = { 0 };
+/* Mode zero has no handler table. The army setup ends this row
+ * after the update callback, with the remaining fields zero in the next row. */
+static const EvSetup D_80229E68[2] = {
+    { 0 },
+    { 0xAC, D_8022D010, func_001C3534, func_001C332C, D_8022D164, &D_802305C4, 8 },
+};
+static const struct {
+    s32 limit;
+    TableScriptHandler *handlers;
+    void (*init)(void);
+    void (*update)(void);
+} s_armySetup = { 0x84, D_8022A9E0, func_001C906C, func_001C9050 };
 
 extern s8 D_800E9C0A[];
 extern u8 D_8022A821;
@@ -385,8 +427,9 @@ void func_001BA860(ScriptCtx *ctx)
     bzero(ctx, 0x38);
 }
 
-s32 func_001BA87C(ScriptCommandContext *context)
+s32 func_001BA87C(ScriptCtx *script)
 {
+    ScriptCommandContext *context = (ScriptCommandContext *)script;
     ScriptCommand *initial = context->pc;
     ScriptCommand *command;
     s32 id = initial->id;
@@ -427,8 +470,9 @@ s32 func_001BA87C(ScriptCommandContext *context)
     return 0;
 }
 
-s32 func_001BA9F4(u8 *ctx)
+s32 func_001BA9F4(ScriptCtx *script)
 {
+    u8 *ctx = (u8 *)script;
     s32 k = *(s32 *)(*(u8 **)(ctx + 8) + 8);
     u8 *cmd;
     u8 *text;
@@ -580,7 +624,7 @@ void func_001BAE48(void)
     D_8022A830 = 0;
     D_8022A822 = 0;
     bzero(D_8022A1F0, 0x20);
-    o = &D_80229DBC[D_801936E0];
+    o = &s_tutorialOverlays[D_801936E0 - 1];
     D_8022A214 = 0;
     D_8022A210 = -1;
     if (o->vram != 0) {
@@ -593,12 +637,12 @@ void func_001BAE48(void)
     }
     e = (const EvSetup *)((u32)&D_80229E68 + D_801936E0 * sizeof(EvSetup));
     D_8022A238 = e->a;
-    D_8022A23C = e->b;
+    D_8022A23C = (s32)e->handlers;
     if (e->init != 0) {
         e->init();
     }
-    D_8022A240 = e->c;
-    D_8022A244 = e->d;
+    D_8022A240 = (s32)e->update;
+    D_8022A244 = (s32)e->callbacks;
     D_8022A248 = e->e;
     D_8022A24C = e->f;
     func_001BDD70();
@@ -612,9 +656,9 @@ void func_001BAE48(void)
     D_80196AEC |= 0x80;
 }
 
-int func_001BB11C(void *context)
+s32 func_001BB11C(ScriptCtx *context)
 {
-    ((ScriptCtx *)context)->pc += 4;
+    context->pc += 4;
     return 0;
 }
 
@@ -741,8 +785,9 @@ s32 func_001BB3F0(ScriptCtx *ctx)
     return 0;
 }
 
-s32 func_001BB438(ScriptContext *context)
+s32 func_001BB438(ScriptCtx *script)
 {
+    ScriptContext *context = (ScriptContext *)script;
     s32 pending = 1;
     switch (context->state) {
         case 0:
@@ -1142,8 +1187,39 @@ s32 func_001BBF58(ScriptCtx *ctx)
     return 0;
 }
 
-int func_001BBF94(void *context)
+s32 func_001BBF94(ScriptCtx *context)
 {
-    ((ScriptCtx *)context)->pc += 8;
+    context->pc += 8;
     return 0;
 }
+
+static TutorialHandler D_80229D34[44] = {
+    func_001BB11C, func_001BB130, func_001BB154, func_001BB1C4,
+    func_001BB23C, func_001BB2E0, func_001BB330, func_001BB36C,
+    func_001BB388, func_001BB3BC, func_001BB3F0, func_001BA87C,
+    func_001BB438, func_001BB4AC, func_001BB528, func_001BB578,
+    func_001BA9F4, func_001BB5CC, func_001BB674, func_001BB698,
+    func_001BB6D4, func_001BB720, func_001BB774, func_001BB79C,
+    func_001BB7C4, func_001BB808, func_001BB838, func_001BB86C,
+    func_001BB8B0, func_001BB91C, func_001BB95C, func_001BB9EC,
+    func_001BBA7C, func_001BBAE4, func_001BBB48, func_001BBBB0,
+    func_001BBC44, func_001BBCEC, func_001BBDB0, func_001BBDF4,
+    func_001BBECC, func_001BBF18, func_001BBF58, func_001BBF94,
+};
+
+/* The two script overlays load at the same address. Their BSS limits
+ * and ROM source intervals belong to separate loader records. */
+extern s32 D_80230590;
+extern u8 D_802305D0[], D_8022F860[];
+static OvlDesc s_tutorialOverlays[2] = {
+    {
+        (u8 *)func_001C3300, D_802305D0, 0x001C3300, 0x001C9050,
+        (u8 *)&D_80230590, D_802305D0, (u8 *)func_001C3300,
+        (u8 *)&g_tutorial_panel_text, (u8 *)&g_tutorial_panel_text, (u8 *)&D_80230590,
+    },
+    {
+        (u8 *)func_001C9050, D_8022F860, 0x001C9050, 0x001CE070,
+        D_8022F860, D_8022F860, (u8 *)func_001C9050,
+        (u8 *)D_8022A9E0, (u8 *)D_8022A9E0, D_8022F860,
+    },
+};

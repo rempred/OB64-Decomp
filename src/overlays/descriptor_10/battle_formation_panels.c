@@ -4,6 +4,7 @@
  * cells and draw optional HP bars and values.
  */
 #include "common/bcopy.h"
+#include "game/class_sprite_table.h"
 #include "common/types.h"
 #include "game/character_record.h"
 #include "game/combat_draw_commands.h"
@@ -96,7 +97,6 @@ u8 D_801CFC8C[] = { 2, 1, 0, 255 };
 
 extern u16 g_player_soldier_hp_table[];
 extern u16 D_8019532C[];
-extern u8 D_8018ECE4[][6];
 
 void *resource_alloc(u32 bytes);
 void *resource_load_decompressed(u32 handle);
@@ -957,7 +957,7 @@ void func_00209F74(s32 first_x, s32 first_y, s32 second_x, s32 second_y, s32 sho
                     CombatDrawCommand *next_icon_command;
                     /* KMC barrier: prevents display-list cursor load hoisting ahead of table read. */
                     do {
-                        icon_variant_byte = D_8018ECE4[secondary_class][0];
+                        icon_variant_byte = g_class_sprite_table[secondary_class].flags;
                         icon_sync_command = gTitleCardDisplayListCursor;
                         icon_variant = icon_variant_byte >> 7;
                         next_icon_command = icon_sync_command + 1;

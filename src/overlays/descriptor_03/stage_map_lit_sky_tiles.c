@@ -3,6 +3,7 @@
  * Map flag 0x400 selects an 8 by 8 grid of translated D_801ABB80 meshes.
  */
 #include "game/ovl03_map_draw.h"
+#include "game/stage_map_resources.h"
 #include "common/types.h"
 #include "game/combat_draw_commands.h"
 
@@ -11,7 +12,6 @@ extern void *D_801ABA58;
 #define D_801ABA58 ((SkyScene *)D_801ABA58)
 extern u16 gCardMatrixCount;
 extern u8 D_800E7AB8[];
-extern u32 D_8018F818[][3];
 #include "game/ovl03_map_data.h"
 extern CombatDrawCommand D_801ABC50[], D_801ABCB0[];
 extern Ovl03Vertex D_801ABB80[];
@@ -36,7 +36,7 @@ void func_000F1EE4(DynE *pool)
     COMBAT_DRAW_PAIR(0xDB020000, 0x18);
     COMBAT_DRAW_PAIR(0xDC08060A, (u32)D_801ABA40.col);
     COMBAT_DRAW_PAIR(0xDC08090A, (u32)D_801ABA40.acol);
-    if (!(D_8018F818[D_800E7AB8[0]][0] & 0x400)) {
+    if (!(D_8018F810[D_800E7AB8[0]].flags & 0x400)) {
         guMtxIdent(&pool->mtx[gCardMatrixCount]);
         COMBAT_DRAW_PAIR(0xDA380003, (u32)&pool->mtx[gCardMatrixCount++] - 0x80000000U);
         LOAD_SKY_TILE(0x1BC5E);

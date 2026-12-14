@@ -20,18 +20,19 @@ extern u8 D_801936AA, D_801936AB;
 extern u8 character_find_protagonist_index(void);
 extern s32 event_flag_test(s16 index);
 
-/* Strategy labels retain the text control bytes and padding. */
-static const char s_text_80186F70[16] = "\016Autonomous\017";
-static const char s_text_80186F80[20] = "\016Attack\020cStrongest\017";
-static const char s_text_80186F94[20] = "\016Attack\020cLeader\017";
-static const char s_text_80186FA8[20] = "\016Attack\020cWeakest\017";
+/* OB64 text uses \016 (0x0E) to start the narrow font and \017 (0x0F) to end it.
+ * The sequence \020c (0x10 followed by c) inserts a narrow space. */
+static const char s_strategy_autonomous[16] = "\016Autonomous\017";
+static const char s_strategy_attack_strongest[20] = "\016Attack\020cStrongest\017";
+static const char s_strategy_attack_leader[20] = "\016Attack\020cLeader\017";
+static const char s_strategy_attack_weakest[20] = "\016Attack\020cWeakest\017";
 
 static const u8 D_80186FBC[8] = { 7, 2, 6, 3, 5, 4, 1, 0 };
 const u8 *const D_80186FC4[] = {
-    (const u8 *)s_text_80186F70,
-    (const u8 *)s_text_80186F80,
-    (const u8 *)s_text_80186F94,
-    (const u8 *)s_text_80186FA8,
+    (const u8 *)s_strategy_autonomous,
+    (const u8 *)s_strategy_attack_strongest,
+    (const u8 *)s_strategy_attack_leader,
+    (const u8 *)s_strategy_attack_weakest,
 };
 const EquipmentSelector D_80186FD4[] = {
     class_get_default_equipment_slot_0,

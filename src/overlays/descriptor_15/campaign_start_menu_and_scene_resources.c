@@ -90,8 +90,8 @@ extern void *D_800E8210;
 extern const CombatDrawCommand D_80186380[];
 extern u8 D_801BA710[];
 extern u8 D_80243DB0[];
-extern const double D_801B99B0;
-extern const double D_801B99B8;
+const double D_801B99B0 = 1.0;
+const double D_801B99B8 = 3.0;
 extern Ent1CE *D_801BA6F8;
 /* Menu fade, six update animation counter, image index and alternating sound index. */
 extern s32 D_801BA530;
@@ -261,7 +261,7 @@ s32 D_801B83E0[] = {
 };
 
 extern SoundChannel D_800EB100, D_800EB150, D_800EB1A0, D_800EB1F0;
-SoundChannel *const D_801B8414[] = {
+SoundChannel *D_801B8414[] = {
     &g_bgm_sound_channel, &D_800EB100, &D_800EB150,
     &D_800EB1A0, &D_800EB1F0, &D_800EB240,
     &D_800EB290,

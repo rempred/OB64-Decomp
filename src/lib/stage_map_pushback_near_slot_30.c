@@ -3,13 +3,13 @@
  * Step their displacement and start camera action 0x31 at timer expiry.
  */
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/map_unit.h"
 #include "game/stage_map_camera.h"
 
 typedef struct RuntimeUnit RuntimeUnit;
 extern float D_801F0D98, D_801F0D9C, D_801F0DA0, D_801F0DA4;
 extern s32 D_801F0CA8, D_801F0E00;
-extern void *D_8018F58C;
 extern const double D_80216F60;
 void func_00127154(s32 first, s32 second, s32 mode);
 float func_0002d3e0(float z, float x);

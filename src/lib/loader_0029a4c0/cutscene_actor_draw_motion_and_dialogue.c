@@ -4,6 +4,7 @@
  * windows from projected actors.
  */
 #include "common/types.h"
+#include "game/dialogue_inserts.h"
 #include "game/battle_roster_types.h"
 #include "game/battle_scene.h"
 #include "game/boot_euler_matrix.h"
@@ -167,10 +168,6 @@ extern Cell D_800E835B[];
 extern Cell D_800E835C[];
 extern Cell D_800E835D[];
 extern u8 D_8018FC19;
-extern void *D_8018F500;
-extern void *D_8018F504;
-extern void *D_8018F508;
-extern void *D_8018F50C;
 extern Vec3f D_80239240;
 extern s8 D_801CFC70;
 extern const double D_80239308;
@@ -606,7 +603,7 @@ void func_002A0088(s32 id, s32 value, s32 x, s32 y, s32 flag, s32 slot, u8 bits,
                    s32 value96, s32 mode, s32 packed)
 {
     s32 cell;
-    void **primary = &D_8018F500;
+    u8 **primary = &D_8018F500;
     s16 index;
     s16 *entry;
     cell = 0;
@@ -619,7 +616,7 @@ void func_002A0088(s32 id, s32 value, s32 x, s32 y, s32 flag, s32 slot, u8 bits,
     }
     if (D_8018FC19 == 2) {
         void *object = cutscene_actor_format_name(slot);
-        void **secondary = &D_8018F504;
+        u8 **secondary = &D_8018F504;
         *secondary = object;
         if (!*secondary) *secondary = D_8018F500;
     }

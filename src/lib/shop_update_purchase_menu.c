@@ -3,6 +3,7 @@
  * Check prices and quantities, confirm purchases, update Goth and inventory,
  * and optionally assign purchased items to the selected squad.
  */
+#include "game/shop_panel_tables.h"
 #include "game/dialog134.h"
 
 #include "game/sound_channel.h"
@@ -85,7 +86,6 @@ typedef struct ShopValueRecord56 {
     u8 bytes[56];
 } ShopValueRecord56;
 
-extern u8 D_80219D24;
 extern ShopUiState D_80219F00;
 extern ShopInventoryScratch D_8021A010;
 extern u8 D_8021A123, D_8021A124;
@@ -111,7 +111,6 @@ extern u16 *D_801F0CA0;
 extern u16 *D_800C4BDC;
 extern u16 *D_800C4C4C;
 extern u8 D_80219C28[];
-extern void *D_80219C5C[];
 extern ShopValueRecord12 D_8018E6D2[];
 extern ShopValueRecord32 D_8018C414[];
 extern u8 D_801971F2[][25];

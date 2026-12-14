@@ -3,15 +3,13 @@
  * Validate each move, compare the drafts and copy both formations back
  * when the player confirms.
  */
+#include "game/army_org_action_menu.h"
 #include "game/army_org_window_calls.h"
 #include "game/army_org_list_cursor.h"
 #include "game/menu_cursor_stack.h"
 #include "common/bcopy.h"
 
-#define WORK g_army_org_workspace
-#define H(base, offset) (*(u16 *)((base) + (offset)))
-#define PHASE(base) (*(s16 *)((base) + 0x122))
-#define SQUAD_ADDR(base, idx) ((base) + (((idx) * 0x36) + 0x117C))
+#define WORK ARMY_ORG_ACTION_MENU
 
 extern u8 D_801939D5;
 
@@ -51,7 +49,7 @@ static inline void clear_member_slots(void)
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        (WORK + i)[0x1A2A] = ARMY_ORG_EMPTY_SLOT;
+        WORK->member_slots[i] = ARMY_ORG_EMPTY_SLOT;
     }
 }
 
@@ -62,43 +60,43 @@ void func_000d60bc(void)
     u8 message;
     u16 buttons;
 
-    switch (PHASE(WORK)) {
+    switch (WORK->menu_phase) {
     case 0:
         if (ARMY_ORG_WORKSPACE->squad_count < 2) {
-            PHASE(WORK) = 99;
+            WORK->menu_phase = 99;
             army_org_show_message(0x40067);
         } else {
-            PHASE(WORK)++;
+            WORK->menu_phase++;
             army_org_show_message(0x50020);
         }
         break;
     case 1: {
-        u8 *menu = WORK;
-        u8 *active;
+        ArmyOrgActionMenu *menu = WORK;
+        ArmyOrgActionMenu *active;
         s16 position;
 
-        menu[0x14D] = 2;
+        menu->field_14D = 2;
         active = WORK;
-        H(menu, 0x136) = 12;
-        H(active, 0x130) = 12;
+        menu->field_136 = 12;
+        active->selection_flags = 12;
         func_000BA2C0(0, 3);
-        position = H(WORK, 0x186);
+        position = WORK->list_position;
         if (position > 0 && (s16)(position % 2) == 1) {
-            H(WORK, 0x186) = position - 1;
+            WORK->list_position = position - 1;
         }
-        H(WORK, 0xA4) = 0x1001;
-        guTranslate(WORK + 0x1B0, 52.5f, -12.5f, 0.0f);
-        H(WORK, 0x192) = ARMY_ORG_EMPTY_SLOT;
-        PHASE(WORK)++;
+        WORK->menu_flags = 0x1001;
+        guTranslate(WORK->first_matrix, 52.5f, -12.5f, 0.0f);
+        WORK->first_squad = ARMY_ORG_EMPTY_SLOT;
+        WORK->menu_phase++;
     }
         /* fall through */
     case 2:
         army_org_create_selection_panel();
-        PHASE(WORK)++;
+        WORK->menu_phase++;
         /* fall through */
     case 3:
         army_org_update_selection_list_flags(1, 9, 0);
-        PHASE(WORK)++;
+        WORK->menu_phase++;
         /* fall through */
     case 4:
         buttons = D_800E8100;
@@ -106,16 +104,16 @@ void func_000d60bc(void)
             goto inspect_squad;
         } else if (buttons & 0x4000) {
             army_org_play_sound_effect(1);
-            if (H(WORK, 0x192) != ARMY_ORG_EMPTY_SLOT) {
-                ((ArmyOrgWorkspace *)WORK)->squads[H(WORK, 0x192)].flags &= ~0x80;
+            if (WORK->first_squad != ARMY_ORG_EMPTY_SLOT) {
+                WORK->squads[WORK->first_squad].flags &= ~0x80;
             }
             army_org_clear_squad_flags(0x80, 0);
-            PHASE(WORK) = 99;
+            WORK->menu_phase = 99;
         } else if (buttons & 0x8000) {
-            switch (army_org_check_squad_selection((u8)H(WORK, 0x18C), 9, 0)) {
+            switch (army_org_check_squad_selection((u8)WORK->selected_squad, 9, 0)) {
             case -1:
                 army_org_play_sound_effect(6);
-                PHASE(WORK)++;
+                WORK->menu_phase++;
                 break;
             case 1:
                 army_org_show_message(0x40068);
@@ -129,23 +127,23 @@ void func_000d60bc(void)
         }
         break;
     case 5:
-        H(WORK, 0x192) = H(WORK, 0x18C);
+        WORK->first_squad = WORK->selected_squad;
         army_org_reset_squad_slots(30);
-        bcopy(SQUAD_ADDR(WORK, H(WORK, 0x192)), WORK + 0x17D0, 0x36);
-        WORK[0x97] = 1;
-        ((ArmyOrgWorkspace *)WORK)->squads[H(WORK, 0x18C)].flags |= 0x80;
-        H(WORK, 0x130) |= 0x10;
-        PHASE(WORK)++;
+        bcopy(&WORK->squads[WORK->first_squad], &WORK->squads[30], 0x36);
+        WORK->field_097 = 1;
+        WORK->squads[WORK->selected_squad].flags |= 0x80;
+        WORK->selection_flags |= 0x10;
+        WORK->menu_phase++;
         break;
     case 6:
         buttons = D_800E8100;
         if (buttons & 0x1000) {
             u16 squad;
 inspect_squad:
-            squad = H(WORK, 0x18C);
+            squad = WORK->selected_squad;
             if (squad < 0x80) {
                 D_801939D5 = squad;
-                func_000c4a40(WORK + 0x610, 2);
+                func_000c4a40(WORK->preview, 2);
                 army_org_push_menu_state(13, 1, 0);
             } else {
                 army_org_play_sound_effect(7);
@@ -153,20 +151,20 @@ inspect_squad:
         } else if (buttons & 0x4000) {
             army_org_play_sound_effect(1);
             army_org_clear_squad_flags(0x80, 2);
-            WORK[0x97] = 0;
-            H(WORK, 0x130) &= ~0x10;
-            if (H(WORK, 0x192) != ARMY_ORG_EMPTY_SLOT) {
-                ((ArmyOrgWorkspace *)WORK)->squads[H(WORK, 0x192)].flags &= ~0x80;
+            WORK->field_097 = 0;
+            WORK->selection_flags &= ~0x10;
+            if (WORK->first_squad != ARMY_ORG_EMPTY_SLOT) {
+                WORK->squads[WORK->first_squad].flags &= ~0x80;
             }
-            PHASE(WORK) = 4;
+            WORK->menu_phase = 4;
         } else if (buttons & 0x8000) {
-            switch (army_org_check_squad_selection((u8)H(WORK, 0x18C), 9, 0)) {
+            switch (army_org_check_squad_selection((u8)WORK->selected_squad, 9, 0)) {
             case -1:
-                if (H(WORK, 0x18C) == H(WORK, 0x192)) {
+                if (WORK->selected_squad == WORK->first_squad) {
                     army_org_play_sound_effect(7);
                 } else {
                     army_org_play_sound_effect(6);
-                    PHASE(WORK)++;
+                    WORK->menu_phase++;
                 }
                 break;
             case 1:
@@ -181,34 +179,34 @@ inspect_squad:
         }
         break;
     case 7:
-        guTranslate(WORK + 0x1B0, 20.0f, -32.0f, 0.0f);
-        guTranslate(WORK + 0x1F0, -52.0f, -12.0f, 0.0f);
+        guTranslate(WORK->first_matrix, 20.0f, -32.0f, 0.0f);
+        guTranslate(WORK->second_matrix, -52.0f, -12.0f, 0.0f);
         clear_member_slots();
         army_org_reset_squad_slots(31);
-        H(WORK, 0x194) = H(WORK, 0x18C);
-        bcopy(SQUAD_ADDR(WORK, H(WORK, 0x194)), WORK + 0x1806, 0x36);
+        WORK->second_squad = WORK->selected_squad;
+        bcopy(&WORK->squads[WORK->second_squad], &WORK->squads[31], 0x36);
         {
-            u8 *sel = WORK;
-            u8 *flags;
+            ArmyOrgActionMenu *sel = WORK;
+            ArmyOrgActionMenu *flags;
 
-            sel[0x9A] = 0;
+            sel->field_09A = 0;
             flags = WORK;
-            H(sel, 0x18C) = 30;
-            H(sel, 0x190) = 30;
-            H(flags, 0x130) |= 0x800;
+            sel->selected_squad = 30;
+            sel->saved_squad = 30;
+            flags->selection_flags |= 0x800;
         }
         window = army_org_find_window(0);
         army_org_transition_window_callback(window, army_org_draw_squad_draft_comparison, 0x8C, 0x18, 0x128, 0x4F);
         *(s16 *)(window + 0xEE) = 19;
         army_org_open_animated_window(0x12, 10, army_org_draw_squad_draft_comparison, 0x18, 0xD8, 0x20, 0xE0, 0x18, 0xA9, 0xB4, 0xE0);
         {
-            u8 *flags = WORK;
-            u8 *phase;
+            ArmyOrgActionMenu *flags = WORK;
+            ArmyOrgActionMenu *phase;
 
-            flags[0xA2] = 1;
+            flags->field_0A2 = 1;
             phase = WORK;
-            H(flags, 0xA4) &= ~8;
-            PHASE(phase)++;
+            flags->menu_flags &= ~8;
+            phase->menu_phase++;
         }
         army_org_push_menu_state(10, 0, 0);
         break;
@@ -216,15 +214,15 @@ inspect_squad:
         if (D_800E8100 & 0xC000) {
             army_org_play_sound_effect(1);
             {
-                u8 *effect = WORK;
-                u8 *cursor;
+                ArmyOrgActionMenu *effect = WORK;
+                ArmyOrgActionMenu *cursor;
 
-                effect[0x10B9] = 1;
+                effect->field_10B9 = 1;
                 cursor = WORK;
-                H(effect, 0x182) = 1;
-                *(s32 *)(effect + 0x10BC) = 777;
-                H(effect, 0x10C6) = 1;
-                H(cursor, 0x19A) = 4;
+                effect->field_182 = 1;
+                effect->field_10BC = 777;
+                effect->field_10C6 = 1;
+                cursor->formation_slot = 4;
             }
             window = army_org_find_window(0x12);
             army_org_transition_window_callback(window, army_org_draw_formation_member_panel, 0x18, 0x14, 0x9A, 0x44);
@@ -232,17 +230,17 @@ inspect_squad:
             window = army_org_find_window(0x13);
             army_org_transition_window_callback(window, army_org_draw_formation_target_panel, 0xA6, 0x14, 0x128, 0x44);
             {
-                u8 *phase = WORK;
+                ArmyOrgActionMenu *phase = WORK;
 
                 *(s16 *)(window + 0xEE) = 2;
-                PHASE(phase)++;
+                phase->menu_phase++;
             }
         }
         break;
     case 9:
-        PHASE(WORK)++;
-        if (WORK[0x9E]) {
-            WORK[0x9E] = 0;
+        WORK->menu_phase++;
+        if (WORK->field_09E) {
+            WORK->field_09E = 0;
             army_org_show_message(0x50021);
         }
         break;
@@ -253,19 +251,19 @@ inspect_squad:
             s32 i;
 
             for (i = 0; i < 4; i++) {
-                if ((WORK + i)[0x1A2A] != ARMY_ORG_EMPTY_SLOT) {
+                if (WORK->member_slots[i] != ARMY_ORG_EMPTY_SLOT) {
                     count++;
                 }
             }
             if (count != 0) {
-                PHASE(WORK) = 11;
+                WORK->menu_phase = 11;
                 army_org_show_message(0x4006A);
-            } else if (!(H(WORK, 0xA4) & 8)) {
+            } else if (!(WORK->menu_flags & 8)) {
                 army_org_play_sound_effect(1);
-                WORK[0x10B9] = 0;
-                H(WORK, 0x10C6) = 0;
-                guTranslate(WORK + 0x1B0, 52.5f, -12.5f, 0.0f);
-                H(WORK, 0x130) &= ~0x800;
+                WORK->field_10B9 = 0;
+                WORK->field_10C6 = 0;
+                guTranslate(WORK->first_matrix, 52.5f, -12.5f, 0.0f);
+                WORK->selection_flags &= ~0x800;
                 window = army_org_find_window(0);
                 army_org_get_selection_panel_bounds(&bounds[0], &bounds[1], &bounds[2], &bounds[3]);
                 army_org_transition_window_callback(window, army_org_draw_selection_summary, bounds[0], bounds[1], bounds[2], bounds[3]);
@@ -273,26 +271,26 @@ inspect_squad:
                 func_000b47fc(*(s16 *)(window + 0xE), *(s16 *)(window + 0x12), *(s16 *)(window + 0x16), *(s16 *)(window + 0x1A), &bounds[0], &bounds[1], &bounds[2], &bounds[3]);
                 army_org_set_window_start_bounds(window, bounds[0], bounds[1], bounds[2], bounds[3]);
                 army_org_close_window_by_id(2);
-                PHASE(WORK) = 6;
+                WORK->menu_phase = 6;
                 army_org_push_menu_state(10, 0, 1);
             } else {
                 army_org_play_sound_effect(0);
-                PHASE(WORK) = 13;
+                WORK->menu_phase = 13;
             }
         } else if (buttons & 0x8000) {
-            H(WORK, 0x196) = H(WORK, 0x18A) = func_000c1578(H(WORK, 0x18C), H(WORK, 0x19A));
-            switch (army_org_check_member_selection((u8)H(WORK, 0x18A), 0x80, 0)) {
+            WORK->saved_member = WORK->selected_member = func_000c1578(WORK->selected_squad, WORK->formation_slot);
+            switch (army_org_check_member_selection((u8)WORK->selected_member, 0x80, 0)) {
             case -1:
                 army_org_play_sound_effect(6);
                 {
-                    u8 *sel = WORK;
-                    u8 *phase;
+                    ArmyOrgActionMenu *sel = WORK;
+                    ArmyOrgActionMenu *phase;
 
-                    sel[0x9A] = 1;
+                    sel->field_09A = 1;
                     phase = WORK;
-                    H(sel, 0x190) = H(sel, 0x18C);
-                    H(sel, 0x19C) = H(sel, 0x19A);
-                    PHASE(phase) = 12;
+                    sel->saved_squad = sel->selected_squad;
+                    sel->saved_slot = sel->formation_slot;
+                    phase->menu_phase = 12;
                 }
                 break;
             case 8:
@@ -300,24 +298,24 @@ inspect_squad:
                 break;
             }
         } else {
-            army_org_move_paired_formation_cursor(H(WORK, 0x18C));
+            army_org_move_paired_formation_cursor(WORK->selected_squad);
         }
         break;
     case 11:
-        if (WORK[0x9B]) {
-            bcopy(SQUAD_ADDR(WORK, H(WORK, 0x192)), WORK + 0x17D0, 0x36);
-            bcopy(SQUAD_ADDR(WORK, H(WORK, 0x194)), WORK + 0x1806, 0x36);
+        if (WORK->field_09B) {
+            bcopy(&WORK->squads[WORK->first_squad], &WORK->squads[30], 0x36);
+            bcopy(&WORK->squads[WORK->second_squad], &WORK->squads[31], 0x36);
             clear_member_slots();
-            H(WORK, 0xA4) &= ~8;
+            WORK->menu_flags &= ~8;
         }
-        PHASE(WORK) = 10;
+        WORK->menu_phase = 10;
         break;
     case 12:
         buttons = D_800E8100;
         if (buttons & 0x4000) {
             army_org_play_sound_effect(1);
-            WORK[0x9A] = 0;
-            PHASE(WORK) = 10;
+            WORK->field_09A = 0;
+            WORK->menu_phase = 10;
         } else if (buttons & 0x8000) {
             message = 0;
             if (!(u8)army_org_check_member_move_message(&message)) {
@@ -328,37 +326,37 @@ inspect_squad:
                 }
             } else {
                 army_org_play_sound_effect(0);
-                army_org_swap_workspace_member_slots(H(WORK, 0x190), H(WORK, 0x19C), H(WORK, 0x18C), H(WORK, 0x19A));
+                army_org_swap_workspace_member_slots(WORK->saved_squad, WORK->saved_slot, WORK->selected_squad, WORK->formation_slot);
                 {
-                    u8 *flags = WORK;
-                    u8 *phase;
+                    ArmyOrgActionMenu *flags = WORK;
+                    ArmyOrgActionMenu *phase;
 
-                    flags[0x9A] = 0;
+                    flags->field_09A = 0;
                     phase = WORK;
-                    H(flags, 0xA4) |= 8;
-                    PHASE(phase) = 10;
+                    flags->menu_flags |= 8;
+                    phase->menu_phase = 10;
                 }
             }
         } else {
-            army_org_move_paired_formation_cursor(H(WORK, 0x18C));
+            army_org_move_paired_formation_cursor(WORK->selected_squad);
         }
         break;
     case 13:
-        WORK[0x17ED] = army_org_get_squad_movement_type(30);
-        WORK[0x1823] = army_org_get_squad_movement_type(31);
+        WORK->squads[30].field_1D = army_org_get_squad_movement_type(30);
+        WORK->squads[31].field_1D = army_org_get_squad_movement_type(31);
         window = army_org_find_window(2);
         army_org_transition_window_callback(window, army_org_draw_squad_draft_comparison, 0x8C, 0x18, 0x128, 0x4F);
         *(s16 *)(window + 0xEE) = 19;
         window = army_org_find_window(0);
         army_org_transition_window_callback(window, army_org_draw_squad_draft_comparison, 0x18, 0xA9, 0xB4, 0xE0);
         {
-            u8 *menu = WORK;
+            ArmyOrgActionMenu *menu = WORK;
 
             *(s16 *)(window + 0xEE) = 18;
-            menu[0x10B9] = 0;
+            menu->field_10B9 = 0;
         }
-        H(WORK, 0x10C6) = 0;
-        PHASE(WORK)++;
+        WORK->field_10C6 = 0;
+        WORK->menu_phase++;
         army_org_push_menu_state(10, 0, 0);
         break;
     case 14:
@@ -372,66 +370,66 @@ inspect_squad:
             func_000b47fc(*(s16 *)(window + 0xE), *(s16 *)(window + 0x12), *(s16 *)(window + 0x16), *(s16 *)(window + 0x1A), &bounds[0], &bounds[1], &bounds[2], &bounds[3]);
             army_org_set_window_start_bounds(window, bounds[0], bounds[1], bounds[2], bounds[3]);
             army_org_close_window_by_id(0x13);
-            PHASE(WORK)++;
+            WORK->menu_phase++;
             army_org_open_message_window(0x50022, 1, 0);
         }
         break;
     case 15:
-        switch (WORK[0x9B]) {
+        switch (WORK->field_09B) {
         case 0:
-            WORK[0xA0] |= 0x80;
-            WORK[0x10B9] = 0;
-            H(WORK, 0x10C6) = 0;
-            PHASE(WORK)++;
+            WORK->field_0A0 |= 0x80;
+            WORK->field_10B9 = 0;
+            WORK->field_10C6 = 0;
+            WORK->menu_phase++;
             army_org_push_menu_state(10, 0, 0);
             break;
         case 1:
             army_org_open_animated_window(0, 10, army_org_draw_formation_member_panel, 0x18, 0x14, 0x20, 0x1C, 0x18, 0x14, 0x9A, 0x44);
             army_org_open_animated_window(2, 10, army_org_draw_formation_target_panel, 0x120, 0x14, 0x128, 0x1C, 0xA6, 0x14, 0x128, 0x44);
             {
-                u8 *effect = WORK;
-                u8 *phase;
+                ArmyOrgActionMenu *effect = WORK;
+                ArmyOrgActionMenu *phase;
 
-                effect[0x10B9] = 1;
+                effect->field_10B9 = 1;
                 phase = WORK;
-                *(s32 *)(effect + 0x10BC) = 777;
-                H(effect, 0x10C6) = 1;
-                PHASE(phase) = 10;
+                effect->field_10BC = 777;
+                effect->field_10C6 = 1;
+                phase->menu_phase = 10;
             }
             army_org_push_menu_state(10, 0, 0);
             break;
         case 2:
-            bcopy(SQUAD_ADDR(WORK, H(WORK, 0x192)), WORK + 0x17D0, 0x36);
-            bcopy(SQUAD_ADDR(WORK, H(WORK, 0x194)), WORK + 0x1806, 0x36);
+            bcopy(&WORK->squads[WORK->first_squad], &WORK->squads[30], 0x36);
+            bcopy(&WORK->squads[WORK->second_squad], &WORK->squads[31], 0x36);
             clear_member_slots();
-            H(WORK, 0xA4) &= ~8;
+            WORK->menu_flags &= ~8;
             army_org_open_animated_window(0, 10, army_org_draw_formation_member_panel, 0x18, 0x14, 0x20, 0x1C, 0x18, 0x14, 0x9A, 0x44);
             army_org_open_animated_window(2, 10, army_org_draw_formation_target_panel, 0x120, 0x14, 0x128, 0x1C, 0xA6, 0x14, 0x128, 0x44);
             {
-                u8 *effect = WORK;
-                u8 *phase;
+                ArmyOrgActionMenu *effect = WORK;
+                ArmyOrgActionMenu *phase;
 
-                effect[0x10B9] = 1;
+                effect->field_10B9 = 1;
                 phase = WORK;
-                *(s32 *)(effect + 0x10BC) = 777;
-                H(effect, 0x10C6) = 1;
-                PHASE(phase) = 10;
+                effect->field_10BC = 777;
+                effect->field_10C6 = 1;
+                phase->menu_phase = 10;
             }
             army_org_push_menu_state(10, 0, 0);
             break;
         }
         break;
     case 16:
-        bcopy(WORK + 0x17D0, SQUAD_ADDR(WORK, H(WORK, 0x192)), 0x36);
-        bcopy(WORK + 0x1806, SQUAD_ADDR(WORK, H(WORK, 0x194)), 0x36);
-        army_org_refresh_squad(H(WORK, 0x192));
-        army_org_refresh_squad(H(WORK, 0x194));
+        bcopy(&WORK->squads[30], &WORK->squads[WORK->first_squad], 0x36);
+        bcopy(&WORK->squads[31], &WORK->squads[WORK->second_squad], 0x36);
+        army_org_refresh_squad(WORK->first_squad);
+        army_org_refresh_squad(WORK->second_squad);
         army_org_clear_member_flags(0x80, 2);
-        WORK[0xA0] &= ~0x80;
-        PHASE(WORK) = 99;
+        WORK->field_0A0 &= ~0x80;
+        WORK->menu_phase = 99;
         break;
     case 99:
-        H(WORK, 0xA4) &= ~0x1000;
+        WORK->menu_flags &= ~0x1000;
         army_org_reset_menu_after_action();
         break;
     }

@@ -4,6 +4,9 @@
  * PanelContent and the shared display lists.
  */
 #include "common/types.h"
+#include "game/panel_prompts.h"
+#include "game/panel_display_values.h"
+#include "game/boot_scene_record.h"
 #include "game/combat_draw_commands.h"
 #include "game/cutscene_panels.h"
 #include "game/panel_constructor.h"
@@ -31,9 +34,37 @@ typedef struct {
 } PanelSheet;
 
 extern u8 g_high_res_mode;
-extern void (*D_8018FE18[])(u8 *s, s32 x, s32 y);
-extern u8 D_8018FE10[];
-extern u8 D_8018FE14[];
+void func_0004ef34(void *text, s32 x, s32 y);
+void func_0004f2ac(u8 *text, s32 x, s32 y);
+void campaign_menu_init_scene(void);
+void func_0006ca74(void);
+void campaign_menu_draw_frame(u8 *frame);
+void campaign_menu_release_resources(void);
+void campaign_menu_init_story_start(void);
+void func_0006d2f8(void);
+
+typedef void (*PanelTextDraw)(u8 *, s32, s32);
+
+PanelList *g_panel_list = 0;
+char D_8018FDC4[32] = "Is the name %s@nacceptable?@\\";
+char D_8018FDE4[44] = "Moving on to the next stage.@nProceed?@\\";
+static u8 D_8018FE10[4] = "Yes";
+static u8 D_8018FE14[4] = "No";
+static PanelTextDraw D_8018FE18[] = { (PanelTextDraw)func_0004ef34, func_0004f2ac };
+s16 D_8018FE20[2][4] = {
+    { 1280, 960, 511, 0 },
+    { 1280, 960, 511, 0 }
+};
+
+BootSceneRecord D_8018FE30 = {
+    campaign_menu_init_scene, func_0006ca74,
+    (BootSceneDraw)campaign_menu_draw_frame, campaign_menu_release_resources, 0x60000
+};
+BootSceneRecord D_8018FE44 = {
+    campaign_menu_init_story_start, func_0006d2f8,
+    0, 0, 0x20000
+};
+static u32 sCampaignScenePadding[2] = { 0 };
 
 void *resource_alloc_mode1_wrapper(u32 size);
 void guMtxIdent(void *m);
@@ -420,7 +451,7 @@ void func_00052484(Panel *panel, s32 index)
             }
             COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
             load_panel_palette(SHEET->palette + 0xA0);
-            COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
+            COMBAT_DRAW_PAIR(0xD7000002, PANEL_TEXTURE_SCALE);
             COMBAT_DRAW_PAIR(0xFD500000, (u32)(SHEET->image + 0xB20));
             COMBAT_DRAW_PAIR(0xF5500000, 0x07000000);
             COMBAT_DRAW_PAIR(0xE6000000, 0);
@@ -483,7 +514,7 @@ void func_00052ae8(Panel *w, PanelContent *o) {
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
     func_00051c48();
     g_display_list_cursor->first = 0xD7000002;
-    g_display_list_cursor->second = 0x80008000;
+    g_display_list_cursor->second = PANEL_TEXTURE_SCALE;
     g_display_list_cursor++;
     switch ((u32)o->key & 0xFFFF0000) {
         case 0x30000:
@@ -560,7 +591,7 @@ void func_000535d0(void *window, u8 firstRow, u8 visibleRows, u8 lastRow,
     COMBAT_DRAW_PAIR(0xe3001001, 0x8000);
     load_panel_palette(SHEET->palette + 0xc0);
     g_display_list_cursor->first = 0xd7000002;
-    g_display_list_cursor->second = 0x80008000;
+    g_display_list_cursor->second = PANEL_TEXTURE_SCALE;
     g_display_list_cursor++;
     func_00051a50(SHEET->image + 0xd20, 16, 16, 0, 0, 0, 0);
     if (first != 0.0f) {
@@ -587,7 +618,7 @@ void func_00054164(void *w, u8 cur, u8 max, s32 x, s32 y0, s32 y1) {
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
     load_panel_palette(SHEET->palette + 0xC0);
     g_display_list_cursor->first = 0xD7000002;
-    g_display_list_cursor->second = 0x80008000;
+    g_display_list_cursor->second = PANEL_TEXTURE_SCALE;
     g_display_list_cursor++;
     func_00051a50(SHEET->image + 0xD20, 16, 8, 0, 0, 0, 0);
     if ((u8)cur != 0) {
@@ -601,7 +632,7 @@ void func_00054164(void *w, u8 cur, u8 max, s32 x, s32 y0, s32 y1) {
 void func_0005470c(s32 x0, s32 y, s32 x1) {
     COMBAT_DRAW_PAIR(0xE7000000, 0);
     COMBAT_DRAW_PAIR(0xE3001001, 0x8000);
-    COMBAT_DRAW_PAIR(0xD7000002, 0x80008000);
+    COMBAT_DRAW_PAIR(0xD7000002, PANEL_TEXTURE_SCALE);
     load_panel_palette(SHEET->palette + 0x200);
     func_00051a50(SHEET->image + 0x1500, 16, 32, 2, 0, 2, 0);
     TITLE_RECT(x0, y, x1, y + 10, 0, 2, 10);
@@ -804,7 +835,7 @@ const s16 D_80186310[2][2][4] = {
     { { 1280, 960, 511, 0 }, { 1280, 960, 511, 0 } },
 };
 
-static const CombatDrawCommand D_80186330[] = {
+const CombatDrawCommand D_80186330[] = {
     { 0xDC080008, (u32)&D_80186310[0] },
     { 0xE7000000, 0x00000000 },
     { 0xED000000, 0x004FC3BC },

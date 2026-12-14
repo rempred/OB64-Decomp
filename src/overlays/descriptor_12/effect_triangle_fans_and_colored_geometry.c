@@ -6,16 +6,11 @@
 #include "common/bcopy.h"
 #include "game/dispatch_view.h"
 #include "game/effect_geometry_e05_internal.h"
+#include "game/effect_setup_lists.h"
 
 extern CombatDrawVertex *D_80197178;
-extern u8 D_80220410[];
-extern E05Point6S16 D_80220460;
 extern float D_80220E20[4][4];
-extern E05Point6S16 D_80220468;
 extern float D_801D06FC;
-extern u8 D_80220470[];
-extern u8 D_802204C0[];
-extern u8 D_80220520[];
 
 void func_002664b0(E05Point6U16 *first, E05Point6U16 *points, s32 count, s32 plane)
 {

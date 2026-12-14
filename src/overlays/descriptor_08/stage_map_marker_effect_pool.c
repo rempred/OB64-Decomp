@@ -35,7 +35,8 @@ typedef struct {
 typedef struct {
     u8 timer, pad[3];
     s32 callback[2];
-    u8 *image, *palette;
+    u8 *image;
+    u16 *palette;
     float x, y, scale_x, scale_y;
     Ovl08EffectLayer *layer;
 } ScaleEffect;
@@ -56,8 +57,36 @@ typedef struct {
     u8 b0F;
 } Fade149;
 
-extern ParticleStart D_801FD1B0[];
-extern u8 D_801FD190[];
+static u16 D_801FD190[16] = {
+    0x0000, 0x8631, 0x0001, 0xFFC1, 0x0000, 0x067F, 0x77FF, 0xD7FF,
+    0x0001, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x318D, 0x0001,
+};
+
+static ParticleStart D_801FD1B0[] = {
+    { 7, 0, 190 },
+    { 20, 0, 0 },
+    { 24, 0, 240 },
+    { 5, 0, 30 },
+    { 6, 0, 110 },
+    { 10, 0, 10 },
+    { 0, 0, 90 },
+    { 14, 0, 150 },
+    { 8, 0, 60 },
+    { 0, 0, 160 },
+    { 10, 0, 230 },
+    { 5, 0, 290 },
+};
+
+u8 D_801FD1E0[4] = { 0, 1, 2 };
+void (*D_801FD1E4[])(Rec149 *entry) = {
+    0,
+    func_00149DB0,
+    func_00149A80,
+    func_0014A0E4,
+    func_0014A368,
+    func_0014A5EC,
+};
+static u32 sEffectPadding = 0;
 
 static s16 D_801FDA40;
 static u8 D_801FDA42;
@@ -523,3 +552,6 @@ void func_0014AA6C(void)
     ((Rec149 *)D_801FDA44)[index].next = 0xFF;
     D_801FDA42 = 0;
 }
+
+const Ovl08FrameSequence D_801FD9D4 = { { { 0, 2 }, { 5, 1 }, { 8, 0 }, { 12, 1 }, { 15, 2 } } };
+static const u16 sSequencePadding = 0;

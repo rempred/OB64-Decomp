@@ -11,6 +11,7 @@
  */
 
 #include "common/bcopy.h"
+#include "game/stage_map_camera_pointer.h"
 #include "common/types.h"
 #include "game/army_org_inventory_menu.h"
 #include "game/army_records.h"
@@ -34,9 +35,9 @@ typedef struct {
 } UnitFlagBits;
 
 /* Word-aligned copy extents observed in this body; no field meanings implied. */
-typedef struct { MapUnit units[50]; } Q7Copy2580;
+typedef struct { MapUnit units[50]; } MapUnitPoolCopy;
 
-typedef struct { u32 words[184]; } Q7Copy2E0;
+typedef struct { u32 words[184]; } StageSiteStateCopy;
 
 typedef struct {
     u8 byte_00;
@@ -51,15 +52,13 @@ typedef struct {
     u8 pad_129;
 } SuspendStageState;
 
-typedef struct { u32 words[22]; } Q7Copy58;
+typedef struct { u32 words[22]; } MapUnitTemplateCopy;
 
 typedef struct {
     u8 reserved[0xA8];
     void *allocation;
     u8 tail[0x14];
 } StageUnit;
-
-typedef float f32;
 
 typedef struct RuntimeUnit RuntimeUnit;
 
@@ -69,12 +68,11 @@ extern u8 D_8018F481;
 extern u8 D_801971F1[][25];
 extern u16 D_8019532C[];
 extern u16 g_player_soldier_hp_table[];
-extern Q7Copy2580 g_map_unit_pool;
+extern MapUnitPoolCopy g_map_unit_pool;
 extern MapUnit suspend_records_801910F0[50];
-extern Q7Copy2E0 D_801F0D90;
+extern StageSiteStateCopy D_801F0D90;
 extern SuspendStageState suspend_state_801936E8;
-extern Q7Copy58 D_80193B60;
-extern Q7Copy58 *D_8018F58C;
+extern MapUnitTemplateCopy D_80193B60;
 extern s32 D_801951A8;
 extern u8 D_801977F6[];
 extern u8 D_801F1038;
@@ -93,7 +91,6 @@ extern void stage_update_day_night_class_forms(s32);
 extern void *resource_free(void *resource);
 extern s32 map_unit_find_legion_slot(void *unit);
 extern u32 stage_map_calc_squad_item_capacity(s32 source_word);
-
 
 /* === Background recovery === */
 
@@ -494,16 +491,16 @@ void map_unit_set_squad_deployed_flag(const void *unit) {
 /* Restore the 50 unit records and the accompanying 0x2E0 byte block. */
 static __inline__ void restore_first_blocks(void)
 {
-    g_map_unit_pool = *(const Q7Copy2580 *)suspend_records_801910F0;
+    g_map_unit_pool = *(const MapUnitPoolCopy *)suspend_records_801910F0;
     /* The 0x2E0 transfer spans the stage state and the tables that follow it. */
-    D_801F0D90 = *(const Q7Copy2E0 *)&suspend_state_801936E8;
+    D_801F0D90 = *(const StageSiteStateCopy *)&suspend_state_801936E8;
 }
 
 /* Restore the iteration bound and the additional 0x58 byte block. */
 static __inline__ void restore_last_block(void)
 {
     g_map_unit_active_count = D_801951A8;
-    *D_8018F58C = D_80193B60;
+    *((MapUnitTemplateCopy *)D_8018F58C) = D_80193B60;
 }
 
 /*
@@ -577,7 +574,7 @@ void stage_init_or_restore_map_units(s32 mode)
         g_map_unit_active_count = D_801951A8;
         /* Only this restore mode can leave the 0x58 byte block in place. */
         if (D_801F1038 == 0)
-            *D_8018F58C = D_80193B60;
+            *((MapUnitTemplateCopy *)D_8018F58C) = D_80193B60;
         select_records();
     } else {
         goto finalize;

@@ -1,3 +1,7 @@
+/*
+ * Run the route search and follow the selected path. Update the unit
+ * position, terrain height and heading as it moves between waypoints.
+ */
 #include "game/map_unit.h"
 #include "game/route_record.h"
 #include "game/movement_queue_entry.h"

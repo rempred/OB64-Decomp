@@ -15,8 +15,13 @@
  */
 
 #include "common/syncprintf.h"
+#include "game/stage_map_camera_pointer.h"
+#include "game/dialogue_inserts.h"
 #include "common/types.h"
 #include "game/army_records.h"
+#include "game/scenario_188b60.h"
+#include "game/scenario_loader_171ea0.h"
+#include "game/stage_map_request.h"
 #include "game/battle_clash.h"
 #include "game/map_unit.h"
 #include "game/runtime_unit_source.h"
@@ -31,15 +36,6 @@
 #include "game/stage_map_command_handlers.h"
 
 struct RuntimeUnit;
-
-typedef struct {
-    s8 field_0;
-    s8 field_1;
-    u8 field_2;
-    u8 field_3;
-    s8 field_4;
-    s8 field_5;
-} __attribute__((packed)) ScenarioB040Request;
 
 typedef struct { u16 map_id; u8 pad02[6]; float x, y; } ScreenPoint;
 
@@ -64,7 +60,6 @@ extern s16 D_801F36D0;
 extern s32 D_801F0E00;
 extern s32 D_801F0E04;
 extern s32 D_801F0DFC;
-extern void *D_8018F58C;
 extern u8 D_801E900C;
 
 extern u8 b46c_icache_start[];
@@ -133,9 +128,6 @@ extern s32 D_801F0B94;
 extern s32 D_801F0B98;
 extern s32 D_801F3618;
 extern s8 D_801F3680;
-extern void *D_8018F500;
-extern s32 D_8018F504;
-extern s32 D_8018F508;
 extern u8 c1a8_icache_start[];
 extern u8 c1a8_icache_end[];
 extern u8 c1a8_dcache_start[];
@@ -169,7 +161,6 @@ extern u8 D_80219550;
 extern u8 D_801971F1[][25];
 extern s32 *D_801F39A8;
 
-extern void func_8021A270(ScenarioB040Request);
 extern s32 map_unit_index_below_limit_or_minus_one(s32);
 extern void func_0015DF10(u32);
 extern void func_00118644(s32 a, s32 loc);
@@ -178,11 +169,9 @@ extern void func_0005c090(s32 a, s32 b);
 extern s32 func_000f7e5c(s32, u8);
 extern void *resource_alloc(u32);
 extern void *resource_free(void *);
-extern void func_80218700(s32 *);
 extern void stage_site_dispatch_with_owner_faction(s32);
-extern void func_8021AF8C(s32);
-extern void func_802195E0(s32);
-extern void func_80217E30(void);
+extern void scenario_item_exchange_build_partner_list(s32);
+extern void func_0019BE40(u32 site_index);
 extern void scenario_init_squad_formation_editor(void);
 extern s32 stage_unit_is_at_liberated_site(u8 *);
 extern s32 stage_unit_has_fatigue_at_least_10(u8 *);
@@ -211,7 +200,7 @@ static const char D_801EE1E4[44] = "\210\311\223\241\202\263\202\361\201I\203C\2
  */
 void stage_map_cmd_open_unit_order_settings(void)
 {
-    ScenarioB040Request request;
+    Arg167 request;
     MapUnit *record;
 
     os_inval_icache(b040_icache_start, b040_icache_end - b040_icache_start);
@@ -231,18 +220,18 @@ void stage_map_cmd_open_unit_order_settings(void)
     /* Retail writes only bytes 2..5 of this six-byte argument. */
     /* Mask 0x2000 takes the first order from +0x98 instead of +0x91. */
     if (record->flags & 0x2000) {
-        request.field_2 = record->byte_98;
+        request.b[2] = record->byte_98;
     } else {
-        request.field_2 = record->bytes_90[1];
+        request.b[2] = record->bytes_90[1];
     }
-    request.field_3 = record->bytes_90[2];
-    request.field_4 = record->location != -1;
+    request.b[3] = record->bytes_90[2];
+    request.b[4] = record->location != -1;
     if (record->flags & 0x2002) {
-        request.field_5 = 1;
+        request.b[5] = 1;
     } else {
-        request.field_5 = 0;
+        request.b[5] = 0;
     }
-    func_8021A270(request);
+    func_0016B2B0(request);
 }
 
 /*
@@ -377,7 +366,7 @@ void stage_map_cmd_open_site_member_exchange(void)
     } else {
         value = g_map_unit_ptrs[D_801969BA[func_0012E968(record)][0]]->location;
     }
-    func_8021B1B0(value);
+    scenario_member_exchange_build_partner_list(value);
 }
 
 /*
@@ -448,7 +437,7 @@ void stage_map_cmd_open_site_legion_editor(void)
         }
     }
     list[count] = -1;
-    func_80218700(list);
+    stage_map_init_site_legion_editor(list);
     resource_free(list);
     D_801F365D |= 1;
 }
@@ -510,7 +499,7 @@ void stage_map_cmd_open_site_item_exchange(void)
     } else {
         value = g_map_unit_ptrs[D_801969BA[func_0012E968(record)][0]]->location;
     }
-    func_8021AF8C(value);
+    scenario_item_exchange_build_partner_list(value);
     D_801F365D |= 1;
 }
 
@@ -541,7 +530,7 @@ void stage_map_cmd_open_site_shop(void)
     } else {
         value = g_map_unit_ptrs[D_801969BA[func_0012E968(record)][0]]->location;
     }
-    func_802195E0(value);
+    func_0019BE40(value);
     D_801F365D |= 1;
 }
 
@@ -564,7 +553,7 @@ void stage_map_cmd_open_squad_leader_selection(void)
     D_801F0B94 = 0x74;
     D_801F0B98 = 0x6C;
     D_801F3618 = D_801F3658;
-    func_80217E30();
+    scenario_init_squad_leader_selection();
 }
 
 /*
@@ -1052,7 +1041,7 @@ void stage_map_cmd_start_site_overview(void)
         bzero(overlay_a_bss_start,
             (u32)overlay_a_bss_end - (u32)overlay_a_bss_start);
     }
-    func_802173B0(1);
+    stage_map_restart_site_overview(1);
 }
 
 /*

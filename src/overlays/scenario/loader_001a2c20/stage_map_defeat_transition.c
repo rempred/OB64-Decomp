@@ -4,6 +4,7 @@
  * after input or timeout.
  */
 #include "common/types.h"
+#include "game/stage_map_camera_pointer.h"
 #include "game/boot_command_stream.h"
 #include "game/boot_display_frame_buffers.h"
 #include "game/combat_draw.h"
@@ -295,7 +296,6 @@ extern s32 D_8018F54C;
 extern u8 D_8018F550;
 extern u8 D_8018F551;
 extern u8 D_8018F552;
-extern Camera *D_8018F58C;
 static const double D_80216F40;
 static const double D_80216F48;
 static const double D_80216F50;
@@ -456,7 +456,7 @@ void func_001A3180(void)
     bzero(D_80216BE0, sizeof(FadeCtx));
     cameras = &D_80216BE0->cs;
     cameras->saved = resource_alloc(sizeof(Camera));
-    cameras->cam = D_8018F58C;
+    cameras->cam = (Camera *)D_8018F58C;
     *cameras->saved = *cameras->cam;
     ctx = D_80216BE0;
     ctx->tex.image = boot_command_stream_dispatch(0x0218E9B4, 25, -3, 2);

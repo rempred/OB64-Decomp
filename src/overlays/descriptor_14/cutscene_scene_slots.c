@@ -12,6 +12,7 @@
  * pass and the exit check determines which update consumes the request.
  */
 #include "common/bcopy.h"
+#include "game/cutscene_launch_buffers.h"
 #include "common/types.h"
 #include "game/boot_mode_message_fields.h"
 #include "game/boot_state_slot_callbacks.h"
@@ -27,13 +28,6 @@
 typedef struct {
     s32 w[0x58 / 4];
 } Blk58;
-
-/* View of the shared fade bytes written by cutscene_fade_start. */
-typedef struct {
-    s16 remaining, duration;
-    u8 red, green, blue, state;
-    u8 alpha, target, start;
-} SceneFade;
 
 extern u8 cold_213b10_icache_text_start[];
 extern u8 cold_213b10_icache_data_start[];
@@ -74,7 +68,6 @@ extern u8 D_8022A981;
 extern s16 D_8022A994;
 extern s8 D_8022AC80;
 extern Blk58 D_8022A720;
-extern u8 *g_cutscene_fade_state;
 extern s16 D_800E7A36;
 extern s16 D_800E7A38;
 extern s16 D_800E7A3A;
@@ -586,7 +579,7 @@ void cutscene_fade_slot_init(int id) {
  * until a new fade or a stop request changes the state.
  */
 void cutscene_fade_slot_update(int slot) {
-    SceneFade *fade = (SceneFade *)g_cutscene_fade_state;
+    CutsceneFadeState *fade = g_cutscene_fade_state;
     if (fade == 0) {
         return;
     }
@@ -611,7 +604,7 @@ void cutscene_fade_slot_update(int slot) {
 
 /* Pack red, green, blue and current alpha from high byte to low for the fade rectangle. */
 void cutscene_fade_slot_draw(int slot) {
-    SceneFade *fade = (SceneFade *)g_cutscene_fade_state;
+    CutsceneFadeState *fade = g_cutscene_fade_state;
     if (fade != 0) {
         func_00008A74(D_800E7A36, D_800E7A38, D_800E7A3A, D_800E7A3C);
         COMBAT_DRAW_PAIR(0xE7000000, 0);
@@ -635,7 +628,7 @@ void cutscene_fade_slot_draw(int slot) {
 /* Clear remaining time on exit. Only an explicit stop (state 1) frees the shared block. */
 void cutscene_fade_slot_exit(int slot)
 {
-    SceneFade *fade = (SceneFade *)g_cutscene_fade_state;
+    CutsceneFadeState *fade = g_cutscene_fade_state;
 
     if (fade != 0) {
         fade->remaining = 0;

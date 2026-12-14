@@ -1,6 +1,6 @@
 /*
  * Show each demo class's name, message, sprite and seven stat bars.
- * Load the display resources and select the class label from D_801EFF04.
+ * Load the display resources and select the class label from s_class_titles.
  */
 #include "common/types.h"
 #include "game/battle_image_record.h"
@@ -139,34 +139,34 @@ typedef struct BootContext {
     s16 fade;
 } BootContext;
 
-static u8 s_class_801EFD30[8] = "Soldier";
-static u8 s_class_801EFD38[8] = "Fighter";
-static u8 s_class_801EFD40[8] = "Amazon";
-static u8 s_class_801EFD48[8] = "Knight";
-static u8 s_class_801EFD50[12] = "Berserker";
-static u8 s_class_801EFD5C[8] = "Fencer";
-static u8 s_class_801EFD64[8] = "Phalanx";
-static u8 s_class_801EFD6C[12] = "Beast_Tamer";
-static u8 s_class_801EFD78[12] = "Doll_Master";
-static u8 s_class_801EFD84[8] = "Ninja";
-static u8 s_class_801EFD8C[8] = "Wizard";
-static u8 s_class_801EFD94[8] = "Archer";
-static u8 s_class_801EFD9C[16] = "Dragon_Tamer";
-static u8 s_class_801EFDAC[12] = "Valkyrie";
-static u8 s_class_801EFDB8[8] = "Witch";
-static u8 s_class_801EFDC0[12] = "Sorceress";
-static u8 s_class_801EFDCC[8] = "Cleric";
-static u8 s_class_801EFDD4[8] = "Hawkman";
-static u8 s_class_801EFDDC[8] = "Zombie";
-static u8 s_class_801EFDE4[8] = "Faerie";
-static u8 s_class_801EFDEC[8] = "Gremlin";
-static u8 s_class_801EFDF4[16] = "Young_Dragon";
-static u8 s_class_801EFE04[12] = "Red_Dragon";
-static u8 s_class_801EFE10[8] = "Wyrm";
-static u8 s_class_801EFE18[8] = "Griffin";
-static u8 s_class_801EFE20[12] = "Hellhound";
-static u8 s_class_801EFE2C[8] = "Golem";
-static u8 D_801EFE34[20] = "Special_Character";
+static u8 s_class_soldier[8] = "Soldier";
+static u8 s_class_fighter[8] = "Fighter";
+static u8 s_class_amazon[8] = "Amazon";
+static u8 s_class_knight[8] = "Knight";
+static u8 s_class_berserker[12] = "Berserker";
+static u8 s_class_fencer[8] = "Fencer";
+static u8 s_class_phalanx[8] = "Phalanx";
+static u8 s_class_beast_tamer[12] = "Beast_Tamer";
+static u8 s_class_doll_master[12] = "Doll_Master";
+static u8 s_class_ninja[8] = "Ninja";
+static u8 s_class_wizard[8] = "Wizard";
+static u8 s_class_archer[8] = "Archer";
+static u8 s_class_dragon_tamer[16] = "Dragon_Tamer";
+static u8 s_class_valkyrie[12] = "Valkyrie";
+static u8 s_class_witch[8] = "Witch";
+static u8 s_class_sorceress[12] = "Sorceress";
+static u8 s_class_cleric[8] = "Cleric";
+static u8 s_class_hawkman[8] = "Hawkman";
+static u8 s_class_zombie[8] = "Zombie";
+static u8 s_class_faerie[8] = "Faerie";
+static u8 s_class_gremlin[8] = "Gremlin";
+static u8 s_class_young_dragon[16] = "Young_Dragon";
+static u8 s_class_red_dragon[12] = "Red_Dragon";
+static u8 s_class_wyrm[8] = "Wyrm";
+static u8 s_class_griffin[8] = "Griffin";
+static u8 s_class_hellhound[12] = "Hellhound";
+static u8 s_class_golem[8] = "Golem";
+static u8 s_class_special_character[20] = "Special_Character";
 
 BootContext *D_801EFE48 = 0;
 void *D_801EFE4C = 0;
@@ -191,21 +191,21 @@ static s8 D_801EFE8C[60][2] = {
     { 2, 4 }, { 2, 5 }, { 2, 6 }, { 2, 6 }, { 2, 9 }, { 0, 0 },
 };
 
-static Title23 D_801EFF04[27] = {
-    { 1, { 0 }, s_class_801EFD30 }, { 2, { 0 }, s_class_801EFD38 },
-    { 4, { 0 }, s_class_801EFD40 }, { 5, { 0 }, s_class_801EFD48 },
-    { 6, { 0 }, s_class_801EFD50 }, { 7, { 0 }, s_class_801EFD5C },
-    { 8, { 0 }, s_class_801EFD64 }, { 9, { 0 }, s_class_801EFD6C },
-    { 10, { 0 }, s_class_801EFD78 }, { 11, { 0 }, s_class_801EFD84 },
-    { 12, { 0 }, s_class_801EFD8C }, { 13, { 0 }, s_class_801EFD94 },
-    { 14, { 0 }, s_class_801EFD9C }, { 15, { 0 }, s_class_801EFDAC },
-    { 16, { 0 }, s_class_801EFDB8 }, { 17, { 0 }, s_class_801EFDC0 },
-    { 18, { 0 }, s_class_801EFDCC }, { 39, { 0 }, s_class_801EFDD4 },
-    { 45, { 0 }, s_class_801EFDDC }, { 51, { 0 }, s_class_801EFDE4 },
-    { 52, { 0 }, s_class_801EFDEC }, { 56, { 0 }, s_class_801EFDF4 },
-    { 58, { 0 }, s_class_801EFE04 }, { 69, { 0 }, s_class_801EFE10 },
-    { 71, { 0 }, s_class_801EFE18 }, { 75, { 0 }, s_class_801EFE20 },
-    { 78, { 0 }, s_class_801EFE2C },
+static Title23 s_class_titles[27] = {
+    { 1, { 0 }, s_class_soldier }, { 2, { 0 }, s_class_fighter },
+    { 4, { 0 }, s_class_amazon }, { 5, { 0 }, s_class_knight },
+    { 6, { 0 }, s_class_berserker }, { 7, { 0 }, s_class_fencer },
+    { 8, { 0 }, s_class_phalanx }, { 9, { 0 }, s_class_beast_tamer },
+    { 10, { 0 }, s_class_doll_master }, { 11, { 0 }, s_class_ninja },
+    { 12, { 0 }, s_class_wizard }, { 13, { 0 }, s_class_archer },
+    { 14, { 0 }, s_class_dragon_tamer }, { 15, { 0 }, s_class_valkyrie },
+    { 16, { 0 }, s_class_witch }, { 17, { 0 }, s_class_sorceress },
+    { 18, { 0 }, s_class_cleric }, { 39, { 0 }, s_class_hawkman },
+    { 45, { 0 }, s_class_zombie }, { 51, { 0 }, s_class_faerie },
+    { 52, { 0 }, s_class_gremlin }, { 56, { 0 }, s_class_young_dragon },
+    { 58, { 0 }, s_class_red_dragon }, { 69, { 0 }, s_class_wyrm },
+    { 71, { 0 }, s_class_griffin }, { 75, { 0 }, s_class_hellhound },
+    { 78, { 0 }, s_class_golem },
 };
 static u8 s_pad_801EFFDC[4] = { 0 };
 
@@ -387,7 +387,7 @@ extern CombatDrawCommand *gTitleCardDisplayListCursor;
     command->second = (b); \
 }
 
-static const u8 D_801F04D0[48] = "There is no details message of@nthis charcter.";
+static const u8 s_no_character_details_message[48] = "There is no details message of@nthis charcter.";
 
 extern Vtx23 *D_80197178;
 extern u8 *D_801969B0;
@@ -627,7 +627,7 @@ static void func_0023F238(void)
         func_0004ef34(message->buffer, window->x + message->x, window->y + message->y);
         if (message->line >= 3) {
             message->y -= 14;
-            message->line--;
+            message->line -= 1;
         }
         PIPE_SYNC();
         COMMAND(0xE2001E01, 0);
@@ -665,7 +665,7 @@ static inline u8 *find_message(u8 *text, u32 size, u8 id)
             }
         } while (++offset < limit);
     }
-    return (u8 *)D_801F04D0;
+    return (u8 *)s_no_character_details_message;
 }
 
 void func_0023F638(u8 class_id)
@@ -825,7 +825,7 @@ void func_0023FDCC(BootActor *actor)
         s32 index;
         s32 row_offset;
         u16 *stat;
-        for (stat = actor->stats, index = 0, row_offset = 0; index < 7; index++, stat++, row_offset--) {
+        for (stat = actor->stats, index = 0, row_offset = 0; index < 7; index++, stat++, row_offset -= 1) {
             StatBar *bar = &D_801EFE48->bars[index];
             bar->field_44 = 0;
             bar->field_46 = 2;
@@ -891,10 +891,10 @@ void func_002401C8(u8 id)
     u8 *s;
     s32 w;
     s32 k;
-    c->caption.text = D_801EFE34;
+    c->caption.text = s_class_special_character;
     for (i = 0; i < 27; i++) {
-        if (D_801EFF04[i].id == id) {
-            cap->text = D_801EFF04[i].text;
+        if (s_class_titles[i].id == id) {
+            cap->text = s_class_titles[i].text;
         }
     }
     s = cap->text;

@@ -87,8 +87,7 @@ extern void event_flag_set(s32, s32);
 extern void func_00120BC0(RuntimeUnit *unit, f32 x, f32 y, f32 z, s32 has_destination);
 extern s32 func_0005c110(s32);
 extern s32 event_flag_test(s16);
-/* The address is shared by separately loaded images. Keep this call neutral. */
-extern void func_80214F80(u16, s32, s8, u8);
+extern void stage_site_open_panel(u16 site_index, s32 strip_index, s8 image_index, u8 image74_index);
 
 /* === Legion departure and disbanding === */
 
@@ -1487,8 +1486,8 @@ static __inline__ void site_outputs(u16 site, s8 *out0, u8 *out1)
 
 /*
  * Select a variant for the low 16 bits of site and resolve the owner pair.
- * Clear all unit paths before passing those four arguments to the shared
- * overlay entry. Stage overrides below can replace the initial choice.
+ * Clear all unit paths before passing those four arguments to the site
+ * panel. Stage overrides below can replace the initial choice.
  */
 void stage_site_dispatch_with_owner_faction(s32 site)
 {
@@ -1587,7 +1586,7 @@ void stage_site_dispatch_with_owner_faction(s32 site)
         index++;
         func_001072B8(unit);
     } while (index < 50);
-    func_80214F80(site, selection, out0, out1);
+    stage_site_open_panel(site, selection, out0, out1);
 }
 
 /* === Carried items and battle options === */
