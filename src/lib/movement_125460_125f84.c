@@ -1,251 +1,276 @@
+#include "game/map_unit.h"
+#include "game/route_record.h"
+#include "game/movement_queue_entry.h"
+#include "common/bcopy.h"
 #include "game/ovl03_terrain_height.h"
-#include "game/stage_map_commands.h"
 #include "game/stage_map_selection.h"
 #include "common/syncprintf.h"
 #include "game/unit_cleanup.h"
+#include "game/unit_record_lookup.h"
 
-typedef unsigned char u8;
-typedef unsigned int u32;
-typedef signed int s32;
 typedef float f32;
 typedef double f64;
 typedef struct RuntimeUnit RuntimeUnit;
-#define FIELD(object, type, offset) (*(type *)((u8 *)(object) + (offset)))
-extern RuntimeUnit *D_801F0CB0[];
+
+/* The search and its grid metadata use 32-bit pointers on the target. */
+typedef struct MovementMetadata {
+    float bounds[4];             /* +0x00, min X, min Z, max X, max Z */
+    s32 width, height;           /* +0x10 */
+    u8 *cells;                   /* +0x18 */
+    u16 *cell_costs;             /* +0x1C */
+} MovementMetadata;
+
+typedef struct MovementSearch {
+    s32 start_cell, goal_cell;   /* +0x00 */
+    u32 min_x, min_y;            /* +0x08 */
+    u32 max_x, max_y;            /* +0x10 */
+    MovementMetadata *grid;      /* +0x18 */
+    u8 *visited;                 /* +0x1C */
+    u32 *costs;                  /* +0x20 */
+    s32 *predecessors;           /* +0x24 */
+    s32 in_progress;             /* +0x28 */
+    s32 current_cell;            /* +0x2C */
+    MovementQueueEntry *queue;   /* +0x30 */
+    s32 head, tail;              /* +0x34 */
+    u8 *avoidance_mask;          /* +0x3C */
+} MovementSearch;
+
+typedef char MovementMetadata_size[(sizeof(void *) != 4 || sizeof(MovementMetadata) == 0x20) ? 1 : -1];
+typedef char MovementSearch_size[(sizeof(void *) != 4 || sizeof(MovementSearch) == 0x40) ? 1 : -1];
+
+typedef struct RoutePoint {
+    f32 x, y, z;
+} RoutePoint;
+
+/* Movement indexes the three waypoints and the saved destination as four
+ * consecutive positions, with the corresponding cells in a second array. */
+typedef struct MovementUnit {
+    u32 flags;                   /* +0x00 */
+    u8 squad_index;              /* +0x04 */
+    u8 pad_05[3];
+    f32 pos[3];                  /* +0x08 */
+    s32 map_cell;                /* +0x14 */
+    f32 angle, target_angle;     /* +0x18 */
+    u8 waypoint_count;           /* +0x20 */
+    u8 pad_21[3];
+    s32 waypoint;                /* +0x24, one-based */
+    RoutePoint points[4];        /* +0x28 */
+    s32 cells[4];                /* +0x58 */
+    s32 *path;                   /* +0x68 */
+    s32 route_state;             /* +0x6C */
+    s32 unit_kind;               /* +0x70 */
+    s32 location;                /* +0x74 */
+    u32 requests;                /* +0x78 */
+    s32 request_arg;             /* +0x7C */
+    s32 target;                  /* +0x80 */
+    s32 pursuit_target;          /* +0x84 */
+    s32 timer;                   /* +0x88 */
+    s32 refresh_counter;         /* +0x8C */
+    u8 pad_90;
+    u8 route_mode, idle_mode;    /* +0x91 */
+    u8 pad_93[0x0D];
+    MovementSearch *search;      /* +0xA0 */
+    RouteRecord *route;          /* +0xA4 */
+    s32 *candidates;             /* +0xA8 */
+    u8 pad_AC[0x0C];
+    u8 field_B8, field_B9;       /* +0xB8 */
+    u8 pad_BA[6];
+} MovementUnit;
+
+typedef char RoutePoint_size[(sizeof(RoutePoint) == 12) ? 1 : -1];
+typedef char MovementUnit_size[(sizeof(void *) != 4 || sizeof(MovementUnit) == sizeof(MapUnit)) ? 1 : -1];
+
 extern u8 D_801F0D98[];
-extern f64 D_801EE730, D_801EE738;
+extern const f64 D_801EE730, D_801EE738;
 extern void *resource_free(void *object);
 extern f32 func_0002CB80(f32 first, f32 second);
-extern f32 func_8009CFE0(f32 first, f32 second);
+extern f32 func_0002d3e0(f32 first, f32 second);
 extern void func_0011AB74(f32 value, RuntimeUnit *unit, f32 *firstOut, f32 *secondOut);
-extern f32 func_801B2708(RuntimeUnit *unit, f32 first, f32 second);
+extern f32 func_00106E48(RuntimeUnit *unit, f32 first, f32 second);
 extern void func_00106CE0(f32 *first, f32 *second, f32 step);
 extern void func_0011B344(RuntimeUnit *unit);
-extern void func_801D376C(RuntimeUnit *unit);
+extern void map_unit_acquire_pursuit_target(RuntimeUnit *unit);
 extern void func_00106F34(RuntimeUnit *unit);
-extern s32 func_801D92D0(RuntimeUnit *unit);
-extern s32 func_801D935C(RuntimeUnit *unit);
-extern void func_801DD0E8(RuntimeUnit *unit);
-extern void func_801B2B78(RuntimeUnit *unit);
-extern s32 func_801DB424(RuntimeUnit *unit, s32 index);
+extern void func_00131828(RuntimeUnit *unit);
+extern s32 map_unit_is_valid_listed_target(RuntimeUnit *unit, s32 index);
 
 static inline u32 clear_flags(u32 value, u32 mask)
 {
     return value & ~mask;
 }
 
-static inline void publish_point(RuntimeUnit *unit, f32 x, f32 y, f32 z)
+static inline void publish_point(MovementUnit *movement, f32 x, f32 y, f32 z)
 {
-    FIELD(unit, f32, 0x0C) = y;
-    FIELD(unit, f32, 0x08) = x;
-    FIELD(unit, f32, 0x10) = z;
+    movement->pos[1] = y;
+    movement->pos[0] = x;
+    movement->pos[2] = z;
 }
 
 /* The current direct caller ignores the result. No float return is inferred
  * from the unrelated value left in f0 on several exits. */
 void func_00125460(s32 selector, RuntimeUnit *unit)
 {
-    u8 *record = FIELD(unit, u8 *, 0xA4);
-    /* This real source address is consumed before the later word predicate. */
-    u32 comparisonPhase = (u32)((u8 *)unit + 0x08);
-    f32 oldX = *(f32 *)comparisonPhase;
-    f32 oldZ = FIELD(unit, f32, 0x10);
-    f32 oldY = FIELD(unit, f32, 0x0C);
-    f32 previous = 0.0f;
+    /* Keep one live pointer in KMC, converting back only for opaque unit calls. */
+    MovementUnit *movement = (MovementUnit *)unit;
+    RouteRecord *record = movement->route;
+    f32 oldX = movement->pos[0];
+    f32 oldZ = movement->pos[2];
+    f32 oldY = movement->pos[1];
+    f32 previousProgress = 0.0f;
     f32 outX, outZ;
     f32 dx, dz;
     s32 completed = 0;
 
     if (record != 0) {
-        f32 height, value;
-        previous = FIELD(record, f32, 0x1C);
-        func_0011AB74(previous, unit, &outX, &outZ);
-        if (FIELD(unit, s32, 0x70) == 1)
-            height = func_801A66C8(selector, outX, outZ);
+        f32 height, stepPenalty, progress;
+        previousProgress = record->field1C;
+        func_0011AB74(previousProgress, (RuntimeUnit *)movement, &outX, &outZ);
+        if (movement->unit_kind == 1)
+            height = func_000F3428(selector, outX, outZ);
         else
-            height = func_801A63FC(selector, outX, outZ);
-        publish_point(unit, outX, height, outZ);
-        value = func_801B2708(unit, outX, outZ);
-        value = FIELD(record, f32, 0x1C) + FIELD(record, f32, 0x18) * (35.0f - value) / 100.0f;
-        FIELD(record, f32, 0x1C) = value;
-        if (1.0f <= value)
+            height = func_000F315C(selector, outX, outZ);
+        publish_point(movement, outX, height, outZ);
+        stepPenalty = func_00106E48((RuntimeUnit *)movement, outX, outZ);
+        progress = record->field1C + record->field18 * (35.0f - stepPenalty) / 100.0f;
+        record->field1C = progress;
+        if (1.0f <= progress)
             completed = 1;
     } else {
-        f32 distance, value, step;
-        if (!(((FIELD(unit, u32, 0x00) & 0x2000) == 0 && FIELD(unit, u8, 0x91) == 1) ||
-              ((FIELD(unit, u32, 0x00) & 0x2000) != 0 && FIELD(unit, u8, 0x92) == 1)))
-            goto indexed_difference;
-        if (FIELD(unit, s32, 0x84) == -1)
-            goto indexed_difference;
-        dx = FIELD(unit, f32, 0x4C) - FIELD(unit, f32, 0x08);
-        dz = FIELD(unit, f32, 0x54) - FIELD(unit, f32, 0x10);
-        goto difference_ready;
-indexed_difference:
-        {
-            RuntimeUnit *point = (RuntimeUnit *)((u8 *)unit + (FIELD(unit, s32, 0x24) - 1) * 12);
-            dx = FIELD(point, f32, 0x28) - FIELD(unit, f32, 0x08);
-            dz = FIELD(point, f32, 0x30) - FIELD(unit, f32, 0x10);
+        f32 distance, stepPenalty, step;
+        if ((((movement->flags & 0x2000) == 0 && movement->route_mode == 1) ||
+             ((movement->flags & 0x2000) != 0 && movement->idle_mode == 1)) &&
+            movement->pursuit_target != -1) {
+            dx = movement->points[3].x - movement->pos[0];
+            dz = movement->points[3].z - movement->pos[2];
+        } else {
+            s32 index = movement->waypoint - 1;
+            dx = movement->points[index].x - movement->pos[0];
+            dz = movement->points[index].z - movement->pos[2];
         }
-difference_ready:
         distance = func_0002CB80(dx, dz);
         step = 0.01171875f;
-        value = func_801B2708(unit, FIELD(unit, f32, 0x08), FIELD(unit, f32, 0x10));
+        stepPenalty = func_00106E48((RuntimeUnit *)movement, movement->pos[0], movement->pos[2]);
         if (step < distance) {
             f32 factor;
             f32 newZ;
-            factor = ((step / distance) * (35.0f - value)) / 100.0f;
+            factor = ((step / distance) * (35.0f - stepPenalty)) / 100.0f;
             dx *= factor;
             dz *= factor;
-            FIELD(unit, f32, 0x08) += dx;
-            newZ = FIELD(unit, f32, 0x10) + dz;
-            FIELD(unit, f32, 0x10) = newZ;
-            if (FIELD(unit, s32, 0x70) == 1)
-                FIELD(unit, f32, 0x0C) = func_801A66C8(selector, FIELD(unit, f32, 0x08), newZ);
+            movement->pos[0] += dx;
+            newZ = movement->pos[2] + dz;
+            movement->pos[2] = newZ;
+            if (movement->unit_kind == 1)
+                movement->pos[1] = func_000F3428(selector, movement->pos[0], newZ);
             else
-                FIELD(unit, f32, 0x0C) = func_801A63FC(selector, FIELD(unit, f32, 0x08), newZ);
+                movement->pos[1] = func_000F315C(selector, movement->pos[0], newZ);
         } else {
-            if (!(((FIELD(unit, u32, 0x00) & 0x2000) == 0 && FIELD(unit, u8, 0x91) == 1) ||
-                  ((FIELD(unit, u32, 0x00) & 0x2000) != 0 && FIELD(unit, u8, 0x92) == 1)))
-                goto indexed_endpoint;
-            if (FIELD(unit, s32, 0x84) == -1)
-                goto indexed_endpoint;
-            FIELD(unit, f32, 0x08) = FIELD(unit, f32, 0x4C);
-            FIELD(unit, f32, 0x10) = FIELD(unit, f32, 0x54);
-            goto endpoint_ready;
-indexed_endpoint:
-            {
-                union { s32 index; RuntimeUnit *point; } endpoint;
-                /* One actual scratch value has index and address phases;
-                 * retain the original accesses without an extra consumer. */
-                endpoint.index = FIELD(unit, s32, 0x24);
-                endpoint.index -= 1;
-                endpoint.point = (RuntimeUnit *)((u8 *)unit + endpoint.index * 12);
-                FIELD(unit, f32, 0x08) = FIELD(endpoint.point, f32, 0x28);
-                endpoint.index = FIELD(unit, s32, 0x24);
-                endpoint.index -= 1;
-                endpoint.point = (RuntimeUnit *)((u8 *)unit + endpoint.index * 12);
-                FIELD(unit, f32, 0x10) = FIELD(endpoint.point, f32, 0x30);
+            if ((((movement->flags & 0x2000) == 0 && movement->route_mode == 1) ||
+                 ((movement->flags & 0x2000) != 0 && movement->idle_mode == 1)) &&
+                movement->pursuit_target != -1) {
+                movement->pos[0] = movement->points[3].x;
+                movement->pos[2] = movement->points[3].z;
+            } else {
+                movement->pos[0] = movement->points[movement->waypoint - 1].x;
+                movement->pos[2] = movement->points[movement->waypoint - 1].z;
             }
-endpoint_ready:
-            if (FIELD(unit, s32, 0x70) == 1)
-                FIELD(unit, f32, 0x0C) = func_801A66C8(selector, FIELD(unit, f32, 0x08), FIELD(unit, f32, 0x10));
+            if (movement->unit_kind == 1)
+                movement->pos[1] = func_000F3428(selector, movement->pos[0], movement->pos[2]);
             else
-                FIELD(unit, f32, 0x0C) = func_801A63FC(selector, FIELD(unit, f32, 0x08), FIELD(unit, f32, 0x10));
+                movement->pos[1] = func_000F315C(selector, movement->pos[0], movement->pos[2]);
             completed = 1;
         }
     }
 
-    dx = FIELD(unit, f32, 0x08) - oldX;
-    dz = FIELD(unit, f32, 0x10) - oldZ;
+    dx = movement->pos[0] - oldX;
+    dz = movement->pos[2] - oldZ;
     if (dx == 0.0f) {
         if (dz > 0.0f)
-            FIELD(unit, f32, 0x1C) = 0.75f;
+            movement->target_angle = 0.75f;
         else if (dz < 0.0f)
-            FIELD(unit, f32, 0x1C) = 0.25f;
+            movement->target_angle = 0.25f;
     } else if (dz == 0.0f) {
         if (dx > 0.0f)
-            FIELD(unit, f32, 0x1C) = 0.0f;
+            movement->target_angle = 0.0f;
         else if (dx < 0.0f)
-            FIELD(unit, f32, 0x1C) = 0.5f;
+            movement->target_angle = 0.5f;
     } else {
-        f32 value = (f32)(D_801EE738 - (f64)func_8009CFE0(dz, dx) / D_801EE730);
-        FIELD(unit, f32, 0x1C) = value;
-        if (value < 0.0f) {
+        f32 heading = (f32)(D_801EE738 - (f64)func_0002d3e0(dz, dx) / D_801EE730);
+        movement->target_angle = heading;
+        if (heading < 0.0f) {
             do {
-                FIELD(unit, f32, 0x1C) += 1.0f;
-            } while (FIELD(unit, f32, 0x1C) < 0.0f);
+                movement->target_angle += 1.0f;
+            } while (movement->target_angle < 0.0f);
         }
         {
-            f32 value = FIELD(unit, f32, 0x1C);
-            if (1.0f <= value) {
+            f32 heading = movement->target_angle;
+            if (1.0f <= heading) {
                 do {
-                    value -= 1.0f;
-                    FIELD(unit, f32, 0x1C) = value;
-                } while (1.0f <= value);
+                    heading -= 1.0f;
+                    movement->target_angle = heading;
+                } while (1.0f <= heading);
             }
         }
     }
-    func_00106CE0(&FIELD(unit, f32, 0x18), &FIELD(unit, f32, 0x1C), 1.0f);
-    if (FIELD(unit, f32, 0x18) != FIELD(unit, f32, 0x1C)) {
-        FIELD(unit, f32, 0x08) = oldX;
-        FIELD(unit, f32, 0x10) = oldZ;
-        FIELD(unit, f32, 0x0C) = oldY;
+    func_00106CE0(&movement->angle, &movement->target_angle, 1.0f);
+    if (movement->angle != movement->target_angle) {
+        movement->pos[0] = oldX;
+        movement->pos[2] = oldZ;
+        movement->pos[1] = oldY;
         if (record != 0)
-            FIELD(record, f32, 0x1C) = previous;
+            record->field1C = previousProgress;
         completed = 0;
     }
 
     if (completed != 0) {
         s32 stopped = 0;
-        resource_free(FIELD(unit, void *, 0x68));
-        FIELD(unit, void *, 0x68) = 0;
-        resource_free(FIELD(unit, void *, 0xA0));
-        FIELD(unit, void *, 0xA0) = 0;
-        func_0011B344(unit);
-        if (!(((FIELD(unit, u32, 0x00) & 0x2000) == 0 && FIELD(unit, u8, 0x91) == 1) ||
-              ((FIELD(unit, u32, 0x00) & 0x2000) != 0 && FIELD(unit, u8, 0x92) == 1)))
-            goto completion_records;
-        if (FIELD(unit, s32, 0x84) != -1) {
-            FIELD(unit, s32, 0x84) = -1;
-            func_801D376C(unit);
+        resource_free(movement->path);
+        movement->path = 0;
+        resource_free(movement->search);
+        movement->search = 0;
+        func_0011B344((RuntimeUnit *)movement);
+        if ((((movement->flags & 0x2000) == 0 && movement->route_mode == 1) ||
+             ((movement->flags & 0x2000) != 0 && movement->idle_mode == 1)) &&
+            movement->pursuit_target != -1) {
+            movement->pursuit_target = -1;
+            map_unit_acquire_pursuit_target((RuntimeUnit *)movement);
             stopped = 1;
-            if (FIELD(unit, s32, 0x84) != -1)
+            if (movement->pursuit_target != -1)
                 return;
         }
-completion_records:
-        if ((FIELD(unit, u32, 0x00) & 0x204) == 4) {
-            s32 *list = FIELD(unit, s32 *, 0xA8);
-            RuntimeUnit *other = D_801F0CB0[FIELD(unit, s32, 0x80)];
+        if ((movement->flags & 0x204) == 4) {
+            s32 *list = movement->candidates;
+            MapUnit *other = g_map_unit_ptrs[movement->target];
             s32 noIdMatch = 1;
             u32 failedFlags;
             if (list != 0 && *list != -1) {
-                u8 *limits = D_801F0D98 + 4;
+                /* KMC keeps the minimum Z address as the base of the bounds array. */
+                f32 *limits = &((MovementMetadata *)D_801F0D98)->bounds[1];
                 f32 gridScale = 64.0f;
-                /* The pinned target has 32-bit addresses; retain the real
-                 * byte offset as the first operand of each list address. */
-                s32 offset = 0;
+                s32 candidate = 0;
                 do {
-                    if (*(s32 *)(offset + (u32)list) == FIELD(unit, s32, 0x80)) {
-                        if ((FIELD(other, u32, 0x00) & 0x31) == 0x31) {
-                            s32 count;
-                            s32 addressIndex;
+                    if (list[candidate] == movement->target) {
+                        if ((other->flags & 0x31) == 0x31) {
                             f32 lowZ, lowX;
                             f32 z, x;
-                            RuntimeUnit *point;
-                            RuntimeUnit *slot;
-                            addressIndex = FIELD(unit, u8, 0x20);
-                            addressIndex -= 1;
-                            point = (RuntimeUnit *)((u8 *)unit + addressIndex * 12);
-                            FIELD(point, f32, 0x28) = FIELD(other, f32, 0x08);
-                            addressIndex = FIELD(unit, u8, 0x20);
-                            addressIndex -= 1;
-                            point = (RuntimeUnit *)((u8 *)unit + addressIndex * 12);
-                            FIELD(point, f32, 0x30) = FIELD(other, f32, 0x10);
-                            addressIndex = FIELD(unit, u8, 0x20);
-                            addressIndex -= 1;
-                            point = (RuntimeUnit *)((u8 *)unit + addressIndex * 12);
-                            FIELD(point, f32, 0x2C) = FIELD(other, f32, 0x0C);
-                            count = FIELD(unit, u8, 0x20);
-                            addressIndex = count;
-                            addressIndex -= 1;
-                            point = (RuntimeUnit *)((u8 *)unit + addressIndex * 12);
-                            lowZ = FIELD(limits, f32, 0);
-                            z = (FIELD(point, f32, 0x30) - lowZ) * gridScale / (FIELD(limits, f32, 8) - lowZ);
-                            lowX = FIELD(limits, f32, -4);
-                            x = (FIELD(point, f32, 0x28) - lowX) * gridScale / (FIELD(limits, f32, 4) - lowX);
-                            addressIndex = count;
-                            slot = (RuntimeUnit *)((u8 *)unit + addressIndex * 4);
-                            FIELD(slot, s32, 0x54) = ((s32)z << 6) + (s32)x;
-                            func_00106F34(unit);
+                            s32 count, last;
+
+                            movement->points[movement->waypoint_count - 1].x = other->pos[0];
+                            movement->points[movement->waypoint_count - 1].z = other->pos[2];
+                            movement->points[movement->waypoint_count - 1].y = other->pos[1];
+                            count = movement->waypoint_count;
+                            last = count - 1;
+                            lowZ = limits[0];
+                            z = (movement->points[last].z - lowZ) * gridScale / (limits[2] - lowZ);
+                            lowX = limits[-1];
+                            x = (movement->points[last].x - lowX) * gridScale / (limits[1] - lowX);
+                            movement->cells[count - 1] = ((s32)z << 6) + (s32)x;
+                            func_00106F34((RuntimeUnit *)movement);
                             {
                                 s32 current;
-                                u32 difference;
-                                comparisonPhase = FIELD(unit, u8, 0x20);
-                                current = FIELD(unit, volatile s32, 0x24);
-                                difference = (u32)current ^ comparisonPhase;
-                                comparisonPhase = difference;
-                                if ((comparisonPhase != 0) & (stopped == 0))
-                                    FIELD(unit, s32, 0x24) = current + 1;
+                                u32 pointCount = movement->waypoint_count;
+                                current = ((volatile MovementUnit *)movement)->waypoint;
+                                if (((u32)current != pointCount) & (stopped == 0))
+                                    movement->waypoint = current + 1;
                             }
                             return;
                         }
@@ -254,427 +279,430 @@ completion_records:
                          * speculates it into the retail branch slot. */
                         noIdMatch = 0;
                     }
-                    list = FIELD(unit, s32 *, 0xA8);
-                    offset += 4;
-                } while (*(s32 *)(offset + (u32)list) != -1);
+                    list = movement->candidates;
+                    candidate++;
+                } while (list[candidate] != -1);
             }
             /* Preserve both real search-failure paths until late cross-jumping;
              * each performs the original flags load once. */
             if (noIdMatch)
-                failedFlags = FIELD(unit, u32, 0x00);
+                failedFlags = movement->flags;
             else
-                failedFlags = FIELD(unit, u32, 0x00);
-            if ((failedFlags & 8) && FIELD(unit, u8, 0x04) < 30)
-                FIELD(unit, u32, 0x78) |= 2;
+                failedFlags = movement->flags;
+            if ((failedFlags & 8) && movement->squad_index < 30)
+                movement->requests |= 2;
             {
-                u32 flags = clear_flags(clear_flags(FIELD(unit, u32, 0x00), 4), 0x200);
-                u8 count = FIELD(unit, u8, 0x20);
-                FIELD(unit, u32, 0x00) = flags;
-                if (FIELD(unit, s32, 0x24) == count) {
-                    FIELD(unit, u32, 0x00) = flags & ~2U;
-                    FIELD(unit, u8, 0x20) = 0;
-                    FIELD(unit, s32, 0x6C) = 0;
+                u32 flags = clear_flags(clear_flags(movement->flags, 4), 0x200);
+                u8 count = movement->waypoint_count;
+                movement->flags = flags;
+                if (movement->waypoint == count) {
+                    movement->flags = flags & ~2U;
+                    movement->waypoint_count = 0;
+                    movement->route_state = 0;
                     return;
                 }
-                FIELD(unit, u8, 0x20) = count - 1;
+                movement->waypoint_count = count - 1;
             }
         }
         if (stopped != 0)
             return;
-        if (FIELD(unit, s32, 0x24) != FIELD(unit, u8, 0x20)) {
-            FIELD(unit, s32, 0x24) += 1;
-            FIELD(unit, s32, 0x6C) = 1;
+        if (movement->waypoint != movement->waypoint_count) {
+            movement->waypoint += 1;
+            movement->route_state = 1;
             return;
         }
         {
-            u32 flags = FIELD(unit, u32, 0x00);
+            u32 flags = movement->flags;
             u32 cleared = clear_flags(clear_flags(clear_flags(flags, 4), 0x200), 2);
-            FIELD(unit, u8, 0x20) = 0;
-            FIELD(unit, s32, 0x6C) = 0;
-            FIELD(unit, u32, 0x00) = cleared;
+            movement->waypoint_count = 0;
+            movement->route_state = 0;
+            movement->flags = cleared;
             if (flags & 0x2000) {
-                FIELD(unit, u32, 0x00) = cleared & ~0x2000U;
-            } else if ((flags & 8) && !(FIELD(unit, u32, 0x78) & 2)) {
-                if (FIELD(unit, u8, 0x04) < 30) {
-                    s32 value = func_801E5730(unit) & 0xFF;
+                movement->flags = cleared & ~0x2000U;
+            } else if ((flags & 8) && !(movement->requests & 2)) {
+                if (movement->squad_index < 30) {
+                    s32 value = func_00139E70(movement) & 0xFF;
                     if (value != 0) {
-                        FIELD(unit, s32, 0x7C) = value;
-                        FIELD(unit, u32, 0x78) |= 0x200000;
+                        movement->request_arg = value;
+                        movement->requests |= 0x200000;
                     } else {
-                        FIELD(unit, u32, 0x78) |= 1;
+                        movement->requests |= 1;
                     }
                 }
-                if ((FIELD(unit, u32, 0x78) & 0x200001) &&
-                    (func_801D92D0(unit) == 0 || func_801D935C(unit) != 0))
-                    FIELD(unit, u32, 0x78) = clear_flags(clear_flags(FIELD(unit, u32, 0x78), 1), 0x200000) | 0x100000;
+                if ((movement->requests & 0x200001) &&
+                    (func_0012DA10(movement) == 0 || func_0012DA9C(movement) != 0))
+                    movement->requests = clear_flags(clear_flags(movement->requests, 1), 0x200000) | 0x100000;
             }
         }
         {
-        /* These are the actual snapshot mask operands in successive phases;
-         * no additional access or use is introduced. */
-        u32 snapshotMask = 0x800000;
-        if (FIELD(unit, u32, 0x00) & snapshotMask) {
-            snapshotMask = ~1U;
-            FIELD(unit, u32, 0x78) &= snapshotMask;
-        }
-        /* Preserve the two actual byte reads and branch directly on the
-         * numeric snapshot gate. The views are pinned-compiler workarounds,
-         * with no claim of original volatile/MMIO semantics. */
-        if (FIELD(unit, volatile u8, 0x04) >= 30 ||
-            (u32)(FIELD(unit, u8, 0x92) - 1) >= 2) {
-            u32 flags = FIELD(unit, u32, 0x00);
-            u32 snapshotBit = 0x800000;
-            if (!(flags & snapshotBit)) {
-                if (FIELD(unit, volatile u8, 0x04) < 30) {
-                    if (FIELD(unit, s32, 0x74) != -1 && FIELD(unit, u8, 0x92) == 0) {
-                        f32 x = FIELD(unit, f32, 0x08);
-                        f32 y = FIELD(unit, f32, 0x0C);
-                        f32 z = FIELD(unit, f32, 0x10);
-                        s32 index = FIELD(unit, s32, 0x14);
-                        FIELD(unit, u32, 0x00) = flags | snapshotBit;
-                        FIELD(unit, f32, 0x4C) = x;
-                        FIELD(unit, f32, 0x50) = y;
-                        FIELD(unit, f32, 0x54) = z;
-                        FIELD(unit, s32, 0x64) = index;
+            /* A saved destination suppresses the arrival request. */
+            u32 snapshotMask = 0x800000;
+            if (movement->flags & snapshotMask) {
+                snapshotMask = ~1U;
+                movement->requests &= snapshotMask;
+            }
+            /* Volatile preserves both squad index reads in KMC. */
+            if (((volatile MovementUnit *)movement)->squad_index >= 30 ||
+                (u32)(movement->idle_mode - 1) >= 2) {
+                u32 flags = movement->flags;
+                u32 snapshotBit = 0x800000;
+                if (!(flags & snapshotBit)) {
+                    if (((volatile MovementUnit *)movement)->squad_index < 30) {
+                        if (movement->location != -1 && movement->idle_mode == 0) {
+                            f32 x = movement->pos[0];
+                            f32 y = movement->pos[1];
+                            f32 z = movement->pos[2];
+                            s32 index = movement->map_cell;
+                            movement->flags = flags | snapshotBit;
+                            movement->points[3].x = x;
+                            movement->points[3].y = y;
+                            movement->points[3].z = z;
+                            movement->cells[3] = index;
+                        } else {
+                            movement->flags &= ~0x800000U;
+                        }
                     } else {
-                        FIELD(unit, u32, 0x00) &= ~0x800000U;
+                        f32 x = movement->pos[0];
+                        f32 y = movement->pos[1];
+                        f32 z = movement->pos[2];
+                        s32 index = movement->map_cell;
+                        movement->flags = flags & ~0x800000U;
+                        movement->points[3].x = x;
+                        movement->points[3].y = y;
+                        movement->points[3].z = z;
+                        movement->cells[3] = index;
                     }
-                } else {
-                    f32 x = FIELD(unit, f32, 0x08);
-                    f32 y = FIELD(unit, f32, 0x0C);
-                    f32 z = FIELD(unit, f32, 0x10);
-                    s32 index = FIELD(unit, s32, 0x14);
-                    FIELD(unit, u32, 0x00) = flags & ~0x800000U;
-                    FIELD(unit, f32, 0x4C) = x;
-                    FIELD(unit, f32, 0x50) = y;
-                    FIELD(unit, f32, 0x54) = z;
-                    FIELD(unit, s32, 0x64) = index;
                 }
             }
         }
-        }
-        func_801DD0E8(unit);
+        func_00131828((RuntimeUnit *)movement);
         return;
     }
 
-    /* The second existing all-ones test uses an unsigned view to preserve
-     * its separate frontend read without a volatile scheduling barrier.
-     * No historical field signedness is inferred. */
-    if ((FIELD(unit, u32, 0x00) & 0x204) != 4 || FIELD(unit, s32, 0x24) != FIELD(unit, u8, 0x20)) {
-        if (!(((FIELD(unit, u32, 0x00) & 0x2000) == 0 && FIELD(unit, u8, 0x91) == 1 && FIELD(unit, s32, 0x84) != -1) ||
-              ((FIELD(unit, u32, 0x00) & 0x2000) != 0 && FIELD(unit, u8, 0x92) == 1 && FIELD(unit, u32, 0x84) != 0xFFFFFFFFU)))
+    /* The unsigned comparison keeps a separate KMC read of the target. */
+    if ((movement->flags & 0x204) != 4 || movement->waypoint != movement->waypoint_count) {
+        if (!(((movement->flags & 0x2000) == 0 && movement->route_mode == 1 && movement->pursuit_target != -1) ||
+             ((movement->flags & 0x2000) != 0 && movement->idle_mode == 1 && (u32)movement->pursuit_target != 0xFFFFFFFFU)))
             return;
     }
     {
-        u32 timer = FIELD(unit, u32, 0x8C);
+        u32 timer = (u32)movement->refresh_counter;
         s32 next;
         s32 index, position;
         if (timer >= 91) {
-            FIELD(unit, u32, 0x8C) = 90;
+            movement->refresh_counter = 90;
             return;
         }
         next = timer - 1;
-        FIELD(unit, s32, 0x8C) = next;
+        movement->refresh_counter = next;
         if (next >= 0)
             return;
-        FIELD(unit, s32, 0x8C) = 90;
-        func_801B2B78(unit);
+        movement->refresh_counter = 90;
+        func_001072B8(movement);
         position = 3;
-        if ((FIELD(unit, u32, 0x00) & 0x204) == 4 && FIELD(unit, s32, 0x24) == FIELD(unit, u8, 0x20)) {
-            index = FIELD(unit, s32, 0x80);
-            position = FIELD(unit, s32, 0x24) - 1;
+        if ((movement->flags & 0x204) == 4 && movement->waypoint == movement->waypoint_count) {
+            index = movement->target;
+            position = movement->waypoint - 1;
         } else {
-            index = FIELD(unit, s32, 0x84);
+            index = movement->pursuit_target;
         }
-        if (func_801DB424(unit, index) != 0) {
-            RuntimeUnit *point = (RuntimeUnit *)((u8 *)unit + position * 12);
-            FIELD(point, f32, 0x28) = FIELD(D_801F0CB0[index], f32, 0x08);
-            FIELD(point, f32, 0x2C) = FIELD(D_801F0CB0[index], f32, 0x0C);
-            FIELD(point, f32, 0x30) = FIELD(D_801F0CB0[index], f32, 0x10);
-            FIELD(unit, s32, 0x58 + position * 4) = FIELD(D_801F0CB0[index], s32, 0x14);
+        if (map_unit_is_valid_listed_target((RuntimeUnit *)movement, index) != 0) {
+            movement->points[position].x = g_map_unit_ptrs[index]->pos[0];
+            movement->points[position].y = g_map_unit_ptrs[index]->pos[1];
+            movement->points[position].z = g_map_unit_ptrs[index]->pos[2];
+            movement->cells[position] = g_map_unit_ptrs[index]->map_cell;
             return;
         }
-        if ((FIELD(unit, u32, 0x00) & 0x204) != 4 || FIELD(unit, s32, 0x24) != FIELD(unit, u8, 0x20))
-            FIELD(unit, s32, 0x84) = -1;
+        if ((movement->flags & 0x204) != 4 || movement->waypoint != movement->waypoint_count)
+            movement->pursuit_target = -1;
     }
 }
 
-typedef unsigned short u16;
+typedef struct StageResourceSelectors {
+    u8 pad_00[0x33];
+    u8 coarse_bank;              /* +0x33 */
+} StageResourceSelectors;
+
 typedef struct MovementAux MovementAux;
-extern RuntimeUnit *D_801F0CB0[];
-extern u8 D_800E7A90[];
-extern u8 D_801F0D98[];
+extern u8 g_scenario_resource_containers[];
 extern f32 D_801F0D9C, D_801F0DA0, D_801F0DA4;
 extern s32 D_801F0DA8, D_801F0DAC;
 extern u8 *D_801F0DB0;
 extern u16 *D_801F0DB4;
 extern u16 D_801F36D8[];
-extern u8 D_801EE740[];
+extern const u8 D_801EE740[];
 extern void *resource_alloc(u32 bytes);
-extern void *resource_free(void *object);
-extern void func_80093380(void *destination, s32 bytes);
-extern void func_00106CE0(f32 *first, f32 *second, f32 step);
 extern s32 func_00125298(RuntimeUnit *unit);
 extern s32 func_00107E38(MovementAux *aux);
-extern void func_00125460(s32 selector, RuntimeUnit *unit);
 extern void func_001289BC(RuntimeUnit *unit);
 extern s32 func_0012469C(RuntimeUnit *unit, f32 *point);
 extern s32 *func_00107D60(s32 first, s32 last, s32 *predecessors);
 extern void func_0011AECC(RuntimeUnit *unit);
+
+/* Scalar stores keep KMC from fetching the grid dimensions before the
+ * preceding stores to the search workspace. */
+static inline void init_search_buffers(MovementSearch *aux, s32 targetCell)
+{
+    u32 *max_x = &aux->max_x;
+    u32 *max_y = &aux->max_y;
+    u32 *min_x = &aux->min_x;
+    u32 *min_y = &aux->min_y;
+    MovementMetadata **grid = &aux->grid;
+    s32 *goal = &aux->goal_cell;
+    u8 **visited;
+    u32 **costs;
+    s32 **predecessors;
+    s32 width, height;
+
+    *max_x = 0x3F;
+    *max_y = 0x3F;
+    *min_x = 0;
+    *min_y = 0;
+    *grid = (MovementMetadata *)D_801F0D98;
+    *goal = targetCell;
+
+    visited = &aux->visited;
+    *visited = resource_alloc(D_801F0DA8 * D_801F0DAC);
+    costs = &aux->costs;
+    *costs = resource_alloc(D_801F0DA8 * (D_801F0DAC << 2));
+    predecessors = &aux->predecessors;
+    *predecessors = resource_alloc(D_801F0DA8 * (D_801F0DAC << 2));
+    height = D_801F0DAC;
+    width = D_801F0DA8;
+    height *= sizeof(*aux->queue);
+    aux->queue = resource_alloc(width * height);
+    aux->avoidance_mask = 0;
+}
 
 /* The complete owner contains the return delay and a four-byte original
  * alignment tail. This independent research does not supply that tail or
  * change the accepted owner/producer contract. */
 void func_00125F84(RuntimeUnit *unit, s32 selector, s32 *state)
 {
-    MovementAux *aux;
-    MovementAux *current;
+    MovementUnit *movement = (MovementUnit *)unit;
+    MovementSearch *aux;
+    MovementSearch *current;
     s32 *path;
     s32 target;
     f32 point[3];
 
-    if (FIELD(unit, u8, 0x20) == 0) {
-        func_00106CE0(&FIELD(unit, f32, 0x18), &FIELD(unit, f32, 0x1C), 1.0f);
-        if (FIELD(unit, f32, 0x18) == FIELD(unit, f32, 0x1C)) {
-            u32 flags = FIELD(unit, u32, 0x00) & ~2U;
-            FIELD(unit, u32, 0x00) = flags;
-            if (FIELD(unit, u8, 0x04) < 30) {
-                u8 mode = FIELD(unit, u8, 0x92);
+    if (movement->waypoint_count == 0) {
+        func_00106CE0(&movement->angle, &movement->target_angle, 1.0f);
+        if (movement->angle == movement->target_angle) {
+            u32 flags = movement->flags & ~2U;
+            movement->flags = flags;
+            if (movement->squad_index < 30) {
+                u8 mode = movement->idle_mode;
                 if ((u32)(mode - 1) < 2)
                     return;
-                if (FIELD(unit, s32, 0x74) == -1)
+                if (movement->location == -1)
                     return;
                 if (mode != 0)
                     return;
                 {
-                    f32 x = FIELD(unit, f32, 0x08);
-                    f32 y = FIELD(unit, f32, 0x0C);
-                    f32 z = FIELD(unit, f32, 0x10);
-                    s32 index = FIELD(unit, s32, 0x14);
-                    FIELD(unit, u32, 0x00) = flags | 0x800000;
-                    FIELD(unit, f32, 0x4C) = x;
-                    FIELD(unit, f32, 0x50) = y;
-                    FIELD(unit, f32, 0x54) = z;
-                    FIELD(unit, s32, 0x64) = index;
+                    f32 x = movement->pos[0];
+                    f32 y = movement->pos[1];
+                    f32 z = movement->pos[2];
+                    s32 index = movement->map_cell;
+                    movement->flags = flags | 0x800000;
+                    movement->points[3].x = x;
+                    movement->points[3].y = y;
+                    movement->points[3].z = z;
+                    movement->cells[3] = index;
                 }
             }
         }
         return;
     }
 
-    current = FIELD(unit, MovementAux *, 0xA0);
+    current = movement->search;
     if (current == 0) {
         s32 ready;
         if (*state != 0)
             return;
-        aux = FIELD(unit, MovementAux *, 0xA0) = resource_alloc(0x40);
+        aux = movement->search = resource_alloc(sizeof(*aux));
         if (aux != 0) {
-            s32 position, value;
-            func_80093380(aux, 0x40);
-            FIELD(aux, s32, 0x00) = FIELD(unit, s32, 0x14);
-            if (!(((FIELD(unit, u32, 0x00) & 0x2000) == 0 && FIELD(unit, u8, 0x91) == 1) ||
-                  ((FIELD(unit, u32, 0x00) & 0x2000) != 0 && FIELD(unit, u8, 0x92) == 1)))
-                goto indexed_target;
-            if (FIELD(unit, s32, 0x84) == -1)
-                goto indexed_target;
-            position = 3;
-            goto target_ready;
-indexed_target:
-            position = FIELD(unit, s32, 0x24) - 1;
-target_ready:
-            value = FIELD(unit, s32, 0x58 + position * 4);
-            FIELD(aux, s32, 0x10) = 0x3F;
-            FIELD(aux, s32, 0x14) = 0x3F;
-            FIELD(aux, s32, 0x08) = 0;
-            FIELD(aux, s32, 0x0C) = 0;
-            FIELD(aux, void *, 0x18) = D_801F0D98;
-            FIELD(aux, s32, 0x04) = value;
-            FIELD(aux, void *, 0x1C) = resource_alloc(D_801F0DA8 * D_801F0DAC);
-            FIELD(aux, void *, 0x20) = resource_alloc(D_801F0DA8 * (D_801F0DAC << 2));
-            FIELD(aux, void *, 0x24) = resource_alloc(D_801F0DA8 * (D_801F0DAC << 2));
-            {
-                s32 height = D_801F0DAC;
-                s32 width = D_801F0DA8;
-                height *= 12;
-                FIELD(aux, void *, 0x30) = resource_alloc(width * height);
+            s32 position;
+            bzero(aux, sizeof(*aux));
+            aux->start_cell = movement->map_cell;
+            if ((((movement->flags & 0x2000) == 0 && movement->route_mode == 1) ||
+                 ((movement->flags & 0x2000) != 0 && movement->idle_mode == 1)) &&
+                movement->pursuit_target != -1) {
+                position = 3;
+            } else {
+                position = movement->waypoint - 1;
             }
-            FIELD(aux, void *, 0x3C) = 0;
+            init_search_buffers(aux, movement->cells[position]);
             ready = 1;
-            if (!(FIELD(unit, u32, 0x00) & 0x2000) && FIELD(unit, u8, 0x91) == 2)
-                ready = func_00125298(unit);
-            FIELD(aux, s32, 0x28) = 0;
-            FIELD(aux, s32, 0x2C) = 0;
+            if (!(movement->flags & 0x2000) && movement->route_mode == 2)
+                ready = func_00125298((RuntimeUnit *)movement);
+            aux->in_progress = 0;
+            aux->current_cell = 0;
         } else {
             ready = 0;
         }
         {
-            u32 row = FIELD(unit, u32, 0x70) << 6;
-            u32 bank = D_800E7A90[0x33];
-            D_801F0DB4 = (u16 *)((u32)D_801F36D8 + row);
-            D_801F0DB0 = *(u8 **)(D_800E7A90 + bank * 4);
+            u32 row = (u32)movement->unit_kind * 32;
+            u8 *coarseBank = &((StageResourceSelectors *)g_scenario_resource_containers)->coarse_bank;
+            u8 **banks = (u8 **)g_scenario_resource_containers;
+            u8 **selectedMap = banks + *coarseBank;
+            D_801F0DB4 = &D_801F36D8[row];
+            D_801F0DB0 = *selectedMap;
         }
-        if (aux == 0 || FIELD(aux, void *, 0x1C) == 0 || FIELD(aux, void *, 0x20) == 0 ||
-            FIELD(aux, void *, 0x24) == 0 || ((FIELD(aux, void *, 0x30) == 0) | (ready == 0))) {
-            func_80093540((const char *)D_801EE740);
+        if (aux == 0 || aux->visited == 0 || aux->costs == 0 ||
+            aux->predecessors == 0 || ((aux->queue == 0) | (ready == 0))) {
+            func_00023940((const char *)D_801EE740);
             if (aux != 0) {
-                if (FIELD(aux, void *, 0x1C) != 0) {
-                    resource_free(FIELD(aux, void *, 0x1C));
-                    FIELD(aux, void *, 0x1C) = 0;
+                if (aux->visited != 0) {
+                    resource_free(aux->visited);
+                    aux->visited = 0;
                 }
-                if (FIELD(aux, void *, 0x20) != 0) {
-                    resource_free(FIELD(aux, void *, 0x20));
-                    FIELD(aux, void *, 0x20) = 0;
+                if (aux->costs != 0) {
+                    resource_free(aux->costs);
+                    aux->costs = 0;
                 }
-                if (FIELD(aux, void *, 0x24) != 0) {
-                    resource_free(FIELD(aux, void *, 0x24));
-                    FIELD(aux, void *, 0x24) = 0;
+                if (aux->predecessors != 0) {
+                    resource_free(aux->predecessors);
+                    aux->predecessors = 0;
                 }
-                if (FIELD(aux, void *, 0x30) != 0) {
-                    resource_free(FIELD(aux, void *, 0x30));
-                    FIELD(aux, void *, 0x30) = 0;
+                if (aux->queue != 0) {
+                    resource_free(aux->queue);
+                    aux->queue = 0;
                 }
-                if (FIELD(aux, void *, 0x3C) != 0) {
-                    resource_free(FIELD(aux, void *, 0x3C));
-                    FIELD(aux, void *, 0x3C) = 0;
+                if (aux->avoidance_mask != 0) {
+                    resource_free(aux->avoidance_mask);
+                    aux->avoidance_mask = 0;
                 }
             }
-            if (FIELD(unit, MovementAux *, 0xA0) != 0) {
-                resource_free(FIELD(unit, MovementAux *, 0xA0));
-                FIELD(unit, MovementAux *, 0xA0) = 0;
+            if (movement->search != 0) {
+                resource_free(movement->search);
+                movement->search = 0;
             }
             return;
         }
-        if (!(FIELD(unit, u32, 0x00) & 0x2000) && FIELD(unit, u8, 0x91) == 2) {
-            MovementAux *latest = FIELD(unit, MovementAux *, 0xA0);
-            u8 *buffer = FIELD(latest, u8 *, 0x3C);
-            if (buffer != 0 && (buffer[FIELD(latest, s32, 0x04)] != 0 || buffer[FIELD(latest, s32, 0x00)] != 0))
+        if (!(movement->flags & 0x2000) && movement->route_mode == 2) {
+            MovementSearch *latest = movement->search;
+            u8 *buffer = latest->avoidance_mask;
+            if (buffer != 0 && (buffer[latest->goal_cell] != 0 || buffer[latest->start_cell] != 0))
                 return;
         }
-        current = FIELD(unit, MovementAux *, 0xA0);
-        goto dispatch;
-    }
-    if (FIELD(current, s32, 0x28) != 0) {
-        if (*state != 0)
-            return;
-dispatch:
-        func_00107E38(current);
+        current = movement->search;
+        func_00107E38((MovementAux *)current);
         *state = 1;
         return;
     }
-    if (!(FIELD(unit, u32, 0x00) & 0x2000) && FIELD(unit, u8, 0x91) == 2)
-        FIELD(unit, s32, 0x88) -= 1;
-    if (FIELD(unit, s32 *, 0x68) != 0) {
-        func_00125460(selector, unit);
+    if (current->in_progress != 0) {
+        if (*state != 0)
+            return;
+        func_00107E38((MovementAux *)current);
+        *state = 1;
         return;
     }
-    aux = FIELD(unit, MovementAux *, 0xA0);
+    if (!(movement->flags & 0x2000) && movement->route_mode == 2)
+        movement->timer -= 1;
+    if (movement->path != 0) {
+        func_00125460(selector, (RuntimeUnit *)movement);
+        return;
+    }
+    aux = movement->search;
     path = 0;
-    if (((FIELD(unit, u32, 0x00) & 0x2000) == 0 && FIELD(unit, u8, 0x91) == 1) ||
-        ((FIELD(unit, u32, 0x00) & 0x2000) != 0 && FIELD(unit, u8, 0x92) == 1)) {
-        if (FIELD(unit, s32, 0x84) != -1) {
-            /* These numeric volatile pointer/word views constrain existing reads; they
-             * add no access or claim about original qualifiers. */
-            u8 *visited = FIELD(aux, u8 * volatile, 0x1C);
-            target = FIELD(unit, volatile s32, 0x64);
-            if (visited[target] != 0)
-                goto construct_path;
-            if ((FIELD(unit, u8, 0xB8) & 0xF0) != 0x10) {
-                FIELD(unit, u8, 0xB8) = 0x10;
-                FIELD(unit, u8, 0xB9) = 2;
-                func_001072B8(unit);
-                FIELD(unit, s32, 0x84) = -1;
-            }
-            goto path_ready;
-        }
-    }
-    if (!(FIELD(unit, u32, 0x00) & 0x2000) && FIELD(unit, u8, 0x91) == 2) {
-        u8 *buffer = FIELD(aux, u8 *, 0x3C);
-        if (buffer != 0) {
-            if (buffer[FIELD(aux, s32, 0x00)] != 0) {
-                func_001289BC(unit);
-                goto path_ready;
-            }
-            if (buffer[FIELD(aux, s32, 0x04)] != 0)
-                goto unavailable_target;
-        }
-        {
-            s32 position = FIELD(unit, s32, 0x24);
-            /* These numeric volatile pointer/word views constrain existing reads; they
-             * add no access or claim about original qualifiers. */
-            u8 *visited = FIELD(aux, u8 * volatile, 0x1C);
-            target = *(volatile s32 *)((u32)unit + (position << 2) + 0x54);
-            if (visited[target] != 0)
-                goto construct_path;
-        }
-unavailable_target:
-        if ((FIELD(unit, u8, 0xB8) & 0xF0) != 0x10) {
-            func_001072B8(unit);
-            if ((FIELD(unit, u32, 0x00) & 0x08000000) && func_0012469C(unit, point) != -1) {
-                f32 lowZ, z, lowX, x;
-                f32 pointZ;
-                if (FIELD(unit, f32, 0x08) == point[0] && FIELD(unit, f32, 0x10) == point[2])
-                    point[2] += 0.0001f;
-                FIELD(unit, f32, 0x28) = point[0];
-                FIELD(unit, f32, 0x2C) = point[1];
-                FIELD(unit, f32, 0x30) = point[2];
-                /* Preserve the existing point read before the bounds read,
-                 * with input and result in separate source objects. Reusing
-                 * z for both phases changes the pinned compiler allocation. */
-                pointZ = point[2];
-                lowZ = D_801F0D9C;
-                z = (pointZ - lowZ) * 64.0f / (D_801F0DA4 - lowZ);
-                lowX = FIELD(D_801F0D98, f32, 0);
-                x = (point[0] - lowX) * 64.0f / (D_801F0DA0 - lowX);
-                FIELD(unit, s32, 0x58) = ((s32)z << 6) + (s32)x;
-            } else {
-                FIELD(unit, u8, 0xB8) = 0x10;
-                FIELD(unit, u8, 0xB9) = 2;
-            }
-        }
-        goto path_ready;
-    }
-    {
-        s32 position = FIELD(unit, s32, 0x24);
-        /* These numeric volatile pointer/word views constrain existing reads; they
-             * add no access or claim about original qualifiers. */
-            u8 *visited = FIELD(aux, u8 * volatile, 0x1C);
-        target = *(volatile s32 *)((u32)unit + (position << 2) + 0x54);
+    /* Volatile views preserve KMC's load order for the visited array and target cell. */
+    if ((((movement->flags & 0x2000) == 0 && movement->route_mode == 1) ||
+         ((movement->flags & 0x2000) != 0 && movement->idle_mode == 1)) &&
+        movement->pursuit_target != -1) {
+        u8 *visited = ((volatile MovementSearch *)aux)->visited;
+        target = ((volatile MovementUnit *)movement)->cells[3];
         if (visited[target] != 0) {
-construct_path:
-        path = func_00107D60(FIELD(unit, s32, 0x14), target, FIELD(aux, s32 *, 0x24));
-            goto path_ready;
+            path = func_00107D60(movement->map_cell, target, aux->predecessors);
+        } else if ((movement->field_B8 & 0xF0) != 0x10) {
+            movement->field_B8 = 0x10;
+            movement->field_B9 = 2;
+            func_001072B8(movement);
+            movement->pursuit_target = -1;
+        }
+    } else if (!(movement->flags & 0x2000) && movement->route_mode == 2) {
+        u8 *buffer = aux->avoidance_mask;
+        if (buffer != 0 && buffer[aux->start_cell] != 0) {
+            func_001289BC((RuntimeUnit *)movement);
+        } else {
+            do {
+                if (buffer == 0 || buffer[aux->goal_cell] == 0) {
+                    s32 position = movement->waypoint;
+                    u8 *visited = ((volatile MovementSearch *)aux)->visited;
+                    target = ((volatile MovementUnit *)movement)->cells[position - 1];
+                    if (visited[target] != 0) {
+                        path = func_00107D60(movement->map_cell, target, aux->predecessors);
+                        break;
+                    }
+                }
+                if ((movement->field_B8 & 0xF0) != 0x10) {
+                    func_001072B8(movement);
+                    if ((movement->flags & 0x08000000) && func_0012469C((RuntimeUnit *)movement, point) != -1) {
+                        f32 lowZ, z, lowX, x;
+                        f32 pointZ;
+                        if (movement->pos[0] == point[0] && movement->pos[2] == point[2])
+                            point[2] += 0.0001f;
+                        {
+                            /* Scalar stores keep the point update ahead of the bounds loads. */
+                            f32 *destX = &movement->points[0].x;
+                            f32 *destY = &movement->points[0].y;
+                            f32 *destZ = &movement->points[0].z;
+                            *destX = point[0];
+                            *destY = point[1];
+                            *destZ = point[2];
+                        }
+                        /* Preserve the existing point read before the bounds read,
+                         * with input and result in separate source objects. Reusing
+                         * z for both phases changes the pinned compiler allocation. */
+                        pointZ = point[2];
+                        lowZ = D_801F0D9C;
+                        z = (pointZ - lowZ) * 64.0f / (D_801F0DA4 - lowZ);
+                        lowX = ((MovementMetadata *)D_801F0D98)->bounds[0];
+                        x = (point[0] - lowX) * 64.0f / (D_801F0DA0 - lowX);
+                        movement->cells[0] = ((s32)z << 6) + (s32)x;
+                    } else {
+                        movement->field_B8 = 0x10;
+                        movement->field_B9 = 2;
+                    }
+                }
+            } while (0);
+        }
+    } else {
+        s32 position = movement->waypoint;
+        u8 *visited = ((volatile MovementSearch *)aux)->visited;
+        target = ((volatile MovementUnit *)movement)->cells[position - 1];
+        if (visited[target] != 0) {
+            path = func_00107D60(movement->map_cell, target, aux->predecessors);
+        } else if ((movement->field_B8 & 0xF0) != 0x10) {
+            movement->field_B8 = 0x10;
+            movement->field_B9 = 2;
+            func_001072B8(movement);
+            if ((movement->flags & 0x204) == 4 && movement->waypoint == movement->waypoint_count) {
+                s32 position = movement->waypoint - 1;
+                s32 index = movement->target;
+
+                movement->points[position].x = g_map_unit_ptrs[index]->pos[0];
+                movement->points[position].y = g_map_unit_ptrs[index]->pos[1];
+                movement->points[position].z = g_map_unit_ptrs[index]->pos[2];
+                movement->cells[position] = g_map_unit_ptrs[index]->map_cell;
+            }
         }
     }
-    if ((FIELD(unit, u8, 0xB8) & 0xF0) != 0x10) {
-        FIELD(unit, u8, 0xB8) = 0x10;
-        FIELD(unit, u8, 0xB9) = 2;
-        func_001072B8(unit);
-        if ((FIELD(unit, u32, 0x00) & 0x204) == 4 && FIELD(unit, s32, 0x24) == FIELD(unit, u8, 0x20)) {
-            s32 position = FIELD(unit, s32, 0x24) - 1;
-            s32 index = FIELD(unit, s32, 0x80);
-            RuntimeUnit *view = (RuntimeUnit *)((u8 *)unit + position * 12);
-            FIELD(view, f32, 0x28) = FIELD(D_801F0CB0[index], f32, 0x08);
-            FIELD(view, f32, 0x2C) = FIELD(D_801F0CB0[index], f32, 0x0C);
-            FIELD(view, f32, 0x30) = FIELD(D_801F0CB0[index], f32, 0x10);
-            FIELD(unit, s32, 0x58 + position * 4) = FIELD(D_801F0CB0[index], s32, 0x14);
-        }
-    }
-path_ready:
     if (path != 0) {
-        FIELD(unit, s32 *, 0x68) = path;
-        resource_free(FIELD(aux, void *, 0x1C));
-        FIELD(aux, void *, 0x1C) = 0;
-        resource_free(FIELD(aux, void *, 0x20));
-        FIELD(aux, void *, 0x20) = 0;
-        resource_free(FIELD(aux, void *, 0x24));
-        FIELD(aux, void *, 0x24) = 0;
-        resource_free(FIELD(aux, void *, 0x30));
-        FIELD(aux, void *, 0x30) = 0;
-        if (FIELD(aux, void *, 0x3C) != 0) {
-            resource_free(FIELD(aux, void *, 0x3C));
-            FIELD(aux, void *, 0x3C) = 0;
+        movement->path = path;
+        resource_free(aux->visited);
+        aux->visited = 0;
+        resource_free(aux->costs);
+        aux->costs = 0;
+        resource_free(aux->predecessors);
+        aux->predecessors = 0;
+        resource_free(aux->queue);
+        aux->queue = 0;
+        if (aux->avoidance_mask != 0) {
+            resource_free(aux->avoidance_mask);
+            aux->avoidance_mask = 0;
         }
-        func_0011AECC(unit);
-        FIELD(unit, s32, 0x6C) = 1;
+        func_0011AECC((RuntimeUnit *)movement);
+        movement->route_state = 1;
     }
 }

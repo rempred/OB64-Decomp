@@ -68,14 +68,14 @@ async function main(options = {}) {
   assert.match(companion, /JSON\.stringify\(proof\.finalObject\.legacyPdrRelocationsRetired\) !== JSON\.stringify\(target\.legacyAncillaryRelocations\)/);
   const expression = companion.match(/const gnu26RegressionClasses = (new Map\(\[[\s\S]*?\]\));/)[1];
   const classes = vm.runInNewContext(expression, { SOURCE_CLASSES: { PURE_C: 'PURE_C', HYBRID_C: 'HYBRID_C' } });
-  assert.deepEqual([...classes.keys()], ['func_0002CD70', 'func_0000BC8C', 'func_0015DF10', 'func_0002DE10', 'func_00269798', 'func_0000B29C']);
-  assert.deepEqual([...classes.values()], ['PURE_C', 'PURE_C', 'HYBRID_C', 'HYBRID_C', 'PURE_C', 'PURE_C']);
+  assert.deepEqual([...classes.keys()], ['func_0002CD70', 'func_0000BC8C', 'func_0015DF10', 'func_00269798', 'func_0000B29C']);
+  assert.deepEqual([...classes.values()], ['PURE_C', 'PURE_C', 'PURE_C', 'PURE_C', 'PURE_C']);
   assert.equal(classes.get('func_00269798'), 'PURE_C');
   const enforceCanary = (symbol, mechanical, proof) => { assert.equal(mechanical, classes.get(symbol)); assert.equal(proof, mechanical); };
   enforceCanary('func_00269798', 'PURE_C', 'PURE_C');
   assert.throws(() => enforceCanary('func_00269798', 'HYBRID_C', 'HYBRID_C'));
   assert.throws(() => enforceCanary('func_00269798', 'PURE_C', 'HYBRID_C'));
-  checks.push('six reviewed canaries and stale HYBRID rejection', 'companion independent proof prerequisite');
+  checks.push('five reviewed PURE_C canaries and stale HYBRID rejection', 'companion independent proof prerequisite');
 
   // Execute actual audit control flow with test-only dependencies. Stop before
   // ROM I/O; no native command, real context preparation or report publication.

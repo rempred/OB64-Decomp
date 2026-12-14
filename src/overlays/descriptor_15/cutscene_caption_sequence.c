@@ -48,20 +48,343 @@ typedef struct {
 } Descriptor15Sequence;
 
 typedef struct {
-    u8 *text;
+    const char *text;
     u8 kind;
     u8 pad05[3];
     s32 delay;
 } Descriptor15Cue;
 
-extern u8 D_80190CA0[];
+/* Credits use offsets into this string pool in reverse display order. */
+static const char s_credit_801B9C48[12] = "      by";
+static const char s_credit_801B9C54[12] = "Presented";
+static const char s_credit_801B9C60[24] = "Planning & Development";
+static const char s_credit_801B9C78[16] = "Makoto Tokugawa";
+static const char s_credit_801B9C88[12] = "Producer";
+static const char s_credit_801B9C94[20] = "Takayuki Yasumitsu";
+static const char s_credit_801B9CA8[20] = "Assistant Producer";
+static const char s_credit_801B9CBC[20] = "Yuichi Ishibashi";
+static const char s_credit_801B9CD0[16] = "Jyosuke Kaji";
+static const char s_credit_801B9CE0[16] = "Yoshinori Maru";
+static const char s_credit_801B9CF0[20] = "Nobuhiro Kunishima";
+static const char s_credit_801B9D04[16] = "Takuji Hotta";
+static const char s_credit_801B9D14[16] = "Special Thanks";
+static const char s_credit_801B9D24[12] = "MarioClub";
+static const char s_credit_801B9D30[8] = "H.Nakao";
+static const char s_credit_801B9D38[12] = "Y.Saegusa";
+static const char s_credit_801B9D44[8] = "T.Ohno";
+static const char s_credit_801B9D4C[12] = "K.Kashiwara";
+static const char s_credit_801B9D58[12] = "S.Saijyo";
+static const char s_credit_801B9D64[12] = "M.Moriguchi";
+static const char s_credit_801B9D70[8] = "N.Seino";
+static const char s_credit_801B9D78[8] = "M.Saito";
+static const char s_credit_801B9D80[12] = "H.Tsuyama";
+static const char s_credit_801B9D8C[12] = "K.Yokota";
+static const char s_credit_801B9D98[8] = "N.Arata";
+static const char s_credit_801B9DA0[12] = "T.Tsuchiya";
+static const char s_credit_801B9DAC[8] = "Y.Sudo";
+static const char s_credit_801B9DB4[12] = "Bug Check";
+static const char s_credit_801B9DC0[12] = "Yayoi Kito";
+static const char s_credit_801B9DCC[12] = "Manual Edit";
+static const char s_credit_801B9DD8[16] = "GEORGE Kurokawa";
+static const char s_credit_801B9DE8[20] = "Title Logo Design";
+static const char s_credit_801B9DFC[16] = "Toshiaki Kato";
+static const char s_credit_801B9E0C[24] = "Character Illustration";
+static const char s_credit_801B9E24[20] = "Hitoshi Sakimoto";
+static const char s_credit_801B9E38[16] = "Hayato Matsuo";
+static const char s_credit_801B9E48[16] = "Masaharu Iwata";
+static const char s_credit_801B9E58[16] = "Music Composer";
+static const char s_credit_801B9E68[16] = "Toshiaki Imai";
+static const char s_credit_801B9E78[16] = "Sound Director";
+static const char s_credit_801B9E88[16] = "Kiyoshi Akimoto";
+static const char s_credit_801B9E98[16] = "Hiroto Kondou";
+static const char s_credit_801B9EA8[16] = "Kenichi Irie";
+static const char s_credit_801B9EB8[20] = "Assistant Designer";
+static const char s_credit_801B9ECC[16] = "Masayuki Fujiki";
+static const char s_credit_801B9EDC[16] = "Naoki Katayose";
+static const char s_credit_801B9EEC[12] = "Yukiko Wada";
+static const char s_credit_801B9EF8[16] = "Effect Design";
+static const char s_credit_801B9F08[16] = "Yuki Mizoguchi";
+static const char s_credit_801B9F18[16] = "Chiho Kawase";
+static const char s_credit_801B9F28[16] = "Teruhito Anbo";
+static const char s_credit_801B9F38[12] = "BG Design";
+static const char s_credit_801B9F44[16] = "Kazue Kondou";
+static const char s_credit_801B9F54[16] = "Kouji Kameyama";
+static const char s_credit_801B9F64[16] = "Hiroshi Seki";
+static const char s_credit_801B9F74[20] = "Nobuhisa Enomoto";
+static const char s_credit_801B9F88[16] = "Nozomu Nishiiri";
+static const char s_credit_801B9F98[16] = "Character Model";
+static const char s_credit_801B9FA8[16] = "Satomi Hongo";
+static const char s_credit_801B9FB8[16] = "Ikumi Hachirou";
+static const char s_credit_801B9FC8[16] = "Tomoyuki Kunugi";
+static const char s_credit_801B9FD8[20] = "Kazutaka Matsuda";
+static const char s_credit_801B9FEC[20] = "Character Graphic";
+static const char s_credit_801BA000[16] = "Kouji Takino";
+static const char s_credit_801BA010[16] = "Chief Designer";
+static const char s_credit_801BA020[16] = "Takayuki Ishii";
+static const char s_credit_801BA030[24] = "CG Technical Support";
+static const char s_credit_801BA048[16] = "Motohiko Suzuki";
+static const char s_credit_801BA058[16] = "Syu Kamiyama";
+static const char s_credit_801BA068[24] = "Assistant Programmer";
+static const char s_credit_801BA080[20] = "Shinichi Fujisawa";
+static const char s_credit_801BA094[12] = "Saichi Mima";
+static const char s_credit_801BA0A0[16] = "Effect Program";
+static const char s_credit_801BA0B0[16] = "Yuichi Murasawa";
+static const char s_credit_801BA0C0[20] = "Fieldmap Program";
+static const char s_credit_801BA0D4[16] = "Katsumi Ohno";
+static const char s_credit_801BA0E4[16] = "Event Program";
+static const char s_credit_801BA0F4[16] = "Katsuyuki Ito";
+static const char s_credit_801BA104[16] = "Battle Program";
+static const char s_credit_801BA114[16] = "Nobuo Morioka";
+static const char s_credit_801BA124[20] = "Worldmap Program";
+static const char s_credit_801BA138[20] = "Masaaki Kitagawa";
+static const char s_credit_801BA14C[16] = "System Program";
+static const char s_credit_801BA15C[16] = "Junichi Hokada";
+static const char s_credit_801BA16C[16] = "Satoshi Uchida";
+static const char s_credit_801BA17C[16] = "   Assistant";
+static const char s_credit_801BA18C[16] = "Mizue Tanaka";
+static const char s_credit_801BA19C[12] = "Event Make";
+static const char s_credit_801BA1A8[16] = "Tomokazu Momota";
+static const char s_credit_801BA1B8[8] = "Planner";
+static const char s_credit_801BA1C0[20] = "Kazuhiro Kataoka";
+static const char s_credit_801BA1D4[20] = "Assistant Director";
+static const char s_credit_801BA1E8[16] = "Tatsuya Azeyagi";
+static const char s_credit_801BA1F8[20] = "Development staff";
+static const char s_credit_801BA20C[16] = "Sayaka Fujita";
+static const char s_credit_801BA21C[16] = "Miharu Ishigaki";
+static const char s_credit_801BA22C[16] = "Mayumi Sugawara";
+static const char s_credit_801BA23C[16] = "Yuko Tanisako";
+static const char s_credit_801BA24C[20] = "Graphics Designer";
+static const char s_credit_801BA260[16] = "Tsutomu Takano";
+static const char s_credit_801BA270[12] = "Programmer";
+static const char s_credit_801BA27C[16] = "Iki Yasumoto";
+static const char s_credit_801BA28C[12] = "Director";
+static const char s_credit_801BA298[4] = " ";
+static const char s_credit_801BA29C[20] = "DUAL Corporation";
+static const char s_credit_801BA2B0[12] = "Wally Olson";
+static const char s_credit_801BA2BC[12] = "Brian Uy";
+static const char s_credit_801BA2C8[16] = "Game Testers";
+static const char s_credit_801BA2D8[16] = "Colin Totman";
+static const char s_credit_801BA2E8[28] = "Senior Localization Editor";
+static const char s_credit_801BA304[16] = "Kayoko Dietsche";
+static const char s_credit_801BA314[12] = "Eric Frey";
+static const char s_credit_801BA320[12] = "Naomi Saito";
+static const char s_credit_801BA32C[20] = "Yasutaka Asakura";
+static const char s_credit_801BA340[12] = "Translators";
+static const char s_credit_801BA34C[12] = "Yu Namba";
+static const char s_credit_801BA358[16] = "Project Leader";
+static const char s_credit_801BA368[16] = "Gail Salamanca";
+static const char s_credit_801BA378[20] = "Product Specialist";
+static const char s_credit_801BA38C[16] = "Sonoko Saito";
+static const char s_credit_801BA39C[28] = "International Coordinator";
+static const char s_credit_801BA3B8[16] = "Glenn Wissner";
+static const char s_credit_801BA3C8[16] = "Product Manager";
+static const char s_credit_801BA3D8[16] = "John Yamamoto";
+static const char s_credit_801BA3E8[20] = "Executive Producer";
+static const char s_credit_801BA3FC[20] = "Atlus U.S.A., Inc.";
+static const char s_credit_801BA410[20] = "Localization Staff";
+static const char s_credit_801BA424[16] = "Ogre Battle 3";
+
+/* Save menu palette, setup lists and viewport. */
+u16 D_801B8BF0[] = {
+    0x0000, 0x43F5, 0x4BAB, 0x8389, 0x8BCF, 0x0000, 0x0000, 0x0000,
+    0x0000, 0x95B9, 0x7CDD, 0x6C9B, 0x74DD, 0x0000, 0x0000, 0x0000,
+    0x0000, 0xFFFF, 0xBE79, 0x75AD, 0x766F, 0x0000, 0x0000, 0x0000,
+};
+CombatDrawCommand D_801B8C20[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000C00, 0x00000000 },
+    { 0xE3001201, 0x00000000 },
+    { 0xE200001C, 0x00504240 },
+    { 0xE3001001, 0x00008000 },
+    { 0xDF000000, 0x00000000 },
+};
+CombatDrawCommand D_801B8C50[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000C00, 0x00000000 },
+    { 0xFCFFFFFF, 0xFFFDF6FB },
+    { 0xE200001C, 0x005041C8 },
+    { 0xDF000000, 0x00000000 },
+};
+u8 D_801B8C78[] = { 0x08, 0x09, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x00 };
+CombatDrawCommand D_801B8C80[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xD9000000, 0x00000000 },
+    { 0xD9FFFFFF, 0x00200405 },
+    { 0xFCFFFFFF, 0xFFFCF279 },
+    { 0xE3001801, 0x000000C0 },
+    { 0xE3000C00, 0x00080000 },
+    { 0xE2001E01, 0x00000000 },
+    { 0xE3001201, 0x00003000 },
+    { 0xD7000002, 0x80008000 },
+    { 0xFA000000, 0x000000FF },
+    { 0xDF000000, 0x00000000 },
+};
+s16 D_801B8CF0[] = { 640, 480, 511, 4, 640, 480, 511, 4 };
+
+/* Each cue has a text pointer, a kind byte, and a delay in frames. */
+static Descriptor15Cue D_801B8D00[] = {
+    { s_credit_801BA424, 6, { 0 }, 0 },
+    { s_credit_801BA410, 1, { 0 }, 34 },
+    { s_credit_801BA3FC, 1, { 0 }, 34 },
+    { s_credit_801BA3E8, 1, { 0 }, 68 },
+    { s_credit_801BA3D8, 2, { 0 }, 17 },
+    { s_credit_801BA3C8, 1, { 0 }, 68 },
+    { s_credit_801BA3B8, 2, { 0 }, 17 },
+    { s_credit_801BA39C, 1, { 0 }, 68 },
+    { s_credit_801BA38C, 2, { 0 }, 17 },
+    { s_credit_801BA378, 1, { 0 }, 68 },
+    { s_credit_801BA368, 2, { 0 }, 17 },
+    { s_credit_801BA358, 1, { 0 }, 68 },
+    { s_credit_801BA34C, 2, { 0 }, 17 },
+    { s_credit_801BA340, 1, { 0 }, 68 },
+    { s_credit_801BA34C, 2, { 0 }, 17 },
+    { s_credit_801BA32C, 2, { 0 }, 17 },
+    { s_credit_801BA320, 2, { 0 }, 17 },
+    { s_credit_801BA314, 2, { 0 }, 17 },
+    { s_credit_801BA304, 2, { 0 }, 17 },
+    { s_credit_801BA2E8, 1, { 0 }, 68 },
+    { s_credit_801BA2D8, 2, { 0 }, 17 },
+    { s_credit_801BA2C8, 1, { 0 }, 68 },
+    { s_credit_801BA368, 2, { 0 }, 17 },
+    { s_credit_801BA34C, 2, { 0 }, 17 },
+    { s_credit_801BA2D8, 2, { 0 }, 17 },
+    { s_credit_801BA2BC, 2, { 0 }, 17 },
+    { s_credit_801BA2B0, 2, { 0 }, 17 },
+    { 0, 7, { 0 }, 229 },
+    { s_credit_801BA29C, 1, { 0 }, 0 },
+    { s_credit_801BA298, 2, { 0 }, 17 },
+    { s_credit_801BA28C, 1, { 0 }, 17 },
+    { s_credit_801BA27C, 2, { 0 }, 17 },
+    { s_credit_801BA270, 1, { 0 }, 51 },
+    { s_credit_801BA260, 2, { 0 }, 17 },
+    { s_credit_801BA24C, 1, { 0 }, 51 },
+    { s_credit_801BA23C, 2, { 0 }, 17 },
+    { s_credit_801BA22C, 2, { 0 }, 17 },
+    { s_credit_801BA21C, 2, { 0 }, 17 },
+    { s_credit_801BA20C, 2, { 0 }, 17 },
+    { 0, 7, { 0 }, 229 },
+    { s_credit_801BA1F8, 1, { 0 }, 0 },
+    { s_credit_801BA298, 2, { 0 }, 17 },
+    { s_credit_801BA28C, 1, { 0 }, 34 },
+    { s_credit_801BA1E8, 2, { 0 }, 17 },
+    { s_credit_801BA1D4, 1, { 0 }, 119 },
+    { s_credit_801BA1C0, 2, { 0 }, 17 },
+    { s_credit_801BA1B8, 1, { 0 }, 85 },
+    { s_credit_801BA1A8, 2, { 0 }, 17 },
+    { s_credit_801BA19C, 1, { 0 }, 51 },
+    { s_credit_801BA18C, 2, { 0 }, 17 },
+    { s_credit_801BA19C, 1, { 0 }, 51 },
+    { s_credit_801BA17C, 1, { 0 }, 13 },
+    { s_credit_801BA16C, 2, { 0 }, 17 },
+    { s_credit_801BA15C, 2, { 0 }, 17 },
+    { 0, 7, { 0 }, 229 },
+    { s_credit_801BA14C, 1, { 0 }, 0 },
+    { s_credit_801BA138, 2, { 0 }, 17 },
+    { s_credit_801BA124, 1, { 0 }, 51 },
+    { s_credit_801BA114, 2, { 0 }, 17 },
+    { s_credit_801BA104, 1, { 0 }, 51 },
+    { s_credit_801BA0F4, 2, { 0 }, 17 },
+    { s_credit_801BA0E4, 1, { 0 }, 51 },
+    { s_credit_801BA0D4, 2, { 0 }, 17 },
+    { s_credit_801BA0C0, 1, { 0 }, 51 },
+    { s_credit_801BA0B0, 2, { 0 }, 17 },
+    { s_credit_801BA0A0, 1, { 0 }, 51 },
+    { s_credit_801BA094, 2, { 0 }, 17 },
+    { s_credit_801BA080, 2, { 0 }, 17 },
+    { s_credit_801BA068, 1, { 0 }, 59 },
+    { s_credit_801BA058, 2, { 0 }, 17 },
+    { s_credit_801BA048, 2, { 0 }, 17 },
+    { s_credit_801BA030, 1, { 0 }, 119 },
+    { s_credit_801BA020, 2, { 0 }, 17 },
+    { s_credit_801BA010, 1, { 0 }, 144 },
+    { s_credit_801BA000, 2, { 0 }, 17 },
+    { s_credit_801B9FEC, 1, { 0 }, 119 },
+    { s_credit_801B9FD8, 2, { 0 }, 17 },
+    { s_credit_801B9FC8, 2, { 0 }, 17 },
+    { s_credit_801B9FEC, 1, { 0 }, 59 },
+    { s_credit_801BA17C, 1, { 0 }, 13 },
+    { s_credit_801B9FB8, 2, { 0 }, 17 },
+    { s_credit_801B9FA8, 2, { 0 }, 17 },
+    { s_credit_801B9F98, 1, { 0 }, 68 },
+    { s_credit_801B9F88, 2, { 0 }, 17 },
+    { s_credit_801B9F74, 2, { 0 }, 17 },
+    { s_credit_801B9F64, 2, { 0 }, 17 },
+    { s_credit_801B9F54, 2, { 0 }, 17 },
+    { s_credit_801B9F98, 1, { 0 }, 85 },
+    { s_credit_801BA17C, 1, { 0 }, 13 },
+    { s_credit_801B9F44, 2, { 0 }, 17 },
+    { s_credit_801B9F38, 1, { 0 }, 51 },
+    { s_credit_801B9F28, 2, { 0 }, 17 },
+    { s_credit_801B9F18, 2, { 0 }, 17 },
+    { s_credit_801B9F38, 1, { 0 }, 59 },
+    { s_credit_801BA17C, 1, { 0 }, 13 },
+    { s_credit_801B9F08, 2, { 0 }, 17 },
+    { s_credit_801B9EF8, 1, { 0 }, 51 },
+    { s_credit_801B9EEC, 2, { 0 }, 17 },
+    { s_credit_801B9EDC, 2, { 0 }, 17 },
+    { s_credit_801B9ECC, 2, { 0 }, 17 },
+    { s_credit_801B9EB8, 1, { 0 }, 76 },
+    { s_credit_801B9EA8, 2, { 0 }, 17 },
+    { s_credit_801B9E98, 2, { 0 }, 17 },
+    { s_credit_801B9E88, 2, { 0 }, 17 },
+    { s_credit_801B9E78, 1, { 0 }, 144 },
+    { s_credit_801B9E68, 2, { 0 }, 17 },
+    { s_credit_801B9E58, 1, { 0 }, 51 },
+    { s_credit_801B9E48, 2, { 0 }, 17 },
+    { s_credit_801B9E38, 2, { 0 }, 17 },
+    { s_credit_801B9E24, 2, { 0 }, 17 },
+    { s_credit_801B9E0C, 1, { 0 }, 110 },
+    { s_credit_801B9DFC, 2, { 0 }, 17 },
+    { s_credit_801B9DE8, 1, { 0 }, 85 },
+    { s_credit_801B9DD8, 2, { 0 }, 17 },
+    { s_credit_801B9DCC, 1, { 0 }, 51 },
+    { s_credit_801B9DC0, 2, { 0 }, 17 },
+    { s_credit_801B9DB4, 1, { 0 }, 102 },
+    { s_credit_801B9DAC, 2, { 0 }, 17 },
+    { s_credit_801B9DA0, 2, { 0 }, 17 },
+    { s_credit_801B9D98, 2, { 0 }, 17 },
+    { s_credit_801B9D8C, 2, { 0 }, 17 },
+    { s_credit_801B9D80, 2, { 0 }, 17 },
+    { s_credit_801B9D78, 2, { 0 }, 17 },
+    { s_credit_801B9D70, 2, { 0 }, 17 },
+    { s_credit_801B9D64, 2, { 0 }, 17 },
+    { s_credit_801B9D58, 2, { 0 }, 17 },
+    { s_credit_801B9D4C, 2, { 0 }, 17 },
+    { s_credit_801B9D44, 2, { 0 }, 17 },
+    { s_credit_801B9D38, 2, { 0 }, 17 },
+    { s_credit_801B9D30, 2, { 0 }, 17 },
+    { s_credit_801B9D24, 5, { 0 }, 25 },
+    { s_credit_801B9D14, 1, { 0 }, 93 },
+    { s_credit_801B9D04, 2, { 0 }, 17 },
+    { s_credit_801B9CF0, 2, { 0 }, 17 },
+    { s_credit_801B9CE0, 2, { 0 }, 17 },
+    { s_credit_801B9CD0, 2, { 0 }, 17 },
+    { s_credit_801B9CBC, 2, { 0 }, 17 },
+    { s_credit_801B9CA8, 1, { 0 }, 93 },
+    { s_credit_801B9C94, 2, { 0 }, 17 },
+    { s_credit_801B9C88, 1, { 0 }, 85 },
+    { s_credit_801B9C78, 2, { 0 }, 17 },
+    { 0, 0, { 0 }, 0 },
+    { s_credit_801B9C60, 1, { 0 }, 0 },
+    { 0, 3, { 0 }, 0 },
+    { s_credit_801B9C54, 1, { 0 }, 0 },
+    { s_credit_801B9C48, 1, { 0 }, 0 },
+    { 0, 4, { 0 }, 0 },
+    { 0, 0, { 0 }, 0 },
+};
+
+/* The next owner supplies the zero immediately after the last glyph. */
+u8 D_801B93F0[56] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.3&,";
+
+extern const u16 D_80190CA0[][4];
 extern u8 D_801BA568[][2];
 extern s8 D_801B942C[][2];
 extern u8 D_801B94C0[];
 extern u16 D_801B94A8[];
-extern Descriptor15Cue D_801B8D00[];
 extern s16 D_801BA560;
-extern u8 D_801B93F0[];
 extern SoundChannel g_bgm_sound_channel;
 extern u8 D_801B9508[];
 
@@ -70,8 +393,7 @@ void cutscene_slide_prepare_arena(void);
 void cutscene_slide_alloc_buffers(void);
 void func_0004ef60(void);
 void func_001E0B60(void);
-void func_801AAAC0(void);
-void bzero(void *destination, s32 bytes);
+void func_001E0FC8(void);
 void *resource_load_decompressed(u32 key);
 s32 func_00050620(u8 **cursor);
 u8 *func_000507e8(s32 id);
@@ -498,7 +820,7 @@ done:
  */
 static inline void set_caption(Descriptor15Caption *caption, Descriptor15Sequence *sequence, s32 x, s32 y)
 {
-    u8 *text = D_801B8D00[sequence->index].text;
+    u8 *text = (u8 *)D_801B8D00[sequence->index].text;
     caption->x = x;
     caption->y = y;
     caption->alpha = 0;
@@ -721,7 +1043,7 @@ s32 cutscene_caption_sequence_task(u16 state, Descriptor15Task *task)
                 start_caption(sequence, 11, 119, 280);
                 caption = &sequence->captions[12];
                 caption->flags |= 1;
-                caption->text = D_801B8D00[sequence->index].text;
+                caption->text = (u8 *)D_801B8D00[sequence->index].text;
                 caption->x = 117;
                 caption->y = 430;
                 caption->alpha = 0;
@@ -818,16 +1140,16 @@ void cutscene_caption_scene_init(void)
         u8 *source = func_000507e8((s16)func_00050620(&cursor));
         if (source != 0) {
             /*
-             * This project's memcpy takes the source first. Missing glyphs get blank
+             * This project's bcopy takes the source first. Missing glyphs get blank
              * records.
              */
-            memcpy(source, *records + index * 0x70, 0x70);
+            bcopy(source, *records + index * 0x70, 0x70);
         } else {
             bzero(*records + index * 0x70, 0x70);
         }
     }
     func_001E0B60();
-    func_801AAAC0();
+    func_001E0FC8();
 }
 
 /*

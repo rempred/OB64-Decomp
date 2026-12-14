@@ -133,7 +133,8 @@ function normalizeCompilerTextFunctions(records, targetSymbol, label) {
           || record.binding !== 'GLOBAL' || record.entryEvidence !== 'owner') {
         fail(`${label} primary owner entry is malformed`);
       }
-    } else if (record.binding !== 'LOCAL' || record.entryEvidence === 'owner') {
+    } else if (record.entryEvidence === 'owner'
+        || (record.binding !== 'LOCAL' && !(record.binding === 'GLOBAL' && record.entryEvidence === 'fixed-address-call'))) {
       fail(`${recordLabel} invents an exported or duplicate owner entry`);
     }
     symbols.add(record.symbol);
@@ -883,7 +884,9 @@ function validateNoActiveLinkSymbolShadows(targets, linkSymbols, assemblySource 
     if (target.ownerSymbol && Object.prototype.hasOwnProperty.call(linkSymbols, target.ownerSymbol)) {
       fail('shared absolute link symbol shadows renamed active target owner: ' + target.ownerSymbol);
     }
-    const functions = (groups.functionOwners(target.compilationGroup)||groups.literalRun(target.compilationGroup)) ? target.compilerTextFunctions : [{ symbol: target.symbol, binding: 'GLOBAL', offsetNumber: 0 }];
+    const functions = (target.compilerTextFunctions && target.compilerTextFunctions.length)
+      ? target.compilerTextFunctions
+      : [{ symbol: target.symbol, binding: target.isLocalFunction ? 'LOCAL' : 'GLOBAL', offsetNumber: 0 }];
     for (const fn of functions.filter(fn => fn.binding === 'GLOBAL')) {
       if (defined.has(fn.symbol)) fail('duplicate active GLOBAL function definition: ' + fn.symbol);
       defined.set(fn.symbol, target);
@@ -2528,9 +2531,9 @@ function loadActiveTargetModelInternal(options, deferFinish) {
     if (target.compilerTextTrailingZeroBytes && baserom.subarray(firstOwner.romStartNumber + target.compilerTextFunctions[0].bytes, firstOwner.romEndNumber).some((byte) => byte !== 0)) {
       fail(`compilerTextTrailingZeroBytes retail ROM bytes are nonzero: ${entry.symbol}`);
     }
-    logicalSupport.assertActivationCompatible(logicalRegistry, ownerKey, rows, target.compilerTextFunctions, assemblySource, entry.symbol, Boolean(target.reviewedPhysicalEntryOffset), target.textOwners, target.compilerTextTrailingZeroBytes || 0, { deferTuAlignmentCheck: Boolean(target.translationUnitId) });
+    logicalSupport.assertActivationCompatible(logicalRegistry, ownerKey, rows, target.compilerTextFunctions, assemblySource, entry.symbol, Boolean(target.reviewedPhysicalEntryOffset), target.textOwners, target.compilerTextTrailingZeroBytes || 0, { deferTuAlignmentCheck: Boolean(target.translationUnitId), requireLogicalPartition: target.auxiliaryProjection?.schemaVersion === 3 });
     if (target.atomicText) require('./atomic_owner_union').bind(target, logicalRegistry);
-    if (target.compilerTextFunctions.some(fn => fn.entryEvidence === 'reviewed-local-body')) {
+    if (target.compilerTextFunctions.some(fn => fn.entryEvidence === 'reviewed-local-body' || (fn.entryEvidence === 'fixed-address-call' && fn.binding === 'GLOBAL'))) {
       target.reviewedLocalBodyRegistryIdentity = { ...logicalRegistry.identity };
     }
     if (target.translationUnitId) {
@@ -2619,61 +2622,13 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   }
 
   validateNoActiveLinkSymbolShadows(targets, reviewedLinkage.linkSymbols, assemblySource, boundTranslationUnits);
-
-  const activeTargetBySymbol = new Map(targets.map((target) => [target.symbol, target]));
-  const activeTuDataBySymbol = new Map();
-  const activeTuDataRanges = [];
-  for (const tu of boundTranslationUnits) {
-    for (const sym of tu.rodataSymbols || []) {
-      if (!sym.local) activeTuDataBySymbol.set(sym.symbol, tu.rodataVramStart + sym.offset);
-    }
-    for (const sym of tu.dataSymbols || []) {
-      if (!sym.local) activeTuDataBySymbol.set(sym.symbol, tu.dataVramStart + sym.offset);
-    }
-    for (const owner of [...(tu.rodataOwners || []), ...(tu.dataOwners || [])]) {
-      activeTuDataRanges.push({ tuId: tu.id, vramStart: owner.vramStartNumber, vramEndExclusive: owner.vramEndNumber });
-    }
-    if (tu.bssContract) {
-      if (tu.bssContract.staticBaseNumber !== null) {
-        activeTuDataRanges.push({
-          tuId: tu.id,
-          vramStart: tu.bssContract.staticBaseNumber,
-          vramEndExclusive: tu.bssContract.staticBaseNumber + tu.bssContract.staticBytes,
-        });
-      }
-      for (const spec of tu.bssContract.commonSymbols || []) {
-        activeTuDataBySymbol.set(spec.symbol, spec.vramNumber);
-        activeTuDataRanges.push({
-          tuId: tu.id,
-          vramStart: spec.vramNumber,
-          vramEndExclusive: spec.vramNumber + spec.bytes,
-        });
-      }
-    }
-  }
-  for (const legacyTarget of legacy.targets) {
-    for (const [symbol, address] of Object.entries(legacyTarget.linkSymbols || {})) {
-      const expectedAddress = parseNumber(address, `legacy link symbol ${symbol}`);
-      if (Object.prototype.hasOwnProperty.call(reviewedLinkage.linkSymbols, symbol)) {
-        if (parseNumber(reviewedLinkage.linkSymbols[symbol], `canonical link symbol ${symbol}`) !== expectedAddress) {
-          fail(`canonical/legacy link symbol mismatch: ${symbol}`);
-        }
-      } else {
-        const activeOwner = activeTargetBySymbol.get(symbol);
-        const activeDataVram = activeTuDataBySymbol.get(symbol);
-        const owningRange = activeTuDataRanges.find((r) => expectedAddress >= r.vramStart && expectedAddress < r.vramEndExclusive);
-        const retiredIntoTu = Boolean(owningRange) && !targets.some((t) => (
-          t.translationUnit?.id !== owningRange.tuId
-          && (t.expectedRelocations || []).some((rel) => rel.symbol === symbol)
-        ));
-        if ((!activeOwner || activeOwner.vramStartNumber !== expectedAddress)
-            && activeDataVram !== expectedAddress
-            && !retiredIntoTu) {
-          fail(`canonical/legacy link symbol mismatch: ${symbol}`);
-        }
-      }
-    }
-  }
+  validateLegacyLinkSymbols({
+    legacyTargets: legacy.targets,
+    reviewedLinkage,
+    targets,
+    boundTranslationUnits,
+    model,
+  });
 
   for (const key of reviewedLinkage.targets.keys()) {
     if (!usedCanonicalContracts.has(key)) fail(`matching-C linkage contract has no active target: ${reviewedLinkage.targets.get(key).symbol}`);
@@ -2768,6 +2723,120 @@ function loadActiveTargetModelInternal(options, deferFinish) {
   return phase8;
 }
 
+function validateLegacyLinkSymbols({ legacyTargets, reviewedLinkage, targets, boundTranslationUnits, model }) {
+  const activeTargetBySymbol = new Map(targets.map((target) => [target.symbol, target]));
+  const activeTargetRows = new Set(targets.map((target) => target.rowIndex));
+  const trackedAsmExportVrams = new Set();
+  for (const row of model.rows || []) {
+    if (activeTargetRows.has(row.index)) continue;
+    if (row.ownerKind === 'tracked-assembly-part'
+        && row.primaryClass === 'code'
+        && row.part && row.part.hasOwnerLabel
+        && Array.isArray(row.slices) && row.slices.length === 1) {
+      trackedAsmExportVrams.add(row.slices[0].vramStart + (row.part.symbolByteOffset || 0));
+    }
+  }
+  const activeExportVramBySymbol = new Map();
+  const activeExportVrams = new Set();
+  for (const target of targets) {
+    const fns = (target.compilerTextFunctions && target.compilerTextFunctions.length)
+      ? target.compilerTextFunctions
+      : [{ symbol: target.symbol, binding: target.isLocalFunction ? 'LOCAL' : 'GLOBAL', offsetNumber: 0 }];
+    for (const fn of fns) {
+      if (fn.binding === 'GLOBAL') {
+        const vram = target.vramStartNumber + fn.offsetNumber;
+        activeExportVramBySymbol.set(fn.symbol, vram);
+        activeExportVrams.add(vram);
+      }
+    }
+  }
+  const canonicalLinkSymbolVrams = new Set(
+    Object.entries(reviewedLinkage.linkSymbols).map(([name, addr]) => parseNumber(addr, `canonical link symbol ${name}`)),
+  );
+  const referencedRelocSymbols = new Set();
+  for (const t of targets) {
+    for (const rel of t.expectedRelocations || []) referencedRelocSymbols.add(rel.symbol);
+    for (const aux of t.auxiliarySections || []) {
+      for (const rel of aux.expectedRelocations || []) referencedRelocSymbols.add(rel.symbol);
+    }
+    for (const rel of t.compilationGroup?.relocations || []) referencedRelocSymbols.add(rel.symbol);
+    for (const sec of t.compilationGroup?.auxiliary?.sections || []) {
+      for (const rel of sec.expectedRelocations || []) referencedRelocSymbols.add(rel.symbol);
+    }
+  }
+  for (const u of (reviewedLinkage.units || new Map()).values()) {
+    for (const rel of u.dataRelocations || []) referencedRelocSymbols.add(rel.symbol);
+    for (const rel of u.rodataRelocations || []) referencedRelocSymbols.add(rel.symbol);
+  }
+  const activeTuDataBySymbol = new Map();
+  const activeTuDataRanges = [];
+  for (const tu of boundTranslationUnits || []) {
+    for (const sym of tu.rodataSymbols || []) {
+      if (!sym.local) activeTuDataBySymbol.set(sym.symbol, tu.rodataVramStart + sym.offset);
+    }
+    for (const sym of tu.dataSymbols || []) {
+      if (!sym.local) activeTuDataBySymbol.set(sym.symbol, tu.dataVramStart + sym.offset);
+    }
+    for (const owner of [...(tu.rodataOwners || []), ...(tu.dataOwners || [])]) {
+      activeTuDataRanges.push({ tuId: tu.id, vramStart: owner.vramStartNumber, vramEndExclusive: owner.vramEndNumber });
+    }
+    if (tu.bssContract) {
+      if (tu.bssContract.staticBaseNumber !== null) {
+        activeTuDataRanges.push({
+          tuId: tu.id,
+          vramStart: tu.bssContract.staticBaseNumber,
+          vramEndExclusive: tu.bssContract.staticBaseNumber + tu.bssContract.staticBytes,
+        });
+      }
+      for (const spec of tu.bssContract.commonSymbols || []) {
+        activeTuDataBySymbol.set(spec.symbol, spec.vramNumber);
+        activeTuDataRanges.push({
+          tuId: tu.id,
+          vramStart: spec.vramNumber,
+          vramEndExclusive: spec.vramNumber + spec.bytes,
+        });
+      }
+    }
+  }
+  for (const legacyTarget of legacyTargets) {
+    for (const [symbol, address] of Object.entries(legacyTarget.linkSymbols || {})) {
+      const expectedAddress = parseNumber(address, `legacy link symbol ${symbol}`);
+      if (Object.prototype.hasOwnProperty.call(reviewedLinkage.linkSymbols, symbol)) {
+        if (parseNumber(reviewedLinkage.linkSymbols[symbol], `canonical link symbol ${symbol}`) !== expectedAddress) {
+          fail(`canonical/legacy link symbol mismatch: ${symbol}`);
+        }
+      } else {
+        const activeOwner = activeTargetBySymbol.get(symbol);
+        const activeExportVram = activeExportVramBySymbol.get(symbol);
+        const activeDataVram = activeTuDataBySymbol.get(symbol);
+        const owningRange = activeTuDataRanges.find((r) => expectedAddress >= r.vramStart && expectedAddress < r.vramEndExclusive);
+        const retiredIntoTu = Boolean(owningRange) && !targets.some((t) => (
+          t.translationUnit?.id !== owningRange.tuId
+          && (t.expectedRelocations || []).some((rel) => rel.symbol === symbol)
+        ));
+        const legacyActiveOwner = activeTargetBySymbol.get(legacyTarget.symbol);
+        const retiredIntoOwnText = !referencedRelocSymbols.has(symbol)
+          && Boolean(legacyActiveOwner)
+          && legacyActiveOwner.rowIndex === legacyTarget.rowIndex
+          && expectedAddress >= legacyActiveOwner.vramStartNumber
+          && expectedAddress < legacyActiveOwner.vramStartNumber + legacyActiveOwner.bytes;
+        const retiredAlias = !referencedRelocSymbols.has(symbol)
+          && (activeExportVrams.has(expectedAddress)
+              || trackedAsmExportVrams.has(expectedAddress)
+              || canonicalLinkSymbolVrams.has(expectedAddress));
+        if ((!activeOwner || activeOwner.vramStartNumber !== expectedAddress)
+            && activeExportVram !== expectedAddress
+            && activeDataVram !== expectedAddress
+            && !retiredIntoTu
+            && !retiredIntoOwnText
+            && !retiredAlias) {
+          fail(`canonical/legacy link symbol mismatch: ${symbol}`);
+        }
+      }
+    }
+  }
+}
+
 function loadActiveTargetModel(options = {}) { inputSet.assertProduction(options.inputs); return loadActiveTargetModelInternal(options, false); }
 function loadActiveTargetModelForResearch(options = {}) {
   if (!inputSet.isResearch(options.inputs)) fail("research model requires private research input context");
@@ -2819,6 +2888,7 @@ module.exports = {
   validateActiveTargetEntry,
   validateOwnerSymbolProducerMode,
   validateMultiOwnerConfig,
+  validateLegacyLinkSymbols,
   validateNoActiveLinkSymbolShadows,
   validateToolchainPin,
   verifyRowSymbolSourceCache,

@@ -366,7 +366,23 @@ exercise(0x80240000);exercise(0x80247ff0);
     const symDefs = new Map();
     for (const s of active.linkageConfig.symbols) symDefs.set(s.name, s.address);
     for (const r of active.model.rows) if (r.part?.name && !symDefs.has(r.part.name)) symDefs.set(r.part.name, hex(r.slices[0].vramStart));
-    for (const t of active.targets) if (!symDefs.has(t.symbol)) symDefs.set(t.symbol, hex(t.vramStartNumber));
+    for (const t of active.targets) {
+      if (!symDefs.has(t.symbol)) symDefs.set(t.symbol, hex(t.vramStartNumber));
+      for (const fn of t.compilerTextFunctions || []) {
+        if (fn.binding === 'GLOBAL' && !symDefs.has(fn.symbol)) symDefs.set(fn.symbol, hex(t.vramStartNumber + fn.offsetNumber));
+      }
+    }
+    for (const tu of active.translationUnits || []) {
+      for (const sym of tu.rodataSymbols || []) {
+        if (!sym.local && !symDefs.has(sym.symbol)) symDefs.set(sym.symbol, hex((tu.rodataVramStart + sym.offset) >>> 0));
+      }
+      for (const sym of tu.dataSymbols || []) {
+        if (!sym.local && !symDefs.has(sym.symbol)) symDefs.set(sym.symbol, hex((tu.dataVramStart + sym.offset) >>> 0));
+      }
+      for (const sym of tu.bssContract?.commonSymbols || []) {
+        if (sym.symbol && sym.vram && !symDefs.has(sym.symbol)) symDefs.set(sym.symbol, sym.vram);
+      }
+    }
     symDefs.delete('func_00102FA0'); symDefs.delete('func_00104E34');
     const ldLines = [
       'OUTPUT_ARCH(mips)',

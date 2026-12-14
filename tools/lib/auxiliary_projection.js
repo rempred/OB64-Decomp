@@ -302,7 +302,7 @@ function checkTarget(target, assemblySource = null) {
     if (!target.model || !target.rows || target.rows.length !== 1
         || contract.nativeText.terminal.offset !== target.bytes || target.bytes % contract.nativeText.outputAlignment
         || target.vramStartNumber % contract.nativeText.outputAlignment
-        || !target.compilerTextFunctions.slice(1).some(fn => fn.entryEvidence === 'reviewed-local-body')) fail('native multi-function owner contract');
+        || !target.compilerTextFunctions.slice(1).some(fn => fn.entryEvidence === 'reviewed-local-body' || (fn.entryEvidence === 'fixed-address-call' && fn.binding === 'GLOBAL'))) fail('native multi-function owner contract');
     const row = target.rows[0], slice = row.slices?.[0], owner = target.textOwners[0];
     if (!slice || row.slices.length !== 1 || !slice.executable || target.bytes !== row.bytes
         || target.rowIndex !== row.index || target.sectionName !== slice.sectionName
@@ -315,7 +315,7 @@ function checkTarget(target, assemblySource = null) {
     const reader = require('./matching/input_set');
     const rom = reader.read(reader.context(target.model), path.join(ROOT, 'build/baserom.us_rev0.z64'));
     const registry = logical.loadRegistry(target.model, rom, undefined, assemblySource);
-    logical.assertActivationCompatible(registry, target.symbol, target.rows, target.compilerTextFunctions, assemblySource);
+    logical.assertActivationCompatible(registry, target.symbol, target.rows, target.compilerTextFunctions, assemblySource, target.symbol, false, null, 0, { requireLogicalPartition: true });
     if (!same(target.reviewedLocalBodyRegistryIdentity, registry.identity)) fail('native multi-function registry identity drift');
     for (const table of payloads(contract)) {
       const matches = target.compilerTextFunctions.filter(fn => fn.symbol === table.dispatchSymbol);

@@ -61,7 +61,6 @@ extern struct {
     u8 pad[0x33];
     u8 b33;
 } g_scenario_resource_containers;
-extern u8 D_8018F481_check1;
 extern s32 D_801EACC8;
 extern Slot11B D_801F3706[];
 extern u8 D_801F0E07;
@@ -72,19 +71,22 @@ u32 *D_801F0D54;
 extern u8 D_8018F481;
 extern u16 g_stage_clock_hour;
 
-extern void D_8020CDA0(s32 k);
-extern void *func_000016C4(void *ptr);
+extern void func_0015DF10(u32 value);
+extern void *resource_free(void *ptr);
 extern s32 stage_map_count_free_deployment_slots(void);
 extern void stage_map_format_two_digit_count(s32, s8 *);
 extern void stage_map_commit_selected_unit_route(s32 k);
 extern void stage_map_clear_selected_unit_route(s32 k);
 extern s32 map_unit_index_below_limit_or_minus_one(s32);
-extern void D_801B2B78(void *unit);
+extern void func_001072B8(void *object);
 extern void func_0013A3D8(struct Q7Unit *, s32);
-extern void D_801D25E4(void *unit);
+struct RuntimeUnit;
+extern void map_unit_step_displacement(struct RuntimeUnit *runtime);
 extern s32 func_0005c110(s32);
 extern void func_0005c090(s32, s32);
 extern void stage_map_clear_all_unit_paths(void);
+
+const char D_801EE460[24] = "There is NO-TEXT.\n";
 
 /* === Deployment and legion formation === */
 /*
@@ -99,7 +101,7 @@ void stage_map_handle_deployment_selection(void)
     if (request[0] == 0) {
         return;
     }
-    func_000016C4(D_801F39A8);
+    resource_free(D_801F39A8);
     D_801F39A8 = 0;
     if (D_80213781 != 0) {
         if (D_80213781 == 0xFF) {
@@ -128,7 +130,7 @@ void stage_map_handle_deployment_selection(void)
             D_801F0DE0 = 9;
             D_801F3680 = -1;
             D_801F36D0 = 0x19;
-            D_8020CDA0(9);
+            func_0015DF10(9);
             text = D_801F0B20;
             D_801F3674 = 1;
             /*
@@ -280,7 +282,7 @@ void stage_map_shift_units_on_tile_0x17(void)
         u32 flags;
         s32 cell;
         /* All 50 slots receive this call before any movement filter. */
-        D_801B2B78(unit);
+        func_001072B8(unit);
         if ((unit->flags & 0x11) != 0x11) {
             continue;
         }
@@ -294,7 +296,7 @@ void stage_map_shift_units_on_tile_0x17(void)
          * Move 5/32 world units per call along negative Z on 0x0D or negative X
          * otherwise.
          */
-        if (D_8018F481_check1 == 0xD) {
+        if (D_8018F481 == 0xD) {
             unit->pos[2] -= 0.15625f;
         } else {
             unit->pos[0] -= 0.15625f;
@@ -347,10 +349,10 @@ void stage_map_shift_units_on_tile_0x17(void)
  */
 void stage_map_finish_text_dialog(void)
 {
-    if (D_8019FC8C(0) & 1) {
+    if (func_000ec9ec(0) & 1) {
         switch (D_801F3680) {
         case 5:
-            D_8020CDA0(0x17C);
+            func_0015DF10(0x17C);
             /* Clear the unit bit required by the player request scan. */
             g_map_unit_ptrs[D_801F3658]->flags &= ~0x20;
             break;
@@ -362,7 +364,7 @@ void stage_map_finish_text_dialog(void)
              * was busy.
              */
             func_0013A3D8((struct Q7Unit *)unit, D_801F0E07);
-            D_801B2B78(unit);
+            func_001072B8(unit);
             unit->bytes_90[0] = 0;
             unit->bytes_90[2] = 0;
             unit->bytes_90[1] = 0;
@@ -397,7 +399,7 @@ void stage_map_update_unit_pushback(void)
     for (; i < g_map_unit_active_count; i++) {
         MapUnit *unit = g_map_unit_ptrs[i];
         if (unit->flags & MAP_UNIT_FLAG_NO_DORMANT) {
-            D_801D25E4(unit);
+            map_unit_step_displacement((struct RuntimeUnit *)unit);
             /*
              * Even the last step sets MOVING. The second test observes the updated
              * displacement bit.

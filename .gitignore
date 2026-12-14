@@ -35,6 +35,7 @@ __pycache__/
 
 # Machine-local workflow paths. Copy config/local-tools.example.json locally.
 /config/local-tools.json
+/objdiff.json
 
 # OS/editor noise.
 .DS_Store

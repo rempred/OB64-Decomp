@@ -12,25 +12,25 @@
  * defaults reserve stock.
  */
 
+#include "common/bcopy.h"
+#include "common/ob64_runtime_strings.h"
 #include "common/types.h"
+#include "game/army_org_inventory_menu.h"
 #include "game/army_records.h"
 #include "game/character_equipment_preview.h"
 #include "game/character_record.h"
 #include "game/record_name_selection.h"
+#include "game/resident_names.h"
 
-/* Keep the scenario views on their existing address aliases. The roster and
- * inventory code below uses CharacterRecord56 and InventoryEntry. */
-#define g_player_character_records D_80193BC0
-#define g_item_inventory D_80193AC0
-#include "game/scenario_item_views.h"
-#undef g_item_inventory
-#undef g_player_character_records
+typedef union {
+    u16 entries[157];
+    struct { u16 maximum; s16 values[156]; } pool;
+} ScenarioPoolView;
+extern ScenarioPoolView D_80190F82;
 
-typedef struct { u32 key[3]; } NameResourceKeys;
-
-/* The four callbacks start at table_0005cec4 + 0x10. The fixed base keeps
- * KMC's indexed load inside the slot loop. */
-#define DEFAULT_EQUIPMENT_SELECTORS ((EquipmentSelector *)0x80186FD4)
+/* The four callbacks start at table_0005cec4 + 0x10. Taking the address
+ * of each entry keeps KMC's indexed load inside both slot loops. */
+extern const EquipmentSelector D_80186FD4[];
 
 /* The pool maximum aliases slot 99. Target IDs 100 through 255 follow it. */
 /*
@@ -39,17 +39,13 @@ typedef struct { u32 key[3]; } NameResourceKeys;
  */
 extern u16 g_player_soldier_hp_table[];
 extern u8 D_80191010[];
-extern InventoryEntry g_item_inventory[];
 extern u8 g_character_roster_order[];
-extern NameResourceKeys g_random_name_resource_keys;
 extern const u8 *g_unique_character_names[];
 
 extern s32 rand(void);
 extern u8 equipment_get_rank(s32 equipment_id);
 extern void *resource_load_decompressed(u32 key);
-extern void bzero(void *destination, s32 size);
-extern u8 *lib_strcpy(u8 *destination, const u8 *source);
-extern s32 lib_strcmp(const u8 *first, const u8 *second);
+extern s32 strcmp_0002c9e0(const u8 *first, const u8 *second);
 extern void *resource_free(void *resource);
 
 /* === Item previews and permanent effects === */
@@ -271,13 +267,13 @@ int inventory_find_equipment_index(int equipment_id)
 int inventory_find_item_index(int item_id)
 {
     int count;
-    InventoryEntry *record;
+    ScenarioInventory *record;
 
     count = 0;
     item_id &= 0xFFFF;
     record = g_item_inventory;
     for (; count < 0x28; count++, record++) {
-        if (record->equipment_id == item_id) {
+        if (record->field00 == item_id) {
             return count & 0xFFFF;
         }
     }
@@ -315,11 +311,11 @@ void inventory_recount_equipped(void)
     u16 index;
     SquadRecord *unit;
     CharacterRecord *character;
-    InventoryEntry *items;
+    ScenarioInventory *items;
     InventoryEntry *equipment;
 
     for (row = 39; row >= 0; row--)
-        g_item_inventory[row].equipped_count = 0;
+        g_item_inventory[row].field02 = 0;
     for (row = EQUIPMENT_INVENTORY_CAPACITY - 1; row >= 0; row--)
         g_equipment_inventory[row].equipped_count = 0;
 
@@ -332,8 +328,8 @@ void inventory_recount_equipped(void)
             for (slot = 0; slot < 10; slot++) {
                 item = unit->items[slot];
                 if (item) {
-                    index = find_entry(items, item, 40);
-                    items[index].equipped_count = g_item_inventory[index].equipped_count + 1;
+                    index = find_entry((InventoryEntry *)items, item, 40);
+                    items[index].field02 = g_item_inventory[index].field02 + 1;
                 }
             }
         }
@@ -359,7 +355,10 @@ void inventory_recount_equipped(void)
                  * A stored item does not cancel the default reservation. Equal IDs count
                  * twice.
                  */
-                item = DEFAULT_EQUIPMENT_SELECTORS[slot](character->primary_class_id, character->secondary_class_id);
+                {
+                    const EquipmentSelector *selector = &D_80186FD4[slot];
+                    item = (*selector)(character->primary_class_id, character->secondary_class_id);
+                }
                 if (item) {
                     index = find_entry(equipment, item, EQUIPMENT_INVENTORY_CAPACITY);
                     equipment[index].equipped_count = g_equipment_inventory[index].equipped_count + 1;
@@ -437,8 +436,10 @@ void character_delete_record(u8 roster, u8 member_index)
              * Release the default separately. Only rank zero costs a copy from total
              * stock. Clear the ID when the resulting total is zero.
              */
-            equipment_id = DEFAULT_EQUIPMENT_SELECTORS[slot](
-                character->primary_class_id, character->secondary_class_id);
+            {
+                const EquipmentSelector *selector = &D_80186FD4[slot];
+                equipment_id = (*selector)(character->primary_class_id, character->secondary_class_id);
+            }
             if (equipment_id != 0) {
                 inventory_index = find_entry(inventory, equipment_id, EQUIPMENT_INVENTORY_CAPACITY);
                 if (equipment_get_rank(equipment_id) == 0) {
@@ -519,7 +520,7 @@ void character_assign_name(s32 table_mode, u8 record_index)
              * chosen resource.
              */
             name_resource_key = &keys[character->gender];
-            *(NameResourceKeys *)keys = g_random_name_resource_keys;
+            *(NameResourceKeys *)keys = g_random_name_resource_keys.resources;
             name_table = resource_load_decompressed(*name_resource_key);
             names_to_skip = rand() % 256;
             chosen_name = name_table;
@@ -530,7 +531,7 @@ void character_assign_name(s32 table_mode, u8 record_index)
             }
 
             bzero(character->name, 0x11);
-            lib_strcpy(character->name, chosen_name);
+            strcpy_0002c950(character->name, chosen_name);
             resource_free(name_table);
             attempts_left--;
 
@@ -539,7 +540,7 @@ void character_assign_name(s32 table_mode, u8 record_index)
             for (other_index = 1; other_index < 100; other_index++) {
                 if ((table_selector == 0) && (record_index != other_index) &&
                     (g_player_character_records[other_index].record.primary_class_id != 0) &&
-                    (lib_strcmp(character->name, g_player_character_records[other_index].record.name) == 0)) {
+                    (strcmp_0002c9e0(character->name, g_player_character_records[other_index].record.name) == 0)) {
                     duplicate_name++;
                     break;
                 }
@@ -548,7 +549,7 @@ void character_assign_name(s32 table_mode, u8 record_index)
                 for (other_index = 1; other_index < 100; other_index++) {
                     if ((table_selector == 1) && (record_index != other_index) &&
                         (g_scenario_character_records[other_index].primary_class_id != 0) &&
-                        (lib_strcmp(character->name, g_scenario_character_records[other_index].name) == 0)) {
+                        (strcmp_0002c9e0(character->name, g_scenario_character_records[other_index].name) == 0)) {
                         duplicate_name++;
                         break;
                     }
@@ -561,7 +562,7 @@ void character_assign_name(s32 table_mode, u8 record_index)
             attempts_left &= -(duplicate_name != 0);
         } while (attempts_left != 0);
     } else {
-        lib_strcpy(character->name, g_unique_character_names[(u8)primary_class_id]);
+        strcpy_0002c950(character->name, g_unique_character_names[(u8)primary_class_id]);
     }
 }
 
@@ -673,3 +674,24 @@ void func_00042050(u8 selected)
     }
     g_army_squad_order[selected] = largest + 1;
 }
+
+/* Initial six-column rows unpacked by func_0005ac70. */
+typedef struct { u8 rows[8][6]; } PackedRows;
+typedef struct { u8 rows[3][6]; } ByteRows;
+
+const PackedRows D_80190EB8 = { {
+    { 0, 1, 2, 3, 4, 5 },
+    { 0, 1, 2, 3, 4, 5 },
+    { 2, 3, 4, 5, 15, 15 },
+    { 0, 1, 2, 3, 4, 5 },
+    { 0, 1, 2, 3, 4, 5 },
+    { 2, 3, 4, 5, 15, 15 },
+    { 0, 3, 4, 5, 15, 15 },
+    { 0, 3, 4, 5, 15, 15 },
+} };
+const ByteRows D_80190EE8 = { {
+    { 0, 2, 3, 4, 15, 15 },
+    { 0, 2, 3, 4, 5, 1 },
+    { 0, 7, 6, 9, 8, 1 },
+} };
+const char D_80190EFC[20] = "Blue Knights";

@@ -174,7 +174,7 @@ function retainedPaddingSelection(authority, row, baserom = null, requestedSymbo
     vramStart:body.vramStart,vramEndExclusive:body.vramEndExclusive,entryVram:body.vramStart,symbolByteOffset:0,
     sectionName:body.sectionName,placementKind:body.placementKind,overlayDescriptorId:body.overlayDescriptorId,loadSlabId:body.loadSlabId,
     originalAssembly:row.part.file,originalAssemblySha256:row.part.sha256,
-    logicalFunctions:edge.bodies.map((b,i)=>({symbol:b.symbol,binding:edge.record.compilerFunctions[i].binding,romStart:b.romStart,romEndExclusive:b.romEndExclusive,offset:b.romStart-body.romStart,bytes:b.romEndExclusive-b.romStart,evidence:b.evidence,fragments:b.fragments})),
+    logicalFunctions:edge.bodies.map((b,i)=>({symbol:b.symbol,binding:edge.record.compilerFunctions[i].binding,entryEvidence:edge.record.compilerFunctions[i].entryEvidence,romStart:b.romStart,romEndExclusive:b.romEndExclusive,offset:b.romStart-body.romStart,bytes:b.romEndExclusive-b.romStart,evidence:b.evidence,fragments:b.fragments})),
     logicalCoverage:logical.coverage(registry,body.romStart,body.romEndExclusive,baserom),logicalCoverageComplete:true,
     originalOwner:{schemaVersion:1,rowIndex:row.index,primaryId:row.primaryId,chunkIndex:row.part.chunkIndex,
       acceptedModelSha256:digest({config:authority.model.config,inputs:authority.model.inputFiles,multiOwnerConfig:authority.multiOwnerConfigIdentity}),

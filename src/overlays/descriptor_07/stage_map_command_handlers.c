@@ -28,6 +28,7 @@
 #include "game/stage_map_selection.h"
 #include "game/unit_cleanup.h"
 #include "game/unit_record_lookup.h"
+#include "game/stage_map_command_handlers.h"
 
 struct RuntimeUnit;
 
@@ -65,8 +66,7 @@ extern s32 D_801F0E04;
 extern s32 D_801F0DFC;
 extern void *D_8018F58C;
 extern u8 D_801E900C;
-extern char D_801EE1C0[];
-extern char D_801EE1E4[];
+
 extern u8 b46c_icache_start[];
 extern u8 b46c_icache_end[];
 extern u8 b46c_dcache_start[];
@@ -151,7 +151,8 @@ extern u8 D_801F0FDF;
 extern u16 D_801F1042[];
 extern s8 D_801F1039[];
 extern u8 D_801F1052[];
-extern ScreenPoint *D_801AB850;
+extern void *D_801AB850;
+#define D_801AB850 ((ScreenPoint *)D_801AB850)
 extern u8 D_801969C1[][11];
 extern float D_801F39A4;
 extern s8 D_801F365C;
@@ -171,41 +172,35 @@ extern s32 *D_801F39A8;
 extern void func_8021A270(ScenarioB040Request);
 extern s32 map_unit_index_below_limit_or_minus_one(s32);
 extern void func_0015DF10(u32);
-extern void func_00118644(u8 a, s32 loc);
-extern s32 D_8017223C(s32 k);
-extern void D_80186190(s32 a, s32 b);
-extern s32 D_801AB0FC(s32, u8);
-extern s32 func_801DA228(void *);
-extern void *func_80070F30(u32);
-extern void *func_800712C4(void *);
+extern void func_00118644(s32 a, s32 loc);
+extern s32 func_0004813C(s32 k);
+extern void func_0005c090(s32 a, s32 b);
+extern s32 func_000f7e5c(s32, u8);
+extern void *resource_alloc(u32);
+extern void *resource_free(void *);
 extern void func_80218700(s32 *);
 extern void stage_site_dispatch_with_owner_faction(s32);
 extern void func_8021AF8C(s32);
 extern void func_802195E0(s32);
 extern void func_80217E30(void);
 extern void scenario_init_squad_formation_editor(void);
-extern void D_8020CDA0(s32 k);
 extern s32 stage_unit_is_at_liberated_site(u8 *);
 extern s32 stage_unit_has_fatigue_at_least_10(u8 *);
 extern s32 stage_unit_fatigue_below_90(u8 *);
 extern void func_000f6b10(void *, float *, float *, float *);
 extern void func_00109A48(struct RuntimeUnit *);
-extern void os_inval_icache(void *, s32);
-extern void os_inval_dcache(void *, s32);
-extern void func_0002de50(u32, u8 *, u32);
-extern void memset_00023780(void *, s32);
 extern s32 stage_is_id_3f_to_42(void);
-extern s32 D_80186210(s32 k);
+extern s32 func_0005c110(s32 k);
 extern s32 stage_squad_all_living_members_petrified(s32 index);
-extern void *resource_alloc(u32 bytes);
-extern void func_801F69FC(struct RuntimeUnit *unit);
-extern s32 func_801DD244(void);
+extern void func_00147BDC(void *unit);
+extern s32 func_00131984(void);
 extern s32 stage_map_open_ordered_selection_list(void *, s32 *, s32);
 extern void stage_map_clear_all_unit_paths(void);
-extern void func_00147BDC(void *);
-extern void *resource_free(void *);
 
 void stage_map_open_deployment_list(void);
+
+static const char D_801EE1C0[36] = "\221\345\226\354\202\263\202\361\201I\203C\203x\203\223\203g\202\252\202\240\202\350\202\334\202\271\202\361\201I\n";
+static const char D_801EE1E4[44] = "\210\311\223\241\202\263\202\361\201I\203C\203x\203\223\203g\202\252\202\240\202\350\202\334\202\271\202\361\201I\n";
 
 /* === Orders and map requests === */
 
@@ -219,12 +214,12 @@ void stage_map_cmd_open_unit_order_settings(void)
     ScenarioB040Request request;
     MapUnit *record;
 
-    func_800900C0(b040_icache_start, b040_icache_end - b040_icache_start);
-    func_80090010(b040_dcache_start, b040_dcache_end - b040_dcache_start);
-    func_8009DA50((u32)D_00165FC0, b040_dma_destination,
+    os_inval_icache(b040_icache_start, b040_icache_end - b040_icache_start);
+    os_inval_dcache(b040_dcache_start, b040_dcache_end - b040_dcache_start);
+    func_0002de50((u32)D_00165FC0, b040_dma_destination,
         (u32)D_00171EA0 - (u32)D_00165FC0);
     if (&b040_bss_start[0] != &b040_bss_end[0]) {
-        func_80093380(b040_bss_start, b040_bss_end - b040_bss_start);
+        bzero(b040_bss_start, b040_bss_end - b040_bss_start);
     }
     record = g_map_unit_ptrs[D_801F3658];
     D_801F0DE0 = 0x2B;
@@ -275,11 +270,11 @@ void stage_map_cmd_view_remaining_waypoints(void)
         func_0015DF10(9);
         return;
     }
-    func_800900C0(b040_icache_start, b040_icache_end - b040_icache_start);
-    func_80090010(b040_dcache_start, b040_dcache_end - b040_dcache_start);
-    func_8009DA50((u32)D_00165FC0, b040_dma_destination, (u32)D_00171EA0 - (u32)D_00165FC0);
+    os_inval_icache(b040_icache_start, b040_icache_end - b040_icache_start);
+    os_inval_dcache(b040_dcache_start, b040_dcache_end - b040_dcache_start);
+    func_0002de50((u32)D_00165FC0, b040_dma_destination, (u32)D_00171EA0 - (u32)D_00165FC0);
     if (&b040_bss_start[0] != &b040_bss_end[0])
-        func_80093380(b040_bss_start, b040_bss_end - b040_bss_start);
+        bzero(b040_bss_start, b040_bss_end - b040_bss_start);
     D_801F0DE0 = 0x2A;
     D_801F0DE8 = 0;
     D_801F0BAC = 0;
@@ -304,7 +299,7 @@ void stage_map_cmd_request_site_event(void)
     }
     /* The site descriptor uses the location as its second side ID. */
     func_00118644(unit->squad_index, location_unit->location);
-    if (D_8017223C(4) != 0) {
+    if (func_0004813C(4) != 0) {
         /* Load through scalar pointers so KMC publishes the location before reading the coordinates. */
         s32 *location = &location_unit->location;
         float *x = &unit->pos[0];
@@ -315,7 +310,7 @@ void stage_map_cmd_request_site_event(void)
         D_801F0E00 = D_801F3658;
         D_801F0E04 = *location;
         stage_map_begin_camera_action(*x, *y, *z, D_8018F58C, 0x23);
-        D_80186190(0x1D, 1);
+        func_0005c090(0x1D, 1);
     } else if (D_801E900C == 0) {
         D_801E900C = 1;
         func_00023940(D_801EE1C0);
@@ -328,12 +323,12 @@ void stage_map_cmd_request_site_event(void)
 /* Load the six slot timer panel in state 0x29 and hide and lock the cursor. */
 void stage_map_cmd_open_six_slot_timer_panel(void)
 {
-    func_800900C0(b46c_icache_start, b46c_icache_end - b46c_icache_start);
-    func_80090010(b46c_dcache_start, b46c_dcache_end - b46c_dcache_start);
-    func_8009DA50((u32)D_00177ED0, b46c_dma_destination,
+    os_inval_icache(b46c_icache_start, b46c_icache_end - b46c_icache_start);
+    os_inval_dcache(b46c_dcache_start, b46c_dcache_end - b46c_dcache_start);
+    func_0002de50((u32)D_00177ED0, b46c_dma_destination,
         (u32)D_0017F9C0 - (u32)D_00177ED0);
     if (&b46c_bss_start[0] != &b46c_bss_end[0]) {
-        func_80093380(b46c_bss_start, b46c_bss_end - b46c_bss_start);
+        bzero(b46c_bss_start, b46c_bss_end - b46c_bss_start);
     }
     D_801F0DE0 = 0x29;
     D_801F0DE8 = -1;
@@ -350,7 +345,7 @@ void stage_map_cmd_request_unit_exit_5(void)
     u16 a = D_801AB850->map_id;
     u16 v;
     D_801E7D62 = 0x500;
-    v = D_801AB0FC(a, 15);
+    v = func_000f7e5c(a, 15);
     D_801F0DE0 = 99;
     D_801E7D62 |= v;
     g_battle_side0_source.squad_index = D_801F3658;
@@ -368,19 +363,19 @@ void stage_map_cmd_open_site_member_exchange(void)
     MapUnit *record;
     s32 value;
 
-    func_800900C0(b598_icache_start, b598_icache_end - b598_icache_start);
-    func_80090010(b598_dcache_start, b598_dcache_end - b598_dcache_start);
-    func_8009DA50((u32)D_0019C760, b598_dma_destination,
+    os_inval_icache(b598_icache_start, b598_icache_end - b598_icache_start);
+    os_inval_dcache(b598_dcache_start, b598_dcache_end - b598_dcache_start);
+    func_0002de50((u32)D_0019C760, b598_dma_destination,
         (u32)D_001A2C20 - (u32)D_0019C760);
     if (&b598_bss_start[0] != &b598_bss_end[0]) {
-        func_80093380(b598_bss_start, b598_bss_end - b598_bss_start);
+        bzero(b598_bss_start, b598_bss_end - b598_bss_start);
     }
     record = g_map_unit_ptrs[D_801F3658];
     D_801F0DE0 = 0x28;
     if (!(*(u32 *)record & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         value = record->location;
     } else {
-        value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->location;
+        value = g_map_unit_ptrs[D_801969BA[func_0012E968(record)][0]]->location;
     }
     func_8021B1B0(value);
 }
@@ -398,12 +393,12 @@ void stage_map_cmd_open_site_legion_editor(void)
     u32 flags;
     s32 *list;
 
-    func_800900C0(b6a4_icache_start, b6a4_icache_end - b6a4_icache_start);
-    func_80090010(b6a4_dcache_start, b6a4_dcache_end - b6a4_dcache_start);
-    func_8009DA50((u32)D_00188B60, b6a4_dma_destination,
+    os_inval_icache(b6a4_icache_start, b6a4_icache_end - b6a4_icache_start);
+    os_inval_dcache(b6a4_dcache_start, b6a4_dcache_end - b6a4_dcache_start);
+    func_0002de50((u32)D_00188B60, b6a4_dma_destination,
         (u32)D_0018F100 - (u32)D_00188B60);
     if (&b6a4_bss_start[0] != &b6a4_bss_end[0]) {
-        func_80093380(b6a4_bss_start, b6a4_bss_end - b6a4_bss_start);
+        bzero(b6a4_bss_start, b6a4_bss_end - b6a4_bss_start);
     }
     selected = D_801F3658;
     D_801F0DE0 = 0x27;
@@ -414,7 +409,7 @@ void stage_map_cmd_open_site_legion_editor(void)
     if (!(record->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         value = record->location;
     } else {
-        value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->location;
+        value = g_map_unit_ptrs[D_801969BA[func_0012E968(record)][0]]->location;
     }
     /*
      * Only the selected unit gets the slot zero location substitution.
@@ -435,7 +430,7 @@ void stage_map_cmd_open_site_legion_editor(void)
         }
     }
     /* Reserve the terminator even if there are no partners. */
-    list = func_80070F30((count + 1) * sizeof(*list));
+    list = resource_alloc((count + 1) * sizeof(*list));
     for (i = 0, count = 0; i < 30; i++) {
         other = g_map_unit_ptrs[i];
         if (record->squad_index != i) {
@@ -454,7 +449,7 @@ void stage_map_cmd_open_site_legion_editor(void)
     }
     list[count] = -1;
     func_80218700(list);
-    func_800712C4(list);
+    resource_free(list);
     D_801F365D |= 1;
 }
 
@@ -467,11 +462,11 @@ void stage_map_cmd_open_unit_site_panel(void)
     MapUnit *unit;
     s32 site, selected;
 
-    func_800900C0(s102_a_icache_start, s102_a_icache_end - s102_a_icache_start);
-    func_80090010(s102_a_dcache_start, s102_a_dcache_end - s102_a_dcache_start);
-    func_8009DA50((u32)D_00171EA0, s102_a_dma_destination, (u32)D_00177ED0 - (u32)D_00171EA0);
+    os_inval_icache(s102_a_icache_start, s102_a_icache_end - s102_a_icache_start);
+    os_inval_dcache(s102_a_dcache_start, s102_a_dcache_end - s102_a_dcache_start);
+    func_0002de50((u32)D_00171EA0, s102_a_dma_destination, (u32)D_00177ED0 - (u32)D_00171EA0);
     if (&s102_a_bss_start[0] != &s102_a_bss_end[0])
-        func_80093380(s102_a_bss_start, s102_a_bss_end - s102_a_bss_start);
+        bzero(s102_a_bss_start, s102_a_bss_end - s102_a_bss_start);
     /* KMC barrier: preserves mode store scheduling ahead of unit lookup. */
     do {
         selected = D_801F3658;
@@ -497,12 +492,12 @@ void stage_map_cmd_open_site_item_exchange(void)
     MapUnit *record;
     s32 value, selected;
 
-    func_800900C0(ba0c_icache_start, ba0c_icache_end - ba0c_icache_start);
-    func_80090010(ba0c_dcache_start, ba0c_dcache_end - ba0c_dcache_start);
-    func_8009DA50((u32)D_0018F100, ba0c_dma_destination,
+    os_inval_icache(ba0c_icache_start, ba0c_icache_end - ba0c_icache_start);
+    os_inval_dcache(ba0c_dcache_start, ba0c_dcache_end - ba0c_dcache_start);
+    func_0002de50((u32)D_0018F100, ba0c_dma_destination,
         (u32)D_00195410 - (u32)D_0018F100);
     if (&ba0c_bss_start[0] != &ba0c_bss_end[0]) {
-        func_80093380(ba0c_bss_start, ba0c_bss_end - ba0c_bss_start);
+        bzero(ba0c_bss_start, ba0c_bss_end - ba0c_bss_start);
     }
     selected = D_801F3658;
     D_801F0DE0 = 0x25;
@@ -513,7 +508,7 @@ void stage_map_cmd_open_site_item_exchange(void)
     if (!(record->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         value = record->location;
     } else {
-        value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->location;
+        value = g_map_unit_ptrs[D_801969BA[func_0012E968(record)][0]]->location;
     }
     func_8021AF8C(value);
     D_801F365D |= 1;
@@ -528,12 +523,12 @@ void stage_map_cmd_open_site_shop(void)
     MapUnit *record;
     s32 value, selected;
 
-    func_800900C0(bb2c_icache_start, bb2c_icache_end - bb2c_icache_start);
-    func_80090010(bb2c_dcache_start, bb2c_dcache_end - bb2c_dcache_start);
-    func_8009DA50((u32)D_001977E0, bb2c_dma_destination,
+    os_inval_icache(bb2c_icache_start, bb2c_icache_end - bb2c_icache_start);
+    os_inval_dcache(bb2c_dcache_start, bb2c_dcache_end - bb2c_dcache_start);
+    func_0002de50((u32)D_001977E0, bb2c_dma_destination,
         (u32)D_0019C760 - (u32)D_001977E0);
     if (&bb2c_bss_start[0] != &bb2c_bss_end[0]) {
-        func_80093380(bb2c_bss_start, bb2c_bss_end - bb2c_bss_start);
+        bzero(bb2c_bss_start, bb2c_bss_end - bb2c_bss_start);
     }
     selected = D_801F3658;
     D_801F0DE0 = 0x24;
@@ -544,7 +539,7 @@ void stage_map_cmd_open_site_shop(void)
     if (!(record->flags & MAP_UNIT_FLAG_LEGION_FOLLOWER)) {
         value = record->location;
     } else {
-        value = g_map_unit_ptrs[D_801969BA[func_801DA228(record)][0]]->location;
+        value = g_map_unit_ptrs[D_801969BA[func_0012E968(record)][0]]->location;
     }
     func_802195E0(value);
     D_801F365D |= 1;
@@ -558,12 +553,12 @@ void stage_map_cmd_open_site_shop(void)
  */
 void stage_map_cmd_open_squad_leader_selection(void)
 {
-    func_800900C0(bc4c_icache_start, bc4c_icache_end - bc4c_icache_start);
-    func_80090010(bc4c_dcache_start, bc4c_dcache_end - bc4c_dcache_start);
-    func_8009DA50((u32)D_001A4C10, bc4c_dma_destination,
+    os_inval_icache(bc4c_icache_start, bc4c_icache_end - bc4c_icache_start);
+    os_inval_dcache(bc4c_dcache_start, bc4c_dcache_end - bc4c_dcache_start);
+    func_0002de50((u32)D_001A4C10, bc4c_dma_destination,
         (u32)D_001A9290 - (u32)D_001A4C10);
     if (&bc4c_bss_start[0] != &bc4c_bss_end[0]) {
-        func_80093380(bc4c_bss_start, bc4c_bss_end - bc4c_bss_start);
+        bzero(bc4c_bss_start, bc4c_bss_end - bc4c_bss_start);
     }
     D_801F0DE0 = 0x23;
     D_801F0B94 = 0x74;
@@ -606,14 +601,14 @@ void stage_map_cmd_prompt_unit_withdrawal(void)
 void stage_map_cmd_open_legion_slot_order(void)
 {
     D_801F0DE0 = 0x19;
-    func_800900C0(bc4c_icache_start,
+    os_inval_icache(bc4c_icache_start,
         (u32)bc4c_icache_end - (u32)bc4c_icache_start);
-    func_80090010(bc4c_dcache_start,
+    os_inval_dcache(bc4c_dcache_start,
         (u32)bc4c_dcache_end - (u32)bc4c_dcache_start);
-    func_8009DA50((u32)D_001A4C10, bc4c_dma_destination,
+    func_0002de50((u32)D_001A4C10, bc4c_dma_destination,
         (u32)D_001A9290 - (u32)D_001A4C10);
     if (&bc4c_bss_start[0] != &bc4c_bss_end[0]) {
-        func_80093380(bc4c_bss_start,
+        bzero(bc4c_bss_start,
             (u32)bc4c_bss_end - (u32)bc4c_bss_start);
     }
     func_001A59F0();
@@ -626,14 +621,14 @@ void stage_map_cmd_open_legion_slot_order(void)
  */
 void stage_map_cmd_open_squad_member_panels(void)
 {
-    func_800900C0(b6a4_icache_start,
+    os_inval_icache(b6a4_icache_start,
         (u32)b6a4_icache_end - (u32)b6a4_icache_start);
-    func_80090010(b6a4_dcache_start,
+    os_inval_dcache(b6a4_dcache_start,
         (u32)b6a4_dcache_end - (u32)b6a4_dcache_start);
-    func_8009DA50((u32)D_00188B60, b6a4_dma_destination,
+    func_0002de50((u32)D_00188B60, b6a4_dma_destination,
         (u32)D_0018F100 - (u32)D_00188B60);
     if (&b6a4_bss_start[0] != &b6a4_bss_end[0]) {
-        func_80093380(b6a4_bss_start,
+        bzero(b6a4_bss_start,
             (u32)b6a4_bss_end - (u32)b6a4_bss_start);
     }
     D_801F0DE0 = 0x14;
@@ -644,14 +639,14 @@ void stage_map_cmd_open_squad_member_panels(void)
 /* Open the selected squad's formation grid at (116, 108) in state 0x18. */
 void stage_map_cmd_open_squad_formation_editor(void)
 {
-    func_800900C0(ba0c_icache_start,
+    os_inval_icache(ba0c_icache_start,
         (u32)ba0c_icache_end - (u32)ba0c_icache_start);
-    func_80090010(ba0c_dcache_start,
+    os_inval_dcache(ba0c_dcache_start,
         (u32)ba0c_dcache_end - (u32)ba0c_dcache_start);
-    func_8009DA50((u32)D_0018F100, ba0c_dma_destination,
+    func_0002de50((u32)D_0018F100, ba0c_dma_destination,
         (u32)D_00195410 - (u32)D_0018F100);
     if (&ba0c_bss_start[0] != &ba0c_bss_end[0]) {
-        func_80093380(ba0c_bss_start,
+        bzero(ba0c_bss_start,
             (u32)ba0c_bss_end - (u32)ba0c_bss_start);
     }
     D_801F0DE0 = 0x18;
@@ -690,7 +685,7 @@ void stage_map_cmd_select_legion_formation(void)
         D_801F0DE0 = 9;
         D_801F3680 = 0xC;
         D_801F36D0 = 0xE;
-        D_8020CDA0(9);
+        func_0015DF10(9);
         D_801F3674 = 1;
     }
 }
@@ -698,14 +693,14 @@ void stage_map_cmd_select_legion_formation(void)
 /* Open the squad strategy menu in state 0x17 with map movement locked. */
 void stage_map_cmd_open_squad_strategy_menu(void)
 {
-    func_800900C0(ba0c_icache_start,
+    os_inval_icache(ba0c_icache_start,
         (u32)ba0c_icache_end - (u32)ba0c_icache_start);
-    func_80090010(ba0c_dcache_start,
+    os_inval_dcache(ba0c_dcache_start,
         (u32)ba0c_dcache_end - (u32)ba0c_dcache_start);
-    func_8009DA50((u32)D_0018F100, ba0c_dma_destination,
+    func_0002de50((u32)D_0018F100, ba0c_dma_destination,
         (u32)D_00195410 - (u32)D_0018F100);
     if (&ba0c_bss_start[0] != &ba0c_bss_end[0]) {
-        func_80093380(ba0c_bss_start,
+        bzero(ba0c_bss_start,
             (u32)ba0c_bss_end - (u32)ba0c_bss_start);
     }
     D_801F0DE0 = 0x17;
@@ -728,12 +723,12 @@ void stage_map_cmd_start_deployment_selection(void)
  */
 void stage_map_cmd_open_squad_items(void)
 {
-    func_800900C0(c1a8_icache_start, c1a8_icache_end - c1a8_icache_start);
-    func_80090010(c1a8_dcache_start, c1a8_dcache_end - c1a8_dcache_start);
-    func_8009DA50((u32)D_001A9290, c1a8_dma_destination,
+    os_inval_icache(c1a8_icache_start, c1a8_icache_end - c1a8_icache_start);
+    os_inval_dcache(c1a8_dcache_start, c1a8_dcache_end - c1a8_dcache_start);
+    func_0002de50((u32)D_001A9290, c1a8_dma_destination,
         (u32)D_001B2670 - (u32)D_001A9290);
     if (&c1a8_bss_start[0] != &c1a8_bss_end[0]) {
-        func_80093380(c1a8_bss_start, c1a8_bss_end - c1a8_bss_start);
+        bzero(c1a8_bss_start, c1a8_bss_end - c1a8_bss_start);
     }
     D_801F0DE0 = 0x16;
     D_801F365D |= 1;
@@ -746,14 +741,14 @@ void stage_map_cmd_open_squad_items(void)
  */
 void stage_map_cmd_open_inventory_items(void)
 {
-    func_800900C0(c1a8_icache_start,
+    os_inval_icache(c1a8_icache_start,
         (u32)c1a8_icache_end - (u32)c1a8_icache_start);
-    func_80090010(c1a8_dcache_start,
+    os_inval_dcache(c1a8_dcache_start,
         (u32)c1a8_dcache_end - (u32)c1a8_dcache_start);
-    func_8009DA50((u32)D_001A9290, c1a8_dma_destination,
+    func_0002de50((u32)D_001A9290, c1a8_dma_destination,
         (u32)D_001B2670 - (u32)D_001A9290);
     if (&c1a8_bss_start[0] != &c1a8_bss_end[0]) {
-        func_80093380(c1a8_bss_start,
+        bzero(c1a8_bss_start,
             (u32)c1a8_bss_end - (u32)c1a8_bss_start);
     }
     D_801F0DE0 = 0x15;
@@ -891,7 +886,7 @@ void stage_map_cmd_exit_camp(void)
         D_801F0DE0 = 9;
         D_801F3680 = 0xB;
         D_801F36D0 = 0x10;
-        D_8020CDA0(9);
+        func_0015DF10(9);
         D_801F3674 = 1;
     }
 }
@@ -907,7 +902,7 @@ void stage_map_cmd_request_exit_2(void)
     u16 a = D_801AB850->map_id;
     u16 v;
     D_801E7D62 = 0x100;
-    v = D_801AB0FC(a, 15);
+    v = func_000f7e5c(a, 15);
     D_801F0DE0 = 99;
     D_801E7D62 |= v;
 }
@@ -977,7 +972,7 @@ void stage_map_cmd_begin_waypoint_edit(void)
     os_inval_dcache(b040_dcache_start, b040_dcache_end - b040_dcache_start);
     func_0002de50((u32)D_00165FC0, b040_dma_destination, (u32)D_00171EA0 - (u32)D_00165FC0);
     if (&b040_bss_start[0] != &b040_bss_end[0])
-        memset_00023780(b040_bss_start, b040_bss_end - b040_bss_start);
+        bzero(b040_bss_start, b040_bss_end - b040_bss_start);
     D_801F0DE0 = 1;
     D_801F365D &= ~1;
     /*
@@ -1028,11 +1023,11 @@ void stage_map_cmd_begin_facing_selection(void)
         return;
     }
 
-    func_800900C0(b040_icache_start, b040_icache_end - b040_icache_start);
-    func_80090010(b040_dcache_start, b040_dcache_end - b040_dcache_start);
-    func_8009DA50((u32)D_00165FC0, b040_dma_destination, (u32)D_00171EA0 - (u32)D_00165FC0);
+    os_inval_icache(b040_icache_start, b040_icache_end - b040_icache_start);
+    os_inval_dcache(b040_dcache_start, b040_dcache_end - b040_dcache_start);
+    func_0002de50((u32)D_00165FC0, b040_dma_destination, (u32)D_00171EA0 - (u32)D_00165FC0);
     if (&b040_bss_start[0] != &b040_bss_end[0])
-        func_80093380(b040_bss_start, b040_bss_end - b040_bss_start);
+        bzero(b040_bss_start, b040_bss_end - b040_bss_start);
     /* KMC barrier: preserves mode store scheduling ahead of angle math. */
     do {
         D_801F0DE0 = 5;
@@ -1047,14 +1042,14 @@ void stage_map_cmd_begin_facing_selection(void)
 void stage_map_cmd_start_site_overview(void)
 {
     D_801F3658 = -1;
-    func_800900C0(overlay_a_icache_text_start,
+    os_inval_icache(overlay_a_icache_text_start,
         (u32)overlay_a_icache_data_start - (u32)overlay_a_icache_text_start);
-    func_80090010(overlay_a_dcache_data_start,
+    os_inval_dcache(overlay_a_dcache_data_start,
         (u32)overlay_a_dcache_bss_start - (u32)overlay_a_dcache_data_start);
-    func_8009DA50((u32)overlay_a_dma_rom_start, overlay_a_dma_text_start,
+    func_0002de50((u32)overlay_a_dma_rom_start, overlay_a_dma_text_start,
         (u32)overlay_a_dma_rom_end - (u32)overlay_a_dma_rom_start);
     if (&overlay_a_bss_start[0] != &overlay_a_bss_end[0]) {
-        func_80093380(overlay_a_bss_start,
+        bzero(overlay_a_bss_start,
             (u32)overlay_a_bss_end - (u32)overlay_a_bss_start);
     }
     func_802173B0(1);
@@ -1066,14 +1061,14 @@ void stage_map_cmd_start_site_overview(void)
  */
 void stage_map_cmd_open_options_panel(void)
 {
-    func_800900C0(bc4c_icache_start,
+    os_inval_icache(bc4c_icache_start,
         (u32)bc4c_icache_end - (u32)bc4c_icache_start);
-    func_80090010(bc4c_dcache_start,
+    os_inval_dcache(bc4c_dcache_start,
         (u32)bc4c_dcache_end - (u32)bc4c_dcache_start);
-    func_8009DA50((u32)D_001A4C10, bc4c_dma_destination,
+    func_0002de50((u32)D_001A4C10, bc4c_dma_destination,
         (u32)D_001A9290 - (u32)D_001A4C10);
     if (&bc4c_bss_start[0] != &bc4c_bss_end[0]) {
-        func_80093380(bc4c_bss_start,
+        bzero(bc4c_bss_start,
             (u32)bc4c_bss_end - (u32)bc4c_bss_start);
     }
     D_801F0DE0 = 0x20;
@@ -1093,7 +1088,7 @@ void stage_map_cmd_prompt_stage_exit(void)
     D_801F3680 = 13;
     if (stage_is_id_3f_to_42() != 0) {
         D_801F36D0 = 0x2F;
-    } else if (D_80186210(0x11) != 0) {
+    } else if (func_0005c110(0x11) != 0) {
         D_801F36D0 = 0x35;
     } else {
         D_801F36D0 = 0x23;
@@ -1187,7 +1182,7 @@ static s32 *func_0010CEC0(void)
 static __inline__ s16 unit_limit(void)
 {
     /* Both paths return ten. The short return preserves KMC's result copy. */
-    if (func_801DD244()) {
+    if (func_00131984()) {
         return 10;
     }
     return 10;
@@ -1214,7 +1209,7 @@ s32 stage_map_count_free_deployment_slots(void)
             }
         }
         if (!(unit->flags & 0x11)) {
-            func_801F69FC((struct RuntimeUnit *)unit);
+            func_00147BDC((struct RuntimeUnit *)unit);
         }
     }
     limit = unit_limit();
@@ -1250,7 +1245,7 @@ void stage_map_open_deployment_list(void)
          * eset_resolve_section2_gate uses a separate count and limit of 15.
          */
         /* Both retail paths use the same capacity after querying the mode. */
-        if (func_801DD244()) limit = 10;
+        if (func_00131984()) limit = 10;
         else limit = 10;
         remaining = 0;
         if (count < limit) remaining = limit - count;

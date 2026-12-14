@@ -118,7 +118,7 @@ function validateCompilerFunctionPartition(functions, bytes, primarySymbol, allo
         || fn.offset !== `0x${cursor.toString(16).toUpperCase().padStart(8, '0')}`
         || fn.offsetNumber !== cursor || !Number.isSafeInteger(fn.bytes) || fn.bytes <= 0 || fn.bytes % 4
         || (index === 0 ? fn.symbol !== primarySymbol || fn.binding !== expectedPrimaryBinding || fn.entryEvidence !== 'owner'
-          : fn.binding !== 'LOCAL' || !allowedSecondaryEvidence.includes(fn.entryEvidence))) {
+          : (fn.binding !== 'LOCAL' && !(fn.binding === 'GLOBAL' && fn.entryEvidence === 'fixed-address-call')) || !allowedSecondaryEvidence.includes(fn.entryEvidence))) {
       fail('compiler function partition drift');
     }
     names.add(fn.symbol);

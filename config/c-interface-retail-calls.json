@@ -5,18 +5,18 @@
     {
       "id": "func_00173D50-stage_map_update_time_of_day_lighting-omitted-a0",
       "kind": "retail-omitted-arg-call",
-      "conflictId": "8CA1B37ED2FAB6245535A3AF92A52FE6875BFF66D057D3E2BF548AB39EFE0E70",
+      "conflictId": "0B99D4C2F3799A4546ACEE3BFFBB36F45677D673409C7DAFBF4DC1A83C7E973C",
       "caller": {
         "source": "src/overlays/scenario/loader_00171ea0/stage_map_site_overview.c",
         "owner": "func_00173D50",
-        "functionFingerprint": "2159DF6BC2E56B9666EBAD32100BC61A05FFD60C2D9CBD55D3CE8C6A3397B69D",
+        "functionFingerprint": "D26046F1B42898D9505A41739338C8B7F6F3058E7719A678C5CF5B881F735F23",
         "anchor": "4863189272A7E6D7D192CE8C3CA32ACA1076C54803585B096C9D67474829B5DE",
         "occurrence": 1
       },
       "provider": {
         "source": "src/overlays/descriptor_07/stage_map_update_time_of_day_lighting.c",
         "name": "stage_map_update_time_of_day_lighting",
-        "functionFingerprint": "74F543D3566A23A69A45BFC9F5B2BA62BBA35CAACF8E6274A490E948DC9C8B86",
+        "functionFingerprint": "43D1867A2B5B0ED8BB9AB274D7B53971B3B96DB31ABC48DA97B5639255D9576E",
         "section": ".ob64.r2223",
         "address": 2149256536
       },

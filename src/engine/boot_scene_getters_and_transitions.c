@@ -13,6 +13,7 @@
  * and D_8018FB4C supplies an argument to the 23b220 overlay.
  */
 
+#include "common/bcopy.h"
 #include "common/types.h"
 #include "game/battle_clash.h"
 #include "game/boot_mode_message_fields.h"
@@ -84,12 +85,10 @@ void D_80198080(s32 arg);
 void os_inval_icache(void *, s32);
 void os_inval_dcache(void *, s32);
 void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
-void func_80093380(void *destination, u32 bytes);
 void func_801D0A8C(void);
 void func_801D14E8(void);
 void func_801D0840(void);
 void func_801AFC0C(s32);
-void func_8007337C(void);
 void func_0000377C(void);
 s32 D_801C8864(void);
 void func_00042714(void);
@@ -99,7 +98,7 @@ void func_00049510(void);
 void D_8019B2E0(void);
 void story_event_reload_programs(void);
 void story_event_free_programs(void);
-s32 func_0004813c(s32 arg);
+s32 func_0004813C(s32 arg);
 s32 D_8019BCEC(void);
 void story_event_reset_context(void);
 void D_8019D548(void);
@@ -138,7 +137,7 @@ void D_801A9C48(Descriptor15Frame *frame);
     func_0002de50((u32)name##_rom_start, name##_dma_text_start, \
                   (u32)name##_rom_end - (u32)name##_rom_start); \
     if (&name##_bss_start[0] != &name##_bss_end[0]) { \
-        func_80093380(name##_bss_start, name##_bss_end - name##_bss_start); \
+        bzero(name##_bss_start, name##_bss_end - name##_bss_start); \
     } \
 }
 
@@ -201,8 +200,8 @@ void battle_load_clash_overlays(void)
     func_801D0840();
     func_801AFC0C(0);
     /* Set absolute lookat, hilite, matrix, slot 3, slot 4 and command counts. */
-    func_80073164(0, 16, 16, 0x200, 16, 0x800, 0x1900);
-    func_8007337C();
+    func_00003564(0, 16, 16, 0x200, 16, 0x800, 0x1900);
+    func_0000377C();
 }
 
 /* Set the boot resource byte to 1 and discard the D_801C8864 result. */
@@ -249,11 +248,11 @@ void boot_scene_route_story_and_state_requests(void) {
         case 1:
             /*
              * Start with mask 1 and publish the story request after freeing
-             * the programs. The return from func_0004813c is discarded.
+             * the programs. The return from func_0004813C is discarded.
              */
             story_event_reset_context();
             story_event_reload_programs();
-            func_0004813c(1);
+            func_0004813C(1);
             story_event_free_programs();
             g_state_slot_status = D_8018F1A2;
             break;
@@ -311,8 +310,8 @@ void boot_scene_load_overlay_pair_213b10_23b220(void)
     func_801E6FB0();
     func_801EE3C8(D_8018FB4C);
     /* Use absolute frame counts with 0x240 slot 4 entries and 0x2000 commands. */
-    func_80073164(0, 1, 1, 0x80, 1, 0x240, 0x2000);
-    func_8007337C();
+    func_00003564(0, 1, 1, 0x80, 1, 0x240, 0x2000);
+    func_0000377C();
 }
 
 /* Set the resource byte and request a pop only for signed results 1 and 2. */
@@ -465,7 +464,7 @@ void func_0004deb4(Descriptor15Frame *frame) {
 void boot_scene_restart_story_dispatch(void) {
     D_801ACB04();
     story_event_reload_programs();
-    func_0004813c(1);
+    func_0004813C(1);
     story_event_free_programs();
     g_state_slot_status = D_8018F1A2;
 }

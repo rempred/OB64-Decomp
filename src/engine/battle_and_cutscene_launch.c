@@ -15,6 +15,7 @@
  * The optional overlay here depends on descriptor flags and D_80197B60.
  */
 
+#include "common/bcopy.h"
 #include "common/types.h"
 #include "game/battle_clash.h"
 #include "game/boot_mode_message_fields.h"
@@ -66,7 +67,6 @@ extern u16 D_8018F1A0;
 extern u8 D_8022A999;
 extern u8 D_8018FC19;
 extern u8 D_8022A980;
-extern Func0004ED60Launch D_80190C80;
 extern u8 *D_80197AF0;
 extern unsigned char D_8018FC18;
 extern unsigned short D_800C4C26;
@@ -83,11 +83,10 @@ extern u16 *volatile D_8018FC04;
 extern u16 *D_8018FC0C;
 
 void func_00001314(void);
-void D_8009DAEC(void);
+void func_0002DEEC(void);
 void os_inval_icache(void *, s32);
 void os_inval_dcache(void *, s32);
 void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
-void func_80093380(void *, s32);
 void func_801D0A8C(void);
 void func_801D14E8(void);
 void func_801D0840(void);
@@ -102,14 +101,14 @@ void cutscene_script_load_input_continuation(void);
 void event_flag_set(s32 flag, s32 value);
 s32 story_event_read_masked_rom_word(s32 mask);
 u8 cutscene_get_dispatch_state_byte(void);
-void func_8007337C(void);
+void func_0000377C(void);
 s32 battle_call_callback_f0(void);
 void func_00208EB0(void);
 void func_00208D80(void);
 void D_801C889C(s32 arg);
 u8 D_802276EC(s32 arg);
 void D_80227348(void);
-void *func_000016C4(void *p);
+void *resource_free(void *p);
 void D_801B00B0(void);
 void D_801C58F0(void);
 void func_00019e10(void);
@@ -128,8 +127,7 @@ void func_0025FBE0(void);
 void func_0025FC48(void);
 u32 resource_read_header_size(u32 resource);
 void *resource_dma_read(void *destination, u32 resource);
-void *resource_free(void *pointer);
-u32 func_8007A7E0(const u8 *source);
+u32 func_0000ABE0(const u8 *source);
 u32 boot_lzss_decompress(u8 *destination, const u8 *source);
 
 void story_event_resume_and_request_scene(void);
@@ -144,9 +142,42 @@ void cutscene_release_descriptor_12_if_active(void);
     func_0002de50((u32)name##_rom_start, name##_dma_text_start, \
                   (u32)name##_rom_end - (u32)name##_rom_start); \
     if (&name##_bss_start[0] != &name##_bss_end[0]) { \
-        func_80093380(name##_bss_start, name##_bss_end - name##_bss_start); \
+        bzero(name##_bss_start, name##_bss_end - name##_bss_start); \
     } \
 }
+
+static const u32 s_padding_80190C58[2] = { 0 };
+/* Three separate unsigned conversion corrections used by the texture code. */
+const double D_80190C60 = 4294967296.0;
+const double D_80190C68 = 4294967296.0;
+const double D_80190C70 = 4294967296.0;
+static const u32 s_padding_80190C78[2] = { 0 };
+static const Func0004ED60Launch D_80190C80 = { -2, -2, -2, -2 };
+
+const u16 D_80190C88[][4] = {
+    { 0x0000, 0x94D3, 0x42CD, 0x1085 },
+    { 0x0000, 0xA411, 0x9AD3, 0x6047 },
+    { 0x0000, 0x9455, 0x4C5D, 0x1307 },
+};
+const u16 D_80190CA0[][4] = {
+    { 0x0000, 0x18C7, 0x94A5, 0xFFFF },
+    { 0x0000, 0x0001, 0x2109, 0x39CF },
+    { 0x0000, 0x39CF, 0x1085, 0x0001 },
+    { 0x0000, 0x5A17, 0xCEF3, 0xF7BD },
+};
+const u16 D_80190CC0[][4] = {
+    { 0x0000, 0x5A17, 0xAE27, 0xEFF3 },
+    { 0x0000, 0x9455, 0x53E1, 0x11B3 },
+    { 0x0000, 0x0000, 0x0000, 0x0000 },
+    { 0x0000, 0x0001, 0x7BDF, 0xFFFF },
+    { 0x0000, 0x0001, 0x2109, 0x39CF },
+    { 0x0000, 0x0001, 0x7BDF, 0xDEF7 },
+};
+const u16 D_80190CF0[][4] = {
+    { 0x0000, 0x838D, 0x5207, 0x3947 },
+    { 0x0000, 0x7B55, 0x42CD, 0x1085 },
+};
+const char D_80190D00[40] = "string_dsp(): \220\247\214\344\225\266\216\232\203G\203\211\201[(%s)\n";
 
 /* === Scene records and current slot === */
 
@@ -165,7 +196,7 @@ void *boot_scene_get_state_2(void) {
     func_00001314();
     /* The arena extends from D_80243DB0 up to the exclusive end 0x80400000. */
     resource_arena_init(D_80243DB0, 0x80400000U - (u32)D_80243DB0);
-    D_8009DAEC();
+    func_0002DEEC();
     return D_8018FC30;
 }
 
@@ -175,7 +206,7 @@ void *boot_scene_get_state_8(void) {
     func_0004ebcc(1);
     func_00001314();
     resource_arena_init(D_80243DB0, 0x80400000U - (u32)D_80243DB0);
-    D_8009DAEC();
+    func_0002DEEC();
     return D_8018FC44;
 }
 
@@ -188,7 +219,7 @@ void boot_scene_replace_state_13_with_2(void) {
 
 /* Restore the saved halfword used for dialogue tick and delay calculations. */
 void cutscene_restore_dialogue_tick_step(void) {
-    *(u16 *)0x800E9C0C = *(u16 *)0x80190F30;
+    D_800E9C0C = D_80190F30;
 }
 
 /* === Launch selection === */
@@ -236,11 +267,11 @@ void cutscene_prepare_battle_or_script_launch(void)
         func_801D0840();
         func_801AFC0C(0);
         /* Absolute frame counts end with 0x800 slot 4 entries and 0x1900 commands. */
-        func_80073164(0, 16, 16, 0x200, 16, 0x800, 0x1900);
+        func_00003564(0, 16, 16, 0x200, 16, 0x800, 0x1900);
         /* The update loop uses 0xFF to select the battle callback. */
         D_8022A980 = 0xFF;
     } else {
-        func_80073164(0, 8, 8, 0x400, 8, 0x800, 0x2400);
+        func_00003564(0, 8, 8, 0x400, 8, 0x800, 0x2400);
         /*
          * func_00282F58 tests bit 0x4000 separately and passes only
          * the low 12 bits to func_002827EC.
@@ -324,7 +355,7 @@ void cutscene_update_input_and_battle_dispatch(void)
     }
     /* Only the 0xFF path interprets battle_call_callback_f0 results. */
     if (cutscene_get_dispatch_state_byte() == 0xFF) {
-        func_8007337C();
+        func_0000377C();
         state = battle_call_callback_f0();
         /*
          * Zero leaves the request alone. Codes 6 and 2 request replacements,
@@ -358,7 +389,7 @@ void func_0004ea20(s32 arg) {
  * state. The pointer to the freed fade state is left unchanged here.
  */
 void battle_and_cutscene_release_launch_resources(void) {
-    func_000016C4(D_80197AF0);
+    resource_free(D_80197AF0);
     /* Index 1 addresses the saved step's destination at 0x800E9C0C. */
     D_800E9C0A[1] = D_80190F30;
     D_80227348();
@@ -372,7 +403,7 @@ void battle_and_cutscene_release_launch_resources(void) {
     }
     D_801C58F0();
     if (g_cutscene_fade_state != 0) {
-        func_000016C4(g_cutscene_fade_state);
+        resource_free(g_cutscene_fade_state);
     }
 }
 
@@ -390,7 +421,7 @@ void cutscene_cleanup_and_enable_panels(void) {
         D_800C4BBC->state = 2;
     }
     if (g_cutscene_fade_state != 0) {
-        func_000016C4(g_cutscene_fade_state);
+        resource_free(g_cutscene_fade_state);
     }
 }
 
@@ -515,7 +546,7 @@ s32 cutscene_read_launch_config(s32 selector, Func0004ED60Launch *launch)
     buffer = resource_alloc_tree_scan(resource_read_header_size(resource));
     resource_dma_read(buffer, resource);
     /* Reuse selector for the decoded byte count, then for word values and indices. */
-    selector = (s32)func_8007A7E0((const u8 *)buffer);
+    selector = (s32)func_0000ABE0((const u8 *)buffer);
     decoded = resource_alloc_tree_scan(selector);
     boot_lzss_decompress((u8 *)decoded, (const u8 *)buffer);
     resource_free(buffer);

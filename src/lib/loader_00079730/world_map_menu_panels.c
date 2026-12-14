@@ -30,20 +30,316 @@ typedef struct LoaderSaveRowTag {
     char text[1];
 } LoaderSaveRow;
 
-extern TileMode D_801A7070[];
-extern char *D_801A77E8[];
-extern char D_801A81A4[];
-extern char D_801A81A8[];
-extern char D_801A81AC[];
-extern char D_801A81BC[];
-extern char D_801A6E98[];
+extern const char D_801A81A0[4];
+
+static const char s_label_801A69D0[16] = "\016Castro Canyon\017";
+static const char s_label_801A69E0[20] = "\016Zenobian Border\017";
+static const char s_label_801A69F4[16] = "\016Crenel Canyon\017";
+static const char s_label_801A6A04[16] = "\016Volmus Mine\017";
+static const char s_label_801A6A14[16] = "\016Volmus Mine\017";
+static const char s_label_801A6A24[16] = "\016Tenne Plains\017";
+static const char s_label_801A6A34[8] = "\016Alba\017";
+static const char s_label_801A6A3C[32] = "\016Dardunnelles,\0204the Crossroads\017";
+static const char s_label_801A6A5C[20] = "\016Gunther Piedmont\017";
+static const char s_label_801A6A70[12] = "\016Mylesia\017";
+static const char s_label_801A6A7C[16] = "\016Gules Hills\017";
+static const char s_label_801A6A8C[20] = "\016Tremos Mountains\017";
+static const char s_label_801A6AA0[16] = "\016Fair Heights\017";
+static const char s_label_801A6AB0[20] = "\016Temple of Berthe\017";
+static const char s_label_801A6AC4[36] = "\016Capitrium,\0204the Land of Advent\017";
+static const char s_label_801A6AE8[32] = "\016Celesis,\0204the Eastern Church\017";
+static const char s_label_801A6B08[20] = "\016Tremos Mountains\017";
+static const char s_label_801A6B1C[20] = "\016Sable Lowlands\017";
+static const char s_label_801A6B30[20] = "\016Audvera Heights\017";
+static const char s_label_801A6B44[28] = "\016The Highland\0204of Soathon\017";
+static const char s_label_801A6B60[16] = "\016Mount Ithaca\017";
+static const char s_label_801A6B70[16] = "\016Azure Plains\017";
+static const char s_label_801A6B80[12] = "\016Wentinus\017";
+static const char s_label_801A6B8C[20] = "\016Mount Keryoleth\017";
+static const char s_label_801A6BA0[28] = "\016Tybell,\0204the Wicked Land\017";
+static const char s_label_801A6BBC[24] = "\016The Tundra\0204of Argent\017";
+static const char s_label_801A6BD4[16] = "\016Vert Plateau\017";
+static const char s_label_801A6BE4[16] = "\016Aurua Plains\017";
+static const char s_label_801A6BF4[12] = "\016Barpheth\017";
+static const char s_label_801A6C00[12] = "\016Latium\017";
+static const char s_label_801A6C0C[20] = "\016The Blue Basilica\017";
+static const char s_label_801A6C20[28] = "\016Ptia,\0204the Secluded Land\017";
+static const char s_label_801A6C3C[12] = "\016Romulus\017";
+static const char s_label_801A6C48[12] = "\016Wentinus\017";
+static const char s_label_801A6C54[32] = "\016Dardunnelles,\0204the Crossroads\017";
+static const char s_label_801A6C74[20] = "\016Mount Keryoleth\017";
+static const char s_label_801A6C88[32] = "\016Winnea,\0204Capital of Palatinus\017";
+static const char s_label_801A6CA8[20] = "\016Castle Talpaea\017";
+static const char s_label_801A6CBC[16] = "\016Fort Romulus\017";
+static const char s_label_801A6CCC[8] = "\016Alba\017";
+static const char s_label_801A6CD4[16] = "Message speed";
+static const char s_label_801A6CE4[16] = "Cursor speed";
+static const char s_label_801A6CF4[16] = "Help display";
+static const char s_label_801A6D04[20] = "Icon name display";
+static const char s_label_801A6D18[12] = "Game speed";
+static const char s_label_801A6D24[20] = "Legion indicator";
+static const char s_label_801A6D38[20] = "Destination display";
+static const char s_label_801A6D4C[20] = "Unit report type";
+static const char s_label_801A6D60[20] = "Battle action name";
+static const char s_label_801A6D74[20] = "Battle animation";
+static const char s_label_801A6D88[12] = "Quick exit";
+static const char s_label_801A6D94[12] = "Cancel all";
+static const char s_label_801A6DA0[16] = "Sound settings";
+static const char s_label_801A6DB0[20] = "Restore defaults";
+static const char s_label_801A6DC4[4] = "Off";
+static const char s_label_801A6DC8[4] = "On";
+static const char s_label_801A6DCC[8] = "Mono";
+static const char s_label_801A6DD4[8] = "Stereo";
+static const char s_label_801A6DDC[8] = "Slow";
+static const char s_label_801A6DE4[8] = "Normal";
+static const char s_label_801A6DEC[8] = "Fast";
+static const char s_label_801A6DF4[8] = "Slower";
+static const char s_label_801A6DFC[8] = "Slow";
+static const char s_label_801A6E04[8] = "Normal";
+static const char s_label_801A6E0C[8] = "Fast";
+static const char s_label_801A6E14[8] = "Faster";
+static const char s_label_801A6E1C[4] = "Off";
+static const char s_label_801A6E20[4] = "On";
+static const char s_label_801A6E24[4] = "On";
+static const char s_label_801A6E28[4] = "Off";
+static const char s_label_801A6E2C[8] = "None";
+static const char s_label_801A6E34[16] = "Third Person";
+static const char s_label_801A6E44[16] = "First Person";
+static const char s_label_801A6E54[12] = "Prologue";
+static const char s_label_801A6E60[12] = "Chapter:One";
+static const char s_label_801A6E6C[12] = "Chapter:Two";
+static const char s_label_801A6E78[16] = "Chapter:Three";
+static const char s_label_801A6E88[16] = "Chapter:Four";
+static const char D_801A6E98[8] = "No Data";
+static const char s_label_801A6EA0[8] = "Deus";
+static const char s_label_801A6EA8[8] = "Tierra";
+static const char s_label_801A6EB0[8] = "Agua";
+static const char s_label_801A6EB8[8] = "Sombra";
+static const char s_label_801A6EC0[8] = "Branca";
+static const char s_label_801A6EC8[8] = "Flama";
+static const char s_label_801A6ED0[8] = "Vento";
+static const char s_label_801A6ED8[8] = "Ouro";
+static const char s_label_801A6EE0[8] = "Trueno";
+static const char s_label_801A6EE8[8] = "Trevas";
+static const char s_label_801A6EF0[8] = "Oceano";
+static const char s_label_801A6EF8[8] = "Preta";
+static const char s_label_801A6F00[8] = "Gemeo";
+static const char s_label_801A6F08[8] = "Fogo";
+static const char s_label_801A6F10[8] = "Raio";
+
+extern const char D_801A81A4[];
+extern const char D_801A81A8[];
+extern const char D_801A81AC[];
+extern const char D_801A81BC[];
+static CombatDrawVertex D_801A6F18[] = {
+    { 0, 0, 0, 0, 0, 4032, { 0, 0, 0, 255 } },
+    { 0, 0, 0, 0, 0, 0, { 0, 0, 0, 255 } },
+    { 0, 0, 0, 0, 4032, 0, { 0, 0, 0, 255 } },
+    { 0, 0, 0, 0, 4032, 4032, { 0, 0, 0, 255 } },
+};
+CombatDrawCommand D_801A6F58[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3000A01, 0x00200000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xE3001001, 0x00000000 },
+    { 0xE3000C00, 0x00000000 },
+    { 0xE3001201, 0x00000000 },
+    { 0xE200001C, 0x00000000 },
+    { 0xFCFFFFFF, 0xFFFCF279 },
+    { 0xD7000002, 0x80008000 },
+    { 0xE7000000, 0x00000000 },
+    { 0xDF000000, 0x00000000 },
+};
+Loader79730Tile D_801A6FB8[] = {
+    { 27, 8, 0, 0 }, { 18, 22, 0, 0 }, { 64, 13, 0, 0 },
+    { 25, 8, 0, 0 }, { 35, 8, 0, 8 }, { 6, 6, 0, 0 },
+    { 16, 16, 0, 0 }, { 24, 23, 0, 0 }, { 24, 23, 32, 0 },
+    { 1, 23, 63, 0 }, { 32, 32, 0, 0 }, { 16, 11, 0, 0 },
+    { 144, 23, 0, 0 }, { 16, 24, 0, 0 }, { 16, 24, 16, 0 },
+    { 16, 24, 0, 0 }, { 16, 24, 16, 0 }, { 23, 8, 25, 0 },
+    { 22, 8, 0, 0 }, { 33, 8, 0, 8 }, { 16, 20, 0, 0 },
+    { 16, 20, 16, 0 }, { 112, 13, 0, 0 },
+};
+static TileMode D_801A7070[] = {
+    { 0, 0, 0, 0 },
+    { 2, 0, 4, 0 },
+    { 0, 0, 4, 4 },
+};
+static u8 s_option_order[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 11, 12, 0, 0, 0 };
+u16 D_801A70B0[][14] = {
+    { 155, 273, 163, 266, 171, 259, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 194, 241, 203, 234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 179, 236, 175, 225, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 228, 217, 241, 212, 255, 209, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 270, 230, 270, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 283, 242, 296, 245, 307, 252, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 284, 207, 297, 206, 309, 206, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 331, 203, 341, 199, 351, 194, 359, 187, 0, 0, 0, 0, 0, 0 },
+    { 153, 215, 141, 216, 129, 218, 117, 221, 0, 0, 0, 0, 0, 0 },
+    { 364, 163, 368, 153, 375, 144, 382, 136, 387, 128, 0, 0, 0, 0 },
+    { 352, 167, 344, 162, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 416, 139, 409, 132, 400, 126, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 416, 139, 418, 129, 423, 121, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 389, 106, 389, 96, 388, 86, 389, 75, 390, 65, 0, 0, 0, 0 },
+    { 389, 106, 389, 96, 388, 86, 380, 79, 371, 73, 361, 68, 0, 0 },
+    { 455, 91, 445, 87, 436, 82, 435, 73, 0, 0, 0, 0, 0, 0 },
+    { 455, 91, 445, 87, 435, 91, 432, 100, 0, 0, 0, 0, 0, 0 },
+    { 402, 56, 413, 58, 423, 61, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 435, 73, 436, 82, 435, 91, 432, 100, 0, 0, 0, 0, 0, 0 },
+    { 64, 224, 77, 222, 90, 222, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 58, 216, 66, 208, 73, 199, 78, 190, 81, 179, 0, 0, 0, 0 },
+    { 99, 232, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 94, 211, 89, 201, 85, 191, 81, 179, 0, 0, 0, 0, 0, 0 },
+    { 89, 156, 94, 145, 96, 133, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 95, 169, 107, 168, 117, 163, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 108, 119, 120, 116, 132, 113, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 141, 122, 138, 132, 134, 143, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 155, 118, 164, 122, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 188, 63, 198, 67, 209, 69, 220, 70, 232, 72, 244, 73, 252, 65 },
+    { 188, 63, 198, 67, 209, 69, 220, 70, 232, 72, 238, 82, 234, 93 },
+    { 252, 65, 244, 73, 238, 82, 234, 93, 0, 0, 0, 0, 0, 0 },
+    { 266, 63, 276, 66, 286, 71, 294, 77, 0, 0, 0, 0, 0, 0 },
+    { 187, 132, 196, 137, 205, 143, 214, 149, 0, 0, 0, 0, 0, 0 },
+    { 234, 116, 239, 125, 245, 133, 252, 142, 258, 151, 270, 150, 0, 0 },
+    { 235, 156, 246, 153, 258, 151, 270, 150, 0, 0, 0, 0, 0, 0 },
+    { 294, 151, 306, 151, 319, 153, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 307, 97, 309, 109, 312, 121, 316, 132, 322, 142, 0, 0, 0, 0 },
+    { 229, 232, 241, 236, 254, 240, 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 234, 116, 232, 126, 230, 136, 227, 146, 0, 0, 0, 0, 0, 0 },
+    { 309, 206, 302, 214, 297, 223, 295, 234, 296, 245, 307, 252, 0, 0 },
+};
+
+Loader79730Node D_801A7510[] = {
+    { 134, 288, (void *)s_label_801A69D0 },
+    { 146, 281, (void *)s_label_801A69E0 },
+    { 182, 249, (void *)s_label_801A69F4 },
+    { 215, 225, (void *)s_label_801A6A04 },
+    { 0, 0, (void *)s_label_801A6A14 },
+    { 270, 242, (void *)s_label_801A6A24 },
+    { 271, 207, (void *)s_label_801A6A34 },
+    { 320, 205, (void *)s_label_801A6A3C },
+    { 319, 256, (void *)s_label_801A6A5C },
+    { 0, 0, (void *)D_801A81A0 },
+    { 165, 214, (void *)s_label_801A6A70 },
+    { 361, 176, (void *)s_label_801A6A7C },
+    { 0, 0, (void *)D_801A81A0 },
+    { 416, 149, (void *)s_label_801A6A8C },
+    { 0, 0, (void *)D_801A81A0 },
+    { 389, 117, (void *)s_label_801A6AA0 },
+    { 468, 96, (void *)s_label_801A6AB0 },
+    { 390, 55, (void *)s_label_801A6AC4 },
+    { 0, 0, (void *)D_801A81A0 },
+    { 434, 63, (void *)s_label_801A6AE8 },
+    { 425, 112, (void *)s_label_801A6B08 },
+    { 50, 225, (void *)s_label_801A6B1C },
+    { 94, 242, (void *)s_label_801A6B30 },
+    { 105, 222, (void *)s_label_801A6B44 },
+    { 83, 166, (void *)s_label_801A6B60 },
+    { 97, 121, (void *)s_label_801A6B70 },
+    { 144, 111, (void *)s_label_801A6B80 },
+    { 127, 153, (void *)s_label_801A6B8C },
+    { 0, 0, (void *)D_801A81A0 },
+    { 182, 52, (void *)s_label_801A6BA0 },
+    { 255, 54, (void *)s_label_801A6BBC },
+    { 0, 0, (void *)D_801A81A0 },
+    { 350, 60, (void *)s_label_801A6BD4 },
+    { 176, 124, (void *)s_label_801A6BE4 },
+    { 233, 105, (void *)s_label_801A6BF4 },
+    { 224, 157, (void *)s_label_801A6C00 },
+    { 282, 150, (void *)s_label_801A6C0C },
+    { 305, 85, (void *)s_label_801A6C20 },
+    { 332, 155, (void *)s_label_801A6C3C },
+    { 0, 0, (void *)D_801A81A0 },
+    { 0, 0, (void *)D_801A81A0 },
+    { 0, 0, (void *)D_801A81A0 },
+    { 144, 111, (void *)s_label_801A6C48 },
+    { 320, 205, (void *)s_label_801A6C54 },
+    { 127, 153, (void *)s_label_801A6C74 },
+    { 224, 157, (void *)s_label_801A6C88 },
+    { 144, 111, (void *)s_label_801A6CA8 },
+    { 332, 155, (void *)s_label_801A6CBC },
+    { 0, 0, (void *)D_801A81A0 },
+    { 0, 0, (void *)D_801A81A0 },
+    { 0, 0, (void *)D_801A81A0 },
+    { 0, 0, (void *)D_801A81A0 },
+    { 144, 111, (void *)s_label_801A6CCC },
+};
+LoaderOption D_801A76B8[14] = {
+    { 1, { 0 }, (void *)s_label_801A6CD4, 1, 1, 0, 2, 0x84, { 0, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6CE4, 2, 2, 0, 4, 0x87, { 1, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6CF4, 1, 1, 0, 1, 0x00, { 2, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6D04, 1, 1, 0, 1, 0x00, { 3, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6D18, 1, 1, 0, 2, 0x84, { 4, 0, 0 } },
+    { 0, { 0 }, (void *)s_label_801A6D24, 1, 1, 0, 1, 0x00, { 5, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6D38, 1, 1, 0, 1, 0x00, { 6, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6D4C, 2, 2, 0, 2, 0x10, { 7, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6D60, 1, 1, 0, 1, 0x00, { 8, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6D74, 1, 1, 0, 1, 0x0C, { 9, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6D88, 1, 1, 0, 1, 0x0E, { 10, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6D94, 1, 1, 0, 1, 0x0E, { 11, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6DA0, 1, 1, 0, 1, 0x02, { 12, 0, 0 } },
+    { 1, { 0 }, (void *)s_label_801A6DB0, 0, 0, 0, 0, 0x13, { 13, 0, 0 } },
+};
+static void *D_801A7798[] = {
+    (void *)s_label_801A6DC4, (void *)s_label_801A6DC8, (void *)s_label_801A6DCC,
+    (void *)s_label_801A6DD4, (void *)s_label_801A6DDC, (void *)s_label_801A6DE4,
+    (void *)s_label_801A6DEC, (void *)s_label_801A6DF4, (void *)s_label_801A6DFC,
+    (void *)s_label_801A6E04, (void *)s_label_801A6E0C, (void *)s_label_801A6E14,
+    (void *)s_label_801A6E1C, (void *)s_label_801A6E20, (void *)s_label_801A6E24,
+    (void *)s_label_801A6E28, (void *)s_label_801A6E2C, (void *)s_label_801A6E34,
+    (void *)s_label_801A6E44, (void *)D_801A81A0,
+};
+static const char *D_801A77E8[] = {
+    s_label_801A6E54, s_label_801A6E60, s_label_801A6E6C,
+    s_label_801A6E78, s_label_801A6E88,
+};
+
+static u16 s_digit_codes[] = {
+    0x824F, 0x8250, 0x8251, 0x8252, 0x8253, 0x8254,
+    0x8255, 0x8256, 0x8257, 0x8258, 0x0000, 0x0000,
+};
+
+/* Flags 5 through 20 index 16 bytes, including the first command word. */
+typedef union {
+    struct {
+        u8 ids[12];
+        CombatDrawCommand commands[7];
+    } panel;
+    u8 attackIds[16];
+} PanelAttackTable;
+
+static PanelAttackTable D_801A7814 = { {
+    { 62, 70, 78, 86, 156, 98, 0, 0, 0, 0, 0, 0 },
+    {
+        { 0xE7000000, 0x00000000 },
+        { 0xE3001001, 0x00000000 },
+        { 0xE200001C, 0x00504240 },
+        { 0xFCFFFFFF, 0xFFFCF279 },
+        { 0xD7000002, 0x80008000 },
+        { 0xE3000C00, 0x00080000 },
+        { 0xDF000000, 0x00000000 },
+    }
+} };
+static CombatDrawCommand D_801A7858[] = {
+    { 0xE7000000, 0x00000000 },
+    { 0xE200001C, 0x0F0A7008 },
+    { 0xFA000000, 0xFFFFFFFF },
+    { 0xE3001001, 0x00008000 },
+    { 0xE3000C00, 0x00000000 },
+    { 0xDF000000, 0x00000000 },
+};
+u8 D_801A7888[] = { 44, 44, 48, 44, 44, 46, 48, 48, 44, 44, 44, 46, 46, 48, 48, 0 };
+u8 *D_801A7898[] = {
+    (u8 *)s_label_801A6EA0, (u8 *)s_label_801A6EA8, (u8 *)s_label_801A6EB0,
+    (u8 *)s_label_801A6EB8, (u8 *)s_label_801A6EC0, (u8 *)s_label_801A6EC8,
+    (u8 *)s_label_801A6ED0, (u8 *)s_label_801A6ED8, (u8 *)s_label_801A6EE0,
+    (u8 *)s_label_801A6EE8, (u8 *)s_label_801A6EF0, (u8 *)s_label_801A6EF8,
+    (u8 *)s_label_801A6F00, (u8 *)s_label_801A6F08, (u8 *)s_label_801A6F10,
+};
+
 extern u16 D_800E79E0;
 extern u8 D_800E9C0E;
-extern CombatDrawVertex D_801A6F18[];
-extern CombatDrawCommand D_801A7820[];
-extern CombatDrawCommand D_801A7858[];
-extern void *D_801A7798[];
-extern u8 D_801A7814[];
 extern u32 g_player_goth;
 
 s32 sprintf(char *buffer, const char *format, ...);
@@ -53,10 +349,10 @@ void panel_draw_discrete_slider(s32 left, s32 y, s32 right, s32 selected, s32 co
 s32 event_flag_test(s16 flag);
 char *attack_get_name(s32 classId);
 
-#define FIELD COMBAT_DRAW_FIELD
-#define FLAGS(tile, mode) (FIELD(tile, 24, 3) | FIELD((mode)->cmt, 18, 2) | \
-                           FIELD((mode)->mask_t, 14, 4) | FIELD((mode)->cms, 8, 2) | \
-                           FIELD((mode)->mask_s, 4, 4))
+#define FLAGS(tile, mode) \
+    (COMBAT_DRAW_FIELD(tile, 24, 3) | \
+     COMBAT_DRAW_FIELD((mode)->cmt, 18, 2) | COMBAT_DRAW_FIELD((mode)->mask_t, 14, 4) | \
+     COMBAT_DRAW_FIELD((mode)->cms, 8, 2) | COMBAT_DRAW_FIELD((mode)->mask_s, 4, 4))
 #define MAX_ONE(v) ((v) < 1 ? 1 : (v))
 #define LOAD_COUNT(w, h) ((((w) * (h) + 3) >> 2) - 1)
 #define DXT(w) ((2048 + MAX_ONE((w) / 16) - 1) / MAX_ONE((w) / 16))
@@ -85,11 +381,12 @@ void world_map_load_paletted_tile(void *palette, void *image, u16 width, u16 hei
     COMBAT_DRAW_PAIR(0xF5500000, FLAGS(7, mode));
     COMBAT_DRAW_PAIR(0xE6000000, 0);
     COMBAT_DRAW_PAIR(0xF3000000, 0x07000000 |
-        FIELD(LOAD_COUNT(width, height) < 2047 ? LOAD_COUNT(width, height) : 2047, 12, 12) |
-        FIELD(DXT(width), 0, 12));
+        COMBAT_DRAW_FIELD(LOAD_COUNT(width, height) < 2047 ? LOAD_COUNT(width, height) : 2047, 12, 12) |
+        COMBAT_DRAW_FIELD(DXT(width), 0, 12));
     COMBAT_DRAW_PAIR(0xE7000000, 0);
-    COMBAT_DRAW_PAIR(0xF5400000 | FIELD(((width >> 1) + 7) >> 3, 9, 9), FLAGS(0, mode));
-    COMBAT_DRAW_PAIR(0xF2000000, FIELD((width - 1) * 4, 12, 12) | FIELD((height - 1) * 4, 0, 12));
+    COMBAT_DRAW_PAIR(0xF5400000 | COMBAT_DRAW_FIELD(((width >> 1) + 7) >> 3, 9, 9), FLAGS(0, mode));
+    COMBAT_DRAW_PAIR(0xF2000000, COMBAT_DRAW_FIELD((width - 1) * 4, 12, 12) |
+                                 COMBAT_DRAW_FIELD((height - 1) * 4, 0, 12));
 }
 
 /* Draw the indexed tile at (x,y), adjusting texture coordinates for clipped edges. */
@@ -162,9 +459,9 @@ void world_map_draw_save_slots(Panel *panel, s32 index)
             offset += 24;
             timeY = y + offset;
             world_map_draw_text_digits(x + 128, timeY, hours, 2);
-            func_0004ef34(D_801A81A4, x + 148, timeY);
+            func_0004ef34((void *)D_801A81A4, x + 148, timeY);
             world_map_draw_text_digits(x + 158, timeY, minutes, 2);
-            func_0004ef34(D_801A81A4, x + 178, timeY);
+            func_0004ef34((void *)D_801A81A4, x + 178, timeY);
             world_map_draw_text_digits(x + 188, timeY, seconds, 2);
             /*
              * Location 0x35 advances the label index and suppresses the number. A zero
@@ -194,7 +491,7 @@ void world_map_draw_save_slots(Panel *panel, s32 index)
             func_0004ef34(D_80197AF8->saveRows[slot]->text, textX, y + offset);
         } else {
             offset = emptyOffset;
-            func_0004ef34(D_801A6E98, x + 18, y + offset);
+            func_0004ef34((void *)D_801A6E98, x + 18, y + offset);
         }
         /*
          * Occupied lines advance by 40 pixels while the empty label and cursor advance by
@@ -240,8 +537,8 @@ void world_map_draw_command_strip(Panel *panel, s32 index)
         D_801A6F18[3].y = D_801A6F18[0].y = 0;
         D_801A6F18[3].x = vertexX - 41;
         COMBAT_DRAW_PAIR(0xFA000000, -1);
-        memcpy(D_801A6F18, (CombatDrawVertex *)g_active_frame_buffers->slot4 + D_800E79E0, 64);
-        COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801A7820);
+        bcopy(D_801A6F18, (CombatDrawVertex *)g_active_frame_buffers->slot4 + D_800E79E0, 64);
+        COMBAT_DRAW_PAIR(0xDE000000, (u32)D_801A7814.panel.commands);
         COMBAT_DRAW_PAIR(0xFD180000, (u32)D_80197AF8->buffer24);
         COMBAT_DRAW_PAIR(0xF5180000, 0x07054150);
         COMBAT_DRAW_PAIR(0xE6000000, 0);
@@ -410,7 +707,7 @@ next_flag:
          * The high halfword supplies the flag while classIndex walks the parallel ID table.
          */
         if (event_flag_test(flagHigh >> 16)) {
-            func_0004ef34(attack_get_name(D_801A7814[classIndex - 5]), x + 32, y + offsetY);
+            func_0004ef34(attack_get_name(D_801A7814.attackIds[classIndex - 5]), x + 32, y + offsetY);
             offsetY += 16;
         }
         classIndex++;

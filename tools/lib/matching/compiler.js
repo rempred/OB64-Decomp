@@ -232,7 +232,7 @@ function validateLogicalFunctionCensus(functions, expected, textSize, admittedBi
   // Callers authenticate the complete registered producer before supplying bindings.
   // A binding field on ordinary/legacy expected metadata never grants LOCAL.
   if(admittedBindings !== null && (!Array.isArray(admittedBindings) || admittedBindings.length !== expected.length
-      || admittedBindings.some((binding,i)=>binding!==(i===0?'GLOBAL':'LOCAL')))) throw new Error('scratch admitted binding census drift');
+      || admittedBindings.some((binding,i)=>i===0 ? binding!=='GLOBAL' : (binding!=='LOCAL' && !(binding==='GLOBAL' && expected[i]?.entryEvidence==='fixed-address-call'))))) throw new Error('scratch admitted binding census drift');
   const ordered = [...functions].sort((a, b) => a.value - b.value);
   if (ordered.length !== expected.length) throw new Error(`scratch object function census differs: expected ${expected.length}, found ${ordered.length}`);
   let end = 0;

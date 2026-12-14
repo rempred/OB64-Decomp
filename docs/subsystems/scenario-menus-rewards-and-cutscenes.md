@@ -635,7 +635,7 @@ Keep a grant or `0xB6` out of a repeating poll unless repeated application is in
 
 ### Opening choices, equipment and squads
 
-`0x62(slot, preset)` routes presets below 4 and 25 through 34 to `func_002A6150` in [tu_002a46d0.c](../../src/lib/loader_0029a4c0/tu_002a46d0.c).
+`0x62(slot, preset)` routes presets below 4 and 25 through 34 to `func_002A6150` in [cutscene_opening_choices_and_equipment.c](../../src/lib/loader_0029a4c0/cutscene_opening_choices_and_equipment.c).
 Others use `cutscene_panel_open`. The manager has 14 slots at +0x19B8. `0x6A` queries status via `a3`.
 `cutscene_panel_get_status` returns -5 for a missing slot and -6 for no matching live key. The panel scene runs the VM before updating active panels.
 
@@ -680,7 +680,7 @@ Keep an exact US Rev 0 baseline. In a separate modified build, change one rule, 
 | Clear rewards | Edit `func_001390F0` in `stage_map_events_and_outcomes.c` for Goth and item priority. For per-site soldiers edit `stage_site_calc_bonus_soldiers` in `stage_site_records_and_unit_pursuit.c` | Compare Chaos Frame 49, 50 and 51, a nearly full soldier pool and stage `0x36` |
 | Church prices | In `shop_recovery_scene.c` edit `D_8022C5CC` for one class or the surcharges in `shop_recovery_calculate_fee` for all classes | Compare quote and debit at exact funds and one below. Include a patient with both conditions and a petrified soldier |
 | Starting army | In `campaign_menu_army_presets.c` pick `campaign_menu_build_nine_squad_army` or `campaign_menu_build_five_squad_army`. Change its class pair and corresponding placement, then check postgrowth overrides and default stock | Verify leader ID, unique cells, reserve after each soldier and valid nonvacant legion links |
-| Opening choices | In `tu_002a46d0.c` follow `func_002A68C0` to a weight byte. Change `func_002A4B44` for the repeat penalty or edit only the equipment tables to preserve ranks | Reproduce the `0xE4` tie, then favor one score by more than 32. Check packed ranks, equipment quantities and each story request |
+| Opening choices | In `cutscene_opening_choices_and_equipment.c` follow `func_002A68C0` to a weight byte. Change `func_002A4B44` for the repeat penalty or edit only the equipment tables to preserve ranks | Reproduce the `0xE4` tie, then favor one score by more than 32. Check packed ranks, equipment quantities and each story request |
 | A Chaos Frame gate | In `cutscene_script_vm.c` inspect `func_00284288` case `0xBE`. For one scene edit the decoded comparison, such as `[0xBE, 0, 2]` for the upper band. Changing divisor 34 affects every such query | Test 33, 34, 67 and 68. Verify both marker paths and count how often nearby `0xB6` runs |
 
 ## Known quirks

@@ -37,8 +37,6 @@ typedef struct {
     u8 unk44[0x10];
 } FadeCtx;
 
-extern FadeCtx *D_80216BE0;
-extern u8 D_80216BE4;
 extern u16 D_80216F70;
 
 void func_001A3180(void);

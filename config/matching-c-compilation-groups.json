@@ -34,7 +34,7 @@
         "alignment": 16,
         "type": 1,
         "flags": 6,
-        "sha256": "454A2936657A72F9F2E3D6A3DD1A23D049A18035F44429B96374BF689BD2A265"
+        "sha256": "95D95114B90EC3395A5978F095EDC0D0C5E73AC44B39246AD86B5D01EE28B201"
       },
       "functions": [
         {
@@ -126,6 +126,22 @@
           "word": 134217773
         },
         {
+          "offset": 220,
+          "type": 5,
+          "symbol": "D_801CEEE0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006829568
+        },
+        {
+          "offset": 228,
+          "type": 6,
+          "symbol": "D_801CEEE0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2422407168
+        },
+        {
           "offset": 256,
           "type": 4,
           "symbol": ".text",
@@ -166,6 +182,22 @@
           "word": 134217835
         },
         {
+          "offset": 396,
+          "type": 5,
+          "symbol": "D_801CEEE0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 404,
+          "type": 6,
+          "symbol": "D_801CEEE0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2418147328
+        },
+        {
           "offset": 504,
           "type": 4,
           "symbol": "func_00206174",
@@ -180,6 +212,22 @@
           "symbolValue": 0,
           "symbolSection": ".text",
           "word": 134217864
+        },
+        {
+          "offset": 584,
+          "type": 5,
+          "symbol": "D_801CEEE0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006829568
+        },
+        {
+          "offset": 592,
+          "type": 6,
+          "symbol": "D_801CEEE0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2422407168
         },
         {
           "offset": 620,
@@ -220,6 +268,22 @@
           "symbolValue": 0,
           "symbolSection": ".text",
           "word": 134217926
+        },
+        {
+          "offset": 760,
+          "type": 5,
+          "symbol": "D_801CEEE0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 768,
+          "type": 6,
+          "symbol": "D_801CEEE0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2418147328
         }
       ]
     },
@@ -247,7 +311,7 @@
         "alignment": 16,
         "type": 1,
         "flags": 6,
-        "sha256": "FA86AD9AC3982C4DD2C28446F141C3F7EEF49FD45EA2E2FDB48D167C8C06A673"
+        "sha256": "B9973ADEED111454B57B29F60301755D96DB040B42055EA8A440CB9416FB6687"
       },
       "functions": [
         {
@@ -331,12 +395,108 @@
           "word": 134217766
         },
         {
+          "offset": 188,
+          "type": 5,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006895104
+        },
+        {
+          "offset": 196,
+          "type": 6,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2491678744
+        },
+        {
+          "offset": 208,
+          "type": 5,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 216,
+          "type": 6,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2487353366
+        },
+        {
+          "offset": 228,
+          "type": 5,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 240,
+          "type": 6,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2420244530
+        },
+        {
           "offset": 236,
           "type": 4,
           "symbol": ".text",
           "symbolValue": 0,
           "symbolSection": ".text",
           "word": 134217817
+        },
+        {
+          "offset": 260,
+          "type": 5,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006895104
+        },
+        {
+          "offset": 268,
+          "type": 6,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2491678744
+        },
+        {
+          "offset": 280,
+          "type": 5,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 288,
+          "type": 6,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2487353366
+        },
+        {
+          "offset": 340,
+          "type": 5,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 348,
+          "type": 6,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2420244530
         },
         {
           "offset": 380,
@@ -385,6 +545,38 @@
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 647233536
+        },
+        {
+          "offset": 504,
+          "type": 5,
+          "symbol": "g_stage_site_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 512,
+          "type": 6,
+          "symbol": "g_stage_site_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2487353344
+        },
+        {
+          "offset": 528,
+          "type": 5,
+          "symbol": "D_801951B0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006764032
+        },
+        {
+          "offset": 536,
+          "type": 6,
+          "symbol": "D_801951B0",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2420244501
         },
         {
           "offset": 548,
@@ -717,7 +909,7 @@
         {
           "offset": 1816,
           "type": 5,
-          "symbol": "D_801971F0",
+          "symbol": "g_squad_records",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006829568
@@ -725,7 +917,7 @@
         {
           "offset": 1820,
           "type": 6,
-          "symbol": "D_801971F0",
+          "symbol": "g_squad_records",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 610467840
@@ -739,12 +931,44 @@
           "word": 201326592
         },
         {
+          "offset": 1892,
+          "type": 5,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 1900,
+          "type": 6,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2485256216
+        },
+        {
           "offset": 1916,
           "type": 4,
           "symbol": "func_00123E38",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
+        },
+        {
+          "offset": 1956,
+          "type": 5,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006698496
+        },
+        {
+          "offset": 1964,
+          "type": 6,
+          "symbol": "g_scenario_character_records",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2418147379
         },
         {
           "offset": 1988,
@@ -1430,7 +1654,7 @@
         {
           "offset": 124,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -1438,7 +1662,7 @@
         {
           "offset": 132,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -1478,7 +1702,7 @@
         {
           "offset": 244,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -1779,7 +2003,7 @@
         {
           "offset": 600,
           "type": 5,
-          "symbol": "D_800E7A90",
+          "symbol": "g_scenario_resource_containers",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006960640
@@ -1787,7 +2011,7 @@
         {
           "offset": 604,
           "type": 6,
-          "symbol": "D_800E7A90",
+          "symbol": "g_scenario_resource_containers",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 614793267
@@ -1867,7 +2091,7 @@
         {
           "offset": 1048,
           "type": 5,
-          "symbol": "D_800E7A90",
+          "symbol": "g_scenario_resource_containers",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006960640
@@ -1875,7 +2099,7 @@
         {
           "offset": 1052,
           "type": 6,
-          "symbol": "D_800E7A90",
+          "symbol": "g_scenario_resource_containers",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 614793267
@@ -1955,7 +2179,7 @@
         {
           "offset": 1536,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -1963,7 +2187,7 @@
         {
           "offset": 1556,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -1971,7 +2195,7 @@
         {
           "offset": 1576,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -1979,7 +2203,7 @@
         {
           "offset": 1596,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -1987,7 +2211,7 @@
         {
           "offset": 1628,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -1995,7 +2219,7 @@
         {
           "offset": 1644,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2003,7 +2227,7 @@
         {
           "offset": 1668,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2011,7 +2235,7 @@
         {
           "offset": 1680,
           "type": 4,
-          "symbol": "func_001C6C04",
+          "symbol": "func_0011B344",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2019,7 +2243,7 @@
         {
           "offset": 1760,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2027,7 +2251,7 @@
         {
           "offset": 1780,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2035,7 +2259,7 @@
         {
           "offset": 1800,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2043,7 +2267,7 @@
         {
           "offset": 1820,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2051,7 +2275,7 @@
         {
           "offset": 1852,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2059,7 +2283,7 @@
         {
           "offset": 1868,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2067,7 +2291,7 @@
         {
           "offset": 1892,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2075,7 +2299,7 @@
         {
           "offset": 1904,
           "type": 4,
-          "symbol": "func_001C6C04",
+          "symbol": "func_0011B344",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2083,7 +2307,7 @@
         {
           "offset": 2016,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2091,7 +2315,7 @@
         {
           "offset": 2036,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2099,7 +2323,7 @@
         {
           "offset": 2056,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2107,7 +2331,7 @@
         {
           "offset": 2076,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2115,7 +2339,7 @@
         {
           "offset": 2108,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2123,7 +2347,7 @@
         {
           "offset": 2124,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2131,7 +2355,7 @@
         {
           "offset": 2148,
           "type": 4,
-          "symbol": "func_000016C4",
+          "symbol": "resource_free",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2139,7 +2363,7 @@
         {
           "offset": 2160,
           "type": 4,
-          "symbol": "func_001C6C04",
+          "symbol": "func_0011B344",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2147,7 +2371,7 @@
         {
           "offset": 2188,
           "type": 5,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -2155,7 +2379,7 @@
         {
           "offset": 2192,
           "type": 6,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2353135616
@@ -2195,7 +2419,7 @@
         {
           "offset": 2260,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007091712
@@ -2203,7 +2427,7 @@
         {
           "offset": 2264,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 619118592
@@ -2211,7 +2435,7 @@
         {
           "offset": 2500,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007222784
@@ -2219,7 +2443,7 @@
         {
           "offset": 2504,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 623443968
@@ -2227,7 +2451,7 @@
         {
           "offset": 2652,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006829568
@@ -2235,7 +2459,7 @@
         {
           "offset": 2660,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2355298304
@@ -2243,7 +2467,7 @@
         {
           "offset": 2684,
           "type": 4,
-          "symbol": "func_8009CFE0",
+          "symbol": "func_0002d3e0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2520,7 +2744,7 @@
         {
           "offset": 152,
           "type": 4,
-          "symbol": "func_0000539C",
+          "symbol": "boot_resource_probe_id_materialize",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2584,7 +2808,7 @@
         {
           "offset": 320,
           "type": 4,
-          "symbol": "func_0001A4F0",
+          "symbol": "func_0001a4f0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2608,7 +2832,7 @@
         {
           "offset": 360,
           "type": 4,
-          "symbol": "func_00023460",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2712,7 +2936,7 @@
         {
           "offset": 624,
           "type": 4,
-          "symbol": "func_0001A4F0",
+          "symbol": "func_0001a4f0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2736,7 +2960,7 @@
         {
           "offset": 664,
           "type": 4,
-          "symbol": "func_00023460",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2840,7 +3064,7 @@
         {
           "offset": 896,
           "type": 4,
-          "symbol": "func_0001A4F0",
+          "symbol": "func_0001a4f0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2864,7 +3088,7 @@
         {
           "offset": 932,
           "type": 4,
-          "symbol": "func_00023460",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2968,7 +3192,7 @@
         {
           "offset": 1184,
           "type": 4,
-          "symbol": "func_0001A4F0",
+          "symbol": "func_0001a4f0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -2992,7 +3216,7 @@
         {
           "offset": 1224,
           "type": 4,
-          "symbol": "func_00023460",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -3072,7 +3296,7 @@
         {
           "offset": 1352,
           "type": 4,
-          "symbol": "func_0001A4F0",
+          "symbol": "func_0001a4f0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -3096,7 +3320,7 @@
         {
           "offset": 1392,
           "type": 4,
-          "symbol": "func_00023460",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -3176,7 +3400,7 @@
         {
           "offset": 1516,
           "type": 4,
-          "symbol": "func_0001A4F0",
+          "symbol": "func_0001a4f0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -3200,7 +3424,7 @@
         {
           "offset": 1552,
           "type": 4,
-          "symbol": "func_00023460",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -3288,7 +3512,7 @@
         {
           "offset": 1796,
           "type": 4,
-          "symbol": "func_00023460",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -3297,7 +3521,7 @@
     },
     {
       "id": "func_002215d0_native",
-      "source": "src/battle/func_002215D0.c",
+      "source": "src/battle/battle_update_actor_command_states.c",
       "mode": "native-text-readonly-single-owner-projection",
       "members": [
         {
@@ -3311,7 +3535,7 @@
         "alignment": 16,
         "type": 1,
         "flags": 6,
-        "sha256": "925318A0EC619FD51E379DA7412ACBB562DE3327E02403BC4393557B7ADDECAA"
+        "sha256": "6EEFA25B8E83139EF6DA4B0DF8B06ED8503B00DDB6B40CA0D9B1B8A77AD57E84"
       },
       "functions": [
         {
@@ -3669,7 +3893,7 @@
         {
           "offset": 1756,
           "type": 5,
-          "symbol": "D_801E5E0F",
+          "symbol": "D_801E5E10",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007026176
@@ -3677,10 +3901,10 @@
         {
           "offset": 1760,
           "type": 6,
-          "symbol": "D_801E5E0F",
+          "symbol": "D_801E5E10",
           "symbolValue": 0,
           "symbolSection": "UND",
-          "word": 616955904
+          "word": 617021439
         },
         {
           "offset": 1872,
@@ -3693,7 +3917,7 @@
         {
           "offset": 1884,
           "type": 5,
-          "symbol": "D_801E5E0F",
+          "symbol": "D_801E5E10",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007747072
@@ -3701,10 +3925,10 @@
         {
           "offset": 1888,
           "type": 6,
-          "symbol": "D_801E5E0F",
+          "symbol": "D_801E5E10",
           "symbolValue": 0,
           "symbolSection": "UND",
-          "word": 640745472
+          "word": 640811007
         },
         {
           "offset": 1992,
@@ -4697,7 +4921,7 @@
         {
           "offset": 140,
           "type": 4,
-          "symbol": "func_801A66C8",
+          "symbol": "func_000F3428",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -4713,7 +4937,7 @@
         {
           "offset": 164,
           "type": 4,
-          "symbol": "func_801A63FC",
+          "symbol": "func_000F315C",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -4721,7 +4945,7 @@
         {
           "offset": 204,
           "type": 4,
-          "symbol": "func_801B2708",
+          "symbol": "func_00106E48",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -4761,7 +4985,7 @@
         {
           "offset": 468,
           "type": 4,
-          "symbol": "func_801B2708",
+          "symbol": "func_00106E48",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -4769,7 +4993,7 @@
         {
           "offset": 592,
           "type": 4,
-          "symbol": "func_801A66C8",
+          "symbol": "func_000F3428",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -4785,7 +5009,7 @@
         {
           "offset": 620,
           "type": 4,
-          "symbol": "func_801A63FC",
+          "symbol": "func_000F315C",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -4817,7 +5041,7 @@
         {
           "offset": 808,
           "type": 4,
-          "symbol": "func_801A66C8",
+          "symbol": "func_000F3428",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -4833,7 +5057,7 @@
         {
           "offset": 832,
           "type": 4,
-          "symbol": "func_801A63FC",
+          "symbol": "func_000F315C",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -4873,7 +5097,7 @@
         {
           "offset": 1036,
           "type": 4,
-          "symbol": "func_8009CFE0",
+          "symbol": "func_0002d3e0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -4953,7 +5177,7 @@
         {
           "offset": 1364,
           "type": 4,
-          "symbol": "func_801D376C",
+          "symbol": "map_unit_acquire_pursuit_target",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -4961,7 +5185,7 @@
         {
           "offset": 1416,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007026176
@@ -4969,7 +5193,7 @@
         {
           "offset": 1424,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2361786368
@@ -5033,7 +5257,7 @@
         {
           "offset": 2064,
           "type": 4,
-          "symbol": "func_801E5730",
+          "symbol": "func_00139E70",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -5049,7 +5273,7 @@
         {
           "offset": 2140,
           "type": 4,
-          "symbol": "func_801D92D0",
+          "symbol": "func_0012DA10",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -5057,7 +5281,7 @@
         {
           "offset": 2156,
           "type": 4,
-          "symbol": "func_801D935C",
+          "symbol": "func_0012DA9C",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -5081,7 +5305,7 @@
         {
           "offset": 2428,
           "type": 4,
-          "symbol": "func_801DD0E8",
+          "symbol": "func_00131828",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -5113,7 +5337,7 @@
         {
           "offset": 2584,
           "type": 4,
-          "symbol": "func_801B2B78",
+          "symbol": "func_001072B8",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -5129,7 +5353,7 @@
         {
           "offset": 2648,
           "type": 4,
-          "symbol": "func_801DB424",
+          "symbol": "map_unit_is_valid_listed_target",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -5137,7 +5361,7 @@
         {
           "offset": 2664,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -5145,7 +5369,7 @@
         {
           "offset": 2668,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 608305152
@@ -5185,7 +5409,7 @@
         {
           "offset": 3092,
           "type": 4,
-          "symbol": "func_80093380",
+          "symbol": "bzero",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -5393,7 +5617,7 @@
         {
           "offset": 3460,
           "type": 5,
-          "symbol": "D_800E7A90",
+          "symbol": "g_scenario_resource_containers",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006960640
@@ -5401,7 +5625,7 @@
         {
           "offset": 3464,
           "type": 6,
-          "symbol": "D_800E7A90",
+          "symbol": "g_scenario_resource_containers",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 614793267
@@ -5473,7 +5697,7 @@
         {
           "offset": 3580,
           "type": 4,
-          "symbol": "func_80093540",
+          "symbol": "func_00023940",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -5737,7 +5961,7 @@
         {
           "offset": 4664,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -5745,7 +5969,7 @@
         {
           "offset": 4668,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 608305152
@@ -5802,7 +6026,7 @@
     },
     {
       "id": "func_00108aa0_group",
-      "source": "src/lib/func_00108AA0_group.c",
+      "source": "src/lib/stage_map_cursor_hits_contacts_and_event_checks.c",
       "mode": "native-text-readonly-owner-projection",
       "members": [
         {
@@ -6006,7 +6230,7 @@
         {
           "offset": 116,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -6014,7 +6238,7 @@
         {
           "offset": 120,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 608305152
@@ -6046,7 +6270,7 @@
         {
           "offset": 240,
           "type": 4,
-          "symbol": "hypotf",
+          "symbol": "func_0002CB80",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -6150,7 +6374,7 @@
         {
           "offset": 652,
           "type": 5,
-          "symbol": "D_801951CC",
+          "symbol": "g_stage_site_records",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006829568
@@ -6158,7 +6382,7 @@
         {
           "offset": 660,
           "type": 6,
-          "symbol": "D_801951CC",
+          "symbol": "g_stage_site_records",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2489516032
@@ -6294,7 +6518,7 @@
         {
           "offset": 804,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1008074752
@@ -6302,7 +6526,7 @@
         {
           "offset": 808,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 651558912
@@ -6358,7 +6582,7 @@
         {
           "offset": 860,
           "type": 4,
-          "symbol": "hypotf",
+          "symbol": "func_0002CB80",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -6382,7 +6606,7 @@
         {
           "offset": 896,
           "type": 4,
-          "symbol": "hypotf",
+          "symbol": "func_0002CB80",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -6414,7 +6638,7 @@
         {
           "offset": 960,
           "type": 4,
-          "symbol": "hypotf",
+          "symbol": "func_0002CB80",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -6430,7 +6654,7 @@
         {
           "offset": 1084,
           "type": 5,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -6438,7 +6662,7 @@
         {
           "offset": 1088,
           "type": 6,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2353135616
@@ -6462,7 +6686,7 @@
         {
           "offset": 1108,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1008074752
@@ -6470,7 +6694,7 @@
         {
           "offset": 1112,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 651558912
@@ -6526,7 +6750,7 @@
         {
           "offset": 1164,
           "type": 4,
-          "symbol": "hypotf",
+          "symbol": "func_0002CB80",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -6550,7 +6774,7 @@
         {
           "offset": 1200,
           "type": 4,
-          "symbol": "hypotf",
+          "symbol": "func_0002CB80",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -6582,7 +6806,7 @@
         {
           "offset": 1264,
           "type": 4,
-          "symbol": "hypotf",
+          "symbol": "func_0002CB80",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -6590,7 +6814,7 @@
         {
           "offset": 1372,
           "type": 5,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -6598,7 +6822,7 @@
         {
           "offset": 1376,
           "type": 6,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2353135616
@@ -6726,7 +6950,7 @@
         {
           "offset": 1580,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -6734,7 +6958,7 @@
         {
           "offset": 1584,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 608305152
@@ -6798,7 +7022,7 @@
         {
           "offset": 1812,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1008599040
@@ -6806,7 +7030,7 @@
         {
           "offset": 1816,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 668860416
@@ -7286,7 +7510,7 @@
         {
           "offset": 2676,
           "type": 5,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -7294,7 +7518,7 @@
         {
           "offset": 2680,
           "type": 6,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2353135616
@@ -7302,7 +7526,7 @@
         {
           "offset": 2700,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007812608
@@ -7310,7 +7534,7 @@
         {
           "offset": 2704,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 642908160
@@ -7398,7 +7622,7 @@
         {
           "offset": 2928,
           "type": 5,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -7406,7 +7630,7 @@
         {
           "offset": 2932,
           "type": 6,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2353135616
@@ -7414,7 +7638,7 @@
         {
           "offset": 2952,
           "type": 5,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -7422,7 +7646,7 @@
         {
           "offset": 2956,
           "type": 6,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2353135616
@@ -7446,7 +7670,7 @@
         {
           "offset": 3000,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007878144
@@ -7454,7 +7678,7 @@
         {
           "offset": 3004,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 645070848
@@ -7462,7 +7686,7 @@
         {
           "offset": 3048,
           "type": 4,
-          "symbol": "func_801DD244",
+          "symbol": "func_00131984",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -7582,7 +7806,7 @@
         {
           "offset": 3528,
           "type": 5,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -7590,7 +7814,7 @@
         {
           "offset": 3532,
           "type": 6,
-          "symbol": "D_801F367C",
+          "symbol": "g_map_unit_active_count",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2353135616
@@ -7630,7 +7854,7 @@
         {
           "offset": 3576,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1008140288
@@ -7638,7 +7862,7 @@
         {
           "offset": 3580,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 653721600
@@ -7646,7 +7870,7 @@
         {
           "offset": 3608,
           "type": 5,
-          "symbol": "D_801951CC",
+          "symbol": "g_stage_site_records",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -7654,7 +7878,7 @@
         {
           "offset": 3616,
           "type": 6,
-          "symbol": "D_801951CC",
+          "symbol": "g_stage_site_records",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2487353344
@@ -7734,7 +7958,7 @@
         {
           "offset": 4156,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007091712
@@ -7742,7 +7966,7 @@
         {
           "offset": 4160,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 619118592
@@ -7774,7 +7998,7 @@
         {
           "offset": 4244,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007812608
@@ -7782,7 +8006,7 @@
         {
           "offset": 4248,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 642908160
@@ -7894,7 +8118,7 @@
         {
           "offset": 4880,
           "type": 4,
-          "symbol": "func_801DD244",
+          "symbol": "func_00131984",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -7910,7 +8134,7 @@
         {
           "offset": 4920,
           "type": 4,
-          "symbol": "func_801DD244",
+          "symbol": "func_00131984",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -7942,7 +8166,7 @@
         {
           "offset": 5092,
           "type": 4,
-          "symbol": "func_0004813c",
+          "symbol": "func_0004813C",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -7958,7 +8182,7 @@
         {
           "offset": 5160,
           "type": 4,
-          "symbol": "func_801DD244",
+          "symbol": "func_00131984",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -7982,7 +8206,7 @@
         {
           "offset": 5292,
           "type": 4,
-          "symbol": "func_801DD2B0",
+          "symbol": "func_001319F0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -8270,7 +8494,7 @@
         {
           "offset": 6252,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1008599040
@@ -8278,7 +8502,7 @@
         {
           "offset": 6256,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 668860416
@@ -8390,7 +8614,7 @@
         {
           "offset": 7196,
           "type": 4,
-          "symbol": "memcpy",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -8454,7 +8678,7 @@
         {
           "offset": 7484,
           "type": 4,
-          "symbol": "hypotf",
+          "symbol": "func_0002CB80",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -8646,7 +8870,7 @@
         {
           "offset": 8544,
           "type": 5,
-          "symbol": "D_801951CC",
+          "symbol": "g_stage_site_records",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -8654,7 +8878,7 @@
         {
           "offset": 8552,
           "type": 6,
-          "symbol": "D_801951CC",
+          "symbol": "g_stage_site_records",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2487353344
@@ -8694,7 +8918,7 @@
         {
           "offset": 8824,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006895104
@@ -8702,7 +8926,7 @@
         {
           "offset": 8832,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2357460992
@@ -8766,7 +8990,7 @@
         {
           "offset": 9032,
           "type": 5,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007878144
@@ -8774,7 +8998,7 @@
         {
           "offset": 9036,
           "type": 6,
-          "symbol": "D_801F0CB0",
+          "symbol": "g_map_unit_ptrs",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 645070848
@@ -9250,7 +9474,7 @@
               "offset": 0,
               "bytes": 76,
               "outputSection": ".ob64.r2552",
-              "label": ".L421",
+              "label": ".L405",
               "alignmentDirectives": [
                 3,
                 2
@@ -9270,7 +9494,7 @@
               "offset": 80,
               "bytes": 76,
               "outputSection": ".ob64.r2554",
-              "label": ".L482",
+              "label": ".L466",
               "alignmentDirectives": [
                 3,
                 2
@@ -15977,7 +16201,7 @@
         {
           "offset": 112,
           "type": 4,
-          "symbol": "osCreateMesgQueue",
+          "symbol": "func_00023970",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -15985,7 +16209,7 @@
         {
           "offset": 128,
           "type": 4,
-          "symbol": "osCreateMesgQueue",
+          "symbol": "func_00023970",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -15993,7 +16217,7 @@
         {
           "offset": 136,
           "type": 4,
-          "symbol": "osCreateViManager",
+          "symbol": "func_00025620",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16017,7 +16241,7 @@
         {
           "offset": 168,
           "type": 4,
-          "symbol": "osViSetMode",
+          "symbol": "func_000259c0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16025,7 +16249,7 @@
         {
           "offset": 176,
           "type": 4,
-          "symbol": "osViBlack",
+          "symbol": "func_00025f30",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16033,7 +16257,7 @@
         {
           "offset": 192,
           "type": 4,
-          "symbol": "osSetEventMesg",
+          "symbol": "func_00023d40",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16041,7 +16265,7 @@
         {
           "offset": 208,
           "type": 4,
-          "symbol": "osSetEventMesg",
+          "symbol": "func_00023d40",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16049,7 +16273,7 @@
         {
           "offset": 224,
           "type": 4,
-          "symbol": "osSetEventMesg",
+          "symbol": "func_00023d40",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16057,7 +16281,7 @@
         {
           "offset": 240,
           "type": 4,
-          "symbol": "osViSetEvent",
+          "symbol": "func_00025960",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16081,7 +16305,7 @@
         {
           "offset": 276,
           "type": 4,
-          "symbol": "osCreateThread",
+          "symbol": "func_00024C60",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16089,7 +16313,7 @@
         {
           "offset": 284,
           "type": 4,
-          "symbol": "osStartThread",
+          "symbol": "func_00024e20",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16097,7 +16321,7 @@
         {
           "offset": 360,
           "type": 4,
-          "symbol": "osSetIntMask",
+          "symbol": "cpu_set_int_mask",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16105,7 +16329,7 @@
         {
           "offset": 384,
           "type": 4,
-          "symbol": "osSetIntMask",
+          "symbol": "cpu_set_int_mask",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16113,7 +16337,7 @@
         {
           "offset": 456,
           "type": 4,
-          "symbol": "osSetIntMask",
+          "symbol": "cpu_set_int_mask",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16137,7 +16361,7 @@
         {
           "offset": 524,
           "type": 4,
-          "symbol": "osSetIntMask",
+          "symbol": "cpu_set_int_mask",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16297,7 +16521,7 @@
         {
           "offset": 1132,
           "type": 4,
-          "symbol": "osSpTaskYielded",
+          "symbol": "func_00024060",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16361,7 +16585,7 @@
         {
           "offset": 1492,
           "type": 4,
-          "symbol": "osViGetCurrentFramebuffer",
+          "symbol": "func_000255a0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16369,7 +16593,7 @@
         {
           "offset": 1500,
           "type": 4,
-          "symbol": "osViGetNextFramebuffer",
+          "symbol": "func_000255e0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16409,7 +16633,7 @@
         {
           "offset": 1648,
           "type": 4,
-          "symbol": "osViBlack",
+          "symbol": "func_00025f30",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16433,7 +16657,7 @@
         {
           "offset": 1664,
           "type": 4,
-          "symbol": "osViSwapBuffer",
+          "symbol": "func_00025bd0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16457,7 +16681,7 @@
         {
           "offset": 1864,
           "type": 4,
-          "symbol": "osSpTaskLoad",
+          "symbol": "func_00023e00",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16465,7 +16689,7 @@
         {
           "offset": 1872,
           "type": 4,
-          "symbol": "osSpTaskStartGo",
+          "symbol": "func_0002400c",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16473,7 +16697,7 @@
         {
           "offset": 1928,
           "type": 4,
-          "symbol": "osDpSetNextBuffer",
+          "symbol": "func_0002aa30",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16513,7 +16737,7 @@
         {
           "offset": 2024,
           "type": 4,
-          "symbol": "osSpTaskYield",
+          "symbol": "func_00024040",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16529,7 +16753,7 @@
         {
           "offset": 2200,
           "type": 4,
-          "symbol": "osViGetCurrentFramebuffer",
+          "symbol": "func_000255a0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16537,7 +16761,7 @@
         {
           "offset": 2208,
           "type": 4,
-          "symbol": "osViGetNextFramebuffer",
+          "symbol": "func_000255e0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16754,7 +16978,7 @@
         {
           "offset": 12,
           "type": 5,
-          "symbol": "D_800C4CC8",
+          "symbol": "__osPiAccessQueue",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1007681536
@@ -16762,7 +16986,7 @@
         {
           "offset": 16,
           "type": 6,
-          "symbol": "D_800C4CC8",
+          "symbol": "__osPiAccessQueue",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 638582784
@@ -16786,7 +17010,7 @@
         {
           "offset": 36,
           "type": 5,
-          "symbol": "D_800AA440",
+          "symbol": "__osPiAccessQueueEnabled",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006698496
@@ -16794,7 +17018,7 @@
         {
           "offset": 40,
           "type": 6,
-          "symbol": "D_800AA440",
+          "symbol": "__osPiAccessQueueEnabled",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2887909376
@@ -16802,7 +17026,7 @@
         {
           "offset": 44,
           "type": 4,
-          "symbol": "osCreateMesgQueue",
+          "symbol": "func_00023970",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16818,7 +17042,7 @@
         {
           "offset": 84,
           "type": 5,
-          "symbol": "D_800AA440",
+          "symbol": "__osPiAccessQueueEnabled",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -16826,7 +17050,7 @@
         {
           "offset": 88,
           "type": 6,
-          "symbol": "D_800AA440",
+          "symbol": "__osPiAccessQueueEnabled",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2353135616
@@ -16834,7 +17058,7 @@
         {
           "offset": 108,
           "type": 5,
-          "symbol": "D_800AA440",
+          "symbol": "__osPiAccessQueueEnabled",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006698496
@@ -16842,7 +17066,7 @@
         {
           "offset": 112,
           "type": 6,
-          "symbol": "D_800AA440",
+          "symbol": "__osPiAccessQueueEnabled",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2887909376
@@ -16850,7 +17074,7 @@
         {
           "offset": 116,
           "type": 5,
-          "symbol": "D_800C4CC8",
+          "symbol": "__osPiAccessQueue",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006895104
@@ -16858,7 +17082,7 @@
         {
           "offset": 120,
           "type": 6,
-          "symbol": "D_800C4CC8",
+          "symbol": "__osPiAccessQueue",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 612630528
@@ -16882,7 +17106,7 @@
         {
           "offset": 132,
           "type": 4,
-          "symbol": "osCreateMesgQueue",
+          "symbol": "func_00023970",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -16890,7 +17114,7 @@
         {
           "offset": 140,
           "type": 5,
-          "symbol": "D_800C4CC8",
+          "symbol": "__osPiAccessQueue",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006895104
@@ -16898,7 +17122,7 @@
         {
           "offset": 144,
           "type": 6,
-          "symbol": "D_800C4CC8",
+          "symbol": "__osPiAccessQueue",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 612630528
@@ -16914,7 +17138,7 @@
         {
           "offset": 160,
           "type": 5,
-          "symbol": "D_800C4CC8",
+          "symbol": "__osPiAccessQueue",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006895104
@@ -16922,7 +17146,7 @@
         {
           "offset": 164,
           "type": 6,
-          "symbol": "D_800C4CC8",
+          "symbol": "__osPiAccessQueue",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 612630528
@@ -16938,7 +17162,7 @@
         {
           "offset": 200,
           "type": 5,
-          "symbol": "D_800C4CC8",
+          "symbol": "__osPiAccessQueue",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006895104
@@ -16946,7 +17170,7 @@
         {
           "offset": 204,
           "type": 6,
-          "symbol": "D_800C4CC8",
+          "symbol": "__osPiAccessQueue",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 612630528
@@ -17051,7 +17275,7 @@
         {
           "offset": 56,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17091,7 +17315,7 @@
         {
           "offset": 88,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17131,7 +17355,7 @@
         {
           "offset": 120,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17171,7 +17395,7 @@
         {
           "offset": 152,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17211,7 +17435,7 @@
         {
           "offset": 184,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17251,7 +17475,7 @@
         {
           "offset": 216,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17291,7 +17515,7 @@
         {
           "offset": 248,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17427,7 +17651,7 @@
         {
           "offset": 380,
           "type": 4,
-          "symbol": "osWritebackDCache",
+          "symbol": "os_writeback_dcache",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17600,7 +17824,7 @@
         {
           "offset": 44,
           "type": 4,
-          "symbol": "osCreateMesgQueue",
+          "symbol": "func_00023970",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17680,7 +17904,7 @@
         {
           "offset": 132,
           "type": 4,
-          "symbol": "osCreateMesgQueue",
+          "symbol": "func_00023970",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17825,7 +18049,7 @@
         {
           "offset": 48,
           "type": 4,
-          "symbol": "__osTimerServicesInit",
+          "symbol": "func_000251e0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17881,7 +18105,7 @@
         {
           "offset": 84,
           "type": 4,
-          "symbol": "osCreateMesgQueue",
+          "symbol": "func_00023970",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17985,7 +18209,7 @@
         {
           "offset": 160,
           "type": 4,
-          "symbol": "osSetEventMesg",
+          "symbol": "func_00023d40",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -17993,7 +18217,7 @@
         {
           "offset": 176,
           "type": 4,
-          "symbol": "osSetEventMesg",
+          "symbol": "func_00023d40",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18001,7 +18225,7 @@
         {
           "offset": 184,
           "type": 4,
-          "symbol": "osGetThreadPri",
+          "symbol": "func_00024D30",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18009,7 +18233,7 @@
         {
           "offset": 216,
           "type": 4,
-          "symbol": "osSetThreadPri",
+          "symbol": "func_00024d50",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18169,7 +18393,7 @@
         {
           "offset": 332,
           "type": 4,
-          "symbol": "osCreateThread",
+          "symbol": "func_00024C60",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18177,7 +18401,7 @@
         {
           "offset": 340,
           "type": 4,
-          "symbol": "__osViInit",
+          "symbol": "func_0002af50",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18185,7 +18409,7 @@
         {
           "offset": 348,
           "type": 4,
-          "symbol": "osStartThread",
+          "symbol": "func_00024e20",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18201,7 +18425,7 @@
         {
           "offset": 376,
           "type": 4,
-          "symbol": "osSetThreadPri",
+          "symbol": "func_00024d50",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18209,7 +18433,7 @@
         {
           "offset": 448,
           "type": 4,
-          "symbol": "__osViGetCurrentContext",
+          "symbol": "func_0002b060",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18265,7 +18489,7 @@
         {
           "offset": 548,
           "type": 4,
-          "symbol": "__osViSwapContext",
+          "symbol": "os_vi_swap_context",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18305,7 +18529,7 @@
         {
           "offset": 588,
           "type": 4,
-          "symbol": "__osViGetCurrentContext",
+          "symbol": "func_0002b060",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18521,7 +18745,7 @@
         {
           "offset": 776,
           "type": 4,
-          "symbol": "__osTimerInterrupt",
+          "symbol": "func_00025234",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18590,7 +18814,7 @@
         {
           "offset": 216,
           "type": 4,
-          "symbol": "__osResetGlobalIntMask",
+          "symbol": "osResetGlobalIntMask",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18598,7 +18822,7 @@
         {
           "offset": 248,
           "type": 4,
-          "symbol": "__osEPiRawWriteIo",
+          "symbol": "osEPiRawWriteIo",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18614,7 +18838,7 @@
         {
           "offset": 336,
           "type": 4,
-          "symbol": "__osEPiRawWriteIo",
+          "symbol": "osEPiRawWriteIo",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18622,7 +18846,7 @@
         {
           "offset": 360,
           "type": 4,
-          "symbol": "__osEPiRawWriteIo",
+          "symbol": "osEPiRawWriteIo",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18630,7 +18854,7 @@
         {
           "offset": 384,
           "type": 4,
-          "symbol": "__osEPiRawReadIo",
+          "symbol": "osEPiRawReadIo",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18638,7 +18862,7 @@
         {
           "offset": 432,
           "type": 4,
-          "symbol": "__osEPiRawWriteIo",
+          "symbol": "osEPiRawWriteIo",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18646,7 +18870,7 @@
         {
           "offset": 464,
           "type": 4,
-          "symbol": "__osSetGlobalIntMask",
+          "symbol": "osSetGlobalIntMask",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -18670,7 +18894,7 @@
         {
           "offset": 552,
           "type": 4,
-          "symbol": "osYieldThread",
+          "symbol": "func_00025040",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -19147,7 +19371,7 @@
         {
           "offset": 0,
           "type": 5,
-          "symbol": "data_800AA710",
+          "symbol": "alGlobals",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -19155,7 +19379,7 @@
         {
           "offset": 4,
           "type": 6,
-          "symbol": "data_800AA710",
+          "symbol": "alGlobals",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2353135616
@@ -19163,7 +19387,7 @@
         {
           "offset": 20,
           "type": 5,
-          "symbol": "data_800AA710",
+          "symbol": "alGlobals",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006698496
@@ -19171,7 +19395,7 @@
         {
           "offset": 28,
           "type": 6,
-          "symbol": "data_800AA710",
+          "symbol": "alGlobals",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2888040448
@@ -19187,7 +19411,7 @@
         {
           "offset": 44,
           "type": 5,
-          "symbol": "data_800AA710",
+          "symbol": "alGlobals",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006764032
@@ -19195,7 +19419,7 @@
         {
           "offset": 48,
           "type": 6,
-          "symbol": "data_800AA710",
+          "symbol": "alGlobals",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2353135616
@@ -19211,7 +19435,7 @@
         {
           "offset": 72,
           "type": 5,
-          "symbol": "data_800AA710",
+          "symbol": "alGlobals",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006698496
@@ -19219,7 +19443,7 @@
         {
           "offset": 76,
           "type": 6,
-          "symbol": "data_800AA710",
+          "symbol": "alGlobals",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2887778304
@@ -20446,7 +20670,7 @@
         {
           "offset": 440,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20774,7 +20998,7 @@
         {
           "offset": 116,
           "type": 4,
-          "symbol": "alHeapDBAlloc",
+          "symbol": "bump_alloc",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20782,7 +21006,7 @@
         {
           "offset": 128,
           "type": 4,
-          "symbol": "alSaveNew",
+          "symbol": "func_0001d1d8",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20790,7 +21014,7 @@
         {
           "offset": 160,
           "type": 4,
-          "symbol": "alHeapDBAlloc",
+          "symbol": "bump_alloc",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20798,7 +21022,7 @@
         {
           "offset": 200,
           "type": 4,
-          "symbol": "alHeapDBAlloc",
+          "symbol": "bump_alloc",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20806,7 +21030,7 @@
         {
           "offset": 216,
           "type": 4,
-          "symbol": "alAuxBusNew",
+          "symbol": "func_0001d120",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20814,7 +21038,7 @@
         {
           "offset": 244,
           "type": 4,
-          "symbol": "alHeapDBAlloc",
+          "symbol": "bump_alloc",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20822,7 +21046,7 @@
         {
           "offset": 272,
           "type": 4,
-          "symbol": "alHeapDBAlloc",
+          "symbol": "bump_alloc",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20830,7 +21054,7 @@
         {
           "offset": 288,
           "type": 4,
-          "symbol": "alMainBusNew",
+          "symbol": "func_0001d17c",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20838,7 +21062,7 @@
         {
           "offset": 316,
           "type": 4,
-          "symbol": "alSynAllocFX",
+          "symbol": "func_00020370",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20854,7 +21078,7 @@
         {
           "offset": 340,
           "type": 4,
-          "symbol": "alMainBusParam",
+          "symbol": "func_0001ec50",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20862,7 +21086,7 @@
         {
           "offset": 392,
           "type": 4,
-          "symbol": "alHeapDBAlloc",
+          "symbol": "bump_alloc",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20870,7 +21094,7 @@
         {
           "offset": 420,
           "type": 4,
-          "symbol": "alLink",
+          "symbol": "list_insert_head",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20878,7 +21102,7 @@
         {
           "offset": 444,
           "type": 4,
-          "symbol": "alLoadNew",
+          "symbol": "func_0001cfe4",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20886,7 +21110,7 @@
         {
           "offset": 460,
           "type": 4,
-          "symbol": "alLoadParam",
+          "symbol": "func_0001da00",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20894,7 +21118,7 @@
         {
           "offset": 476,
           "type": 4,
-          "symbol": "alResampleNew",
+          "symbol": "func_0001d094",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20902,7 +21126,7 @@
         {
           "offset": 492,
           "type": 4,
-          "symbol": "alResampleParam",
+          "symbol": "func_0001ee6c",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20910,7 +21134,7 @@
         {
           "offset": 508,
           "type": 4,
-          "symbol": "alEnvmixerNew",
+          "symbol": "func_0001cf2c",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20918,7 +21142,7 @@
         {
           "offset": 524,
           "type": 4,
-          "symbol": "alEnvmixerParam",
+          "symbol": "func_0001e340",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20926,7 +21150,7 @@
         {
           "offset": 540,
           "type": 4,
-          "symbol": "alAuxBusParam",
+          "symbol": "func_0001de0c",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20934,7 +21158,7 @@
         {
           "offset": 580,
           "type": 4,
-          "symbol": "alSaveParam",
+          "symbol": "func_0001fb78",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -20942,7 +21166,7 @@
         {
           "offset": 608,
           "type": 4,
-          "symbol": "alHeapDBAlloc",
+          "symbol": "bump_alloc",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21038,7 +21262,7 @@
         {
           "offset": 1248,
           "type": 4,
-          "symbol": "alUnlink",
+          "symbol": "list_unlink",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21046,7 +21270,7 @@
         {
           "offset": 1260,
           "type": 4,
-          "symbol": "alLink",
+          "symbol": "list_insert_head",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21054,7 +21278,7 @@
         {
           "offset": 1324,
           "type": 4,
-          "symbol": "alUnlink",
+          "symbol": "list_unlink",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21062,7 +21286,7 @@
         {
           "offset": 1336,
           "type": 4,
-          "symbol": "alLink",
+          "symbol": "list_insert_head",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21478,7 +21702,7 @@
         {
           "offset": 1376,
           "type": 4,
-          "symbol": "_init_lpfilter",
+          "symbol": "func_0001c9f0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21518,7 +21742,7 @@
         {
           "offset": 1804,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21542,7 +21766,7 @@
         {
           "offset": 2108,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21558,7 +21782,7 @@
         {
           "offset": 2216,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21566,7 +21790,7 @@
         {
           "offset": 2472,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21574,7 +21798,7 @@
         {
           "offset": 2532,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21590,7 +21814,7 @@
         {
           "offset": 2608,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21598,7 +21822,7 @@
         {
           "offset": 2744,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -21606,7 +21830,7 @@
         {
           "offset": 2784,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -22061,7 +22285,7 @@
         {
           "offset": 1044,
           "type": 4,
-          "symbol": "_freePVoice",
+          "symbol": "func_00020234",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -22085,7 +22309,7 @@
         {
           "offset": 1156,
           "type": 4,
-          "symbol": "__freeParam",
+          "symbol": "func_000201c8",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -22205,7 +22429,7 @@
         {
           "offset": 2140,
           "type": 4,
-          "symbol": "osVirtualToPhysical",
+          "symbol": "os_virtual_to_physical",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -22983,7 +23207,7 @@
         "alignment": 16,
         "type": 1,
         "flags": 6,
-        "sha256": "855B40A9FDD8730881C27914A5EE9B7EDA7085BBA113462136BD89CA1561BD30"
+        "sha256": "0C1A4152CCA51C81A448D191B7767B9F3628DAC0A64C4B6572730E8BC891C076"
       },
       "functions": [
         {
@@ -23061,7 +23285,7 @@
         {
           "offset": 64,
           "type": 4,
-          "symbol": "func_0002AC30",
+          "symbol": "func_0002ac30",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -23069,7 +23293,7 @@
         {
           "offset": 92,
           "type": 4,
-          "symbol": "func_0002AC80",
+          "symbol": "func_0002ac80",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -23171,6 +23395,22 @@
           "word": 201326592
         },
         {
+          "offset": 380,
+          "type": 5,
+          "symbol": "D_8000030C",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006895104
+        },
+        {
+          "offset": 384,
+          "type": 6,
+          "symbol": "D_8000030C",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2357460992
+        },
+        {
           "offset": 388,
           "type": 5,
           "symbol": "D_800ABAC0",
@@ -23221,10 +23461,26 @@
         {
           "offset": 416,
           "type": 4,
-          "symbol": "func_80093380",
+          "symbol": "bzero",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
+        },
+        {
+          "offset": 424,
+          "type": 5,
+          "symbol": "osTvType",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 1006829568
+        },
+        {
+          "offset": 428,
+          "type": 6,
+          "symbol": "osTvType",
+          "symbolValue": 0,
+          "symbolSection": "UND",
+          "word": 2355298304
         },
         {
           "offset": 444,
@@ -24919,7 +25175,7 @@
         {
           "offset": 12,
           "type": 4,
-          "symbol": "__osSiGetAccess",
+          "symbol": "func_00024bc4",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -24943,7 +25199,7 @@
         {
           "offset": 36,
           "type": 4,
-          "symbol": "__osPackRequestData",
+          "symbol": "func_00020ac0",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -24967,7 +25223,7 @@
         {
           "offset": 52,
           "type": 4,
-          "symbol": "__osSiRawStartDma",
+          "symbol": "osi_raw_start_dma",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -24999,7 +25255,7 @@
         {
           "offset": 84,
           "type": 4,
-          "symbol": "__osSiRawStartDma",
+          "symbol": "osi_raw_start_dma",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25023,7 +25279,7 @@
         {
           "offset": 100,
           "type": 4,
-          "symbol": "__osSiRelAccess",
+          "symbol": "func_00024c30",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25031,7 +25287,7 @@
         {
           "offset": 140,
           "type": 4,
-          "symbol": "__osContGetInitData",
+          "symbol": "func_00020a0c",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25100,7 +25356,7 @@
         {
           "offset": 12,
           "type": 4,
-          "symbol": "__osSiGetAccess",
+          "symbol": "func_00024bc4",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25148,7 +25404,7 @@
         {
           "offset": 56,
           "type": 4,
-          "symbol": "__osSiRawStartDma",
+          "symbol": "osi_raw_start_dma",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25180,7 +25436,7 @@
         {
           "offset": 88,
           "type": 4,
-          "symbol": "__osSiRawStartDma",
+          "symbol": "osi_raw_start_dma",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25204,7 +25460,7 @@
         {
           "offset": 108,
           "type": 4,
-          "symbol": "__osSiRelAccess",
+          "symbol": "func_00024c30",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25425,7 +25681,7 @@
         {
           "offset": 76,
           "type": 4,
-          "symbol": "osGetTime",
+          "symbol": "func_00025090",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25433,7 +25689,7 @@
         {
           "offset": 144,
           "type": 4,
-          "symbol": "osCreateMesgQueue",
+          "symbol": "func_00023970",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25441,7 +25697,7 @@
         {
           "offset": 204,
           "type": 4,
-          "symbol": "osSetTimer",
+          "symbol": "func_00025140",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25497,7 +25753,7 @@
         {
           "offset": 260,
           "type": 4,
-          "symbol": "__osSiRawStartDma",
+          "symbol": "osi_raw_start_dma",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25513,7 +25769,7 @@
         {
           "offset": 292,
           "type": 4,
-          "symbol": "__osSiRawStartDma",
+          "symbol": "osi_raw_start_dma",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25553,7 +25809,7 @@
         {
           "offset": 336,
           "type": 4,
-          "symbol": "__osSiCreateAccessQueue",
+          "symbol": "func_00024b70",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25593,7 +25849,7 @@
         {
           "offset": 360,
           "type": 4,
-          "symbol": "osCreateMesgQueue",
+          "symbol": "func_00023970",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25842,7 +26098,7 @@
         {
           "offset": 548,
           "type": 4,
-          "symbol": "func_00023460",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25866,7 +26122,7 @@
         {
           "offset": 668,
           "type": 4,
-          "symbol": "func_00023460",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -25874,7 +26130,7 @@
         {
           "offset": 684,
           "type": 4,
-          "symbol": "func_00023460",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -26011,7 +26267,7 @@
         {
           "offset": 336,
           "type": 4,
-          "symbol": "func_80093380",
+          "symbol": "bzero",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -26180,7 +26436,7 @@
         {
           "offset": 332,
           "type": 4,
-          "symbol": "func_80093060",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -26361,7 +26617,7 @@
         {
           "offset": 68,
           "type": 4,
-          "symbol": "__osSiRawStartDma",
+          "symbol": "osi_raw_start_dma",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -26377,7 +26633,7 @@
         {
           "offset": 100,
           "type": 4,
-          "symbol": "__osSiRawStartDma",
+          "symbol": "osi_raw_start_dma",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -26566,7 +26822,7 @@
         {
           "offset": 172,
           "type": 4,
-          "symbol": "func_0002aae0",
+          "symbol": "osGetCount",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -26758,7 +27014,7 @@
         {
           "offset": 1544,
           "type": 4,
-          "symbol": "func_80093060",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -26814,7 +27070,7 @@
         {
           "offset": 1936,
           "type": 5,
-          "symbol": "D_800ABAA4",
+          "symbol": "__osPfsInodeCacheBank",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006829568
@@ -26822,7 +27078,7 @@
         {
           "offset": 1940,
           "type": 6,
-          "symbol": "D_800ABAA4",
+          "symbol": "__osPfsInodeCacheBank",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2422407168
@@ -26862,7 +27118,7 @@
         {
           "offset": 1984,
           "type": 4,
-          "symbol": "func_80093060",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -26966,7 +27222,7 @@
         {
           "offset": 2612,
           "type": 5,
-          "symbol": "D_800ABAA4",
+          "symbol": "__osPfsInodeCacheBank",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 1006698496
@@ -26974,7 +27230,7 @@
         {
           "offset": 2616,
           "type": 6,
-          "symbol": "D_800ABAA4",
+          "symbol": "__osPfsInodeCacheBank",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 2687959040
@@ -26982,7 +27238,7 @@
         {
           "offset": 2620,
           "type": 4,
-          "symbol": "func_80093060",
+          "symbol": "bcopy",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -27212,7 +27468,7 @@
         {
           "offset": 460,
           "type": 4,
-          "symbol": "func_00023780",
+          "symbol": "bzero",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -27345,7 +27601,7 @@
         {
           "offset": 52,
           "type": 4,
-          "symbol": "__osSiGetAccess",
+          "symbol": "func_00024bc4",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -27377,7 +27633,7 @@
         {
           "offset": 88,
           "type": 4,
-          "symbol": "__osSiRawStartDma",
+          "symbol": "osi_raw_start_dma",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -27393,7 +27649,7 @@
         {
           "offset": 116,
           "type": 4,
-          "symbol": "__osSiRawStartDma",
+          "symbol": "osi_raw_start_dma",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592
@@ -27457,7 +27713,7 @@
         {
           "offset": 320,
           "type": 4,
-          "symbol": "__osSiRelAccess",
+          "symbol": "func_00024c30",
           "symbolValue": 0,
           "symbolSection": "UND",
           "word": 201326592

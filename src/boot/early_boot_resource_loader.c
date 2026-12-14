@@ -10,7 +10,8 @@ extern u8 __ob64_r0790_rom_start[], __ob64_r0790_vram_start[];
 extern u8 __ob64_r0810_s0_rom_end[], __ob64_r0810_s0_vram_end[];
 extern u8 __ob64_r0810_s1_rom_start[], __ob64_r0810_s1_vram_start[];
 extern u8 __ob64_r1288_rom_end[], __ob64_r1288_vram_end[];
-extern u8 D_800E9C20[], D_800EB0B0[], D_800EB8F0[], D_8016AF80[], D_80186310[];
+extern u8 D_800E9C20[], D_800EB0B0[], D_800EB8F0[], D_8016AF80[];
+extern const s16 D_80186310[][2][4];
 extern u8 D_80190F10[], D_80197B70[], D_80197168[], D_80243DB0[];
 extern SoundChannel g_bgm_sound_channel;
 extern BootFrameBuffers D_800A81C0[];
@@ -35,7 +36,7 @@ extern u32 g_resource_state_word;
 
 int func_0001c830(u32 frequency);
 void func_0001a5b0(void);
-void func_00023780(void *start, u32 bytes);
+void bzero(void *, int);
 u8 func_0001a060(void);
 u8 func_0001a660(void);
 void func_0001aa60(void (*callback)(u32));
@@ -90,7 +91,7 @@ void early_boot_resource_loader(void *argument)
 
     func_0001c830(0x7D00);
     func_0001a5b0();
-    func_00023780(D_800E9C20, 0x80400000U - (u32)D_800E9C20);
+    bzero(D_800E9C20, 0x80400000U - (u32)D_800E9C20);
     func_0001a060();
     D_800E82C4 = func_0001a660();
     for (index = 3; index >= 0; --index) {
@@ -103,7 +104,7 @@ void early_boot_resource_loader(void *argument)
     os_inval_dcache(&g_bgm_sound_channel, (u32)D_800EB8F0 - (u32)&g_bgm_sound_channel);
     func_0002de50((u32)__ob64_r0790_rom_start, __ob64_r0790_vram_start, (u32)__ob64_r0810_s0_rom_end - (u32)__ob64_r0790_rom_start);
     if (__ob64_r0810_s0_vram_end != __ob64_r0810_s1_vram_start) {
-        func_00023780(__ob64_r0810_s0_vram_end, (u32)__ob64_r0810_s1_vram_start - (u32)__ob64_r0810_s0_vram_end);
+        bzero(__ob64_r0810_s0_vram_end, (u32)__ob64_r0810_s1_vram_start - (u32)__ob64_r0810_s0_vram_end);
     }
     func_0003f27c();
     func_0003f1b0();
@@ -111,7 +112,7 @@ void early_boot_resource_loader(void *argument)
     func_000118c4(2, 0x7FFF);
     D_800AEF98 = 0;
     text = D_8016AF80;
-    data = D_80186310;
+    data = (void *)D_80186310;
     rom_start = __ob64_r0810_s1_rom_start;
     bss_start = D_80190F10;
     for (;;) {
@@ -123,12 +124,12 @@ void early_boot_resource_loader(void *argument)
         os_inval_dcache(data, (u32)__ob64_r1288_vram_end - (u32)data);
         func_0002de50((u32)rom_start, D_8016AF80, (u32)__ob64_r1288_rom_end - (u32)rom_start);
         if (bss_start != bss_end) {
-            func_00023780(bss_start, (u32)D_80197B70 - (u32)bss_start);
+            bzero(bss_start, (u32)D_80197B70 - (u32)bss_start);
         }
-        func_00023780(bss_start, (u32)D_80197B70 - (u32)bss_start);
+        bzero(bss_start, (u32)D_80197B70 - (u32)bss_start);
         func_00019eb0(D_800A8204, 3);
         func_00019dd0((void *)boot_mode_message_accumulator_update);
-        func_00023780(D_800A81C0, 0x30U);
+        bzero(D_800A81C0, 0x30U);
         D_800A81F0 = 0;
         g_resource_state_byte_0[0] = 0;
         g_resource_state_byte_0[1] = 0;
@@ -172,7 +173,7 @@ void early_boot_resource_loader(void *argument)
         func_00051cc0();
         func_0005ac70();
         calendar_init_default_state();
-        func_00023780(D_80197168, 0x10U);
+        bzero(D_80197168, 0x10U);
         boot_resource_probe_init();
         boot_resource_probe_dispatch_apply(0xE);
         boot_state_global_reset();

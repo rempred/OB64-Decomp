@@ -384,10 +384,10 @@ try {
       );
       negatives++;
     }
-    // Wrong-anchor proof: claiming a non-.rodata symbol (e.g. D_801976DC) as anchor to hide genuine .rodata literal relocations is rejected
+    // Wrong-anchor proof: claiming a non-.rodata symbol (e.g. g_battle_side0_source) as anchor to hide genuine .rodata literal relocations is rejected
     {
-      const otherSym = projected.evidence.raw.symbols.find((s) => s.name === 'D_801976DC');
-      assert(otherSym, 'need D_801976DC symbol in func_002190AC raw native census');
+      const otherSym = projected.evidence.raw.symbols.find((s) => s.name === 'g_battle_side0_source');
+      assert(otherSym, 'need g_battle_side0_source symbol in func_002190AC raw native census');
       const wrongEv = structuredClone(projected.evidence);
       wrongEv.anchorIndex = otherSym.symbolIndex;
       wrongEv.anchorTable = otherSym.symbolTableIndex;
@@ -401,7 +401,7 @@ try {
           }
         }
       }
-      assert(otherRels.length >= 2, 'need at least one HI/LO pair for D_801976DC');
+      assert(otherRels.length >= 2, 'need at least one HI/LO pair for g_battle_side0_source');
       const g0 = structuredClone(wrongEv.groups[0]);
       g0.anchorIndex = otherSym.symbolIndex;
       g0.hi = otherRels[0].place;

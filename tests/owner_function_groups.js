@@ -43,20 +43,23 @@ function fixture(real){const dir=path.join(root,real?'checksum':'unrelated');fs.
  groups.registry({schemaVersion:1,profile:'fixture',groups:[group]},'fixture');
  const targets=rows.map((r,i)=>{const slice=r.slices[0],owner={ownerIndex:0,logicalOffset:0,logicalEnd:r.bytes,bytes:r.bytes,sectionName:slice.sectionName,symbol:group.members[i].symbol,rowIndex:r.index,primaryId:r.primaryId,chunkIndex:r.part.chunkIndex,romStartNumber:r.romStart,romEndNumber:r.romEndExclusive,vramStartNumber:slice.vramStart,vramEndNumber:slice.vramEndExclusive,originalAssembly:r.part.file,originalAssemblySha256:r.part.sha256,expectedTextSha256:hash(rom.subarray(r.romStart,r.romEndExclusive)),row:r};
  return {...owner,symbol:group.members[i].symbol,source:capture.relative,sourceSha256:p7.sha256File(file),compilationGroupId:group.id,textOwners:[owner],compilerTextFunctions:[],compilerTextFunctionsExplicit:false,auxiliarySections:[],row:r,rows:[r],model,overlayDescriptorId:null,descriptorRawSha256:null,legacyAncillaryRelocations:[],relocationContractSource:'compilation-group'};});
- const symbols=real?{...context.linkSymbols,[functions[0].symbol]:hex(firstVram)}:{unrelated_first:hex(firstVram),unrelated_third:hex(firstVram+functions[2].offset)};
+ const symbols=real?{...context.linkSymbols,func_00023460:context.linkSymbols.bcopy,func_00005B8C:'0x8007578C',func_00005C58:'0x80075858',func_00005CFC:'0x800758FC',func_00005C60:'0x80075860',func_00005D04:'0x80075904',[functions[0].symbol]:hex(firstVram)}:{unrelated_first:hex(firstVram),unrelated_third:hex(firstVram+functions[2].offset)};
  // Private subset bindings cover actual references only; production exports stay unchanged.
+ function resolveExternalEntry(entries,name){const romMatch=/^func_([0-9A-Fa-f]{8})$/.exec(name),romTarget=romMatch?parseInt(romMatch[1],16):null;const matches=[];for(const t of entries){if(t.symbol===name||(romTarget!==null&&t.romStartNumber===romTarget)){matches.push({romStartNumber:t.romStartNumber,vramStartNumber:t.vramStartNumber});continue;}
+  for(const fn of t.compilerTextFunctions||[]){if(fn.binding==='GLOBAL'&&(fn.symbol===name||(romTarget!==null&&t.romStartNumber+fn.offsetNumber===romTarget)))matches.push({romStartNumber:t.romStartNumber+fn.offsetNumber,vramStartNumber:t.vramStartNumber+fn.offsetNumber});}}return matches;}
  function bindExternalEntries(table,entries){for(const rel of groups.relocations(raw)){const symbol=rel.symbol;
   if(symbol.sectionIndex!==0||Object.hasOwn(table,symbol.name))continue;
-  const matches=entries.filter(t=>t.symbol===symbol.name);
+  const matches=resolveExternalEntry(entries,symbol.name);
   assert.equal(matches.length,1,'unique accepted external entry '+symbol.name);
   const entry=matches[0];assert(!rows.some(r=>entry.romStartNumber>=r.romStart&&entry.romStartNumber<r.romEndExclusive),'external overlaps selected group');
   table[symbol.name]=hex(entry.vramStartNumber);
  }}
  if(real){const missing=groups.relocations(raw).find(r=>r.symbol.sectionIndex===0&&!Object.hasOwn(symbols,r.symbol.name));assert(missing);
-  const entry=context.targets.find(t=>t.symbol===missing.symbol.name);assert(entry);
+  const romMatch=/^func_([0-9A-Fa-f]{8})$/.exec(missing.symbol.name),romTarget=romMatch?parseInt(romMatch[1],16):null;
+  const entry=context.targets.find(t=>t.symbol===missing.symbol.name||(romTarget!==null&&t.romStartNumber===romTarget)||(t.compilerTextFunctions||[]).some(fn=>fn.binding==='GLOBAL'&&(fn.symbol===missing.symbol.name||(romTarget!==null&&t.romStartNumber+fn.offsetNumber===romTarget))));assert(entry);
   assert.throws(()=>bindExternalEntries({...symbols},context.targets.filter(t=>t!==entry)),/unique accepted external entry/);
   assert.throws(()=>bindExternalEntries({...symbols},[...context.targets,entry]),/unique accepted external entry/);
-  assert.throws(()=>bindExternalEntries({...symbols},context.targets.map(t=>t===entry?{...t,romStartNumber:rows[0].romStart}:t)),/external overlaps selected group/);
+  assert.throws(()=>bindExternalEntries({...symbols},context.targets.map(t=>t===entry?{...t,romStartNumber:rows[0].romStart,compilerTextFunctions:(t.compilerTextFunctions||[]).map(fn=>({...fn,offsetNumber:0}))}:t)),/external overlaps selected group/);
   bindExternalEntries(symbols,context.targets);
  }
  groups.bind([group],targets,{model,baserom:rom,logicalRegistry:registry,linkSymbols:symbols});active.validateNoActiveLinkSymbolShadows(targets,symbols);

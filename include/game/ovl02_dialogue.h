@@ -37,12 +37,6 @@ typedef struct DialogueState {
     u8 textBuffer[0x300];
 } DialogueState;
 
-typedef struct {
-    u8 *insertion;
-    DialogueState *current;
-} DialoguePointers;
-
-extern DialoguePointers D_8019E190;
 extern DialogueState *D_8019E194;
 
 extern struct {

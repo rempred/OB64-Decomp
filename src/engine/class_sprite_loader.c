@@ -21,11 +21,11 @@ typedef struct {
 
 extern ClassSpriteInfo g_class_sprite_table[];
 
-unsigned int D_8009DAF4(unsigned int handle);
-void *D_8009DBB8(void *dst, unsigned int handle);
-void *D_8009DD38(unsigned int handle);
-void *func_00001330(unsigned int size);
-void *func_000016C4(void *p);
+unsigned int resource_read_header_size(unsigned int handle);
+void *resource_dma_read(void *dst, unsigned int handle);
+void *resource_load_decompressed(unsigned int handle);
+void *resource_alloc(unsigned int size);
+void *resource_free(void *p);
 
 /* === Sprite lookup by resource handle === */
 
@@ -36,7 +36,7 @@ void *func_000016C4(void *p);
  */
 void *class_load_sprite(u8 class_id, u8 variant, u16 **out_pixels)
 {
-    u32 *handles = func_00001330(D_8009DAF4(0x1DFB6EA));
+    u32 *handles = resource_alloc(resource_read_header_size(0x1DFB6EA));
     u16 key;
     s32 resource_index;
     s32 palette_index;
@@ -50,13 +50,13 @@ void *class_load_sprite(u8 class_id, u8 variant, u16 **out_pixels)
         resource_index = key >> 3;
     }
     palette_index = key & 7;
-    D_8009DBB8(handles, 0x1DFB6EA);
+    resource_dma_read(handles, 0x1DFB6EA);
     /* The upper 13 bits index a table of four byte handles. */
     resource_index *= 4;
     /* KMC keeps the scaled resource_index first when both address operands are words. */
     entry = (u32 *)(resource_index + (u32)handles);
-    if (D_8009DAF4(*entry) != 0) {
-        chunk = D_8009DD38(*entry);
+    if (resource_read_header_size(*entry) != 0) {
+        chunk = resource_load_decompressed(*entry);
         /* Eight blocks of 80 halfwords start at byte offset 0x780. */
         *out_pixels = (u16 *)(chunk + (palette_index * 0xA0 + 0x780));
     } else {
@@ -64,7 +64,7 @@ void *class_load_sprite(u8 class_id, u8 variant, u16 **out_pixels)
         *out_pixels = 0;
     }
     /* Only the temporary table is released. The palette points into chunk. */
-    func_000016C4(handles);
+    resource_free(handles);
     return chunk;
 }
 

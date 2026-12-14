@@ -6,9 +6,9 @@
 // Proves that all active matching-C producers link cleanly as authentic unprojected ELF
 // objects (.text, .rodata, .data, .bss, COMMON with zero .ob64.* splits and zero SHN_ABS
 // BSS projection) using standard GNU ld 2.6 section collectors at both SHIFT=0x0 and
-// SHIFT=+0x10 across every module scope (resident core + 29 load slabs + 19 overlays).
-// Verifies symbol deltas, actual linked MIPS R_MIPS_26 and R_MIPS_HI16/LO16 instruction
-// relocation deltas, and overlay VRAM budget closure without modifying build/current.
+// SHIFT=+0x10 across all resident, load slab and overlay scopes. Verify linked
+// instruction and data relocations, flag pinned aliases and literal RAM pointers,
+// and check overlay VRAM budgets without modifying build/current.
 //
 // Usage:
 //   node tools/check_shiftable.js [--shift 0x10] [--scope <scope>] [--json]
@@ -24,6 +24,125 @@ const ROOT = p7.ROOT;
 const DEFAULT_OUT_ROOT = path.join(ROOT, 'build', 'shiftable');
 const DEFAULT_SHIFT = 0x10;
 const RDRAM_CEILING = 0x80400000;
+
+// Dependency order. The initialized data slab has no separate code producers.
+const RESIDENT_SCOPES = [
+  'slab:early-boot-linear',
+  'slab:boot-resource-loader-0003f1b0',
+  'slab:cold-boot-loader-00040e80',
+];
+
+// Keep the direct partner lists in sync with tools/generate_objdiff.js.
+const STAGE_MAP_CO_RESIDENT = ['ovl_02', 'ovl_03', 'ovl_07', 'ovl_08', 'ovl_09'];
+const CO_RESIDENT_SCOPES = Object.freeze({
+  ovl_02: ['ovl_03', 'ovl_07', 'ovl_08', 'ovl_09'],
+  ovl_03: ['ovl_02', 'ovl_07', 'ovl_08', 'ovl_09', 'ovl_18', 'ovl18-table-loader-001c3300'],
+  ovl_04: ['ovl_02', 'ovl_10', 'ovl_16'],
+  ovl_06: ['ovl_03'],
+  ovl_07: ['ovl_02', 'ovl_03', 'ovl_08', 'ovl_09'],
+  ovl_08: ['ovl_02', 'ovl_03', 'ovl_07', 'ovl_09'],
+  ovl_09: ['ovl_02', 'ovl_03', 'ovl_07', 'ovl_08'],
+  ovl_10: ['ovl_12'],
+  ovl_11: ['ovl_10', 'ovl_12', 'ovl_13'],
+  ovl_12: ['ovl_10', 'ovl_11', 'ovl_13'],
+  ovl_13: ['ovl_10', 'ovl_11', 'ovl_12'],
+  ovl_14: ['ovl_10', 'ovl_12', 'resource-loader-00213b10', 'loader-dma-0029a4c0', 'resource-dispatcher-002a8d20', 'resource-dispatcher-002ae3c0'],
+  ovl_16: ['ovl_02', 'ovl_04', 'ovl_10', 'ovl_12', 'resource-loader-00213b10'],
+  ovl_17: ['ovl_18', 'ovl18-table-loader-001c3300'],
+  'cold-boot-loader-00079730': ['ovl_01'],
+  'loader-dma-00087200': ['ovl_01', 'ovl_18', 'ovl18-table-loader-001c9050'],
+  'ovl18-table-loader-001c3300': ['ovl_03', 'ovl_07', 'ovl_08', 'ovl_17', 'ovl_18'],
+  'ovl18-table-loader-001c9050': ['ovl_17', 'ovl_18'],
+  'resource-loader-00213b10': ['ovl_10', 'resource-loader-0022a280', 'ovl_12'],
+  'resource-loader-0022a280': ['ovl_10', 'resource-loader-00213b10', 'ovl_12'],
+  'cold-boot-loader-0023b220': ['ovl_10', 'resource-loader-00213b10', 'ovl_12'],
+  'cold-boot-loader-002447a0': ['ovl_10', 'ovl_12'],
+  'loader-dma-0029a4c0': ['ovl_04', 'ovl_10', 'ovl_12', 'ovl_14', 'resource-dispatcher-002a8d20', 'resource-dispatcher-002ae3c0'],
+  'resource-dispatcher-00286bd0': ['ovl_10', 'ovl_12', 'ovl_14'],
+  'resource-dispatcher-002a8d20': ['ovl_10', 'ovl_12', 'ovl_14', 'loader-dma-0029a4c0'],
+  'resource-dispatcher-002ae3c0': ['ovl_10', 'ovl_12', 'ovl_14', 'loader-dma-0029a4c0'],
+});
+
+function coResidentScopesFor(scope) {
+  const key = scope.replace(/^slab:/, '');
+  const partners = key.startsWith('scenario-loader-') ? STAGE_MAP_CO_RESIDENT : CO_RESIDENT_SCOPES[key] || [];
+  return partners.map((name) => name.startsWith('ovl_') ? name : `slab:${name}`);
+}
+
+function resolveTargetScope(target) {
+  if (target.overlayDescriptorId !== null) return `ovl_${String(target.overlayDescriptorId).padStart(2, '0')}`;
+  const slice = (target.row?.slices || []).find((s) => s.sectionName === target.sectionName) || target.row?.slices?.[0];
+  return `slab:${slice?.loadSlabId || slice?.placementKind}`;
+}
+
+// Linker-script overlay segment boundary symbols (used solely for DMA/cache/BSS address bounds
+// via HI16/LO16, never jumped/called via R_MIPS_26 or stored as data/rodata pointers) legitimately
+// share the segment load base with the first function of the loaded overlay.
+const SEGMENT_BOUNDARY_SYMBOL_RE = /^(?:cold|overlay)_[0-9a-f]+_(?:(?:icache|dcache|dma)_(?:text|data)|bss)_(?:start|end)$/;
+
+function detectAliasPinViolations({
+  scope, undefinedInScope, definedInScope, externalOverrides, fallbackVram, shiftedCanonicalByVram, calledOrPointerInScope,
+}) {
+  const violations = [];
+  for (const alias of undefinedInScope) {
+    if (definedInScope.has(alias) || externalOverrides?.has(alias) || !fallbackVram.has(alias)) continue;
+    if (SEGMENT_BOUNDARY_SYMBOL_RE.test(alias) && !calledOrPointerInScope?.has(alias)) continue;
+    const v = fallbackVram.get(alias);
+    if (shiftedCanonicalByVram.has(v)) {
+      violations.push({ scope, alias, vram: p7.hex(v), canonical: shiftedCanonicalByVram.get(v) });
+    }
+  }
+  return violations;
+}
+
+// A local definition also moves, but cannot resolve another object's external
+// reference. Keep these retail addresses private to the defining producer.
+function localSymbolVrams(prod, tu, elf) {
+  const byName = new Map();
+  for (const target of prod.targets) {
+    for (const fn of target.compilerTextFunctions || []) {
+      byName.set(fn.symbol, target.vramStartNumber + fn.offsetNumber);
+    }
+  }
+  if (tu) {
+    for (const fn of tu.functions) byName.set(fn.symbol, tu.vramStart + fn.offsetNumber);
+    for (const kind of ['rodata', 'data']) {
+      for (const spec of tu[`${kind}Symbols`]) {
+        if (!spec.local) continue;
+        const owner = tu[`${kind}Owners`].find((o) => spec.offset >= o.tuOffset && spec.offset < o.tuEnd);
+        if (!owner) throw new Error(`${tu.id}: missing .${kind} owner for ${spec.symbol}`);
+        byName.set(spec.symbol, owner.vramStartNumber + spec.offset - owner.tuOffset);
+      }
+    }
+    for (const spec of tu.bssContract?.staticSymbols || []) {
+      byName.set(spec.symbol, tu.bssContract.staticBaseNumber + spec.offset);
+    }
+  }
+  const locals = new Map();
+  for (const sym of elf.symbols) {
+    if (sym.binding !== 0 || !sym.name || !sym.size || ![1, 2].includes(sym.symbolType)) continue;
+    const vram = byName.get(sym.name);
+    if (!Number.isInteger(vram)) throw new Error(`${prod.inputRel}: missing retail VRAM for local ${sym.name}`);
+    locals.set(sym.name, vram);
+  }
+  return locals;
+}
+
+function scanUnrelocatedDataPointers(elf, producerLabel, scope) {
+  const section = elf.sections.find((s) => s.name === '.data');
+  if (!section || !section.size) return [];
+  const bytes = p7.elfSectionBytes(elf, section);
+  const relocated = new Set(readRelRecords(elf, '.rel.data').map((r) => r.offset));
+  const pointers = [];
+  for (let off = 0; off + 4 <= bytes.length; off += 4) {
+    if (relocated.has(off)) continue;
+    const word = bytes.readUInt32BE(off);
+    if (word >= 0x80070C00 && word < 0x80300000) {
+      pointers.push({ scope, producer: producerLabel, offset: p7.hex(off), value: p7.hex(word) });
+    }
+  }
+  return pointers;
+}
 
 async function runToolAsync(exe, args, cwd) {
   const res = await spawnAsync(exe, args, { cwd, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
@@ -53,6 +172,8 @@ function readRelRecords(elf, relSecName) {
       symName: sym ? sym.name : '',
       symType: sym ? sym.symbolType : 0,
       symSec: sym ? sym.sectionIndex : 0,
+      // GNU as leaves STT_SECTION names empty. Their index is local to the input ELF.
+      sectionName: sym?.symbolType === 3 ? elf.sections.find((s) => s.index === sym.sectionIndex)?.name : undefined,
     });
   }
   return out;
@@ -87,16 +208,21 @@ function parseLinkSymbols(elf) {
   return { byName, funcs, objs, secByIdx };
 }
 
-function parseMapTextAddresses(mapText) {
-  const objTextAddr = new Map();
+function parseMapSectionAddresses(mapText) {
+  const addresses = { text: new Map(), rodata: new Map(), data: new Map() };
   for (const line of mapText.split(/\r?\n/)) {
-    const m = /^\s+\.text\s+(?:0x)?([0-9a-f]+)\s+(?:0x)?([0-9a-f]+)\s+(.+)$/i.exec(line);
-    if (m) {
-      const cleaned = m[3].trim().replace(/^elf32-bigmips\s+/, '').replace(/\(overhead.*$/, '').trim();
-      objTextAddr.set(path.basename(cleaned), parseInt(m[1], 16));
-    }
+    // ld 2.6 prints VMA, two sizes, alignment, ELF format and the object path.
+    const m = /^\s+\.(text|rodata|data)\s+(?:0x)?([0-9a-f]+)\s+(?:0x)?[0-9a-f]+\s+(.+)$/i.exec(line);
+    if (!m) continue;
+    const file = m[3].replace(/^(?:[0-9a-f]+\s+2\*\*\d+\s+)?(?:elf32-bigmips\s+)?/i, '')
+      .replace(/\(overhead.*$/, '').trim();
+    addresses[m[1].toLowerCase()].set(path.basename(file), parseInt(m[2], 16));
   }
-  return objTextAddr;
+  return addresses;
+}
+
+function parseMapTextAddresses(mapText) {
+  return parseMapSectionAddresses(mapText).text;
 }
 
 function verifyShiftPair(scopeEntry, baseRes, shiftRes, options) {
@@ -136,6 +262,8 @@ function verifyShiftPair(scopeEntry, baseRes, shiftRes, options) {
 
   let jalChecked = 0;
   let hiLoChecked = 0;
+  let dataRel32Checked = 0;
+  let rodataRel32Checked = 0;
 
   const resolveMovedTarget = (symName) => {
     if (!symName) return null;
@@ -154,10 +282,46 @@ function verifyShiftPair(scopeEntry, baseRes, shiftRes, options) {
     return null;
   };
 
+  function linkedWord(res, prod, section, offset) {
+    const addr = res.objSectionAddr?.[section].get(path.basename(prod.outObjAbs));
+    const sec = res.elf.sections.find((s) => s.name === `.${section}`);
+    if (addr === undefined || !sec || addr < sec.address || addr + offset + 4 > sec.address + sec.size) {
+      throw new Error(`${scopeEntry.scope}: missing linked .${section} word at ${prod.outObjRel}+${p7.hex(offset)}`);
+    }
+    return res.elf.buffer.readUInt32BE(sec.offset + (addr - sec.address) + offset);
+  }
+
+  function verifyRel32(prod, section, records) {
+    let checked = 0;
+    for (const rel of records) {
+      const local = rel.symType === 3;
+      const moved = local ? null : resolveMovedTarget(rel.symName);
+      if (!local && !moved) continue;
+      const w0 = linkedWord(baseRes, prod, section, rel.offset);
+      const w1 = linkedWord(shiftRes, prod, section, rel.offset);
+      // The addend is embedded in the word. A local section can gain alignment padding.
+      const expected = local ? shift : (moved.t1 - moved.t0) >>> 0;
+      if (local ? w1 < w0 + shift : w1 === w0 || ((w1 - w0) >>> 0) !== expected) {
+        throw new Error(
+          `${scopeEntry.scope}: .rel.${section} R_MIPS_32 word did not track shifted target `
+          + `${local ? rel.sectionName : rel.symName} at ${prod.outObjRel}+${p7.hex(rel.offset)} `
+          + `(${p7.hex(w0)} -> ${p7.hex(w1)}, expected delta ${local ? '>= ' : ''}${p7.hex(expected)})`,
+        );
+      }
+      checked += 1;
+    }
+    return checked;
+  }
+
   for (const prod of scopeEntry.producers) {
+    dataRel32Checked += verifyRel32(prod, 'data', prod.dataRel32 || []);
+    rodataRel32Checked += verifyRel32(prod, 'rodata', prod.rodataRel32 || []);
+    if (!prod.textRel26?.length && !prod.textRelHiLo?.length) continue;
     const baseObjAddr0 = baseRes.objTextAddr.get(path.basename(prod.outObjAbs));
     const baseObjAddr1 = shiftRes.objTextAddr.get(path.basename(prod.outObjAbs));
-    if (baseObjAddr0 === undefined || baseObjAddr1 === undefined) continue;
+    if (baseObjAddr0 === undefined || baseObjAddr1 === undefined) {
+      throw new Error(`${scopeEntry.scope}: missing linked .text address for ${prod.outObjRel}`);
+    }
 
     for (const rel of prod.textRel26 || []) {
       const moved = resolveMovedTarget(rel.symName);
@@ -227,10 +391,13 @@ function verifyShiftPair(scopeEntry, baseRes, shiftRes, options) {
     const maxBss = ovl.bss_end_exclusive - ovl.bss_start;
     const maxInterObjPad = Math.max(0, scopeEntry.producers.length - 1) * 12;
     budget = {
+      maxInterObjPad,
       text: `${baseRes.sizes.text}/${maxText}`,
       textPadOverRetail: Math.max(0, baseRes.sizes.text - maxText),
       dataRodata: `${baseRes.sizes.rodata + baseRes.sizes.data}/${maxData}`,
+      dataRodataPadOverRetail: Math.max(0, baseRes.sizes.rodata + baseRes.sizes.data - maxData),
       bss: `${baseRes.sizes.bss}/${maxBss}`,
+      bssPadOverRetail: Math.max(0, baseRes.sizes.bss - maxBss),
     };
     if (baseRes.sizes.text > maxText + maxInterObjPad) {
       throw new Error(`${scopeEntry.scope}: C .text (${baseRes.sizes.text}) exceeds overlay budget (${maxText} + ${maxInterObjPad})`);
@@ -242,19 +409,17 @@ function verifyShiftPair(scopeEntry, baseRes, shiftRes, options) {
       throw new Error(`${scopeEntry.scope}: C .bss (${baseRes.sizes.bss}) exceeds overlay budget (${maxBss} + ${maxInterObjPad})`);
     }
     const shiftedEnd = ovl.text_start + shift + baseRes.sizes.text + baseRes.sizes.rodata + baseRes.sizes.data + baseRes.sizes.bss + 64;
+    budget.shiftedEndUpperBound = p7.hex(shiftedEnd);
+    budget.rdramHeadroomBytes = RDRAM_CEILING - shiftedEnd;
     if (shiftedEnd > RDRAM_CEILING) {
       throw new Error(`${scopeEntry.scope}: shifted overlay overflows 4 MiB RDRAM (${p7.hex(shiftedEnd)})`);
     }
   }
 
-  return { funcsChecked, objsChecked, jalChecked, hiLoChecked, sizes: baseRes.sizes, budget };
+  return { funcsChecked, objsChecked, jalChecked, hiLoChecked, dataRel32Checked, rodataRel32Checked, sizes: baseRes.sizes, budget };
 }
 
-async function runShiftableCheck(options = {}) {
-  const started = Date.now();
-  const shift = options.shift !== undefined ? options.shift : DEFAULT_SHIFT;
-  const outRoot = options.outRoot || DEFAULT_OUT_ROOT;
-  const scopeFilter = options.scope || null;
+async function checkScopes({ shift, outRoot, scope: scopeFilter }, reports, aliasPinViolations, unrelocatedDataPtrs) {
   if (!Number.isInteger(shift) || shift <= 0 || shift % 4 !== 0) {
     throw new Error(`--shift must be a positive multiple of 4 bytes (got ${shift})`);
   }
@@ -280,21 +445,19 @@ async function runShiftableCheck(options = {}) {
 
   const objDir = path.join(outRoot, 'objects');
   const linkDir = path.join(outRoot, 'links');
-  fs.rmSync(outRoot, { recursive: true, force: true });
   fs.mkdirSync(objDir, { recursive: true });
   fs.mkdirSync(linkDir, { recursive: true });
 
   const targetBySym = new Map(phase8.targets.map((t) => [t.symbol, t]));
+  const tuBySource = new Map(phase8.translationUnits.map((tu) => [tu.source, tu]));
   const overlayById = new Map(phase8.model.overlays.map((o) => [o.descriptor_id, o]));
 
   const producersByKey = new Map();
   const scopes = new Map();
   for (const r of rep.targetReplacements) {
     const t = targetBySym.get(r.symbol);
-    if (!t) continue;
-    const scope = t.overlayDescriptorId !== null
-      ? `ovl_${String(t.overlayDescriptorId).padStart(2, '0')}`
-      : `slab:${t.row?.slices?.[0]?.loadSlabId || t.row?.slices?.[0]?.placementKind}`;
+    if (!t) throw new Error(`Missing Phase 8 target for ${r.symbol}`);
+    const scope = resolveTargetScope(t);
     const isKmc = Boolean(r.compilerAssembly);
     const inputRel = isKmc ? r.compilerAssembly : r.sourceObject.replace(/\.source-object\.o$/, '.raw-compiler-object.o');
     const key = `${scope}|${inputRel}`;
@@ -305,6 +468,7 @@ async function runShiftableCheck(options = {}) {
         key,
         scope,
         isKmc,
+        inputRel,
         inputAbs: path.join(st.output, inputRel),
         expectedAsmSha256: isKmc ? r.compilerAssemblySha256 : null,
         outObjAbs: path.join(objDir, safeName),
@@ -321,12 +485,25 @@ async function runShiftableCheck(options = {}) {
     if (t.vramStartNumber < scopes.get(scope).minVram) scopes.get(scope).minVram = t.vramStartNumber;
   }
 
-  // Filter scopes if --scope was requested (always include resident core for cross-module links).
-  const selectedScopeNames = scopeFilter
-    ? new Set(['slab:early-boot-linear', scopeFilter])
-    : new Set(scopes.keys());
+  const scopesByInput = new Map();
+  for (const { inputRel, scope } of producersByKey.values()) {
+    if (!scopesByInput.has(inputRel)) scopesByInput.set(inputRel, new Set());
+    scopesByInput.get(inputRel).add(scope);
+  }
+  const duplicates = [...scopesByInput].filter(([, owners]) => owners.size > 1);
+  if (duplicates.length) {
+    throw new Error('Producers assigned to multiple scopes: '
+      + duplicates.map(([input, owners]) => `${input} (${[...owners].join(', ')})`).join('; '));
+  }
+
   if (scopeFilter && !scopes.has(scopeFilter)) {
     throw new Error(`Unknown scope: ${scopeFilter}`);
+  }
+  const selectedScopeNames = scopeFilter
+    ? new Set([...RESIDENT_SCOPES, scopeFilter, ...coResidentScopesFor(scopeFilter)])
+    : new Set(scopes.keys());
+  for (const name of RESIDENT_SCOPES) {
+    if (!scopes.has(name)) throw new Error(`Missing resident scope: ${name}`);
   }
   const activeProducers = [...producersByKey.values()].filter((p) => selectedScopeNames.has(p.scope));
 
@@ -355,6 +532,7 @@ async function runShiftableCheck(options = {}) {
     const badSec = elf.sections.find((s) => s.name.startsWith('.ob64.'));
     if (badSec) throw new Error(`Unprojected object unexpectedly contains .ob64 section: ${prod.outObjRel} ${badSec.name}`);
     prod.definedGlobals = new Set();
+    prod.localVrams = localSymbolVrams(prod, tuBySource.get(prod.targets[0].source), elf);
     prod.undefinedRefs = new Set();
     for (const s of elf.symbols) {
       if (s.name && s.sectionIndex !== 0 && s.binding === 1) prod.definedGlobals.add(s.name);
@@ -367,7 +545,11 @@ async function runShiftableCheck(options = {}) {
     const allTextRels = readRelRecords(elf, '.rel.text');
     prod.textRel26 = allTextRels.filter((r) => r.type === 4);
     prod.textRelHiLo = allTextRels.filter((r) => r.type === 5 || r.type === 6);
+    prod.dataRel32 = readRelRecords(elf, '.rel.data').filter((r) => r.type === 2);
+    prod.rodataRel32 = readRelRecords(elf, '.rel.rodata').filter((r) => r.type === 2);
+    prod.unrelocatedDataPtrs = scanUnrelocatedDataPointers(elf, prod.inputRel, prod.scope);
   });
+  for (const prod of activeProducers) unrelocatedDataPtrs.push(...prod.unrelocatedDataPtrs);
 
   // Build unowned fallback VRAM lookup (for unreplaced ASM, unowned data, and cross-slab symbols outside linked scope).
   const fallbackVram = new Map();
@@ -408,18 +590,18 @@ async function runShiftableCheck(options = {}) {
     }
   }
 
+  const selected = [...scopes.values()].filter((sc) => selectedScopeNames.has(sc.scope));
+  for (const sc of selected) {
+    sc.producers.sort((a, b) => a.minVram - b.minVram || a.key.localeCompare(b.key));
+    sc.definedInScope = new Set(sc.producers.flatMap((p) => [...p.definedGlobals]));
+    sc.undefinedInScope = new Set(sc.producers.flatMap((p) => [...p.undefinedRefs]).filter((s) => !sc.definedInScope.has(s)));
+    sc.calledOrPointerInScope = new Set(sc.producers.flatMap((p) => [
+      ...p.textRel26, ...p.dataRel32, ...p.rodataRel32,
+    ].map((r) => r.symName).filter(Boolean)));
+  }
+
   async function linkScope(scopeEntry, shiftAmt, externalOverrides) {
-    const prods = [...scopeEntry.producers].sort((a, b) => a.minVram - b.minVram || a.key.localeCompare(b.key));
-    const definedInScope = new Set();
-    const undefinedInScope = new Set();
-    for (const p of prods) {
-      for (const s of p.definedGlobals) definedInScope.add(s);
-    }
-    for (const p of prods) {
-      for (const s of p.undefinedRefs) {
-        if (!definedInScope.has(s)) undefinedInScope.add(s);
-      }
-    }
+    const { producers: prods, definedInScope, undefinedInScope } = scopeEntry;
     const aliasLines = [];
     const missing = [];
     for (const sym of [...undefinedInScope].sort()) {
@@ -464,7 +646,7 @@ async function runShiftableCheck(options = {}) {
     fs.writeFileSync(ldPath, ldText);
     await runToolAsync(
       tc.toolsAbs.linker,
-      [...tc.linkerFlags, '-Map', mapPath, '-T', ldPath, '-o', elfPath, ...prods.map((p) => p.outObjAbs)],
+      [...tc.linkerFlags, '-Map', mapPath, '-T', ldPath, '-o', elfPath, ...prods.map((p) => path.relative(linkDir, p.outObjAbs))],
       linkDir,
     );
     const elf = p7.parseElfFile(elfPath);
@@ -472,55 +654,138 @@ async function runShiftableCheck(options = {}) {
     const badSec = elf.sections.find((s) => s.size > 0 && (s.flags & 2) !== 0 && !allowedAlloc.has(s.name));
     if (badSec) throw new Error(`Linked ELF for ${scopeEntry.scope} contains unexpected allocated section: ${badSec.name}`);
     const parsed = parseLinkSymbols(elf);
-    const objTextAddr = parseMapTextAddresses(fs.readFileSync(mapPath, 'utf8'));
+    const objSectionAddr = parseMapSectionAddresses(fs.readFileSync(mapPath, 'utf8'));
     const secSize = (n) => (elf.sections.find((s) => s.name === n)?.size || 0);
     return {
       elf,
       parsed,
-      objTextAddr,
+      objTextAddr: objSectionAddr.text,
+      objSectionAddr,
       sizes: { text: secSize('.text'), rodata: secSize('.rodata'), data: secSize('.data'), bss: secSize('.bss') },
     };
   }
 
-  // Pass 0: Resident core (slab:early-boot-linear)
-  const residentScope = scopes.get('slab:early-boot-linear');
-  const res0 = await linkScope(residentScope, 0, null);
-  const res1 = await linkScope(residentScope, shift, null);
-  const residentCheck = verifyShiftPair(residentScope, res0, res1, { shift, overlayById, shiftedExternalTargets: null });
-  const residentBaseSyms = new Map([...res0.parsed.byName.entries()].map(([k, s]) => [k, s.value]));
-  const residentShiftedSyms = new Map([...res1.parsed.byName.entries()].map(([k, s]) => [k, s.value]));
-  const residentExtPair = { base: residentBaseSyms, shifted: residentShiftedSyms };
-
-  const reports = [];
-  if (!scopeFilter || scopeFilter === 'slab:early-boot-linear') {
-    reports.push({ scope: residentScope.scope, producers: residentScope.producers.length, ...residentCheck });
+  async function linkPair(sc, external) {
+    const base = await linkScope(sc, 0, external.base);
+    const shifted = await linkScope(sc, shift, external.shifted);
+    return { base, shifted };
   }
 
-  const otherScopes = [...scopes.values()]
-    .filter((s) => s.scope !== 'slab:early-boot-linear' && selectedScopeNames.has(s.scope))
+  const scopeSyms = new Map();
+  function rememberSymbols(sc, pair) {
+    const addresses = (res) => new Map([...res.parsed.byName].map(([name, sym]) => [name, sym.value]));
+    scopeSyms.set(sc.scope, { base: addresses(pair.base), shifted: addresses(pair.shifted) });
+  }
+
+  function addSymbols(external, scope) {
+    const symbols = scopeSyms.get(scope);
+    for (const [name, addr] of symbols.base) external.base.set(name, addr);
+    for (const [name, addr] of symbols.shifted) external.shifted.set(name, addr);
+  }
+
+  function verifyScope(sc, pair, external, dependencies) {
+    // ABS pins use retail VRAM even when the unshifted proof link packs objects together.
+    // Unrelated overlays may reuse these addresses and must stay outside this lookup.
+    const shiftedCanonicalByVram = new Map();
+    for (const scope of [sc.scope, ...dependencies]) {
+      const owner = scopes.get(scope);
+      function addCanonical(symbol, vram) {
+        if (!Number.isInteger(vram)) throw new Error(`${scope}: missing retail VRAM for ${symbol}`);
+        if (!shiftedCanonicalByVram.has(vram)) shiftedCanonicalByVram.set(vram, []);
+        shiftedCanonicalByVram.get(vram).push({ scope, symbol });
+      }
+      for (const symbol of owner.definedInScope) addCanonical(symbol, fallbackVram.get(symbol));
+      for (const prod of owner.producers) {
+        for (const [symbol, vram] of prod.localVrams) addCanonical(symbol, vram);
+      }
+    }
+    aliasPinViolations.push(...detectAliasPinViolations({
+      scope: sc.scope,
+      definedInScope: sc.definedInScope,
+      undefinedInScope: sc.undefinedInScope,
+      calledOrPointerInScope: sc.calledOrPointerInScope,
+      externalOverrides: external.base,
+      fallbackVram,
+      shiftedCanonicalByVram,
+    }));
+    const check = verifyShiftPair(sc, pair.base, pair.shifted, { shift, overlayById, shiftedExternalTargets: external });
+    reports.push({ scope: sc.scope, producers: sc.producers.length, dependencies, ...check });
+  }
+
+  // Only earlier resident code is available to a resident loader.
+  const residentBaseSyms = new Map();
+  const residentShiftedSyms = new Map();
+  const residents = { base: residentBaseSyms, shifted: residentShiftedSyms };
+  for (const [index, name] of RESIDENT_SCOPES.entries()) {
+    const sc = scopes.get(name);
+    const pair = await linkPair(sc, residents);
+    verifyScope(sc, pair, residents, RESIDENT_SCOPES.slice(0, index));
+    rememberSymbols(sc, pair);
+    addSymbols(residents, name);
+  }
+
+  // First resolve the layout of every selected partner. External ABS assignments
+  // change relocated words without changing the partner's section layout.
+  const others = selected.filter((sc) => !RESIDENT_SCOPES.includes(sc.scope))
     .sort((a, b) => a.scope.localeCompare(b.scope));
-  for (const sc of otherScopes) {
-    const b = await linkScope(sc, 0, residentBaseSyms);
-    const s = await linkScope(sc, shift, residentShiftedSyms);
-    const chk = verifyShiftPair(sc, b, s, { shift, overlayById, shiftedExternalTargets: residentExtPair });
-    reports.push({ scope: sc.scope, producers: sc.producers.length, ...chk });
+  const firstPass = new Map();
+  for (const sc of others) {
+    const pair = await linkPair(sc, residents);
+    rememberSymbols(sc, pair);
+    if (!coResidentScopesFor(sc.scope).some((name) => selectedScopeNames.has(name) && scopes.has(name))) {
+      firstPass.set(sc.scope, pair);
+    }
   }
 
+  // Verify each scope once, after applying its direct co-resident overrides.
+  for (const sc of others) {
+    const partners = coResidentScopesFor(sc.scope).filter((name) => scopeSyms.has(name));
+    const external = { base: new Map(residentBaseSyms), shifted: new Map(residentShiftedSyms) };
+    for (const name of partners) addSymbols(external, name);
+    const pair = firstPass.get(sc.scope) || await linkPair(sc, external);
+    verifyScope(sc, pair, external, [...RESIDENT_SCOPES, ...partners]);
+  }
+}
+
+async function runShiftableCheck(options = {}) {
+  const started = Date.now();
+  const { shift = DEFAULT_SHIFT, scope, outRoot = DEFAULT_OUT_ROOT } = options;
+  const reports = [];
+  const aliasPinViolations = [];
+  const unrelocatedDataPtrs = [];
+  let failure;
+  try {
+    await checkScopes({ shift, scope, outRoot }, reports, aliasPinViolations, unrelocatedDataPtrs);
+  } catch (err) {
+    failure = err;
+  }
   const summary = {
-    status: 'pass',
+    status: !failure && aliasPinViolations.length === 0 && unrelocatedDataPtrs.length === 0 ? 'pass' : 'fail',
+    ...(failure ? { error: failure.message } : {}),
     nonMatchingProof: true,
     shiftBytes: shift,
     scopesVerified: reports.length,
-    producersLinked: activeProducers.length,
+    producersLinked: reports.reduce((a, r) => a + r.producers, 0),
     totalFuncsShifted: reports.reduce((a, r) => a + r.funcsChecked, 0),
     totalObjectsShifted: reports.reduce((a, r) => a + r.objsChecked, 0),
     totalJalWordsVerified: reports.reduce((a, r) => a + r.jalChecked, 0),
     totalHiLoPairsVerified: reports.reduce((a, r) => a + r.hiLoChecked, 0),
+    totalDataRel32Verified: reports.reduce((a, r) => a + r.dataRel32Checked, 0),
+    totalRodataRel32Verified: reports.reduce((a, r) => a + r.rodataRel32Checked, 0),
+    aliasPinViolations,
+    unrelocatedDataPtrs,
     overlaysBudgetChecked: reports.filter((r) => r.budget).length,
     elapsedMs: Date.now() - started,
     scopes: reports,
   };
-  fs.writeFileSync(path.join(outRoot, 'report.json'), JSON.stringify(summary, null, 2) + '\n');
+  fs.mkdirSync(outRoot, { recursive: true });
+  const reportPath = path.join(outRoot, 'report.json');
+  fs.writeFileSync(reportPath, JSON.stringify(summary, null, 2) + '\n');
+  if (failure) throw failure;
+  if (summary.status === 'fail' && options.allowViolations !== true) {
+    throw new Error(`Shiftability failed with ${aliasPinViolations.length} alias pin violations and `
+      + `${unrelocatedDataPtrs.length} unrelocated .data RAM pointers. See ${reportPath}`);
+  }
   return summary;
 }
 
@@ -552,8 +817,12 @@ if (require.main === module) {
 }
 
 module.exports = {
+  resolveTargetScope,
+  detectAliasPinViolations,
+  scanUnrelocatedDataPointers,
   readRelRecords,
   parseLinkSymbols,
+  parseMapSectionAddresses,
   parseMapTextAddresses,
   verifyShiftPair,
   runShiftableCheck,

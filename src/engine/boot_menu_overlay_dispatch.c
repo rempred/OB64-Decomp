@@ -11,6 +11,7 @@
  * D_800C4C26. The separate state 9 check writes g_state_slot_status.
  */
 
+#include "common/bcopy.h"
 #include "common/types.h"
 #include "game/boot_mode_message_fields.h"
 #include "game/cold_boot_071280.h"
@@ -67,7 +68,6 @@ extern u8 cold_071280_bss_end[];
 void os_inval_icache(void *, s32);
 void os_inval_dcache(void *, s32);
 void func_0002de50(u32 rom_address, u8 *destination, u32 bytes);
-void func_80093380(void *destination, u32 bytes);
 void army_org_init_menu(void);
 s32 army_org_update_menu(void);
 void story_event_reload_programs(void);
@@ -125,11 +125,11 @@ void boot_menu_load_overlay_079730(void)
     func_0002de50((u32)cold_079730_rom_start, cold_079730_dma_text_start,
         (u32)cold_079730_rom_end - (u32)cold_079730_rom_start);
     if (&cold_079730_bss_start[0] != &cold_079730_bss_end[0]) {
-        func_80093380(cold_079730_bss_start,
+        bzero(cold_079730_bss_start,
             (u32)cold_079730_bss_end - (u32)cold_079730_bss_start);
     }
     /* Zero selects absolute lookat, hilite, matrix, slot 3, slot 4 and command counts. */
-    func_80073164(0, 8, 2, 0x40, 0x40, 0x100, 0x1800);
+    func_00003564(0, 8, 2, 0x40, 0x40, 0x100, 0x1800);
     world_map_init();
     D_801977C8 = 1;
 }
@@ -144,11 +144,11 @@ void army_org_load_menu_overlay(void)
     func_0002de50((u32)cold_087200_rom_start, cold_087200_dma_text_start,
         (u32)cold_087200_rom_end - (u32)cold_087200_rom_start);
     if (&cold_087200_bss_start[0] != &cold_087200_bss_end[0]) {
-        func_80093380(cold_087200_bss_start,
+        bzero(cold_087200_bss_start,
             (u32)cold_087200_bss_end - (u32)cold_087200_bss_start);
     }
     /* Army organization requests 0x600 slot 4 entries and 0x2200 commands. */
-    func_80073164(0, 1, 1, 0x40, 1, 0x600, 0x2200);
+    func_00003564(0, 1, 1, 0x40, 1, 0x600, 0x2200);
     army_org_init_menu();
     D_801977C8 = 2;
 }
@@ -167,10 +167,10 @@ void boot_menu_load_name_and_date_entry(void)
     func_0002de50((u32)cold_071280_rom_start, cold_071280_dma_text_start,
         (u32)cold_071280_rom_end - (u32)cold_071280_rom_start);
     if (&cold_071280_bss_start[0] != &cold_071280_bss_end[0]) {
-        func_80093380(cold_071280_bss_start,
+        bzero(cold_071280_bss_start,
             (u32)cold_071280_bss_end - (u32)cold_071280_bss_start);
     }
-    func_80073164(0, 8, 2, 0x40, 0x40, 0x100, 0x3000);
+    func_00003564(0, 8, 2, 0x40, 0x40, 0x100, 0x3000);
     campaign_init_name_and_date_entry();
     D_801977C8 = 3;
 }
@@ -299,10 +299,10 @@ void boot_menu_load_pak_overlay(void)
     func_0002de50((u32)cold_071280_rom_start, cold_071280_dma_text_start,
         (u32)cold_071280_rom_end - (u32)cold_071280_rom_start);
     if (&cold_071280_bss_start[0] != &cold_071280_bss_end[0]) {
-        func_80093380(cold_071280_bss_start,
+        bzero(cold_071280_bss_start,
             (u32)cold_071280_bss_end - (u32)cold_071280_bss_start);
     }
-    func_80073164(0, 8, 2, 0x40, 0x40, 0x100, 0x3000);
+    func_00003564(0, 8, 2, 0x40, 0x40, 0x100, 0x3000);
     if (save_menu_init_pak_menu()) {
         D_800C4C26 = 9;
     }

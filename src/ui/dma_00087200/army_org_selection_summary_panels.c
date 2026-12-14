@@ -30,13 +30,145 @@ typedef struct {
     s16 alpha[1];
 } WinG87;
 
-extern u32 g_player_goth[];
-extern u8 D_801EEE74[];
-extern u8 D_801EEEC0[];
-extern void *const D_801EE4EC[];
-extern void *D_801EE4C4[];
+typedef struct {
+    s16 x, y;
+} CellOrigin;
 
-void D_80179034(void *, int, int);
+extern const u8 D_801EF890[];
+extern const u8 D_801EF894[];
+
+static const u8 s_label_padding[8] = { 0 };
+static const char s_label_801EE0C0[8] = "Type";
+static const char s_label_801EE0C8[8] = "Stats";
+static const char s_label_801EE0D0[8] = "Ele.";
+static const char s_label_801EE0D8[8] = "Qty.";
+static const char s_label_801EE0E0[8] = "Cost";
+static const char s_label_801EE0E8[8] = "Alpha.";
+static const char s_label_801EE0F0[4] = "No.";
+static const char s_label_801EE0F4[16] = "\016Move\0204Type\017";
+static const char s_label_801EE104[8] = "Level";
+static const char s_label_801EE10C[8] = "Atk.";
+static const char s_label_801EE114[8] = "Def.";
+static const char s_label_801EE11C[8] = "Ali.";
+static const char s_label_801EE124[8] = "Level";
+static const char s_label_801EE12C[8] = "Class";
+static const char s_label_801EE134[8] = "Ali.";
+static const char s_label_801EE13C[8] = "Ele.";
+static const char s_label_801EE144[8] = "Sword";
+static const char s_label_801EE14C[12] = "Greatsword";
+static const char s_label_801EE158[16] = "Thrusting Sword";
+static const char s_label_801EE168[24] = "\0161-Handed\020cAxe/Hammer\017";
+static const char s_label_801EE180[24] = "\0162-Handed\020cAxe/Hammer\017";
+static const char s_label_801EE198[12] = "Short Spear";
+static const char s_label_801EE1A4[8] = "Spear";
+static const char s_label_801EE1AC[8] = "Whip";
+static const char s_label_801EE1B4[8] = "Claw";
+static const char s_label_801EE1BC[4] = "Bow";
+static const char s_label_801EE1C0[8] = "Mace";
+static const char s_label_801EE1C8[8] = "Staff";
+static const char s_label_801EE1D0[8] = "Doll";
+static const char s_label_801EE1D8[16] = "Small Shield";
+static const char s_label_801EE1E8[8] = "Shield";
+static const char s_label_801EE1F0[12] = "Light Armor";
+static const char s_label_801EE1FC[8] = "Armor";
+static const char s_label_801EE204[16] = "Full Body Armor";
+static const char s_label_801EE214[8] = "Robe";
+static const char s_label_801EE21C[8] = "Garment";
+static const char s_label_801EE224[8] = "Helm";
+static const char s_label_801EE22C[12] = "Headgear";
+static const char s_label_801EE238[12] = "Spellbook";
+static const char s_label_801EE244[4] = "Fan";
+static const char s_label_801EE248[12] = "Accessory";
+static const char s_label_801EE254[12] = "Expendable:";
+static const char s_label_801EE260[12] = "Valuable:";
+static const char s_label_801EE26C[12] = "Curative";
+static const char s_label_801EE278[12] = "Supplement";
+static const char s_label_801EE284[8] = "Other";
+static const char s_label_801EE28C[12] = "Portable";
+static const char s_label_801EE298[12] = "Treasure";
+static const char s_label_801EE2A4[4] = "-";
+static const char s_label_801EE2A8[12] = "Character";
+static const char s_label_801EE2B4[8] = "Unit";
+static const char s_label_801EE2BC[12] = "Enemy Unit";
+static const char s_label_801EE2C8[8] = "Sleep";
+static const char s_label_801EE2D0[12] = "Paralyze";
+static const char s_label_801EE2DC[8] = "Petrify";
+static const char s_label_801EE2E4[8] = "Purify";
+static const char s_label_801EE2EC[8] = "Poison";
+static const char s_label_801EE2F4[4] = "All";
+static const char s_label_801EE2F8[12] = "Mobile Wall";
+static const char s_label_801EE304[12] = "Right Ahead";
+static const char s_label_801EE310[12] = "Left Ahead";
+static const char s_label_801EE31C[12] = "Grand Arrow";
+static const char s_label_801EE328[12] = "Wedge Shift";
+static const char s_label_801EE334[12] = "Dual Wedge";
+static const char s_label_801EE340[16] = "Funnel Shift";
+static const char s_label_801EE350[12] = "Wing Shift";
+static const char s_label_801EE35C[20] = "Soldier Reserves";
+
+ArmyOrgPanelPalettes data_000dadd0 = { {
+    { 0, 1, 2, 3, 3, 3, 2, 1 },
+    { 160, 192, 224, 256, 288, 320, 352, 384 },
+    0x0820, 0
+} };
+CellOrigin D_801EE38C[] = {
+    { 0, 0 }, { -19, 6 }, { -38, 12 },
+    { 10, 15 }, { -9, 21 }, { -28, 27 },
+    { 20, 30 }, { 1, 36 }, { -18, 42 },
+};
+static u8 s_origin_padding[24] = { 0 };
+
+/* Preserve the label loads around intervening stores in the inventory callbacks. */
+s8 *D_801EE3C8[] = {
+    (s8 *)s_label_801EE0C0, (s8 *)s_label_801EE0C8, (s8 *)s_label_801EE0D0,
+    (s8 *)s_label_801EE0D8, (s8 *)s_label_801EE0E0, (s8 *)s_label_801EE0E8,
+};
+s8 *D_801EE3E0[] = {
+    (s8 *)s_label_801EE0F0, (s8 *)s_label_801EE0F4, (s8 *)s_label_801EE104,
+    (s8 *)s_label_801EE10C, (s8 *)s_label_801EE114, (s8 *)s_label_801EE11C,
+    (s8 *)s_label_801EE124, (s8 *)s_label_801EE12C, (s8 *)s_label_801EE134,
+};
+s8 *D_801EE404[] = {
+    (s8 *)s_label_801EE13C, (s8 *)s_label_801EE144, (s8 *)s_label_801EE14C,
+    (s8 *)s_label_801EE158, (s8 *)s_label_801EE168, (s8 *)s_label_801EE180,
+    (s8 *)s_label_801EE198, (s8 *)s_label_801EE1A4, (s8 *)s_label_801EE1AC,
+    (s8 *)s_label_801EE1B4, (s8 *)s_label_801EE1BC, (s8 *)s_label_801EE1C0,
+    (s8 *)s_label_801EE1C8, (s8 *)s_label_801EE1D0, (s8 *)s_label_801EE1D8,
+    (s8 *)s_label_801EE1E8, (s8 *)s_label_801EE1F0, (s8 *)s_label_801EE1FC,
+    (s8 *)s_label_801EE204, (s8 *)s_label_801EE214, (s8 *)s_label_801EE21C,
+    (s8 *)s_label_801EE224, (s8 *)s_label_801EE22C, (s8 *)s_label_801EE238,
+    (s8 *)s_label_801EE244, (s8 *)s_label_801EE248,
+};
+s8 *D_801EE46C[] = {
+    (s8 *)s_label_801EE254, (s8 *)s_label_801EE254, (s8 *)s_label_801EE254,
+    (s8 *)s_label_801EE260, (s8 *)s_label_801EE260,
+};
+/* D_801EE480 names a boot dispatch entry in a different image. */
+s8 *g_army_org_item_category_names[] = {
+    (s8 *)s_label_801EE26C, (s8 *)s_label_801EE278, (s8 *)s_label_801EE284,
+    (s8 *)s_label_801EE28C, (s8 *)s_label_801EE298,
+};
+s8 *D_801EE494[] = {
+    (s8 *)s_label_801EE2A4, (s8 *)s_label_801EE2A8, (s8 *)s_label_801EE2B4,
+    (s8 *)s_label_801EE2BC,
+};
+s8 *D_801EE4A4[] = {
+    (s8 *)D_801EF890, (s8 *)s_label_801EE2C8, (s8 *)s_label_801EE2D0,
+    (s8 *)s_label_801EE2DC, (s8 *)s_label_801EE2E4, (s8 *)s_label_801EE2EC,
+    (s8 *)D_801EF890, (s8 *)D_801EF890,
+};
+static void *D_801EE4C4[] = {
+    (void *)s_label_801EE2F4, (void *)s_label_801EE2F8, (void *)s_label_801EE304,
+    (void *)s_label_801EE310, (void *)s_label_801EE31C, (void *)s_label_801EE328,
+    (void *)s_label_801EE334, (void *)s_label_801EE340, (void *)s_label_801EE350,
+};
+void *D_801EE4E8 = (void *)D_801EF894;
+void *D_801EE4EC[] = { (void *)s_label_801EE35C };
+
+extern u32 g_player_goth;
+extern const u8 D_801EEE74[];
+extern const u8 D_801EEEC0[];
+
 void army_org_draw_movement_type_icon(u8 index, s32 x, s32 y);
 void army_org_draw_locked_panel_overlay(s32 x, s32 y, s32 alpha);
 void army_org_draw_squad_summary(u8 index, s32 x, s32 y, s32 alpha);
@@ -58,6 +190,7 @@ static inline s16 panel_alpha(ArmyOrgWindow *window, u8 page)
  */
 void army_org_draw_window_goth_balance(void *unused, u8 *screen, s32 slot)
 {
+    typedef struct { u32 value; } BalanceView;
     ArmyOrgWindow *window = (ArmyOrgWindow *)screen;
     s32 x, y;
     if (panel_alpha(window, (u8)slot) == 0) {
@@ -67,7 +200,8 @@ void army_org_draw_window_goth_balance(void *unused, u8 *screen, s32 slot)
     y = window->current[1];
 
     load_panel_numbers();
-    army_org_draw_alternate_magnitude_digits(x + 4, y + 6, (s32)g_player_goth[0], 7);
+    /* The field read keeps KMC from hoisting the balance load above the panel setup. */
+    army_org_draw_alternate_magnitude_digits(x + 4, y + 6, (s32)((BalanceView *)&g_player_goth)->value, 7);
     army_org_load_4bit_panel_texture(ARMY_ORG_PANEL_ASSETS->palette + 0x320,
                   ARMY_ORG_PANEL_ASSETS->image + 0x2828, 0x30, 0x10, 2);
     army_org_draw_panel_icon((x + 0x3A), y + 7, 0x1A);
@@ -116,7 +250,7 @@ void army_org_draw_selected_class_heading(s32 unused, WinG87 *window, u8 page)
     army_org_draw_panel_icon((x + 0x32), y + 0x14, 0x29);
     army_org_draw_panel_icon((x + 0x48), y + 0x14, 0x2A);
     /* The halfword at +0x5E8 indexes the class records directly, without a flag mask. */
-    D_80179034((void *)g_class_records[*(u16 *)(g_army_org_workspace + 0x5E8)].name_ptr, x + 4, y + 4);
+    func_0004ef34((void *)g_class_records[*(u16 *)(g_army_org_workspace + 0x5E8)].name_ptr, x + 4, y + 4);
 }
 
 /* === Selection lookup and summary panels === */
@@ -222,10 +356,10 @@ current_selection:
 dispatch:
     switch (view) {
     case 0:
-        func_0004ef34(D_801EEE74, x + 4, y + 4);
+        func_0004ef34((void *)D_801EEE74, x + 4, y + 4);
         break;
     case 1:
-        DRAW_PANEL_HEADING(D_801EEEC0, x, y);
+        DRAW_PANEL_HEADING((void *)D_801EEEC0, x, y);
         break;
     case 6: {
         ArmyOrgSelection *lookup = (ArmyOrgSelection *)g_army_org_workspace;

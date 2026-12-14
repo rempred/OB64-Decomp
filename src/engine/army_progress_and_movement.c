@@ -12,14 +12,33 @@
 
 #include "common/bcopy.h"
 #include "game/character_record.h"
+#include "game/class_field_lookups.h"
 
 extern u8 D_80196A28[];
 extern u8 D_801936AA, D_801936AB;
-extern void *D_80186FC4[];
-extern u8 D_80186FBC[];
 
 extern u8 character_find_protagonist_index(void);
 extern s32 event_flag_test(s16 index);
+
+/* Strategy labels retain the text control bytes and padding. */
+static const char s_text_80186F70[16] = "\016Autonomous\017";
+static const char s_text_80186F80[20] = "\016Attack\020cStrongest\017";
+static const char s_text_80186F94[20] = "\016Attack\020cLeader\017";
+static const char s_text_80186FA8[20] = "\016Attack\020cWeakest\017";
+
+static const u8 D_80186FBC[8] = { 7, 2, 6, 3, 5, 4, 1, 0 };
+const u8 *const D_80186FC4[] = {
+    (const u8 *)s_text_80186F70,
+    (const u8 *)s_text_80186F80,
+    (const u8 *)s_text_80186F94,
+    (const u8 *)s_text_80186FA8,
+};
+const EquipmentSelector D_80186FD4[] = {
+    class_get_default_equipment_slot_0,
+    class_get_default_equipment_slot_1,
+    class_get_default_equipment_slot_2,
+    class_get_default_equipment_slot_3,
+};
 
 /* === Progress summary === */
 
@@ -57,9 +76,9 @@ void army_write_progress_summary(u8 *destination)
 }
 
 /* Return the pointer at the supplied byte index without a range check. */
-static void *func_00040F70(u8 index)
+void *func_00040F70(u8 index)
 {
-    return D_80186FC4[index];
+    return (void *)D_80186FC4[index];
 }
 
 /* === Movement priority === */

@@ -24,12 +24,13 @@ function value(flag) {
 
 function selectClassCanaries(targets) {
   const pure = targets.find((target) => target.symbol === 'func_000E5938');
-  const hybrid = targets.find((target) => target.symbol === 'func_0002DE10');
   if (!pure || pure.class !== SOURCE_CLASSES.PURE_C) throw new Error('known pure-C exact target was not classified PURE_C');
-  if (!hybrid || hybrid.class !== SOURCE_CLASSES.HYBRID_C) throw new Error('known inline-assembly exact target was not classified HYBRID_C');
+  const unexpectedHybrid = targets.find((target) => target.class === SOURCE_CLASSES.HYBRID_C);
+  if (unexpectedHybrid) throw new Error(`unexpected HYBRID_C active target remained: ${unexpectedHybrid.symbol}`);
+  const syntheticHybrid = { ...pure, symbol: 'synthetic_hybrid_canary', class: SOURCE_CLASSES.HYBRID_C };
   if (!pureRequirementVerdict([pure], true).pass) throw new Error('PURE_C exact target failed --require-pure policy');
-  if (pureRequirementVerdict([hybrid], true).pass) throw new Error('HYBRID_C exact target passed --require-pure policy');
-  return { pure, hybrid };
+  if (pureRequirementVerdict([syntheticHybrid], true).pass) throw new Error('HYBRID_C synthetic canary passed --require-pure policy');
+  return { pure, hybrid: syntheticHybrid };
 }
 
 function main() {
@@ -48,17 +49,15 @@ function main() {
 
   const { pure, hybrid } = selectClassCanaries(first.targets);
   const classControls = [];
-  for (const [name, mutate] of [
-    ['missing pure', targets => targets.filter(target => target.symbol !== pure.symbol)],
-    ['missing hybrid', targets => targets.filter(target => target.symbol !== hybrid.symbol)],
-    ['pure substituted for hybrid', targets => targets.map(target => target.symbol === hybrid.symbol ? { ...target, class: SOURCE_CLASSES.PURE_C } : target)],
-    ['hybrid substituted for pure', targets => targets.map(target => target.symbol === pure.symbol ? { ...target, class: SOURCE_CLASSES.HYBRID_C } : target)],
-    ['unknown hybrid', targets => targets.map(target => target.symbol === hybrid.symbol ? { ...target, class: SOURCE_CLASSES.UNKNOWN } : target)],
-    ['unknown pure', targets => targets.map(target => target.symbol === pure.symbol ? { ...target, class: SOURCE_CLASSES.UNKNOWN } : target)],
+  for (const [name, mutate, expected] of [
+    ['missing pure', targets => targets.filter(target => target.symbol !== pure.symbol), /known pure-C exact target was not classified/],
+    ['hybrid substituted for pure', targets => targets.map(target => target.symbol === pure.symbol ? { ...target, class: SOURCE_CLASSES.HYBRID_C } : target), /known pure-C exact target was not classified/],
+    ['unknown pure', targets => targets.map(target => target.symbol === pure.symbol ? { ...target, class: SOURCE_CLASSES.UNKNOWN } : target), /known pure-C exact target was not classified/],
+    ['unexpected active hybrid', targets => targets.concat([hybrid]), /unexpected HYBRID_C active target remained/],
   ]) {
     const changed = mutate(clone(first.targets));
     if (JSON.stringify(changed) === JSON.stringify(first.targets)) throw new Error('class control was a no-op');
-    require('assert').throws(() => selectClassCanaries(changed), /known (pure-C|inline-assembly) exact target was not classified/);
+    require('assert').throws(() => selectClassCanaries(changed), expected);
     selectClassCanaries(first.targets);
     classControls.push(name);
   }

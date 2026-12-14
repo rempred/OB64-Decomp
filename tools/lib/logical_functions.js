@@ -109,7 +109,8 @@ function loadRegistry(model, baserom, config, assemblySource = null) {
     for (const [index, fn] of entry.compilerTextFunctions.entries()) {
       if (!fn || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(fn.symbol) || names.has(fn.symbol.toLowerCase())
         || fn.offsetNumber !== cursor || Number(fn.offset) !== cursor || !Number.isInteger(fn.bytes)
-        || fn.bytes <= 0 || fn.bytes % 4 || fn.binding !== (index === 0 ? 'GLOBAL' : 'LOCAL')
+        || fn.bytes <= 0 || fn.bytes % 4
+        || (index === 0 ? fn.binding !== 'GLOBAL' : (fn.binding !== 'LOCAL' && !(fn.binding === 'GLOBAL' && fn.entryEvidence === 'fixed-address-call')))
         || index === 0 && fn.symbol !== entry.symbol || !fn.entryEvidence) fail('preserved compiler census drift');
       names.add(fn.symbol.toLowerCase()); cursor += fn.bytes;
     }
@@ -347,7 +348,7 @@ function assertRetainedPaddingProducer(registry, row, symbol = null, functions =
       const expectedBytes = (body.romEndExclusive - body.romStart) - (i === 0 ? trailingZeroBytes : 0);
       const bindingOk = i === 0
         ? (expected.binding === 'GLOBAL' && (fn.binding === 'GLOBAL' || (allowPrimaryLocal && fn.binding === 'LOCAL')))
-        : (fn.binding === 'LOCAL' && fn.binding === expected.binding);
+        : ((fn.binding === 'LOCAL' || (fn.binding === 'GLOBAL' && fn.entryEvidence === 'fixed-address-call')) && fn.binding === expected.binding);
       if(fn.symbol!==expected.symbol || !bindingOk || fn.entryEvidence!==expected.entryEvidence || fn.symbol!==body.symbol || fn.offsetNumber!==body.romStart-edge.body.romStart || fn.bytes!==expectedBytes
           || (i===0?fn.entryEvidence!=='owner':!['internal-call-only','fixed-address-call','reviewed-local-body'].includes(fn.entryEvidence))
           || fn.entryEvidence==='reviewed-local-body'&&!['supplemental-reviewed-body','independent-entry-supported'].includes(body.evidence.status)) fail('retained padding compiler function identity');
@@ -379,8 +380,8 @@ function isAuthenticatedComposedReviewedPartition(functions) {
   const state = functions && composedReviewedPartitions.get(functions);
   return Boolean(state && state.snapshot === JSON.stringify(functions));
 }
-function assertReviewedLocalBodies(registry, symbol, rows, functions, entrySymbol = symbol, owners = null) {
-  if (!Array.isArray(functions) || !functions.some(fn => fn?.entryEvidence === 'reviewed-local-body')) return;
+function assertReviewedLocalBodies(registry, symbol, rows, functions, entrySymbol = symbol, owners = null, requireLogicalPartition = false) {
+  if (!Array.isArray(functions) || (!requireLogicalPartition && !functions.some(fn => fn?.entryEvidence === 'reviewed-local-body'))) return;
   const authenticated = authenticatedRegistries.get(registry);
   if (!authenticated || authenticated.bodies !== JSON.stringify(registry.bodies)) fail('reviewed local body requires unchanged ROM-authenticated registry');
   if (!Array.isArray(rows) || rows.length === 0) fail('reviewed local body selected owner missing');
@@ -402,7 +403,8 @@ function assertReviewedLocalBodies(registry, symbol, rows, functions, entrySymbo
         || fn.offset !== '0x' + fn.offsetNumber.toString(16).toUpperCase().padStart(8, '0')
         || body.romStart !== cursor || body.romEndExclusive !== cursor + fn.bytes
         || (index === 0 ? fn.symbol !== entrySymbol || fn.binding !== 'GLOBAL' || fn.entryEvidence !== 'owner'
-          : fn.symbol !== body.symbol || fn.binding !== 'LOCAL'
+          : fn.symbol !== body.symbol
+            || (fn.binding !== 'LOCAL' && !(fn.binding === 'GLOBAL' && fn.entryEvidence === 'fixed-address-call'))
             || !['reviewed-local-body', 'internal-call-only', 'fixed-address-call'].includes(fn.entryEvidence))
         || fn.entryEvidence === 'reviewed-local-body' && !['supplemental-reviewed-body', 'independent-entry-supported'].includes(body.evidence.status)) {
       fail('reviewed local body entry does not exactly match registry');
@@ -434,7 +436,7 @@ function assertActivationCompatible(registry, symbol, rows, compilerTextFunction
     assertRetainedPaddingProducer(registry, rows[0], symbol, compilerTextFunctions, trailingZeroBytes, options);
     return;
   }
-  assertReviewedLocalBodies(registry, symbol, rows, compilerTextFunctions, entrySymbol, owners);
+  assertReviewedLocalBodies(registry, symbol, rows, compilerTextFunctions, entrySymbol, owners, Boolean(options?.requireLogicalPartition));
   const start = owners ? owners[0].romStartNumber : rows[0].romStart;
   const end = owners ? owners[owners.length - 1].romEndNumber : rows[rows.length - 1].romEndExclusive;
   if (registry.bodies.some(body => body.romStart < start && body.romEndExclusive > start)) fail(`producer starts inside a logical body: ${symbol}`);

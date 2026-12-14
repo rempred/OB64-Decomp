@@ -370,7 +370,7 @@ Turn `battle_try_resolve_combined_row_attack` compares the random remainder modu
 3. Targets `battle_resolve_combined_action_code` builds five-byte rows of effect ID, group, resolution kind, selection bit and original index. Keep kinds 1,3,5. Sort by kind, apply the kind mask, sort survivors by group and apply the group mask. Bits refer to sorted positions. Each stage needs two survivors.
 4. Mark original entries, sort retained effect IDs numerically with Scene `battle_compare_first_byte` and look up the resulting code and pattern. Code `0xFF` fails. Turn converts a valid result back to an attack, copies its header and selects a fresh center.
 
-`func_0025FD00` in `src/overlays/descriptor_12/tu_0025f7f0.c` assigns groups 1-7 to hex ranges 00-07, 08-0F, 10-17, 18-1F, 20-26, 27-2E and 2F-32 respectively. Other inputs give 0.
+`func_0025FD00` in `src/overlays/descriptor_12/effect_scene_lifecycle_camera_and_color.c` assigns groups 1-7 to hex ranges 00-07, 08-0F, 10-17, 18-1F, 20-26, 27-2E and 2F-32 respectively. Other inputs give 0.
 
 Lookup reads three big-endian u16 offsets in resource `0x31823A`. Use these roots in **execution order**.
 

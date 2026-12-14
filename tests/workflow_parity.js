@@ -24,10 +24,6 @@ const EXPECTED_RELOCATION_MIGRATIONS = new Map([
   ['func_00269798', [
     { offset: '0x0000002C', type: 'R_MIPS_26', symbol: 'func_0020D778', section: '.rel.text' },
   ]],
-  ['func_0002DE10', [
-    { offset: '0x0000000C', type: 'R_MIPS_26', symbol: 'func_0002DBB4', section: '.rel.text' },
-    { offset: '0x00000028', type: 'R_MIPS_26', symbol: 'func_0002DAB8', section: '.rel.text' },
-  ]],
 ]);
 
 function value(flag) {

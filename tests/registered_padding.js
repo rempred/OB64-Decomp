@@ -9,15 +9,24 @@ function row581Controls(model,registry,rom){
  assert.equal(row.bytes,240);assert.equal(edge.body.bytes,232);assert.equal(edge.retained.bytes,8);
  assert.equal(edge.body.sectionName,'.ob64.r0581.s0');
  const functions=[{symbol:'func_00024C60',offsetNumber:0,bytes:208,binding:'GLOBAL',entryEvidence:'owner'},
-   {symbol:'func_00024D30',offsetNumber:208,bytes:24,binding:'LOCAL',entryEvidence:'fixed-address-call'}];
+   {symbol:'func_00024D30',offsetNumber:208,bytes:24,binding:'GLOBAL',entryEvidence:'fixed-address-call'}];
  const validate=()=>logical.assertRetainedPaddingProducer(registry,row,'func_00024C60',functions);validate();let controls=0;
  const reject=fn=>{assert.throws(fn);controls++;validate();};
  reject(()=>logical.assertRetainedPaddingProducer(registry,row,'func_00024c60',functions));
- for(const change of [f=>f[1].binding='GLOBAL',f=>f[1].bytes=32,f=>f.push({...f[1],symbol:'padding',offsetNumber:232,bytes:8})]){
+ for(const change of [f=>f[1].binding='LOCAL',f=>f[1].bytes=32,f=>f.push({...f[1],symbol:'padding',offsetNumber:232,bytes:8})]){
   const f=clone(functions);change(f);reject(()=>logical.assertRetainedPaddingProducer(registry,row,'func_00024C60',f));
  }
  const target={symbol:'func_00024C60',row,compilerTextFunctions:functions};
  reject(()=>active.validateNoActiveLinkSymbolShadows([target],{func_00024C60:0x80094860}));
+ reject(()=>active.validateNoActiveLinkSymbolShadows([target],{func_00024D30:0x80094930}));
+ const badInternalModel=clone(model);
+ for (const r of badInternalModel.rows) if (r.retainedPadding && Array.isArray(r.retainedPaddingCuts) && r.retainedPaddingCuts.length) r.retainedPadding = r.retainedPaddingCuts[0];
+ badInternalModel.rows[581].retainedPadding.compilerFunctions[1].entryEvidence='internal-call-only';
+ badInternalModel.config.retainedPaddingCuts.find(c=>c.rowIndex===581).compilerFunctions[1].entryEvidence='internal-call-only';
+ const badInternalFunctions=clone(functions);
+ badInternalFunctions[1].entryEvidence='internal-call-only';
+ reject(()=>logical.loadRegistry(badInternalModel,rom));
+ reject(()=>logical.assertRetainedPaddingProducer(registry,row,'func_00024C60',badInternalFunctions));
  reject(()=>logical.bindPhysicalInterfaces([target],registry,{func_00024c60:0x80094860}));
  const stale=JSON.parse(fs.readFileSync(logical.CONFIG_PATH));
  for(const body of stale.bodies.filter(b=>b.romStart>=row.romStart&&b.romEndExclusive<=row.romEndExclusive))for(const f of body.fragments)f.sectionName='.ob64.r0581';
@@ -36,7 +45,7 @@ function main(){
   const row=model.rows[index],edge=p7.retainedPaddingSlices(row),binding=logical.assertRetainedPaddingProducer(registry,row);
   assert.equal(row.slices.length,2);assert(row.slices.every(s=>s.executable));assert(row.slices.every(s=>s.nonExecutableRangeId===null));
   const symbol=binding.bodies[0].symbol, resolved=active.resolveAcceptedRows(model,symbol,new Map(),null,registry);
-  const functions=binding.bodies.map((b,i)=>({symbol:b.symbol,offsetNumber:b.romStart-edge.body.romStart,offset:'0x'+(b.romStart-edge.body.romStart).toString(16).toUpperCase().padStart(8,'0'),bytes:b.romEndExclusive-b.romStart,binding:i?'LOCAL':'GLOBAL',entryEvidence:edge.record.compilerFunctions[i].entryEvidence}));
+  const functions=binding.bodies.map((b,i)=>({symbol:b.symbol,offsetNumber:b.romStart-edge.body.romStart,offset:'0x'+(b.romStart-edge.body.romStart).toString(16).toUpperCase().padStart(8,'0'),bytes:b.romEndExclusive-b.romStart,binding:edge.record.compilerFunctions[i].binding,entryEvidence:edge.record.compilerFunctions[i].entryEvidence}));
   logical.assertActivationCompatible(registry,symbol,[row],functions);
   const target={symbol,row,rows:[row],textOwners:resolved.owners,bytes:edge.body.bytes,compilerTextFunctions:functions,auxiliarySections:[]};
   const account=require('../tools/lib/status_accounting').summarizeAcceptedOwnership(model,[target]);
@@ -50,14 +59,14 @@ function main(){
   assert.deepEqual(selection.originalOwner.slices.map(s=>s.comparisonRole),index!==2351?['compared-complete-producer','retained-original-assembly']:['retained-original-assembly','compared-complete-producer']);
   const selected={...selection,expectedBytes:rom.subarray(selection.romStart,selection.romEndExclusive),expectedBytesSha256:p7.sha256Buffer(rom.subarray(selection.romStart,selection.romEndExclusive))};
   workbench.assertExecutablePrefixSelection(authority,selected);
-  const native=selection.logicalFunctions.map((fn,i)=>({name:fn.symbol,value:fn.offset,size:fn.bytes,binding:i?0:1,visibility:0,symbolType:2}));
+  const native=selection.logicalFunctions.map((fn)=>({name:fn.symbol,value:fn.offset,size:fn.bytes,binding:fn.binding==='GLOBAL'?1:0,visibility:0,symbolType:2}));
   const bindings=selection.logicalFunctions.map(fn=>fn.binding);
   assert.equal(validateLogicalFunctionCensus(native,selection.logicalFunctions,selection.bytes,bindings),selection.bytes);
   if(index===58){
     reject(()=>validateLogicalFunctionCensus(native,selection.logicalFunctions,selection.bytes),/scratch object/);
     reject(()=>validateLogicalFunctionCensus(native,selection.logicalFunctions,selection.bytes,bindings.slice(1)),/binding/);
-    const wrong=clone(native);wrong[1].binding=1;reject(()=>validateLogicalFunctionCensus(wrong,selection.logicalFunctions,selection.bytes,bindings),/scratch object/);
-    const forged=clone(selected);forged.expectedBytes=selected.expectedBytes;forged.logicalFunctions[1].binding='GLOBAL';reject(()=>workbench.assertExecutablePrefixSelection(authority,forged),/identity/);
+    const wrong=clone(native);wrong[2].binding=1;reject(()=>validateLogicalFunctionCensus(wrong,selection.logicalFunctions,selection.bytes,bindings),/scratch object/);
+    const forged=clone(selected);forged.expectedBytes=selected.expectedBytes;forged.logicalFunctions[2].binding='GLOBAL';reject(()=>workbench.assertExecutablePrefixSelection(authority,forged),/identity/);
   }
   reject(()=>workbench.assertExecutablePrefixSelection(authority,{...selected,bytes:selected.bytes+4}),/identity/);
   const bad=clone(selected);bad.expectedBytes=selected.expectedBytes;bad.originalOwner.slices.find(s=>s.retainedPaddingId).comparisonRole='compared-complete-producer';

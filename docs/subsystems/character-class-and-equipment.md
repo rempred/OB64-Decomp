@@ -498,7 +498,7 @@ An hour change clears stage flag 26 and calls `stage_tick_battle_attack_option_t
 | Store | Reader and writer | Encoding |
 | :--- | :--- | :--- |
 | `g_event_flags` at 0x80193686 | `event_flag_test` and `event_flag_set` in `src/engine/event_flags_and_army_rules.c` | Byte `flag / 8`, mask `1 << (flag % 8)`. Exactly 1 sets, any other value clears. Reading a negative signed flag inverts the bit at its magnitude. |
-| `D_80197168` | `func_0005c110` and `func_0005c090` in `src/engine/tu_0005c060.c` | Same index layout, any nonzero write sets. `stage_flag_read_indexed` and `stage_flag_write_indexed` adapt this store to indexed calls. |
+| `D_80197168` | `func_0005c110` and `func_0005c090` in `src/engine/stage_flags_and_command_blocks.c` | Same index layout, any nonzero write sets. `stage_flag_read_indexed` and `stage_flag_write_indexed` adapt this store to indexed calls. |
 | `D_80190F10` | `story_event_read_masked_rom_word` in `src/engine/story_event_interpreter.c` | Cache four bytes from `D_0275DD2C` when `D_8018F2F4` is zero. Return the cached word AND the low byte of the supplied mask. |
 
 Use nonnegative in-range indices for writes. Avoid -32768 on the signed event read because its magnitude cannot fit in a signed halfword. Event flag 0x19 is byte 3, mask 0x02. When it is set, reads of 25 and -25 yield 1 and 0. Stage flag 25 is independent.
@@ -646,7 +646,7 @@ The following actions live in `src/engine/story_event_dispatch_and_army_actions.
 | Scenario | 0x1450 | `D_80187618` | `func_00043000` | `save_decode_scenario_roster` |
 
 - `save_init_options_and_encode_player_roster` runs the default clock initialization and copies options before encoding. Each encoder backs up 16 bytes per name, converts names in place, encodes once and restores those 16 bytes. Each decoder expands names through one reused 16-byte buffer. Only the scenario decoder preclears the roster.
-- In `src/engine/tu_0004ef10.c`, `func_00050918` reads through a zero terminator and emits 0xFF. Keep the input terminator in the first **16** bytes for saving. `func_000509f4` turns values below 0x30 into tokens such as `{T01}` for zero, stopping if length is already 8 or more. Other bytes subtract 0x10, substituting a period for an opening brace or values >= 0x7F, with a precheck at length 13. It appends zero.
+- In `src/engine/text_measurement_glyph_cache_and_draw.c`, `func_00050918` reads through a zero terminator and emits 0xFF. Keep the input terminator in the first **16** bytes for saving. `func_000509f4` turns values below 0x30 into tokens such as `{T01}` for zero, stopping if length is already 8 or more. Other bytes subtract 0x10, substituting a period for an opening brace or values >= 0x7F, with a precheck at length 13. It appends zero.
 - `legion_adjust_field_0a_for_save` in `src/engine/inventory_and_roster.c` subtracts 5 for mode 0 and adds 5 for mode 1 across all ten legion bytes with wrap. Player encoding brackets the pass with modes 0 and 1. Player decoding recounts stock, adds 5 and restores elapsed time.
 - `save_reset_probe_bits`, `save_load_probe_bits` and `save_store_probe_bits` affect a one-bit flag and four-bit mode in `ProbeBitsRecord` at +0x0C and the live bytes `D_80187030` and `D_80187031`. Reset clears both representations, load goes to live bytes and store goes to the record. Preserve the other 27 bits.
 

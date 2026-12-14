@@ -96,6 +96,16 @@ typedef struct {
     s16 s, t;
 } Loader79730Tile;
 
+/*
+ * Six four byte entries per region. value supplies the ordinary template number and field3
+ * is copied at purchase. The price factor is read separately at byte 2.
+ */
+typedef struct {
+    u16 value;
+    u8 field2, field3;
+} LoaderOptionValue;
+
+extern LoaderOptionValue D_801A7AE0[][6];
 extern Loader79730Node D_801A7510[];
 extern Loader79730Tile D_801A6FB8[];
 extern Loader79730State *D_80197AF8;

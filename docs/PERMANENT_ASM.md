@@ -2,9 +2,11 @@
 
 After Wave 25 (`e1978104`), **100% of KMC game C** (48 of 49 modules), **100% of KMC `-O0` boot C**, and **24 of 25 SGI IDO 5.3 C/math library functions** compile as exact matching `PURE_C` (including all 320 bytes of IDO `.rodata` literal pools on `.ob64.r0789`).
 
-This document catalogs every remaining non-retained executable assembly row (`50` rows, `8,976` bytes total), the one non-executable `guNormalize` row (`96` bytes), and the `3` remaining legacy `HYBRID_C` targets (`132` bytes). All counts and addresses reflect US Rev 0 (`config/phase7/conventional-build.json` and `asm/original/rev0/`).
+US Rev 0 has **54 unmatched executable ASM units (9,124 B)**. Sections 1 and 2 list the 53 full rows (9,108 B). The remaining 16 B belong to the retained `original-asm-tail` of `boot_bitstream_descriptor_encode` on row 35, ROM `[0x004AB8, 0x004AC8)`. The C body matches. The tail keeps its original assembly owner under `structural-row35-terminal` in [the Phase 7 configuration](../config/phase7/conventional-build.json).
 
-## 1. Permanent Hand-Written MIPS Assembly (`44` Executable Rows, `7,244` B)
+The 96 B `guNormalize` row is classified as non-executable data and excluded from this total. There are **0 remaining `HYBRID_C` targets (0 B)**.
+
+## 1. Permanent Hand-Written MIPS Assembly (`46` Executable Rows, `7,324` B)
 
 These routines are genuinely hand-written MIPS assembly (boot entry, COP0/cache/TLB/exception/interrupt primitives, hand-scheduled memory and `gu` matrix routines, single-instruction FPU rounding leaves, and 64-bit integer runtime helpers). They remain permanent `.s` owners.
 
@@ -39,7 +41,7 @@ These routines are genuinely hand-written MIPS assembly (boot entry, COP0/cache/
 
 *Note on Row 647 (`vec3_normalize.s`, `0x028FC0`, `96` B):* Currently classified as non-executable `data` in `config/segments/rev0.yaml` and Phase 7, though `func_00028900` (`0x2893C`) and `guRotate` (`0x28AA8`) invoke `guNormalize` (`0x80098BC0`). Forensic sweeps across 294 IDO 5.3 and KMC variants confirmed retail uses `lui t0, 0x3F80` (never emitted by IDO 5.3, which always uses `at`), matching hand-written `libultra` assembly (`84` B body + `12` B zeros). It remains an assembly owner; executable reclassification is deferred as separate optional structural work.
 
-### Exceptions, Thread Dispatch, COP0/FPU Registers, and TLB (`17` Rows, `2,832` B)
+### Exceptions, Thread Dispatch, COP0/FPU Registers, and TLB (`18` Rows, `2,848` B)
 
 | Row | Symbol | ROM Start | Bytes | Category | Source |
 |---:|---|---|---:|---|---|
@@ -48,6 +50,7 @@ These routines are genuinely hand-written MIPS assembly (boot entry, COP0/cache/
 | 652 | `func_000296ec` | `0x0296EC` | 188 | Exception continuation / message dispatch (`send_mesg`) | [func_000296ec.s](../asm/original/rev0/lib/func_000296ec.s) |
 | 653 | `func_000297a8` | `0x0297A8` | 316 | Context save and thread yield (`__osEnqueueAndYield`) | [func_000297a8.s](../asm/original/rev0/lib/func_000297a8.s) |
 | 654 | `__osEnqueueThread` | `0x0298E4` | 72 | Priority queue insertion (`threadasm.s`) | [__osEnqueueThread.s](../asm/original/rev0/lib/__osEnqueueThread.s) |
+| 655 | `__osPopThread` | `0x02992C` | 16 | Priority queue pop (`threadasm.s`, explicit `$t9` scratch) | [__osPopThread.s](../asm/original/rev0/lib/__osPopThread.s) |
 | 656 | `__osDispatchThread` | `0x02993C` | 404 | Full GPR/FPR/CP0 context restore and `eret` (`threadasm.s`) | [__osDispatchThread.s](../asm/original/rev0/lib/__osDispatchThread.s) |
 | 657 | `__osDisableInt` | `0x029AD0` | 112 | COP0 `Status` IE-bit clear loop (`interrupt.s`) | [__osDisableInt.s](../asm/original/rev0/lib/__osDisableInt.s) |
 | 658 | `__osRestoreInt` | `0x029B40` | 32 | COP0 `Status` IE-bit restore (`interrupt.s`) | [__osRestoreInt.s](../asm/original/rev0/lib/__osRestoreInt.s) |
@@ -61,7 +64,7 @@ These routines are genuinely hand-written MIPS assembly (boot entry, COP0/cache/
 | 685 | `osMapTLBRdb` | `0x02AEA0` | 96 | TLB wired RDB mapping (`maptlbrdb.s`) | [osMapTLBRdb.s](../asm/original/rev0/lib/osMapTLBRdb.s) |
 | 686 | `func_0002af00` | `0x02AF00` | 80 | TLB invalidate-all loop (`osUnmapTLBAll` / `unmaptlball.s`) | [func_0002af00.s](../asm/original/rev0/lib/func_0002af00.s) |
 
-### FPU Rounding Leaves and 64-Bit Integer Runtime (`8` Rows, `940` B)
+### FPU Rounding Leaves and 64-Bit Integer Runtime (`9` Rows, `1,004` B)
 
 | Row | Symbol | ROM Start | Bytes | Category | Source |
 |---:|---|---|---:|---|---|
@@ -73,10 +76,11 @@ These routines are genuinely hand-written MIPS assembly (boot entry, COP0/cache/
 | 733 | `divmod_s64` | `0x02DC80` | 176 | 64-bit signed division (`__ll_div`) | [divmod_s64.s](../asm/original/rev0/lib/divmod_s64.s) |
 | 734 | `mod_s64` | `0x02DD30` | 192 | 64-bit signed remainder (`__ll_rem`) | [mod_s64.s](../asm/original/rev0/lib/mod_s64.s) |
 | 735 | `divmod_s64_tail` | `0x02DDF0` | 32 | 64-bit signed div/rem helper tail | [divmod_s64_tail.s](../asm/original/rev0/lib/divmod_s64_tail.s) |
+| 736 | `mod_s64_tail` | `0x02DE10` | 64 | 64-bit unsigned remainder runtime (`__ull_rem`, custom `$t5`/`$t1` calling convention) | [mod_s64_tail.s](../asm/original/rev0/lib/mod_s64_tail.s) |
 
-## 2. Deferred Non-Assembly Endgame Rows (`6` Executable Rows, `1,732` B)
+## 2. Deferred Non-Assembly Endgame Rows (`7` Executable Rows, `1,784` B)
 
-These `6` rows have concrete compiler-version, ABI-evidence, or structural-padding blockers documented in Wave 25 forensics:
+These `7` rows have concrete compiler-version, ABI-evidence, or structural-padding blockers documented in Wave 25 and post-Wave-25 forensics:
 
 | Row | Symbol | ROM Start | Bytes | Forensic Status |
 |---:|---|---|---:|---|
@@ -86,13 +90,8 @@ These `6` rows have concrete compiler-version, ABI-evidence, or structural-paddi
 | 442 | `func_0001bae0` | `0x01BAE0` | 320 | JPEG block decode loop (same TU as 439..442; 67/80 words under IDO 5.3). |
 | 510 | `func_0002035c` | `0x02035C` | 20 | 8-byte callable body (`func_00020360`: `jr ra; sw zero, 0(a0)`) flanked by 4 leading and 8 trailing zero bytes. Isolated `PURE_C` body and caller forwarding match bytes, but wrapper caller provenance and dual-edge padding ownership remain unreviewed. |
 | 707 | `strtol` | `0x02CA70` | 224 | IDO 5.3 reaches 54/56 words with the evidence-backed 1-parameter signature `int strtol(const unsigned char *)` (only `move a1, a0` vs `li v1, 1` swap). An exact match requires an unsubstantiated second parameter, so it is withheld per clean-room/interface policy. |
+| 711 | `rand` (`func_0002CBCC`) | `0x02CBCC` | 52 | Shares a 64-byte 16-byte-aligned IDO TU with `srand` (`0x02CBC0`, 12 B). Paired IDO 5.3 reaches 11/13 words (`$t0` vs `$v0` in `srl`/`andi`, likely IDO 7.1). Reverted from legacy `HYBRID_C` to [rand.s](../asm/original/rev0/lib/rand.s). |
 
-## 3. Remaining Legacy `HYBRID_C` Targets (`3` Functions, `132` B)
+## 3. Remaining Legacy `HYBRID_C` Targets (`0` Functions, `0` B)
 
-Wave 25 migrated `src/lib/hypotf.c` (`func_0002CB80`, `64` B) and `src/lib/memset_0002cd70.c` (`func_0002CD70`, `48` B) from `HYBRID_C` to `PURE_C`. Only `3` legacy `HYBRID_C` files remain:
-
-| Symbol | File | Bytes | Reason Retained as `HYBRID_C` |
-|---|---|---:|---|
-| `func_0002CBCC` (`rand`) | [rand.c](../src/lib/rand.c) | 52 | Shares a 64-byte 16-byte-aligned IDO TU with `srand` (`0x02CBC0`, 12 B). Standalone IDO shifts entry by +4 B; paired IDO 5.3 reaches 11/13 words (`t0` vs `v0` in `srl`/`andi`). |
-| `func_0002DE10` | [mod_s64_tail.c](../src/lib/mod_s64_tail.c) | 64 | Hand-written 64-bit integer runtime tail (`ddiv` / `mfhi` inline assembly). |
-| `__osPopThread` | [__osPopThread.c](../src/lib/__osPopThread.c) | 16 | Hand-written `libultra` assembly (`threadasm.s` inline assembly). |
+All active C files in `src/` are `PURE_C` (`0` inline-assembly or register-asm targets remain). The final 3 legacy `HYBRID_C` wrappers (`__osPopThread`, `mod_s64_tail`, and `rand`) were retired back to their original assembly owners above.

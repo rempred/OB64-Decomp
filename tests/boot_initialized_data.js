@@ -334,7 +334,7 @@ function runTests(model = loadAcceptedModel()) {
         },
         {
           "symbol": "func_00006724",
-          "binding": "LOCAL",
+          "binding": "GLOBAL",
           "entryEvidence": "fixed-address-call"
         },
         {
@@ -456,7 +456,7 @@ function runTests(model = loadAcceptedModel()) {
         },
         {
           "symbol": "func_00024D30",
-          "binding": "LOCAL",
+          "binding": "GLOBAL",
           "entryEvidence": "fixed-address-call"
         }
       ]

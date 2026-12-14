@@ -154,8 +154,10 @@ function retainedPaddingSlices(row) {
   const byId = new Map();
   for (const record of records) {
     if (!record || !Array.isArray(record.compilerFunctions) || !record.compilerFunctions.length
-        || record.compilerFunctions.some((fn, i) => fn.binding !== (i === 0 ? 'GLOBAL' : 'LOCAL')
-          || (i === 0 ? fn.entryEvidence !== 'owner' : !['fixed-address-call', 'internal-call-only', 'reviewed-local-body'].includes(fn.entryEvidence)))
+        || record.compilerFunctions.some((fn, i) => (i === 0
+          ? (fn.binding !== 'GLOBAL' || fn.entryEvidence !== 'owner')
+          : (!['fixed-address-call', 'internal-call-only', 'reviewed-local-body'].includes(fn.entryEvidence)
+            || (fn.binding !== 'LOCAL' && !(fn.binding === 'GLOBAL' && fn.entryEvidence === 'fixed-address-call')))))
         || record.rowIndex !== row.index || record.sourceSha256 !== row.part?.sha256
         || !['leading', 'terminal'].includes(record.edge)
         || (Object.prototype.hasOwnProperty.call(record, 'retainedKind') && (record.retainedKind !== 'original-asm-tail' || record.edge !== 'terminal'))
@@ -238,7 +240,10 @@ function validateRetainedPaddingCuts(config, rows, parts, assemblySource = null)
         || ![c.romStart,c.romEndExclusive].every(n=>Number.isSafeInteger(n)&&n%4===0) || c.romStart>=c.romEndExclusive) fail('retained padding cut schema');
     if (!Array.isArray(c.compilerFunctions) || !c.compilerFunctions.length || new Set(c.compilerFunctions.map(f=>f.symbol)).size!==c.compilerFunctions.length
         || c.compilerFunctions.some((f,i)=>!f || Object.keys(f).sort().join(',')!=='binding,entryEvidence,symbol' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(f.symbol)
-          || f.binding!==(i===0?'GLOBAL':'LOCAL') || (i===0?f.entryEvidence!=='owner':!['fixed-address-call','internal-call-only','reviewed-local-body'].includes(f.entryEvidence)))) fail('retained padding compiler binding contract');
+          || (i === 0
+            ? (f.binding !== 'GLOBAL' || f.entryEvidence !== 'owner')
+            : (!['fixed-address-call', 'internal-call-only', 'reviewed-local-body'].includes(f.entryEvidence)
+              || (f.binding !== 'LOCAL' && !(f.binding === 'GLOBAL' && f.entryEvidence === 'fixed-address-call')))))) fail('retained padding compiler binding contract');
     const row=rows.find(r=>r.index===c.rowIndex), part=parts.find(p=>p.romStartNumber===row?.romStart&&p.romEndNumber===row?.romEndExclusive);
     if (!row || !part || row.primaryClass!=='code' || row.processorClass==='rsp' || row.ambiguous!==false || part.sha256!==c.sourceSha256
         || c.romStart < row.romStart || c.romEndExclusive > row.romEndExclusive

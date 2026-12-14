@@ -94,8 +94,6 @@ extern volatile s32 D_801F0E04;
 extern volatile s32 D_801F0E00;
 extern u8 D_80193672;
 extern u8 D_80193673;
-extern CharacterRecord56 D_80193BC0_copy[];
-extern CharacterRecord D_80195560_copy[];
 extern u8 D_801971F1[];
 extern u8 D_801971FD[];
 extern u8 D_80193AC2[];
@@ -126,29 +124,20 @@ extern void func_0013A3D8(RequestUnit *, s32);
 extern void func_0015DF10(u32);
 extern float func_0002d3e0(float, float);
 extern int func_0013A268(float, float);
-extern int func_801DD208(void);
-extern void func_801B2D2C(RuntimeUnit *);
-extern void func_800EA604(SoundChannel *, s32);
-extern void func_801C45CC(RuntimeUnit *);
-extern void func_801D6218(RuntimeUnit *);
-extern void func_801B2B78(RuntimeUnit *);
-extern s32 func_801DA228(RuntimeUnit *);
-extern void D_801D2A14(s32 a, s32 b, s32 c);
-extern void D_801B2D2C(void *unit);
+extern int func_00131948(void);
 extern void map_unit_defeat_and_cleanup(struct RuntimeUnit *);
+extern void func_00127154(s32, s32, s32);
 extern u32 stage_map_calc_squad_item_capacity(s32);
-extern s32 func_8016B738(s32);
-extern void func_80186190(s32, s32);
-extern s32 func_80186210(s32);
-extern void func_801F69FC(RuntimeUnit *);
+extern s32 inventory_find_item_index(s32);
+extern void func_0005c090(s32, s32);
+extern void func_00147BDC(void *u);
 extern s32 stage_squad_has_living_member(s32);
 extern s32 stage_squad_all_living_members_petrified(s32);
-extern void func_00127154(s32, s32, s32);
 extern s32 map_unit_reset_to_node_1_if_first_member_unavailable(RuntimeUnit *);
 extern int stage_squad_get_movement_type(u8 *);
 extern u8 stage_legion_get_movement_type(u8 *);
 
-void func_00118644(u8 source_index, s32 location);
+void func_00118644(s32 source_index, s32 location);
 
 /*
  * SHOW_REQUEST takes a camera action code. State 9 instead uses D_801F36D0 for the
@@ -159,6 +148,9 @@ void func_00118644(u8 source_index, s32 location);
 #define SHOW_REQUEST(subject, id) stage_map_begin_camera_action((subject)->x, (subject)->y, (subject)->z, D_8018F58C, (id))
 #define SQUARE(n) ((n) * (n))
 #define DISTANCE_SQ(unit, x0, z0) (SQUARE((unit)->x - (x0)) + SQUARE((unit)->z - (z0)))
+
+const char D_801EE0F0[32] = "Mem error. (Magnetic())\n";
+const double D_801EE110 = 0.25;
 
 /* === Pending unit requests === */
 /*
@@ -567,7 +559,7 @@ void stage_map_dispatch_pending_unit_requests(void)
              * camera 0x11. Its message bases are 0x10 and 0x29. Other paths resolve
              * here.
              */
-            if (MAP_MODE == 2 && !func_801DD2B0(unit)) {
+            if (MAP_MODE == 2 && !func_001319F0(unit)) {
                 START_REQUEST(unit_index);
                 D_801F0DE0.request.target = unit->target;
                 SHOW_REQUEST(unit, 0x11);
@@ -673,10 +665,10 @@ void stage_map_dispatch_pending_unit_requests(void)
             if (D_801F0DE0.request.active) {
                 continue;
             }
-            if (MAP_MODE == 2 && !func_801DD2B0(unit)) {
+            if (MAP_MODE == 2 && !func_001319F0(unit)) {
                 START_REQUEST(unit_index);
                 SHOW_REQUEST(unit, 0x12);
-            } else if (MAP_MODE == 1 && !func_801DD2B0(unit)) {
+            } else if (MAP_MODE == 1 && !func_001319F0(unit)) {
                 D_801F36D0 = 6;
                 D_801F3680 = -1;
                 D_801F3674 = 2;
@@ -859,7 +851,7 @@ float map_unit_relative_heading_to_unit(void *origin, void *destination)
  * squad fields. Set the hour, clear terrain and zero both sides' flags, angles and
  * distances.
  */
-void func_00118644(u8 source_index, s32 location)
+void func_00118644(s32 source_index, s32 location)
 {
     u16 hours = g_stage_clock_hour;
 
@@ -875,7 +867,7 @@ void func_00118644(u8 source_index, s32 location)
     D_801976F0 = 0;
     D_801976DA = hours;
     /* The four byte reset includes the result bytes at +2 and +3. */
-    func_80093380(&D_80193670, 4);
+    bzero(&D_80193670, 4);
 }
 
 /*
@@ -1063,7 +1055,7 @@ void stage_prepare_battle_clash(s32 first_index, s32 second_index)
                 if (tile_index != 15 && tile_index != 19) {
                     clash->terrain = tile;
                 } else {
-                    clash->terrain = func_801DD208() ? 11 : 3;
+                    clash->terrain = func_00131948() ? 11 : 3;
                 }
             } else {
                 /*
@@ -1078,14 +1070,14 @@ void stage_prepare_battle_clash(s32 first_index, s32 second_index)
                 if (tile_index != 15 && tile_index != 19) {
                     clash->terrain = tile;
                 } else {
-                    clash->terrain = func_801DD208() ? 11 : 3;
+                    clash->terrain = func_00131948() ? 11 : 3;
                 }
             } else {
                 clash->terrain = first->location | 128;
             }
         }
     } else {
-        clash->terrain = func_801DD208() ? 11 : 3;
+        clash->terrain = func_00131948() ? 11 : 3;
     }
 
     clash->hour = g_stage_clock_hour;
@@ -1107,7 +1099,7 @@ void stage_prepare_battle_clash(s32 first_index, s32 second_index)
         first_side->angle = 0;
     }
     set_clash_side_flags(first_side, first, &distance);
-    func_80093380(&D_80193670, 4);
+    bzero(&D_80193670, 4);
 }
 
 /* === Pursuit cleanup and displacement === */
@@ -1172,12 +1164,12 @@ static void func_00118E44(RuntimeUnit *first, RuntimeUnit *second)
     MapUnit *selected;
     s32 mask;
 
-    func_801B2D2C(second);
+    func_0010746C(second);
     mask = ~0x10;
     ((MapUnit *)second)->flags &= mask;
-    func_800EA604(&D_800EB1F0, 0x289);
-    func_801C45CC(second);
-    func_801D6218(second);
+    func_0003fb94(&D_800EB1F0, 0x289);
+    map_unit_clear_opposing_pursuit_and_event_slot(second);
+    map_unit_defeat_and_cleanup(second);
     if (((MapUnit *)first)->word_78 & 0x10) {
         ((MapUnit *)first)->word_78 &= mask;
         ((MapUnit *)second)->word_78 &= mask;
@@ -1191,23 +1183,23 @@ static void func_00118E44(RuntimeUnit *first, RuntimeUnit *second)
             (s32)((MapUnit *)first)->word_24 == ((MapUnit *)first)->field_20 &&
             (s32)((MapUnit *)first)->words_7c[1] == D_801F0E04) {
             ((MapUnit *)first)->word_78 |= 0x80;
-            func_801B2D2C(first);
+            func_0010746C(first);
         }
         else if (((MapUnit *)first)->bytes_90[1] == 1) {
             /*
              * A solo pursuit in mode 1 drops the acquired target when the explicit
              * order test fails.
              */
-            func_801B2B78(first);
+            func_001072B8(first);
             ((MapUnit *)first)->words_7c[2] = -1;
         }
     } else {
-        selected = g_map_unit_ptrs[D_801969BA[func_801DA228(first)][0]];
+        selected = g_map_unit_ptrs[D_801969BA[func_0012E968(first)][0]];
         if ((selected->flags & 0x204) == 4 &&
             (s32)selected->word_24 == selected->field_20 &&
             (s32)selected->words_7c[1] == D_801F0E04) {
             selected->word_78 |= 0x80;
-            func_801B2D2C((RuntimeUnit *)selected);
+            func_0010746C((RuntimeUnit *)selected);
         }
     }
 }
@@ -1215,7 +1207,7 @@ static void func_00118E44(RuntimeUnit *first, RuntimeUnit *second)
 /* Start one sided pushback of side 1. Mode zero displaces the second argument. */
 void stage_begin_clash_pushback_side1(void)
 {
-    D_801D2A14(D_801F0E00, D_801F0E04, 0);
+    func_00127154(D_801F0E00, D_801F0E04, 0);
 }
 
 /*
@@ -1224,9 +1216,9 @@ void stage_begin_clash_pushback_side1(void)
  */
 void stage_defeat_clash_unit(struct RuntimeUnit *u)
 {
-    D_801B2D2C(u);
+    func_0010746C(u);
     *(u32 *)u &= ~0x10;
-    D_800EA604(&D_800EB1F0, 0x289);
+    func_0003fb94(&D_800EB1F0, 0x289);
     map_unit_clear_opposing_pursuit_and_event_slot(u);
     map_unit_defeat_and_cleanup(u);
 }
@@ -1234,25 +1226,25 @@ void stage_defeat_clash_unit(struct RuntimeUnit *u)
 /* Reverse the stored indices to displace side 0 alone. */
 void stage_begin_clash_pushback_side0(void)
 {
-    D_801D2A14(D_801F0E04, D_801F0E00, 0);
+    func_00127154(D_801F0E04, D_801F0E00, 0);
 }
 
 /* Use mode 1 to split the pushback distance between both sides. */
 void stage_begin_clash_pushback_both_sides(void)
 {
-    D_801D2A14(D_801F0E00, D_801F0E04, 1);
+    func_00127154(D_801F0E00, D_801F0E04, 1);
 }
 
 /* Remove a then b with the same reference cleanup and one sound request for the pair. */
 void stage_defeat_both_clash_units(struct RuntimeUnit *a, struct RuntimeUnit *b)
 {
-    D_801B2D2C(a);
+    func_0010746C(a);
     *(u32 *)a &= ~0x10;
     map_unit_clear_opposing_pursuit_and_event_slot(a);
     map_unit_defeat_and_cleanup(a);
-    D_801B2D2C(b);
+    func_0010746C(b);
     *(u32 *)b &= ~0x10;
-    D_800EA604(&D_800EB1F0, 0x289);
+    func_0003fb94(&D_800EB1F0, 0x289);
     map_unit_clear_opposing_pursuit_and_event_slot(b);
     map_unit_defeat_and_cleanup(b);
 }
@@ -1269,9 +1261,9 @@ s32 stage_clash_first_member_zero_hp_with_side_flag_2(s32 id, u8 side)
     s32 r;
     u8 f;
     if (id >= 30) {
-        r = D_80195560_copy[c].hp == 0;
+        r = g_scenario_character_records[c].hp == 0;
     } else {
-        r = D_80193BC0_copy[c].record.hp == 0;
+        r = g_player_character_records[c].record.hp == 0;
     }
     if (r) {
         if (side) {
@@ -1383,7 +1375,7 @@ next_item:
                          * A nonempty excess item decrements the inventory count byte
                          * without a zero check.
                          */
-                        u16 index = func_8016B738(id);
+                        u16 index = inventory_find_item_index(id);
                         /* Existing aliases name byte02 of one four-byte row.
                          * Separate spellings retain native load/store addresses. */
                         g_item_inventory[index * 4 + 2] = D_80193AC2[index * 4] - 1;
@@ -1457,6 +1449,31 @@ static __inline__ void refresh_metadata(RuntimeUnit *unit)
     }
 }
 
+static inline void resolve_clash_defeat(RuntimeUnit *first_unit, RuntimeUnit *second_unit,
+                                        s32 primary_result, s32 secondary_result)
+{
+    if (primary_result) {
+        func_00118E44(first_unit, second_unit);
+    } else if (secondary_result) {
+        func_0010746C(first_unit);
+        ((MapUnit *)first_unit)->flags &= ~0x10U;
+        func_0003fb94(&D_800EB1F0, 0x289);
+        map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
+        map_unit_defeat_and_cleanup(first_unit);
+    } else {
+        u32 mask = ~0x10U;
+        func_0010746C(first_unit);
+        ((MapUnit *)first_unit)->flags &= mask;
+        map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
+        map_unit_defeat_and_cleanup(first_unit);
+        func_0010746C(second_unit);
+        *(u32 *)second_unit &= mask;
+        func_0003fb94(&D_800EB1F0, 0x289);
+        map_unit_clear_opposing_pursuit_and_event_slot(second_unit);
+        map_unit_defeat_and_cleanup(second_unit);
+    }
+}
+
 /* === Return from battle === */
 /*
  * Apply the descriptor and both result bytes to the map. Resolve survival before
@@ -1501,10 +1518,10 @@ s32 func_00119454(void)
      * pause.
      */
     if (mode_flags->flags & 0x20) {
-        func_80186190(0x24, 1);
+        func_0005c090(0x24, 1);
         mode_flags->flags &= 0xDF;
     } else {
-        func_80186190(0x24, 0);
+        func_0005c090(0x24, 0);
         D_801F365D &= 0xFD;
     }
     }
@@ -1533,7 +1550,7 @@ s32 func_00119454(void)
             D_801F0E04 = second_index;
             func_0010746C(D_801F0D2C);
             *(u32 *)D_801F0D2C &= ~1U;
-            func_801F69FC(D_801F0D2C);
+            func_00147BDC(D_801F0D2C);
             map_unit_clear_opposing_pursuit_and_event_slot(D_801F0D2C);
             for (index = 0; index < 30; ++index) {
                 RuntimeUnit *unit = (RuntimeUnit *)g_map_unit_ptrs[index];
@@ -1566,7 +1583,7 @@ s32 func_00119454(void)
             if (D_80195578[D_801971F2[second_index][0]][0]) {
                 u8 *state = &D_80193672;
                 *(u32 *)second_unit |= 0x01000000;
-                *(u32 *)second_unit |= 0x80000000;
+                *(u32 *)second_unit |= 0x80000000U;
                 *state &= 0xFE;
                 D_80193673 = (D_80193673 | 1) & 0xFD;
             } else {
@@ -1659,7 +1676,7 @@ s32 func_00119454(void)
         if (primary_result == 0) {
             func_0010746C(first_unit);
             ((MapUnit *)first_unit)->flags &= ~0x10U;
-            func_800EA604(&D_800EB1F0, 0x289);
+            func_0003fb94(&D_800EB1F0, 0x289);
             map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
             map_unit_defeat_and_cleanup(first_unit);
         } else if (primary_filter) {
@@ -1675,89 +1692,32 @@ s32 func_00119454(void)
          */
         if (first_state & 1) {
             if (second_state & 1) {
-                if ((primary_result != 0) & (secondary_result != 0))
-                    goto paired_mode_one;
-                if (primary_result)
-                    goto transfer_pair;
-                if (secondary_result) {
-                    func_0010746C(first_unit);
-            ((MapUnit *)first_unit)->flags &= ~0x10U;
-            func_800EA604(&D_800EB1F0, 0x289);
-            map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
-                    map_unit_defeat_and_cleanup(first_unit);
-            goto after_actions;
+                if ((primary_result != 0) & (secondary_result != 0)) {
+                    func_00127154(D_801F0E00, D_801F0E04, 1);
+                } else {
+                    resolve_clash_defeat(first_unit, second_unit, primary_result, secondary_result);
                 }
-                goto reset_both;
             } else {
                 if ((primary_result != 0) & (secondary_result != 0)) {
-                    s32 a = D_801F0E00;
-                    s32 b = D_801F0E04;
-                    func_00127154(a, b, 0);
-                    goto after_actions;
+                    func_00127154(D_801F0E00, D_801F0E04, 0);
+                } else {
+                    resolve_clash_defeat(first_unit, second_unit, primary_result, secondary_result);
                 }
-                if (primary_result)
-                    goto transfer_pair;
-                if (secondary_result) {
-                    func_0010746C(first_unit);
-            ((MapUnit *)first_unit)->flags &= ~0x10U;
-            func_800EA604(&D_800EB1F0, 0x289);
-            map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
-                    map_unit_defeat_and_cleanup(first_unit);
-            goto after_actions;
-                }
-                goto reset_both;
             }
         } else if (second_state & 1) {
             if ((primary_result != 0) & (secondary_result != 0)) {
                 func_00127154(D_801F0E04, D_801F0E00, 0);
-                goto after_actions;
+            } else {
+                resolve_clash_defeat(first_unit, second_unit, primary_result, secondary_result);
             }
-            if (primary_result)
-                goto transfer_pair;
-            if (secondary_result) {
-                func_0010746C(first_unit);
-            ((MapUnit *)first_unit)->flags &= ~0x10U;
-            func_800EA604(&D_800EB1F0, 0x289);
-            map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
-                map_unit_defeat_and_cleanup(first_unit);
-            goto after_actions;
-            }
-            goto reset_both;
         } else {
             if ((primary_result != 0) & (secondary_result != 0)) {
-paired_mode_one:
                 func_00127154(D_801F0E00, D_801F0E04, 1);
-                goto after_actions;
-            }
-            if (primary_result) {
-transfer_pair:
-                func_00118E44(first_unit, second_unit);
-                goto after_actions;
-            }
-            if (secondary_result) {
-                func_0010746C(first_unit);
-            ((MapUnit *)first_unit)->flags &= ~0x10U;
-            func_800EA604(&D_800EB1F0, 0x289);
-            map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
-                map_unit_defeat_and_cleanup(first_unit);
-            goto after_actions;
-            }
-reset_both:
-            {
-                u32 mask = ~0x10U;
-                func_0010746C(first_unit);
-                ((MapUnit *)first_unit)->flags &= mask;
-                map_unit_clear_opposing_pursuit_and_event_slot(first_unit);
-                map_unit_defeat_and_cleanup(first_unit);
-                func_0010746C(second_unit);
-                *(u32 *)second_unit &= mask;
-                func_800EA604(&D_800EB1F0, 0x289);
-                map_unit_clear_opposing_pursuit_and_event_slot(second_unit);
-                map_unit_defeat_and_cleanup(second_unit);
+            } else {
+                resolve_clash_defeat(first_unit, second_unit, primary_result, secondary_result);
             }
         }
     }
-after_actions:
     /*
      * First side followup requires survival and a clear filter. Zero first HP needs
      * result mask 2. The petrification branch below needs mask 4 instead.
@@ -1784,7 +1744,7 @@ after_actions:
                 } else if (first_index == 0) {
                     result = 0;
                 } else if (D_8018F481 == 4) {
-                    result = func_801DD2B0(first_unit) == 0;
+                    result = func_001319F0(first_unit) == 0;
                 }
                 for (index = 0; index < 8; ++index) {
                     if (D_801F1039[index] == ((MapUnit *)first_unit)->squad_index)
@@ -1808,7 +1768,7 @@ after_actions:
             } else if (first_index == 0) {
                 result = 0;
             } else if (D_8018F481 == 4) {
-                result = func_801DD2B0(first_unit) == 0;
+                result = func_001319F0(first_unit) == 0;
             }
             for (index = 0; index < 8; ++index) {
                 if (D_801F1039[index] == ((MapUnit *)first_unit)->squad_index)
@@ -1944,15 +1904,15 @@ after_primary_adjustment:
      * On stage 0x0D a marked second squad 0x24 can set flags 0x26 and 0x25 once while
      * 0x26 is clear.
      */
-    if (!func_80186210(0x26)) {
+    if (!func_0005c110(0x26)) {
         s32 mode_matches = separate_mode == 0;
         s32 context_matches = D_8018F481 == 0xD;
         context_matches &= mode_matches;
         if (context_matches) {
             if (((MapUnit *)second_unit)->squad_index == 0x24) {
                 if (*(u32 *)second_unit & 0x01000000) {
-                    func_80186190(0x26, 1);
-                    func_80186190(0x25, 1);
+                    func_0005c090(0x26, 1);
+                    func_0005c090(0x25, 1);
                 }
             }
         }

@@ -96,6 +96,15 @@ for (const change of [a => { a[1].entryEvidence = 'bogus'; }, a => { a[1].bindin
 reject('unbound neutral split/cache partition', () => validateCompilerFunctionPartition(f.functions, f.row.bytes, f.symbol), /composition across physical owners is unsupported/);
 const old = clone(f.functions); old.slice(1).forEach(fn => { fn.entryEvidence = 'fixed-address-call'; });
 validateCompilerFunctionPartition(old, f.row.bytes, f.symbol);
+const fixedGlobal = clone(old); fixedGlobal.slice(1).forEach(fn => { fn.binding = 'GLOBAL'; });
+logical.assertActivationCompatible(registry, f.symbol, [f.row], fixedGlobal, null, f.symbol, false, null, 0, { requireLogicalPartition: true });
+const forgedFixedGlobal = clone(fixedGlobal);
+forgedFixedGlobal[1].bytes -= 4;
+forgedFixedGlobal[2].offsetNumber -= 4;
+forgedFixedGlobal[2].offset = '0x' + forgedFixedGlobal[2].offsetNumber.toString(16).toUpperCase().padStart(8, '0');
+forgedFixedGlobal[2].bytes += 4;
+reject('requireLogicalPartition rejects boundary drift on fixed-address-call GLOBAL', () =>
+  logical.assertActivationCompatible(registry, f.symbol, [f.row], forgedFixedGlobal, null, f.symbol, false, null, 0, { requireLogicalPartition: true }));
 const section = { index: 7, name: '.ob64.r0009' };
 const target = { symbol: f.symbol, compilerTextFunctionsExplicit: true, compilerTextFunctions: f.functions,
   vramStartNumber: f.row.slices[0].vramStart };

@@ -1,5 +1,5 @@
 #include "game/movement_queue_entry.h"
-extern char D_801EE0A0[];
+extern const char D_801EE0A0[];
 extern void func_00023940(const char *format, ...);
 extern void *resource_alloc(u32 bytes);
 
@@ -27,7 +27,7 @@ s32 *func_00107D60(s32 first, s32 last, s32 *predecessors)
         }
     }
 
-    list = resource_alloc((count + 1) * 4);
+    list = resource_alloc((count + 1) * sizeof(*list));
     list[count] = -1;
     --count;
     current = last;
@@ -40,15 +40,34 @@ s32 *func_00107D60(s32 first, s32 last, s32 *predecessors)
 }
 
 typedef struct MovementAux MovementAux;
-typedef struct MovementMetadata MovementMetadata;
 
-#define FIELD(object, type, offset) (*(type *)((u8 *)(object) + (offset)))
+/* The search and its grid metadata use 32-bit pointers on the target. */
+typedef struct MovementMetadata {
+    float bounds[4];             /* +0x00, min X, min Z, max X, max Z */
+    s32 width, height;           /* +0x10 */
+    u8 *cells;                   /* +0x18 */
+    u16 *cell_costs;             /* +0x1C */
+} MovementMetadata;
 
-/* Only the observed twelve-byte queue layout is described here. The fixed
- * initialization loop does not establish every allocator's capacity. */
+typedef struct MovementSearch {
+    s32 start_cell, goal_cell;   /* +0x00 */
+    u32 min_x, min_y;            /* +0x08 */
+    u32 max_x, max_y;            /* +0x10 */
+    MovementMetadata *grid;      /* +0x18 */
+    u8 *visited;                 /* +0x1C */
+    u32 *costs;                  /* +0x20 */
+    s32 *predecessors;           /* +0x24 */
+    s32 in_progress;             /* +0x28 */
+    s32 current_cell;            /* +0x2C */
+    MovementQueueEntry *queue;   /* +0x30 */
+    s32 head, tail;              /* +0x34 */
+    u8 *avoidance_mask;          /* +0x3C */
+} MovementSearch;
 
+typedef char MovementMetadata_size[(sizeof(void *) != 4 || sizeof(MovementMetadata) == 0x20) ? 1 : -1];
+typedef char MovementSearch_size[(sizeof(void *) != 4 || sizeof(MovementSearch) == 0x40) ? 1 : -1];
 
-extern u8 D_801EB520[];
+extern u8 D_801EB520[][32];
 extern s32 D_801E8670;
 extern s32 func_001079EC(MovementQueueEntry *queue, s32 *field34,
                         s32 index, u32 oldCost);
@@ -58,55 +77,56 @@ extern s32 func_001079EC(MovementQueueEntry *queue, s32 *field34,
  * The original separate table_00142810 remains its own assembly owner. */
 s32 func_00107E38(MovementAux *aux)
 {
+    MovementSearch *search = (MovementSearch *)aux;
     MovementMetadata *metadata;
-    u32 viewWord;
+    union { u8 *cell; s32 reset; } cellOrReset;
     u32 blockedCost;
     s32 *head;
     s32 *tail;
     s32 current;
-    s32  width;
+    s32 width;
     s32 height;
     union { s32 initialIndex; s32 next; } indexOrNext;
-    u8 * cells;
-    u16 * cellCosts;
-    u8 * flags;
-    u32 * costs;
-    s32 * predecessors;
-    MovementQueueEntry * queue;
+    u8 *cells;
+    u16 *cellCosts;
+    u8 *flags;
+    u32 *costs;
+    s32 *predecessors;
+    MovementQueueEntry *queue;
 
-    metadata = FIELD(aux, MovementMetadata *, 0x18);
-    width = FIELD(metadata, s32, 0x10);
-    height = FIELD(metadata, s32, 0x14);
-    cells = FIELD(metadata, u8 *, 0x18);
-    cellCosts = FIELD(metadata, u16 *, 0x1C);
-    flags = FIELD(aux, u8 *, 0x1C);
-    costs = FIELD(aux, u32 *, 0x20);
-    predecessors = FIELD(aux, s32 *, 0x24);
-    queue = FIELD(aux, MovementQueueEntry *, 0x30);
+    metadata = search->grid;
+    width = metadata->width;
+    height = metadata->height;
+    cells = metadata->cells;
+    cellCosts = metadata->cell_costs;
+    flags = search->visited;
+    costs = search->costs;
+    predecessors = search->predecessors;
+    queue = search->queue;
 
-    if (FIELD(aux, s32, 0x28) == 0) {
+    if (search->in_progress == 0) {
         s32 count = height * width;
 
-        FIELD(aux, s32, 0x28) = 1;
-        indexOrNext.initialIndex = FIELD(aux, s32, 0x00);
-        FIELD(aux, s32, 0x2C) = indexOrNext.initialIndex;
+        search->in_progress = 1;
+        indexOrNext.initialIndex = search->start_cell;
+        search->current_cell = indexOrNext.initialIndex;
         for (current = 0; current < count; ++current) {
             flags[current] = 0;
             costs[current] = ~0U;
         }
-        costs[FIELD(aux, s32, 0x2C)] = 0;
+        costs[search->current_cell] = 0;
         {
             /* Capture the real queue marker before the counter setup. */
             s32 emptyQueueLink = -1;
             for (current = 0xFFF; current >= 0; --current)
                 queue[current].field04 = emptyQueueLink;
         }
-        FIELD(aux, s32, 0x34) = 0;
-        FIELD(aux, s32, 0x38) = 0;
-        queue[FIELD(aux, s32, 0x34)].field00 = -1;
-        queue[FIELD(aux, s32, 0x34)].field02 = -1;
-        queue[FIELD(aux, s32, 0x34)].field08 = ~0U;
-        queue[FIELD(aux, s32, 0x34)].field04 = -1;
+        search->head = 0;
+        search->tail = 0;
+        queue[search->head].field00 = -1;
+        queue[search->head].field02 = -1;
+        queue[search->head].field08 = ~0U;
+        queue[search->head].field04 = -1;
     }
 
     blockedCost = 0xFFFF;
@@ -121,17 +141,16 @@ s32 func_00107E38(MovementAux *aux)
         s32 y;
         s32 direction;
 
-        current = FIELD(aux, s32, 0x2C);
-        FIELD(aux, s32, 0x2C) = -1;
-        viewWord = (u32)cells + (u32)current;
-        /* The real byte read precedes the retained address copy in source.
-         * This keeps both through KMC combine; scheduling places the copy
-         * before the byte load in the generated instructions. */
-        currentCellId = *(u8 *)viewWord;
-        currentCell = (u8 *)viewWord;
+        current = search->current_cell;
+        search->current_cell = -1;
+        cellOrReset.cell = &cells[current];
+        /* Read before copying the pointer so KMC retains the address copy. */
+        currentCellId = *cellOrReset.cell;
+        currentCell = cellOrReset.cell;
         aboveCell = cells + (current - width);
         belowCell = cells + (current + width);
-        currentCost = (u32 *)((u32)current * 4 + (u32)costs);
+        /* KMC needs the scaled cell index first in both cost address additions. */
+        currentCost = (u32 *)((u32)current * sizeof(*costs) + (u32)costs);
         currentBlocked = cellCosts[currentCellId] == 0xFFFF;
         y = current / width;
         x = current % width;
@@ -151,8 +170,8 @@ s32 func_00107E38(MovementAux *aux)
                 u32 inverse;
                 s32 nonzero;
                 s32 diagonalGuard;
-                if (FIELD(aux, u32, 0x08) < (u32)x) {
-                    if (FIELD(aux, u32, 0x0C) < (u32)y) {
+                if (search->min_x < (u32)x) {
+                    if (search->min_y < (u32)y) {
                         work.horizontal = current - 1;
                         neighbor = work.horizontal - width;
                     }
@@ -167,15 +186,15 @@ s32 func_00107E38(MovementAux *aux)
                 break;
             }
             case 2:
-                if (FIELD(aux, u32, 0x0C) < (u32)y)
+                if (search->min_y < (u32)y)
                     neighbor = current - width;
                 break;
             case 3: {
                 u32 inverse;
                 s32 nonzero;
                 s32 diagonalGuard;
-                if ((u32)x < FIELD(aux, u32, 0x10)) {
-                    if (FIELD(aux, u32, 0x0C) < (u32)y) {
+                if ((u32)x < search->max_x) {
+                    if (search->min_y < (u32)y) {
                         work.horizontal = current + 1;
                         neighbor = work.horizontal - width;
                     }
@@ -190,19 +209,19 @@ s32 func_00107E38(MovementAux *aux)
                 break;
             }
             case 4:
-                if (FIELD(aux, u32, 0x08) < (u32)x)
+                if (search->min_x < (u32)x)
                     neighbor = current - 1;
                 break;
             case 5:
-                if ((u32)x < FIELD(aux, u32, 0x10))
+                if ((u32)x < search->max_x)
                     neighbor = current + 1;
                 break;
             case 6: {
                 u32 inverse;
                 s32 nonzero;
                 s32 diagonalGuard;
-                if (FIELD(aux, u32, 0x08) < (u32)x) {
-                    if ((u32)y < FIELD(aux, u32, 0x14)) {
+                if (search->min_x < (u32)x) {
+                    if ((u32)y < search->max_y) {
                         work.horizontal = current - 1;
                         neighbor = work.horizontal + width;
                     }
@@ -217,15 +236,15 @@ s32 func_00107E38(MovementAux *aux)
                 break;
             }
             case 7:
-                if ((u32)y < FIELD(aux, u32, 0x14))
+                if ((u32)y < search->max_y)
                     neighbor = current + width;
                 break;
             case 8: {
                 u32 inverse;
                 s32 nonzero;
                 s32 diagonalGuard;
-                if ((u32)x < FIELD(aux, u32, 0x10)) {
-                    if ((u32)y < FIELD(aux, u32, 0x14)) {
+                if ((u32)x < search->max_x) {
+                    if ((u32)y < search->max_y) {
                         work.horizontal = current + 1;
                         neighbor = work.horizontal + width;
                     }
@@ -243,10 +262,10 @@ s32 func_00107E38(MovementAux *aux)
 
             if (neighbor == -1 || flags[neighbor] != 0)
                 continue;
-            mask = FIELD(aux, u8 *, 0x3C);
+            mask = search->avoidance_mask;
             if (mask != 0 && mask[neighbor] != 0)
                 continue;
-            if (neighbor == FIELD(aux, s32, 0x04)) {
+            if (neighbor == search->goal_cell) {
                 step = 1;
             } else {
                 u8 cell = cells[neighbor];
@@ -254,7 +273,7 @@ s32 func_00107E38(MovementAux *aux)
                 step = cellCosts[cell];
                 if (step == blockedCost)
                     continue;
-                transitionRow = D_801EB520 + ((u32)cells[current] << 5);
+                transitionRow = D_801EB520[cells[current]];
                 if (transitionRow[cell] != 0)
                     continue;
             }
@@ -269,48 +288,46 @@ s32 func_00107E38(MovementAux *aux)
                 step = numerator / 10U;
             }
             work.currentWord = *currentCost;
-            neighborCost = (u32 *)((u32)neighbor * 4 + (u32)costs);
+            neighborCost = (u32 *)((u32)neighbor * sizeof(*costs) + (u32)costs);
             oldCost = *neighborCost;
             sum = work.currentWord + step;
             if (sum < oldCost) {
-                head = &FIELD(aux, s32, 0x34);
-                tail = &FIELD(aux, s32, 0x38);
+                head = &search->head;
+                tail = &search->tail;
                 if (oldCost != ~0U)
-                    func_001079EC(queue, head,
-                                  neighbor, oldCost);
-                func_00107850(queue, head,
-                              tail, neighbor, sum);
+                    func_001079EC(queue, head, neighbor, oldCost);
+                func_00107850(queue, head, tail, neighbor, sum);
                 /* Retail reloads the current cost after the queue calls. */
                 *neighborCost = *currentCost + step;
                 predecessors[neighbor] = current;
             }
         }
 
-        if (current == FIELD(aux, s32, 0x04))
+        if (current == search->goal_cell)
             goto reached_goal;
-        indexOrNext.next = func_00107C58(queue, &FIELD(aux, s32, 0x34));
+        indexOrNext.next = func_00107C58(queue, &search->head);
         if (indexOrNext.next == -1)
             goto queue_empty;
         {
             s32 countdown = D_801E8670;
-            FIELD(aux, s32, 0x2C) = indexOrNext.next;
+            search->current_cell = indexOrNext.next;
             --countdown;
             D_801E8670 = countdown;
             if (countdown == 0) {
                 /* This disjoint exit phase keeps the reset local in KMC,
                  * while the shared -1 remains eligible for rematerialization. */
-                viewWord = 0x5A;
-                D_801E8670 = (s32)viewWord;
+                cellOrReset.reset = 0x5A;
+                D_801E8670 = cellOrReset.reset;
                 return 0;
             }
         }
         continue;
 reached_goal:
-        FIELD(aux, s32, 0x28) = 0;
+        search->in_progress = 0;
         D_801E8670 = 0x5A;
         return 1;
 queue_empty:
-        FIELD(aux, s32, 0x28) = 0;
+        search->in_progress = 0;
         D_801E8670 = 0x5A;
         return 1;
     }

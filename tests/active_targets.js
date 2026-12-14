@@ -23,6 +23,7 @@ const {
   validateOwnerSymbolProducerMode,
   validateAuxiliaryOwnerGroups,
   validateLinkageConfig,
+  validateLegacyLinkSymbols,
   validateMultiOwnerConfig,
   validateNoActiveLinkSymbolShadows,
   validateToolchainPin,
@@ -461,6 +462,29 @@ function main() {
       || resolvedCompilerTextFixture[1].binding !== 'LOCAL') {
     throw new Error('compiler text-function partition normalization drift');
   }
+  const fixedCallGlobalFixture = [
+    compilerTextFixture[0],
+    {
+      ...compilerTextFixture[1],
+      binding: 'GLOBAL',
+      entryEvidence: 'fixed-address-call',
+    },
+  ];
+  const resolvedFixedCallGlobal = resolveCompilerTextFunctions(
+    canaryTarget,
+    validateLinkageConfig({
+      ...linkage,
+      targets: linkage.targets.map((entry) => entry.symbol === canaryEntry.symbol ? {
+        ...entry,
+        compilerTextFunctions: fixedCallGlobalFixture,
+      } : entry),
+    }, active.minimalConfig.profile).targets.get(canaryEntry.symbol.toLowerCase()).compilerTextFunctions,
+  );
+  if (resolvedFixedCallGlobal.length !== 2
+      || resolvedFixedCallGlobal[1].binding !== 'GLOBAL'
+      || resolvedFixedCallGlobal[1].entryEvidence !== 'fixed-address-call') {
+    throw new Error('fixed-address-call GLOBAL compiler text-function normalization drift');
+  }
   const mutateCompilerTextFixture = (mutate) => ({
     ...linkage,
     targets: linkage.targets.map((entry) => entry.symbol === canaryEntry.symbol ? {
@@ -473,6 +497,7 @@ function main() {
     ['primary symbol', (records) => [{ ...records[0], symbol: 'invented_owner' }, records[1]], validateLinkageConfig],
     ['primary binding', (records) => [{ ...records[0], binding: 'LOCAL' }, records[1]], validateLinkageConfig],
     ['local export', (records) => [records[0], { ...records[1], binding: 'GLOBAL' }], validateLinkageConfig],
+    ['reviewed local export', (records) => [records[0], { ...records[1], binding: 'GLOBAL', entryEvidence: 'reviewed-local-body' }], validateLinkageConfig],
     ['unknown evidence', (records) => [records[0], { ...records[1], entryEvidence: 'guessed' }], validateLinkageConfig],
     ['unaligned offset', (records) => [records[0], { ...records[1], offset: '0x00000002' }], validateLinkageConfig],
     ['duplicate symbol', (records) => [records[0], { ...records[1], symbol: records[0].symbol }], validateLinkageConfig],
@@ -1248,9 +1273,59 @@ function main() {
   if (!memcpy || memcpy.relocationContractSource !== 'canonical' || memcpy.expectedRelocations.length !== 0
       || !func135a0 || func135a0.relocationContractSource !== 'canonical' || func135a0.expectedRelocations.length !== 2
       || !func135a0Compatibility || func135a0Compatibility.legacyRecord !== false
-      || !active.linkSymbols.func_00023780 || Object.keys(active.linkSymbols).length !== linkage.symbols.length) {
+      || !active.linkSymbols.__CartRomHandle || Object.keys(active.linkSymbols).length !== linkage.symbols.length) {
     throw new Error('canonical matching-C linkage migration drift');
   }
+  // Retired legacy alias controls: tracked ASM code exports & retired interior target labels
+  const legacyAsmModel = {
+    rows: [
+      { index: 443, ownerKind: 'tracked-assembly-part', primaryClass: 'code', part: { hasOwnerLabel: true, symbolByteOffset: 0 }, slices: [{ vramStart: 0x8008B820 }] },
+      { index: 444, ownerKind: 'tracked-assembly-part', primaryClass: 'data', part: { hasOwnerLabel: true, symbolByteOffset: 0 }, slices: [{ vramStart: 0x8008B900 }] },
+    ],
+  };
+  const legacyOwnTarget = { symbol: 'func_0015DF10', rowIndex: 2780, vramStartNumber: 0x8020CDA0, bytes: 88, expectedRelocations: [] };
+  validateLegacyLinkSymbols({
+    legacyTargets: [{ symbol: 'func_000241f8', rowIndex: 565, linkSymbols: { func_0008B820: '0x8008B820' } }],
+    reviewedLinkage: { linkSymbols: {}, units: new Map() },
+    targets: [legacyOwnTarget],
+    boundTranslationUnits: [],
+    model: legacyAsmModel,
+  });
+  validateLegacyLinkSymbols({
+    legacyTargets: [{ symbol: 'func_0015DF10', rowIndex: 2780, linkSymbols: { func_0020CDE4: '0x8020CDE4' } }],
+    reviewedLinkage: { linkSymbols: {}, units: new Map() },
+    targets: [legacyOwnTarget],
+    boundTranslationUnits: [],
+    model: legacyAsmModel,
+  });
+  assert.throws(() => validateLegacyLinkSymbols({
+    legacyTargets: [{ symbol: 'func_000241f8', rowIndex: 565, linkSymbols: { func_0008B820: '0x8008B820' } }],
+    reviewedLinkage: { linkSymbols: {}, units: new Map() },
+    targets: [{ ...legacyOwnTarget, expectedRelocations: [{ symbol: 'func_0008B820' }] }],
+    boundTranslationUnits: [],
+    model: legacyAsmModel,
+  }), /canonical\/legacy link symbol mismatch: func_0008B820/);
+  assert.throws(() => validateLegacyLinkSymbols({
+    legacyTargets: [{ symbol: 'func_000241f8', rowIndex: 565, linkSymbols: { data_alias: '0x8008B900' } }],
+    reviewedLinkage: { linkSymbols: {}, units: new Map() },
+    targets: [legacyOwnTarget],
+    boundTranslationUnits: [],
+    model: legacyAsmModel,
+  }), /canonical\/legacy link symbol mismatch: data_alias/);
+  assert.throws(() => validateLegacyLinkSymbols({
+    legacyTargets: [{ symbol: 'func_0015DF10', rowIndex: 2780, linkSymbols: { func_0020CE00: '0x8020CE00' } }],
+    reviewedLinkage: { linkSymbols: {}, units: new Map() },
+    targets: [legacyOwnTarget],
+    boundTranslationUnits: [],
+    model: legacyAsmModel,
+  }), /canonical\/legacy link symbol mismatch: func_0020CE00/);
+  assert.throws(() => validateLegacyLinkSymbols({
+    legacyTargets: [{ symbol: 'func_0015DF10', rowIndex: 2781, linkSymbols: { func_0020CDE4: '0x8020CDE4' } }],
+    reviewedLinkage: { linkSymbols: {}, units: new Map() },
+    targets: [legacyOwnTarget],
+    boundTranslationUnits: [],
+    model: legacyAsmModel,
+  }), /canonical\/legacy link symbol mismatch: func_0020CDE4/);
   for (const record of active.compatibility) {
     if (!record.comparisons.every((comparison) => comparison.equivalent)) {
       throw new Error(`legacy structural contract mismatch: ${record.symbol}`);
